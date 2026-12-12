@@ -54,4 +54,17 @@ struct MemoryPlanLoadTests {
         #expect(box.lock.withLock { box.value } == 7)
         #expect(box.lock.withLock { box.at } >= 0.4)
     }
+
+    @Test("Delete All while a plan is worked out off the main actor: no stem of his words is kept after it")
+    @MainActor func emptiedWhileLoading() async throws {
+        let box = Box()
+        MemoryPlanLoad.start({ () -> Int in
+            MemoryRules.forgetCachedText()  // Delete All lands while the plan is worked out
+            _ = MemoryRules.stem("quillowmarsh")  // a made-up word of his, stemmed after it
+            return 1
+        }, done: { v in box.lock.withLock { box.value = v } })
+        for _ in 0..<300 where box.lock.withLock({ box.value }) == nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(box.lock.withLock { box.value } == 1)
+        #expect(!MemoryRules.cacheHolds("quillowmarsh"), "a stem made after Delete All was kept")
+    }
 }

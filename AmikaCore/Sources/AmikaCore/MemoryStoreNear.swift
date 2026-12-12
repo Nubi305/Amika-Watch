@@ -197,8 +197,13 @@ public enum MemoryPlanLoad {
     @discardableResult
     public static func start<P: Sendable>(_ work: @escaping @Sendable () -> P,
                                           done: @escaping @MainActor @Sendable (P) -> Void) -> Task<Void, Never> {
-        Task.detached(priority: .userInitiated) {
-            let result = work()
+        // Off the main actor, so off any task's TaskLocals (DeleteAllDuringLearnTests.noStemOffTheTurnsTask): the work
+        // runs in the caches' epoch it started in, so a stem of his words made after a Delete All that lands meanwhile
+        // is not kept, and the caches are emptied again after it if one did (MemoryRules.turnEpoch).
+        let asked = MemoryRules.forgets
+        return Task.detached(priority: .userInitiated) {
+            let result = MemoryRules.$turnEpoch.withValue(asked) { work() }
+            if MemoryRules.forgets != asked { MemoryRules.forgetCachedText() }
             if Task.isCancelled { return }
             await done(result)
         }

@@ -121,9 +121,22 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   counts what goes ("4 things go."), the Undo row says "Removed N.", and the sheet and the screen say "She may
   still hold this in other words. If it comes back, say 'forget that' again and that goes too." Stated limit: a
   saying reworded with no shared term, form or name is not found (`FormsLimitTests.rewordedIsCounted`). forms.py
-  is not wired into memory.py yet (parity-guard's), so Forget stays iPhone-only. A Forget's plan is worked out on the
-  main thread when the sheet opens; on Linux one Forget took about 0.15 s at 200 rows, 1.5 s at 2,000 and 4 s at
-  10,000 (`ForgetTimingTests`, AMIKA_FORGET_TIMING=1); the phone is not measured. Reached, with the test that shows it:
+  is not wired into memory.py yet (parity-guard's), so Forget stays iPhone-only. Round 4 (the lead, 2026-12-12): the
+  first heading is exact (every value term held, part of what follows "is", no name of the fact's inside a longer
+  foreign name); typos, short names and converted units only reach the second heading, never ticked. More closed
+  forms (275 table rows on both sides): digits said one at a time ("3 8 1 7", "3-8-1-7"), phone-style groups of seven
+  digits or more, half and a quarter as amounts, money in parts, cents and pence; at the word level (Swift only, the
+  terms are not in memory.py) a closed list of UK/US spellings and of one-meaning abbreviations; an abbreviation with
+  two meanings ("Dr", "St") is only a reading, so it reaches the second heading at most. "Pounds" stays a weight and
+  money both, so "3 pounds 50" is not "£3.50". The second heading sits behind one seam, `MemoryNearRanking` ("rows
+  near this text, with closeness, at most N"; `MemoryStore.nearRanker`), today only `WordNear`; phone-meaning's
+  `MeaningRank` plugs in there; the nearest 8 show. The plan and the tap run off the main actor
+  (`MemoryPlanLoad`): the sheet is up at once with a progress row; the tap uses the plan that was shown, checked
+  against the store (`fingerprint`), and when the store changed nothing goes and the sheet shows the new plan,
+  saying so. On Linux one Forget's plan took 0.22 s at 200 rows, 2.1 s at 2,000 (2,200 turns and facts) and 4.1 s at
+  10,000, the tap 0.11, 1.6 and 3.6 s (`ForgetTimingTests`, AMIKA_FORGET_TIMING=1), none of it on the main actor
+  now; the phone is not measured. A saying reworded with no shared term is still not found (unlisted, reported as it
+  stands until phone-meaning merges). Reached, with the test that shows it:
   - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
     `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
   - The learn queue file and a learn call in flight: `MemoryStoreForgetTests` (learner, queue file); spoken
