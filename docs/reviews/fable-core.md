@@ -1880,3 +1880,63 @@ SHOULD MS-3: pets (2 of 4). SHOULD MS-5 as above. SHOULD: a different fact shari
 at Fix (1 store; shown first).
 Not checked: the app's sheets and card (fable-review-app), the 10 s Undo window in the app, the kill loop, the
 Chat cache and learn queue files as bytes, the Python side (the phone's store is Swift).
+
+## memory-see round 3 at d4803660: a third fresh set (30 Forget, 20 Fix)
+
+Set 3 (`tests-on-memory-see/forget/forget_sets3.json`, sha256 ebfc26c893e37d1f, pushed in eabcc252 before d4803660 was
+fetched). 13 value classes, 11 of them outside memory-see's ten dev classes: reworded 3, inside a longer sentence 3,
+also someone's name 3, stated twice differently 3, money 2, fraction 2, code 2, short name 2, spelling 3, typo 2,
+abbreviation 2, family word 2, unit 1. One store of 201 rows, one of 2,002. Test: `tests-on-memory-see/round3/`
+(`FableRound3Tests.swift`, a shim per commit, `score_round3.py`). Run on Linux, Swift 6.2, debug build.
+
+The lead e57f47fa holds no Forget or Fix path (no MemoryStoreForget, MemoryStoreFix, MemoryForms or memory screen
+files; neither fe54d8ba nor 9767df02 is an ancestor), so there is nothing to score there.
+
+| Count (set 3) | 9767df02 | d4803660 | bar |
+|---|---|---|---|
+| Forget, default tap: a fact still states the value | 21 of 30 | 20 of 30 | at most 6 |
+| Forget, default tap: a fact or a line still states it | 23 of 30 | 23 of 30 (40 lines) | |
+| Forget, default tap: value left in the store file | 24 of 30 | 24 of 30 | |
+| Forget, all ticked: a fact still states the value | no heading 2 | 19 of 30 | at most 2 |
+| Forget, all ticked: a fact or a line still states it (unlisted) | | 23 of 30 (39 lines) | at most 3 |
+| Forget, all ticked: value left in the store file | | 24 of 30 | |
+| Removed but not shown | 0 | 0 | 0 |
+| Undo, exact store back | 30 of 30 | 30 of 30 | 30 of 30 |
+| Fix: an entry still states the old value | 16 of 20 | 15 of 20 | at most 3 |
+| Fix: recall gives the old value | 4 of 20 | 3 of 20 | |
+| Fix: new value recalled | 19 of 20 | 19 of 20 | |
+| "N things go." and "Removed N." true | not stated | 30 of 30 each; Fix counts 20 of 20 | 50 of 50 |
+| Heading 2: rows offered (median, max) | none | 0, 9 | |
+| Heading 2: unrelated rows offered (median, max) | none | 0, 9 | median at most 3 |
+| Swift forms = Python forms | | 0 of 671 texts differ (220 give a form) | 0 |
+| History rows under no listed key after (MS-5) | 0 of 30 | 0 of 30 | |
+
+By class at d4803660, default tap (stores / a fact still states it / bytes left): reworded 3/3/3, inside 3/0/1,
+name 3/0/0, twice 3/3/3, money 2/1/2, fraction 2/2/2, code 2/2/2, short name 2/2/2, spelling 3/2/3, typo 2/2/2,
+abbreviation 2/1/1, family 2/1/2, unit 1/1/1. All ticked changes only family, to 2/0/2.
+
+Findings:
+
+- **MS-1 and MS-2 (MUST last round) are not closed on a fresh set.** Round 3 moves the fact count by 1 store in 30
+  (Forget) and 1 in 20 (Fix). It closes "inside a longer sentence" and "also someone's name" (0 of 6 left) and nothing
+  else: the closed forms agree across the two ports, but they do not reach digits written three ways, a number and its
+  words, a short name, a typo, a unit converted, or a rewording.
+- **Heading 2 is close to empty where it is needed.** It offers rows in 4 of 30 stores, and in 1 store a row that
+  says the value. In 23 stores a row that says the value is under neither heading. Its median of 0 unrelated rows
+  meets the bar only because it offers nothing; in one name store all 9 rows it offers are unrelated.
+- **Heading 1 lists rows that do not say it** (SHOULD): "These say it", ticked, takes 5 rows in 2 stores that say
+  something else (4 in a store where the value is also a person's name, 1 abbreviation). They are shown, so nothing is
+  removed unshown, and Undo brings them back.
+- **The sentence on the sheet is true** ("She may still hold this in other words"), and every count it states is
+  true. That is what keeps this from being a silent miss; it is still a miss in 23 of 30.
+- **MS-5**: 0 of 30 on set 3 at both commits, so set 3 does not show it. Sets 1 and 2 (1 of 30 each last time) were
+  not rerun at d4803660: not closed by a check.
+- **Time at 2,002 rows** (debug build, this machine): the plan 1.19 to 1.23 s, the Forget tap 1.35 to 1.39 s
+  (9767df02: 0.72 to 0.87 s and 1.08 to 1.21 s). At 201 rows: 0.13 s and 0.15 to 0.16 s. By reading
+  `AmikaPhone/Views/MemoryViews.swift`: the plan and the Forget run on the main actor with no task of their own, and
+  the confirm's tap works the plan out again, so the screen does not answer for about 1.2 s before the sheet opens
+  and about 1.4 s after the tap. Once open, the sheet itself does no store work. On the phone: not measured (the app
+  does not build on Linux; a release build would be faster).
+
+Not checked: sets 1 and 2 at d4803660; the six Memory UI tests (macOS only); the watch; "Show N more" (heading 2 never
+reached 12 rows here); the card's one-tap path in the app (read only).
