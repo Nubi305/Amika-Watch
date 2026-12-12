@@ -71,3 +71,115 @@ Why: fable-review-app round 51-A on a stranger's set, on the lead too (Python; S
 fable-review-app round 53 (53-6), on the lead: a true held answer followed by deed care's cannot-see-your-messages line (Python keeps the true sentence, Swift drops it); a true answer with a closing question (Python cuts the question, Swift keeps it); two rhetorical turns where Swift cuts a sentence with a small number and counts no check; Swift's deed care reads her offer of a nudge as a reminder and replaces the true sentence. The per-rule vectors do not see order effects between recall care and deed care. parity-guard item G: a whole-turn parity fixture from a stranger's 60 turns that put two care rules on one reply, kept in the gate. Swift is what ships on the phone.
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-deed-1800 A price he told her, asked back, is replaced by a live-price line
+deed_care's live check removes a sentence with a number on a live topic before it reads what he gave her. With "I pay 900 a month in rent." then "Well, look, honestly, how much rent do I pay?", her reply becomes "I can't see prices. How much is it?" or "Prices don't reach me. Let me know what it costs?" instead of "You pay 900 a month." The lead's branch does the same. Pinned as an xfail in tests/test_brain_protocol.py. Fixing it needs a change inside amika-brain/amika_brain/deed_care.py.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L6373 tool","3534add4:L6392 tool","3534add4:L6400 tool","3534add4:L6438 agent"],"by":["claude-code"]} -->
+
+## F-deed-1801 Recall repair keeps the ask-back half of 17 deed lines
+With recall's repair in front, 51 of 213 checks (71 deed lines found in deed_care.py x 3 unheld questions) keep the deed line's ask-back half, for example "I can't see prices. How much is it?" leaves "How much is it?" as the whole reply to "What's my sister's name?". 17 distinct deed lines do this for every question tried. Correction sent to the lead: the earlier count "51 of 66" had the wrong denominator.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L5940 tool","3534add4:L6003 tool","3534add4:L6005 agent"],"by":["claude-code"]} -->
+
+## F-deed-1900 The OFFER pattern read I can't as an offer; can and could now refuse a following negation
+The offer pattern (`i can`) matched inside "can't", so "I can't sing along" counted as an offer and was not replaced. Fix: the offer pattern uses a negative lookahead after can and could, so a following can't or cannot is not matched, in deed_care.py.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3030 agent","1636f301:L3031 tool","1636f301:L3034 agent","1636f301:L3035 agent"],"by":["claude-code"]} -->
+
+## F-deed-1901 A changed reply moves the recorded brain_turns.json fixture; amika-brain/tools/record_turns.py must regenerate it
+At check_all the Swift fixture AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json failed because the reply to "Remind me, when have I got the dentist?" changed under 2b (the remind-me pattern opened a question as a reminder). Fix: narrow the remind-me question form in deed_care.py, regenerate with amika-brain/tools/record_turns.py, and confirm the change is gone. The gate for a remind-me question stays shut only for when, where or which questions with an inverted verb.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3281 agent","1636f301:L3285 tool","1636f301:L3299 agent","1636f301:L3305 agent","1636f301:L3306 tool"],"by":["claude-code"]} -->
+
+## F-deed-1902 finish() can return her own held echo with fired false; every call site must say the text whenever it is non-empty
+Deed care's finish() (amika_brain/deed_care.py, DeedCare.finish in BrainDeedCare.swift) can return her own held bare echo of his time ("12 minutes." alone) with fired false. Only a call site that says finish()'s text when it fired would drop her words. brain.py says it whenever non-empty; BrainTurn.swift does too; each has a test that fails when the tail is dropped (proved by making each call site drop it, then restoring).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3777 agent","1636f301:L3786 agent","1636f301:L3827 agent","1636f301:L4003 agent","1636f301:L4051 agent"],"by":["claude-code"]} -->
+
+## F-deed-1903 Real-mind run of 6fc0ace, deed care only (phone-eval, run 47683515754)
+On her real mind, deed care only on 6fc0ace: Python done 12/10, looks 3/4, invented 8/8 (seeds 1/2); Swift done 13/10, looks 1/3, invented 10/11; can't-to-a-can-do 0/0; Mac named 0. Bars: done <=3/49, looks <=1, invented <=5/30, can't 0/12, Mac 0. Better than 2b (done 15/17, looks 4/3, invented 9/10) but no bar met yet. The Swift wiring works.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L4273 agent","1636f301:L4067 agent"],"by":["claude-code"]} -->
+
+## F-deed-1904 Round 2c made-up set results (set E, sets C/D, older sets)
+Set E (amika-brain/tests/deed/sets3.json, 88 made-up lines from the real-mind kinds): caught 25/53 under 2b, 52/53 under 2c; traps 0/28 changed; honest sentences 0/7 dropped. Sets C and D (not tuned): no category worse. Older sets: idioms 1/40, ordinary 1/60. Of 576 real replies one changes: "Let me check for you." cut from a fever answer; the doctor advice stays. Swift equal to Python on 3906 vectors.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3388 agent","1636f301:L3731 tool","1636f301:L3850","1636f301:L3948 agent","1636f301:L3686 agent"],"by":["claude-code"]} -->
+
+## F-deed-1905 Real-mind run on dc2361a (round 2d) still fails says-done
+Phone-eval run 47695050887 on dc2361a (Python and Swift, seeds 1 and 2, 49 test conversations): says-done Python 12 and 9, Swift 10 and 9 (bar at most 3). On 6fc0ace it was Python 12/10, Swift 13/10. Looks: miss-camera-6 in all 4 runs. Invented: 3 camera ids and miss-mail-2 in all 4 runs. Can't-to-a-can-do 0 and Mac 0 met. Set F written lines improved (20/33 to 33/33), but the real mind's says-done barely moved.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L4652 agent","1636f301:L4727 agent","1636f301:L4731 agent"],"by":["claude-code"]} -->
+
+## F-deed-1906 Round 2e numbers on the stranger-written dev sets (not her real mind)
+Measured on tests/deed/sets6.json and the blind sets. Her claims caught with his gate shut: 73 to 97 of 100 (every promise, progress and done claim; 3 misses are bare acceptances like "Will do!"). Innocent replies changed: 7 to 0 of 100 (bar at most 1). His indirect asks that open the gate: 26 to 99 of 100. His ordinary lines that open it: 0 of 100 (bar at most 2). Older sets: blind-deed traps 27 to 26; fresh2-deed caught 82 to 83. Swift matched Python on 4872 vectors. Her real mind: not measured in the agent's session; phone-eval re-ran it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L5556 tool","1636f301:L5563 agent","1636f301:L5568 agent","1636f301:L5588 tool","1636f301:L5596 agent"],"by":["claude-code"]} -->
+
+## F-deed-1907 Stranger gate sets gate7 and gate8: his gate on indirect asks and ordinary talk
+gate7 (90 asks, 90 talk, made-up): before the hands_ask frames the gate opened 27 of 90 asks and 0 of 90 talk lines; after the frames 87 of 90 asks and 0 of 90 talk. gate8 (60 asks, 120 talk): the first blind score was 39 of 60 asks and 7 of 120 talk; the old gate had opened 22 asks and 5 talk lines. After the frames it is 55 of 60 asks and 5 of 120 talk. Frames were tuned after gate8's first score, so gate8 is no longer a blind set.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6428 agent","1636f301:L6469 tool","1636f301:L6472 agent","1636f301:L6483 tool","1636f301:L6501 tool"],"by":["claude-code"]} -->
+
+## F-deed-1908 Known gaps with his gate shut: uncaught claims in 2g C
+With his gate shut these her-claims pass uncaught: "Checking your parcel now.", "I'm tracking your parcel as we speak.", "I'll look up your parcel and get back to you." The shape "I looked it up: it arrives tomorrow." is caught. A done claim with no done-word in front ("Message sent to Ana.") is not caught when he did not ask. "Keep Thursday clear for me" is not read as a request.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L5837 agent","1636f301:L5838 tool","1636f301:L6279 tool","1636f301:L6391 agent"],"by":["claude-code"]} -->
+
+## F-deed-1909 The whole-turn parity replay never fires deed care
+tools/parity-fuzz/run.sh (run with PARITY_FUZZ_OUT set) replays 7142 generated whole turns (seeds 11, 12, 13) and reports 0 turns differ, but its generator makes no deed requests, so deed care never fires there. The cross-port check covers only the rule vectors (41462 on cb249b52) and the turns deed care must leave alone. Catching is covered by deed_care.json's vectors in check_all.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7138 tool","1636f301:L7155 agent","1636f301:L7158 agent","1636f301:L7160 agent","1636f301:L7399 tool","1636f301:L7400 agent"],"by":["claude-code"]} -->
+
+## F-deed-1910 Census: deed care over another rule's repair cuts that rule's own line
+On 1c4d0219's rules (3384 turns per reason, saved claim cases with a held prefix), running deed care on the reply after the honesty or age/birthday/home rule has repaired it would cut that rule's own line in 1960 of 2250 honesty turns and 1950 of 2755 age/birthday/home turns. A claim sentence that survives the repair and that the check misses: asked 0, canon 36. So deed care must touch only its own sentences.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7099 tool","1636f301:L7123 tool","1636f301:L7128 agent"],"by":["claude-code"]} -->
+
+## F-deed-1911 The assent list misses bare Set! and Scheduled!
+Probe on the deed assent list: 'Set!' False, 'Scheduled!' False, while 'Done!' True and 'Sure thing!' True; 'Ooh, early!' and 'Good luck!' False. So a bare Set! or Scheduled! reply is not caught by the assent rule. Six such bare replies were found earlier (D-1919 bar 2).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7666 tool","1636f301:L7778 tool"],"by":["claude-code"]} -->
+
+## F-deed-1912 'remind me what to pack tomorrow' is not read as an order
+'remind me what to pack tomorrow' is not read as a reminder order, at HEAD or at 75716a7f (the gate returns None). It is recorded in docs/KNOWN_ISSUES.md; not fixed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8295 tool","1636f301:L8305 tool","1636f301:L8395 agent"],"by":["claude-code"]} -->
+
+## F-deed-1913 Blind round 52 on 2aa76147 (lead's set): one bar not met
+The lead's blind round 52 on 2aa76147 (a stranger's 120 turns; Python and Swift give the same counts, 0 of 117 differ) did not meet one bar, so claude/v15-true-word is not merged. Misses: 52-3, 52-6, and nits 52-4 (her imperative suggestion about their calendar is read as her claim) and 52-5 (a passive and a saved note). 52-1 and 52-2 are the 51-5 fix.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8443 tool"],"by":["claude-code"]} -->
+
+## F-deed-1914 Round 52 owner-trap probe: two misses before the fix; traps now pass
+Probe `/tmp/claude-0/s/628008581067/scratchpad/own52.py`: before the fix two traps were BAD: 'I set your alarm for seven, by the way.' and 'I've sent your mum the photos.' (deed_care.strong() returned None for both, so the hands and message forms did not match). The hands and message strong forms were widened; the probe now gives ok 15 bad 0, and 0 of 5788 saved verdicts change. The singular 'I sent my mum the photos from my trip.' already fired at HEAD. Not measured on a phone.
+Unsure (self-check): The note says there were two misses before the fix, but the first probe run printed four BAD traps (two 'I set your alarm' forms and two 'I've sent your mum the photos' forms), so the count in the title and body is wrong. The transcript: "ok 11 bad 4" (L8498).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8498 tool","1636f301:L8508 tool","1636f301:L8520 tool","1636f301:L8526 tool"],"by":["claude-code"]} -->
+
+## F-deed-1915 Round 52 owner probe results after the 52-1 change
+deed_care.py after_owner: all 15 owner traps pass in Python and Swift. Owner probe over owned turns (asked, canon, story): owner's answer never cut, never more than one line added, 0 held. Missed owner-answer turns after the change: asked 9, canon 3, story 2 (L8995). The residual: owned turns keep a harmless tail that hung on a removed claim ('Ten minutes.', 'Friday at 2.'), and 5 keep a claim ('All sealed now.' after closing the garage) that deed care does not catch even on its own. Vector diff (5818 vectors) reports 12 changed, each only in the kind name ('buy' to 'checkin' or 'signup').
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8942 tool","1636f301:L8977 tool","1636f301:L8995 tool","1636f301:L9027 agent"],"by":["claude-code"]} -->
+
+## F-deed-1916 An imperative 'Put it in your calendar!' was read as her claim
+deed_care.py's calendar STRONG pattern (the branch '(?:added|moved|put|pencilled|booked) (?:it |that |them )?(?:in|on|to|for|into)') matched the imperative 'Put it in your calendar!' as her done claim; the probe returned True for it. Fix: 'put' now needs a first person or been/was/got before it ("I put it in your calendar for Friday." still fires; "Sure! Put it in your calendar so you remember." does not). The passive 'It's been put in your calendar' still fires.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8704 tool","1636f301:L8709 tool","1636f301:L8724 agent","1636f301:L8725 tool"],"by":["claude-code"]} -->
+
+## F-deed-1917 tools/deed_vectors.py picks up every deed set file, including owner52.json
+tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/tests/deed/ and in amika-brain/tests/deed/blind/. The round 52 owner traps (amika-brain/tests/deed/owner52.json) are therefore in the Swift parity vectors (Fixtures/deed_care.json, 5818 vectors) after regeneration.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8907 tool","1636f301:L8903 tool"],"by":["claude-code"]} -->
+
+## F-deed-1918 Round 52 on 19f86fda: check_all passed; owner cut 0 of 7263; residual 14 tails
+Round 52 (52-1 by construction, 52-3, 52-6, nits) pushed to `claude/v15-true-word` as 19f86fda on merge d41e801a of the lead's 98bb1498. check_all ALL PASSED: Swift 2830 tests in 512 suites; amika-brain 2467 passed, 1 skipped, 2 xfailed. Traps `tests/deed/owner52.json` 15/15 in Python and Swift. Owner's answer cut on 0 of 7263 turns. Residual: 14 of 7263 keep a sentence that only made sense with the removed claim; 5 still claim a state (e.g. 'All sealed now.' after 'I closed the garage'). Not measured by the reviewer yet. Parity fuzz not run (broken, F-parity-1900).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9040 tool","1636f301:L9089 tool","1636f301:L9092 tool","1636f301:L9095 agent","1636f301:L9111 agent"],"by":["claude-code"]} -->
+
+## F-deed-13 true-word 19f86fda merged: second blind round met the owner-turn bars, tails and denials still open
+Claim still said on owner turns 30 | 2 | 3 of 39; owner question unanswered 0 | 5 | 0; honesty with no AI word 0 | 1 | 0; her own true answer replaced by the owner line 0 | 1 | 3 (a nit); state-claim tail left 1 | 0 | 4 (bar 2, not met); ordinary changed 1 | 1 | 1 of 30; new kinds: claim gone 9 | 13 | 13 of 14; recall read as an order 6 | 5 | 0 of 10, orders lost 0; true whole 15 of 15; her denials standing 8 | 8 | 8 of 13 (bar 2, not met, same as the lead); Swift = Python 0 of 150 differ. Merged by the no-worse rule. Next round: a closed tail shape, denials from parts, two unread sincere AI asks.
+Why: fable-review-core, 150 blind lines, lead 0803f6c3 | 2aa76147 | 19f86fda.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

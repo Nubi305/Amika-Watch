@@ -25,7 +25,7 @@ struct RecallSetsParityTests {
             }
         }
         let repairs = try #require(root["repairs"] as? [[String: Any]])
-        #expect(repairs.count == 642)  // 6d adds 22 made-up checks (31-a, 31-b); round 44 the seventh blind set and its traps
+        #expect(repairs.count == 704)  // 6d adds 22 made-up checks (31-a, 31-b); round 44 the seventh blind set and its traps; round 51 the frames' made-up and honest replies
         for line in repairs {
             let text = line["text"] as? String ?? "", his = line["his"] as? String ?? ""
             let given = line["given"] as? [String] ?? []

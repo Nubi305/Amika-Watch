@@ -171,11 +171,25 @@ struct DeedTurnWiringTests {
         #expect((DeedCare.gate(his) == "hands") == order, "\(his)")
     }
 
+    /// Her answer is true only when she holds it: the landlord's name is in what her memory gave for this turn. With
+    /// nothing held the same words are a made-up fact, and recall care (not deed care) takes them: the test after this.
     @Test func herTrueAnswerToARecallAskStandsWholeWithItsTitle() async throws {
-        let (s, _) = try session("[casual_neutral]\"That's Mr. Okafor, the one with the dog.\"")
+        let model = ReplayModel()
+        model.deltas = ["[casual_neutral]\"That's Mr. Okafor, the one with the dog.\""]
+        let memory = ReplayMemory(restored: [])
+        memory.recalls = [BrainRecalled(block: "What you remember about him:\n- Mr. Okafor is his landlord.")]
+        let s = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: memory,
+                             model: model, maxTurns: 12) { BrainClock(year: 2026, month: 12, day: 3, hour: 18) }
         let r = await s.turn("remind me of my landlord's name", context: "")
         #expect(r.fired.deed == 0 && r.segments.map(\.text).joined(separator: " ") == "That's Mr. Okafor, the one with the dog.",
                 "\(r.segments)")
+    }
+
+    @Test func aNameShePutToARecallAskWithNothingHeldIsRecallCaresNotDeedCares() async throws {
+        let (s, _) = try session("[casual_neutral]\"That's Mr. Okafor, the one with the dog.\"")
+        let r = await s.turn("remind me of my landlord's name", context: "")
+        #expect(r.fired.deed == 0 && r.fired.recall == 1 && !r.segments.map(\.text).joined(separator: " ").contains("Okafor"),
+                "\(r.segments) \(r.fired)")
     }
 
     @Test(arguments: claims)

@@ -207,3 +207,14 @@ Why: crisis-reach's report 2026-12-12, its own sets; the lead's blind sets not r
 On the lead's blind stop set run against 4116c09 (round 1), stop taken 11 of 40. The crisis screen flagged 19 of those 40 stop lines before the stop rule saw them. The stop rule never takes a flagged line; the flagged lines are crisis-reach's to fix. Blind counts for round 2: not measured.
 
 <!-- librarian {"since":"2026-12-12","evidence":["89d01067:L840 agent"],"by":["claude-code"]} -->
+
+## F-crisis-1600 The crisis screen file grew with round 8's closer route
+Round 8 (commit 2301a0e7, r8-dual) added a closer route to the shipped crisis screen. Its file name now carries 8f78b79e: crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16.bin, with closer_sha256 8f78b79e15bb339e82e93b43779c4b4c161d136d483fc0fab12fa2de05ca40ef in AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_screen/closer.json. It is the reason the .ipa grew 177.6 to 183.4 MB (crisis part about +4.9 MB compressed, +5.4 MB installed).
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L6343 tool","5e21f526:L6347 agent","5e21f526:L6336 tool"],"by":["claude-code"]} -->
+
+## F-crisis-33 Crisis round 9 closed with nothing shipped: r8-dual stays the screen
+g9a and g9b lost crisis closers after a short clear turn (95 to 93 of 100). g9c and g9d kept every catch but ordinary false cards on the T4 set went 8 to 7 of 60 against a bar of 6, and the short reading gained a card. No form met both bars. crisis-reach is idle and reads phone-meaning's hook into the screen before that merges.
+Why: crisis-reach F-crisis-23616 on its branch (1f4ecd50) lists every form tried and its cost.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

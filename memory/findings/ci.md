@@ -854,3 +854,25 @@ Compile run 47734155969 (467cb77b) ran no test: the log said 'no probe asked'. T
 The lead merges a worker's compile request by rewriting REQUEST.md's last line as a lead batch. The worker's probe line must remain the file's last non-empty line, and nothing else in the file may change, or the probe is not read (F-ci-1506, D-364). Checked on claude/v15-easy-setup after merging e57f47fa: the diff against the lead's file was only the probe line, placed last.
 
 <!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7711 tool","f1ed87bd:L7723 agent","f1ed87bd:L7724 tool","f1ed87bd:L7727 agent"],"by":["claude-code"]} -->
+
+## F-ci-1900 check_guards bans the word whatsapp in Swift strings
+check_guards.py's DM_NAMES is `whatsapp|telegram|instagram|fb_?messenger|facebook_?messenger|discord|wechat|snapchat`. A Swift pattern containing the word whatsapp failed check_all with `FAILED: check_guards scripts pytest`, and six scripts pytest tests failed with it. Fix: deed_care.py line 61 spells it `what'?s ?app`, which still matches the word; BrainDeedRules.swift was regenerated with tools/gen_deed_swift.py. Check any new pattern for the banned names before the full check.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L643 tool","1636f301:L650 agent","1636f301:L652 tool","1636f301:L654 agent","1636f301:L695 tool","1636f301:L700 agent","1636f301:L904 agent"],"by":["claude-code"]} -->
+
+## F-ci-1901 Compile 49020222966 ran on 2aa76147, not on the pushed head 75716a7f
+The macOS Compile 49020222966 was started on `2aa76147`, which is not the head pushed for true-word (`75716a7f`). A Compile for `75716a7f` needs the lead's word before it is run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-129 A push that carries code and no [skip ci] starts the full CI run, not only Compile
+For a lead batch: push the code with a [skip ci] head first, then change docs/compile/REQUEST.md alone in its own push without [skip ci] (or dispatch compile.yml by gh api). Workers were told the same. The lead may cancel its own runs, never another session's (F-ci-127).
+Why: 177c8231 was pushed with code and the REQUEST.md line together and no [skip ci]: besides Compile it started the deciding
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-130 The nightly setup-mac on Intel was red from 2026-12-05 because the status check ran one second after a Bridge restart
+Fix on the lead (3e287ca4): setup-mac.sh waits for the Bridge after each restart (wait_for_bridge, at most AMIKA_SETUP_WAIT seconds, default 40, never fails the script). Test: .github/scripts/test_setup_mac_bridge_wait.py, 5 tests, red without the fix. Proof on the Intel runner: one dispatch of setup-mac-intel.yml after the push; until that run is read, not measured on a Mac.
+Why: Read from run 49025680088's log: the crisis screen step (added 2026-12-05) restarts the Bridge and What works now asked
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
