@@ -314,3 +314,14 @@ Merging the lead's branch with memory/ files modified failed: "Please commit you
 Full amika-brain pytest run from amika-brain/ with /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests/ -p no:cacheprovider: 2096 passed, 1 skipped, 1 xfailed, 1 warning in 168.20s. Run it in the background and read its output file.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8048 tool"],"by":["claude-code"]} -->
+
+## D-1922 REMIND_RECALL and REMIND_WHEN shut the hands gate on recall asks
+Decision: `REMIND_RECALL`/`REMIND_WHEN` shut the hands gate on 'remind me of/which/what/...' recall asks that carry no time (true-word 51-5, sets tests/deed/sets11.json, pushed at 75716a7f).
+Why: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-1901 Compile 49020222966 ran on 2aa76147, not on the pushed head 75716a7f
+The macOS Compile 49020222966 was started on `2aa76147`, which is not the head pushed for true-word (`75716a7f`). A Compile for `75716a7f` needs the lead's word before it is run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
