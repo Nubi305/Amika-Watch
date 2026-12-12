@@ -356,6 +356,7 @@ struct SpeaksFirstEveryPathTests {
         // The entries: typed, Talk and a notification's Reply go through phoneTurns; the Watch's turn through
         // answerText or answerAudio; each route out of them ends in one of the reporting functions above.
         #expect(body(model, "sendTyped").contains("phoneTurns(text: text"))
+        #expect(!body(model, "sendTyped").contains("return true"), "Send returns nothing: no value left by an old merge")
         #expect(body(model, "phoneTalkTapped").contains("phoneTurns("))
         let relayFile = try read("AmikaPhone/Interaction/HeartRelay.swift")
         #expect(body(relayFile, "reply").contains("await model.turn(text: text, pcm: nil, source: .reply)"))

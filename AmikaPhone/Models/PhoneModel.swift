@@ -1504,7 +1504,6 @@ extension PhoneModel {
         streaming.input = ""
         phoneTurnActive = true  // set before the Task starts, so a second Send right behind it queues
         Task { await phoneTurns(text: text, pcm: nil) }
-        return true
     }
 
     /// The iPhone's own Talk button: one spoken turn, answered on the iPhone. A tap while recording cancels it.
