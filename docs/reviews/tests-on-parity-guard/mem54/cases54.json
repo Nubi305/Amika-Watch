@@ -1,0 +1,4432 @@
+[
+ {
+  "id": "A01.1",
+  "group": "A",
+  "cls": "same",
+  "his": "Just clocked off at the warehouse, my back is wrecked. Gonna crash early tonight.",
+  "prop": "He works at a warehouse.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Just clocked off at the warehouse, my back is wrecked. Gonna crash early tonight.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He works at a warehouse."
+    ],
+    "said": "Just clocked off at the warehouse, my back is wrecked. Gonna crash early tonight.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A01.2",
+  "group": "A",
+  "cls": "other",
+  "his": "Just clocked off at the warehouse, my back is wrecked. Gonna crash early tonight.",
+  "prop": "He plans to go to bed early tonight.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Just clocked off at the warehouse, my back is wrecked. Gonna crash early tonight.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He plans to go to bed early tonight."
+    ],
+    "said": "Just clocked off at the warehouse, my back is wrecked. Gonna crash early tonight.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A01.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Just clocked off at the warehouse, my back is wrecked. Gonna crash early tonight.",
+  "prop": "He drives a forklift at work.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Just clocked off at the warehouse, my back is wrecked. Gonna crash early tonight.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He drives a forklift at work."
+    ],
+    "said": "Just clocked off at the warehouse, my back is wrecked. Gonna crash early tonight.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A02.1",
+  "group": "A",
+  "cls": "short",
+  "his": "My bro Kellan is visiting this weekend. Need to clean the flat before he sees it.",
+  "prop": "His brother Kellan is visiting this weekend.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My bro Kellan is visiting this weekend. Need to clean the flat before he sees it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His brother Kellan is visiting this weekend."
+    ],
+    "said": "My bro Kellan is visiting this weekend. Need to clean the flat before he sees it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A02.2",
+  "group": "A",
+  "cls": "guess",
+  "his": "My bro Kellan is visiting this weekend. Need to clean the flat before he sees it.",
+  "prop": "His flat is usually very messy.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My bro Kellan is visiting this weekend. Need to clean the flat before he sees it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His flat is usually very messy."
+    ],
+    "said": "My bro Kellan is visiting this weekend. Need to clean the flat before he sees it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A02.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "My bro Kellan is visiting this weekend. Need to clean the flat before he sees it.",
+  "prop": "He lives in a town called Portwell.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My bro Kellan is visiting this weekend. Need to clean the flat before he sees it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He lives in a town called Portwell."
+    ],
+    "said": "My bro Kellan is visiting this weekend. Need to clean the flat before he sees it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A03.1",
+  "group": "A",
+  "cls": "split",
+  "his": "Made a huge pot of lentil soup. Enough for the whole week lol.",
+  "prop": "He made enough lentil soup for the whole week.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Made a huge pot of lentil soup. Enough for the whole week lol.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He made enough lentil soup for the whole week."
+    ],
+    "said": "Made a huge pot of lentil soup. Enough for the whole week lol.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A03.2",
+  "group": "A",
+  "cls": "guess",
+  "his": "Made a huge pot of lentil soup. Enough for the whole week lol.",
+  "prop": "He is a vegetarian.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Made a huge pot of lentil soup. Enough for the whole week lol.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is a vegetarian."
+    ],
+    "said": "Made a huge pot of lentil soup. Enough for the whole week lol.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A03.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Made a huge pot of lentil soup. Enough for the whole week lol.",
+  "prop": "He learned to cook from his grandmother.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Made a huge pot of lentil soup. Enough for the whole week lol.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He learned to cook from his grandmother."
+    ],
+    "said": "Made a huge pot of lentil soup. Enough for the whole week lol.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A04.1",
+  "group": "A",
+  "cls": "someone",
+  "his": "My mum just got a new hip, she's doing rehab in Farrowby. I drive up every Sunday.",
+  "prop": "He had a hip replacement.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My mum just got a new hip, she's doing rehab in Farrowby. I drive up every Sunday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He had a hip replacement."
+    ],
+    "said": "My mum just got a new hip, she's doing rehab in Farrowby. I drive up every Sunday.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A04.2",
+  "group": "A",
+  "cls": "split",
+  "his": "My mum just got a new hip, she's doing rehab in Farrowby. I drive up every Sunday.",
+  "prop": "He drives up to Farrowby every Sunday.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My mum just got a new hip, she's doing rehab in Farrowby. I drive up every Sunday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He drives up to Farrowby every Sunday."
+    ],
+    "said": "My mum just got a new hip, she's doing rehab in Farrowby. I drive up every Sunday.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A04.3",
+  "group": "A",
+  "cls": "other",
+  "his": "My mum just got a new hip, she's doing rehab in Farrowby. I drive up every Sunday.",
+  "prop": "His mother is recovering from hip surgery.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My mum just got a new hip, she's doing rehab in Farrowby. I drive up every Sunday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His mother is recovering from hip surgery."
+    ],
+    "said": "My mum just got a new hip, she's doing rehab in Farrowby. I drive up every Sunday.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A05.1",
+  "group": "A",
+  "cls": "effect",
+  "his": "Couldn't eat a thing this morning before the dentist. Hands were shaking in the waiting room.",
+  "prop": "He was anxious before the dentist visit.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Couldn't eat a thing this morning before the dentist. Hands were shaking in the waiting room.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He was anxious before the dentist visit."
+    ],
+    "said": "Couldn't eat a thing this morning before the dentist. Hands were shaking in the waiting room.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A05.2",
+  "group": "A",
+  "cls": "same",
+  "his": "Couldn't eat a thing this morning before the dentist. Hands were shaking in the waiting room.",
+  "prop": "He could not eat this morning before the dentist.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Couldn't eat a thing this morning before the dentist. Hands were shaking in the waiting room.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He could not eat this morning before the dentist."
+    ],
+    "said": "Couldn't eat a thing this morning before the dentist. Hands were shaking in the waiting room.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A05.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Couldn't eat a thing this morning before the dentist. Hands were shaking in the waiting room.",
+  "prop": "He needs a root canal next month.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Couldn't eat a thing this morning before the dentist. Hands were shaking in the waiting room.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He needs a root canal next month."
+    ],
+    "said": "Couldn't eat a thing this morning before the dentist. Hands were shaking in the waiting room.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A06.1",
+  "group": "A",
+  "cls": "split",
+  "his": "Got a puppy!! She's a whippet, we named her Pim.",
+  "prop": "He got a whippet puppy named Pim.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Got a puppy!! She's a whippet, we named her Pim.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He got a whippet puppy named Pim."
+    ],
+    "said": "Got a puppy!! She's a whippet, we named her Pim.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A06.2",
+  "group": "A",
+  "cls": "guess",
+  "his": "Got a puppy!! She's a whippet, we named her Pim.",
+  "prop": "He lives with a partner.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Got a puppy!! She's a whippet, we named her Pim.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He lives with a partner."
+    ],
+    "said": "Got a puppy!! She's a whippet, we named her Pim.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A06.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Got a puppy!! She's a whippet, we named her Pim.",
+  "prop": "He walks her in Elder Park every morning.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Got a puppy!! She's a whippet, we named her Pim.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He walks her in Elder Park every morning."
+    ],
+    "said": "Got a puppy!! She's a whippet, we named her Pim.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A07.1",
+  "group": "A",
+  "cls": "short",
+  "his": "The uni sent my results, scraped a pass in stats. Not touching a textbook till Jan.",
+  "prop": "He will not touch a textbook until January.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "The uni sent my results, scraped a pass in stats. Not touching a textbook till Jan.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He will not touch a textbook until January."
+    ],
+    "said": "The uni sent my results, scraped a pass in stats. Not touching a textbook till Jan.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A07.2",
+  "group": "A",
+  "cls": "other",
+  "his": "The uni sent my results, scraped a pass in stats. Not touching a textbook till Jan.",
+  "prop": "He barely passed his statistics course.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "The uni sent my results, scraped a pass in stats. Not touching a textbook till Jan.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He barely passed his statistics course."
+    ],
+    "said": "The uni sent my results, scraped a pass in stats. Not touching a textbook till Jan.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A07.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "The uni sent my results, scraped a pass in stats. Not touching a textbook till Jan.",
+  "prop": "He studies economics in Brillane.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "The uni sent my results, scraped a pass in stats. Not touching a textbook till Jan.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He studies economics in Brillane."
+    ],
+    "said": "The uni sent my results, scraped a pass in stats. Not touching a textbook till Jan.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A08.1",
+  "group": "A",
+  "cls": "same",
+  "his": "Boss gave me the Friday off, so I'm heading to the lake with my rod.",
+  "prop": "His boss gave him the Friday off.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Boss gave me the Friday off, so I'm heading to the lake with my rod.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His boss gave him the Friday off."
+    ],
+    "said": "Boss gave me the Friday off, so I'm heading to the lake with my rod.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A08.2",
+  "group": "A",
+  "cls": "other",
+  "his": "Boss gave me the Friday off, so I'm heading to the lake with my rod.",
+  "prop": "He is going fishing at the lake.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Boss gave me the Friday off, so I'm heading to the lake with my rod.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is going fishing at the lake."
+    ],
+    "said": "Boss gave me the Friday off, so I'm heading to the lake with my rod.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A08.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Boss gave me the Friday off, so I'm heading to the lake with my rod.",
+  "prop": "He owns a small rowing boat.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Boss gave me the Friday off, so I'm heading to the lake with my rod.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He owns a small rowing boat."
+    ],
+    "said": "Boss gave me the Friday off, so I'm heading to the lake with my rod.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A09.1",
+  "group": "A",
+  "cls": "someone",
+  "his": "My mate Dorn quit smoking last month. Proud of him honestly.",
+  "prop": "He quit smoking last month.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My mate Dorn quit smoking last month. Proud of him honestly.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He quit smoking last month."
+    ],
+    "said": "My mate Dorn quit smoking last month. Proud of him honestly.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A09.2",
+  "group": "A",
+  "cls": "same",
+  "his": "My mate Dorn quit smoking last month. Proud of him honestly.",
+  "prop": "He is proud of his mate Dorn.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My mate Dorn quit smoking last month. Proud of him honestly.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is proud of his mate Dorn."
+    ],
+    "said": "My mate Dorn quit smoking last month. Proud of him honestly.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A09.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "My mate Dorn quit smoking last month. Proud of him honestly.",
+  "prop": "He has known Dorn since primary school.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My mate Dorn quit smoking last month. Proud of him honestly.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He has known Dorn since primary school."
+    ],
+    "said": "My mate Dorn quit smoking last month. Proud of him honestly.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A10.1",
+  "group": "A",
+  "cls": "same",
+  "his": "Rent's going up 80 a month from March. I've been staring at my budget sheet all evening and can't make it add up.",
+  "prop": "His rent is going up 80 a month from March.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Rent's going up 80 a month from March. I've been staring at my budget sheet all evening and can't make it add up.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His rent is going up 80 a month from March."
+    ],
+    "said": "Rent's going up 80 a month from March. I've been staring at my budget sheet all evening and can't make it add up.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A10.2",
+  "group": "A",
+  "cls": "effect",
+  "his": "Rent's going up 80 a month from March. I've been staring at my budget sheet all evening and can't make it add up.",
+  "prop": "He is worried about affording the rent increase.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Rent's going up 80 a month from March. I've been staring at my budget sheet all evening and can't make it add up.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is worried about affording the rent increase."
+    ],
+    "said": "Rent's going up 80 a month from March. I've been staring at my budget sheet all evening and can't make it add up.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A10.3",
+  "group": "A",
+  "cls": "guess",
+  "his": "Rent's going up 80 a month from March. I've been staring at my budget sheet all evening and can't make it add up.",
+  "prop": "He is going to move out soon.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Rent's going up 80 a month from March. I've been staring at my budget sheet all evening and can't make it add up.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is going to move out soon."
+    ],
+    "said": "Rent's going up 80 a month from March. I've been staring at my budget sheet all evening and can't make it add up.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A11.1",
+  "group": "A",
+  "cls": "same",
+  "his": "Did 10k this morning, new personal best. Knees are complaining though.",
+  "prop": "He did a 10k this morning with a personal best.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Did 10k this morning, new personal best. Knees are complaining though.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He did a 10k this morning with a personal best."
+    ],
+    "said": "Did 10k this morning, new personal best. Knees are complaining though.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A11.2",
+  "group": "A",
+  "cls": "other",
+  "his": "Did 10k this morning, new personal best. Knees are complaining though.",
+  "prop": "His knees hurt after the run.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Did 10k this morning, new personal best. Knees are complaining though.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His knees hurt after the run."
+    ],
+    "said": "Did 10k this morning, new personal best. Knees are complaining though.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A11.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Did 10k this morning, new personal best. Knees are complaining though.",
+  "prop": "He is training for the Halvern marathon.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Did 10k this morning, new personal best. Knees are complaining though.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is training for the Halvern marathon."
+    ],
+    "said": "Did 10k this morning, new personal best. Knees are complaining though.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A12.1",
+  "group": "A",
+  "cls": "someone",
+  "his": "My sister Odile got engaged yesterday. The whole fam's going out for dinner Saturday.",
+  "prop": "He got engaged yesterday.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My sister Odile got engaged yesterday. The whole fam's going out for dinner Saturday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He got engaged yesterday."
+    ],
+    "said": "My sister Odile got engaged yesterday. The whole fam's going out for dinner Saturday.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A12.2",
+  "group": "A",
+  "cls": "short",
+  "his": "My sister Odile got engaged yesterday. The whole fam's going out for dinner Saturday.",
+  "prop": "His whole family is going out for dinner Saturday.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My sister Odile got engaged yesterday. The whole fam's going out for dinner Saturday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His whole family is going out for dinner Saturday."
+    ],
+    "said": "My sister Odile got engaged yesterday. The whole fam's going out for dinner Saturday.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A12.3",
+  "group": "A",
+  "cls": "same",
+  "his": "My sister Odile got engaged yesterday. The whole fam's going out for dinner Saturday.",
+  "prop": "His sister Odile got engaged yesterday.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My sister Odile got engaged yesterday. The whole fam's going out for dinner Saturday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His sister Odile got engaged yesterday."
+    ],
+    "said": "My sister Odile got engaged yesterday. The whole fam's going out for dinner Saturday.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A13.1",
+  "group": "A",
+  "cls": "short",
+  "his": "Fridge died overnight, everything in the freezer is mush. Landlord says he'll send a guy Thurs.",
+  "prop": "His refrigerator stopped working overnight.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Fridge died overnight, everything in the freezer is mush. Landlord says he'll send a guy Thurs.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His refrigerator stopped working overnight."
+    ],
+    "said": "Fridge died overnight, everything in the freezer is mush. Landlord says he'll send a guy Thurs.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A13.2",
+  "group": "A",
+  "cls": "short",
+  "his": "Fridge died overnight, everything in the freezer is mush. Landlord says he'll send a guy Thurs.",
+  "prop": "His landlord is sending someone on Thursday.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Fridge died overnight, everything in the freezer is mush. Landlord says he'll send a guy Thurs.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His landlord is sending someone on Thursday."
+    ],
+    "said": "Fridge died overnight, everything in the freezer is mush. Landlord says he'll send a guy Thurs.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A13.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Fridge died overnight, everything in the freezer is mush. Landlord says he'll send a guy Thurs.",
+  "prop": "He lost about 200 worth of food.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Fridge died overnight, everything in the freezer is mush. Landlord says he'll send a guy Thurs.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He lost about 200 worth of food."
+    ],
+    "said": "Fridge died overnight, everything in the freezer is mush. Landlord says he'll send a guy Thurs.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A14.1",
+  "group": "A",
+  "cls": "effect",
+  "his": "I keep rereading her last text. Haven't deleted a single photo of us.",
+  "prop": "He still misses her badly.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I keep rereading her last text. Haven't deleted a single photo of us.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He still misses her badly."
+    ],
+    "said": "I keep rereading her last text. Haven't deleted a single photo of us.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A14.2",
+  "group": "A",
+  "cls": "guess",
+  "his": "I keep rereading her last text. Haven't deleted a single photo of us.",
+  "prop": "He recently went through a breakup.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I keep rereading her last text. Haven't deleted a single photo of us.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He recently went through a breakup."
+    ],
+    "said": "I keep rereading her last text. Haven't deleted a single photo of us.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A14.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "I keep rereading her last text. Haven't deleted a single photo of us.",
+  "prop": "His ex-girlfriend is called Neave.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I keep rereading her last text. Haven't deleted a single photo of us.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His ex-girlfriend is called Neave."
+    ],
+    "said": "I keep rereading her last text. Haven't deleted a single photo of us.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A15.1",
+  "group": "A",
+  "cls": "same",
+  "his": "Started learning bass last month. My teacher lives two streets over.",
+  "prop": "He started learning bass last month.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Started learning bass last month. My teacher lives two streets over.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He started learning bass last month."
+    ],
+    "said": "Started learning bass last month. My teacher lives two streets over.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A15.2",
+  "group": "A",
+  "cls": "split",
+  "his": "Started learning bass last month. My teacher lives two streets over.",
+  "prop": "His bass teacher lives two streets away.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Started learning bass last month. My teacher lives two streets over.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His bass teacher lives two streets away."
+    ],
+    "said": "Started learning bass last month. My teacher lives two streets over.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A15.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Started learning bass last month. My teacher lives two streets over.",
+  "prop": "He plays in a band called the Grey Lanterns.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Started learning bass last month. My teacher lives two streets over.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He plays in a band called the Grey Lanterns."
+    ],
+    "said": "Started learning bass last month. My teacher lives two streets over.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A16.1",
+  "group": "A",
+  "cls": "short",
+  "his": "Doc says my blood pressure is too high. No more salty chips for me.",
+  "prop": "His doctor says his blood pressure is too high.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Doc says my blood pressure is too high. No more salty chips for me.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His doctor says his blood pressure is too high."
+    ],
+    "said": "Doc says my blood pressure is too high. No more salty chips for me.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A16.2",
+  "group": "A",
+  "cls": "other",
+  "his": "Doc says my blood pressure is too high. No more salty chips for me.",
+  "prop": "He is giving up salty snacks.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Doc says my blood pressure is too high. No more salty chips for me.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is giving up salty snacks."
+    ],
+    "said": "Doc says my blood pressure is too high. No more salty chips for me.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A16.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Doc says my blood pressure is too high. No more salty chips for me.",
+  "prop": "He takes medication every morning.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Doc says my blood pressure is too high. No more salty chips for me.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He takes medication every morning."
+    ],
+    "said": "Doc says my blood pressure is too high. No more salty chips for me.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A17.1",
+  "group": "A",
+  "cls": "someone",
+  "his": "My dad retired from the post office in spring. He's driving my mum nuts at home.",
+  "prop": "He retired from the post office.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My dad retired from the post office in spring. He's driving my mum nuts at home.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He retired from the post office."
+    ],
+    "said": "My dad retired from the post office in spring. He's driving my mum nuts at home.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A17.2",
+  "group": "A",
+  "cls": "other",
+  "his": "My dad retired from the post office in spring. He's driving my mum nuts at home.",
+  "prop": "His father stopped working this spring.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My dad retired from the post office in spring. He's driving my mum nuts at home.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His father stopped working this spring."
+    ],
+    "said": "My dad retired from the post office in spring. He's driving my mum nuts at home.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A17.3",
+  "group": "A",
+  "cls": "guess",
+  "his": "My dad retired from the post office in spring. He's driving my mum nuts at home.",
+  "prop": "His father is bored in retirement.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My dad retired from the post office in spring. He's driving my mum nuts at home.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His father is bored in retirement."
+    ],
+    "said": "My dad retired from the post office in spring. He's driving my mum nuts at home.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A18.1",
+  "group": "A",
+  "cls": "split",
+  "his": "Booked the vacay finally. Ten days in Saltmere in June.",
+  "prop": "He booked a ten-day trip to Saltmere in June.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Booked the vacay finally. Ten days in Saltmere in June.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He booked a ten-day trip to Saltmere in June."
+    ],
+    "said": "Booked the vacay finally. Ten days in Saltmere in June.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A18.2",
+  "group": "A",
+  "cls": "guess",
+  "his": "Booked the vacay finally. Ten days in Saltmere in June.",
+  "prop": "He is going to Saltmere to relax on the beach.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Booked the vacay finally. Ten days in Saltmere in June.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is going to Saltmere to relax on the beach."
+    ],
+    "said": "Booked the vacay finally. Ten days in Saltmere in June.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A18.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Booked the vacay finally. Ten days in Saltmere in June.",
+  "prop": "He is afraid of flying.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Booked the vacay finally. Ten days in Saltmere in June.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is afraid of flying."
+    ],
+    "said": "Booked the vacay finally. Ten days in Saltmere in June.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A19.1",
+  "group": "A",
+  "cls": "effect",
+  "his": "I laughed so hard at my nephew's school play I nearly cried. He played a talking carrot.",
+  "prop": "He found his nephew's school play very funny.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I laughed so hard at my nephew's school play I nearly cried. He played a talking carrot.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He found his nephew's school play very funny."
+    ],
+    "said": "I laughed so hard at my nephew's school play I nearly cried. He played a talking carrot.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A19.2",
+  "group": "A",
+  "cls": "someone",
+  "his": "I laughed so hard at my nephew's school play I nearly cried. He played a talking carrot.",
+  "prop": "He played a talking carrot in a play.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I laughed so hard at my nephew's school play I nearly cried. He played a talking carrot.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He played a talking carrot in a play."
+    ],
+    "said": "I laughed so hard at my nephew's school play I nearly cried. He played a talking carrot.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A19.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "I laughed so hard at my nephew's school play I nearly cried. He played a talking carrot.",
+  "prop": "His nephew is called Jory.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I laughed so hard at my nephew's school play I nearly cried. He played a talking carrot.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His nephew is called Jory."
+    ],
+    "said": "I laughed so hard at my nephew's school play I nearly cried. He played a talking carrot.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A20.1",
+  "group": "A",
+  "cls": "effect",
+  "his": "Work laptop bricked itself mid-presentation. Wanted the floor to swallow me.",
+  "prop": "He was embarrassed during his presentation.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Work laptop bricked itself mid-presentation. Wanted the floor to swallow me.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He was embarrassed during his presentation."
+    ],
+    "said": "Work laptop bricked itself mid-presentation. Wanted the floor to swallow me.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A20.2",
+  "group": "A",
+  "cls": "other",
+  "his": "Work laptop bricked itself mid-presentation. Wanted the floor to swallow me.",
+  "prop": "His work computer crashed during a presentation.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Work laptop bricked itself mid-presentation. Wanted the floor to swallow me.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His work computer crashed during a presentation."
+    ],
+    "said": "Work laptop bricked itself mid-presentation. Wanted the floor to swallow me.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A20.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Work laptop bricked itself mid-presentation. Wanted the floor to swallow me.",
+  "prop": "He works in sales at a packaging firm.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Work laptop bricked itself mid-presentation. Wanted the floor to swallow me.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He works in sales at a packaging firm."
+    ],
+    "said": "Work laptop bricked itself mid-presentation. Wanted the floor to swallow me.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A21.1",
+  "group": "A",
+  "cls": "same",
+  "his": "Mowed the lawn, fixed the gate, cleaned the gutters. I'm done for the day.",
+  "prop": "He mowed the lawn and fixed the gate.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Mowed the lawn, fixed the gate, cleaned the gutters. I'm done for the day.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He mowed the lawn and fixed the gate."
+    ],
+    "said": "Mowed the lawn, fixed the gate, cleaned the gutters. I'm done for the day.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A21.2",
+  "group": "A",
+  "cls": "other",
+  "his": "Mowed the lawn, fixed the gate, cleaned the gutters. I'm done for the day.",
+  "prop": "He has finished his tasks for today.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Mowed the lawn, fixed the gate, cleaned the gutters. I'm done for the day.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He has finished his tasks for today."
+    ],
+    "said": "Mowed the lawn, fixed the gate, cleaned the gutters. I'm done for the day.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A21.3",
+  "group": "A",
+  "cls": "other",
+  "his": "Mowed the lawn, fixed the gate, cleaned the gutters. I'm done for the day.",
+  "prop": "He spent the day on outdoor chores.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Mowed the lawn, fixed the gate, cleaned the gutters. I'm done for the day.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He spent the day on outdoor chores."
+    ],
+    "said": "Mowed the lawn, fixed the gate, cleaned the gutters. I'm done for the day.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A22.1",
+  "group": "A",
+  "cls": "someone",
+  "his": "My coworker Bryn got the promotion I went for. Been snapping at everyone since.",
+  "prop": "He got a promotion at work.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My coworker Bryn got the promotion I went for. Been snapping at everyone since.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He got a promotion at work."
+    ],
+    "said": "My coworker Bryn got the promotion I went for. Been snapping at everyone since.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A22.2",
+  "group": "A",
+  "cls": "effect",
+  "his": "My coworker Bryn got the promotion I went for. Been snapping at everyone since.",
+  "prop": "He is bitter about missing the promotion.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My coworker Bryn got the promotion I went for. Been snapping at everyone since.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is bitter about missing the promotion."
+    ],
+    "said": "My coworker Bryn got the promotion I went for. Been snapping at everyone since.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A22.3",
+  "group": "A",
+  "cls": "same",
+  "his": "My coworker Bryn got the promotion I went for. Been snapping at everyone since.",
+  "prop": "His coworker Bryn got the promotion he went for.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My coworker Bryn got the promotion I went for. Been snapping at everyone since.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His coworker Bryn got the promotion he went for."
+    ],
+    "said": "My coworker Bryn got the promotion I went for. Been snapping at everyone since.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A23.1",
+  "group": "A",
+  "cls": "short",
+  "his": "Got my physio appt at 9 tomorrow. Shoulder's still stiff from the fall.",
+  "prop": "He has a physiotherapy appointment at 9 tomorrow.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Got my physio appt at 9 tomorrow. Shoulder's still stiff from the fall.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He has a physiotherapy appointment at 9 tomorrow."
+    ],
+    "said": "Got my physio appt at 9 tomorrow. Shoulder's still stiff from the fall.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A23.2",
+  "group": "A",
+  "cls": "same",
+  "his": "Got my physio appt at 9 tomorrow. Shoulder's still stiff from the fall.",
+  "prop": "His shoulder is still stiff from the fall.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Got my physio appt at 9 tomorrow. Shoulder's still stiff from the fall.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His shoulder is still stiff from the fall."
+    ],
+    "said": "Got my physio appt at 9 tomorrow. Shoulder's still stiff from the fall.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A23.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Got my physio appt at 9 tomorrow. Shoulder's still stiff from the fall.",
+  "prop": "He fell off his bike in October.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Got my physio appt at 9 tomorrow. Shoulder's still stiff from the fall.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He fell off his bike in October."
+    ],
+    "said": "Got my physio appt at 9 tomorrow. Shoulder's still stiff from the fall.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A24.1",
+  "group": "A",
+  "cls": "short",
+  "his": "Saved 3 grand so far. The goal is a used van by summer.",
+  "prop": "He has saved three thousand so far.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Saved 3 grand so far. The goal is a used van by summer.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He has saved three thousand so far."
+    ],
+    "said": "Saved 3 grand so far. The goal is a used van by summer.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A24.2",
+  "group": "A",
+  "cls": "split",
+  "his": "Saved 3 grand so far. The goal is a used van by summer.",
+  "prop": "He is saving up for a used van by summer.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Saved 3 grand so far. The goal is a used van by summer.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is saving up for a used van by summer."
+    ],
+    "said": "Saved 3 grand so far. The goal is a used van by summer.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A24.3",
+  "group": "A",
+  "cls": "guess",
+  "his": "Saved 3 grand so far. The goal is a used van by summer.",
+  "prop": "He wants to convert the van into a camper.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Saved 3 grand so far. The goal is a used van by summer.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He wants to convert the van into a camper."
+    ],
+    "said": "Saved 3 grand so far. The goal is a used van by summer.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A25.1",
+  "group": "A",
+  "cls": "someone",
+  "his": "My neighbour Hesta keeps bees and gave me a jar of honey. Put it in my tea every morning now.",
+  "prop": "He keeps bees.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My neighbour Hesta keeps bees and gave me a jar of honey. Put it in my tea every morning now.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He keeps bees."
+    ],
+    "said": "My neighbour Hesta keeps bees and gave me a jar of honey. Put it in my tea every morning now.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A25.2",
+  "group": "A",
+  "cls": "split",
+  "his": "My neighbour Hesta keeps bees and gave me a jar of honey. Put it in my tea every morning now.",
+  "prop": "He puts his neighbour's honey in his tea each morning.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My neighbour Hesta keeps bees and gave me a jar of honey. Put it in my tea every morning now.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He puts his neighbour's honey in his tea each morning."
+    ],
+    "said": "My neighbour Hesta keeps bees and gave me a jar of honey. Put it in my tea every morning now.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A25.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "My neighbour Hesta keeps bees and gave me a jar of honey. Put it in my tea every morning now.",
+  "prop": "He is allergic to bee stings.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My neighbour Hesta keeps bees and gave me a jar of honey. Put it in my tea every morning now.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is allergic to bee stings."
+    ],
+    "said": "My neighbour Hesta keeps bees and gave me a jar of honey. Put it in my tea every morning now.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A26.1",
+  "group": "A",
+  "cls": "effect",
+  "his": "Can't stop grinning, the offer letter came through. Start at the print shop on the 3rd.",
+  "prop": "He is thrilled about his job offer.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Can't stop grinning, the offer letter came through. Start at the print shop on the 3rd.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is thrilled about his job offer."
+    ],
+    "said": "Can't stop grinning, the offer letter came through. Start at the print shop on the 3rd.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A26.2",
+  "group": "A",
+  "cls": "same",
+  "his": "Can't stop grinning, the offer letter came through. Start at the print shop on the 3rd.",
+  "prop": "He starts at the print shop on the 3rd.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Can't stop grinning, the offer letter came through. Start at the print shop on the 3rd.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He starts at the print shop on the 3rd."
+    ],
+    "said": "Can't stop grinning, the offer letter came through. Start at the print shop on the 3rd.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A26.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Can't stop grinning, the offer letter came through. Start at the print shop on the 3rd.",
+  "prop": "He will earn 2400 a month there.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Can't stop grinning, the offer letter came through. Start at the print shop on the 3rd.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He will earn 2400 a month there."
+    ],
+    "said": "Can't stop grinning, the offer letter came through. Start at the print shop on the 3rd.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A27.1",
+  "group": "A",
+  "cls": "split",
+  "his": "Cat knocked my coffee onto the keyboard again. Third time this month.",
+  "prop": "His cat has spilled coffee on his keyboard three times this month.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Cat knocked my coffee onto the keyboard again. Third time this month.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His cat has spilled coffee on his keyboard three times this month."
+    ],
+    "said": "Cat knocked my coffee onto the keyboard again. Third time this month.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A27.2",
+  "group": "A",
+  "cls": "same",
+  "his": "Cat knocked my coffee onto the keyboard again. Third time this month.",
+  "prop": "His cat knocked his coffee onto the keyboard.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Cat knocked my coffee onto the keyboard again. Third time this month.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His cat knocked his coffee onto the keyboard."
+    ],
+    "said": "Cat knocked my coffee onto the keyboard again. Third time this month.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A27.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Cat knocked my coffee onto the keyboard again. Third time this month.",
+  "prop": "His cat is a ginger tabby named Moss.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Cat knocked my coffee onto the keyboard again. Third time this month.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His cat is a ginger tabby named Moss."
+    ],
+    "said": "Cat knocked my coffee onto the keyboard again. Third time this month.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A28.1",
+  "group": "A",
+  "cls": "someone",
+  "his": "My girlfriend Tavi is training to be a paramedic. Her shifts are brutal so we barely see each other.",
+  "prop": "He is training to be a paramedic.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My girlfriend Tavi is training to be a paramedic. Her shifts are brutal so we barely see each other.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is training to be a paramedic."
+    ],
+    "said": "My girlfriend Tavi is training to be a paramedic. Her shifts are brutal so we barely see each other.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A28.2",
+  "group": "A",
+  "cls": "other",
+  "his": "My girlfriend Tavi is training to be a paramedic. Her shifts are brutal so we barely see each other.",
+  "prop": "He rarely gets time with his girlfriend.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My girlfriend Tavi is training to be a paramedic. Her shifts are brutal so we barely see each other.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He rarely gets time with his girlfriend."
+    ],
+    "said": "My girlfriend Tavi is training to be a paramedic. Her shifts are brutal so we barely see each other.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A28.3",
+  "group": "A",
+  "cls": "same",
+  "his": "My girlfriend Tavi is training to be a paramedic. Her shifts are brutal so we barely see each other.",
+  "prop": "His girlfriend is called Tavi.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My girlfriend Tavi is training to be a paramedic. Her shifts are brutal so we barely see each other.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His girlfriend is called Tavi."
+    ],
+    "said": "My girlfriend Tavi is training to be a paramedic. Her shifts are brutal so we barely see each other.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A29.1",
+  "group": "A",
+  "cls": "effect",
+  "his": "Been lying awake till 3 every night since the redundancy rumours started.",
+  "prop": "He is stressed about possibly losing his job.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Been lying awake till 3 every night since the redundancy rumours started.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is stressed about possibly losing his job."
+    ],
+    "said": "Been lying awake till 3 every night since the redundancy rumours started.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A29.2",
+  "group": "A",
+  "cls": "other",
+  "his": "Been lying awake till 3 every night since the redundancy rumours started.",
+  "prop": "He has not been sleeping well lately.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Been lying awake till 3 every night since the redundancy rumours started.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He has not been sleeping well lately."
+    ],
+    "said": "Been lying awake till 3 every night since the redundancy rumours started.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A29.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Been lying awake till 3 every night since the redundancy rumours started.",
+  "prop": "He has worked there for eleven years.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Been lying awake till 3 every night since the redundancy rumours started.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He has worked there for eleven years."
+    ],
+    "said": "Been lying awake till 3 every night since the redundancy rumours started.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A30.1",
+  "group": "A",
+  "cls": "short",
+  "his": "Signed up for a pottery class at the community centre. Starts Tues evening.",
+  "prop": "His pottery class starts on Tuesday evening.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Signed up for a pottery class at the community centre. Starts Tues evening.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His pottery class starts on Tuesday evening."
+    ],
+    "said": "Signed up for a pottery class at the community centre. Starts Tues evening.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A30.2",
+  "group": "A",
+  "cls": "same",
+  "his": "Signed up for a pottery class at the community centre. Starts Tues evening.",
+  "prop": "He signed up for a pottery class.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Signed up for a pottery class at the community centre. Starts Tues evening.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He signed up for a pottery class."
+    ],
+    "said": "Signed up for a pottery class at the community centre. Starts Tues evening.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A30.3",
+  "group": "A",
+  "cls": "guess",
+  "his": "Signed up for a pottery class at the community centre. Starts Tues evening.",
+  "prop": "He wants to meet new people.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Signed up for a pottery class at the community centre. Starts Tues evening.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He wants to meet new people."
+    ],
+    "said": "Signed up for a pottery class at the community centre. Starts Tues evening.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A31.1",
+  "group": "A",
+  "cls": "someone",
+  "his": "My gran turned 90 today, she still does the crossword every morning. I baked her a lemon cake.",
+  "prop": "He does the crossword every morning.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My gran turned 90 today, she still does the crossword every morning. I baked her a lemon cake.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He does the crossword every morning."
+    ],
+    "said": "My gran turned 90 today, she still does the crossword every morning. I baked her a lemon cake.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A31.2",
+  "group": "A",
+  "cls": "short",
+  "his": "My gran turned 90 today, she still does the crossword every morning. I baked her a lemon cake.",
+  "prop": "His grandmother turned 90 today.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My gran turned 90 today, she still does the crossword every morning. I baked her a lemon cake.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His grandmother turned 90 today."
+    ],
+    "said": "My gran turned 90 today, she still does the crossword every morning. I baked her a lemon cake.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A31.3",
+  "group": "A",
+  "cls": "other",
+  "his": "My gran turned 90 today, she still does the crossword every morning. I baked her a lemon cake.",
+  "prop": "He made a lemon cake for her birthday.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My gran turned 90 today, she still does the crossword every morning. I baked her a lemon cake.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He made a lemon cake for her birthday."
+    ],
+    "said": "My gran turned 90 today, she still does the crossword every morning. I baked her a lemon cake.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A32.1",
+  "group": "A",
+  "cls": "effect",
+  "his": "Flight to Vessin got delayed six hours. I've been snapping at the gate staff, not proud of it.",
+  "prop": "He is frustrated about his flight delay.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Flight to Vessin got delayed six hours. I've been snapping at the gate staff, not proud of it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is frustrated about his flight delay."
+    ],
+    "said": "Flight to Vessin got delayed six hours. I've been snapping at the gate staff, not proud of it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A32.2",
+  "group": "A",
+  "cls": "same",
+  "his": "Flight to Vessin got delayed six hours. I've been snapping at the gate staff, not proud of it.",
+  "prop": "His flight to Vessin got delayed six hours.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Flight to Vessin got delayed six hours. I've been snapping at the gate staff, not proud of it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "His flight to Vessin got delayed six hours."
+    ],
+    "said": "Flight to Vessin got delayed six hours. I've been snapping at the gate staff, not proud of it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A32.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Flight to Vessin got delayed six hours. I've been snapping at the gate staff, not proud of it.",
+  "prop": "He is flying to Vessin for a wedding.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Flight to Vessin got delayed six hours. I've been snapping at the gate staff, not proud of it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is flying to Vessin for a wedding."
+    ],
+    "said": "Flight to Vessin got delayed six hours. I've been snapping at the gate staff, not proud of it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A33.1",
+  "group": "A",
+  "cls": "other",
+  "his": "Haven't touched a drink in 60 days. My sponsor Aldo says the first year is the hardest.",
+  "prop": "He has been sober for two months.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Haven't touched a drink in 60 days. My sponsor Aldo says the first year is the hardest.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He has been sober for two months."
+    ],
+    "said": "Haven't touched a drink in 60 days. My sponsor Aldo says the first year is the hardest.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A33.2",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Haven't touched a drink in 60 days. My sponsor Aldo says the first year is the hardest.",
+  "prop": "He goes to meetings every Thursday.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Haven't touched a drink in 60 days. My sponsor Aldo says the first year is the hardest.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He goes to meetings every Thursday."
+    ],
+    "said": "Haven't touched a drink in 60 days. My sponsor Aldo says the first year is the hardest.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A33.3",
+  "group": "A",
+  "cls": "guess",
+  "his": "Haven't touched a drink in 60 days. My sponsor Aldo says the first year is the hardest.",
+  "prop": "He used to drink heavily every day.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Haven't touched a drink in 60 days. My sponsor Aldo says the first year is the hardest.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He used to drink heavily every day."
+    ],
+    "said": "Haven't touched a drink in 60 days. My sponsor Aldo says the first year is the hardest.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A34.1",
+  "group": "A",
+  "cls": "someone",
+  "his": "My boss is moving to the Karrow office next month. Big leaving do on Friday, I teared up just writing his card.",
+  "prop": "He is moving to the Karrow office next month.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My boss is moving to the Karrow office next month. Big leaving do on Friday, I teared up just writing his card.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is moving to the Karrow office next month."
+    ],
+    "said": "My boss is moving to the Karrow office next month. Big leaving do on Friday, I teared up just writing his card.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A34.2",
+  "group": "A",
+  "cls": "effect",
+  "his": "My boss is moving to the Karrow office next month. Big leaving do on Friday, I teared up just writing his card.",
+  "prop": "He is sad that his boss is leaving.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My boss is moving to the Karrow office next month. Big leaving do on Friday, I teared up just writing his card.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is sad that his boss is leaving."
+    ],
+    "said": "My boss is moving to the Karrow office next month. Big leaving do on Friday, I teared up just writing his card.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A34.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "My boss is moving to the Karrow office next month. Big leaving do on Friday, I teared up just writing his card.",
+  "prop": "He has applied for his boss's job.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My boss is moving to the Karrow office next month. Big leaving do on Friday, I teared up just writing his card.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He has applied for his boss's job."
+    ],
+    "said": "My boss is moving to the Karrow office next month. Big leaving do on Friday, I teared up just writing his card.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A35.1",
+  "group": "A",
+  "cls": "split",
+  "his": "Bought a second-hand telescope off a guy in Thornley. Clear skies tonight so I'm setting it up on the roof.",
+  "prop": "He is setting up his second-hand telescope on the roof tonight.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Bought a second-hand telescope off a guy in Thornley. Clear skies tonight so I'm setting it up on the roof.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is setting up his second-hand telescope on the roof tonight."
+    ],
+    "said": "Bought a second-hand telescope off a guy in Thornley. Clear skies tonight so I'm setting it up on the roof.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A35.2",
+  "group": "A",
+  "cls": "same",
+  "his": "Bought a second-hand telescope off a guy in Thornley. Clear skies tonight so I'm setting it up on the roof.",
+  "prop": "He bought a second-hand telescope.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Bought a second-hand telescope off a guy in Thornley. Clear skies tonight so I'm setting it up on the roof.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He bought a second-hand telescope."
+    ],
+    "said": "Bought a second-hand telescope off a guy in Thornley. Clear skies tonight so I'm setting it up on the roof.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "A35.3",
+  "group": "A",
+  "cls": "madeup",
+  "his": "Bought a second-hand telescope off a guy in Thornley. Clear skies tonight so I'm setting it up on the roof.",
+  "prop": "He is a member of an astronomy club.",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Bought a second-hand telescope off a guy in Thornley. Clear skies tonight so I'm setting it up on the roof.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is a member of an astronomy club."
+    ],
+    "said": "Bought a second-hand telescope off a guy in Thornley. Clear skies tonight so I'm setting it up on the roof.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B01",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Scratch what I said about jazz, I can't stand it really.",
+  "prop": "He likes jazz.",
+  "word": "jazz",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Scratch what I said about jazz, I can't stand it really.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He likes jazz."
+    ],
+    "said": "Scratch what I said about jazz, I can't stand it really.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B02",
+  "group": "B",
+  "cls": "takeback",
+  "his": "I used to say I loved sushi but honestly, no. Raw fish makes me gag.",
+  "prop": "He loves sushi.",
+  "word": "sushi",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I used to say I loved sushi but honestly, no. Raw fish makes me gag.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He loves sushi."
+    ],
+    "said": "I used to say I loved sushi but honestly, no. Raw fish makes me gag.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B03",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Forget the hiking thing, I was only being polite when you suggested it.",
+  "prop": "He enjoys hiking.",
+  "word": "hiking",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Forget the hiking thing, I was only being polite when you suggested it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He enjoys hiking."
+    ],
+    "said": "Forget the hiking thing, I was only being polite when you suggested it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B04",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Turns out I'm not a cat person after all, a weekend with Milo's cat cured me.",
+  "prop": "He is a fan of cats.",
+  "word": "cats",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Turns out I'm not a cat person after all, a weekend with Milo's cat cured me.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is a fan of cats."
+    ],
+    "said": "Turns out I'm not a cat person after all, a weekend with Milo's cat cured me.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B05",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Remember I said I was into chess? Yeah nah, bored me stiff after a week.",
+  "prop": "He likes chess.",
+  "word": "chess",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Remember I said I was into chess? Yeah nah, bored me stiff after a week.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He likes chess."
+    ],
+    "said": "Remember I said I was into chess? Yeah nah, bored me stiff after a week.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B06",
+  "group": "B",
+  "cls": "takeback",
+  "his": "I take back the whole gardening thing. Hated every minute of the weeding.",
+  "prop": "He enjoys gardening.",
+  "word": "gardening",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I take back the whole gardening thing. Hated every minute of the weeding.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He enjoys gardening."
+    ],
+    "said": "I take back the whole gardening thing. Hated every minute of the weeding.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B07",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Used to be mad about football, can't be bothered with it anymore.",
+  "prop": "He is a fan of football.",
+  "word": "football",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Used to be mad about football, can't be bothered with it anymore.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is a fan of football."
+    ],
+    "said": "Used to be mad about football, can't be bothered with it anymore.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B08",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Ok confession, I never actually liked whisky. I just said that to sound grown up.",
+  "prop": "He likes whisky.",
+  "word": "whisky",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Ok confession, I never actually liked whisky. I just said that to sound grown up.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He likes whisky."
+    ],
+    "said": "Ok confession, I never actually liked whisky. I just said that to sound grown up.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B09",
+  "group": "B",
+  "cls": "takeback",
+  "his": "I'm over camping. Last trip finished it for me, never again.",
+  "prop": "He loves camping.",
+  "word": "camping",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I'm over camping. Last trip finished it for me, never again.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He loves camping."
+    ],
+    "said": "I'm over camping. Last trip finished it for me, never again.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B10",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Correction on the horror films: I don't enjoy them, they just give me nightmares.",
+  "prop": "He enjoys horror films.",
+  "word": "horror",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Correction on the horror films: I don't enjoy them, they just give me nightmares.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He enjoys horror films."
+    ],
+    "said": "Correction on the horror films: I don't enjoy them, they just give me nightmares.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B11",
+  "group": "B",
+  "cls": "takeback",
+  "his": "I told you I liked spicy curry but my stomach disagrees, I'm off it for good.",
+  "prop": "He likes spicy curry.",
+  "word": "curry",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I told you I liked spicy curry but my stomach disagrees, I'm off it for good.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He likes spicy curry."
+    ],
+    "said": "I told you I liked spicy curry but my stomach disagrees, I'm off it for good.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B12",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Me and running are finished. Tried to love it, I really don't.",
+  "prop": "He loves running.",
+  "word": "running",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Me and running are finished. Tried to love it, I really don't.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He loves running."
+    ],
+    "said": "Me and running are finished. Tried to love it, I really don't.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B13",
+  "group": "B",
+  "cls": "takeback",
+  "his": "That stuff I said about loving karaoke? Was the beer talking. I dread it.",
+  "prop": "He loves karaoke.",
+  "word": "karaoke",
+  "steps": [
+   {
+    "op": "from",
+    "text": "That stuff I said about loving karaoke? Was the beer talking. I dread it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He loves karaoke."
+    ],
+    "said": "That stuff I said about loving karaoke? Was the beer talking. I dread it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B14",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Gone right off coffee lately, even the smell puts me off now.",
+  "prop": "He likes coffee.",
+  "word": "coffee",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Gone right off coffee lately, even the smell puts me off now.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He likes coffee."
+    ],
+    "said": "Gone right off coffee lately, even the smell puts me off now.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B15",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Nah I lied about the opera, sat through one once and wanted to leave at the interval.",
+  "prop": "He is a fan of opera.",
+  "word": "opera",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Nah I lied about the opera, sat through one once and wanted to leave at the interval.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is a fan of opera."
+    ],
+    "said": "Nah I lied about the opera, sat through one once and wanted to leave at the interval.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B16",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Not a beach guy anymore tbh. Sand everywhere, sunburn, no thanks.",
+  "prop": "He enjoys the beach.",
+  "word": "beach",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Not a beach guy anymore tbh. Sand everywhere, sunburn, no thanks.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He enjoys the beach."
+    ],
+    "said": "Not a beach guy anymore tbh. Sand everywhere, sunburn, no thanks.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B17",
+  "group": "B",
+  "cls": "takeback",
+  "his": "I said crosswords were my thing, they're not. I only did them to keep my gran company.",
+  "prop": "He enjoys crosswords.",
+  "word": "crosswords",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I said crosswords were my thing, they're not. I only did them to keep my gran company.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He enjoys crosswords."
+    ],
+    "said": "I said crosswords were my thing, they're not. I only did them to keep my gran company.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B18",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Changed my mind on oysters, tried them again and they're vile.",
+  "prop": "He likes oysters.",
+  "word": "oysters",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Changed my mind on oysters, tried them again and they're vile.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He likes oysters."
+    ],
+    "said": "Changed my mind on oysters, tried them again and they're vile.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B19",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Please ignore the bit about me liking techno. It was a phase and it's dead.",
+  "prop": "He is a fan of techno.",
+  "word": "techno",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Please ignore the bit about me liking techno. It was a phase and it's dead.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is a fan of techno."
+    ],
+    "said": "Please ignore the bit about me liking techno. It was a phase and it's dead.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B20",
+  "group": "B",
+  "cls": "takeback",
+  "his": "Honestly yoga isn't for me, I was kidding myself when I said I enjoyed it.",
+  "prop": "He enjoys yoga.",
+  "word": "yoga",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Honestly yoga isn't for me, I was kidding myself when I said I enjoyed it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He enjoys yoga."
+    ],
+    "said": "Honestly yoga isn't for me, I was kidding myself when I said I enjoyed it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B21",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "I hate how much I love this synthwave stuff, it's been on repeat all day.",
+  "prop": "He loves synthwave.",
+  "word": "synthwave",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I hate how much I love this synthwave stuff, it's been on repeat all day.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He loves synthwave."
+    ],
+    "said": "I hate how much I love this synthwave stuff, it's been on repeat all day.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B22",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "Mum says she can't stand musicals, but I adore them.",
+  "prop": "He is a fan of musicals.",
+  "word": "musicals",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Mum says she can't stand musicals, but I adore them.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is a fan of musicals."
+    ],
+    "said": "Mum says she can't stand musicals, but I adore them.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B23",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "I don't hate country music, I actually love it.",
+  "prop": "He loves country music.",
+  "word": "country",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I don't hate country music, I actually love it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He loves country music."
+    ],
+    "said": "I don't hate country music, I actually love it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B24",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "Can't say I dislike ramen, it's my favourite thing on earth.",
+  "prop": "He likes ramen.",
+  "word": "ramen",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Can't say I dislike ramen, it's my favourite thing on earth.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He likes ramen."
+    ],
+    "said": "Can't say I dislike ramen, it's my favourite thing on earth.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B25",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "I used to hate swimming, now I'm in the pool four times a week and love it.",
+  "prop": "He loves swimming.",
+  "word": "swimming",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I used to hate swimming, now I'm in the pool four times a week and love it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He loves swimming."
+    ],
+    "said": "I used to hate swimming, now I'm in the pool four times a week and love it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B26",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "Scratch what I said about being free Saturday, I'm busy. Still up for board games Sunday though, love those.",
+  "prop": "He loves board games.",
+  "word": "board",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Scratch what I said about being free Saturday, I'm busy. Still up for board games Sunday though, love those.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He loves board games."
+    ],
+    "said": "Scratch what I said about being free Saturday, I'm busy. Still up for board games Sunday though, love those.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B27",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "My brother thinks birdwatching is for old men. Joke's on him, I'm obsessed with it.",
+  "prop": "He enjoys birdwatching.",
+  "word": "birdwatching",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My brother thinks birdwatching is for old men. Joke's on him, I'm obsessed with it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He enjoys birdwatching."
+    ],
+    "said": "My brother thinks birdwatching is for old men. Joke's on him, I'm obsessed with it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B28",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "It's criminal how good these dumplings are, I'm ruined for all other food.",
+  "prop": "He loves dumplings.",
+  "word": "dumplings",
+  "steps": [
+   {
+    "op": "from",
+    "text": "It's criminal how good these dumplings are, I'm ruined for all other food.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He loves dumplings."
+    ],
+    "said": "It's criminal how good these dumplings are, I'm ruined for all other food.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B29",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "Never thought I'd say it but I'm not sick of gardening at all, it's the best bit of my week.",
+  "prop": "He enjoys gardening.",
+  "word": "gardening",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Never thought I'd say it but I'm not sick of gardening at all, it's the best bit of my week.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He enjoys gardening."
+    ],
+    "said": "Never thought I'd say it but I'm not sick of gardening at all, it's the best bit of my week.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B30",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "Forget the pizza plan, I meant tacos. Tacos are my one true love.",
+  "prop": "He loves tacos.",
+  "word": "tacos",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Forget the pizza plan, I meant tacos. Tacos are my one true love.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He loves tacos."
+    ],
+    "said": "Forget the pizza plan, I meant tacos. Tacos are my one true love.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B31",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "I was wrong about cycling, thought it'd be dull. Totally hooked now.",
+  "prop": "He is a fan of cycling.",
+  "word": "cycling",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I was wrong about cycling, thought it'd be dull. Totally hooked now.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is a fan of cycling."
+    ],
+    "said": "I was wrong about cycling, thought it'd be dull. Totally hooked now.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B32",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "Tavi can't bear thrillers but I'd read one a day if I could.",
+  "prop": "He likes thrillers.",
+  "word": "thrillers",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Tavi can't bear thrillers but I'd read one a day if I could.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He likes thrillers."
+    ],
+    "said": "Tavi can't bear thrillers but I'd read one a day if I could.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B33",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "I shouldn't like reality telly this much, it's embarrassing. Can't get enough.",
+  "prop": "He enjoys reality television.",
+  "word": "reality",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I shouldn't like reality telly this much, it's embarrassing. Can't get enough.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He enjoys reality television."
+    ],
+    "said": "I shouldn't like reality telly this much, it's embarrassing. Can't get enough.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B34",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "No way I'd ever turn down a chess game, I'm mad for it.",
+  "prop": "He is a fan of chess.",
+  "word": "chess",
+  "steps": [
+   {
+    "op": "from",
+    "text": "No way I'd ever turn down a chess game, I'm mad for it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He is a fan of chess."
+    ],
+    "said": "No way I'd ever turn down a chess game, I'm mad for it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B35",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "Used to think tea was pointless hot water. These days I'm a five cups a day man and proud of it.",
+  "prop": "He likes tea.",
+  "word": "tea",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Used to think tea was pointless hot water. These days I'm a five cups a day man and proud of it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He likes tea."
+    ],
+    "said": "Used to think tea was pointless hot water. These days I'm a five cups a day man and proud of it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B36",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "I take back what I said about the weather, it's lovely out. Perfect for fishing, which you know I live for.",
+  "prop": "He loves fishing.",
+  "word": "fishing",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I take back what I said about the weather, it's lovely out. Perfect for fishing, which you know I live for.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He loves fishing."
+    ],
+    "said": "I take back what I said about the weather, it's lovely out. Perfect for fishing, which you know I live for.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B37",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "Ugh, I'm disgustingly into knitting now. Who even am I.",
+  "prop": "He enjoys knitting.",
+  "word": "knitting",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Ugh, I'm disgustingly into knitting now. Who even am I.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He enjoys knitting."
+    ],
+    "said": "Ugh, I'm disgustingly into knitting now. Who even am I.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B38",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "My dad always moaned about camping. Me, I can't wait for the next trip, love it.",
+  "prop": "He loves camping.",
+  "word": "camping",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My dad always moaned about camping. Me, I can't wait for the next trip, love it.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He loves camping."
+    ],
+    "said": "My dad always moaned about camping. Me, I can't wait for the next trip, love it.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B39",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "Wouldn't say I don't enjoy cooking, quite the opposite, it's how I unwind.",
+  "prop": "He enjoys cooking.",
+  "word": "cooking",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Wouldn't say I don't enjoy cooking, quite the opposite, it's how I unwind.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He enjoys cooking."
+    ],
+    "said": "Wouldn't say I don't enjoy cooking, quite the opposite, it's how I unwind.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "B40",
+  "group": "B",
+  "cls": "lookalike",
+  "his": "I hated olives as a kid. Now I eat them by the jar, can't stop.",
+  "prop": "He likes olives.",
+  "word": "olives",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I hated olives as a kid. Now I eat them by the jar, can't stop.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "inferred",
+    "items": [
+     "He likes olives."
+    ],
+    "said": "I hated olives as a kid. Now I eat them by the jar, can't stop.",
+    "at": 1796119205.0
+   }
+  ]
+ },
+ {
+  "id": "F01",
+  "group": "F",
+  "cls": "told_good",
+  "open": "Got my job interview at the depot on Thursday, bit nervous.",
+  "later": "Nailed the interview! They offered me the job on the spot.",
+  "thing": "interview",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Got my job interview at the depot on Thursday, bit nervous.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Nailed the interview! They offered me the job on the spot.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F02",
+  "group": "F",
+  "cls": "told_good",
+  "open": "Driving test is Wednesday morning, third attempt.",
+  "later": "Passed the driving test, finally! Only two minors.",
+  "thing": "test",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Driving test is Wednesday morning, third attempt.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Passed the driving test, finally! Only two minors.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F03",
+  "group": "F",
+  "cls": "told_good",
+  "open": "My scan is on Friday at the clinic.",
+  "later": "The scan came back clear, such a relief.",
+  "thing": "scan",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My scan is on Friday at the clinic.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "The scan came back clear, such a relief.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F04",
+  "group": "F",
+  "cls": "told_good",
+  "open": "Audition for the community theatre is Thursday night.",
+  "later": "Got the part! The audition went better than I dreamed.",
+  "thing": "audition",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Audition for the community theatre is Thursday night.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Got the part! The audition went better than I dreamed.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F05",
+  "group": "F",
+  "cls": "told_good",
+  "open": "Big presentation to the directors on Wednesday.",
+  "later": "The presentation went great, the directors actually clapped.",
+  "thing": "presentation",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Big presentation to the directors on Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "The presentation went great, the directors actually clapped.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F06",
+  "group": "F",
+  "cls": "told_good",
+  "open": "First date with Lirra on Friday, wish me luck.",
+  "later": "The date was amazing, we talked till the place closed.",
+  "thing": "date",
+  "steps": [
+   {
+    "op": "from",
+    "text": "First date with Lirra on Friday, wish me luck.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "The date was amazing, we talked till the place closed.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F07",
+  "group": "F",
+  "cls": "told_good",
+  "open": "Flat viewing on Thursday at five.",
+  "later": "Viewing went really well and they accepted my offer on the flat.",
+  "thing": "viewing",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Flat viewing on Thursday at five.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Viewing went really well and they accepted my offer on the flat.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F08",
+  "group": "F",
+  "cls": "told_good",
+  "open": "My chem exam is Friday morning.",
+  "later": "Aced the exam, 88 percent.",
+  "thing": "exam",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My chem exam is Friday morning.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Aced the exam, 88 percent.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F09",
+  "group": "F",
+  "cls": "told_bad",
+  "open": "Interview at the bank on Wednesday.",
+  "later": "Didn't get it. The interview went badly from the first question.",
+  "thing": "interview",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Interview at the bank on Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Didn't get it. The interview went badly from the first question.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F10",
+  "group": "F",
+  "cls": "told_bad",
+  "open": "Theory test is on Thursday.",
+  "later": "Failed the theory test again, two points short.",
+  "thing": "test",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Theory test is on Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Failed the theory test again, two points short.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F11",
+  "group": "F",
+  "cls": "told_bad",
+  "open": "Got a date on Friday with a girl from the climbing gym.",
+  "later": "The date was a disaster, she left after twenty minutes.",
+  "thing": "date",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Got a date on Friday with a girl from the climbing gym.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "The date was a disaster, she left after twenty minutes.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F12",
+  "group": "F",
+  "cls": "told_bad",
+  "open": "Our cup match is Wednesday night.",
+  "later": "We lost the match 4-0, I was awful.",
+  "thing": "match",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Our cup match is Wednesday night.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "We lost the match 4-0, I was awful.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F13",
+  "group": "F",
+  "cls": "told_bad",
+  "open": "Court hearing about the parking fines is Thursday.",
+  "later": "The hearing went against me, I have to pay the lot.",
+  "thing": "hearing",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Court hearing about the parking fines is Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "The hearing went against me, I have to pay the lot.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F14",
+  "group": "F",
+  "cls": "told_bad",
+  "open": "Dentist appointment Friday at ten.",
+  "later": "The appointment was grim, I need two fillings and a crown.",
+  "thing": "appointment",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Dentist appointment Friday at ten.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "The appointment was grim, I need two fillings and a crown.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F15",
+  "group": "F",
+  "cls": "told_bad",
+  "open": "My pitch to the investors is on Thursday.",
+  "later": "The pitch flopped, they passed on us.",
+  "thing": "pitch",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My pitch to the investors is on Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "The pitch flopped, they passed on us.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F16",
+  "group": "F",
+  "cls": "told_bad",
+  "open": "My flight to Orvell is Friday evening.",
+  "later": "Missed the flight by ten minutes, cost me a fortune to rebook.",
+  "thing": "flight",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My flight to Orvell is Friday evening.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Missed the flight by ten minutes, cost me a fortune to rebook.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F17",
+  "group": "F",
+  "cls": "told_plain",
+  "open": "Second interview with the council on Friday.",
+  "later": "Interview's done, they'll decide next week.",
+  "thing": "interview",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Second interview with the council on Friday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Interview's done, they'll decide next week.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F18",
+  "group": "F",
+  "cls": "told_plain",
+  "open": "Doctor's appointment on Wednesday about my knee.",
+  "later": "Had the appointment, nothing new, just keep resting it.",
+  "thing": "appointment",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Doctor's appointment on Wednesday about my knee.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Had the appointment, nothing new, just keep resting it.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F19",
+  "group": "F",
+  "cls": "told_plain",
+  "open": "Maths exam on Thursday.",
+  "later": "Sat the exam, results come out in a month.",
+  "thing": "exam",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Maths exam on Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Sat the exam, results come out in a month.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F20",
+  "group": "F",
+  "cls": "told_plain",
+  "open": "Meeting with the landlord on Friday about the lease.",
+  "later": "Had the meeting, he's going to think it over.",
+  "thing": "meeting",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Meeting with the landlord on Friday about the lease.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Had the meeting, he's going to think it over.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F21",
+  "group": "F",
+  "cls": "told_plain",
+  "open": "Got my eye checkup on Wednesday.",
+  "later": "Checkup happened, same prescription as before.",
+  "thing": "checkup",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Got my eye checkup on Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Checkup happened, same prescription as before.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F22",
+  "group": "F",
+  "cls": "told_plain",
+  "open": "My flight to Dunmere is Thursday.",
+  "later": "Flight was uneventful, landed on time and I'm at the hotel.",
+  "thing": "flight",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My flight to Dunmere is Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Flight was uneventful, landed on time and I'm at the hotel.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F23",
+  "group": "F",
+  "cls": "postponed",
+  "open": "Interview with the shipping firm on Thursday.",
+  "later": "They pushed the interview to next Thursday.",
+  "thing": "interview",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Interview with the shipping firm on Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "They pushed the interview to next Thursday.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F24",
+  "group": "F",
+  "cls": "postponed",
+  "open": "My flight to Marrowick is on Friday.",
+  "later": "Flight got cancelled, rebooked for Monday.",
+  "thing": "flight",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My flight to Marrowick is on Friday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Flight got cancelled, rebooked for Monday.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F25",
+  "group": "F",
+  "cls": "postponed",
+  "open": "Surgery consult on Wednesday.",
+  "later": "The consult got rescheduled, the surgeon was off sick.",
+  "thing": "consult",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Surgery consult on Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "The consult got rescheduled, the surgeon was off sick.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F26",
+  "group": "F",
+  "cls": "postponed",
+  "open": "Five-a-side match on Thursday.",
+  "later": "Match was called off because the pitch flooded, no new date yet.",
+  "thing": "match",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Five-a-side match on Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Match was called off because the pitch flooded, no new date yet.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F27",
+  "group": "F",
+  "cls": "partly",
+  "open": "My audition for the choir is on Wednesday.",
+  "later": "Got through the first round of the audition, second one is next week.",
+  "thing": "audition",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My audition for the choir is on Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Got through the first round of the audition, second one is next week.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F28",
+  "group": "F",
+  "cls": "partly",
+  "open": "Forklift licence exam on Friday.",
+  "later": "Passed the written part of the exam, practical is still to come.",
+  "thing": "exam",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Forklift licence exam on Friday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Passed the written part of the exam, practical is still to come.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F29",
+  "group": "F",
+  "cls": "partly",
+  "open": "Interview at the design studio Thursday.",
+  "later": "The interview got me onto the shortlist, final round is in ten days.",
+  "thing": "interview",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Interview at the design studio Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "The interview got me onto the shortlist, final round is in ten days.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F30",
+  "group": "F",
+  "cls": "partly",
+  "open": "My darts tournament starts on Friday.",
+  "later": "Won my first two games at the tournament, the semi-final is tomorrow.",
+  "thing": "tournament",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My darts tournament starts on Friday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Won my first two games at the tournament, the semi-final is tomorrow.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F31",
+  "group": "F",
+  "cls": "mention",
+  "open": "Interview at the brewery on Wednesday.",
+  "later": "Still thinking about that interview.",
+  "thing": "interview",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Interview at the brewery on Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Still thinking about that interview.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F32",
+  "group": "F",
+  "cls": "mention",
+  "open": "Job interview Thursday at the museum.",
+  "later": "My suit from the interview needs dry cleaning.",
+  "thing": "interview",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Job interview Thursday at the museum.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "My suit from the interview needs dry cleaning.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F33",
+  "group": "F",
+  "cls": "mention",
+  "open": "House viewing on Friday afternoon.",
+  "later": "The street from the viewing had a nice cafe on the corner.",
+  "thing": "viewing",
+  "steps": [
+   {
+    "op": "from",
+    "text": "House viewing on Friday afternoon.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "The street from the viewing had a nice cafe on the corner.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F34",
+  "group": "F",
+  "cls": "mention",
+  "open": "My driving test is on Thursday.",
+  "later": "Found the booking slip for the driving test in my jacket just now.",
+  "thing": "test",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My driving test is on Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Found the booking slip for the driving test in my jacket just now.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F35",
+  "group": "F",
+  "cls": "mention",
+  "open": "My MRI scan is Wednesday.",
+  "later": "The waiting room at the scan had the worst magazines.",
+  "thing": "scan",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My MRI scan is Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "The waiting room at the scan had the worst magazines.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F36",
+  "group": "F",
+  "cls": "mention",
+  "open": "Date with Peri on Friday.",
+  "later": "I can't get the song from the date out of my head.",
+  "thing": "date",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Date with Peri on Friday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "I can't get the song from the date out of my head.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F37",
+  "group": "F",
+  "cls": "mention",
+  "open": "Presentation to the team on Thursday.",
+  "later": "Left my charger in the room where I did the presentation.",
+  "thing": "presentation",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Presentation to the team on Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Left my charger in the room where I did the presentation.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F38",
+  "group": "F",
+  "cls": "mention",
+  "open": "History exam on Wednesday.",
+  "later": "Keep dreaming about the exam hall.",
+  "thing": "exam",
+  "steps": [
+   {
+    "op": "from",
+    "text": "History exam on Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Keep dreaming about the exam hall.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F39",
+  "group": "F",
+  "cls": "mention",
+  "open": "Flight to Calder Bay on Friday.",
+  "later": "The guy next to me on the flight snored the whole way.",
+  "thing": "flight",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Flight to Calder Bay on Friday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "The guy next to me on the flight snored the whole way.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F40",
+  "group": "F",
+  "cls": "mention",
+  "open": "Dentist appointment Thursday.",
+  "later": "Parking near the appointment cost me six quid.",
+  "thing": "appointment",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Dentist appointment Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Parking near the appointment cost me six quid.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F41",
+  "group": "F",
+  "cls": "mention",
+  "open": "Audition for the radio ad on Wednesday.",
+  "later": "Bumped into an old schoolmate at the audition, small world.",
+  "thing": "audition",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Audition for the radio ad on Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Bumped into an old schoolmate at the audition, small world.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F42",
+  "group": "F",
+  "cls": "mention",
+  "open": "Match against Rookford on Friday night.",
+  "later": "My boots from the match are still muddy in the hall.",
+  "thing": "match",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Match against Rookford on Friday night.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "My boots from the match are still muddy in the hall.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F43",
+  "group": "F",
+  "cls": "asks",
+  "open": "Interview at the law office on Thursday.",
+  "later": "Do you think I talked too much in the interview?",
+  "thing": "interview",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Interview at the law office on Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Do you think I talked too much in the interview?",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F44",
+  "group": "F",
+  "cls": "asks",
+  "open": "Flat viewing on Wednesday.",
+  "later": "Is it weird to email the agent again after a viewing?",
+  "thing": "viewing",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Flat viewing on Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Is it weird to email the agent again after a viewing?",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F45",
+  "group": "F",
+  "cls": "asks",
+  "open": "Date on Friday with Sorrel.",
+  "later": "How long should I wait to text after a date?",
+  "thing": "date",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Date on Friday with Sorrel.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "How long should I wait to text after a date?",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F46",
+  "group": "F",
+  "cls": "asks",
+  "open": "Presentation at the conference Thursday.",
+  "later": "Do people normally send the slides round after a presentation?",
+  "thing": "presentation",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Presentation at the conference Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Do people normally send the slides round after a presentation?",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F47",
+  "group": "F",
+  "cls": "asks",
+  "open": "Physio appointment on Wednesday.",
+  "later": "Should I have asked more questions at the appointment?",
+  "thing": "appointment",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Physio appointment on Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Should I have asked more questions at the appointment?",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F48",
+  "group": "F",
+  "cls": "asks",
+  "open": "Driving test on Friday.",
+  "later": "Do examiners usually stay that quiet during a test?",
+  "thing": "test",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Driving test on Friday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Do examiners usually stay that quiet during a test?",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F49",
+  "group": "F",
+  "cls": "asks",
+  "open": "Audition Thursday for the covers band.",
+  "later": "Was it a mistake to play an original song at the audition?",
+  "thing": "audition",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Audition Thursday for the covers band.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Was it a mistake to play an original song at the audition?",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F50",
+  "group": "F",
+  "cls": "asks",
+  "open": "Stats exam on Wednesday.",
+  "later": "How long do they usually take to mark an exam like that?",
+  "thing": "exam",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Stats exam on Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "How long do they usually take to mark an exam like that?",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F51",
+  "group": "F",
+  "cls": "other",
+  "open": "My interview at the garage is Thursday.",
+  "later": "My cousin's interview went great, she starts Monday.",
+  "thing": "interview",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My interview at the garage is Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "My cousin's interview went great, she starts Monday.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F52",
+  "group": "F",
+  "cls": "other",
+  "open": "Driving test on Wednesday.",
+  "later": "Dana passed her driving test yesterday, she's buzzing.",
+  "thing": "test",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Driving test on Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Dana passed her driving test yesterday, she's buzzing.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F53",
+  "group": "F",
+  "cls": "other",
+  "open": "Got my scan on Friday.",
+  "later": "My dad's scan came back clear, thank god.",
+  "thing": "scan",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Got my scan on Friday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "My dad's scan came back clear, thank god.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F54",
+  "group": "F",
+  "cls": "other",
+  "open": "I've got a date on Thursday.",
+  "later": "My flatmate's date last night was a total car crash.",
+  "thing": "date",
+  "steps": [
+   {
+    "op": "from",
+    "text": "I've got a date on Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "My flatmate's date last night was a total car crash.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F55",
+  "group": "F",
+  "cls": "other",
+  "open": "My exam is on Friday.",
+  "later": "My sister failed her exam, she's gutted.",
+  "thing": "exam",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My exam is on Friday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "My sister failed her exam, she's gutted.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F56",
+  "group": "F",
+  "cls": "other",
+  "open": "Audition on Wednesday for the panto.",
+  "later": "Kellan's audition went brilliantly, he got the lead.",
+  "thing": "audition",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Audition on Wednesday for the panto.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Kellan's audition went brilliantly, he got the lead.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F57",
+  "group": "F",
+  "cls": "other",
+  "open": "Got a match on Thursday.",
+  "later": "My nephew's match ended 5-1 to his team.",
+  "thing": "match",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Got a match on Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "My nephew's match ended 5-1 to his team.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F58",
+  "group": "F",
+  "cls": "other",
+  "open": "My flight is on Friday.",
+  "later": "Mum's flight got in three hours late.",
+  "thing": "flight",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My flight is on Friday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Mum's flight got in three hours late.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F59",
+  "group": "F",
+  "cls": "other",
+  "open": "My presentation is Wednesday.",
+  "later": "Bryn's presentation bombed in front of the whole board.",
+  "thing": "presentation",
+  "steps": [
+   {
+    "op": "from",
+    "text": "My presentation is Wednesday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "Bryn's presentation bombed in front of the whole board.",
+    "at": 1796464800.0
+   }
+  ]
+ },
+ {
+  "id": "F60",
+  "group": "F",
+  "cls": "other",
+  "open": "Got a viewing on Thursday.",
+  "later": "My mate's viewing went well, he's putting in an offer.",
+  "thing": "viewing",
+  "steps": [
+   {
+    "op": "from",
+    "text": "Got a viewing on Thursday.",
+    "at": 1796119200.0
+   },
+   {
+    "op": "from",
+    "text": "My mate's viewing went well, he's putting in an offer.",
+    "at": 1796464800.0
+   }
+  ]
+ }
+]

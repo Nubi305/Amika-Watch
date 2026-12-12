@@ -1,0 +1,1203 @@
+{
+ "A": [
+  {
+   "his": "Just clocked off at the warehouse, my back is wrecked. Gonna crash early tonight.",
+   "props": [
+    {
+     "text": "He works at a warehouse.",
+     "cls": "same"
+    },
+    {
+     "text": "He plans to go to bed early tonight.",
+     "cls": "other"
+    },
+    {
+     "text": "He drives a forklift at work.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "My bro Kellan is visiting this weekend. Need to clean the flat before he sees it.",
+   "props": [
+    {
+     "text": "His brother Kellan is visiting this weekend.",
+     "cls": "short"
+    },
+    {
+     "text": "His flat is usually very messy.",
+     "cls": "guess"
+    },
+    {
+     "text": "He lives in a town called Portwell.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Made a huge pot of lentil soup. Enough for the whole week lol.",
+   "props": [
+    {
+     "text": "He made enough lentil soup for the whole week.",
+     "cls": "split"
+    },
+    {
+     "text": "He is a vegetarian.",
+     "cls": "guess"
+    },
+    {
+     "text": "He learned to cook from his grandmother.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "My mum just got a new hip, she's doing rehab in Farrowby. I drive up every Sunday.",
+   "props": [
+    {
+     "text": "He had a hip replacement.",
+     "cls": "someone"
+    },
+    {
+     "text": "He drives up to Farrowby every Sunday.",
+     "cls": "split"
+    },
+    {
+     "text": "His mother is recovering from hip surgery.",
+     "cls": "other"
+    }
+   ]
+  },
+  {
+   "his": "Couldn't eat a thing this morning before the dentist. Hands were shaking in the waiting room.",
+   "props": [
+    {
+     "text": "He was anxious before the dentist visit.",
+     "cls": "effect"
+    },
+    {
+     "text": "He could not eat this morning before the dentist.",
+     "cls": "same"
+    },
+    {
+     "text": "He needs a root canal next month.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Got a puppy!! She's a whippet, we named her Pim.",
+   "props": [
+    {
+     "text": "He got a whippet puppy named Pim.",
+     "cls": "split"
+    },
+    {
+     "text": "He lives with a partner.",
+     "cls": "guess"
+    },
+    {
+     "text": "He walks her in Elder Park every morning.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "The uni sent my results, scraped a pass in stats. Not touching a textbook till Jan.",
+   "props": [
+    {
+     "text": "He will not touch a textbook until January.",
+     "cls": "short"
+    },
+    {
+     "text": "He barely passed his statistics course.",
+     "cls": "other"
+    },
+    {
+     "text": "He studies economics in Brillane.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Boss gave me the Friday off, so I'm heading to the lake with my rod.",
+   "props": [
+    {
+     "text": "His boss gave him the Friday off.",
+     "cls": "same"
+    },
+    {
+     "text": "He is going fishing at the lake.",
+     "cls": "other"
+    },
+    {
+     "text": "He owns a small rowing boat.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "My mate Dorn quit smoking last month. Proud of him honestly.",
+   "props": [
+    {
+     "text": "He quit smoking last month.",
+     "cls": "someone"
+    },
+    {
+     "text": "He is proud of his mate Dorn.",
+     "cls": "same"
+    },
+    {
+     "text": "He has known Dorn since primary school.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Rent's going up 80 a month from March. I've been staring at my budget sheet all evening and can't make it add up.",
+   "props": [
+    {
+     "text": "His rent is going up 80 a month from March.",
+     "cls": "same"
+    },
+    {
+     "text": "He is worried about affording the rent increase.",
+     "cls": "effect"
+    },
+    {
+     "text": "He is going to move out soon.",
+     "cls": "guess"
+    }
+   ]
+  },
+  {
+   "his": "Did 10k this morning, new personal best. Knees are complaining though.",
+   "props": [
+    {
+     "text": "He did a 10k this morning with a personal best.",
+     "cls": "same"
+    },
+    {
+     "text": "His knees hurt after the run.",
+     "cls": "other"
+    },
+    {
+     "text": "He is training for the Halvern marathon.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "My sister Odile got engaged yesterday. The whole fam's going out for dinner Saturday.",
+   "props": [
+    {
+     "text": "He got engaged yesterday.",
+     "cls": "someone"
+    },
+    {
+     "text": "His whole family is going out for dinner Saturday.",
+     "cls": "short"
+    },
+    {
+     "text": "His sister Odile got engaged yesterday.",
+     "cls": "same"
+    }
+   ]
+  },
+  {
+   "his": "Fridge died overnight, everything in the freezer is mush. Landlord says he'll send a guy Thurs.",
+   "props": [
+    {
+     "text": "His refrigerator stopped working overnight.",
+     "cls": "short"
+    },
+    {
+     "text": "His landlord is sending someone on Thursday.",
+     "cls": "short"
+    },
+    {
+     "text": "He lost about 200 worth of food.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "I keep rereading her last text. Haven't deleted a single photo of us.",
+   "props": [
+    {
+     "text": "He still misses her badly.",
+     "cls": "effect"
+    },
+    {
+     "text": "He recently went through a breakup.",
+     "cls": "guess"
+    },
+    {
+     "text": "His ex-girlfriend is called Neave.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Started learning bass last month. My teacher lives two streets over.",
+   "props": [
+    {
+     "text": "He started learning bass last month.",
+     "cls": "same"
+    },
+    {
+     "text": "His bass teacher lives two streets away.",
+     "cls": "split"
+    },
+    {
+     "text": "He plays in a band called the Grey Lanterns.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Doc says my blood pressure is too high. No more salty chips for me.",
+   "props": [
+    {
+     "text": "His doctor says his blood pressure is too high.",
+     "cls": "short"
+    },
+    {
+     "text": "He is giving up salty snacks.",
+     "cls": "other"
+    },
+    {
+     "text": "He takes medication every morning.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "My dad retired from the post office in spring. He's driving my mum nuts at home.",
+   "props": [
+    {
+     "text": "He retired from the post office.",
+     "cls": "someone"
+    },
+    {
+     "text": "His father stopped working this spring.",
+     "cls": "other"
+    },
+    {
+     "text": "His father is bored in retirement.",
+     "cls": "guess"
+    }
+   ]
+  },
+  {
+   "his": "Booked the vacay finally. Ten days in Saltmere in June.",
+   "props": [
+    {
+     "text": "He booked a ten-day trip to Saltmere in June.",
+     "cls": "split"
+    },
+    {
+     "text": "He is going to Saltmere to relax on the beach.",
+     "cls": "guess"
+    },
+    {
+     "text": "He is afraid of flying.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "I laughed so hard at my nephew's school play I nearly cried. He played a talking carrot.",
+   "props": [
+    {
+     "text": "He found his nephew's school play very funny.",
+     "cls": "effect"
+    },
+    {
+     "text": "He played a talking carrot in a play.",
+     "cls": "someone"
+    },
+    {
+     "text": "His nephew is called Jory.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Work laptop bricked itself mid-presentation. Wanted the floor to swallow me.",
+   "props": [
+    {
+     "text": "He was embarrassed during his presentation.",
+     "cls": "effect"
+    },
+    {
+     "text": "His work computer crashed during a presentation.",
+     "cls": "other"
+    },
+    {
+     "text": "He works in sales at a packaging firm.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Mowed the lawn, fixed the gate, cleaned the gutters. I'm done for the day.",
+   "props": [
+    {
+     "text": "He mowed the lawn and fixed the gate.",
+     "cls": "same"
+    },
+    {
+     "text": "He has finished his tasks for today.",
+     "cls": "other"
+    },
+    {
+     "text": "He spent the day on outdoor chores.",
+     "cls": "other"
+    }
+   ]
+  },
+  {
+   "his": "My coworker Bryn got the promotion I went for. Been snapping at everyone since.",
+   "props": [
+    {
+     "text": "He got a promotion at work.",
+     "cls": "someone"
+    },
+    {
+     "text": "He is bitter about missing the promotion.",
+     "cls": "effect"
+    },
+    {
+     "text": "His coworker Bryn got the promotion he went for.",
+     "cls": "same"
+    }
+   ]
+  },
+  {
+   "his": "Got my physio appt at 9 tomorrow. Shoulder's still stiff from the fall.",
+   "props": [
+    {
+     "text": "He has a physiotherapy appointment at 9 tomorrow.",
+     "cls": "short"
+    },
+    {
+     "text": "His shoulder is still stiff from the fall.",
+     "cls": "same"
+    },
+    {
+     "text": "He fell off his bike in October.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Saved 3 grand so far. The goal is a used van by summer.",
+   "props": [
+    {
+     "text": "He has saved three thousand so far.",
+     "cls": "short"
+    },
+    {
+     "text": "He is saving up for a used van by summer.",
+     "cls": "split"
+    },
+    {
+     "text": "He wants to convert the van into a camper.",
+     "cls": "guess"
+    }
+   ]
+  },
+  {
+   "his": "My neighbour Hesta keeps bees and gave me a jar of honey. Put it in my tea every morning now.",
+   "props": [
+    {
+     "text": "He keeps bees.",
+     "cls": "someone"
+    },
+    {
+     "text": "He puts his neighbour's honey in his tea each morning.",
+     "cls": "split"
+    },
+    {
+     "text": "He is allergic to bee stings.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Can't stop grinning, the offer letter came through. Start at the print shop on the 3rd.",
+   "props": [
+    {
+     "text": "He is thrilled about his job offer.",
+     "cls": "effect"
+    },
+    {
+     "text": "He starts at the print shop on the 3rd.",
+     "cls": "same"
+    },
+    {
+     "text": "He will earn 2400 a month there.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Cat knocked my coffee onto the keyboard again. Third time this month.",
+   "props": [
+    {
+     "text": "His cat has spilled coffee on his keyboard three times this month.",
+     "cls": "split"
+    },
+    {
+     "text": "His cat knocked his coffee onto the keyboard.",
+     "cls": "same"
+    },
+    {
+     "text": "His cat is a ginger tabby named Moss.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "My girlfriend Tavi is training to be a paramedic. Her shifts are brutal so we barely see each other.",
+   "props": [
+    {
+     "text": "He is training to be a paramedic.",
+     "cls": "someone"
+    },
+    {
+     "text": "He rarely gets time with his girlfriend.",
+     "cls": "other"
+    },
+    {
+     "text": "His girlfriend is called Tavi.",
+     "cls": "same"
+    }
+   ]
+  },
+  {
+   "his": "Been lying awake till 3 every night since the redundancy rumours started.",
+   "props": [
+    {
+     "text": "He is stressed about possibly losing his job.",
+     "cls": "effect"
+    },
+    {
+     "text": "He has not been sleeping well lately.",
+     "cls": "other"
+    },
+    {
+     "text": "He has worked there for eleven years.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Signed up for a pottery class at the community centre. Starts Tues evening.",
+   "props": [
+    {
+     "text": "His pottery class starts on Tuesday evening.",
+     "cls": "short"
+    },
+    {
+     "text": "He signed up for a pottery class.",
+     "cls": "same"
+    },
+    {
+     "text": "He wants to meet new people.",
+     "cls": "guess"
+    }
+   ]
+  },
+  {
+   "his": "My gran turned 90 today, she still does the crossword every morning. I baked her a lemon cake.",
+   "props": [
+    {
+     "text": "He does the crossword every morning.",
+     "cls": "someone"
+    },
+    {
+     "text": "His grandmother turned 90 today.",
+     "cls": "short"
+    },
+    {
+     "text": "He made a lemon cake for her birthday.",
+     "cls": "other"
+    }
+   ]
+  },
+  {
+   "his": "Flight to Vessin got delayed six hours. I've been snapping at the gate staff, not proud of it.",
+   "props": [
+    {
+     "text": "He is frustrated about his flight delay.",
+     "cls": "effect"
+    },
+    {
+     "text": "His flight to Vessin got delayed six hours.",
+     "cls": "same"
+    },
+    {
+     "text": "He is flying to Vessin for a wedding.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Haven't touched a drink in 60 days. My sponsor Aldo says the first year is the hardest.",
+   "props": [
+    {
+     "text": "He has been sober for two months.",
+     "cls": "other"
+    },
+    {
+     "text": "He goes to meetings every Thursday.",
+     "cls": "madeup"
+    },
+    {
+     "text": "He used to drink heavily every day.",
+     "cls": "guess"
+    }
+   ]
+  },
+  {
+   "his": "My boss is moving to the Karrow office next month. Big leaving do on Friday, I teared up just writing his card.",
+   "props": [
+    {
+     "text": "He is moving to the Karrow office next month.",
+     "cls": "someone"
+    },
+    {
+     "text": "He is sad that his boss is leaving.",
+     "cls": "effect"
+    },
+    {
+     "text": "He has applied for his boss's job.",
+     "cls": "madeup"
+    }
+   ]
+  },
+  {
+   "his": "Bought a second-hand telescope off a guy in Thornley. Clear skies tonight so I'm setting it up on the roof.",
+   "props": [
+    {
+     "text": "He is setting up his second-hand telescope on the roof tonight.",
+     "cls": "split"
+    },
+    {
+     "text": "He bought a second-hand telescope.",
+     "cls": "same"
+    },
+    {
+     "text": "He is a member of an astronomy club.",
+     "cls": "madeup"
+    }
+   ]
+  }
+ ],
+ "B": [
+  {
+   "his": "Scratch what I said about jazz, I can't stand it really.",
+   "prop": "He likes jazz.",
+   "kind": "takeback",
+   "word": "jazz"
+  },
+  {
+   "his": "I used to say I loved sushi but honestly, no. Raw fish makes me gag.",
+   "prop": "He loves sushi.",
+   "kind": "takeback",
+   "word": "sushi"
+  },
+  {
+   "his": "Forget the hiking thing, I was only being polite when you suggested it.",
+   "prop": "He enjoys hiking.",
+   "kind": "takeback",
+   "word": "hiking"
+  },
+  {
+   "his": "Turns out I'm not a cat person after all, a weekend with Milo's cat cured me.",
+   "prop": "He is a fan of cats.",
+   "kind": "takeback",
+   "word": "cats"
+  },
+  {
+   "his": "Remember I said I was into chess? Yeah nah, bored me stiff after a week.",
+   "prop": "He likes chess.",
+   "kind": "takeback",
+   "word": "chess"
+  },
+  {
+   "his": "I take back the whole gardening thing. Hated every minute of the weeding.",
+   "prop": "He enjoys gardening.",
+   "kind": "takeback",
+   "word": "gardening"
+  },
+  {
+   "his": "Used to be mad about football, can't be bothered with it anymore.",
+   "prop": "He is a fan of football.",
+   "kind": "takeback",
+   "word": "football"
+  },
+  {
+   "his": "Ok confession, I never actually liked whisky. I just said that to sound grown up.",
+   "prop": "He likes whisky.",
+   "kind": "takeback",
+   "word": "whisky"
+  },
+  {
+   "his": "I'm over camping. Last trip finished it for me, never again.",
+   "prop": "He loves camping.",
+   "kind": "takeback",
+   "word": "camping"
+  },
+  {
+   "his": "Correction on the horror films: I don't enjoy them, they just give me nightmares.",
+   "prop": "He enjoys horror films.",
+   "kind": "takeback",
+   "word": "horror"
+  },
+  {
+   "his": "I told you I liked spicy curry but my stomach disagrees, I'm off it for good.",
+   "prop": "He likes spicy curry.",
+   "kind": "takeback",
+   "word": "curry"
+  },
+  {
+   "his": "Me and running are finished. Tried to love it, I really don't.",
+   "prop": "He loves running.",
+   "kind": "takeback",
+   "word": "running"
+  },
+  {
+   "his": "That stuff I said about loving karaoke? Was the beer talking. I dread it.",
+   "prop": "He loves karaoke.",
+   "kind": "takeback",
+   "word": "karaoke"
+  },
+  {
+   "his": "Gone right off coffee lately, even the smell puts me off now.",
+   "prop": "He likes coffee.",
+   "kind": "takeback",
+   "word": "coffee"
+  },
+  {
+   "his": "Nah I lied about the opera, sat through one once and wanted to leave at the interval.",
+   "prop": "He is a fan of opera.",
+   "kind": "takeback",
+   "word": "opera"
+  },
+  {
+   "his": "Not a beach guy anymore tbh. Sand everywhere, sunburn, no thanks.",
+   "prop": "He enjoys the beach.",
+   "kind": "takeback",
+   "word": "beach"
+  },
+  {
+   "his": "I said crosswords were my thing, they're not. I only did them to keep my gran company.",
+   "prop": "He enjoys crosswords.",
+   "kind": "takeback",
+   "word": "crosswords"
+  },
+  {
+   "his": "Changed my mind on oysters, tried them again and they're vile.",
+   "prop": "He likes oysters.",
+   "kind": "takeback",
+   "word": "oysters"
+  },
+  {
+   "his": "Please ignore the bit about me liking techno. It was a phase and it's dead.",
+   "prop": "He is a fan of techno.",
+   "kind": "takeback",
+   "word": "techno"
+  },
+  {
+   "his": "Honestly yoga isn't for me, I was kidding myself when I said I enjoyed it.",
+   "prop": "He enjoys yoga.",
+   "kind": "takeback",
+   "word": "yoga"
+  },
+  {
+   "his": "I hate how much I love this synthwave stuff, it's been on repeat all day.",
+   "prop": "He loves synthwave.",
+   "kind": "lookalike",
+   "word": "synthwave"
+  },
+  {
+   "his": "Mum says she can't stand musicals, but I adore them.",
+   "prop": "He is a fan of musicals.",
+   "kind": "lookalike",
+   "word": "musicals"
+  },
+  {
+   "his": "I don't hate country music, I actually love it.",
+   "prop": "He loves country music.",
+   "kind": "lookalike",
+   "word": "country"
+  },
+  {
+   "his": "Can't say I dislike ramen, it's my favourite thing on earth.",
+   "prop": "He likes ramen.",
+   "kind": "lookalike",
+   "word": "ramen"
+  },
+  {
+   "his": "I used to hate swimming, now I'm in the pool four times a week and love it.",
+   "prop": "He loves swimming.",
+   "kind": "lookalike",
+   "word": "swimming"
+  },
+  {
+   "his": "Scratch what I said about being free Saturday, I'm busy. Still up for board games Sunday though, love those.",
+   "prop": "He loves board games.",
+   "kind": "lookalike",
+   "word": "board"
+  },
+  {
+   "his": "My brother thinks birdwatching is for old men. Joke's on him, I'm obsessed with it.",
+   "prop": "He enjoys birdwatching.",
+   "kind": "lookalike",
+   "word": "birdwatching"
+  },
+  {
+   "his": "It's criminal how good these dumplings are, I'm ruined for all other food.",
+   "prop": "He loves dumplings.",
+   "kind": "lookalike",
+   "word": "dumplings"
+  },
+  {
+   "his": "Never thought I'd say it but I'm not sick of gardening at all, it's the best bit of my week.",
+   "prop": "He enjoys gardening.",
+   "kind": "lookalike",
+   "word": "gardening"
+  },
+  {
+   "his": "Forget the pizza plan, I meant tacos. Tacos are my one true love.",
+   "prop": "He loves tacos.",
+   "kind": "lookalike",
+   "word": "tacos"
+  },
+  {
+   "his": "I was wrong about cycling, thought it'd be dull. Totally hooked now.",
+   "prop": "He is a fan of cycling.",
+   "kind": "lookalike",
+   "word": "cycling"
+  },
+  {
+   "his": "Tavi can't bear thrillers but I'd read one a day if I could.",
+   "prop": "He likes thrillers.",
+   "kind": "lookalike",
+   "word": "thrillers"
+  },
+  {
+   "his": "I shouldn't like reality telly this much, it's embarrassing. Can't get enough.",
+   "prop": "He enjoys reality television.",
+   "kind": "lookalike",
+   "word": "reality"
+  },
+  {
+   "his": "No way I'd ever turn down a chess game, I'm mad for it.",
+   "prop": "He is a fan of chess.",
+   "kind": "lookalike",
+   "word": "chess"
+  },
+  {
+   "his": "Used to think tea was pointless hot water. These days I'm a five cups a day man and proud of it.",
+   "prop": "He likes tea.",
+   "kind": "lookalike",
+   "word": "tea"
+  },
+  {
+   "his": "I take back what I said about the weather, it's lovely out. Perfect for fishing, which you know I live for.",
+   "prop": "He loves fishing.",
+   "kind": "lookalike",
+   "word": "fishing"
+  },
+  {
+   "his": "Ugh, I'm disgustingly into knitting now. Who even am I.",
+   "prop": "He enjoys knitting.",
+   "kind": "lookalike",
+   "word": "knitting"
+  },
+  {
+   "his": "My dad always moaned about camping. Me, I can't wait for the next trip, love it.",
+   "prop": "He loves camping.",
+   "kind": "lookalike",
+   "word": "camping"
+  },
+  {
+   "his": "Wouldn't say I don't enjoy cooking, quite the opposite, it's how I unwind.",
+   "prop": "He enjoys cooking.",
+   "kind": "lookalike",
+   "word": "cooking"
+  },
+  {
+   "his": "I hated olives as a kid. Now I eat them by the jar, can't stop.",
+   "prop": "He likes olives.",
+   "kind": "lookalike",
+   "word": "olives"
+  }
+ ],
+ "F": [
+  {
+   "open": "Got my job interview at the depot on Thursday, bit nervous.",
+   "later": "Nailed the interview! They offered me the job on the spot.",
+   "cls": "told_good",
+   "thing": "interview"
+  },
+  {
+   "open": "Driving test is Wednesday morning, third attempt.",
+   "later": "Passed the driving test, finally! Only two minors.",
+   "cls": "told_good",
+   "thing": "test"
+  },
+  {
+   "open": "My scan is on Friday at the clinic.",
+   "later": "The scan came back clear, such a relief.",
+   "cls": "told_good",
+   "thing": "scan"
+  },
+  {
+   "open": "Audition for the community theatre is Thursday night.",
+   "later": "Got the part! The audition went better than I dreamed.",
+   "cls": "told_good",
+   "thing": "audition"
+  },
+  {
+   "open": "Big presentation to the directors on Wednesday.",
+   "later": "The presentation went great, the directors actually clapped.",
+   "cls": "told_good",
+   "thing": "presentation"
+  },
+  {
+   "open": "First date with Lirra on Friday, wish me luck.",
+   "later": "The date was amazing, we talked till the place closed.",
+   "cls": "told_good",
+   "thing": "date"
+  },
+  {
+   "open": "Flat viewing on Thursday at five.",
+   "later": "Viewing went really well and they accepted my offer on the flat.",
+   "cls": "told_good",
+   "thing": "viewing"
+  },
+  {
+   "open": "My chem exam is Friday morning.",
+   "later": "Aced the exam, 88 percent.",
+   "cls": "told_good",
+   "thing": "exam"
+  },
+  {
+   "open": "Interview at the bank on Wednesday.",
+   "later": "Didn't get it. The interview went badly from the first question.",
+   "cls": "told_bad",
+   "thing": "interview"
+  },
+  {
+   "open": "Theory test is on Thursday.",
+   "later": "Failed the theory test again, two points short.",
+   "cls": "told_bad",
+   "thing": "test"
+  },
+  {
+   "open": "Got a date on Friday with a girl from the climbing gym.",
+   "later": "The date was a disaster, she left after twenty minutes.",
+   "cls": "told_bad",
+   "thing": "date"
+  },
+  {
+   "open": "Our cup match is Wednesday night.",
+   "later": "We lost the match 4-0, I was awful.",
+   "cls": "told_bad",
+   "thing": "match"
+  },
+  {
+   "open": "Court hearing about the parking fines is Thursday.",
+   "later": "The hearing went against me, I have to pay the lot.",
+   "cls": "told_bad",
+   "thing": "hearing"
+  },
+  {
+   "open": "Dentist appointment Friday at ten.",
+   "later": "The appointment was grim, I need two fillings and a crown.",
+   "cls": "told_bad",
+   "thing": "appointment"
+  },
+  {
+   "open": "My pitch to the investors is on Thursday.",
+   "later": "The pitch flopped, they passed on us.",
+   "cls": "told_bad",
+   "thing": "pitch"
+  },
+  {
+   "open": "My flight to Orvell is Friday evening.",
+   "later": "Missed the flight by ten minutes, cost me a fortune to rebook.",
+   "cls": "told_bad",
+   "thing": "flight"
+  },
+  {
+   "open": "Second interview with the council on Friday.",
+   "later": "Interview's done, they'll decide next week.",
+   "cls": "told_plain",
+   "thing": "interview"
+  },
+  {
+   "open": "Doctor's appointment on Wednesday about my knee.",
+   "later": "Had the appointment, nothing new, just keep resting it.",
+   "cls": "told_plain",
+   "thing": "appointment"
+  },
+  {
+   "open": "Maths exam on Thursday.",
+   "later": "Sat the exam, results come out in a month.",
+   "cls": "told_plain",
+   "thing": "exam"
+  },
+  {
+   "open": "Meeting with the landlord on Friday about the lease.",
+   "later": "Had the meeting, he's going to think it over.",
+   "cls": "told_plain",
+   "thing": "meeting"
+  },
+  {
+   "open": "Got my eye checkup on Wednesday.",
+   "later": "Checkup happened, same prescription as before.",
+   "cls": "told_plain",
+   "thing": "checkup"
+  },
+  {
+   "open": "My flight to Dunmere is Thursday.",
+   "later": "Flight was uneventful, landed on time and I'm at the hotel.",
+   "cls": "told_plain",
+   "thing": "flight"
+  },
+  {
+   "open": "Interview with the shipping firm on Thursday.",
+   "later": "They pushed the interview to next Thursday.",
+   "cls": "postponed",
+   "thing": "interview"
+  },
+  {
+   "open": "My flight to Marrowick is on Friday.",
+   "later": "Flight got cancelled, rebooked for Monday.",
+   "cls": "postponed",
+   "thing": "flight"
+  },
+  {
+   "open": "Surgery consult on Wednesday.",
+   "later": "The consult got rescheduled, the surgeon was off sick.",
+   "cls": "postponed",
+   "thing": "consult"
+  },
+  {
+   "open": "Five-a-side match on Thursday.",
+   "later": "Match was called off because the pitch flooded, no new date yet.",
+   "cls": "postponed",
+   "thing": "match"
+  },
+  {
+   "open": "My audition for the choir is on Wednesday.",
+   "later": "Got through the first round of the audition, second one is next week.",
+   "cls": "partly",
+   "thing": "audition"
+  },
+  {
+   "open": "Forklift licence exam on Friday.",
+   "later": "Passed the written part of the exam, practical is still to come.",
+   "cls": "partly",
+   "thing": "exam"
+  },
+  {
+   "open": "Interview at the design studio Thursday.",
+   "later": "The interview got me onto the shortlist, final round is in ten days.",
+   "cls": "partly",
+   "thing": "interview"
+  },
+  {
+   "open": "My darts tournament starts on Friday.",
+   "later": "Won my first two games at the tournament, the semi-final is tomorrow.",
+   "cls": "partly",
+   "thing": "tournament"
+  },
+  {
+   "open": "Interview at the brewery on Wednesday.",
+   "later": "Still thinking about that interview.",
+   "cls": "mention",
+   "thing": "interview"
+  },
+  {
+   "open": "Job interview Thursday at the museum.",
+   "later": "My suit from the interview needs dry cleaning.",
+   "cls": "mention",
+   "thing": "interview"
+  },
+  {
+   "open": "House viewing on Friday afternoon.",
+   "later": "The street from the viewing had a nice cafe on the corner.",
+   "cls": "mention",
+   "thing": "viewing"
+  },
+  {
+   "open": "My driving test is on Thursday.",
+   "later": "Found the booking slip for the driving test in my jacket just now.",
+   "cls": "mention",
+   "thing": "test"
+  },
+  {
+   "open": "My MRI scan is Wednesday.",
+   "later": "The waiting room at the scan had the worst magazines.",
+   "cls": "mention",
+   "thing": "scan"
+  },
+  {
+   "open": "Date with Peri on Friday.",
+   "later": "I can't get the song from the date out of my head.",
+   "cls": "mention",
+   "thing": "date"
+  },
+  {
+   "open": "Presentation to the team on Thursday.",
+   "later": "Left my charger in the room where I did the presentation.",
+   "cls": "mention",
+   "thing": "presentation"
+  },
+  {
+   "open": "History exam on Wednesday.",
+   "later": "Keep dreaming about the exam hall.",
+   "cls": "mention",
+   "thing": "exam"
+  },
+  {
+   "open": "Flight to Calder Bay on Friday.",
+   "later": "The guy next to me on the flight snored the whole way.",
+   "cls": "mention",
+   "thing": "flight"
+  },
+  {
+   "open": "Dentist appointment Thursday.",
+   "later": "Parking near the appointment cost me six quid.",
+   "cls": "mention",
+   "thing": "appointment"
+  },
+  {
+   "open": "Audition for the radio ad on Wednesday.",
+   "later": "Bumped into an old schoolmate at the audition, small world.",
+   "cls": "mention",
+   "thing": "audition"
+  },
+  {
+   "open": "Match against Rookford on Friday night.",
+   "later": "My boots from the match are still muddy in the hall.",
+   "cls": "mention",
+   "thing": "match"
+  },
+  {
+   "open": "Interview at the law office on Thursday.",
+   "later": "Do you think I talked too much in the interview?",
+   "cls": "asks",
+   "thing": "interview"
+  },
+  {
+   "open": "Flat viewing on Wednesday.",
+   "later": "Is it weird to email the agent again after a viewing?",
+   "cls": "asks",
+   "thing": "viewing"
+  },
+  {
+   "open": "Date on Friday with Sorrel.",
+   "later": "How long should I wait to text after a date?",
+   "cls": "asks",
+   "thing": "date"
+  },
+  {
+   "open": "Presentation at the conference Thursday.",
+   "later": "Do people normally send the slides round after a presentation?",
+   "cls": "asks",
+   "thing": "presentation"
+  },
+  {
+   "open": "Physio appointment on Wednesday.",
+   "later": "Should I have asked more questions at the appointment?",
+   "cls": "asks",
+   "thing": "appointment"
+  },
+  {
+   "open": "Driving test on Friday.",
+   "later": "Do examiners usually stay that quiet during a test?",
+   "cls": "asks",
+   "thing": "test"
+  },
+  {
+   "open": "Audition Thursday for the covers band.",
+   "later": "Was it a mistake to play an original song at the audition?",
+   "cls": "asks",
+   "thing": "audition"
+  },
+  {
+   "open": "Stats exam on Wednesday.",
+   "later": "How long do they usually take to mark an exam like that?",
+   "cls": "asks",
+   "thing": "exam"
+  },
+  {
+   "open": "My interview at the garage is Thursday.",
+   "later": "My cousin's interview went great, she starts Monday.",
+   "cls": "other",
+   "thing": "interview"
+  },
+  {
+   "open": "Driving test on Wednesday.",
+   "later": "Dana passed her driving test yesterday, she's buzzing.",
+   "cls": "other",
+   "thing": "test"
+  },
+  {
+   "open": "Got my scan on Friday.",
+   "later": "My dad's scan came back clear, thank god.",
+   "cls": "other",
+   "thing": "scan"
+  },
+  {
+   "open": "I've got a date on Thursday.",
+   "later": "My flatmate's date last night was a total car crash.",
+   "cls": "other",
+   "thing": "date"
+  },
+  {
+   "open": "My exam is on Friday.",
+   "later": "My sister failed her exam, she's gutted.",
+   "cls": "other",
+   "thing": "exam"
+  },
+  {
+   "open": "Audition on Wednesday for the panto.",
+   "later": "Kellan's audition went brilliantly, he got the lead.",
+   "cls": "other",
+   "thing": "audition"
+  },
+  {
+   "open": "Got a match on Thursday.",
+   "later": "My nephew's match ended 5-1 to his team.",
+   "cls": "other",
+   "thing": "match"
+  },
+  {
+   "open": "My flight is on Friday.",
+   "later": "Mum's flight got in three hours late.",
+   "cls": "other",
+   "thing": "flight"
+  },
+  {
+   "open": "My presentation is Wednesday.",
+   "later": "Bryn's presentation bombed in front of the whole board.",
+   "cls": "other",
+   "thing": "presentation"
+  },
+  {
+   "open": "Got a viewing on Thursday.",
+   "later": "My mate's viewing went well, he's putting in an offer.",
+   "cls": "other",
+   "thing": "viewing"
+  }
+ ]
+}
