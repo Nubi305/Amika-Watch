@@ -114,7 +114,17 @@ final class DeleteAllUITests: XCTestCase {
 
     func testTheWrongWordDeletesNothing() {
         let app = openDeleteAll()
-        XCTAssertTrue(app.staticTexts[Self.confirmation].exists, "the footer shows the D-29 text")
+        // The footer sits below the button in a lazy list: asked once right after the swipes, it may not be loaded yet
+        // (Compile 49033008384). A bounded wait, then up to 3 small drags (a fifth of the screen, so the button stays
+        // in view for the tap that follows) with a wait after each.
+        let footer = app.staticTexts[Self.confirmation]
+        var drags = 0
+        while !footer.waitForExistence(timeout: drags == 0 ? 5 : 2) && drags < 3 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+            drags += 1
+        }
+        XCTAssertTrue(footer.exists, "the footer shows the D-29 text")
         ask(app, typing: "delete please")
         XCTAssertTrue(app.staticTexts["Type DELETE to confirm"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["deleteAllForceButton"].exists)

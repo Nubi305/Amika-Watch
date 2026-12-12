@@ -24,6 +24,8 @@ import Testing
         /// What WatchConnectivity took (sendMessage), and what went by transferUserInfo (the whole text).
         var delivered: [TalkReplyChunk] = []
         var transferred: [TalkReplyChunk] = []
+        /// The turns the iPhone answered `reply_gone` for (54-1: never silence).
+        var gone: [String] = []
         /// The next this many deliveries fail (the Watch away); `reachable` is what the iPhone saw then.
         var failing = 0
         var reachable = true
@@ -61,8 +63,13 @@ import Testing
         mutating func resume(_ id: String, after: Int) {
             if let again = keeper.fixedLineAgain(id: id, after: after, at: 0) {
                 for part in again { deliver(part) }
-            } else if case .parts(let parts) = keeper.ledger.resend(id: id, after: after, at: 0) {
-                for part in parts where replies.allows(.talkReply(part)) { deliver(part) }
+            } else {
+                switch keeper.ledger.resend(id: id, after: after, at: 0) {
+                case .parts(let parts):
+                    for part in parts where replies.allows(.talkReply(part)) { deliver(part) }
+                case .gone:
+                    gone.append(id)  // reply_gone: the Watch ends the turn with what it has
+                }
             }
             keeper.keep()
         }
@@ -186,6 +193,7 @@ import Testing
         #expect(link.contains("if let again = keeper.fixedLineAgain(id: id, after: after) {\n                for part in again { deliver(.talkReply(part)) }\n                break\n            }"))
         #expect(link.contains("switch keeper.ledger.resend(id: id, after: after, voiceAfter: voiceAfter) {"))
         #expect(link.contains("for part in parts where replies.allows(.talkReply(part)) {"))
+        #expect(link.contains("case .gone:\n") && link.contains("deliver(.replyLink(.gone(id: id, timestamp: Date().timeIntervalSince1970)))"))
         #expect(link.contains("keeper.ledger.confirm(id: id, through: through)"))
         #expect(link.hasSuffix("        keepLedger()\n    }\n") || link.contains("        }\n        keepLedger()"))
         let wipe = try PhoneHandsTurnBeginsWiringTests.body(of: "wipeReplies", in: manager)

@@ -105,4 +105,24 @@ import Testing
         #expect(keeper.fixedLineAgain(id: "t1", after: -1, at: 0) == nil, "Delete All lets it go")
         #expect(!keeper.isFixedLine(parts[0]))
     }
+
+    /// Reviewer 54-1: once the Watch has confirmed the fixed line, a later ask for that turn got silence
+    /// (fixedLineAgain answered [] where the ledger said gone, and the manager stopped before reply_gone).
+    @Test func aResendAfterTheConfirmGetsGoneNotSilence() throws {
+        let folder = Round52KeptReplyTests.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var link = try Self.link(folder)
+        Self.fencedTurn(&link)
+        link.began("turn-old")
+        link.sendFixedLine(.late(care: nil), id: "turn-old", sessionId: "watch-s1")
+        let last = try #require(link.delivered.last)
+        #expect(last.textChunk == DeleteAll.Busy.lateLine)
+        link.confirm("turn-old", through: last.part ?? 0)
+        let before = link.delivered.count
+        link.resume("turn-old", after: -1)
+        #expect(link.gone == ["turn-old"], "an answer, not silence")
+        #expect(link.delivered.count == before, "and nothing of the turn")
+        var keeper = link.keeper
+        #expect(keeper.fixedLineAgain(id: "turn-old", after: -1, at: 0) == nil, "the usual way answers gone")
+    }
 }

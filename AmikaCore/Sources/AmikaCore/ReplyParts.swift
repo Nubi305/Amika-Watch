@@ -736,11 +736,12 @@ public struct ReplyKeeper {
 
     /// The Watch asked for turn `id` again (reply_resume): for the turn that got the fixed line, that line's parts
     /// after `after` (a turn fenced by the wipe gets them too: they can be nothing else); nil for any other turn, which
-    /// goes the usual way, through the fence.
+    /// goes the usual way, through the fence. 54-1: nil too once the Watch has confirmed the line (the ledger says
+    /// gone), so the manager answers `reply_gone`, never silence.
     public mutating func fixedLineAgain(id: String, after: Int,
                                         at now: TimeInterval = Date().timeIntervalSince1970) -> [TalkReplyChunk]? {
         guard let fixed, fixed.id == id, ledger.turnId == id, ledger.memoryOnly else { return nil }
-        guard case .parts(let parts) = ledger.resend(id: id, after: after, at: now) else { return [] }
+        guard case .parts(let parts) = ledger.resend(id: id, after: after, at: now) else { return nil }
         return parts.filter(isFixedLine)
     }
 }
