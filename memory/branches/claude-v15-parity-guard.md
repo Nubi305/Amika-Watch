@@ -85,3 +85,11 @@ parity-guard, 2026-12-07, HEAD 38f04454 rule. The like rule runs inside learn_in
 Lead's ruling, 2026-12-07: round 21 (4d019cb8 + f46fadca + 38f04454, head a0a5daf0) merges as an exception to the lead's own bar, under D-422: it cuts false memories (traps filed as his 9->3 of 10, another's like onto him 3->0 of 13 on fresh set 5; 6->3 of 15 with the model in the loop) at the cost of likes he can say again (27/30 kept on parity-guard's lines, 13/22 on the fresh set). The lost hedge, quote and fronted likes are NOT widened by list: when memory-see's 'She learned' card is on the lead's branch, a like the veto stops is offered on the card instead of dropped, so the person decides. No code yet. The loss is tracked on every fresh set.
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-build-1400 AmikaCore full swift test on this Linux PC
+Replaces F-build-03.
+
+AmikaCore full swift test on this Linux PC: Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1753 tests in 288 suites, in about 76 seconds (the 2026-12-05 parity-guard runs, which went on to 1766 tests in 292 suites). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. Do not edit a test file while the run builds: it ends with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`; wait for the run to end, then run it again. A filter with an alternation (`Head turn cap|AliveManifest`) ran only the AliveManifest suite; use the type name instead (`HeadTurnCapTests` ran its 6 tests and passed). The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+Corrected 2026-12-12 by the self-check (L383, L403); it said: "Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`E…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["b4967f56:L383 tool","b4967f56:L403 tool"],"by":["claude-code"]} -->
