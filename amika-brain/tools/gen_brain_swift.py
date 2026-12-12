@@ -185,7 +185,8 @@ def block() -> str:
                  "_COMMA_CLAUSE", "_COMMA_HEDGE", "_K_DIGITS", "_K_WORDS", "_SCALE_COMMA",
 
                  "_W_OPEN", "_W_NEVER", "_W_VERB", "_W_FIRST", "_C_FRAME", "_C_NOT_FRAGMENT", "_C_WORD", "_C_FILL",
-                 "_C_VALUE", "_C_COPULA", "_C_HEDGED", "_C_THIRD", "_C_YESNO", "_C_DASH", "_C_GREETING"):
+                 "_C_VALUE", "_C_COPULA", "_C_HEDGED", "_C_THIRD", "_C_YESNO", "_C_DASH", "_C_GREETING",
+                 "_S_SHAPE", "_S_KIND", "_S_FIRST", "_S_END"):
         let("recall" + _camel(name), pat(getattr(recall_care, name)))
     let("recallStop", words(recall_care._STOP))
     let("recallGroups", strings(recall_care._GROUPS))
@@ -209,7 +210,7 @@ def block() -> str:
     let("recallPeople", pat(recall_care._PEOPLE))
     # round 44: what tells him a fact of his life on an unheld turn, and a name given as his after a held answer
     let("recallTShapes", "[" + ", ".join(pat(p) for p in recall_care._T_SHAPES) + "]", "[PyRe]")
-    for name in ("_T_GUESS", "_T_NOT", "_T_ASKS", "_T_FROM_WHAT", "_T_HOPE", "_T_OR", "_T_WHICH", "_T_HELP", "_P_OWN", "_P_WH", "_P_CUE", "_P_VERB", "_P_ALONE", "_P_NOT", "_T_NOT_FRAGMENT", "_HIS_NAME"):
+    for name in ("_T_GUESS", "_T_NOT", "_T_ASKS", "_T_FROM_WHAT", "_T_HOPE", "_T_OR", "_T_WHICH", "_T_HELP", "_P_OWN", "_P_WH", "_P_CUE", "_P_VERB", "_P_ALONE", "_P_NOT", "_P_RHET", "_P_QUICK", "_P_CLAUSE", "_T_NOT_FRAGMENT", "_HIS_NAME"):
         let("recall" + "".join(w.title() for w in name.strip("_").split("_")), pat(getattr(recall_care, name)))
     let("recallScales", words(recall_care._SCALES))
     let("recallNotAlone", words(recall_care._NOT_ALONE))
