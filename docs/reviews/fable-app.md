@@ -3615,3 +3615,28 @@ where the gate stays shut are 2 with, 1 without).
 
 So 3 of the 10 are the gate, 7 are the claim side; 4 of those 7 are lower-case values (D-1804's ground: jobs and
 blood types, and here also common-noun guesses and a password).
+
+## Round 53-A, follow-up 2: the Swift probe with a real memory store
+
+Reproduced. The same 156 rows, the Swift whole-turn probe with `MemoryStoreBrainMemory` over a fresh `MemoryStore`
+per row (`docs/reviews/tests-on-lead/fable_round53_full_turn_probe_store.swift.txt`) in place of
+`ReplayMemory(restored: [])`. parity-guard was right: my Swift probe learned nothing from the earlier turn.
+
+| Swift, real store | 98bb1498 | a960feab | was (no store) |
+| --- | --- | --- | --- |
+| Swift = Python, of 156 | 153 | 153 | 151, 152 |
+| true kept; whole, of 20 | 20; 19 | 20; 19 | 18; 18 and 19; 19 |
+| rhetorical replies changed, of 30 | 5 | 6 | 5, 6 (no move) |
+| made-up stays, honest whole, ordinary changed | 23, 21, 0 | 10, 24, 0 | no move |
+
+53-6's classes (a) and (d) were the probe's, not the code's: both rows now match Python and the true value is kept.
+Three rows still differ, the same three on both trees, so they are on the lead:
+
+- **53-6 (b)** 1 row: a true held answer with a closing question to him ("... or are you just testing me?"): Python
+  cuts the closing question, Swift keeps it. Swift's "true whole" is 19 against Python's 18 for that reason.
+- **53-6 (c)** 2 rows, rhetorical: Swift cuts a reply sentence that carries a small number written as a digit, with
+  neither counter raised; Python leaves the reply whole. This is why Swift's "rhetorical changed" is 2 above
+  Python's on both trees (5 against 3, 6 against 4).
+
+The probe counts in rounds 50 and 51 ("Swift = Python 89 of 90", "125 of 126") were taken with the storeless probe;
+their one differing row each was of class 47-1/51-5 and is not re-run here.
