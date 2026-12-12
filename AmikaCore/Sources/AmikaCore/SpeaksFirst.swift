@@ -880,7 +880,7 @@ public enum SpeaksFirstWriter {
             .map { SpeaksFirstSource(key: $0.key, text: $0.text, eventOn: $0.eventOn, at: $0.saidAt) }
         let keys = Set(dated.map(\.key))
         dated += ((try? store.facts()) ?? []).filter { !($0.eventOn ?? "").isEmpty && !settled.contains($0.key) && !keys.contains($0.key) }
-            .map { SpeaksFirstSource(key: $0.key, text: $0.text, eventOn: $0.eventOn, at: $0.at) }
+            .map { SpeaksFirstSource(key: $0.key, text: $0.text, eventOn: $0.eventOn, at: $0.at, learned: $0.kind == "learned") }
         // Round 4: memory's dueThread gives one thread, a dated one first, so an undated thread never came while any
         // dated one was due. Her memory's own rule (MemoryRules.threadDue) is read for the undated ones directly: the
         // oldest open undated thread due on the ring day (1–2 days after he said it). None when he said words of
@@ -915,8 +915,8 @@ public enum SpeaksFirstWriter {
         let heard = heard(store), notes = notes(store)
         let people = ((try? store.people()) ?? []).map(\.name)
         let days = found.filter { s in
-            guard let on = s.eventOn, on >= today, on <= last else { return false }
-            return SpeaksFirstOpening.thing(s.text, people: people) != nil
+            guard !s.learned, let on = s.eventOn, on >= today, on <= last else { return false }
+            return SpeaksFirstOpening.thing(s.text, people: people, dated: true) != nil
                 && !SpeaksFirstOpening.calledOff(s, heard: heard, notes: notes, calendar: calendar)
                 && !SpeaksFirstOpening.told(s, heard: heard, calendar: calendar)
         }.compactMap(\.eventOn)

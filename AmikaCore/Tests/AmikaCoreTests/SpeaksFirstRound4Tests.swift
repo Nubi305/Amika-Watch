@@ -325,3 +325,60 @@ struct SpeaksFirstRowShapeTests {
         #expect(SpeaksFirstOpening.thing("interview on tuesday") == nil)
     }
 }
+
+/// Round 4 (the lead, from phone-eval's table): whose it is comes from the rules or thread row, never a learned row
+/// alone; a row with no owner word names none ("the THING"); rows that disagree about the day: silent.
+@Suite("speaks-first round 4: whose it is, and rows that disagree")
+struct SpeaksFirstOwnerTests {
+    let cal = newYork()
+    let said = at(2026, 12, 5, 20, 0).timeIntervalSince1970
+    let morning = at(2026, 12, 8, 7, 10)
+
+    func pick(_ dated: [SpeaksFirstSource], kind: SpeaksFirstKind = .morning, ring: Date? = nil) -> SpeaksFirstPick? {
+        SpeaksFirstOpening.pick(kind: kind, ring: ring ?? morning, calendar: cal, dated: dated, open: nil, heard: [], asked: [])
+    }
+
+    @Test func aRowWithNoOwnerWordNamesNone() {
+        let bare = pick([SpeaksFirstSource(key: "k", text: "interview on monday", eventOn: "2026-12-07", at: said)])
+        #expect(bare?.owned == false && bare?.line == "Good morning. How did the interview go?", "\(String(describing: bare))")
+        let today = pick([SpeaksFirstSource(key: "k", text: "job interview tuesday", eventOn: "2026-12-08", at: said)])
+        #expect(today?.line == "Good morning. Thinking of you today, with the job interview.")
+        let evening = pick([SpeaksFirstSource(key: "k", text: "job interview tuesday", eventOn: "2026-12-08", at: said)],
+                           kind: .followUp, ring: at(2026, 12, 8, 18, 10))
+        #expect(evening?.line == "How did the job interview go today?")
+        let his = pick([SpeaksFirstSource(key: "k", text: "got my job interview on tuesday", eventOn: "2026-12-08", at: said)])
+        #expect(his?.owned == true && his?.line == "Good morning. Thinking of you today, with your job interview.")
+        // every owner-less form passes the gate
+        for kind in [SpeaksFirstKind.morning, .followUp] {
+            for relation in SpeaksFirstRelation.allCases {
+                for seed in 0..<2 {
+                    let line = SpeaksFirstOpening.line(kind, relation, thing: "job interview", seed: seed, owned: false)!
+                    #expect(!line.contains("your"))
+                    let verdict = SpeaksFirstGate.check(line, kind: kind,
+                                                        thread: kind == .followUp ? SpeaksFirstThread(key: "k", text: "job interview") : nil,
+                                                        known: [], opener: SpeaksFirstOpener(text: "job interview", eventOn: nil))
+                    if case .drop(let why) = verdict { Issue.record("\(line): \(why)") }
+                }
+            }
+        }
+    }
+
+    @Test func aLearnedRowIsNeverOpenedAlone() {
+        let learned = SpeaksFirstSource(key: "learned:1", text: "He has a job interview on Tuesday", eventOn: "2026-12-08", at: said, learned: true)
+        #expect(pick([learned]) == nil)
+        // with the rules row beside it, agreeing: the rules row speaks
+        let rules = SpeaksFirstSource(key: "said:1", text: "I have a job interview on Tuesday", eventOn: "2026-12-08", at: said)
+        #expect(pick([learned, rules])?.source.key == "said:1")
+    }
+
+    @Test func rowsThatDisagreeAboutTheDayAreSilent() {
+        let rules = SpeaksFirstSource(key: "said:1", text: "I have a job interview on Tuesday", eventOn: "2026-12-08", at: said)
+        let thread = SpeaksFirstSource(key: "thread:1", text: "I have a job interview on Wednesday", eventOn: "2026-12-09", at: said)
+        let learned = SpeaksFirstSource(key: "learned:1", text: "He has a job interview on Thursday", eventOn: "2026-12-10", at: said, learned: true)
+        #expect(pick([rules, thread]) == nil)
+        #expect(pick([rules, learned]) == nil)
+        // another thing on another day is not a disagreement
+        let other = SpeaksFirstSource(key: "said:2", text: "I have a piano recital on Wednesday", eventOn: "2026-12-09", at: said)
+        #expect(pick([rules, other])?.source.key == "said:1")
+    }
+}

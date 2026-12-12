@@ -214,3 +214,22 @@ Tried: #require(try store.threads().first { ... }) (unverified) in SpeaksFirstRo
 Worked: assign the throwing call to a let first (threads = try store.threads()), then #require over that let; swift test then built.
 
 <!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4491 tool","e16b16d4:L4496 agent"],"by":["claude-code"]} -->
+
+## D-2216 Speaks-first round 4: at most 8 of her lines pending at any time, soonest first
+Decision: at most 8 of her lines are pending at any time, soonest first; lines already pending count toward the 8. A unit test on the plan checks it.
+Why: the lead's round 4 instruction: count what writeAhead can book in the worst case and cap it so her lines never push a person's own reminder out. iOS keeps 64 pending requests per app, shared with the person's own reminders.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4614 tool","e16b16d4:L4617 agent","e16b16d4:L4623 tool","e16b16d4:L4637 tool"],"by":["claude-code"]} -->
+
+## D-2217 Speaks-first round 4: the opener reads the rows her memory really holds
+Decision: the opener also reads the shapes her memory keeps: his words cut and lowercased, "got my … on …", "my … on …", "his … on …", and a dated row with no owner word ("interview on tuesday"). An undated bare row is never opened. "my X's on D" reads as "my X is on D".
+Why: phone-eval's table of the stored rows: an opener that frame-matches "my X is on …" or "I have a …" misses most real rows; owner words are often missing ("unclear" in roughly a third of rows).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4614 tool","e16b16d4:L4666 agent","e16b16d4:L4686 agent","e16b16d4:L4695 agent","e16b16d4:L4703 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-2202 Speaks-first round 4 opener: 'My exam's on Friday' gave "exam's"
+SpeaksFirstRound3Tests.swift:53 expected nil for "My exam's on Friday" and got "exam's"; SpeaksFirstOpening.thing(row, dated: true) returned "wisdom teeth out" where "wisdom teeth" was expected. Fix: the my/his frame takes an optional 's before the day word (Sources/AmikaCore/SpeaksFirstOpening.swift). After it, `swift test --filter SpeaksFirst` passed 112 tests in 28 suites.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4691 tool","e16b16d4:L4695 agent","e16b16d4:L4696 tool"],"by":["claude-code"]} -->

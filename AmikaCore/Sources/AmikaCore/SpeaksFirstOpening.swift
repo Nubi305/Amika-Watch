@@ -22,9 +22,12 @@ public struct SpeaksFirstSource: Sendable, Equatable {
     public var text: String
     public var eventOn: String?
     public var at: Double
+    /// A row the learn call drew (round 4, the lead): never opened alone ("his" there is not to be trusted), read
+    /// only to see whether the rows agree on its day.
+    public var learned: Bool
 
-    public init(key: String, text: String, eventOn: String?, at: Double) {
-        (self.key, self.text, self.eventOn, self.at) = (key, text, eventOn, at)
+    public init(key: String, text: String, eventOn: String?, at: Double, learned: Bool = false) {
+        (self.key, self.text, self.eventOn, self.at, self.learned) = (key, text, eventOn, at, learned)
     }
 }
 
@@ -44,6 +47,8 @@ public struct SpeaksFirstPick: Sendable, Equatable {
     public var line: String
     /// The line asks him something (once per thing, ever); a morning on the day only thinks of him.
     public var asks: Bool
+    /// Whose it is was clear (a frame of his, or "my <relation>'s"): "your THING"; a row with no owner word: "the THING".
+    public var owned: Bool = true
 }
 
 public enum SpeaksFirstOpening {
@@ -93,6 +98,11 @@ public enum SpeaksFirstOpening {
     /// in the whole text of another person (a name memory holds, a relation word, "<x>'s", she/they/we) or of grief or
     /// distress.
     public static func thing(_ text: String, people: [String] = [], dated: Bool = false) -> String? {
+        reading(text, people: people, dated: dated)?.thing
+    }
+
+    /// The thing, and whether its owner was clear (round 4: a bare row names none).
+    public static func reading(_ text: String, people: [String] = [], dated: Bool = false) -> (thing: String, owned: Bool)? {
         let clean = text.replacingOccurrences(of: "’", with: "'")
         if SpeaksFirstGate.found(others, clean) || SpeaksFirstGate.found(grief, clean) || MemoryRules.distress.test(clean) { return nil }
         let lower = clean.lowercased()
@@ -111,7 +121,7 @@ public enum SpeaksFirstOpening {
             let tail = rest.replacingOccurrences(of: #"\s+(?:is|'s)\s+(?:on|today|tomorrow|tonight|this|next|coming)\b.*$"#, with: "",
                                                  options: [.regularExpression, .caseInsensitive])
             guard !SpeaksFirstGate.found(relations, tail), let cut = cut(tail) else { return nil }
-            return relation + "'s " + cut
+            return (relation + "'s " + cut, true)
         }
         if SpeaksFirstGate.found(possessive, clean) || SpeaksFirstGate.found(relations, clean) { return nil }
         for sentence in sentences {
@@ -119,7 +129,7 @@ public enum SpeaksFirstOpening {
             let range = NSRange(s.startIndex..., in: s)
             for frame in frames {
                 guard let m = frame.firstMatch(in: s, range: range), let r = Range(m.range(at: 1), in: s) else { continue }
-                return cut(String(s[r]))
+                return cut(String(s[r])).map { ($0, true) }
             }
         }
         // The bare row: one sentence, dated by her memory, lowercase from its first word.
@@ -129,7 +139,7 @@ public enum SpeaksFirstOpening {
             let lowered = s.prefix(1).lowercased() + s.dropFirst()
             let range = NSRange(lowered.startIndex..., in: lowered)
             if let m = bare.firstMatch(in: lowered, range: range), let r = Range(m.range(at: 1), in: lowered) {
-                return cut(String(lowered[r]))
+                return cut(String(lowered[r])).map { ($0, false) }
             }
         }
         return nil
@@ -194,8 +204,23 @@ public enum SpeaksFirstOpening {
         ],
     ]
 
-    public static func line(_ kind: SpeaksFirstKind, _ relation: SpeaksFirstRelation, thing: String, seed: Int) -> String? {
-        guard let options = forms[kind]?[relation], !options.isEmpty else { return nil }
+    /// Round 4: the forms for a thing whose owner the row does not say: no "your".
+    static let unowned: [SpeaksFirstKind: [SpeaksFirstRelation: [String]]] = [
+        .morning: [
+            .onTheDay: ["Good morning. Thinking of you today, with the THING.", "Good morning. Thinking of you today, with the THING."],
+            .dayAfter: ["Good morning. How did the THING go?", "Good morning. How was the THING?"],
+            .open: ["Good morning. How's the THING going?", "Morning. How is the THING going?"],
+        ],
+        .followUp: [
+            .onTheDay: ["How did the THING go today?", "How was the THING today?"],
+            .dayAfter: ["How did the THING go?", "How was the THING?"],
+            .open: ["How's the THING going?", "How is the THING going?"],
+        ],
+    ]
+
+    public static func line(_ kind: SpeaksFirstKind, _ relation: SpeaksFirstRelation, thing: String, seed: Int,
+                            owned: Bool = true) -> String? {
+        guard let options = (owned ? forms : unowned)[kind]?[relation], !options.isEmpty else { return nil }
         let form = options[((seed % options.count) + options.count) % options.count]
         return form.replacingOccurrences(of: "THING", with: thing)
     }
@@ -311,14 +336,19 @@ public enum SpeaksFirstOpening {
         func same(_ a: SpeaksFirstSource, _ b: SpeaksFirstSource) -> Bool {
             a.key == b.key || ((a.eventOn ?? "") == (b.eventOn ?? "") && shares(a.text, b.text))
         }
+        // Round 4 (the lead): the rows that hold a day disagree about this thing's day (rules, thread, learned): silent.
+        func disputed(_ c: SpeaksFirstSource) -> Bool {
+            dated.contains { $0.key != c.key && !($0.eventOn ?? "").isEmpty && $0.eventOn != c.eventOn && shares($0.text, c.text) }
+        }
         for (relation, source) in candidates {
+            if source.learned || disputed(source) { continue }
             let asks = !(kind == .morning && relation == .onTheDay)
             if asks && (asked.contains(source.key) || askedThings.contains(where: { same($0, source) })) { continue }
             if kind == .followUp && relation == .onTheDay && !doneBy(source.text, slotHour: slotHour) { continue }
             if calledOff(source, heard: heard, notes: notes, calendar: calendar) || told(source, heard: heard, calendar: calendar) { continue }
-            guard let thing = thing(source.text, people: people, dated: !(source.eventOn ?? "").isEmpty),
-                  let line = line(kind, relation, thing: thing, seed: seed) else { continue }
-            return SpeaksFirstPick(source: source, thing: thing, relation: relation, line: line, asks: asks)
+            guard let read = reading(source.text, people: people, dated: !(source.eventOn ?? "").isEmpty),
+                  let line = line(kind, relation, thing: read.thing, seed: seed, owned: read.owned) else { continue }
+            return SpeaksFirstPick(source: source, thing: read.thing, relation: relation, line: line, asks: asks, owned: read.owned)
         }
         return nil
     }

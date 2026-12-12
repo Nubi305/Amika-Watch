@@ -357,7 +357,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   open nothing (round 4: also the shapes her memory really keeps, his words cut and lowercased: "got my … on …",
   "my … on …", "his … on …", and a dated row with no owner word, "interview on tuesday"; a bare row that starts with
   a capital, may be a name, opens nothing; a "structured" row class phone-eval counted is not read yet), but one
-  frame for another's thing does: "my <relation>'s …" with a relation from her memory's closed
+  frame for another's thing does (whose it is comes from the rules or thread row, never from a row the learn call
+  drew alone; a row with no owner word gets a line that names none, "How did the interview go?"; rows that disagree
+  about its day keep her silent about it): "my <relation>'s …" with a relation from her memory's closed
   list ("How did your mum's operation go?"); names, grief and distress stay out. A thing is a noun phrase: a verb
   inside it ("the plumber comes to …") or an ordinal with no noun ("my first of …" with nothing after) gives no line.
   A dated thing within 7 days books its own mornings, its day and the morning after, days ahead (round 4); an event

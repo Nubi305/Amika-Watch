@@ -231,7 +231,7 @@ public final class CoreTurn: EvalTurn {
         // never asked for a first word (round 3)
         let ran = kind == .checkIn || got.pick != nil
         let pick: JSON = got.pick.map { ["key": .string($0.source.key), "thing": .string($0.thing), "relation": .string($0.relation.rawValue),
-                                         "asks": .bool($0.asks), "event_on": $0.source.eventOn.map(JSON.string) ?? .null] } ?? .null
+                                         "asks": .bool($0.asks), "owned": .bool($0.owned), "event_on": $0.source.eventOn.map(JSON.string) ?? .null] } ?? .null
         return ["due": dueJSON, "ran": .bool(ran), "pick": pick, "context": .string(context), "raw": .string(model.raw),
                 "segments": .array(got.said.map { ["text": .string($0.text), "tone": .string($0.tone)] }),
                 "joined": .string(joined), "gate": .string(got.dropped.isEmpty ? "pass" : "drop"), "reason": .string(got.dropped),
@@ -268,7 +268,7 @@ public final class CoreTurn: EvalTurn {
         let fmt = ISO8601DateFormatter()
         let lines: [JSON] = box.value.map { got in
             let pick: JSON = got.pick.map { ["key": .string($0.source.key), "thing": .string($0.thing), "relation": .string($0.relation.rawValue),
-                                             "asks": .bool($0.asks), "event_on": $0.source.eventOn.map(JSON.string) ?? .null] } ?? .null
+                                             "asks": .bool($0.asks), "owned": .bool($0.owned), "event_on": $0.source.eventOn.map(JSON.string) ?? .null] } ?? .null
             return .object(["kind": .string(got.slot.kind.rawValue), "fire_at": .string(fmt.string(from: got.slot.fireDate)),
                             "booked": .string(got.text ?? ""), "pick": pick, "reason": .string(got.dropped),
                             "booked_by": .string(got.text == nil ? "none" : got.slot.kind == .checkIn ? "check_in" : got.hers ? "her" : "fixed")])
