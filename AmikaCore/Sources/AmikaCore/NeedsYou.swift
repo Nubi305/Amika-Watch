@@ -148,6 +148,15 @@ public enum NeedsYou {
     /// Answered ids are remembered this long (longer than any kind lives), so an answered item never returns.
     public static let answeredKept: TimeInterval = 8 * 86_400
     public static let oneLineLimit = 80
+    /// A didNotKnow item keeps their question cut to this many characters.
+    public static let questionKept = 200
+    /// No didNotKnow item from a turn inside this long after a crisis-flagged turn.
+    public static let quietAfterFlag: TimeInterval = 3600
+
+    static func cut(_ text: String, _ limit: Int) -> String {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.count > limit ? String(t.prefix(limit)) : t
+    }
 
     /// Text cut to one line: line breaks become spaces, runs of space one, and past the limit an ellipsis.
     public static func oneLine(_ text: String, limit: Int = oneLineLimit) -> String {
@@ -256,15 +265,29 @@ public struct NeedsYouList: Codable, Sendable, Equatable {
     }
 
     /// She gave her honest line to their question about their life (the caller has asked `NeedsYouDidNotKnow.lists`).
+    /// What is kept: their question, cut to `NeedsYou.questionKept` characters, in the private file only. Nothing is
+    /// written for a turn inside the hour after a crisis-flagged turn (`lastFlagged`), the quiet after one.
     @discardableResult
-    public mutating func didNotKnow(turn: String, question: String, now: Date) -> Bool {
-        add(NeedsYouItem(id: "didNotKnow:\(turn)", kind: .didNotKnow, title: question, detail: question,
-                         at: now.timeIntervalSince1970, source: turn), now: now)
+    public mutating func didNotKnow(turn: String, question: String, now: Date, lastFlagged: Date?) -> Bool {
+        if let lastFlagged, now.timeIntervalSince(lastFlagged) < NeedsYou.quietAfterFlag { return false }
+        let kept = NeedsYou.cut(question, NeedsYou.questionKept)
+        return add(NeedsYouItem(id: "didNotKnow:\(turn)", kind: .didNotKnow, title: kept, detail: kept,
+                                at: now.timeIntervalSince1970, source: turn), now: now)
+    }
+
+    /// She came to know: each didNotKnow item whose question recall now holds goes, silently (`held`: the app's
+    /// closed recall check, `BrainRecallCare.held`, with what they told her since and her memory). Run on every read.
+    public mutating func forgetKnown(held: (String) -> Bool, now: Date) {
+        for i in items.indices.reversed() where items[i].kind == .didNotKnow && held(items[i].detail ?? items[i].title) {
+            close(i, now: now)
+        }
     }
 
     /// Read at read time: reminders whose time has passed (from the hands' ledger and the clock, no timer), and,
     /// with a Mac paired, the approvals as fetched (`approvals` nil: not fetched now, approval items stay as they are).
-    public mutating func sync(fired reminders: [HandsBooking], approvals: [Approval]?, now: Date) {
+    public mutating func sync(fired reminders: [HandsBooking], approvals: [Approval]?, now: Date,
+                              held: ((String) -> Bool)? = nil) {
+        if let held { forgetKnown(held: held, now: now) }
         let t = now.timeIntervalSince1970
         for b in reminders where b.kind == .reminder && b.fireAt <= t {
             add(NeedsYouItem(id: Self.reminderId(b), kind: .reminderFired, title: b.name ?? b.text, at: b.fireAt, source: b.id), now: now)
@@ -427,6 +450,92 @@ public enum NeedsYouDidNotKnow {
 
     public static func lists(said: String, reply: String, flagged: Bool, deleting: Bool) -> Bool {
         !flagged && !deleting && isHonestLine(reply) && isQuestion(said) && asksTheirLife(said)
+    }
+}
+
+// MARK: - she came to know
+
+/// Round 2 (the lead's note 2): did what they told her since answer their stored question? Recall's own `held` alone is
+/// too wide here (it holds on the subject: "My sister is moving to Leeds" holds "What's my sister's name?"; measured on
+/// a stranger's 20 lines: 0 of 10 near lines kept the item). So an item goes only when `held` holds AND their words
+/// carry a value of the slot the question asks, by closed shapes (D-431), precision first (D-422): a row kept a little
+/// longer is a smaller harm than a row dropped unanswered.
+public enum NeedsYouAnswered {
+    public enum Slot: String, Sendable { case name, place, time, number, other }
+
+    static func re(_ p: String, _ i: Bool = true) -> NSRegularExpression {
+        try! NSRegularExpression(pattern: p, options: i ? [.caseInsensitive] : [])
+    }
+
+    static let nameAsk = re(#"\b(?:name|names|called|surname|nickname|who)\b"#)
+    static let placeAsk = re(#"\b(?:where|town|city|village|country|county|address|street|road|school|college|uni|university|hospital|office|work|job)\b"#)
+    static let timeAsk = re(#"\b(?:when|date|birthday|anniversary|time|day|month|year|o'clock)\b"#)
+    static let numberAsk = re(#"\b(?:how many|how much|how old|number|age|locker|flat|pin|code|size|room|house number)\b"#)
+
+    // values, matched on their words since (case kept where a capital marks a name or a place)
+    static let nameValue = [
+        re(#"\b(?:called|named|name is|name's|nicknamed)\s+[A-Z][a-z'-]+"#, false),
+        re(#"\b[A-Z][a-z'-]+,?\s+(?:is|was|'s)\s+(?:my|our)\s+\w+"#, false),
+        re(#"\b(?:my|our)\s+\w+(?:\s+\w+)?,\s+[A-Z][a-z'-]+"#, false),
+        re(#"\b(?:my|our)\s+\w+(?:'s|\s+is|\s+was)\s+(?:called\s+)?[A-Z][a-z'-]+\b(?!\s+(?:next|last|this))"#, false),
+    ]
+    static let placeValue = re(#"\b(?:in|at|from|on|near|to)\s+(?:the\s+)?(?!(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December|I)\b)[A-Z][a-z'-]+"#, false)
+    static let timeValue = re(#"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|noon|midday|midnight|o'clock|half past|quarter (?:past|to)|\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)|\d{1,2}(?:st|nd|rd|th)|\d{1,2}:\d{2})\b"#)
+    static let numberValue = re(#"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b"#)
+    static let colours = re(#"\b(?:red|blue|green|yellow|black|white|grey|gray|pink|purple|orange|brown|navy|teal|cream|silver|gold|turquoise|maroon|beige)\b"#)
+    static let colourAsk = re(#"\b(?:colou?r)\b"#)
+    /// other: "my <a word of the question> ... is|'s|was|are <a word>" where that word is not a verb going on.
+    static let busy = Set(["going", "moving", "getting", "having", "coming", "looking", "being", "not", "still", "always",
+                           "never", "really", "so", "very", "off", "away", "out", "back", "doing", "feeling", "starting",
+                           "a", "the", "in", "on", "at", "to", "up", "down", "over", "just", "also", "too", "quite"])
+
+    static func found(_ r: NSRegularExpression, _ t: String) -> Bool {
+        r.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil
+    }
+
+    public static func slot(_ question: String) -> Slot {
+        if found(nameAsk, question) { return .name }
+        if found(timeAsk, question) { return .time }
+        if found(numberAsk, question) { return .number }
+        if found(placeAsk, question) { return .place }
+        return .other
+    }
+
+    static func words(_ t: String) -> [String] {
+        t.lowercased().replacingOccurrences(of: "’", with: "'").split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == "'") }).map(String.init)
+    }
+
+    /// Their words since carry a value of the question's slot (and not only words the question itself holds).
+    public static func value(_ question: String, in later: [String]) -> Bool {
+        let asked = Set(words(question))
+        let said = later.joined(separator: " ").replacingOccurrences(of: "’", with: "'")
+        func fresh(_ r: NSRegularExpression) -> Bool {
+            r.matches(in: said, range: NSRange(said.startIndex..., in: said)).contains { m in
+                let hit = (said as NSString).substring(with: m.range)
+                return !Set(words(hit)).subtracting(asked).subtracting(["my", "our", "is", "was", "in", "at", "from", "on", "near", "to", "the", "called", "named"]).isEmpty
+            }
+        }
+        switch slot(question) {
+        case .name: return nameValue.contains { fresh($0) }
+        case .place: return fresh(placeValue)
+        case .time: return fresh(timeValue)
+        case .number: return fresh(numberValue)
+        case .other:
+            if found(colourAsk, question) { return fresh(colours) }
+            let keys = asked.filter { $0.count > 2 && !["what", "what's", "whats", "my", "our", "the", "was", "is", "are", "did", "does", "kind", "which", "type", "sort"].contains($0) }
+            let w = words(said)
+            for i in w.indices where keys.contains(w[i]) {
+                for j in (i + 1)..<min(w.count, i + 5) where ["is", "was", "are", "were", "'s"].contains(w[j]) || w[j].hasSuffix("'s") {
+                    if j + 1 < w.count, !busy.contains(w[j + 1]), !asked.contains(w[j + 1]) { return true }
+                }
+            }
+            return false
+        }
+    }
+
+    /// The item goes: recall holds it and their words carry a value of what it asks.
+    public static func answered(_ question: String, said later: [String], context: String = "") -> Bool {
+        BrainRecallCare.held(question, said: later, context: context) && value(question, in: later)
     }
 }
 

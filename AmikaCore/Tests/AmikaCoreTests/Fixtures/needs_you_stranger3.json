@@ -1,0 +1,22 @@
+[
+{"id": "s3-01", "question": "What's my brother's name?", "later": ["Ugh, family group chat is chaos today.", "Torvin keeps sending memes at 6am, he's the worst brother honestly."], "told": true},
+{"id": "s3-02", "question": "What was my dog called again?", "later": ["I found an old photo of me and my dog on the beach.", "He was such a scruffy little thing, always chasing gulls."], "told": false},
+{"id": "s3-03", "question": "Where did I grow up?", "later": ["Driving past the sign for Callowmere today made me so nostalgic, I spent my whole childhood there."], "told": true},
+{"id": "s3-04", "question": "What school did I go to?", "later": ["Had a dream about my old school last night.", "The corridors were endless and I'd forgotten my PE kit, classic."], "told": false},
+{"id": "s3-05", "question": "When is my dentist appointment?", "later": ["Just got a text reminder, I've got the dentist on Thursday at half two.", "Dreading it, honestly."], "told": true},
+{"id": "s3-06", "question": "What's my boss's name?", "later": ["My boss was in a foul mood all morning.", "She snapped at three people before lunch and then pretended nothing happened."], "told": false},
+{"id": "s3-07", "question": "What's my favourite film?", "later": ["Rewatched The Lantern Keepers for maybe the twentieth time.", "Nothing beats it, it's been my number one since I was a teenager."], "told": true},
+{"id": "s3-08", "question": "How old is my daughter?", "later": ["My daughter lost her first tooth today!", "She was so proud, she's already planning what to buy with the tooth fairy money."], "told": false},
+{"id": "s3-09", "question": "What's my cat's name?", "later": ["The cat knocked my tea off the desk again.", "Pemberly, I swear, one of these days."], "told": true},
+{"id": "s3-10", "question": "When is my wedding anniversary?", "later": ["Me and Dov are trying to decide where to go for our anniversary.", "He wants somewhere by the sea, I want a city break."], "told": false},
+{"id": "s3-11", "question": "What's my flat number?", "later": ["The delivery guy left my parcel at flat 14 again.", "Which is annoying because I'm in 41, he always flips the digits."], "told": true},
+{"id": "s3-12", "question": "What's my best friend's name?", "later": ["My best friend is coming to stay this weekend.", "We haven't seen each other since the summer, can't wait."], "told": false},
+{"id": "s3-13", "question": "What year did I start at my current job?", "later": ["Got a little card from HR today.", "Apparently it's been five years at Hollin & Pike, I started back in 2021 and it doesn't feel that long."], "told": true},
+{"id": "s3-14", "question": "What town does my grandma live in?", "later": ["Visiting my grandma at the weekend.", "It's a long train ride but she makes the best scones so worth it."], "told": false},
+{"id": "s3-15", "question": "What's my favourite colour?", "later": ["Bought a new jumper, it's that deep teal again.", "My mum laughed because literally everything I own is teal, it's always been my favourite."], "told": true},
+{"id": "s3-16", "question": "What's my rabbit called?", "later": ["The rabbit escaped from her run this morning.", "Found her under the neighbour's shed eating their lettuce."], "told": false},
+{"id": "s3-17", "question": "What's my sister's birthday?", "later": ["Need to sort a present for Mirela.", "Her birthday's the 9th of March, so I've got a few weeks but I always leave it late."], "told": true},
+{"id": "s3-18", "question": "What's my doctor's surgery called?", "later": ["Rang the surgery four times this morning before anyone picked up.", "Finally got a callback slot for tomorrow."], "told": false},
+{"id": "s3-19", "question": "What's my nephew's name?", "later": ["Took my sister's boy to the park today.", "Little Oskar wouldn't get off the swings, I had to bribe him with ice cream."], "told": true},
+{"id": "s3-20", "question": "How many years was I at university?", "later": ["Saw my old university on the news.", "They've built a massive new library where our halls used to be."], "told": false}
+]

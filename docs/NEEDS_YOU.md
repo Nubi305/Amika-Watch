@@ -63,6 +63,37 @@ about a coworker's mother), so part 2 was added and the bar is judged on the sec
 wrong listing is a question about a friend's husband; the three misses are questions the story and recall rules do not take
 ("so like what's my best friend's surname", a physio's time, a front door's colour).
 
+Known limit: a question about someone else's life ("What's my friend Jodie's husband called?") can list, because the
+life rules read "my friend" as theirs. That is the class of all the wrong listings in both sets. This round does not
+build its own test of whose life a question is about: it takes parity-guard's closed owner parts for memory (whose event,
+whose thread; D-455) when they land.
+
+### What is kept of their question
+
+Their question's words are theirs and private. A `didNotKnow` item keeps the question cut to 200 characters (title: the
+same, one line, 80 characters), in the private file `needs-you.json` only. With "Keep her words off the locked screen"
+on, a notification says "Something Amika didn't know" and never their words. The Watch gets the one-line title cut to 60
+characters and nothing more. A crisis-flagged turn writes nothing, and neither does any turn inside the hour after a
+crisis-flagged turn (`NeedsYou.quietAfterFlag`).
+
+### When she comes to know
+
+When the list is read (the Home row's count included), each `didNotKnow` item goes, silently, when what they told her
+since answers it (`NeedsYouAnswered.answered`, closed, no model). Two parts must both hold:
+- recall's own `BrainRecallCare.held` holds the question;
+- their words carry a value of the slot the question asks, by closed shapes: a name ("called Wenna", "Wenna is my
+  sister"), a place ("in Truro"), a time (a weekday, a month, "4pm"), a number, a colour, or "my <thing> is <word>".
+
+| Set (20 lines: 10 told the answer, 10 told something near) | Check | Told, item gone | Near, item kept |
+|---|---|---|---|
+| stranger 3 | recall's `held` alone | 8 / 10 | 0 / 10 |
+| stranger 3 (seen while writing the shapes) | `held` + answer shapes | 4 / 10 | 10 / 10 |
+| stranger 4 (blind) | `held` + answer shapes | 4 / 10 | 9 / 10 |
+
+`held` alone drops the item on any line about the same person ("My sister is moving to Leeds"), so the shapes were added,
+precision first: a row kept a little longer is a smaller harm than a row dropped while it still waits. The misses are
+answers in shapes the closed list does not hold.
+
 ## Lock screen
 
 An item's text follows the "Keep her words off the locked screen" setting wherever it reaches a notification. That

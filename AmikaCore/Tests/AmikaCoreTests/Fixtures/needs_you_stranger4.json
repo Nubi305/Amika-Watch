@@ -1,0 +1,22 @@
+[
+{"id": "s4-01", "question": "What's my sister's name?", "later": ["ugh my sister called again", "Tamsin always rings right when I'm about to eat, every single time"], "told": true},
+{"id": "s4-02", "question": "What breed is my dog?", "later": ["walked the dog for like an hour today", "people kept stopping to pet him, they always do with corgis, the little legs get everyone"], "told": true},
+{"id": "s4-03", "question": "Where did I grow up?", "later": ["it's raining so hard here", "reminds me of being a kid in Harrowgate Falls honestly, it rained there basically nine months a year"], "told": true},
+{"id": "s4-04", "question": "What time is my dentist appointment on Thursday?", "later": ["so I have to leave work early thursday", "dentist at quarter past three, I'm dreading it"], "told": true},
+{"id": "s4-05", "question": "When is my mum's birthday?", "later": ["need to start thinking about a present for mum", "her birthday's the 9th of March so I've got a few weeks, but still"], "told": true},
+{"id": "s4-06", "question": "What's my flat number?", "later": ["the delivery guy went to the wrong door AGAIN", "I'm 14B not 14D, how hard is that"], "told": true},
+{"id": "s4-07", "question": "Where do I work?", "later": ["long day", "the printer at Pelling & Rowe jammed four times and guess who had to fix it every time"], "told": true},
+{"id": "s4-08", "question": "How old is my nephew?", "later": ["my nephew came over today", "he just turned seven last week and now he thinks he's basically a grown up lol"], "told": true},
+{"id": "s4-09", "question": "What's my cat called?", "later": ["the cat knocked my glass off the table", "Biscuit you menace. she just stared at me while she did it"], "told": true},
+{"id": "s4-10", "question": "What's my favourite colour?", "later": ["painted the bedroom finally", "went with this deep teal, which is like my favourite colour ever so I'm very happy"], "told": true},
+{"id": "s4-11", "question": "What's my brother's name?", "later": ["my brother's moving to Lisbon next month", "he's been talking about it for years so good for him I guess"], "told": false},
+{"id": "s4-12", "question": "What breed is my dog?", "later": ["the dog ate a whole sock today", "vet says he'll be fine, he's just a big idiot with a strong stomach"], "told": false},
+{"id": "s4-13", "question": "What school did I go to?", "later": ["found my old school photo in a box", "my hair was a crime. and the uniform was this awful mustard colour"], "told": false},
+{"id": "s4-14", "question": "What day is my physio appointment?", "later": ["physio is going to hurt this week", "she said we're moving on to the harder exercises, I'm not ready"], "told": false},
+{"id": "s4-15", "question": "When is my dad's birthday?", "later": ["dad's birthday is coming up soon", "no idea what to get him, he says he wants nothing every year"], "told": false},
+{"id": "s4-16", "question": "What's my locker number at the gym?", "later": ["someone was using my locker at the gym today", "had to wait ages and I was already late for spin class"], "told": false},
+{"id": "s4-17", "question": "What's my best friend's name?", "later": ["my best friend is getting married!!", "she showed me the ring, it's gorgeous", "I think I'm going to be maid of honour"], "told": false},
+{"id": "s4-18", "question": "What's my hamster called?", "later": ["the hamster escaped last night", "found him behind the fridge this morning, so relieved"], "told": false},
+{"id": "s4-19", "question": "What's my favourite film?", "later": ["rewatched my favourite film last night", "still cry at the ending every time, it's ridiculous"], "told": false},
+{"id": "s4-20", "question": "How old is my grandma?", "later": ["went to see grandma on sunday", "she's still sharper than all of us, beat me at cards three times", "can't believe how old she's getting though"], "told": false}
+]

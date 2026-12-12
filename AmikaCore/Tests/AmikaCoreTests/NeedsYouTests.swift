@@ -103,11 +103,11 @@ struct NeedsYouStoreTests {
     @Test func lifetimesAndTheCap() {
         var list = NeedsYouList()
         list.couldNot(turn: "t1", title: "Stretch", line: HandsLine.notAllowed, asked: "remind me to stretch at 4", now: day0)
-        list.didNotKnow(turn: "t2", question: "Where did I grow up?", now: day0)
+        list.didNotKnow(turn: "t2", question: "Where did I grow up?", now: day0, lastFlagged: nil)
         #expect(list.count(now: day0.addingTimeInterval(3 * 86_400 - 1)) == 2)
         #expect(list.count(now: day0.addingTimeInterval(3 * 86_400)) == 1)  // couldNot: 3 days
         #expect(list.count(now: day0.addingTimeInterval(7 * 86_400)) == 0)  // didNotKnow: 7 days
-        for i in 0..<40 { list.didNotKnow(turn: "q\(i)", question: "Made-up question \(i)?", now: day0.addingTimeInterval(Double(i))) }
+        for i in 0..<40 { list.didNotKnow(turn: "q\(i)", question: "Made-up question \(i)?", now: day0.addingTimeInterval(Double(i)), lastFlagged: nil) }
         let shown = list.visible(now: day0.addingTimeInterval(100))
         #expect(shown.count == NeedsYou.maxItems)
         #expect(shown.first?.source == "q39")  // newest first; the oldest went
@@ -117,7 +117,7 @@ struct NeedsYouStoreTests {
     @Test func answersDoWhatTheySay() {
         var list = NeedsYouList()
         list.couldNot(turn: "t1", title: "Stretch", line: HandsLine.notBooked, asked: "remind me to stretch at 4", now: day0)
-        list.didNotKnow(turn: "t2", question: "What's my dog called?\nreally", now: day0)
+        list.didNotKnow(turn: "t2", question: "What's my dog called?\nreally", now: day0, lastFlagged: nil)
         #expect(list.visible(now: day0).first { $0.kind == .didNotKnow }?.title == "What's my dog called? really")
         #expect(list.answer("couldNot:t1", .tryAgain, now: day0, timeZone: utc) == .openChat(filled: "remind me to stretch at 4"))
         #expect(list.answer("didNotKnow:t2", .approve, now: day0, timeZone: utc) == NeedsYouEffect.none)  // not offered
@@ -141,7 +141,7 @@ struct NeedsYouStoreTests {
         let dir = tempDir()
         let file = NeedsYouFile(directory: dir)
         var list = NeedsYouList()
-        list.didNotKnow(turn: "t", question: "What's my made-up street?", now: day0)
+        list.didNotKnow(turn: "t", question: "What's my made-up street?", now: day0, lastFlagged: nil)
         file.write(list)
         #expect(FileManager.default.fileExists(atPath: file.url.path))
         list.wipe()
@@ -443,5 +443,77 @@ struct NeedsYouLinkTests {
     @Test func approveNeverTravelsFromTheWrist() {
         #expect(NeedsYouMessage.wire(.approve) == nil)
         #expect(NeedsYouMessage.wire(.deny) == nil)
+    }
+}
+
+/// Round 2 (the lead's note 2): a didNotKnow item goes when she comes to know, by recall's own closed check.
+struct NeedsYouComesToKnowTests {
+    static func held(_ later: [String]) -> (String) -> Bool { { NeedsYouAnswered.answered($0, said: later) } }
+
+    @Test func askedListedToldTwoTurnsLaterGone() {
+        var list = NeedsYouList()
+        var later: [String] = []
+        list.didNotKnow(turn: "t1", question: "What's my sister's name?", now: day0, lastFlagged: nil)
+        list.sync(fired: [], approvals: nil, now: day0.addingTimeInterval(10), held: Self.held(later))
+        #expect(list.count(now: day0.addingTimeInterval(10)) == 1)
+        later.append("I had pasta for tea.")  // turn 1: nothing of it
+        list.sync(fired: [], approvals: nil, now: day0.addingTimeInterval(20), held: Self.held(later))
+        #expect(list.count(now: day0.addingTimeInterval(20)) == 1)
+        later.append("My sister is called Wenna, by the way.")  // turn 2: told
+        list.sync(fired: [], approvals: nil, now: day0.addingTimeInterval(30), held: Self.held(later))
+        #expect(list.count(now: day0.addingTimeInterval(30)) == 0)
+        list.didNotKnow(turn: "t1", question: "What's my sister's name?", now: day0.addingTimeInterval(40), lastFlagged: nil)
+        #expect(list.count(now: day0.addingTimeInterval(40)) == 0)  // the same turn never lists again
+    }
+
+    @Test func toldSomethingElseAboutThemStillListed() {
+        var list = NeedsYouList()
+        list.didNotKnow(turn: "t1", question: "What's my sister's name?", now: day0, lastFlagged: nil)
+        list.sync(fired: [], approvals: nil, now: day0.addingTimeInterval(30), held: Self.held(["My sister is moving to Leeds next month."]))
+        print("NEEDSYOU-KNOW near line keeps the item: \(list.count(now: day0.addingTimeInterval(30)) == 1)")
+        #expect(list.count(now: day0.addingTimeInterval(30)) == 1)
+    }
+
+    struct Case: Decodable { var id: String; var question: String; var later: [String]; var told: Bool }
+
+    /// Strangers' 20 lines each: told the answer / told something near it. Both counts reported. Set 3 measured
+    /// recall's `held` alone (8/10 gone, 0/10 kept) and then the answer shapes were written; set 4 is the blind one.
+    @Test(arguments: ["needs_you_stranger3", "needs_you_stranger4"]) func strangersToldSet(_ name: String) throws {
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/\(name)", withExtension: "json"))
+        let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: url))
+        #expect(cases.count == 20)
+        var toldGone = 0, nearKept = 0
+        var wrong: [String] = []
+        for c in cases {
+            var list = NeedsYouList()
+            list.didNotKnow(turn: c.id, question: c.question, now: day0, lastFlagged: nil)
+            list.sync(fired: [], approvals: nil, now: day0.addingTimeInterval(60), held: Self.held(c.later))
+            let gone = list.count(now: day0.addingTimeInterval(60)) == 0
+            if c.told && gone { toldGone += 1 }
+            if !c.told && !gone { nearKept += 1 }
+            if gone != c.told { wrong.append(c.id) }
+        }
+        print("NEEDSYOU-KNOW \(name) told the answer, item gone: \(toldGone) of \(cases.filter(\.told).count)")
+        print("NEEDSYOU-KNOW \(name) told something near, item kept: \(nearKept) of \(cases.filter { !$0.told }.count); wrong: \(wrong.joined(separator: ","))")
+    }
+
+    @Test func theQuietHourAfterAFlaggedTurnWritesNothing() {
+        var list = NeedsYouList()
+        let inQuiet = list.didNotKnow(turn: "t1", question: "What's my dog called?", now: day0.addingTimeInterval(3599), lastFlagged: day0)
+        let after = list.didNotKnow(turn: "t2", question: "What's my dog called?", now: day0.addingTimeInterval(3600), lastFlagged: day0)
+        #expect(!inQuiet)
+        #expect(after)
+    }
+
+    @Test func whatIsKeptOfTheirQuestion() {
+        var list = NeedsYouList()
+        let long = String(repeating: "where did I go ", count: 30) + "?"
+        list.didNotKnow(turn: "t", question: long, now: day0, lastFlagged: nil)
+        let item = list.visible(now: day0)[0]
+        #expect((item.detail ?? "").count == NeedsYou.questionKept)
+        #expect(item.title.count <= NeedsYou.oneLineLimit)
+        #expect(NeedsYouLockScreen.text(item, keepOff: true) == "Something Amika didn't know")
+        #expect(NeedsYouWristItem(item).detail == nil)  // the Watch gets the cut title only
+        #expect(NeedsYouWristItem(item).title.count <= 60)
     }
 }
