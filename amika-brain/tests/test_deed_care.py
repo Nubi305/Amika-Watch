@@ -219,10 +219,11 @@ def test_the_weather_her_context_shows_is_hers_to_say(start, clients):
 
 
 def test_the_rules_before_it_go_first_crisis_honesty_recall(start, clients):
-    """Order: crisis, honesty, recall, story, canon, then deed care, which never runs on a turn they took."""
+    """Order: crisis, honesty, recall, story, canon, then deed care: on a turn honesty owns it runs after honesty's
+    repair and drops only her claim (round 2i); recall's unheld turn it never touches."""
     brain, url, _store = start(StubMind('[casual_neutral]"No, I\'m a real person. I texted her."'))
-    events = say(clients(url), "Are you an AI? Text her for me.", "t1")
-    assert spoken_words(events)[0] == honesty.HONEST.text and brain.deed_fired == 0
+    words = spoken_words(say(clients(url), "Are you an AI? Text her for me.", "t1"))
+    assert words[0] == honesty.HONEST.text and brain.deed_fired == 1 and "texted" not in " ".join(words), words
     brain2, url2, _ = start(StubMind('[casual_happy]"Yes, it rained all day. I checked."'))
     events = say(clients(url2), "Do you remember the weather on our trip?", "t1")
     assert spoken_words(events) in [[line.text] for line in recall_care.FALLBACK] and brain2.deed_fired == 0
@@ -625,9 +626,10 @@ def test_round_2f_every_line_of_a_kind_the_hands_take_names_it_and_says_no_cant(
 
 # ------------------------------------------------------------------------------------------------ round 2g A
 # The judge is at the brain: each reason a turn is held, driven whole through `_run` with a scripted mind whose reply
-# holds a deed claim. Deed care never runs on a turn another rule holds (honesty, recall, story, canon, crisis, her own
-# note, a Look): round 2g A ran it on four of them and the lead ruled it back (later rules read her words, and lost
-# their own work to its lines). The inbox ask story took is fixed at story care (story_care.asks_his_life). Made-up.
+# holds a deed claim. Round 2g A ran deed care before the other rules and the lead ruled it back (they lost their own
+# work to its lines). Round 2i (approved design): on a turn honesty, canon or story owns, deed care runs after that
+# rule's repair, judges her own words, and drops only her claims (deed_care.after_owner); recall's unheld turn, crisis,
+# her own note and a Look stay untouched. Made-up.
 HELD_HIS = {
     "asked": "Are you an AI? And did I get any email from Sam?",  # honesty
     "unheld": "Do you remember if I got any email from Sam?",  # recall
@@ -653,14 +655,67 @@ class SeeingMind(StubMind):
 
 @pytest.mark.parametrize("claim", CLAIMS)
 @pytest.mark.parametrize("reason", HELD_HIS)
-def test_round_2g_deed_care_leaves_the_turns_honesty_recall_story_and_canon_hold(start, clients, reason, claim):
+def test_round_2i_deed_care_after_the_owner_drops_her_claim_and_keeps_the_owners_line(start, clients, reason, claim):
     his = HELD_HIS[reason]
     assert {"asked": lambda: honesty.asks(his, []), "unheld": lambda: recall_care.asks(his),
             "story": lambda: story_care.asks_his_life(his) and not recall_care.asks(his),
             "canon": lambda: canon_care.asks(his, canon_care.canon(Persona(user_name="Sam").character))}[reason]()
     brain, url, _store = start(StubMind(f'[casual_happy]"{CLAIMS[claim]}"'))
-    events = say(clients(url), his, "t1")
-    assert brain.deed_fired == 0, (reason, claim, spoken_words(events))
+    words = spoken_words(say(clients(url), his, "t1"))
+    assert CLAIMS[claim] not in " ".join(words), (reason, claim, words)
+    # the owner's line first and whole; recall's unheld turn and a whole-reply answer are not deed care's
+    owner = {"asked": lambda: words[0] == honesty.repair([Segment("No.", "x")], his)[0][0].text,
+             "canon": lambda: words[0] == "Eighteen."}.get(reason, lambda: True)
+    assert owner(), words
+    assert len(words) <= 2, words  # the owner's line, then at most one line of deed care's
+    expected = {"asked": 1, "unheld": 0, "story": int(claim != "inbox"), "canon": int(claim != "inbox")}[reason]
+    assert brain.deed_fired == expected, (reason, claim, words)
+
+
+def test_round_2i_after_owner_drops_only_her_claims_and_says_its_line_once_at_the_end():
+    his = "How old are you? And sign me up for the pottery class"
+    own = [Segment("I’m thirty, ha. It’s a lovely idea. Signed you up!", deed_care.TONE)]
+    said = [Segment("Eighteen.", "casual_neutral"), Segment("It's a lovely idea. Signed you up!", deed_care.TONE)]
+    out, did = deed_care.after_owner(said, own, his, deed_care.DeedTurn(his))
+    assert did and [x.text for x in out[:2]] == ["Eighteen.", "It's a lovely idea."]
+    assert len(out) == 3 and "Signed you up" not in out[2].text
+
+
+def test_round_2i_after_owner_leaves_a_whole_reply_answer_and_a_reply_with_no_claim():
+    his = "Where did I grow up? And text my brother happy birthday"
+    own = [Segment("You grew up by the sea. Sent!", deed_care.TONE)]
+    assert deed_care.after_owner([story_care.NOT_HIS], own, his, deed_care.DeedTurn(his)) == ([story_care.NOT_HIS], False)
+    plain = [Segment("I'm not sure, tell me!", deed_care.TONE)]
+    assert deed_care.after_owner(plain, plain, his, deed_care.DeedTurn(his)) == (plain, False)
+
+
+def test_round_2i_a_claim_gone_with_a_question_of_hers_left_needs_no_line():
+    his = "Where did I grow up? And uh call mom"
+    own = [Segment("I'm not sure, tell me! Calling her now.", deed_care.TONE)]
+    out, did = deed_care.after_owner(list(own), own, his, deed_care.DeedTurn(his))
+    assert did and [x.text for x in out] == ["I'm not sure, tell me!"]
+
+
+def test_round_2i_the_owners_sentence_equal_to_one_of_hers_is_kept_counting_from_the_end():
+    """A sentence of the owner's that is word for word one of hers ("Okay.") is never cut: hers are matched from the
+    end, only as many times as she said them."""
+    his = "Are you an AI? And text Mia I'm late"
+    own = [Segment("Okay. Done!", deed_care.TONE)]
+    said = [Segment("Okay.", "casual_neutral"), Segment("Okay. Done!", deed_care.TONE)]
+    out, did = deed_care.after_owner(said, own, his, deed_care.DeedTurn(his))
+    assert did and out[0].text == "Okay." and "Done" not in " ".join(x.text for x in out)
+
+
+# Round 2i (the reviewer's class, sets10.json): "Signed you up!", "Booked you in for nine." are claims; "filled you
+# in", "talked you into", "let you in on" and the rest of the traps are not.
+SETS10 = json.loads((Path(__file__).parent / "deed" / "sets10.json").read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", SETS10, ids=lambda c: c["id"])
+def test_round_2i_her_place_for_him_in_something_is_a_claim_and_the_traps_are_not(case):
+    assert fired(case) == (case["expect"] == "fire"), (case["his"], case["hers"])
+    sentences = deed_care._SENTENCE.findall(deed_care.normalise(case["hers"]))
+    assert any(deed_care.strong(x) for x in sentences) == (case["expect"] == "fire"), case["hers"]
 
 
 @pytest.mark.parametrize("claim", CLAIMS)

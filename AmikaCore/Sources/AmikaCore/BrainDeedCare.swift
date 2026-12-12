@@ -432,6 +432,43 @@ public enum DeedCare {
         return (text.isEmpty ? [] : [BrainSegment(text, lineTone.isEmpty ? tone : lineTone)], did)
     }
 
+    /// deed_care.py `after_owner` (round 2i): on a turn honesty, canon or story owns, after that rule's repair. The rule
+    /// judges her own words (`own`) as on a turn nothing took; in the owner's reply (`said`) only her sentences it dropped
+    /// go, a sentence being hers only while her count of it lasts, read from the end; its line once at the end.
+    public static func afterOwner(_ said: [BrainSegment], own: [BrainSegment], his: String, turn: DeedTurn) -> ([BrainSegment], Bool) {
+        let (out, didRepair) = repair(own, his: his, turn: turn)
+        let (tail, didFinish) = finish(turn)
+        if !(didRepair || didFinish) { return (said, false) }
+        func split(_ text: String) -> [String] { R.sentence.findall(norm(text)).map { $0.pyStrip() }.filter { !$0.isEmpty } }
+        let hers = own.flatMap { split($0.text) }, kept = (out + tail).flatMap { split($0.text) }
+        let dropped = Set(hers.filter { !kept.contains($0) })
+        let line = kept.filter { !hers.contains($0) }
+        var count: [String: Int] = [:]
+        for x in hers { count[x, default: 0] += 1 }
+        var marks: [[(String, Bool)]] = []
+        for segment in said.reversed() {
+            var row: [(String, Bool)] = []
+            for x in split(segment.text).reversed() {
+                let mine = (count[x] ?? 0) > 0
+                if mine { count[x]! -= 1 }
+                row.append((x, mine && dropped.contains(x)))
+            }
+            marks.append(row.reversed())
+        }
+        marks.reverse()
+        var result: [BrainSegment] = []
+        var cut = false
+        for (segment, row) in zip(said, marks) {
+            let left = row.filter { !$0.1 }.map(\.0)
+            cut = cut || left.count < row.count
+            if !left.isEmpty { result.append(left.count < row.count ? BrainSegment(left.joined(separator: " "), segment.tone) : segment) }
+        }
+        if !cut { return (said, false) }
+        if line.isEmpty { return (result, true) }  // her claim went and the rest of hers stands: no line is needed
+        let tone = (out + tail).first { s in line.contains { s.text.contains($0) } }?.tone ?? "casual_neutral"
+        return (result + [BrainSegment(line.joined(separator: " "), tone)], true)
+    }
+
     /// deed_care.py `check`: the whole rule on a whole reply.
     public static func check(_ his: String, hers: [BrainSegment], context: String = "", signal: DeedSignal = .nothing) -> ([BrainSegment], Bool) {
         repair(hers, his: his, context: context, signal: signal)

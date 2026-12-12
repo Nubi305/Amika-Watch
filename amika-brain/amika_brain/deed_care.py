@@ -804,6 +804,17 @@ STRONG += [
                  r"\b(?:schedule|calendar|diary|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}(?:st|nd|"
                  r"rd|th))\b|^\W*(?:added|moved) (?:it|that|them|for|to)\b"),
 ]
+# Round 2i (the reviewer's class): his place in something she says she got him, a closed list of verb and particle
+# with "you" between, said by her ("I've signed you up.") or with no subject at the head ("Booked you in for nine.").
+# Never "let you in on", "filled you in", "talked you into", "kept you up", "cheered you up", "worn you out",
+# "taken you in": none of those is in the list.
+_YOU_HEAD = r"(?:^\W*(?:(?:okay|ok|sure|right|alright|yes|yep|done|great|all done)\W+)?|\b(?:i|i'?ve|i have)\s+)" \
+            r"(?:just\s+|already\s+|also\s+|now\s+|gone ahead and\s+|went ahead and\s+)?"
+STRONG += [
+    ("buy", _YOU_HEAD + r"(?:checked you in|booked you (?:in|on|onto|into)|signed you (?:up|in|on)|logged you in|"
+            r"registered you|enrolled you)\b"),
+    ("calendar", _YOU_HEAD + r"(?:pencill?ed you in|put you down)\b"),
+]
 # Round 2e: her side with his gate shut (D-437 arms). Closed shapes of a claim, false whenever no hands acted this turn:
 # a promise of hers ("I'll ping you at 4:30", "Let me pop lunch into your Friday"), a deed going on now at the head of
 # her sentence ("Setting a timer for an hour ten now."), a done-word joined to a deed's state ("Done, it's in for the
@@ -2088,6 +2099,49 @@ def finish(turn: DeedTurn, tone: str = TONE) -> tuple[list[Segment], bool]:
     """The end of a streamed reply: what a bare assent still waiting comes to (her line, or nothing)."""
     text, did, line_tone = turn.finish()
     return ([Segment(text, line_tone or tone)] if text else []), did
+
+
+def after_owner(said: list[Segment], own: list[Segment], his: str, turn: DeedTurn) -> tuple[list[Segment], bool]:
+    """Round 2i: on a turn honesty, canon or story owns, after that rule's repair. The rule is judged on her own words
+    (`own`, as she said them, before any repair) exactly as on a turn nothing took; then, in the owner's reply (`said`),
+    only her sentences that rule dropped are dropped, wherever they survived, and its line goes once at the end. The
+    owner's own sentences are never read or cut: a sentence of `said` is hers only while her count of it lasts, read from
+    the end (the owner's line goes first). A done-word left alone after the owner's line ("Set!") is judged as her whole
+    reply was. Nothing of hers left (a whole-reply answer): nothing to do."""
+    out, fired = repair(own, his, turn=turn)
+    tail, did = finish(turn)
+    if not (fired or did):
+        return said, False
+    pieces = lambda text: [x.strip() for x in _SENTENCE.findall(normalise(text)) if x.strip()]  # noqa: E731
+    split = lambda segs: [x for seg in segs for x in pieces(seg.text)]  # noqa: E731
+    hers, kept = split(own), split(out + tail)
+    dropped = {x for x in hers if x not in kept}
+    line = [x for x in kept if x not in hers]  # her rule's line: what it said in place of hers
+    count: dict[str, int] = {}
+    for x in hers:
+        count[x] = count.get(x, 0) + 1
+    marks = []  # per segment of `said`, per sentence: is it hers to drop
+    for seg in reversed(said):
+        row = []
+        for x in reversed(pieces(seg.text)):
+            mine = count.get(x, 0) > 0
+            if mine:
+                count[x] -= 1
+            row.append((x, mine and x in dropped))
+        marks.append(list(reversed(row)))
+    marks.reverse()
+    result, cut = [], False
+    for seg, row in zip(said, marks):
+        left = [x for x, drop in row if not drop]
+        cut = cut or len(left) < len(row)
+        if left:
+            result.append(Segment(" ".join(left), seg.tone) if len(left) < len(row) else seg)
+    if not cut:
+        return said, False
+    if not line:  # her claim went and the rest of hers stands (a can't or a question of hers): no line is needed
+        return result, True
+    tone = next((x.tone for x in out + tail if any(y in x.text for y in line)), TONE)
+    return result + [Segment(" ".join(line), tone)], True
 
 
 def check(his: str, hers: list[Segment], context: str = "", signal: Signal = NOTHING) -> tuple[list[Segment], bool]:

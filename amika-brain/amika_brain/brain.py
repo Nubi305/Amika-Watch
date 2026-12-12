@@ -689,10 +689,14 @@ class AmikaBrain(Brain):
             deed_context = "\n\n".join([full_context, *given]) if wide else full_context
             self._deed_turn += 1
             deed_last = self._deed_last
-            deed = None if taken else deed_care.DeedTurn(turn.text, deed_context,
-                                                         deed_care.Signal(booked=booked, look_on=look_on,
-                                                                          acted_now=bool(acted), away_line_said=away,
-                                                                          turn=self._deed_turn, last=self._deed_last))
+            signal = deed_care.Signal(booked=booked, look_on=look_on, acted_now=bool(acted), away_line_said=away,
+                                      turn=self._deed_turn, last=self._deed_last)
+            deed = None if taken else deed_care.DeedTurn(turn.text, deed_context, signal)
+            # Round 2i: on a turn honesty, canon or story owns (held until whole), deed care judges her own words after
+            # that rule's repair and drops only her claims; the owner's line is never read or cut
+            # (deed_care.after_owner). Never on crisis, recall's unheld turn, a note, a Look or with deed care off.
+            mark = deed_care.DeedTurn(turn.text, deed_context, signal) if deed is None and (asked or story or canon) \
+                and not (proactive or crisis or unheld or images) and getattr(self.mind, "deed_care", True) else None
             # her own day stays hers (day_care.py): what her scene holds, said to him as his, is left out. A sentence
             # is checked when whole, before it is said, so nothing waits for it.
             day = self._day_words()
@@ -791,6 +795,12 @@ class AmikaBrain(Brain):
                 if fired:
                     self.canon_fired += 1
                     log.info("canon care: her reply gave another age, birthday or home than hers; it was put right")
+            if (asked or story or canon) and mark is not None and mark.gate:  # held turns only: `early` holds them
+                said, fired = deed_care.after_owner(said, own, turn.text, mark)
+                if fired:
+                    self.deed_fired += 1
+                    self._deed_last = mark.said or self._deed_last
+                    log.info("deed care: her reply on a held turn claimed a deed nothing did; her claim was replaced")
             if not said:
                 raise EmptyReply()  # nothing to say aloud: an error for the Bridge, and not a turn she remembers
             turn.reply = " ".join(segment.text for segment in said)
