@@ -110,6 +110,9 @@ public struct ReplyLedger: Sendable {
     public private(set) var fallback = false
     /// The reply's error ("interrupted", ...), for the whole text and the kept text.
     public private(set) var error = ""
+    /// The stop phrase that took the turn (a StopEnding), for the whole text and the kept text: the Watch tells "stop"
+    /// from "that's all" by it, after a lost send or an iPhone relaunch too.
+    public private(set) var stopPhrase: StopPhrase.Outcome?
 
     public init() {}
 
@@ -119,6 +122,7 @@ public struct ReplyLedger: Sendable {
         if chunk.mode != .full { mode = chunk.mode }
         fallback = fallback || chunk.fallback
         if !chunk.error.isEmpty { error = chunk.error }
+        if let stop = chunk.stopPhrase { stopPhrase = stop }
     }
 
     /// A part as it goes out: with the reply's care, mode and fallback, whichever part brought them.
@@ -194,7 +198,7 @@ public struct ReplyLedger: Sendable {
         whole.mode = mode
         whole.care = care
         whole.spokenOnPhone = finalPart.spokenOnPhone
-        whole.stopPhrase = finalPart.stopPhrase  // a stop ending sent whole still says which phrase took the turn
+        whole.stopPhrase = finalPart.stopPhrase ?? stopPhrase  // a stop ending sent whole still says which phrase took the turn
         whole.part = finalPart.part  // the part that completed her text: the whole text stands for every part through it
         wholePart = finalPart.part
         whole.lastPart = false
@@ -264,6 +268,8 @@ public struct ReplyLedger: Sendable {
         public var mode: ReplyMode?
         public var fallback: Bool?
         public var error: String?
+        /// The stop phrase's raw value (StopPhrase.Outcome), when a stop phrase took the turn. Absent before 38-9.
+        public var stopPhrase: String?
     }
 
     /// The turn to keep across a relaunch; nil when there is none (confirmed, or nothing sent).
@@ -273,7 +279,7 @@ public struct ReplyLedger: Sendable {
                     entries: parts.map {
                         Kept.Entry(text: $0.textChunk, textIsFinal: $0.textIsFinal, audioIndex: $0.audioChunk == nil ? nil : $0.audioChunkIndex,
                                    audioIsFinal: $0.audioIsFinal, lastPart: $0.lastPart)
-                    }, care: care, mode: mode, fallback: fallback, error: error)
+                    }, care: care, mode: mode, fallback: fallback, error: error, stopPhrase: stopPhrase?.rawValue)
     }
 
     /// The iPhone app was relaunched inside a turn: her text as it was kept, every voice only holding its place, and,
@@ -286,6 +292,7 @@ public struct ReplyLedger: Sendable {
         mode = kept.mode ?? .full
         fallback = kept.fallback ?? false
         error = kept.error ?? ""
+        stopPhrase = kept.stopPhrase.flatMap(StopPhrase.Outcome.init(rawValue:))
         var nextAudio = 0
         for (i, entry) in kept.entries.enumerated() {
             var part = TalkReplyChunk(id: kept.id, sessionId: kept.sessionId, textChunk: entry.text, textIsFinal: entry.textIsFinal,
@@ -295,6 +302,12 @@ public struct ReplyLedger: Sendable {
             part.part = i
             part.lastPart = entry.lastPart
             part.voiceDropped = entry.audioIndex != nil
+            // A stopped turn's end, resent as it went: "interrupted" and its phrase (a copy kept before 38-9 has no
+            // phrase: the Watch takes it as a Stop tap).
+            if stopPhrase != nil || error == "interrupted", entry.textIsFinal {
+                part.error = error
+                part.stopPhrase = stopPhrase
+            }
             if let index = entry.audioIndex {
                 audioParts[index] = i
                 nextAudio = max(nextAudio, index + 1)
@@ -328,6 +341,7 @@ public struct ReplyLedger: Sendable {
                                    fallback: fallback, error: error, timestamp: final.timestamp)
         whole.mode = mode
         whole.care = care
+        whole.stopPhrase = stopPhrase
         whole.part = final.part
         whole.wholeText = true
         return whole

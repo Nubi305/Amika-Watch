@@ -31,12 +31,12 @@ import Testing
 
     @Test func theRefusalKeepsNothingOfTheTurn() throws {
         let refuse = try Self.body("refuseDuringWipe")
-        #expect(refuse.contains("DeleteAll.Busy.reply(typed: typed, cardEnabled: settings.crisisCard)"))
+        #expect(refuse.contains("DeleteAll.Busy.reply(typed: typed, cardEnabled: settings.crisisCard, wiping: wiping)"))
         for kept in ["relay(", "chat.append", "verdicts.", "PhoneHerMind", "bookReminder", "history"] {
             #expect(!refuse.contains(kept), "the refusal must not reach \(kept)")
         }
         #expect(refuse.contains("connectivity.send(.talkReply(message))"), "the Watch gets the line")
-        #expect(refuse.contains("busyNotice = reply"), "the iPhone shows it")
+        #expect(refuse.contains("busyNotice.refused(reply, wiping: wiping)"), "the iPhone shows it")
     }
 
     @Test func sendDuringTheWipeKeepsTheWordsInTheField() throws {
@@ -45,8 +45,8 @@ import Testing
         let cleared = try #require(send.range(of: "streaming.input = \"\"")).lowerBound
         #expect(refuse < cleared)
         let bar = try String(contentsOf: PhoneHandsTurnBeginsWiringTests.root.appendingPathComponent("AmikaPhone/Views/ChatStatusBar.swift"), encoding: .utf8)
-        #expect(bar.contains("if let busy = model.busyNotice {"))
-        #expect(bar.contains("if let card = CrisisCard.forReply(busy.care, settings: model.settings) { CrisisCardView(card: card) }"))
+        #expect(bar.contains("if let line = model.busyNotice.line {"))
+        #expect(bar.contains("if let card = CrisisCard.forReply(model.busyNotice.care, settings: model.settings) { CrisisCardView(card: card) }"))
     }
 
     @Test func aWatchTalkDuringTheWipeGetsTheLineAtItsLastChunk() throws {
@@ -63,7 +63,7 @@ import Testing
         let turn = try Self.body("phoneTurn")
         let refuse = try #require(turn.range(of: "guard !refusesTurns else {")).upperBound
         #expect(turn[refuse...].prefix(200).contains("reports.dropped(id)"))
-        #expect(turn.contains("busyNotice = nil"))
+        #expect(turn.contains("busyNotice.turnTaken()"))
     }
 
     // MARK: - 46-2
