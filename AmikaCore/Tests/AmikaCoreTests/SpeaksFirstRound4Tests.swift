@@ -306,21 +306,24 @@ struct SpeaksFirstRowShapeTests {
             ("his job interview on tuesday", "job interview"),           // third person, no "is"
             ("He has a hospital appointment on Monday", "hospital appointment"),
             ("my sister's wedding saturday", "sister's wedding"),        // a relation's, owner kept
+            ("Dentist friday. Not looking forward to it", "dentist"),     // shape A: a capital noun, the day, an aside
+            ("yoga class again thursday.", "yoga class"),                // shape B: recurring
         ]
         for (row, thing) in rows { #expect(SpeaksFirstOpening.thing(row, dated: true) == thing, "\(row)") }
     }
 
     @Test func whatStillOpensNothing() {
         let none = ["sam's party on friday",            // a possessive name (D-431)
-                    "Interview on tuesday",             // a capital first word may be a name (rows are lowercased)
+                    "Sam tuesday. should be fun",       // a capital first word on the given-names list
                     "went to the dentist on friday",    // a verb first
                     "we have dinner on saturday",       // "we"
                     "funeral on friday",                // grief
                     "meeting with her on monday",       // another person in it
                     "plumber comes on monday",          // a clause
-                    "interview on tuesday. nervous",    // two sentences: no bare row
                     "i have court on monday"]           // no frame, and "i" first
         for row in none { #expect(SpeaksFirstOpening.thing(row, dated: true) == nil, "\(row)") }
+        // shape C: the day without the thing opens nothing
+        #expect(SpeaksFirstOpening.thing("oh and it's friday btw. in the morning", dated: true) == nil)
         // undated, a bare row is never opened
         #expect(SpeaksFirstOpening.thing("interview on tuesday") == nil)
     }

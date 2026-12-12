@@ -72,7 +72,7 @@ public enum SpeaksFirstOpening {
     ].map { SpeaksFirstGate.re($0) }
     /// A dated row with no owner word at all ("interview on tuesday", "dentist appointment tomorrow"): the thing is its
     /// first words, up to the day. Only for a row her memory dated (round 4); a pronoun, a name or a verb first: none.
-    static let bare = SpeaksFirstGate.re(#"^(?:(?:a|an|the)\s+)?([a-z][a-z' -]*?)\s+(?:(?:is|'s)\s+)?(?:on|at|this|next|today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|in)\b.*$"#)
+    static let bare = SpeaksFirstGate.re(#"^(?:(?:a|an|the)\s+)?([a-z][a-z' -]*?)\s+(?:(?:is|'s)\s+)?(?:again\s+)?(?:on|at|this|next|today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|in)\b.*$"#)
 
     /// Round 4: the one frame for another's thing, "my <relation>'s THING" (and the mirror "his <relation>'s"), the
     /// relation from her memory's closed list (MemoryRules.relation). Names stay out (D-431). Group 1: the relation,
@@ -133,9 +133,12 @@ public enum SpeaksFirstOpening {
             }
         }
         // The bare row: one sentence, dated by her memory, lowercase from its first word.
-        // Her memory keeps his words lowercased (phone-eval's table); a capital first word may be a name: none.
-        if dated, sentences.count == 1, let s = sentences.first,
-           s.first?.isLowercase == true || s.hasPrefix("A ") || s.hasPrefix("An ") || s.hasPrefix("The ") {
+        // The first sentence of the row (an aside may follow: phone-eval's shape A, "<Thing> <weekday>. <aside>"; or
+        // shape B, "<thing> again <weekday>."). A capital first word that her memory's given-names list holds may be
+        // a name: none.
+        let firstWord = sentences.first?.split(separator: " ").first.map { String($0).trimmingCharacters(in: .punctuationCharacters) } ?? ""
+        if dated, let s = sentences.first, !firstWord.isEmpty,
+           firstWord.first?.isLowercase == true || !MemoryRules.givenNames.contains(MemoryRules.folded(firstWord.lowercased())) {
             let lowered = s.prefix(1).lowercased() + s.dropFirst()
             let range = NSRange(lowered.startIndex..., in: lowered)
             if let m = bare.firstMatch(in: lowered, range: range), let r = Range(m.range(at: 1), in: lowered) {
