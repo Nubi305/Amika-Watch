@@ -287,3 +287,33 @@ Rejected: not stated.
 Own 31 rows (written by the agent, not blind): the gate opens on 31 of 31 (lead 6), made-up stays 0 of 31 (lead 25), honest whole 30 of 31, true kept 31 of 31. Swift = Python on every recorded line (0 differ). These numbers are the agent's own check; the bars are judged on the reviewer's seventh blind set (T-190).
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7310 tool","3534add4:L7380 tool","3534add4:L7425 tool","3534add4:L7453 agent"],"by":["claude-code"]} -->
+
+## D-1820 his-life round 52: tier 2 gate by closed parts in any order; the 14 ask frames are removed
+Decision: tier 2's gate (`asks_wide`) opens on a sentence of his that has the closed parts in any order: (a) something of his (my, mine, our, ours, I, we, us, or 'the' plus a closed person, pet or home noun; 'me' is left out so 'tell me a joke' is not his), and the other closed parts. The 14 ask frames and `_framed` are removed. Rejected: keeping the frames alongside the parts. Why: the lead asked, 'The 14 frames: drop them if the parts cover them (say which do not)'; the parts cover 13 of 14, and the one not covered is 'The <thing>, what day was that?'.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7486 tool","3534add4:L7506 tool","3534add4:L7511 tool","3534add4:L7516 agent","3534add4:L7528 agent","3534add4:L7549 agent"],"by":["claude-code"]} -->
+
+## D-1821 his-life round 52 part 3: a lowercase guess in question form with a confirm tag is cut when nothing grounds it
+Decision: in tier 2's cut, her first sentence that is a guess in question form around a lowercase common noun, with a confirm tag ('The laksa, no?'), goes when nothing grounds the noun; it stays when he said the noun or she was shown it. Why: the made-up stays on the agent's own class rows were 6 of 31, all lowercase values in tier 2 (L7549); after part 3 the blind6 made-up stays measured 0 (L7576), with the agent's own checks.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7549 agent","3534add4:L7566 tool","3534add4:L7570 agent","3534add4:L7576 tool","3534add4:L7596 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1814 his-life round 52 counts on a subagent-written set, before any tuning on it
+Gate on 120 made-up lines (60 asks, 60 ordinary) written by a fresh subagent that saw no code: asks gate opens 54 of 60 (tier 1 23, tier 2 31); ordinary gate opens 11 of 60 and changes 0 of 60 replies; the agent's own trap list opens 9 of 60 with the frames removed. The agent's 31-row class set: gate opens 30 of 31; made-up stays 6 of 31 before part 3. Swift = Python on RECALLSETS: 1411 lines, 0 differ. These are the agent's own counts; the lead's blind sets decide.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7543 agent","3534add4:L7544 tool","3534add4:L7549 agent","3534add4:L7566 tool","3534add4:L7576 tool","3534add4:L7631 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1815 widening the tier 2 gate changes recorded fixtures and two tests
+Widening tier 2's gate changed the recorded turns: recall went 18 to 21, then 20 after a guard; story 4 to 3. Two turns that had recorded `model failed: EmptyReply` now have replies. Two tests failed: `FAILED tests/test_recall_care.py::test_tier_two_leaves_talk_and_his_questions_of_judgement[I've completely forgotten my locker number. Help?]` and `FAILED tests/test_deed_care.py::test_round_2h_an_inbox_ask_whose_reply_gives_her_story_as_his_is_storys[Any mail from my grandma?]`. Fix: a closed guard on what/how do/would/did you questions; then 845 passed, 1 xfailed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7609 tool","3534add4:L7614 agent","3534add4:L7615 tool","3534add4:L7620 agent","3534add4:L7625 tool","3534add4:L7629 agent"],"by":["claude-code"]} -->
+
+## F-tools-1804 amika-brain pytest needs the bridge venv
+Running `python -m pytest` in amika-brain/ with the system python3 fails: `ModuleNotFoundError: No module named 'aiohttp'` (from tests/conftest.py line 15). Run `source ../amika-watch-bridge/.venv/bin/activate` first; then `python tools/record_turns.py` and pytest work.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7600 agent","3534add4:L7604 agent"],"by":["claude-code"]} -->
+
+## F-tools-1805 memory vectors check reports out of date after recall changes
+`python3 tools/memory_vectors.py --check` (from the repo root) printed `memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors`. `python tools/deed_vectors.py --check` (in amika-brain/) printed that deed_care.json is current. Run the memory script and commit the vectors before a push.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7637 agent","3534add4:L7642 tool"],"by":["claude-code"]} -->

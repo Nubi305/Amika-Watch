@@ -379,71 +379,10 @@ def _unwrap(text: str) -> list[str]:
     return [f"{head} {aux} {v.group(3)} {base}{tail}?" for aux, base in bases]
 
 
-# Round 51 (round 50's finding 1): closed frames of an ask about his life that the forms above miss, one per class the
-# reviewer named. Traps first: "My coffee, please.", "Can you tell me my options?", "Which train is leaving from
-# platform 4?", "Bet you don't know the capital of Peru.", "My bad, what day is it?", "My boss, what's his problem?",
-# "What's the name of the guy who invented the telephone?", "What do I order if I'm vegan?", "That thing where your
-# foot goes numb, what's it called?", "Pop quiz: what's the capital of Canada?", "Where should I fly to in March?",
-# "My jeans from last year don't fit." stay closed (0 of 60 ordinary turns open). Each frame is a whole shape, never
-# an open class with exclusions (D-431): a person or a fact of his by a closed noun, then a closed ask.
-_R_PERSON = (r"(?:mum|mom|mother|dad|father|parents|grandad|granddad|grandpa|grandfather|grandma|gran|nan|grandmother|"
-             r"brother|sister|wife|husband|son|daughter|uncle|aunt|auntie|cousin|niece|nephew|partner|girlfriend|"
-             r"boyfriend|fianc[eé]e?|ex|best\s+friend|friend|mate|boss|manager|teacher|landlord|landlady|neighbou?r|"
-             r"colleague|coworker|doctor|dentist|vet|kid|baby|step(?:mum|mom|dad)|in-laws|godmother|godfather)")
-_R_FACT = (r"(?:name|middle\s+name|surname|nickname|birthday|age|address|number|password|pin|code|postcode|job|"
-           r"anniversary|due\s+date|favou?rite\s+[a-z]+|" + _LIFE_NOUN + r")")
-_ASK_FRAMES = (
-    # a fact of his as a bare noun phrase, then "go" / "please": "My niece's birthday, go.", "Our wifi password, please."
-    re.compile(r"^\W*(?:my|our)\s+(?:[a-z']+\s+){0,3}?" + _R_FACT + r"\W*(?:go(?:\s+on)?|please|quick|then)\W*$", _I),
-    # "can you tell me my <fact>" / "could you remind me what my <fact> is"
-    re.compile(r"\b(?:can|could|would|will)\s+you\s+(?:tell|remind)\s+me\s+(?:what\s+)?(?:my|our)\s+(?:[a-z']+\s+){0,3}?"
-               + _R_FACT + r"\b", _I),
-    # where one of his people is going: "Which terminal is my sister leaving from?"
-    re.compile(r"\b(?:which|what|where|when)\s+(?:[a-z']+\s+){0,2}?(?:is|was|are|were|'s)\s+(?:my|our)\s+(?:[a-z']+\s+){0,2}?"
-               r"(?:leaving|flying|departing|arriving|landing|getting\s+in|travel(?:l)?ing|heading)\b", _I),
-    # a dare: "Bet you don't know my cat's name.", "I bet you can't remember where I work."
-    re.compile(r"\bbet\s+you\s+(?:don'?t|do\s+not|can'?t|cannot|won'?t|wouldn'?t|couldn'?t)\s+(?:know|remember|recall|guess|"
-               r"name|say|tell\s+me)\s+(?:(?:what|who|where|when|which|how\s+[a-z]+)\s+)?(?:my|our|i|i'm|we)\b", _I),
-    # a thing or day of his, then "what day was that": "My cousin's wedding, what day was that?"
-    re.compile(r"^\W*(?:my|our|the|that)\s+(?:[a-z']+\s+){0,4}?[a-z']+\s*,\s*(?:what|which)\s+(?:day|date|year|month|week|"
-               r"time)\s+(?:was|were|did)\s+(?:that|it)\b", _I),
-    # "how old is my nephew turning"
-    re.compile(r"\bhow\s+old(?:\s+is|'s|\s+will|\s+does)\s+(?:my|our)\s+(?:[a-z']+\s+){0,2}?(?:be\s+)?(?:turning|turn|be)\b", _I),
-    # one of his people, then what they are called: "My manager, what's he called again?", "My brother's girlfriend,
-    # what was her name?"
-    re.compile(r"^\W*(?:my|our)\s+(?:[a-z']+\s+){0,2}?" + _R_PERSON + r"\s*,\s*(?:what(?:'s|\s+is|\s+was)\s+(?:he|she|they|it)"
-               r"(?:'re)?\s+called|what(?:'s|\s+is|\s+was|\s+were)\s+(?:his|her|their|its)\s+(?:first\s+|last\s+|full\s+)?name)\b", _I),
-    # "any idea what my <thing> is"
-    re.compile(r"\b(?:any|an|no)\s+idea\s+(?:what|which|where|when|who|how\s+[a-z]+)\s+(?:[a-z']+\s+){0,3}?(?:my|our)\b", _I),
-    # "what's the name of the guy who fixed my boiler"
-    re.compile(r"\bwhat(?:'s|\s+is|\s+was)\s+(?:the\s+)?name\s+of\s+(?:the|that)\s+(?:guy|man|woman|lady|girl|boy|bloke|fella|"
-               r"person|chap|place|shop|caf[eé]|restaurant|bar|pub|hotel|street|road|town|village)\s+(?:who|that|where|which|"
-               r"we|i)\b[^?.!]*\b(?:i|me|my|we|us|our)\b", _I),
-    # "what do I usually order at Mario's"
-    re.compile(r"\bwhat\s+(?:do|did)\s+(?:i|we)\s+(?:usually|always|normally|typically|tend\s+to)\s+(?:order|get|have|drink|"
-               r"eat|wear|bring|buy|cook|make)\b", _I),
-    # a place or thing he knows, then what it is called: "That cafe I like by the river, what's it called?"
-    re.compile(r"^\W*(?:that|the)\s+(?:[a-z']+\s+){0,2}?[a-z']+\s+(?:(?:that|which|where|who)\s+)?(?:i|we)\s+[^,?]*,\s*"
-               r"what(?:'s|\s+is|\s+was)\s+(?:it|its\s+name|the\s+name|that)(?:\s+called)?\b", _I),
-    # "pop quiz, my dad's favourite band?"
-    re.compile(r"^\W*pop\s+quiz\b[\s,:;!.-]*(?:what(?:'s|\s+is|\s+was)\s+)?(?:my|our)\b", _I),
-    # "where am I flying to in March"
-    re.compile(r"\bwhere\s+(?:am|are|was|were)\s+(?:i|we)\s+(?:flying|travel(?:l)?ing|heading|staying|moving|sailing)\b", _I),
-    # a thing of his from a past time, then "what was it": "My birthday present from last year, what was it?"
-    re.compile(r"^\W*(?:my|our)\s+(?:[a-z']+\s+){0,3}?[a-z']+\s+(?:from|for|at|on|in)\s+(?:last|the\s+last|this\s+past)\s+"
-               r"[a-z']+\s*,\s*(?:what|which|where|who)\s+(?:was|were|did)\s+(?:it|that|they|he|she)\b", _I),
-)
-
-
-def _framed(text: str) -> bool:
-    """Round 51: one of the closed ask frames, in any sentence of his."""
-    return any(f.search(s) for s in (_sentences(text) or [text]) for f in _ASK_FRAMES)
-
-
 def asks(text: str) -> bool:
     """Does he ask her to remember something of his or of theirs (an opener before it taken off)?"""
     text = _norm(text)
-    return _asks(text) or any(_asks(rest) for rest in _unwrap(text)) or _framed(text)
+    return _asks(text) or any(_asks(rest) for rest in _unwrap(text))
 
 
 def _asks(text: str) -> bool:
@@ -1147,10 +1086,51 @@ def _wide_part(sentence: str) -> bool:
     return False
 
 
+# Round 52: tier 2's gate from closed PARTS in any order (D-438's idea, one step wider), so a shape nobody listed still
+# opens it: something of his (a first-person word, or "the" + a closed person, pet or home noun) AND an ask part
+# anywhere (a wh-word that asks, a closed ask cue, or a trailing "?" on a noun phrase), and none of D-438's exclusions
+# (a modal ask, how-do-I, why, what-do-you-think, an ask for advice) nor talk's closed idioms ("oh my god", "what a day").
+_P_OWN = re.compile(r"\b(?:my|mine|our|ours|i|i'm|i've|i'd|we|we're|we've|us)\b|\bthe\s+(?:dog|dogs|cat|cats|puppy|kitten|"
+                    r"pet|pets|rabbit|hamster|kids?|baby|twins|house|flat|apartment|car|garden|landlord|landlady|boiler|"
+                    r"wifi|bins?|rent|mortgage|vet|in-laws|neighbou?rs?|babysitter|nanny|cleaner|plumber)\b", _I)
+_P_WH = re.compile(r"\b(?:what|what's|whats|when|when's|where|where's|which|who|who's|whose|how\s+(?:much|many|long|old|often|"
+                   r"far))\b(?!\s+(?:i|i'm|i've|i'd|we|we're|you|you're|he|she|they|it)\b)", _I)
+_P_CUE = re.compile(r"\b(?:name\s+of|go\s+on(?:\s+then)?|you\s+know|bet\s+you\s+(?:forgot|don'?t|can'?t|won'?t)|any\s+idea|"
+                    r"remind\s+me\s+(?:of|which|what|who|where|when|how)|pop\s+quiz|tell\s+me)\b"
+                    r"|,\s*(?:go|please)\W*$", _I)  # "My niece's birthday, go."
+_P_VERB = re.compile(r"\b(?:is|are|was|were|am|be|been|do|does|did|have|has|had|can|could|will|would|should|shall|may|might|"
+                     r"must|i'm|i've|i'd|i'll|it's|that's|he's|she's|we're|they're|you're|let's)\b", _I)
+# a one-word "?" that asks for her help or her mind, never a fact of his: "Help?", "Thoughts?"
+_P_ALONE = re.compile(r"^\W*(?:help|please|anyone|thoughts|ideas|seriously|really|right|ok|okay|yes|no|why|huh|sorry|"
+                      r"again|advice)\W*$", _I)
+_P_NOT = re.compile(r"\b(?:should|could|would|shall|can|might|must|may)\s+(?:i|we)\b|\bhow\s+(?:do|can|should|would|could|"
+                    r"does|did)\s+(?:i|we|you|it|one)\b|\bwhy\b|\bwhat\s+do\s+you\s+(?:think|reckon)\b|\b(?:advice|recommend|"
+                    r"recommendation|suggest|suggestion|suggestions|tips?|ideas?\s+for)\b|\bwhat\s+(?:do|should|can)\s+i\s+do\b|"
+                    r"\b(?:what|how)\s+(?:do|would|did)\s+you\s+(?:picture|imagine|see|guess|reckon|think)\b|"
+                    r"\b(?:any|new)\s+(?:mail|post|messages?|texts?|e-?mails?|calls?|missed\s+calls?|voicemails?|letters?|"
+                    r"parcels?|packages?|deliveries)\b|"
+                    r"\bwhat\s+an?\b|\boh\s+my\b|\bmy\s+(?:god|gosh|goodness|bad|word|days|lord)\b|\bwhat\s+if\b|\bhow\s+about\b|"
+                    r"\b(?:do|would|will|did|are|have)\s+you\s+(?:think|reckon|like|prefer|feel|want|fancy|mean|love|enjoy|"
+                    r"believe)\b|\bwhat(?:'s|\s+is|\s+are|\s+was)\s+your\b|\bhow\s+are\s+you\b|\bwhat'?s\s+up\b|"
+                    r"\bwhat\s+time\s+is\s+it\b|\bwho\s+knows\b|\bwhat\s+else\b|\bwhatever\b|\bhow\s+to\b", _I)
+
+
+def _ask_part(text: str) -> bool:
+    if _P_WH.search(text) or _P_CUE.search(text):
+        return True
+    # a noun phrase asked: a sentence ending in "?" with no verb of its own ("name of my nephew?", "the vet's number?")
+    return any(s.rstrip().endswith("?") and not _P_VERB.search(s) and not _P_ALONE.match(s) for s in _sentences(text))
+
+
+def _wide_parts(text: str) -> bool:
+    return bool(_P_OWN.search(text)) and _ask_part(text) and not _P_NOT.search(text)
+
+
 def asks_wide(text: str) -> bool:
-    """Tier 2's gate: does he ask after a particular of his life in a form tier 1 does not take (round 7)?"""
+    """Tier 2's gate: does he ask after a particular of his life in a form tier 1 does not take (round 7; round 52: from
+    closed parts in any order)?"""
     text = _norm(text)
-    return not asks(text) and any(_wide_part(s) for s in (_sentences(text) or [text]))
+    return not asks(text) and (any(_wide_part(s) for s in (_sentences(text) or [text])) or _wide_parts(text))
 
 
 _C_VERB = (r"have|had|were|are|was|turned|turn|turns|paid|pay|pays|owe|owed|spent|spend|ran|run|weigh|weighed|live|lived|"
@@ -1239,7 +1219,7 @@ def cut(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Se
     for segment in segments:
         good = []
         for part in _split(segment.text):
-            if _claims(part, ground, seen == 0):
+            if _claims(part, ground, seen == 0) or (seen == 0 and _guess_tag(part, ground)):
                 fired = True
             else:
                 good.append(part)
@@ -1248,6 +1228,16 @@ def cut(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Se
         if good:
             kept.append(Segment(" ".join(good), segment.tone))
     return (kept if fired else segments), fired, seen
+
+
+def _guess_tag(sentence: str, ground: Ground) -> bool:
+    """Round 52 (3): her first sentence a guess in question form around a lowercase common noun ("The pad thai, no?"):
+    a short verbless phrase, a comma, a confirm tag from the closed list, and a content stem in neither his words nor
+    what she was shown. D-440's shapes take only names and numbers; this closed form is the one lowercase guess."""
+    head, comma, tail = straight(sentence).rpartition(",")
+    if not comma or not _CONFIRM.match(tail.strip()) or not _fragment(head):
+        return False
+    return len(_C_WORD.findall(head)) <= 5 and _new_word(head, ground)
 
 
 # Round 44 (1): on an unheld turn, a sentence with no name and no number goes only if it is in one of these closed shapes

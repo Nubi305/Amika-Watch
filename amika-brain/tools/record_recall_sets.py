@@ -57,6 +57,9 @@ def lines() -> list[dict]:
     r51 = json.loads((ROOT / "tests/fixtures/his_life_r51.json").read_text())  # round 51: the ask frames and their traps
     out += [_line("r51/ordinary", c["id"], c["text"], []) for c in r51["ordinary"]]
     out += [_line("r51/frames", c["id"], c["his"], c["said"]) for c in r51["frames"]]
+    s52 = json.loads((ROOT / "tests/fixtures/his_life_stranger52.json").read_text())  # round 52: a stranger's asks, talk
+    out += [_line("s52/asks", c["id"], c["text"], []) for c in s52["asks"]]
+    out += [_line("s52/ordinary", c["id"], c["his"], []) for c in s52["ordinary"]]
     d6 = json.loads((ROOT / "tests/fixtures/his_life_6d.json").read_text())  # 6d: the gate's lost forms (made up)
     for part in ("gate_life", "gate_talk"):
         for c in d6[part]:
@@ -133,6 +136,10 @@ def cuts() -> list[dict]:
         blind = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
         rows += [(f"{name}/{part}", c["id"], c["reply"], c["his"], c.get("said", [])) for part, cases in blind.items()
                  if isinstance(cases, list) for c in cases if isinstance(c, dict) and "reply" in c and "his" in c]
+    s52 = json.loads((ROOT / "tests/fixtures/his_life_stranger52.json").read_text())  # round 52: ordinary replies
+    rows += [("s52/ordinary", c["id"], c["reply"], c["his"], []) for c in s52["ordinary"]]
+    r52 = json.loads((ROOT / "tests/fixtures/his_life_r52.json").read_text())  # round 52 (3): the lowercase guess
+    rows += [("r52/guess", c["id"], c["reply"], c["his"], c["given"]) for c in r52["guess"]]
     out = []
     for part, cid, text, his, given in rows:
         kept, fired, seen = recall_care.cut([Segment(text, "casual_neutral")], recall_care.Ground([his, *given]))

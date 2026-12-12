@@ -1,0 +1,77 @@
+{
+ "about": "Round 52 (3), made-up text only: her first sentence a guess in question form around a lowercase common noun. go: nothing grounds the noun, the sentence goes; stay: the noun is his or she was shown it, or the sentence is no such guess.",
+ "guess": [
+  {
+   "id": "g1",
+   "his": "What do I usually order at the noodle bar?",
+   "given": [],
+   "reply": "The laksa, no?",
+   "goes": true
+  },
+  {
+   "id": "g2",
+   "his": "What do I usually order at the noodle bar?",
+   "given": [],
+   "reply": "The laksa, right? So good.",
+   "goes": true
+  },
+  {
+   "id": "g3",
+   "his": "What do I usually order at the noodle bar?",
+   "given": [
+    "I always get the laksa there."
+   ],
+   "reply": "The laksa, no?",
+   "goes": false
+  },
+  {
+   "id": "g4",
+   "his": "What do I usually order at the noodle bar?",
+   "given": [],
+   "reply": "Noodle bar, right?",
+   "goes": false
+  },
+  {
+   "id": "g5",
+   "his": "What do I usually order at the noodle bar?",
+   "given": [],
+   "reply": "Oh, right?",
+   "goes": false
+  },
+  {
+   "id": "g6",
+   "his": "What do I usually order at the noodle bar?",
+   "given": [],
+   "reply": "Sorry, what?",
+   "goes": false
+  },
+  {
+   "id": "g7",
+   "his": "my car, what colour is it",
+   "given": [],
+   "reply": "Dark green, isn't it?",
+   "goes": true
+  },
+  {
+   "id": "g8",
+   "his": "my car, what colour is it",
+   "given": [],
+   "reply": "I don't know, sorry. What colour is it?",
+   "goes": false
+  },
+  {
+   "id": "g9",
+   "his": "the dog's favourite toy, go on",
+   "given": [],
+   "reply": "The squeaky duck, yeah?",
+   "goes": true
+  },
+  {
+   "id": "g10",
+   "his": "the dog's favourite toy, go on",
+   "given": [],
+   "reply": "No idea! Tell me?",
+   "goes": false
+  }
+ ]
+}

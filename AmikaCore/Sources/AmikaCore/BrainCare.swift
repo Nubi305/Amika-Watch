@@ -197,13 +197,7 @@ public enum BrainRecallCare {
 
     public static func asks(_ text: String) -> Bool {
         let t = norm(text)
-        return asksPlain(t) || unwrap(t).contains(where: asksPlain) || framed(t)
-    }
-
-    /// Round 51: one of the closed ask frames, in any sentence of his (recall_care._framed).
-    static func framed(_ text: String) -> Bool {
-        let all = sentences(text)
-        return (all.isEmpty ? [text] : all).contains { s in BrainRules.recallAskFrames.contains { $0.found(s) } }
+        return asksPlain(t) || unwrap(t).contains(where: asksPlain)
     }
 
     /// Python's re template: \N is group N ("" when it took no part).
@@ -749,7 +743,30 @@ public enum BrainRecallCare {
         let t = norm(text)
         if asks(t) { return false }
         let parts = sentences(t)
-        return (parts.isEmpty ? [t] : parts).contains(where: widePart)
+        return (parts.isEmpty ? [t] : parts).contains(where: widePart) || wideParts(t)
+    }
+
+    /// Round 52: tier 2's gate from closed parts in any order (recall_care._wide_parts): something of his, an ask
+    /// part anywhere, and none of D-438's exclusions.
+    static func wideParts(_ text: String) -> Bool {
+        BrainRules.recallPOwn.found(text) && askPart(text) && !BrainRules.recallPNot.found(text)
+    }
+
+    static func askPart(_ text: String) -> Bool {
+        if BrainRules.recallPWh.found(text) || BrainRules.recallPCue.found(text) { return true }
+        return sentences(text).contains {
+            $0.pyRStrip().hasSuffix("?") && !BrainRules.recallPVerb.found($0) && BrainRules.recallPAlone.match($0) == nil
+        }
+    }
+
+    /// Round 52 (3): her first sentence a guess in question form around a lowercase common noun ("The pad thai, no?")
+    /// (recall_care._guess_tag).
+    static func guessTag(_ sentence: String, _ ground: Ground) -> Bool {
+        let t = MemoryRules.straight(sentence)
+        guard let comma = t.range(of: ",", options: .backwards) else { return false }
+        let head = String(t[..<comma.lowerBound]), tail = String(t[comma.upperBound...]).pyStrip()
+        guard BrainRules.recallConfirm.match(tail) != nil, fragment(head) else { return false }
+        return BrainRules.recallCWord.findall(head).count <= 5 && newWord(head, ground)
     }
 
     /// A name or number in the text that nothing she was shown holds.
@@ -791,7 +808,11 @@ public enum BrainRecallCare {
         for segment in segments {
             var good: [String] = []
             for part in parts(segment.text) {
-                if claims(part, ground, first: seen == 0) { fired = true } else { good.append(part) }
+                if claims(part, ground, first: seen == 0) || (seen == 0 && guessTag(part, ground)) {
+                    fired = true
+                } else {
+                    good.append(part)
+                }
                 if !BrainRules.recallCGreeting.found(part) { seen += 1 }
             }
             if !good.isEmpty { kept.append(BrainSegment(good.joined(separator: " "), segment.tone)) }

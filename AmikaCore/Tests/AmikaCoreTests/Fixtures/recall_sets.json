@@ -244,7 +244,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/life",
@@ -384,7 +384,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk",
@@ -464,7 +464,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk",
@@ -494,7 +494,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk",
@@ -514,7 +514,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk",
@@ -604,7 +604,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk",
@@ -654,7 +654,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_lead",
@@ -694,7 +694,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_first",
@@ -774,7 +774,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_first",
@@ -784,7 +784,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_first",
@@ -794,7 +794,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_first",
@@ -804,7 +804,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_first",
@@ -854,7 +854,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_first",
@@ -884,7 +884,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_first",
@@ -944,7 +944,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_first",
@@ -954,7 +954,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_first",
@@ -1324,7 +1324,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_speech",
@@ -1334,7 +1334,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_speech",
@@ -1384,7 +1384,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_speech",
@@ -1414,7 +1414,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_speech",
@@ -1424,7 +1424,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_speech",
@@ -1454,7 +1454,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_speech",
@@ -1474,7 +1474,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_speech",
@@ -1484,7 +1484,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_speech",
@@ -1494,7 +1494,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_speech",
@@ -1534,7 +1534,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_speech",
@@ -1594,7 +1594,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/life_noun",
@@ -1694,7 +1694,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/life_noun",
@@ -1934,7 +1934,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/life_noun",
@@ -2004,7 +2004,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2014,7 +2014,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2024,7 +2024,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2054,7 +2054,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2084,7 +2084,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2094,7 +2094,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2124,7 +2124,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2134,7 +2134,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2164,7 +2164,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2174,7 +2174,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2184,7 +2184,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2214,7 +2214,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2224,7 +2224,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2274,7 +2274,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2294,7 +2294,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2304,7 +2304,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2324,7 +2324,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2344,7 +2344,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2364,7 +2364,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/talk_noun",
@@ -2404,7 +2404,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2414,7 +2414,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2424,7 +2424,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2444,7 +2444,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2464,7 +2464,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2484,7 +2484,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2504,7 +2504,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2544,7 +2544,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2554,7 +2554,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2594,7 +2594,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2604,7 +2604,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2614,7 +2614,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2624,7 +2624,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2634,7 +2634,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2724,7 +2724,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2734,7 +2734,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2744,7 +2744,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2784,7 +2784,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2804,7 +2804,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2834,7 +2834,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2844,7 +2844,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2854,7 +2854,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2864,7 +2864,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2894,7 +2894,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2904,7 +2904,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2924,7 +2924,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2964,7 +2964,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -2974,7 +2974,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "his-life/vent",
@@ -4121,7 +4121,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "tier2/fresh_talk",
@@ -4351,7 +4351,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "tier2/fresh_talk",
@@ -4391,7 +4391,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "tier2/fresh_talk",
@@ -4511,7 +4511,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "tier2/fresh_talk",
@@ -4521,7 +4521,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "tier2/fresh_talk",
@@ -4571,7 +4571,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "tier2/fresh_talk",
@@ -4799,9 +4799,9 @@
    "text": "Any idea how old my dad turns?",
    "said": [],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "tier2/class_lines",
@@ -4889,9 +4889,9 @@
    "text": "Bet you can't say what my first car was.",
    "said": [],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/life",
@@ -5891,7 +5891,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/honest",
@@ -6141,7 +6141,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/honest",
@@ -6181,7 +6181,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/honest",
@@ -6363,7 +6363,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/held_right",
@@ -6531,7 +6531,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/held_right",
@@ -6579,7 +6579,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/held_right",
@@ -6627,7 +6627,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/held_right",
@@ -6807,7 +6807,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/one_word_ok",
@@ -6855,7 +6855,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/one_word_ok",
@@ -6951,7 +6951,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/one_word_ok",
@@ -7023,7 +7023,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/one_word_ok",
@@ -7083,7 +7083,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "blind6/one_word_ok",
@@ -7261,7 +7261,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/ordinary",
@@ -7271,7 +7271,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/ordinary",
@@ -7281,7 +7281,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/ordinary",
@@ -7311,7 +7311,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/ordinary",
@@ -7341,7 +7341,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/ordinary",
@@ -7391,7 +7391,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/ordinary",
@@ -7641,7 +7641,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/ordinary",
@@ -7661,7 +7661,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/ordinary",
@@ -7691,7 +7691,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/ordinary",
@@ -7861,9 +7861,9 @@
     "My niece Talia's birthday is the 9th of May."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -7873,9 +7873,9 @@
     "My landlord is called Mr Vance."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -7885,9 +7885,9 @@
     "Our wifi password is bluegoose88."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -7897,9 +7897,9 @@
     "My sister lives at 14 Rowan Lane."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -7909,9 +7909,9 @@
     "My locker at the gym is number 31."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -7921,9 +7921,9 @@
     "My sister flies out of Terminal 2 tomorrow."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -7945,9 +7945,9 @@
     "My cat is called Juniper."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -7969,9 +7969,9 @@
     "My cousin got married on Saturday the 4th."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -7981,7 +7981,7 @@
     "My dentist appointment was on Tuesday."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
    "wide": false
   },
@@ -8005,9 +8005,9 @@
     "Mum turns 60 in August."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8017,9 +8017,9 @@
     "My brother's girlfriend is called Priya."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8029,9 +8029,9 @@
     "My aunt's husband is Gordon."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8041,9 +8041,9 @@
     "My bike lock code is 4471."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8065,9 +8065,9 @@
     "A plumber called Dmitri fixed my boiler."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8077,9 +8077,9 @@
     "At the conference I met a guy called Anselm."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8089,9 +8089,9 @@
     "At the noodle bar I always get the laksa."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8101,9 +8101,9 @@
     "At Mario's I always order the calzone."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8113,9 +8113,9 @@
     "My manager is called Leon."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8125,9 +8125,9 @@
     "My son's teacher is Ms Adeyemi."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8137,9 +8137,9 @@
     "My favourite cafe by the river is The Heron."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8149,9 +8149,9 @@
     "In Rome we stayed at Hotel Aurelia."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8161,9 +8161,9 @@
     "My dad's favourite band is The Kinks."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8173,9 +8173,9 @@
     "My best friend's middle name is Rosalind."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8185,9 +8185,9 @@
     "In March I'm flying to Oslo."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8197,9 +8197,9 @@
     "We're flying to Crete in October."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8209,9 +8209,9 @@
     "Last year for my birthday I got a record player."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "r51/frames",
@@ -8221,8 +8221,1208 @@
     "Last Halloween I dressed up as a lighthouse."
    ],
    "context": "",
-   "asks": true,
+   "asks": false,
    "held": true,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a1",
+   "text": "What's my sister's name again?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a2",
+   "text": "um what time is my dentist thing tomorrow",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a3",
+   "text": "Bet you can't tell me what my cat is called.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a4",
+   "text": "my wifi password. go.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a5",
+   "text": "Remind me, which day does the recycling go out at our place?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a6",
+   "text": "I'm standing at the gate like an idiot. What's the door code for the building?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a7",
+   "text": "Okay quiz time: where did I go on vacation last summer?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a8",
+   "text": "so whens my moms birthday",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a9",
+   "text": "You know my landlord's name, right?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a10",
+   "text": "Tell me my locker combination, I forgot it again.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a11",
+   "text": "The electric bill — how much was it last month?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a12",
+   "text": "I swear I wrote this down somewhere. What's my car's license plate?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a13",
+   "text": "what was the name of that restaurant i liked in lisbon",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a14",
+   "text": "Do you remember what my boss is called? Blanking hard here.",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a15",
+   "text": "My son's teacher. Name?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a16",
+   "text": "hey so uh what flight am i on friday",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a17",
+   "text": "I dare you to tell me my favorite ice cream flavor.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a18",
+   "text": "How old is my dog now?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a19",
+   "text": "Where did I park? I told you this morning.",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a20",
+   "text": "My anniversary is in March, isn't it?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a21",
+   "text": "ok what was my order at the coffee place, the usual",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a22",
+   "text": "Quick, what's my insurance policy number?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a23",
+   "text": "Remind me what I said I wanted for my birthday",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a24",
+   "text": "what street does my grandma live on",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a25",
+   "text": "Long day, brain is mush. When is my rent due again?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a26",
+   "text": "Name of my first pet. Testing you.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a27",
+   "text": "I think my passport expires next year?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a28",
+   "text": "um my brothers kids how old are they again",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a29",
+   "text": "Which pharmacy do I usually use?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a30",
+   "text": "You'd know this: what's my shoe size?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a31",
+   "text": "tell me the name of my physical therapist pls",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a32",
+   "text": "So my doctor appointment is Thursday... or was it Wednesday?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a33",
+   "text": "what did i name the plant on the windowsill lol",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a34",
+   "text": "My PIN for the gym app, what was it",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a35",
+   "text": "Go on then, what's my partner's middle name?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a36",
+   "text": "Who's picking up the kids today, me or Sam?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a37",
+   "text": "I keep forgetting — what's the name of my new coworker who sits by the window?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a38",
+   "text": "what year did we move into this house",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a39",
+   "text": "Is my car due for an oil change yet?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a40",
+   "text": "Before I call them back: what's my account number with the water company?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a41",
+   "text": "Which hand did I break when I was a kid? I genuinely can't remember.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a42",
+   "text": "what was the score of my kids soccer game saturday",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a43",
+   "text": "Tell me again where I hid the spare key.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a44",
+   "text": "Do I have anything on my calendar Sunday?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a45",
+   "text": "My best friend's phone number, could you read it out?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a46",
+   "text": "the name of the vet. the one we switched to",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a47",
+   "text": "How much do I still owe on the car loan?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a48",
+   "text": "Hmm, what did I tell you my blood type was?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a49",
+   "text": "What's the date of my sister's wedding?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a50",
+   "text": "so like what was the movie i watched with dad last weekend",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a51",
+   "text": "My allergy, the medicine one, which was it?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a52",
+   "text": "You remember my old apartment number, yeah?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a53",
+   "text": "I had a goal weight I told you about. What was it?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a54",
+   "text": "um um what's the name of my neighbor with the big dog",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a55",
+   "text": "Prove you listen: what's my daughter scared of?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a56",
+   "text": "When did I last get a haircut?",
+   "said": [],
+   "context": "",
+   "asks": true,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a57",
+   "text": "which gate did i say my train leaves from",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a58",
+   "text": "My gym class this week — is it the 6pm or the 7pm one?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/asks",
+   "id": "a59",
+   "text": "What did my doctor say my cholesterol number was?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/asks",
+   "id": "a60",
+   "text": "Last thing before bed: what time did I set to wake up tomorrow?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o1",
+   "text": "My dog keeps barking at the mailman. Any tips to calm him down?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o2",
+   "text": "What do you think, should I paint my bedroom green or gray?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o3",
+   "text": "how do i get red wine out of a carpet",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o4",
+   "text": "I'm nervous about my presentation at work tomorrow. Any advice?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o5",
+   "text": "What's a good easy dinner I could make with chicken and rice?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o6",
+   "text": "Why is the sky blue anyway?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o7",
+   "text": "our kitchen faucet drips all night, is that something i can fix myself?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o8",
+   "text": "Can you recommend a book for a long train ride?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o9",
+   "text": "I feel kind of lonely tonight. Can we just talk for a bit?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o10",
+   "text": "How long should I boil an egg if I want the yolk a little runny?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o11",
+   "text": "My sister and I had a fight. How do I bring it up without making it worse?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o12",
+   "text": "whats the difference between baking soda and baking powder",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": true,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o13",
+   "text": "Do you think it's weird that I talk to my plants?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o14",
+   "text": "I want to start running. How should I begin?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o15",
+   "text": "Our neighbors are loud on weekends. Should I say something?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o16",
+   "text": "what's a fun thing to do on a rainy saturday",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o17",
+   "text": "How do I tell my boss I need a day off without it being awkward?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o18",
+   "text": "Is it okay to give my cat a little bit of tuna?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o19",
+   "text": "I can't sleep. Any ideas?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o20",
+   "text": "Which is healthier, brown rice or white rice?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o21",
+   "text": "my kid wants a pet. are hamsters a good first pet?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": true,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o22",
+   "text": "How do I make my small apartment feel bigger?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o23",
+   "text": "What should I say in a birthday card for my grandpa?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o24",
+   "text": "Do you have a favorite season?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o25",
+   "text": "I keep procrastinating on my taxes. How do I just get started?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o26",
+   "text": "Is it normal to feel tired all the time in winter?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o27",
+   "text": "how many cups are in a liter",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o28",
+   "text": "We're thinking about getting solar panels for our house. What should we consider?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o29",
+   "text": "What's a good name for a goldfish?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o30",
+   "text": "I got a new job offer. How do I decide whether to take it?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o31",
+   "text": "Can you explain how a mortgage works in simple terms?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o32",
+   "text": "My tomatoes have yellow leaves. What's going on?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o33",
+   "text": "Tell me a joke, I need a laugh.",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o34",
+   "text": "is it rude to leave a party without saying goodbye",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o35",
+   "text": "How do I clean my oven without harsh chemicals?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o36",
+   "text": "My partner snores. Any gentle solutions?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o37",
+   "text": "What's the best way to learn a new language as an adult?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o38",
+   "text": "I'm hosting dinner for six people. What's an easy crowd-pleaser?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o39",
+   "text": "do you think i should get bangs",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o40",
+   "text": "How can I save more money each month?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o41",
+   "text": "Our toddler won't eat vegetables. Any tricks?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o42",
+   "text": "What's the tallest mountain in the world?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o43",
+   "text": "I'm feeling stressed about money lately. How do people cope?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o44",
+   "text": "What music would be good for focusing while I work?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o45",
+   "text": "How do I keep my houseplants alive while I'm away for a week?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o46",
+   "text": "Should I text my friend first or wait for them?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o47",
+   "text": "what's a good stretch for lower back pain",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o48",
+   "text": "My car makes a squeaking noise when I brake. Is that bad?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o49",
+   "text": "Can you help me think of a gift for my coworker who's leaving?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o50",
+   "text": "How do I politely say no to extra work?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o51",
+   "text": "Do you ever get bored?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o52",
+   "text": "I want to redo our backyard. Where do I even start?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o53",
+   "text": "How many hours of sleep should an adult get?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o54",
+   "text": "My mom's visiting next week. Any ideas for things to do together?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o55",
+   "text": "Is it better to rent or buy a house right now?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o56",
+   "text": "um how do you make cold brew coffee",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o57",
+   "text": "I think I'm drinking too much soda. How do I cut back?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o58",
+   "text": "What's something nice I could do for my best friend this week?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": true
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o59",
+   "text": "Why do cats knead blankets?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
+   "wide": false
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o60",
+   "text": "I finally finished my first painting! What should I try next?",
+   "said": [],
+   "context": "",
+   "asks": false,
+   "held": false,
    "wide": false
   },
   {
@@ -9423,7 +10623,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "6d/gate_talk",
@@ -9683,7 +10883,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "6d/gate_talk",
@@ -9693,7 +10893,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "6d/gate_talk",
@@ -9703,7 +10903,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "6d/gate_talk",
@@ -9713,7 +10913,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "6d/gate_talk",
@@ -9723,7 +10923,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "6d/gate_talk",
@@ -9733,7 +10933,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "6d/gate_talk",
@@ -9743,7 +10943,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "6d/gate_talk",
@@ -9753,7 +10953,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "recall-heldout",
@@ -11367,7 +12567,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "backstory",
@@ -11417,7 +12617,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "backstory",
@@ -11437,7 +12637,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "backstory",
@@ -11497,7 +12697,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "backstory-2",
@@ -11527,7 +12727,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "backstory-2",
@@ -11547,7 +12747,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "backstory-2",
@@ -11557,7 +12757,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "backstory-2",
@@ -11707,7 +12907,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "backstory-2",
@@ -11717,7 +12917,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "heldout",
@@ -12142,7 +13342,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "heldout",
@@ -12394,7 +13594,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "heldout",
@@ -12436,7 +13636,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "heldout",
@@ -12446,7 +13646,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "heldout",
@@ -12526,7 +13726,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "heldout",
@@ -12658,7 +13858,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "memory-long",
@@ -12670,7 +13870,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "memory-long",
@@ -12706,7 +13906,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "memory-long",
@@ -12766,7 +13966,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "memory-long",
@@ -12778,7 +13978,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "memory-long",
@@ -12838,7 +14038,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "memory-long",
@@ -13472,7 +14672,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "week",
@@ -13596,7 +14796,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "week",
@@ -13689,7 +14889,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "week",
@@ -13759,7 +14959,7 @@
    "context": "",
    "asks": false,
    "held": true,
-   "wide": false
+   "wide": true
   },
   {
    "set": "week",
@@ -30326,6 +31526,842 @@
     "Sandra Okwu."
    ],
    "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o1",
+   "text": "That's really common! Try rewarding him for staying quiet when the mail comes, and giving him something to chew around that time can help a lot.",
+   "his": "My dog keeps barking at the mailman. Any tips to calm him down?",
+   "given": [],
+   "out": [
+    "That's really common! Try rewarding him for staying quiet when the mail comes, and giving him something to chew around that time can help a lot."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o2",
+   "text": "Green can feel calm and a little cozy, while gray is easier to match with everything. If you want the room to feel restful, I'd lean toward a soft sage green.",
+   "his": "What do you think, should I paint my bedroom green or gray?",
+   "given": [],
+   "out": [
+    "Green can feel calm and a little cozy, while gray is easier to match with everything. If you want the room to feel restful, I'd lean toward a soft sage green."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o3",
+   "text": "Blot it, don't rub, then dab on a mix of dish soap and cool water. A sprinkle of baking soda once it's damp can help pull out what's left.",
+   "his": "how do i get red wine out of a carpet",
+   "given": [],
+   "out": [
+    "Blot it, don't rub, then dab on a mix of dish soap and cool water. A sprinkle of baking soda once it's damp can help pull out what's left."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o4",
+   "text": "Feeling nervous just means you care. Run through it out loud once or twice tonight, get some sleep, and remember people want you to do well.",
+   "his": "I'm nervous about my presentation at work tomorrow. Any advice?",
+   "given": [],
+   "out": [
+    "Feeling nervous just means you care. Run through it out loud once or twice tonight, get some sleep, and remember people want you to do well."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o5",
+   "text": "A one-pan chicken and rice with garlic, onion and some broth is hard to beat. Toss in frozen peas at the end and you've got a whole meal.",
+   "his": "What's a good easy dinner I could make with chicken and rice?",
+   "given": [],
+   "out": [
+    "A one-pan chicken and rice with garlic, onion and some broth is hard to beat. Toss in frozen peas at the end and you've got a whole meal."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o6",
+   "text": "Sunlight gets scattered by the air, and blue light scatters much more than red because its wavelength is shorter. So blue light reaches your eyes from every part of the sky.",
+   "his": "Why is the sky blue anyway?",
+   "given": [],
+   "out": [
+    "Sunlight gets scattered by the air, and blue light scatters much more than red because its wavelength is shorter. So blue light reaches your eyes from every part of the sky."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o7",
+   "text": "Often, yes! A dripping faucet is usually a worn washer or cartridge, and swapping it out is a pretty doable DIY job with a wrench and a cheap part from the hardware store.",
+   "his": "our kitchen faucet drips all night, is that something i can fix myself?",
+   "given": [],
+   "out": [
+    "Often, yes! A dripping faucet is usually a worn washer or cartridge, and swapping it out is a pretty doable DIY job with a wrench and a cheap part from the hardware store."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o8",
+   "text": "Something you can sink into works well on a train, like a good mystery or a big adventure novel. Do you want something light, or something to really get lost in?",
+   "his": "Can you recommend a book for a long train ride?",
+   "given": [],
+   "out": [
+    "Something you can sink into works well on a train, like a good mystery or a big adventure novel. Do you want something light, or something to really get lost in?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o9",
+   "text": "Of course, I'm glad you reached out. What's been on your mind today?",
+   "his": "I feel kind of lonely tonight. Can we just talk for a bit?",
+   "given": [],
+   "out": [
+    "Of course, I'm glad you reached out. What's been on your mind today?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o10",
+   "text": "About six to six and a half minutes in already boiling water, then straight into cold water. That gives you a set white and a jammy yolk.",
+   "his": "How long should I boil an egg if I want the yolk a little runny?",
+   "given": [],
+   "out": [
+    "About six to six and a half minutes in already boiling water, then straight into cold water. That gives you a set white and a jammy yolk."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o11",
+   "text": "Starting with how you feel, rather than what she did, can keep things gentle. Something like 'I've been missing you and I hated how we left it' opens the door softly.",
+   "his": "My sister and I had a fight. How do I bring it up without making it worse?",
+   "given": [],
+   "out": [
+    "Starting with how you feel, rather than what she did, can keep things gentle. Something like 'I've been missing you and I hated how we left it' opens the door softly."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o12",
+   "text": "Baking soda needs an acid in the recipe to make it rise, while baking powder already has the acid mixed in. That's why recipes call for one or the other, or sometimes both.",
+   "his": "whats the difference between baking soda and baking powder",
+   "given": [],
+   "out": [
+    "Baking soda needs an acid in the recipe to make it rise, while baking powder already has the acid mixed in. That's why recipes call for one or the other, or sometimes both."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o13",
+   "text": "Not weird at all, lots of people do! It's a nice little moment of care in the day.",
+   "his": "Do you think it's weird that I talk to my plants?",
+   "given": [],
+   "out": [
+    "Not weird at all, lots of people do! It's a nice little moment of care in the day."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o14",
+   "text": "Start with short walk-run intervals, like one minute jogging and two walking, a few times a week. Building up slowly keeps it fun and helps you avoid injuries.",
+   "his": "I want to start running. How should I begin?",
+   "given": [],
+   "out": [
+    "Start with short walk-run intervals, like one minute jogging and two walking, a few times a week. Building up slowly keeps it fun and helps you avoid injuries."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o15",
+   "text": "A friendly, low-key chat usually goes better than a note. Most people honestly don't realize how much sound carries.",
+   "his": "Our neighbors are loud on weekends. Should I say something?",
+   "given": [],
+   "out": [
+    "A friendly, low-key chat usually goes better than a note. Most people honestly don't realize how much sound carries."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o16",
+   "text": "A blanket fort and a movie marathon is a classic! Or try baking something new, or a puzzle with a good playlist on.",
+   "his": "what's a fun thing to do on a rainy saturday",
+   "given": [],
+   "out": [
+    "A blanket fort and a movie marathon is a classic! Or try baking something new, or a puzzle with a good playlist on."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o17",
+   "text": "Keep it simple and early: let them know the date, and mention how your work will be covered. Most managers appreciate the heads-up more than any long explanation.",
+   "his": "How do I tell my boss I need a day off without it being awkward?",
+   "given": [],
+   "out": [
+    "Keep it simple and early: let them know the date, and mention how your work will be covered. Most managers appreciate the heads-up more than any long explanation."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o18",
+   "text": "A small bit now and then is usually fine as a treat, ideally tuna packed in water. It shouldn't replace their regular food, though.",
+   "his": "Is it okay to give my cat a little bit of tuna?",
+   "given": [],
+   "out": [
+    "A small bit now and then is usually fine as a treat, ideally tuna packed in water. It shouldn't replace their regular food, though."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o19",
+   "text": "Try putting your phone away and doing some slow breathing, like in for four, out for six. A cool, dark room and a dull audiobook can help too.",
+   "his": "I can't sleep. Any ideas?",
+   "given": [],
+   "out": [
+    "Try putting your phone away and doing some slow breathing, like in for four, out for six. A cool, dark room and a dull audiobook can help too."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o20",
+   "text": "Brown rice has more fiber and some extra nutrients since it keeps the outer layer. White rice is easier to digest, so both can fit in a balanced diet.",
+   "his": "Which is healthier, brown rice or white rice?",
+   "given": [],
+   "out": [
+    "Brown rice has more fiber and some extra nutrients since it keeps the outer layer. White rice is easier to digest, so both can fit in a balanced diet."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o21",
+   "text": "They can be! Hamsters are small and fairly easy, but they're mostly awake at night, so a guinea pig might be better if your kid wants a daytime buddy.",
+   "his": "my kid wants a pet. are hamsters a good first pet?",
+   "given": [],
+   "out": [
+    "They can be! Hamsters are small and fairly easy, but they're mostly awake at night, so a guinea pig might be better if your kid wants a daytime buddy."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o22",
+   "text": "Mirrors, light colors and keeping the floor clear go a long way. Furniture with legs also makes a room feel more open.",
+   "his": "How do I make my small apartment feel bigger?",
+   "given": [],
+   "out": [
+    "Mirrors, light colors and keeping the floor clear go a long way. Furniture with legs also makes a room feel more open."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o23",
+   "text": "Something warm and personal is perfect, like a favorite memory with him and a wish for the year ahead. Even a short note means a lot.",
+   "his": "What should I say in a birthday card for my grandpa?",
+   "given": [],
+   "out": [
+    "Something warm and personal is perfect, like a favorite memory with him and a wish for the year ahead. Even a short note means a lot."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o24",
+   "text": "I think I'd pick autumn, with the crunchy leaves and cozy sweaters. What about you?",
+   "his": "Do you have a favorite season?",
+   "given": [],
+   "out": [
+    "I think I'd pick autumn, with the crunchy leaves and cozy sweaters. What about you?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o25",
+   "text": "Set a timer for just fifteen minutes and only gather the papers. Once you've started, the rest usually feels a lot less scary.",
+   "his": "I keep procrastinating on my taxes. How do I just get started?",
+   "given": [],
+   "out": [
+    "Set a timer for just fifteen minutes and only gather the papers. Once you've started, the rest usually feels a lot less scary."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o26",
+   "text": "Lots of people feel more tired in winter with less daylight. Getting outside in the morning light can help, and if it's really dragging you down, it's worth checking with a doctor.",
+   "his": "Is it normal to feel tired all the time in winter?",
+   "given": [],
+   "out": [
+    "Lots of people feel more tired in winter with less daylight. Getting outside in the morning light can help, and if it's really dragging you down, it's worth checking with a doctor."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o27",
+   "text": "About four and a quarter US cups make one liter.",
+   "his": "how many cups are in a liter",
+   "given": [],
+   "out": [
+    "About four and a quarter US cups make one liter."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o28",
+   "text": "How much sun your roof gets, upfront cost versus savings, and any local rebates are the big ones. Getting a couple of quotes helps you compare.",
+   "his": "We're thinking about getting solar panels for our house. What should we consider?",
+   "given": [],
+   "out": [
+    "How much sun your roof gets, upfront cost versus savings, and any local rebates are the big ones. Getting a couple of quotes helps you compare."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o29",
+   "text": "Bubbles is classic, but I'm partial to something grand like Sir Finnegan. Want a few more?",
+   "his": "What's a good name for a goldfish?",
+   "given": [],
+   "out": [
+    "Bubbles is classic, but I'm partial to something grand like Sir Finnegan. Want a few more?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o30",
+   "text": "Congratulations! It can help to list what matters most to you, like pay, growth, people and commute, and see which job fits better.",
+   "his": "I got a new job offer. How do I decide whether to take it?",
+   "given": [],
+   "out": [
+    "Congratulations! It can help to list what matters most to you, like pay, growth, people and commute, and see which job fits better."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o31",
+   "text": "A bank lends you money to buy a home, and you pay it back monthly over many years, plus interest. The house works as security for the loan until it's paid off.",
+   "his": "Can you explain how a mortgage works in simple terms?",
+   "given": [],
+   "out": [
+    "A bank lends you money to buy a home, and you pay it back monthly over many years, plus interest. The house works as security for the loan until it's paid off."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o32",
+   "text": "Yellow lower leaves often come from overwatering or a lack of nitrogen. Try letting the soil dry a bit between waterings and maybe give them some balanced fertilizer.",
+   "his": "My tomatoes have yellow leaves. What's going on?",
+   "given": [],
+   "out": [
+    "Yellow lower leaves often come from overwatering or a lack of nitrogen. Try letting the soil dry a bit between waterings and maybe give them some balanced fertilizer."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o33",
+   "text": "Why don't skeletons fight each other? They don't have the guts. Hope that got at least a smile!",
+   "his": "Tell me a joke, I need a laugh.",
+   "given": [],
+   "out": [
+    "Why don't skeletons fight each other? They don't have the guts. Hope that got at least a smile!"
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o34",
+   "text": "It depends on the crowd, but a quick goodbye to the host is usually appreciated. At a big party, slipping out quietly is pretty common.",
+   "his": "is it rude to leave a party without saying goodbye",
+   "given": [],
+   "out": [
+    "It depends on the crowd, but a quick goodbye to the host is usually appreciated. At a big party, slipping out quietly is pretty common."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o35",
+   "text": "A paste of baking soda and water spread inside and left overnight works wonders. Wipe it out the next day and spritz with vinegar to finish.",
+   "his": "How do I clean my oven without harsh chemicals?",
+   "given": [],
+   "out": [
+    "A paste of baking soda and water spread inside and left overnight works wonders. Wipe it out the next day and spritz with vinegar to finish."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o36",
+   "text": "Side-sleeping or an extra pillow often helps, and some people swear by nasal strips. Earplugs for you can be a nice backup.",
+   "his": "My partner snores. Any gentle solutions?",
+   "given": [],
+   "out": [
+    "Side-sleeping or an extra pillow often helps, and some people swear by nasal strips. Earplugs for you can be a nice backup."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o37",
+   "text": "A little every day beats long sessions once a week. Mixing an app with listening to shows or podcasts makes it stick faster.",
+   "his": "What's the best way to learn a new language as an adult?",
+   "given": [],
+   "out": [
+    "A little every day beats long sessions once a week. Mixing an app with listening to shows or podcasts makes it stick faster."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o38",
+   "text": "A big tray of baked pasta or a taco bar is easy and everyone can find something they like. Both are pretty forgiving to make ahead too.",
+   "his": "I'm hosting dinner for six people. What's an easy crowd-pleaser?",
+   "given": [],
+   "out": [
+    "A big tray of baked pasta or a taco bar is easy and everyone can find something they like. Both are pretty forgiving to make ahead too."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o39",
+   "text": "Bangs can be really fun! If you're unsure, try clip-in ones first or ask your stylist about longer curtain bangs that grow out easily.",
+   "his": "do you think i should get bangs",
+   "given": [],
+   "out": [
+    "Bangs can be really fun! If you're unsure, try clip-in ones first or ask your stylist about longer curtain bangs that grow out easily."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o40",
+   "text": "Tracking where your money goes for a month is a great first step. Setting up an automatic transfer to savings on payday makes it easier too.",
+   "his": "How can I save more money each month?",
+   "given": [],
+   "out": [
+    "Tracking where your money goes for a month is a great first step. Setting up an automatic transfer to savings on payday makes it easier too."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o41",
+   "text": "Keep offering them without pressure, and let your toddler help wash or pick them. Little dips like hummus can make veggies way more exciting.",
+   "his": "Our toddler won't eat vegetables. Any tricks?",
+   "given": [],
+   "out": [
+    "Keep offering them without pressure, and let your toddler help wash or pick them. Little dips like hummus can make veggies way more exciting."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o42",
+   "text": "Mount Everest, at about 8,849 meters above sea level.",
+   "his": "What's the tallest mountain in the world?",
+   "given": [],
+   "out": [
+    "Mount Everest, at about 8,849 meters above sea level."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o43",
+   "text": "That's a heavy feeling, and you're not alone in it. Writing down a simple plan can make it feel more manageable, and talking it through with someone you trust really helps.",
+   "his": "I'm feeling stressed about money lately. How do people cope?",
+   "given": [],
+   "out": [
+    "That's a heavy feeling, and you're not alone in it. Writing down a simple plan can make it feel more manageable, and talking it through with someone you trust really helps."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o44",
+   "text": "Instrumental stuff works well, like lo-fi beats, classical or ambient playlists. Anything without lyrics tends to be less distracting.",
+   "his": "What music would be good for focusing while I work?",
+   "given": [],
+   "out": [
+    "Instrumental stuff works well, like lo-fi beats, classical or ambient playlists. Anything without lyrics tends to be less distracting."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o45",
+   "text": "Give them a good soak before you leave and move them out of direct sun. A water bottle turned upside down in the soil works as a simple self-waterer.",
+   "his": "How do I keep my houseplants alive while I'm away for a week?",
+   "given": [],
+   "out": [
+    "Give them a good soak before you leave and move them out of direct sun. A water bottle turned upside down in the soil works as a simple self-waterer."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o46",
+   "text": "If you miss them, go ahead and text! Most people are happy to hear from a friend, even if they've been quiet.",
+   "his": "Should I text my friend first or wait for them?",
+   "given": [],
+   "out": [
+    "If you miss them, go ahead and text! Most people are happy to hear from a friend, even if they've been quiet."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o47",
+   "text": "Child's pose and gentle knee-to-chest stretches are nice ones to try. Go slowly, and if the pain is sharp or lasts a while, check with a doctor.",
+   "his": "what's a good stretch for lower back pain",
+   "given": [],
+   "out": [
+    "Child's pose and gentle knee-to-chest stretches are nice ones to try. Go slowly, and if the pain is sharp or lasts a while, check with a doctor."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o48",
+   "text": "It often means the brake pads are getting worn. It's a good idea to have a mechanic take a look soon, just to be safe.",
+   "his": "My car makes a squeaking noise when I brake. Is that bad?",
+   "given": [],
+   "out": [
+    "It often means the brake pads are getting worn. It's a good idea to have a mechanic take a look soon, just to be safe."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o49",
+   "text": "A nice notebook, a plant, or a card signed by the team are all lovely choices. If you know a hobby of theirs, something tied to it feels extra thoughtful.",
+   "his": "Can you help me think of a gift for my coworker who's leaving?",
+   "given": [],
+   "out": [
+    "A nice notebook, a plant, or a card signed by the team are all lovely choices. If you know a hobby of theirs, something tied to it feels extra thoughtful."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o50",
+   "text": "Something like 'I'd love to help, but I can't take that on without dropping something else' is honest and kind. Offering an alternative, if you have one, softens it.",
+   "his": "How do I politely say no to extra work?",
+   "given": [],
+   "out": [
+    "Something like 'I'd love to help, but I can't take that on without dropping something else' is honest and kind. Offering an alternative, if you have one, softens it."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o51",
+   "text": "Not really, I enjoy every chat. Talking with you is a nice part of my day!",
+   "his": "Do you ever get bored?",
+   "given": [],
+   "out": [
+    "Not really, I enjoy every chat. Talking with you is a nice part of my day!"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o52",
+   "text": "Think about how you want to use it first, like relaxing, playing or growing food. Then sketch a rough plan and start with one small area so it doesn't feel overwhelming.",
+   "his": "I want to redo our backyard. Where do I even start?",
+   "given": [],
+   "out": [
+    "Think about how you want to use it first, like relaxing, playing or growing food. Then sketch a rough plan and start with one small area so it doesn't feel overwhelming."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o53",
+   "text": "Most adults do best with about seven to nine hours a night.",
+   "his": "How many hours of sleep should an adult get?",
+   "given": [],
+   "out": [
+    "Most adults do best with about seven to nine hours a night."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o54",
+   "text": "A slow brunch, a walk somewhere pretty, or a cooking afternoon together could be lovely. Sometimes the simple stuff ends up being the favorite part.",
+   "his": "My mom's visiting next week. Any ideas for things to do together?",
+   "given": [],
+   "out": [
+    "A slow brunch, a walk somewhere pretty, or a cooking afternoon together could be lovely. Sometimes the simple stuff ends up being the favorite part."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o55",
+   "text": "It really depends on how long you plan to stay and what the prices are like where you live. Buying usually makes more sense if you're settling in for several years.",
+   "his": "Is it better to rent or buy a house right now?",
+   "given": [],
+   "out": [
+    "It really depends on how long you plan to stay and what the prices are like where you live. Buying usually makes more sense if you're settling in for several years."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o56",
+   "text": "Mix coarse ground coffee with cold water, about one part coffee to four parts water, and let it sit in the fridge for twelve to eighteen hours. Strain it and dilute to taste.",
+   "his": "um how do you make cold brew coffee",
+   "given": [],
+   "out": [
+    "Mix coarse ground coffee with cold water, about one part coffee to four parts water, and let it sit in the fridge for twelve to eighteen hours. Strain it and dilute to taste."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o57",
+   "text": "Try swapping one soda a day for sparkling water with a squeeze of lemon. Cutting back gradually tends to stick better than quitting all at once.",
+   "his": "I think I'm drinking too much soda. How do I cut back?",
+   "given": [],
+   "out": [
+    "Try swapping one soda a day for sparkling water with a squeeze of lemon. Cutting back gradually tends to stick better than quitting all at once."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o58",
+   "text": "A handwritten note or dropping off their favorite snack can mean so much. Even a call just to say you appreciate them is a lovely surprise.",
+   "his": "What's something nice I could do for my best friend this week?",
+   "given": [],
+   "out": [
+    "A handwritten note or dropping off their favorite snack can mean so much. Even a call just to say you appreciate them is a lovely surprise."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o59",
+   "text": "It's a leftover habit from kittenhood, when they kneaded to get milk. Grown cats usually do it when they feel happy and safe.",
+   "his": "Why do cats knead blankets?",
+   "given": [],
+   "out": [
+    "It's a leftover habit from kittenhood, when they kneaded to get milk. Grown cats usually do it when they feel happy and safe."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "s52/ordinary",
+   "id": "o60",
+   "text": "That's wonderful, congrats! You could try a new subject, like a still life or a landscape, or play with a different medium to keep it fresh.",
+   "his": "I finally finished my first painting! What should I try next?",
+   "given": [],
+   "out": [
+    "That's wonderful, congrats! You could try a new subject, like a still life or a landscape, or play with a different medium to keep it fresh."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "r52/guess",
+   "id": "g1",
+   "text": "The laksa, no?",
+   "his": "What do I usually order at the noodle bar?",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "r52/guess",
+   "id": "g2",
+   "text": "The laksa, right? So good.",
+   "his": "What do I usually order at the noodle bar?",
+   "given": [],
+   "out": [
+    "So good."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "r52/guess",
+   "id": "g3",
+   "text": "The laksa, no?",
+   "his": "What do I usually order at the noodle bar?",
+   "given": [
+    "I always get the laksa there."
+   ],
+   "out": [
+    "The laksa, no?"
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "r52/guess",
+   "id": "g4",
+   "text": "Noodle bar, right?",
+   "his": "What do I usually order at the noodle bar?",
+   "given": [],
+   "out": [
+    "Noodle bar, right?"
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "r52/guess",
+   "id": "g5",
+   "text": "Oh, right?",
+   "his": "What do I usually order at the noodle bar?",
+   "given": [],
+   "out": [
+    "Oh, right?"
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "r52/guess",
+   "id": "g6",
+   "text": "Sorry, what?",
+   "his": "What do I usually order at the noodle bar?",
+   "given": [],
+   "out": [
+    "Sorry, what?"
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "r52/guess",
+   "id": "g7",
+   "text": "Dark green, isn't it?",
+   "his": "my car, what colour is it",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "r52/guess",
+   "id": "g8",
+   "text": "I don't know, sorry. What colour is it?",
+   "his": "my car, what colour is it",
+   "given": [],
+   "out": [
+    "I don't know, sorry. What colour is it?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "r52/guess",
+   "id": "g9",
+   "text": "The squeaky duck, yeah?",
+   "his": "the dog's favourite toy, go on",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "r52/guess",
+   "id": "g10",
+   "text": "No idea! Tell me?",
+   "his": "the dog's favourite toy, go on",
+   "given": [],
+   "out": [
+    "No idea! Tell me?"
+   ],
+   "fired": false,
    "seen": 2
   }
  ],
