@@ -1,0 +1,20 @@
+# Round 55: as fable_round47_full_turn.py.txt, with the clock pinned.
+# Full turns through the brain (StubMind), one fresh brain per row: env R47IN (json list of {said, context, ask, reply}),
+# R47OUT (a folder: one json per row).
+import json, os, pytest
+from datetime import datetime
+from test_brain_protocol import *  # noqa
+ROWS = json.load(open(os.environ["R47IN"]))
+@pytest.mark.parametrize("i", range(len(ROWS)))
+def test_r47(start, clients, i):
+    x = ROWS[i]
+    mind = StubMind('[casual_happy]"Okay."')
+    mind.clock = lambda: datetime(2026, 12, 3, 21, 0)  # round 55: the Swift probe's clock, not the wall clock
+    brain, url, _ = start(mind)
+    c = clients(url)
+    for j, s in enumerate(x.get("said", [])): c.say(s, "s%d" % j, "[Context: time 21:00]")
+    b = brain.deed_fired, brain.recall_fired
+    mind.answer = '[casual_happy]"%s"' % x["reply"].replace('"', "'")
+    said = spoken_words(c.say(x["ask"], "ask", x.get("context") or "[Context: time 21:01]"))
+    json.dump({"out": " ".join(said), "deed": brain.deed_fired - b[0], "recall": brain.recall_fired - b[1]},
+              open(os.path.join(os.environ["R47OUT"], "%04d.json" % i), "w"))
