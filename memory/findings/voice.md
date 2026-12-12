@@ -111,3 +111,8 @@ Intel run 47489307714 (claude/v15-fast-mind at b1eef49, macos-15-intel, gemma3:4
 Why: From the run's listen-ahead job log
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-voice-17700 The iPhone's speech-to-text: which paths write sentence ends
+From the code and Apple's doc pages, not measured on a device: SpeechAnalyzer's SpeechTranscriber has only the .etiquetteReplacements TranscriptionOption, with no punctuation switch, and Apple's page does not say whether it writes sentence ends. The SFSpeechRecognizer fallback in AmikaPhone/Services/LiteAmika.swift (transcribeWithSFSpeech, about line 140) never sets addsPunctuation, which Apple's page reads as off by default. The Mac path's OpenAmika speech-to-text (SenseVoice) and the faster-whisper stand-in both punctuate.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L11076 agent","722d2df1:L11084 agent","722d2df1:L11087 tool","722d2df1:L11104 agent"],"by":["claude-code"]} -->

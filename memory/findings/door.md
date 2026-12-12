@@ -20,3 +20,49 @@ Her line reaches Siri only on a model-read clear; flagged gives the fixed reply 
 Why: Reviewer fable-review-app, read only; lead rulings
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-04 Round 39 (phone-turn 9d57259d): 36-1/2/3 fixed by reading; words waiting in the door's queue survive Delete All
+Delete All during the screen's 2 s leaves nothing for a turn already begun, any source. 39-1 ruled MUST before the build the person installs: turn() queues with no fence, Delete All clears Send's queue but not doorWaiters, so an Ask, a notification Reply or a wake waiting behind a running turn starts after the wipe and is shown, sent and filed. Goes into phone-turn's round 38 sha with 38-1 (phrase backstop before the queue), 38-3b and the Delete All order. The model screen before the queue is deferred: it would move TurnVerdicts' newest and weaken the running turn's late card; words dropped after 30 s in the queue are read by the phrase list only (KNOWN_ISSUES).
+Why: Reviewer fable-review-app, read only; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-05 Round 42 (phone-turn 171a948b): 38-1, 38-3b, 39-1, 39-3 hold; 42-1 MUST: her mind can be remade during the now-async Del
+Making Delete All await the learner's wipe opened a window: prepareIfReady can remake her mind on the memory being deleted. Ordered as one sha: lettingGo set for the whole wipe, turns refused while wipingAll, a wipe marker so a relaunch mid-wipe finishes the wipe, 42-2 (typed Send's queue left unread), 42-4 nit. 42-3 (a flagged turn the door drops shows nothing: the door's global hook has no listener) is ways-in's once both are on the lead. Compile 47740572042 on 171a948b was green; the fix sha needs its own.
+Why: Reviewer fable-review-app round 42; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-06 Round 43: ways-in a16aa8ae confirmed by reading, no MUST; 43-3 the crisis sheet can wait behind another open sheet
+38-2, 38-3a, 38-4, 38-5 and the international reply hold. 43-3 (SHOULD, not measured): the crisis sheet is one of two sheets on the root, so with another sheet open amika://crisis may show the card only after that one closes. 43-4 (nit): a flagged intent's card sheet is in memory only. Both go to ways-in's next sha with 42-3, after phone-turn's door fixes are on the lead. The lead's Compile 47740230639 on 0b2b93a6 ran the WaysInUITests probe: both tests passed.
+Why: Reviewer fable-review-app round 43
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-07 Round 46 (phone-turn 21fa0760): 42-1 fixed by reading; 46-1 MUST: crisis words during the Delete All wipe get no card an
+The new guards in phoneTurn, answerText, answerAudio and the Watch arrivals return before any screen: Send has cleared the field so the words vanish, the Watch waits out its turn. Window: all of deleteAllMyData (two waits up to 20 s, the wipe, the Mac's answer) and a launch that finishes a wipe. Ruled MUST: at each guard the phrase backstop reads typed words (stores nothing), a flag shows the card on the iPhone or sends the Watch a care-only reply; a spoken turn and an ordinary typed line get a fixed deleting line, never silence. 46-2 MUST: two Delete Alls at once, the first to return clears wipingAll and the marker while the other still wipes. 46-3 nit. One more sha, merged with the lead by phone-turn (1 hunk in TurnDoorTests, 7 in PhoneModel.swift where phone-hands' turnId and 3-tuple and ways-in's intentTurns meet its guards; the lead's resolution was sent as a suggestion and is kept in scratch as resolve_phone_turn.py). Compile 47745924745 on 21fa0760.
+Why: Reviewer fable-review-app round 46; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-08 Round 48: phone-turn 1e2eabf8 merged (no worse than the lead on any path); the hand-over build waits for one more sha
+fable-review-app read 1e2eabf8 (nothing run): 46-1, 46-2, 46-3 fixed. Open: 48-1 MUST: the Delete All notice is replaced whole, so a crisis card shown during the wipe goes when they send another line or hold Talk in the same wipe. 48-2 MUST (crisis half): a Watch line stamped before wipeStartedAt is dropped with no reply, and the launch run that finishes an unfinished Delete All, or a second run, move that stamp after their words; the Watch has no phrase screen of its own, so no Watch line may be met with silence: a dropped line is still screened and answered, care in the same message. 48-3: the notice still says she is deleting after the wipe ended. 48-6: KNOWN_ISSUES for spoken crisis words during the wipe (fixed line, no card: nothing is transcribed mid-wipe; the lead's ruling). 48-4, 48-5 written down. Bounded by reading: idea relay and lite uploads 20 s each, Mac delete 130 s idle timeout, local wipes no timer (not measured). Merged at ecdd9b8c because the lead before it showed no card at all in that window; gate full58 exit 0 (Swift 2785 in 503); pushed; lead Compile 47764085693. Also for the fix sha: a gone guard after talk-flow's awaited stop-phrase read in PhoneModel.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-door-09 Round 49: phone-turn 63db1f8b on the lead (no MUST); ways-in 61e9d73a not merged; watch-real c28ae11e no finding
+phone-turn 63db1f8b fixes 48-1 (DeleteAll.Notice keeps a crisis card through the wipe), 48-2 (no Watch line met with silence: Busy.lateLine, refuseDuringWipe, droppedTalks, a gone-guard after the stop-phrase await), 48-3 and 48-6; merged at 74768ae5, pushed in e57f47fa. Open: 49-1 seam for ways-in (busyNotice is no longer optional: busyNotice.care?.showsCard); 49-2 a line refused or dropped in a wipe is read by the phrase backstop only, not the model screen (KNOWN_ISSUES sentence owed by phone-turn); 49-3 nit (droppedTalks ids never removed; a talk whose last chunk came before the wipe gets no reply); 49-4 ways-in counts the notice's card as on screen though only Chat's composer draws it; 49-5 CrisisCardWindow over keyboard, system alert and VoiceOver not measured. ways-in's Compile 47768291697 was red on its own new UI test testTheCrisisLinkShowsItsCardOverASheetAlreadyUp. watch-real c28ae11e (the ledger keeps the stop phrase from any part) merged at 685d2c71.
+Why: fable-review-app round 49, read 2026-12-12 after a five-day stop
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-door-10 Round 51: ways-in's crisis cover does not confirm the card is on screen (51-1 MUST, by reading); phone-turn cb1bbe9a no
+ways-in fec81f20: CrisisCardCover presents the card full screen from the screen in front, keyboard down first, Done dismisses only the card; 49-1 moot, 49-4 fixed, D-447 holds. 51-1 MUST candidate (UIKit's rules, not measured): show takes top.present(host) as done and sets shownId; the card never shows when the front screen is itself still animating in (cold launch by amika://crisis with the crash prompt; memory-file link then crisis link) or when a sheet or alert is on its way out, and it goes when the app closes a sheet under it. Fix asked: confirm the host is presented, retry while crisisCard is set, shownId only once confirmed, a card dismissed by anything but Done comes back, a UI test per moment. 51-2: CrisisSheetRule's comment claims Delete All while it waited gets the cover; it does not. phone-turn cb1bbe9a (49-2 sentence; 49-3 wipe goes through the assemblers; sendFixedLine sends the late line past WatchReplyFence): the fence is not reopened. 51-3 SHOULD: sendFixedLine takes any chunk with any text, only its single caller keeps it to the fixed lines: make it take the id and the line's case. 51-4: the late line's kept copy is written after PhonePrivateFiles.deleteAll, so Delete All can end with the kept-reply file on disk (fixed line and turn ids, none of their words). Not merged until 51-3 and 51-4 are in. easy-setup 2ebd6137: Compile 49017790121 red on its own testLaterWithNoMacIsLiveOnLiteNotDemo (the Digest tab shows the labelled demo with no Mac).
+Why: fable-review-app round 51 B and C, read only, 2026-12-12
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-door-11 The crisis card over a SwiftUI sheet: dismissing it takes the sheet; ways-in moves the card to its own window
+Compile 49023911059 on ways-in 8c198e0c: 3 of 6 crisis UI tests red. Measured: the card shows over a sheet already up and over the keyboard, but Done closes the sheet under it too; when the app closes the sheet under the card, the card goes and never comes back. Two tests passed without producing their moment (a sheet coming in, a sheet going): not measured. Reviewer's reading (not checked): a dismiss forwarded to SwiftUI's own sheet controller closes the SwiftUI sheet; the retry path can leave retryPending set for good. ways-in e820e55a makes the card the root of its own UIWindow above alert level, so nothing is presented. Asked before its Compile: VoiceOver cannot reach what is under it, the window is released at Done and the keyboard comes back, scene lifecycle, Dynamic Type; a system prompt on screen stays not measured. Reviewer round 54 reads it before the merge.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

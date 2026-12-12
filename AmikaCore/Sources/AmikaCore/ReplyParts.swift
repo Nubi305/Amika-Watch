@@ -15,7 +15,8 @@ import Foundation
 //    the turn's text (never voice) across its own.
 //  - The crisis card is part of the reply, not of one chunk (Round 34, 34-1/34-2/34-4): care, mode and fallback go
 //    on every part once known, on every resend, with the whole text and with the kept text; the Watch shows the
-//    card when any part or the whole text carried it (`ReplyReceiver.care`).
+//    card when any part or the whole text carried it (`ReplyReceiver.care`). The stream puts the turn's verdict on
+//    its first part already (37-1, StreamRelay), so a reply cut before its last part keeps its card too.
 
 /// Watch <-> iPhone messages about a reply's parts.
 public enum ReplyLinkMessage: Sendable, Equatable {
@@ -109,21 +110,29 @@ public struct ReplyLedger: Sendable {
     public private(set) var fallback = false
     /// The reply's error ("interrupted", ...), for the whole text and the kept text.
     public private(set) var error = ""
+    /// The stop phrase that took the turn (a StopEnding), for the whole text and the kept text: the Watch tells "stop"
+    /// from "that's all" by it, after a lost send or an iPhone relaunch too.
+    public private(set) var stopPhrase: StopPhrase.Outcome?
+
+    /// Reviewer 51-4: a part of this turn was stamped `onDisk: false` (Delete All's fixed line): the turn is kept in
+    /// memory only, for the Watch's resend, and `kept` is nil, so nothing of it is written to the iPhone's disk.
+    public private(set) var memoryOnly = false
 
     public init() {}
 
     /// Takes the reply's marks from a part.
     private mutating func note(_ chunk: TalkReplyChunk) {
-        if let c = chunk.care { care = c }
+        if let c = chunk.care { care = TurnVerdicts.stronger(care, c) }  // a card once known is never taken back
         if chunk.mode != .full { mode = chunk.mode }
         fallback = fallback || chunk.fallback
         if !chunk.error.isEmpty { error = chunk.error }
+        if let stop = chunk.stopPhrase { stopPhrase = stop }
     }
 
     /// A part as it goes out: with the reply's care, mode and fallback, whichever part brought them.
     private func dressed(_ chunk: TalkReplyChunk) -> TalkReplyChunk {
         var out = chunk
-        if out.care == nil { out.care = care }
+        out.care = TurnVerdicts.stronger(out.care, care)
         if out.mode == .full { out.mode = mode }
         out.fallback = out.fallback || fallback
         return out
@@ -139,8 +148,11 @@ public struct ReplyLedger: Sendable {
 
     /// Numbers `chunk` as the next part of its turn. A new turn id forgets the last turn (only one is kept): its
     /// unsent and unconfirmed voice is dropped.
-    public mutating func stamp(_ chunk: TalkReplyChunk, at now: TimeInterval = Date().timeIntervalSince1970) -> Stamped {
+    /// `onDisk: false` makes the whole turn memory-only (`memoryOnly`) until the next turn.
+    public mutating func stamp(_ chunk: TalkReplyChunk, at now: TimeInterval = Date().timeIntervalSince1970,
+                               onDisk: Bool = true) -> Stamped {
         if chunk.id != turnId { start(chunk.id) }
+        if !onDisk { memoryOnly = true }
         prune(at: now)
         note(chunk)
         if chunk.audioChunk != nil, let part = audioParts[chunk.audioChunkIndex], part < parts.count {
@@ -193,6 +205,7 @@ public struct ReplyLedger: Sendable {
         whole.mode = mode
         whole.care = care
         whole.spokenOnPhone = finalPart.spokenOnPhone
+        whole.stopPhrase = finalPart.stopPhrase ?? stopPhrase  // a stop ending sent whole still says which phrase took the turn
         whole.part = finalPart.part  // the part that completed her text: the whole text stands for every part through it
         wholePart = finalPart.part
         whole.lastPart = false
@@ -262,16 +275,18 @@ public struct ReplyLedger: Sendable {
         public var mode: ReplyMode?
         public var fallback: Bool?
         public var error: String?
+        /// The stop phrase's raw value (StopPhrase.Outcome), when a stop phrase took the turn. Absent before 38-9.
+        public var stopPhrase: String?
     }
 
     /// The turn to keep across a relaunch; nil when there is none (confirmed, or nothing sent).
     public var kept: Kept? {
-        guard let turnId, !confirmed, let first = parts.first else { return nil }
+        guard let turnId, !confirmed, !memoryOnly, let first = parts.first else { return nil }
         return Kept(id: turnId, sessionId: first.sessionId, avatarState: parts.last?.avatarState ?? first.avatarState,
                     entries: parts.map {
                         Kept.Entry(text: $0.textChunk, textIsFinal: $0.textIsFinal, audioIndex: $0.audioChunk == nil ? nil : $0.audioChunkIndex,
                                    audioIsFinal: $0.audioIsFinal, lastPart: $0.lastPart)
-                    }, care: care, mode: mode, fallback: fallback, error: error)
+                    }, care: care, mode: mode, fallback: fallback, error: error, stopPhrase: stopPhrase?.rawValue)
     }
 
     /// The iPhone app was relaunched inside a turn: her text as it was kept, every voice only holding its place, and,
@@ -284,6 +299,7 @@ public struct ReplyLedger: Sendable {
         mode = kept.mode ?? .full
         fallback = kept.fallback ?? false
         error = kept.error ?? ""
+        stopPhrase = kept.stopPhrase.flatMap(StopPhrase.Outcome.init(rawValue:))
         var nextAudio = 0
         for (i, entry) in kept.entries.enumerated() {
             var part = TalkReplyChunk(id: kept.id, sessionId: kept.sessionId, textChunk: entry.text, textIsFinal: entry.textIsFinal,
@@ -293,6 +309,12 @@ public struct ReplyLedger: Sendable {
             part.part = i
             part.lastPart = entry.lastPart
             part.voiceDropped = entry.audioIndex != nil
+            // A stopped turn's end, resent as it went: "interrupted" and its phrase (a copy kept before 38-9 has no
+            // phrase: the Watch takes it as a Stop tap).
+            if stopPhrase != nil || error == "interrupted", entry.textIsFinal {
+                part.error = error
+                part.stopPhrase = stopPhrase
+            }
             if let index = entry.audioIndex {
                 audioParts[index] = i
                 nextAudio = max(nextAudio, index + 1)
@@ -326,6 +348,7 @@ public struct ReplyLedger: Sendable {
                                    fallback: fallback, error: error, timestamp: final.timestamp)
         whole.mode = mode
         whole.care = care
+        whole.stopPhrase = stopPhrase
         whole.part = final.part
         whole.wholeText = true
         return whole
@@ -437,8 +460,8 @@ public struct ReplyReceiver: Sendable, Equatable {
         public var confirm: ReplyLinkMessage?
         /// No part can come any more: end the turn showing this text (nothing more is spoken).
         public var endWithText: String?
-        /// The reply's care came with this step for the first time (a part after her text was already complete
-        /// may bring it, even one seen before): show the card now if her text is already shown.
+        /// The reply's care came, or grew stronger, with this step (a part after her text was already complete may
+        /// bring it, even one seen before): show the card now if her text is already shown.
         public var careArrived: CareNotice?
 
         public init() {}
@@ -602,9 +625,12 @@ public struct ReplyReceiver: Sendable, Equatable {
     private mutating func note(_ chunk: TalkReplyChunk) -> CareNotice? {
         if chunk.mode != .full { mode = chunk.mode }
         fallback = fallback || chunk.fallback
-        guard let c = chunk.care, care == nil else { return nil }
-        care = c
-        return c
+        // The stronger of what came and what this part says (a card is never taken back by a later part, 37-1).
+        guard let c = chunk.care else { return nil }
+        let next = TurnVerdicts.stronger(care, c)
+        guard next != care else { return nil }
+        care = next
+        return next
     }
 
     private mutating func receiveUnnumbered(_ chunk: TalkReplyChunk, _ first: Step) -> Step {

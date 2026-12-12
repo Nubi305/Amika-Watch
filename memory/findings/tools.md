@@ -186,11 +186,6 @@ Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folder
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1245 agent","3ac173c4:L1250 tool","3ac173c4:L1263 agent","3ac173c4:L1268 tool"],"by":["claude-code"]} -->
 
-## F-tools-42 A chained sleep longer than the Bash limit is blocked
-sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
-
-<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"missed":["2026-12-05 known_failure"]} -->
-
 ## F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand
 testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON per reply of a merged report (run, id, turn, score, broke, tokens, fired flags, user, raw, spoken). The character report job's log carries these lines, so per-reply scores can be read from the job log (gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified)) when the run's files cannot be fetched. Used on crisis run 47448473085. The report log also has # her brain: <model> (unverified) and ### <model> against the first model, <variant>, seed <n> (unverified) sections with a `| overall |` row.
 
@@ -273,11 +268,6 @@ Waiting for a check_all output with a foreground until grep -q '^exit=' <output 
 
 <!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L1432 agent","fa7f166a:L1436 tool","fa7f166a:L1440 agent","fa7f166a:L1441 tool"]} -->
 
-## F-tools-59 A foreground until-wait past 600 s is moved to the background (again)
-A foreground until grep -q "check_all exit" ...; do sleep 15; done (unverified) with timeout 2400000 was moved to the background at 600 s: "Command did not complete within its 600s timeout and was moved to the background (ID: bblcmt9xj)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
-
-<!-- librarian {"since":"2026-12-05","evidence":["fa7f166a:L3515 agent","fa7f166a:L3517 tool"],"by":["claude-code"]} -->
-
 ## F-tools-60 A check's exit code read through a pipe is tail's, not the check's
 Reading a check's output with cat <output file> | tail -5 (unverified) printed `[exited with code 0]` even though the check's log said `FAILED: AmikaCore swift test` (run bx7grjcak, 1706 tests in 281 suites, 2 issues). The 0 is tail's exit code. Read the result line (`FAILED:` or `ALL PASSED`) from the output file, or grep the log, before counting the run as passed.
 
@@ -289,3 +279,153 @@ Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dis
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1266 tool","5e21f526:L1376 tool","5e21f526:L1272 agent","5e21f526:L1388 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"],"by":["claude-code"]} -->
+
+## F-tools-2100 Notes tool stopped filing notes over its weekly budget
+The context-librarian notes tool stopped filing new notes on 2026-12-06 because its weekly spending budget was exceeded; it asks to run context-librarian doctor. Do not change the tool from this project (R-005); record its mistakes with its flag command.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L713 agent"],"by":["claude-code"]} -->
+
+## F-tools-2101 Foreground until-loop wait with 600000 ms timeout moved to background again
+A foreground until grep -q '^EXIT' ...; do sleep 10; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: byt6153ix)." Use run_in_background for waits of several minutes and read its output file.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L2105 agent","89d01067:L2110 tool"],"by":["claude-code"]} -->
+
+## F-tools-17700 A foreground until-wait with a 600000 ms timeout is moved to the background (again)
+Bash until grep -q "^done" ...; do sleep 5; done with timeout 600000 returned: Command did not complete within its 600s timeout and was moved to the background. The same wait ran again at L4537. Use a background wait and read its output file.
+Unsure (self-check): The timed-out wait with a 600000 ms timeout was an until-loop on "^exit=" (L4485, L4486), and the "^done" wait at L4425 used 400000 ms and completed, so the note misquotes which command was moved to the background. The transcript: "Command did not complete within its 600s timeout and was moved to the background." (L4485, L4486, L4425).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L4485 agent","722d2df1:L4486 tool","722d2df1:L4537 agent","722d2df1:L4538 tool","722d2df1:L4425 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-17701 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent","722d2df1:L14762 tool","722d2df1:L14088 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-17702 git worktree add fails when the path is registered but missing; prune first
+git worktree add -q --detach <path> origin/claude/epic-brown-wgr4lg (unverified) failed with fatal: '<path>' is a missing but already registered worktree; use 'add -f' to override, or 'prune' or 'remove' to clear (unverified) (exit 128). What worked: `git worktree prune`, then the same add.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L8575 tool","722d2df1:L8577 agent"],"by":["claude-code"]} -->
+
+## F-tools-17703 Auto-mode classifier refused a Bash heredoc that read the eval's sets
+A Bash heredoc that wrote the route sets to the scratchpad (including the missed set) was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." A narrower version that read only the held-out and week sets was allowed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L12006 tool","722d2df1:L12010 agent"],"by":["claude-code"]} -->
+
+## F-tools-17704 send_message rejects a made-up session id
+`mcp__claude-code-remote__send_message` with a placeholder session_id failed: "message not sent: session_id is not a valid session id, so sending with the same value will fail the same way. Use an id that starts wi...", and the error text names "@parent" as the way to reach the parent. The lead's id was found with mcp__claude-code-remote__list_sessions (mine:true): session_01E2Fzvjg9MPV57DYBrUApSA.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L14964 tool","722d2df1:L14966 tool","722d2df1:L14970 agent","722d2df1:L14977 agent"],"by":["claude-code"]} -->
+
+## F-tools-1600 A Python heredoc whose text has a line EOF closes early and the rest runs as shell
+Tried: a python3 heredoc marked <<'EOF' with an EOF line inside the script text. The heredoc ended at that line and the rest ran as shell, which failed with exit code 2, File "<stdin>", line 24 and a syntax error near unexpected token }. Worked: use a different delimiter (<<'PYEOF') or write the script to a file in the scratchpad.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L2870 agent","5e21f526:L2875 tool","5e21f526:L2878 agent","5e21f526:L2883 agent"],"by":["claude-code"]} -->
+
+## F-tools-1601 A run: line in a workflow with a colon and space must be a block scalar
+Tried: testflight.yml line 141 had a run: line with grep -E "error:|..." build/archive.log | head -80 || true in plain form. yaml.safe_load failed with yaml.scanner.ScannerError: mapping values are not allowed here at line 141, column 37. Worked: run: | with the command on the next line (L3632); the YAML then loads.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L3626 tool","5e21f526:L3630 tool","5e21f526:L3632 agent","5e21f526:L3633 tool"],"by":["claude-code"]} -->
+
+## F-tools-1602 A foreground until-wait past 600 s is moved to the background (again)
+Replaces F-tools-59.
+
+A foreground until-wait past 600 s is moved to the background, again and in every session (F-tools-50, F-tools-58 and F-tools-59 record this). Use a background wait (run_in_background) and read its output file, as F-tools-47 says. Seen again: 'Command did not complete within its 600s timeout and was moved to the background'.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4251 tool","5e21f526:L4253 tool","5e21f526:L4473 tool","5e21f526:L4475 tool","5e21f526:L4499 tool","5e21f526:L4502 tool","5e21f526:L4910 tool"],"by":["claude-code"]} -->
+
+## F-tools-1603 ai.google.dev is blocked from this session; GitHub API for llama.cpp contents is not enabled
+Tried: curl -sS -m 30 -o gemma_terms.html https://ai.google.dev/gemma/terms; error: curl: (56) CONNECT tunnel failed, response 403. Also gh api repos/ggml-org/llama.cpp/contents/LICENSE returned {"message":"GitHub access to this repository is not enabled for this session..."}. What worked: curl to raw.githubusercontent.com for ggml-org/llama.cpp at b13004 and FluidInference/FluidAudio at v0.18.5. Gemma Terms of Use and Prohibited Use Policy are therefore not read; say so in notices.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4704 tool","5e21f526:L4706 tool","5e21f526:L4739 agent","5e21f526:L4740 tool"],"by":["claude-code"]} -->
+
+## F-tools-1604 rm -rf on a command-substitution glob is denied by the safety check
+Tried: an rm -rf on a $(ls ...) substitution was denied: 'Permission for this command was denied by a built-in Claude Code safety check'. What worked: list the paths with ls first, then rm -rf the literal paths printed (for example the debug folders under AmikaCore/.build/debug).
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4261 tool","5e21f526:L4263 agent","5e21f526:L4270 agent"],"by":["claude-code"]} -->
+
+## F-tools-1500 A pytest run in a plain git worktree with system python fails on aiohttp
+Running `python3 -m pytest -q tests/test_brain_swift.py::test_turn_vectors_are_current` in a fresh worktree failed at collection with `ModuleNotFoundError: No module named 'aiohttp'` (tests/conftest.py imports aiohttp). Run amika-brain tests with the gate's own interpreter ($PY in check_all.sh) instead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L1121 tool"],"by":["claude-code"]} -->
+
+## F-tools-1501 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-42.
+
+sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note's title and body say a chained sleep is blocked because it is longer than the Bash limit and cite a sleep 400 refusal, but the transcript shows the block was on sleep 240, which is shorter than the 600 s limit; the trigger is the chained sleep itself, not its length. The transcript: "Blocked: sleep 240 followed by: tail -5" (L5822).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L5822 tool"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-1800 context-librarian notes filing is paused on the weekly budget
+The notes tool reported: 'The project notes have stopped updating: filing is paused because the last 7 days cost $17.79 against a $0.28 weekly budget. Run context-librarian doctor to see why.' Notes written after that point are not filed until the budget allows it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L686 agent"],"by":["claude-code"]} -->
+
+## F-tools-1801 Two check_all runs at once on one log give an unreliable result
+Starting a second check_all.sh while the first was still running wrote both to the same log; the result read exit=1 and was not trusted. Rerun alone to a fresh log. Read the log with grep -a: plain grep printed 'binary file matches' because the log has binary bytes.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2264 agent","3534add4:L2265 tool","3534add4:L2271 tool","3534add4:L2280 agent"],"by":["claude-code"]} -->
+
+## F-tools-1802 A subagent's task output file is a link to its transcript; read the JSON from the transcript
+Reading the stranger subagent's .output task file with python failed: Bash error: Exit code 1 'not found', then json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0). The .output path is a symlink to a jsonl under /root/.claude/projects/. What worked: walk the subagent's jsonl and take the string that contains the json block.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2488 tool","3534add4:L2491 tool","3534add4:L2494 tool","3534add4:L2495 agent"],"by":["claude-code"]} -->
+
+## F-tools-1803 A foreground check_all run with a 590 s timeout wrapper is killed at exit=124; run it in the background
+A foreground check_all.sh run wrapped in a 590 s timeout printed test counts of about 575, 2228 and 405 tests and then ended with exit=124, with no ALL PASSED line. Run it in the background with output to a log, and poll the log for the exit= line. The background rerun ended with ALL PASSED and exit=0, with 2789 Swift tests passed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7205 agent","3534add4:L7206 tool","3534add4:L7210 agent","3534add4:L7223 tool"],"by":["claude-code"]} -->
+
+## F-tools-1804 amika-brain pytest needs the bridge venv
+Running `python -m pytest` in amika-brain/ with the system python3 fails: `ModuleNotFoundError: No module named 'aiohttp'` (from tests/conftest.py line 15). Run `source ../amika-watch-bridge/.venv/bin/activate` first; then `python tools/record_turns.py` and pytest work.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7600 agent","3534add4:L7604 agent"],"by":["claude-code"]} -->
+
+## F-tools-1805 memory vectors check reports out of date after recall changes
+`python3 tools/memory_vectors.py --check` (from the repo root) printed `memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors`. `python tools/deed_vectors.py --check` (in amika-brain/) printed that deed_care.json is current. Run the memory script and commit the vectors before a push.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7637 agent","3534add4:L7642 tool"],"by":["claude-code"]} -->
+
+## F-tools-1900 check_all.sh runs past 600 s; a timeout 600 wrapper kills it with exit=124
+Running `timeout 600 bash .github/scripts/check_all.sh` in the background ended with exit=124 at the 600 s cap, after passing every stage it reached. Run it without that wrapper, in the background, with a long timeout; read its output file afterwards.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2294 agent","1636f301:L2359 agent","1636f301:L2360 tool","1636f301:L2364 agent"],"by":["claude-code"]} -->
+
+## F-tools-1901 Editing files while check_all runs invalidates its result
+A check_all started at L4990 kept running while the deed_care.py and Swift port files were edited. At L5483 it was at 85% on a mixed tree, so it was stopped (TaskStop on bk7ce0hf2, L5493) and must be rerun on the final tree. Do not edit files while check_all runs.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L4990 agent","1636f301:L5483 tool","1636f301:L5485 agent","1636f301:L5493 tool"],"by":["claude-code"]} -->
+
+## F-tools-1902 Editing deed_care.py while check_all ran made its result unusable
+During the merge check_all (ca_merge) the agent edited amika_brain/deed_care.py, reasoning that the Swift stage reads only Swift sources. The run was stopped with pkill (L6525) and restarted later. Do not edit files until check_all has finished; a Python edit during the run invalidates it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6489 agent","1636f301:L6490 agent","1636f301:L6500 agent","1636f301:L6525 agent"],"by":["claude-code"]} -->
+
+## F-tools-1903 A chained sleep longer than the Bash limit is blocked (again)
+In this session sleep 100; grep -E ... <task output file> (unverified) was refused: "Blocked: sleep 100 followed by:". Use a background wait with an until-loop, or a timeout-bound until-loop as in timeout 580 bash -c "until grep -qE ... ; do sleep 5; done" (unverified), with timeout 600000, which worked.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7011 agent","1636f301:L7012 tool","1636f301:L7013 agent"],"by":["claude-code"]} -->
+
+## F-tools-1904 From amika-brain/, git archive HEAD amika-brain piped to tar fails; use git -C ..
+Extracting a HEAD copy with git archive HEAD amika-brain | tar -x -C ... (unverified) run from amika-brain/ failed with 'tar: This does not look like a tar archive'. git -C .. archive HEAD amika-brain | tar -x -C ... (unverified) worked and gave a usable HEAD copy for the parity check.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7871 agent","1636f301:L7876 tool"],"by":["claude-code"]} -->
+
+## F-tools-1905 git merge refuses while memory/ has uncommitted changes
+Merging the lead's branch with memory/ files modified failed: "Please commit your changes or stash them before you merge." with "Aborting" and "Merge with strategy ort failed." Committing memory/ first (notes commit) let the merge of e57f47fa go through cleanly.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8053 tool","1636f301:L8056 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-1906 Full amika-brain pytest takes about 170 s
+Full amika-brain pytest run from amika-brain/ with /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests/ -p no:cacheprovider: 2096 passed, 1 skipped, 1 xfailed, 1 warning in 168.20s. Run it in the background and read its output file.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8048 tool"],"by":["claude-code"]} -->
+
+## F-tools-1907 context-librarian checkpoint needs a summary argument
+A call to mcp__context-librarian__checkpoint with no arguments failed: "Input validation error: Invalid arguments for tool checkpoint: summary: Invalid input: expected string, received undefined". What worked: passing a summary string (it is required, 1 to 20000 characters).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8409 agent","1636f301:L8411 tool","1636f301:L8415 agent"],"by":["claude-code"]} -->

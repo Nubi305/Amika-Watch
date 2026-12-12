@@ -25,3 +25,25 @@ No MUST from the reviewer. The lead ruled 37-1 MUST before the build the person 
 Why: Reviewer fable-review-app, read and scripted cases, nothing on a device
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-watch-05 Round 40 (watch-real 793cd494): the card is there at the end of every case, but not while a flagged reply is still arriv
+Cases ending with text and no card 5 to 0; whole text with no card 1 to 0; the stop ending reaches the Watch 6 of 6; 38-8 withdrawn (PhoneConnectivityManager.send stamps every talk_reply in the ledger). 40-1 ruled MUST: the Watch shows the card only once her text is final (WatchViewModel.swift:1701), so text shows with no card for the length of her reply (2.6 s and 10.5 s in the cases). The bar is whenever any text shows; the pin must read every step of the stream, not the end state. 40-2: on a Watch Siri is the Digital Crown held, not the side button. Nothing run on a Watch.
+Why: Reviewer fable-review-app, its 44 + 6 stop-ending cases on Linux; lead ruling
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-watch-06 Round 43: watch-real 1e9001d9 confirmed (40-1): text on screen with no card in 0 of 6,160 receiver steps
+With the old rule put back: 416 steps in 39 cases. Longest bare time 0.0 s. Text whole 43 of 44, voice twice 0, stop ending 6 of 6. The rule sits in applyReply's defer, so it covers every return. Not measured: a real Watch. Merges when Compile 47742045645 is green.
+Why: Reviewer fable-review-app round 43 with its own 44 cases and 6 stop endings
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-watch-07 A clean merge of two workers broke the Swift test build: talk-flow's StopEnding.watchMessage against watch-real's ledger
+Gate full56 on 02ab15a3 failed: talk-flow bfbd0556 gave StopEnding.watchMessage a first parameter (the phrase), and watch-real's WatchRealLinkTests (2 calls) and WatchRealSourceTests (1 source-text check) still used the old form. Git merged both without a conflict. Fixed on the lead at e4c27094. The same seam hid a product gap: ReplyLedger's whole-text copy (sent by transferUserInfo after a lost send) did not carry stopPhrase, so a stop ending resent whole could not tell 'stop' from 'that's all' on the Watch; it carries it now, with a test. Rule of thumb for the lead: after merging two workers that touch the same type, build the tests before starting the 25-minute gate.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-watch-2100 Talk mode is picked on the iPhone, not the Watch
+The Talk mode picker is in the iPhone app's Settings tab: Picker "Talk mode" in WatchTalkSettingsSection in AmikaPhone/Views/SettingsGroupViews.swift (accessibilityIdentifier talkModePicker). The Watch follows that setting. The first draft of the device check said to set it on the Watch; that was corrected.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L2363 tool","89d01067:L2367 tool","89d01067:L2371 agent"],"by":["claude-code"]} -->

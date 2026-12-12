@@ -614,3 +614,74 @@ tests/test_openamika_live.py::test_hung_voice_on_a_spoken_turn_still_lets_the_te
 Why: gate full12 on ea6b3d49, 2026-12-06
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-build-109 IPA run 47736813509 on d1d0f8ab: 177.6 MB, notices and the Watch licence inside
+.ipa 177.6 MB of 200; iPhone app without the Watch app 162.6 MB compressed, 205.9 MB installed (her voice and VAD 81.5 / 95.9, crisis screen 66.0 / 71.9, llama.framework 4.2 / 14.0, the rest 10.9 / 24.1); Watch app 15.0 MB compressed, 33.3 MB installed. Artifact 16025012464, kept to 2027-01-06. Holds the Watch audio-session fix, the routed crisis screen, the deed rule, ways in, stop phrases, the Licenses screen. Not the hand-over build: 36-1, 40-1, 38-1 and 39-1 are not in it. Nothing measured on a device.
+Why: ipa.yml on the lead; check_ipa output
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-build-2100 Swift Result needs a real Error type in the phantom tool
+Run 47730393727 did not compile: `error: type 'String' does not conform to protocol 'Error'`, because a plain String was used as the error of a Result. Fixed with a struct Why conforming to Error (run 47730570740 compiled).
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1622 tool","89d01067:L1625 agent"],"by":["claude-code"]} -->
+
+## F-build-17700 Swift forbids stored properties in an extension: the Mac compile fails although Linux passes
+Compile 47707734792 on b9a43001 failed in the apple job: "PhoneModel.swift:1359 and 1368: extensions must not contain stored properties" (onScreened and door were declared in `extension PhoneModel`). Fixed in 2cc8e9b5 by moving them into PhoneModel's class body; a Linux test, TurnDoorTests phoneModelKeepsNoStoredPropertyInAnExtension, now fails on any stored property in an extension. Linux (swift test) cannot see this error because the iPhone app is not compiled there.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L14930 agent","722d2df1:L14941 tool","722d2df1:L14946 agent","722d2df1:L15292 agent"],"by":["claude-code"]} -->
+
+## F-build-1600 Editing files while check_all's scripts step runs makes its tests fail
+Tried: editing the icon and test files while check_all.sh's scripts pytest step ran. That run printed 2 failed, 381 passed, with FAILED in test_testflight_workflow.py. A separate run of the same files passed 396 tests. Worked: stop the run, commit, and rerun check_all on the committed tree. Do not edit files until check_all has written its rc line.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L2700 tool","5e21f526:L2702 tool","5e21f526:L2704 agent","5e21f526:L2707 agent","5e21f526:L2771 tool"],"by":["claude-code"]} -->
+
+## F-build-1601 Timing tests that measure elapsed time flake once under full-run load
+In full check_all runs, these passed alone 5 of 5 times but failed once each in a full run: the amika-brain test test_recall_through_the_bridge_is_recall_in_her_brain (its settled() waits 5 s for memory counts, L2952), and the Bridge test test_a_late_or_broken_screen_costs_the_reply_nothing_more (0.78 s against a 0.45 s limit, L3174). The next full run passed both. Route to the lead; they are not in the files of this branch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L2952 tool","5e21f526:L2955 tool","5e21f526:L3174 tool","5e21f526:L3178 agent","5e21f526:L3197 tool"],"by":["claude-code"]} -->
+
+## F-build-1602 IPA run 49014852948 on e57f47fa: 183.4 MB, success; sizes per part
+Hand-over IPA run 49014852948 on e57f47fa: job ipa success, publish skipped. .ipa 183.4 MB (limit 200.0 MB). iPhone app without the Watch app: 167.8 MB compressed, 212.0 MB installed (her voice and VAD 81.5 / 95.9; crisis screen 70.9 / 77.3; llama.framework 4.2 / 14.0; the rest 11.2 / 24.8). Watch app: 15.5 MB compressed, 34.7 MB installed. Artifact Amika-unsigned-ipa id 16633759840, 183323654 bytes, kept to 2027-01-11. Nothing measured on a real device.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L6126 tool","5e21f526:L6129 tool","5e21f526:L6133 tool"],"by":["claude-code"]} -->
+
+## F-build-1500 Xcode's type checker times out on a chained expression in the iPhone UI tests; Linux cannot see it
+Run 47652931773 (b3eb5fb7) did not build: EasySetupUITests.swift:145 gave 'unable to type-check this expression in reasonable time' on a chained map, filter and max. Linux swift cannot compile the iPhone UI tests, so the quick gate passed anyway. Fix: name the lets with explicit types (CGFloat), with no force unwrap. swiftc -parse at /opt/swift/usr/bin/swiftc checks syntax only.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4607 agent","f1ed87bd:L4575 tool","f1ed87bd:L4583 agent"],"by":["claude-code"]} -->
+
+## F-build-1501 Swift 6 rejects one NSPredicate sent to two UI queries in the iPhone UI tests
+One `NSPredicate` passed to two XCUI queries (`app.staticTexts.matching(names)` and `app.buttons.matching(names)`) fails the Compile's test build on the Mac with a Swift 6 data-race error: `** TEST BUILD FAILED **`, exit 65 (Compile 47766809809, apple job). Fix: build a new NSPredicate for each query. Linux `swiftc -parse` does not catch this; only the macOS Compile does.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7598 tool","f1ed87bd:L7601 agent","f1ed87bd:L7602 agent","f1ed87bd:L7613 agent"],"by":["claude-code"]} -->
+
+## F-build-1800 amika-phone-turn binary goes stale: the evals test fails until the binary is removed and rebuilt
+After Swift sources changed, testkit/evals/tests/test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow failed with AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainCare.swift (the named source file changed between runs). Touching the sources and rebuilding did not clear it: the build reported complete and the test still failed. What worked: rm -f AmikaCore/.build/debug/amika-phone-turn, then swift build --product amika-phone-turn in AmikaCore/; the test file then passed 14 of 14.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2909 tool","3534add4:L2918 tool","3534add4:L2921 tool","3534add4:L2924 agent","3534add4:L2925 tool"],"by":["claude-code"]} -->
+
+## F-build-1900 Swift copy of deed care must be regenerated after each Python edit
+After editing amika-brain/amika_brain/deed_care.py, the Swift copy is stale until `../amika-watch-bridge/.venv/bin/python tools/gen_deed_swift.py` is run from amika-brain. Until then tests/test_deed_care.py fails with `AssertionError: BrainDeedRules.swift is behind: run python amika-brain/tools/gen_deed_swift.py` (test_the_swift_rules_and_the_vectors_are_current).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2129 tool","1636f301:L2138 tool","1636f301:L2206 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## F-build-1901 A Swift default argument cannot name an internal type's static property
+Building AmikaCore failed with `error: type alias 'R' is internal and cannot be referenced from a default argument value` (and the same for static property 'tone'). Fix: use the literal "casual_neutral" in the default argument of DeedCare.finish in BrainDeedCare.swift.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2279 tool","1636f301:L2282 agent"],"by":["claude-code"]} -->
+
+## F-build-1902 An empty regex pattern does not compile in Swift (ICU takes no empty pattern)
+The Swift test everyPatternCompiles failed on an empty hands pattern in deed_care.py. Fix: the unused pattern is r"(?!)", which never matches; the generator then emits it. Commit e177a82 has the message 'the hands pool's unused pattern never matches instead of empty (ICU takes no empty pattern)'.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2390 agent","1636f301:L2392 tool","1636f301:L2411 tool"],"by":["claude-code"]} -->
+
+## F-build-1903 Swift String != uses canonical equivalence; parity needs unicodeScalars compare
+Swift's `!=` on String compares canonical equivalence, while Python compares code points. In BrainDeedCare.swift, the cut test was changed to `!kept.unicodeScalars.elementsEqual(s.unicodeScalars)` so the parity vectors match.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3118 agent","1636f301:L3119 agent","1636f301:L3124 tool"],"by":["claude-code"]} -->
+
+## F-build-1904 gen_deed_swift.py refreshes only the patterns it already lets; new 2b patterns need new let lines
+After the 2b change, running amika-brain/tools/gen_deed_swift.py only wrote the old patterns; the new ones are missing until the generator has a let for each. Named patterns are needed for the generator to emit them, so inline regexes in the 2b methods were hoisted to named ones (_NUM_WORD added for a fullmatch with no PyRe counterpart).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3072 tool","1636f301:L3075 agent","1636f301:L3077 tool","1636f301:L3088 agent","1636f301:L3093 agent"],"by":["claude-code"]} -->

@@ -138,6 +138,10 @@ decoded by AmikaCore `Journal.swift`.
   an error kind.
 - Entries live in `bridge.db` and are purged by the daily 03:00 job after `retention_days` (default 365). Delete All
   removes entries, postcards, day events and the setting.
+- A line the crisis screening flags when the page is written (phrases, the screen's model, any guard:
+  `crisis.held_for_care`, nothing about the reading stored) is counted with the day's talks or ideas and never
+  quoted (`_quotable`, tested). Each line is read on its own there: a turn flagged only together with the turn
+  before it can still be quoted.
 - Entries hold the user's own words, verbatim: up to 6 talk lines and 5 ideas per day, and the day's workout types
   (only while Health Context is on), for as long as the retention setting, though chat history keeps only its newest
   500 lines and ideas 30 days. PRIVACY.md says so. The iPhone sets the retention in Our Story > **Keep pages** (1

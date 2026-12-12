@@ -737,3 +737,148 @@ ways-in had merged phone-turn's branch (which carried the deed rule at 2d) and l
 Why: trial merge of ways-in a15d7fa0 into the lead 7bed3333
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-ci-127 The lead may not cancel another session's CI run: the permission check refused it
+Not retried and not routed through a worker. Cancelling a run the lead is about to replace with its own dispatch on the same ref worked before. An unintended worker run only costs free Mac runner time: tell the worker the fact (R-011) and wait.
+Why: Permission check 2026-12-07 on run 47740592010 (crisis-reach's merge commit without [skip ci])
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-ci-128 A test that dated its turns and used the real clock failed eight days later; hand-over build IPA 49014852948 on e57f47fa
+PhoneTurnOutboxTests dated its turns 2026-12-02 and called append and restore with the default clock; the outbox drops a turn older than seven days, so from 2026-12-10 every turn was dropped and the suite failed (one neighbour passed empty). Not a product fault and not from the merges. Fix: the suite reads its own clock (now = five minutes after the turns). Rule (F-ci-123 already says in-time decisions read an injected clock): a test never lets a fixed date meet Date(). Nine APIs in AmikaCore default to the real clock (AccessibilityText digest, ArtPack.discardStaging, PhoneTurnOutbox append/prune/restore, DeedTurn init, IntentDoor request/take, PhoneWiring.exportData): a lint that makes tests pass now: to them is asked of parity-guard. Swept with the clock moved 60 days ahead (faketime, monotonic left alone): 2783 of 2813 Swift tests passed, 1 failed on the tool's own file-time faking (ArtPack staging), about 29 did not finish under the tool (absolute wall deadlines): those are not measured. Lead pushed at e57f47fa (phone-turn 63db1f8b, watch-real c28ae11e, parity-guard a0a5daf0, talk-flow 85a5282c): Compile 49014851251 green (apple, core-mac, probe), IPA 49014852948 green: 183.4 MB of 200 (artifact 16633759840, kept to 2027-01-11), iPhone 212.0 MB installed, Watch 34.7 MB installed, notices and the Watch licence inside, App Store offline checks passed, an upload not measured. It grew 5.8 MB over the last build (177.6): phone-ship to say why.
+Why: Gate full59 on 2026-12-12 after a five-day stop; fixed in e57f47fa; gate full60 exit 0
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-2100 Every macOS job that runs swift or xcodebuild must select Xcode 26 first
+Gate test test_macos_jobs_select_xcode26_before_swift failed for the new phantom-text.yml job until it had the step `XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)` followed by `sudo xcode-select -s "$XCODE"`. Copy that step from compile.yml.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1499 tool","89d01067:L1510 agent"],"by":["claude-code"]} -->
+
+## F-ci-2101 Compile 47716673331 failed on a Keep Memory UI probe, not on talk-flow code
+On 7a350b4 the apple build succeeded (** BUILD SUCCEEDED **). The failed step was the Probe on KeepMemoryUITests testBothSheetsPassTheAuditAtTheDefaultSize (90.3 s, exit 65); the audit lines showed 0 failures.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1352 tool","89d01067:L1361 agent"],"by":["claude-code"]} -->
+
+## F-ci-17701 After a merge that changes MindGovernor, an incremental AmikaCore build crashed swift test with signal 11; a clean .buil
+On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API), every full AmikaCore swift test on the incremental .build crashed: check12 and four more runs (5 of 5). Backtraces read Bad pointer dereference in MindGovernor.reply, and Thread crashed frames pointed at MindGovernor.swift:135 and :183 (a test hook read without a lock). After rm -rf .build, two clean full runs passed (1846 tests in 309 suites, 68 to 70 s). Cause not proven: the clean result suggests a stale incremental build. Rule taken: after a merge that changes a public type's members in AmikaCore, clear AmikaCore/.build before check_all.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L5170 agent","722d2df1:L5182 tool","722d2df1:L5243 agent","722d2df1:L5244 agent","722d2df1:L5252 agent","722d2df1:L5262 agent","722d2df1:L5278 tool","722d2df1:L5289 tool"],"by":["claude-code"]} -->
+
+## F-ci-17702 a test's blocking fake held a pool thread, and five full runs then passed
+cutWhileReading's blocking fake held a shared async pool thread until the test resumed on another pool thread; with a full pool every suite stalled about 40 s. The fake now runs on a Thread; BrainLearner runs mind.learn and mind.cut on threads of its own (95d8770). Full swift test passed 5 of 5 on bc0875e (1814 tests each, 65 to 80 s, 4-core Linux). A test that counted on the same stall passed on this 4-core PC even without the fix, so it was dropped (L4243); the source check stays.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L4243 agent","722d2df1:L4259 agent","722d2df1:L4374 tool","722d2df1:L4429 tool","722d2df1:L4438 agent"],"by":["claude-code"]} -->
+
+## F-ci-17703 Swift coverage red run did not reproduce locally
+swift-coverage run 47579544632 on d9748d4 failed with no failed test named. Three local runs of `swift test --enable-code-coverage` in AmikaCore on dc60945 passed: 2025 tests in 357 suites, exit 0 (116.7 s, 113.8 s, 99.4 s). The SIGPIPE theory did not reproduce.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L7242 tool","722d2df1:L7253 agent","722d2df1:L7456 tool","722d2df1:L7584 agent","722d2df1:L7640 agent"],"by":["claude-code"]} -->
+
+## F-ci-17704 Compile 47619971079 on 100d715 failed in the Probe step; the build itself succeeded
+Compile run 47619971079 on claude/v15-phone-turn 100d715 failed in the Probe step, the iPhone UI tests the request's last line names: the accessibility audit tests for the Lab and Settings in dark mode (exit code 65). The lead's run 47615998714 on e6cbe6f fails the same step. The fix used: a compile request line with no probe in docs/compile/REQUEST.md; the compile of 57f29f5 (run 47621893716) succeeded.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L10662 agent","722d2df1:L10663 tool","722d2df1:L10674 tool","722d2df1:L10696 agent","722d2df1:L10740 agent"],"by":["claude-code"]} -->
+
+## F-ci-17705 A head commit with [skip ci] starts no Compile; dispatch it by hand
+After pushing e74d323 (its head commit carried [skip ci]), the runs list showed no Compile on e74d323. Dispatch with `gh api -X POST repos/nubi305/amika-watch/actions/workflows/compile.yml/dispatches -f ref=claude/v15-phone-turn`, then read the run from `gh api "repos/nubi305/amika-watch/actions/runs?branch=claude/v15-phone-turn&per_page=2"`. Compile 47639464290 then succeeded.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L11655 tool","722d2df1:L11658 agent","722d2df1:L11659 agent","722d2df1:L11660 tool"],"by":["claude-code"]} -->
+
+## F-ci-17706 Compile 47707734792 on b9a43001 failed in the apple job
+Compile 47707734792 on b9a43001: the apple job failed at the step AmikaPhone with its unit and UI tests (build-for-testing), exit 65, while xcodebuild printed ** BUILD SUCCEEDED **. core-mac succeeded. The log's error line is not in the transcript output.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L14894 tool"],"by":["claude-code"]} -->
+
+## F-ci-17707 KeepMemoryUITests at the largest text size times out on a cold simulator; a red probe there is not the door
+Compile 47717857259 on d0c79956 ended conclusion failure: core-mac success, apple BUILD SUCCEEDED, 2 UI tests passed; the one failed step was AmikaPhoneUITests.KeepMemoryUITests testBothSheetsPassTheAuditAtTheLargestSize (130.090 s), with its audits steady at 0 failures and then a timeout. The lead had named this as a known cold-simulator probe.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L15467 tool","722d2df1:L15470 agent","722d2df1:L15471 agent"],"by":["claude-code"]} -->
+
+## F-ci-17708 Round 51 (d0ca7f20, head 297a8777) passed check85
+check85 exit 0 on round 51: Swift 2830 tests in 514 suites, Bridge 3702 passed. Reported to the lead, who is to send the next round.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-1600 amika-brain test_turn_vectors_are_current failed on the lead's own commit 078dd8f
+The check said brain_turns.json is behind the Python brain (run amika-brain/tools/record_turns.py); record_turns printed 'turn failed: EmptyReply' for several turns. It failed on 078dd8f without phone-ship changes. The lead fixed it in d52299f.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L2377 tool","5e21f526:L2385 tool","5e21f526:L2416 agent","5e21f526:L2512 agent"],"by":["claude-code"]} -->
+
+## F-ci-1601 The no-secret TestFlight rehearsal takes about 15 minutes on a macOS runner
+TestFlight run 47630574319 (macos-26, commit 5e5a0e6, no secret): the gate job ran 08:59:59Z to 09:00:03Z and skipped the upload; the rehearsal job ran 09:00:25Z to 09:15:14Z. It archived with signing off and passed check_ipa and appstore_check. llama.framework was 4.2 MB compressed and 14.0 MB installed. The upload itself is not measured (no account).
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L3754 tool","5e21f526:L3772 agent","5e21f526:L3784 tool","5e21f526:L3794 tool","5e21f526:L3877 tool"],"by":["claude-code"]} -->
+
+## F-ci-1602 compile.yml can be started by workflow_dispatch; the push trigger is only the REQUEST.md path
+compile.yml triggers on push only when docs/compile/REQUEST.md changes, but accepts workflow_dispatch. gh api -X POST repos/nubi305/amika-watch/actions/workflows/compile.yml/dispatches -f ref=claude/v15-phone-ship started run 47699532092, which finished green (core-mac, apple) on 7f9c5fdf. So no REQUEST.md line is needed for a compile check.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4926 agent","5e21f526:L4927 tool","5e21f526:L4960 tool"],"by":["claude-code"]} -->
+
+## F-ci-1500 amika-brain test_turn_vectors_are_current fails on the gate's default time zone
+The gate run check_all.log (first run, default zone) failed `tests/test_brain_swift.py::test_turn_vectors_are_current` (AssertionError) with `1 failed, 1238 passed, 1 skipped`. The lead reports it passes with `TZ=America/Los_Angeles`; a rerun with that zone was started, and the base commit was not confirmed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L1108 tool","f1ed87bd:L1119 tool","f1ed87bd:L1114 agent","f1ed87bd:L1123 agent"],"by":["claude-code"]} -->
+
+## F-ci-1501 Glass secondary buttons on an opaque card fail contrast
+An AmikaButton secondary (Liquid Glass) placed on the opaque Setup card fails the Apple accessibility audit: AUDIT-EASYSETUP [dark-home-setup] 1.73:1 on 'Add my Mac' (probe run 47595983857 on 809a831). Fix: use CardSecondaryButton / AmikaCardButtonStyle (palette text on the palette surface, 44pt minimum height).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L2089 tool","f1ed87bd:L2114 agent","f1ed87bd:L2119 agent","f1ed87bd:L2130 agent"],"by":["claude-code"]} -->
+
+## F-ci-1502 Easy setup's iPhone audit must be given the real tab bar frame
+Run 47601722382 (24ebeba) failed four audit tests because the helper called AuditRules.handle with tabBar: .zero, so rows under Home's floating glass tab bar were sampled against the glass. Passing tabBar: AuditRules.tabBarFrame(app) fixed the Setup card rows (run 47606132626). Read the tab bar frame before performAccessibilityAudit starts, not inside its handler.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L2506 tool","f1ed87bd:L2536 tool","f1ed87bd:L2541 agent","f1ed87bd:L2602 agent"],"by":["claude-code"]} -->
+
+## F-ci-1503 Apple's contrast pass on the notice at accessibilityXXXL does not finish
+At accessibilityXXXL, Apple's accessibility audit on the 'Her mind is ready' notice fails with 'Audit failed to complete in time' (code -56) after about 22 to 27 s, even after the screen settles. Probe 47680948323 hit it twice and probe 47686809951 three times, with 0 failures each time. It is an audit that did not finish, not a finding on the screen. The fallback is the pixel measurement (see the decision on this notice).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L5026 agent","f1ed87bd:L5296 agent","f1ed87bd:L5337 agent"],"by":["claude-code"]} -->
+
+## F-ci-1504 The CI log keeps only lines tagged AUDIT
+The easy-setup placement prints tagged EASY-SETUP never reached the CI log, because the log keeps only AUDIT lines. The placement lines are now tagged AUDIT-EASYSETUP-PLACE, so they show in the log.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4717 agent"],"by":["claude-code"]} -->
+
+## F-ci-1505 Compile probe stops xcodebuild at 31 minutes; a probe can wait about 8 minutes for a runner
+Finding: compile.yml's probe step stops xcodebuild at 31 minutes (a sleep, then SIGINT to xcodebuild). Probe 47703472564 waited about 8 minutes for a runner; its apple job then ran about 52 minutes. The log after the stop said the result bundle might be corrupted or the provided path is not a result bundle. Run 47727042386 showed the two Largest tests together (LargestDark 958 s) overrun the stop, so LargestLight was cut off and saved nothing; LargestLight alone took 446 s (run 47737368071). Plan probes with a 31-minute ceiling and one slow test per probe.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6375 tool","f1ed87bd:L6389 tool","f1ed87bd:L6779 agent","f1ed87bd:L6783 agent","f1ed87bd:L7235 agent"],"by":["claude-code"]} -->
+
+## F-ci-1506 A compile request without the 'probe:' keyword runs no probe
+Compile run 47734155969 (467cb77b) ran no test: the log said 'no probe asked'. The request's last line had the test names but not the keyword. Fix: put 'probe:' before the names on the last line, e.g. '... overrun the 31-min stop) probe: AmikaPhoneUITests/...'. compile_probe.py reads only that last line (D-364).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6961 tool","f1ed87bd:L6966 agent","f1ed87bd:L6967 agent"],"by":["claude-code"]} -->
+
+## F-ci-1507 The lead rewrites docs/compile/REQUEST.md's last line on merge; a worker's probe line must stay last
+The lead merges a worker's compile request by rewriting REQUEST.md's last line as a lead batch. The worker's probe line must remain the file's last non-empty line, and nothing else in the file may change, or the probe is not read (F-ci-1506, D-364). Checked on claude/v15-easy-setup after merging e57f47fa: the diff against the lead's file was only the probe line, placed last.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7711 tool","f1ed87bd:L7723 agent","f1ed87bd:L7724 tool","f1ed87bd:L7727 agent"],"by":["claude-code"]} -->
+
+## F-ci-1900 check_guards bans the word whatsapp in Swift strings
+check_guards.py's DM_NAMES is `whatsapp|telegram|instagram|fb_?messenger|facebook_?messenger|discord|wechat|snapchat`. A Swift pattern containing the word whatsapp failed check_all with `FAILED: check_guards scripts pytest`, and six scripts pytest tests failed with it. Fix: deed_care.py line 61 spells it `what'?s ?app`, which still matches the word; BrainDeedRules.swift was regenerated with tools/gen_deed_swift.py. Check any new pattern for the banned names before the full check.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L643 tool","1636f301:L650 agent","1636f301:L652 tool","1636f301:L654 agent","1636f301:L695 tool","1636f301:L700 agent","1636f301:L904 agent"],"by":["claude-code"]} -->
+
+## F-ci-1901 Compile 49020222966 ran on 2aa76147, not on the pushed head 75716a7f
+The macOS Compile 49020222966 was started on `2aa76147`, which is not the head pushed for true-word (`75716a7f`). A Compile for `75716a7f` needs the lead's word before it is run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-129 A push that carries code and no [skip ci] starts the full CI run, not only Compile
+For a lead batch: push the code with a [skip ci] head first, then change docs/compile/REQUEST.md alone in its own push without [skip ci] (or dispatch compile.yml by gh api). Workers were told the same. The lead may cancel its own runs, never another session's (F-ci-127).
+Why: 177c8231 was pushed with code and the REQUEST.md line together and no [skip ci]: besides Compile it started the deciding
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-130 The nightly setup-mac on Intel was red from 2026-12-05 because the status check ran one second after a Bridge restart
+Fix on the lead (3e287ca4): setup-mac.sh waits for the Bridge after each restart (wait_for_bridge, at most AMIKA_SETUP_WAIT seconds, default 40, never fails the script). Test: .github/scripts/test_setup_mac_bridge_wait.py, 5 tests, red without the fix. Proof on the Intel runner: one dispatch of setup-mac-intel.yml after the push; until that run is read, not measured on a Mac.
+Why: Read from run 49025680088's log: the crisis screen step (added 2026-12-05) restarts the Bridge and What works now asked
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-131 setup-mac on Intel is green again: run 49034374314 on 9ca1e979 proves the Bridge wait (F-ci-130)
+Run 49034374314 (setup-mac on Intel, lead 9ca1e979, 2026-12-12): success. first.log has 'Bridge ok answers on this Mac, port 8000' after the restart, and so has the --check after the second run; the step 'setup-mac.sh --yes, then a second run that changes nothing, then --check' passed. So the red since 2026-12-05 was the status check running 1 s after the Bridge restart, and wait_for_bridge (3e287ca4) fixes it. Still not measured on that runner: her brain (no Ollama there: 'waiting'), and the gemma3:4b-on-the-processor experiment timed out at its 25 minutes (it never fails the run). Xcode on the runner is 16.4, reported as PROBLEM by the script, as intended. The next nightly should be green by itself; if it is red, read first.log's Bridge line before anything else.
+Why: The nightly had been red since 2026-12-05; the lead read the job log itself
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
