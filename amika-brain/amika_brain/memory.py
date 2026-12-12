@@ -1540,6 +1540,7 @@ class MemoryStore:
         keys: set[str] = set()
         if _FORGET.search(user_text):
             self.forget_thread(at)
+        spoken = self._spoken_of(user_text, at)  # before settling: the threads his words are about
         settled = self._settle_from(user_text, at)
         known = self.people()
         for name, relation in people_from(user_text, known):
@@ -1560,7 +1561,7 @@ class MemoryStore:
             count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None)
             keys.add(key)
             found = thread_of(chunk, said_on)
-            if found is not None and not moved and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled):
+            if found is not None and not moved and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled + spoken):
                 self._open_thread(key, chunk, at, found[0])  # not his answer to the one it settles ("it went well on Friday")
         return count
 
@@ -1586,6 +1587,22 @@ class MemoryStore:
         with self.lock:
             assert self.db is not None
             self.db.execute("UPDATE threads SET state = 'settled', settled_at = ? WHERE key = ? AND state != 'settled'", (at, key))
+
+    def _spoken_of(self, user_text: str, at: float) -> list[Thread]:
+        """The open threads whose time has come that his words are about (at least two of a thread's topic words, or
+        its one): what he says of one is not a new thread ("actually the interview is on Monday now"), told how it
+        went or not (round 24 keeps this from before; settling reads a told outcome, `told_outcome`)."""
+        today = date.fromtimestamp(at)
+        said = _topic(user_text)
+        out = []
+        for thread in self.threads():
+            if thread.said_at >= at or thread.state != "open":
+                continue
+            started = date.fromisoformat(thread.event_on) if thread.event_on else date.fromtimestamp(thread.said_at) + timedelta(days=1)
+            topic = _topic(thread.text)
+            if today >= started and topic and len(topic & said) >= min(2, len(topic)):
+                out.append(thread)
+        return out
 
     def _settle_from(self, user_text: str, at: float) -> list[Thread]:
         """His words settle a thread: the first thing he says after she asked about it (his answer), or, before she

@@ -52,3 +52,20 @@ def test_the_bars():
 ])
 def test_told_outcome(text, topic, named, told):
     assert M.told_outcome(text, frozenset(M.stems(" ".join(topic))), named) is told
+
+
+@pytest.mark.parametrize("change", ["Actually the interview at the cannery is on Monday now.",
+                                    "I'm not going to the interview at the cannery anymore."])
+def test_a_change_after_the_day_is_his_word_on_the_thread_not_a_new_one(tmp_path, change):
+    """ForgetThatTests.swift's dates (said on the Friday it names, changed the day after): his change is not a new
+    thread, told how it went or not, so "Forget that" leaves nothing of it (round 24 keeps `_spoken_of` from before)."""
+    start = 1794805200.0 + 9 * 3600 - 10 * 86400  # Fri 2026-11-06 09:00 in New York; a Friday in any zone within 9 h
+    clock = {"now": start}
+    store = M.MemoryStore(tmp_path / "memory.sqlite3", clock=lambda: clock["now"])
+    for n, (day, text) in enumerate([(0, "I have an interview at the cannery on Friday."), (1, change), (2, "Forget that.")]):
+        clock["now"] = start + day * 86400 + n
+        store.add_turn(f"t{n}", text, "Mm.", "Mm.")
+        store.learn_from(text)
+    left = [f.text for f in store.facts()] + [t.text for t in store.threads()] + [h.text for h in store.history()]
+    store.close()
+    assert not [line for line in left if "cannery" in line], left

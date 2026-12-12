@@ -783,6 +783,7 @@ public final class MemoryStore: @unchecked Sendable {
             var count = 0
             var keys = Set<String>()
             if MemoryRules.forget.test(userText) { try forgetThread(at: at) }
+            let spoken = try spokenOf(userText, at: at)  // before settling: the threads his words are about
             let settled = try settleFrom(userText, at: at)
             var known = try peopleMap()
             for (name, relation) in MemoryRules.peopleFrom(userText, known: Dictionary(uniqueKeysWithValues: known.items)) {
@@ -807,7 +808,7 @@ public final class MemoryStore: @unchecked Sendable {
                 count += try learn(key: key, kind: "said", text: chunk, at: at, eventOn: eventDay?.iso) ? 1 : 0
                 keys.insert(key)
                 if let found = MemoryRules.threadOf(chunk, saidOn: saidOn), !moved,
-                   !settled.contains(where: { MemoryRules.topic(chunk).intersection(MemoryRules.topic($0.text)).count >= 2 }) {
+                   !(settled + spoken).contains(where: { MemoryRules.topic(chunk).intersection(MemoryRules.topic($0.text)).count >= 2 }) {
                     try openThread(key: key, text: chunk, at: at, day: found.day)
                 }
             }
@@ -838,6 +839,26 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     /// His words settle a thread: his answer after she asked, or his own words on it once its time has come.
+    /// memory.py `_spoken_of`: the open threads whose time has come that his words are about (at least two of a
+    /// thread's topic words, or its one); what he says of one is not a new thread, told how it went or not (round 24).
+    private func spokenOf(_ userText: String, at: Double) throws -> [MemoryThread] {
+        let today = day(at)
+        let said = MemoryRules.topic(userText)
+        var out: [MemoryThread] = []
+        for thread in try threads() where thread.saidAt < at && thread.state == "open" {
+            let started: MemoryDay
+            if let on = thread.eventOn, !on.isEmpty {
+                guard let d = MemoryDay.fromISO(on) else { continue }
+                started = d
+            } else {
+                started = day(thread.saidAt).adding(days: 1)
+            }
+            let topic = MemoryRules.topic(thread.text)
+            if today >= started && !topic.isEmpty && topic.intersection(said).count >= min(2, topic.count) { out.append(thread) }
+        }
+        return out
+    }
+
     private func settleFrom(_ userText: String, at: Double) throws -> [MemoryThread] {
         let today = day(at)
         // what the turn right before this one named (round 24)
