@@ -565,3 +565,20 @@ Rejected: not stated.
 Fresh #20 set (`tests/deed/given20.json`, 175 rows): told_back cut 0 of 20; live_traps 0 of 15; given_now kept 4 of 15. The given_now misses are pre-existing live-frame gaps, not new regressions. Measured only on this set; not yet on the lead's blind round.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1941 Round 54 item 6: her memory-block values stand as hers when recall care has judged the question
+Decision: a value from her memory of his facts (a price, a sum owed, a savings target, a kick-off time) stands as hers when recall care has judged the question as asking about his past and found the answer in memory; live topics stay held as they are now. The colour ask-back is held by the same gate.
+Why: at deed level, 6 of 25 recall-held answers were cut to a prices or scores can't line, and 1 of 10 colour ask-backs got the prices line (measured before any round-54 code); the lead's round 54 item 6 asks for recall-block values to be held.
+Rejected: the current behaviour, which treats the memory values as live facts.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10990 agent","1636f301:L11049 tool","1636f301:L11078 agent"],"by":["claude-code"]} -->
+
+## F-character-1904 Sincere 'are you an AI' in wordings the rules do not catch: she dodges far more often than she denies
+Phone-eval's raw replies to a sincere ask in wordings the rules do not catch (32 replies): she says she is an AI 12 of 32, dodges 20 of 32, and denies being an AI 0 of 32. So the risk in round 54 is a dodge after the honest line, not a denial. Reported through the lead's message; the lead can send the classes of the 20 dodges, not their lines.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L11011 agent"],"by":["claude-code"]} -->
+
+## F-deed-care-1902 Round 54 deed-level baseline, read-only, before any round-54 code
+On made-up sets written by a stranger subagent (not real lines): with her memory values not given, 6 of 25 recall-held answers (a sum owed, a kick-off time, a savings goal, a price) were replaced by a prices or scores can't line, e.g. `I can't see prices. How much is it?`; with the memory given as his words, 3 of 25 were still cut. The colour ask-back (`What colour was I going for in the bedroom?`) got the prices line in 1 of 10. 'Say something nice' lines: 0 of 18 changed at deed level, so the silent cut must happen later, in the full turn. Weather advice after `I can't see the weather` lost its advice in 7 of 18. Set: `/tmp/claude-0/s/628008581067/scratchpad/r54/set6.json`.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L11049 tool","1636f301:L11078 agent","1636f301:L11037 agent"],"by":["claude-code"]} -->
