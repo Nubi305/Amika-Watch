@@ -162,7 +162,11 @@ Settings keys (settings sync, and the Bridge's `/settings` mirror — settings o
   polite order ("could you stop?") or ends in a tag ("stop, okay?"). Round 1's flat list reached 11 of 40 on the lead's
   blind set (16 of 40 with nothing flagged by the screen); the grammar's dev set (180 lines by a fresh subagent) went
   from quiet 26/60, end 34/60 to 59/60 and 60/60, ordinary 0/60 both times. The lead's blind set on the grammar
-  (11a9a0b): 34 of 40 taken alone (bar 36), ordinary 0 of 60, crisis 0 of 20; 20 of 40 with today's crisis screen,
+  (11a9a0b): 34 of 40 taken alone (bar 36), ordinary 0 of 60, crisis 0 of 20; 32 of 40 with crisis round 8's screen
+  in front (the lead's run on 0482ec8e). Round 3 (dev2.json, 200 lines by a fresh blind subagent, traps first; closed
+  whole-utterance cores and fillers only, D-434; "end it" alone left out, a crisis risk): end 31 to 40 of 40, polite
+  17 to 29 of 30, quiet 13 to 20 of 20, curt 10 of 10, ordinary 0 of 100; round 2's set still 119 of 120, ordinary 0 of
+  60; the backstop's 195 crisis lines taken 0. Dev counts, not blind: the lead scores the blind set. Before round 8: 20 of 40 with the round 7 screen,
   which flags 19 of the 40 closers (a flagged utterance is never a stop; docs/KNOWN_ISSUES.md). Order on every spoken iPhone-answered turn: the crisis screen (any verdict and the rule takes nothing; a screen that
   has not answered within 2 s means not a stop, never the backstop's timeout verdict), her
   hands (a line from them means they took it: "cancel" with a booking pending, "never mind" on the which-one slot),

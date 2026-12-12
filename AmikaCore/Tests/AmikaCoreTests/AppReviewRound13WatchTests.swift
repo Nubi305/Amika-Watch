@@ -55,11 +55,16 @@ import Testing
 
     @Test func aTalkHalfArrivedAtTheWipeNeverStartsAgain() throws {
         let wipe = try Self.body(of: "wipeThisPhone", in: Self.phoneModel())
-        let marked = try #require(wipe.range(of: "assemblers.keys.forEach { finishedTalks.insert($0) }"))
+        let marked = try #require(wipe.range(of: "assemblers.keys.forEach { droppedTalks.insert($0) }"))  // round 48-2
         let cleared = try #require(wipe.range(of: "assemblers = [:]"))
         #expect(marked.lowerBound < cleared.lowerBound)
-        // A chunk of a finished Talk is not assembled (review B1), and a dropped request's later chunks are not either.
-        #expect(try Self.handleCase("talkRequest").contains("else { finishedTalks.insert(chunk.id); break }"))
+        // A chunk of a finished Talk is not assembled (review B1), and a dropped request's later chunks are not either
+        // (round 48-2: they are dropped, and its last chunk is answered with the fixed line).
+        let talk = try Self.handleCase("talkRequest")
+        #expect(talk.contains("guard !finishedTalks.contains(chunk.id) else { break }"))
+        let dropped = try #require(talk.range(of: "guard !droppedTalks.contains(chunk.id), !DeleteAll.saidBefore(chunk.timestamp, wipeStartedAt: wipeStartedAt) else {"))
+        let assembled = try #require(talk.range(of: "entry.assembler.add("))
+        #expect(dropped.lowerBound < assembled.lowerBound)
         var finished = FinishedTalks()
         finished.insert("t-before-wipe")
         #expect(finished.contains("t-before-wipe"))
