@@ -62,6 +62,10 @@ def test_it_compiles_both_apps_with_every_test_target_and_runs_no_test_unless_a_
     assert all(part.endswith("|| true") for part in parts), parts
     shots = step_named(job, "Probe screenshots")
     assert "steps.probe.outcome != 'skipped'" in shots["if"] and "SCREENSHOT-BEGIN" in shots["run"]
+    # The app's crash reports after the probe (ways-in round 54), never failing the run.
+    crashes = step_named(job, "Probe crash reports")
+    assert "steps.probe.outcome != 'skipped'" in crashes["if"]
+    assert crashes["run"].strip() == "python3 .github/scripts/crash_reports.py || true"
 
 
 def test_one_run_per_branch_at_a_time():

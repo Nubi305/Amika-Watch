@@ -41,8 +41,10 @@ final class WaysInUITests: XCTestCase {
     /// sheet as it was: its field takes the keyboard and a character again (54-2).
     func testTheCrisisLinkShowsItsCardOverASheetAlreadyUp() {
         let app = sheetUp()
+        let started = pid(app)
         app.open(URL(string: "amika://crisis")!)
         let done = cardShown(app, "ways-in-crisis-over-a-sheet")
+        sameApp(app, started, "ways-in-crisis-over-a-sheet")
         let under = importField(app)
         print("MEASURE ways-in crisis-modal field-under-found=\(under.exists) field-under-hittable=\(under.exists && under.isHittable)")
         XCTAssertFalse(under.exists && under.isHittable, "the sheet under the card can be reached while it shows")
@@ -57,8 +59,10 @@ final class WaysInUITests: XCTestCase {
         let app = sheetUp()
         importField(app).tap()
         let keyboardUp = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        let started = pid(app)
         app.open(URL(string: "amika://crisis")!)
         let done = cardShown(app, "ways-in-crisis-over-the-keyboard")
+        sameApp(app, started, "ways-in-crisis-over-the-keyboard")
         let keyHit = app.keyboards.firstMatch.exists && app.keyboards.firstMatch.isHittable
         print("MEASURE ways-in crisis-over-keyboard keyboard-before=\(keyboardUp) keyboard-hittable-under-card=\(keyHit) done-hittable=\(done.isHittable)")
         XCTAssertFalse(keyHit, "the keyboard is still over the card")
@@ -83,8 +87,10 @@ final class WaysInUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaUITestMemoryLink"]
         app.launch()
+        let started = pid(app)
         app.open(URL(string: "amika://memory-file-then-crisis")!)
         let done = cardShown(app, "ways-in-crisis-while-a-sheet-comes-in")
+        sameApp(app, started, "ways-in-crisis-while-a-sheet-comes-in")
         settled(app, "ways-in-crisis-while-a-sheet-comes-in-end")
         doneLeavesTheSheet(app, done, "ways-in-crisis-sheet-came-in-under")
     }
@@ -93,8 +99,10 @@ final class WaysInUITests: XCTestCase {
     /// own UI-test link, amika://close-sheet-then-crisis). The card is on screen at the end.
     func testTheCrisisLinkWhileASheetGoes() {
         let app = sheetUp()
+        let started = pid(app)
         app.open(URL(string: "amika://close-sheet-then-crisis")!)
         _ = cardShown(app, "ways-in-crisis-while-a-sheet-goes")
+        sameApp(app, started, "ways-in-crisis-while-a-sheet-goes")
         settled(app, "ways-in-crisis-while-a-sheet-goes-end")
     }
 
@@ -103,12 +111,15 @@ final class WaysInUITests: XCTestCase {
     /// whether the card was seen gone in between (a presented card was, and never came back: Compile 49023911059).
     func testTheCardStaysWhenTheAppClosesTheSheetUnderIt() {
         let app = sheetUp()
+        let started = pid(app)
         app.open(URL(string: "amika://crisis")!)
         let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
         _ = cardShown(app, "ways-in-crisis-before-the-sheet-goes")
+        sameApp(app, started, "ways-in-crisis-before-the-sheet-goes")
         app.open(URL(string: "amika://memory-file")!)
         let left = card.waitForNonExistence(timeout: 3)
         print("MEASURE ways-in crisis-sheet-under-closed card-seen-gone=\(left)")
+        sameApp(app, started, "ways-in-crisis-after-the-sheet-went")
         _ = cardShown(app, "ways-in-crisis-after-the-sheet-went")
         settled(app, "ways-in-crisis-after-the-sheet-went-end")
     }
@@ -119,11 +130,13 @@ final class WaysInUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"]
         app.launch()
+        let started = pid(app)
         XCUIDevice.shared.press(.home)
         _ = app.wait(for: .runningBackgroundSuspended, timeout: 10)
         print("MEASURE ways-in crisis-from-background state-before=\(app.state.rawValue)")
         app.open(URL(string: "amika://crisis")!)
         _ = cardShown(app, "ways-in-crisis-from-the-background")
+        sameApp(app, started, "ways-in-crisis-from-the-background")
         app.open(URL(string: "amika://crisis")!)
         sleep(2)
         let cards = app.descendants(matching: .any).matching(identifier: "crisisLinkSheet").count
@@ -204,6 +217,21 @@ final class WaysInUITests: XCTestCase {
         let done = app.buttons["crisisLinkDone"].firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 5) && done.isHittable, "the card's Done is not on screen")
         return done
+    }
+
+    /// The app's process id, from its description ("Application, 0x..., pid: 123, label: ..."). Round 54: three tests
+    /// ended on a fresh Home with no sheet and no card (Compile 49030318585), a state no link makes, as if the app had
+    /// been started again under the test; xcodebuild's log said nothing of a crash.
+    private func pid(_ app: XCUIApplication) -> String {
+        let line = app.debugDescription.components(separatedBy: "\n").first { $0.contains("pid: ") } ?? ""
+        return line.components(separatedBy: "pid: ").dropFirst().first?.components(separatedBy: ",").first ?? "?"
+    }
+
+    /// The same process as before the link: a new one means the app ended (crashed) and was started again.
+    private func sameApp(_ app: XCUIApplication, _ started: String, _ name: String) {
+        let now = pid(app)
+        print("MEASURE ways-in crisis-process \(name) before=\(started) now=\(now) same=\(now == started)")
+        XCTAssertEqual(now, started, "the app was started again (a new process) at \(name)")
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {

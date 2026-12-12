@@ -110,6 +110,11 @@ jobs:
       - name: Probe (every named test started)
         if: always() && steps.probe.outcome != 'skipped'
         run: python3 .github/scripts/compile_probe.py --started docs/compile/REQUEST.md build/probe.log
+      # The app's crash reports, if the probe left any (ways-in round 54: three tests ended on a fresh Home, as if the
+      # app had been started again, with no crash in xcodebuild's log). CRASH-NONE when there is none.
+      - name: Probe crash reports
+        if: always() && steps.probe.outcome != 'skipped'
+        run: python3 .github/scripts/crash_reports.py || true
       - name: Probe screenshots
         if: always() && steps.probe.outcome != 'skipped'
         run: |
