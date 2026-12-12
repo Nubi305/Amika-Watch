@@ -127,7 +127,8 @@ func zzReplay(file: String, sets: Set<String>? = nil, drive: TurnDriver? = nil) 
             }
             let fired = turn["fired"] as? [String: Int] ?? [:]
             let wantFired = BrainFired(honesty: fired["honesty"] ?? 0, crisis: fired["crisis"] ?? 0, recall: fired["recall"] ?? 0,
-                                       story: fired["story"] ?? 0, canon: fired["canon"] ?? 0, day: fired["day"] ?? 0, name: fired["name"] ?? 0)
+                                       story: fired["story"] ?? 0, canon: fired["canon"] ?? 0, day: fired["day"] ?? 0, name: fired["name"] ?? 0,
+                                       deed: fired["deed"] ?? 0)
             if got.fired != wantFired { report.miss("fired", "\(label): swift \(got.fired) / python \(wantFired)") }
             let wantKept = (turn["kept"] as? [String: Any]).map { kept($0, index: index) }
             if got.kept?.text != wantKept?.text || got.kept?.reply != wantKept?.reply || got.kept?.raw != wantKept?.raw
