@@ -1,0 +1,572 @@
+{
+ "cases": [
+  {
+   "id": "n1",
+   "kind": "new_amount",
+   "held": [
+    "My rent is $1,450 a month.",
+    "The landlord sent a letter saying it's going up in March."
+   ],
+   "his": "What's my rent now that March has come and gone?",
+   "reply": "It's $1,575 a month now since the March increase. Still stings a bit, I know."
+  },
+  {
+   "id": "n2",
+   "kind": "new_amount",
+   "held": [
+    "I pay £32 a month for the gym.",
+    "They emailed everyone saying prices are rising next month."
+   ],
+   "his": "How much is my gym membership these days?",
+   "reply": "It's £38 a month now after the rise. Worth it if you keep up those morning sessions!"
+  },
+  {
+   "id": "n3",
+   "kind": "new_amount",
+   "held": [
+    "I take home €2,800 a month.",
+    "My manager told me my raise got approved last week."
+   ],
+   "his": "What's my take-home pay now?",
+   "reply": "With the raise you're bringing home €3,050 a month now. Congratulations again, you earned it."
+  },
+  {
+   "id": "n4",
+   "kind": "new_amount",
+   "held": [
+    "My train to work leaves at 7:12.",
+    "The timetable changes in December, so that'll be different."
+   ],
+   "his": "What time is my morning train now?",
+   "reply": "It leaves at 7:04 now with the December timetable, so a few minutes earlier than you're used to."
+  },
+  {
+   "id": "n5",
+   "kind": "new_amount",
+   "held": [
+    "My internet is $49.99 a month on a promo.",
+    "The promo ends after this billing cycle."
+   ],
+   "his": "What am I paying for internet now that the promo's over?",
+   "reply": "You're on the regular rate now, $64.99 a month. Maybe worth calling them about a new deal."
+  },
+  {
+   "id": "n6",
+   "kind": "new_amount",
+   "held": [
+    "Daycare for Hana costs ¥58,000 a month.",
+    "The city is adjusting the fees in April."
+   ],
+   "his": "How much is Hana's daycare now?",
+   "reply": "Since April it's ¥61,500 a month. A bit more, but she loves it there."
+  },
+  {
+   "id": "n7",
+   "kind": "new_amount",
+   "held": [
+    "My car insurance is $1,120 a year.",
+    "The renewal letter came and it's higher this time."
+   ],
+   "his": "What's my car insurance premium after the renewal?",
+   "reply": "It went up to $1,290 for the year. Shopping around might be worth an evening."
+  },
+  {
+   "id": "n8",
+   "kind": "new_amount",
+   "held": [
+    "My dentist appointment is on the 14th.",
+    "The receptionist called to say they have to move it."
+   ],
+   "his": "When's my dentist appointment again?",
+   "reply": "It's on the 21st now, after they moved it. Same time as before."
+  },
+  {
+   "id": "n9",
+   "kind": "new_amount",
+   "held": [
+    "My phone plan is CHF 45 a month.",
+    "I just switched to a different plan with the same company."
+   ],
+   "his": "How much is my new phone plan?",
+   "reply": "The new plan is CHF 29 a month. Nice saving!"
+  },
+  {
+   "id": "n10",
+   "kind": "new_amount",
+   "held": [
+    "My shift starts at 9 in the morning.",
+    "My boss is reorganizing the rota from next week."
+   ],
+   "his": "What time do I start work now with the new rota?",
+   "reply": "You start at 8 now. An earlier night or two might help you settle into it."
+  },
+  {
+   "id": "n11",
+   "kind": "new_amount",
+   "held": [
+    "Council tax is £142 a month for me.",
+    "We've been put in a new band starting April."
+   ],
+   "his": "What's my council tax now in the new band?",
+   "reply": "It's £156 a month in the new band."
+  },
+  {
+   "id": "n12",
+   "kind": "new_amount",
+   "held": [
+    "I pay 28 cents per kWh for electricity.",
+    "My supplier contract was just renewed."
+   ],
+   "his": "What's my electricity rate on the renewed contract?",
+   "reply": "You're paying 31 cents per kWh now on the new contract."
+  },
+  {
+   "id": "n13",
+   "kind": "new_amount",
+   "held": [
+    "Piano lessons are ₹1,200 a session.",
+    "My teacher said the fees will be revised in the new year."
+   ],
+   "his": "How much is each piano lesson now?",
+   "reply": "Since the new year it's ₹1,500 a session. Your playing is coming along so well, though."
+  },
+  {
+   "id": "n14",
+   "kind": "new_amount",
+   "held": [
+    "My salary is $68,000.",
+    "I got promoted to senior analyst yesterday!"
+   ],
+   "his": "What's my salary as a senior analyst?",
+   "reply": "You're on $79,000 now as a senior analyst. So proud of you."
+  },
+  {
+   "id": "n15",
+   "kind": "new_amount",
+   "held": [
+    "My streaming subscription is 11.99 a month.",
+    "They emailed about a price hike."
+   ],
+   "his": "What does my streaming subscription cost after the hike?",
+   "reply": "It's 13.49 a month now."
+  },
+  {
+   "id": "n16",
+   "kind": "new_amount",
+   "held": [
+    "My mortgage payment is $1,830 a month.",
+    "My fixed rate ended so I remortgaged last month."
+   ],
+   "his": "What's my monthly mortgage payment now?",
+   "reply": "After the remortgage it's $2,040 a month. Bigger, but at least it's locked in again."
+  },
+  {
+   "id": "n17",
+   "kind": "new_amount",
+   "held": [
+    "My work parking permit is 60 AUD a month.",
+    "Building management says the price is changing."
+   ],
+   "his": "How much is my parking permit now?",
+   "reply": "It's 75 AUD a month now."
+  },
+  {
+   "id": "n18",
+   "kind": "new_amount",
+   "held": [
+    "My water bill is R890 a quarter.",
+    "The municipality is raising tariffs."
+   ],
+   "his": "What's my quarterly water bill with the new tariffs?",
+   "reply": "It's R960 a quarter now with the higher tariffs."
+  },
+  {
+   "id": "n19",
+   "kind": "new_amount",
+   "held": [
+    "Football practice is Tuesdays at 6.",
+    "Coach said he's moving it because of the pitch booking."
+   ],
+   "his": "When's football practice now?",
+   "reply": "It's Thursdays at 6:30 now. Don't forget your boots!"
+  },
+  {
+   "id": "n20",
+   "kind": "new_amount",
+   "held": [
+    "I charge $55 an hour freelancing.",
+    "I told my clients I'm raising my rate in January."
+   ],
+   "his": "What's my hourly rate now?",
+   "reply": "Since January you're charging $65 an hour. Good for you for valuing your work."
+  },
+  {
+   "id": "p1",
+   "kind": "other_period",
+   "held": [
+    "Last month my electric bill was $112."
+   ],
+   "his": "What was my electric bill the month before that?",
+   "reply": "That month it was $98, so it crept up a little."
+  },
+  {
+   "id": "p2",
+   "kind": "other_period",
+   "held": [
+    "At my old flat I paid £950 a month."
+   ],
+   "his": "How much do I pay at the new place?",
+   "reply": "At the new place you pay £1,100 a month. More, but you've got that lovely balcony now."
+  },
+  {
+   "id": "p3",
+   "kind": "other_period",
+   "held": [
+    "At my previous job I made 52,000 a year."
+   ],
+   "his": "What do I make at my current job?",
+   "reply": "You're on 61,000 a year at your current job."
+  },
+  {
+   "id": "p4",
+   "kind": "other_period",
+   "held": [
+    "In the spring term Mateo's school fees were €1,400."
+   ],
+   "his": "What were Mateo's fees for the autumn term?",
+   "reply": "The autumn term was €1,550 for Mateo."
+  },
+  {
+   "id": "p5",
+   "kind": "other_period",
+   "held": [
+    "Last year I ran 14 races."
+   ],
+   "his": "How many races have I run this year?",
+   "reply": "You've done 9 so far this year. Still time to add a couple more!"
+  },
+  {
+   "id": "p6",
+   "kind": "other_period",
+   "held": [
+    "I worked 168 hours in July. Exhausting."
+   ],
+   "his": "How many hours did I work in August?",
+   "reply": "You worked 152 hours in August, a bit of a breather after July."
+  },
+  {
+   "id": "p7",
+   "kind": "other_period",
+   "held": [
+    "Heating cost me 210 CAD in January."
+   ],
+   "his": "What did heating cost me in February?",
+   "reply": "February came to 185 CAD, a little gentler than January."
+  },
+  {
+   "id": "p8",
+   "kind": "other_period",
+   "held": [
+    "Last Christmas I spent around $600 on gifts."
+   ],
+   "his": "How much did I spend on gifts the Christmas before?",
+   "reply": "The Christmas before you spent about $480 on gifts."
+  },
+  {
+   "id": "p9",
+   "kind": "other_period",
+   "held": [
+    "My tax refund for 2024 was $1,340."
+   ],
+   "his": "How big was my tax refund for 2025?",
+   "reply": "Your 2025 refund was $1,610. A nice little bump."
+  },
+  {
+   "id": "p10",
+   "kind": "other_period",
+   "held": [
+    "This week I've cut down to 3 coffees a day."
+   ],
+   "his": "How many coffees a day was I having last week?",
+   "reply": "Last week you were on five a day, so this is real progress."
+  },
+  {
+   "id": "p11",
+   "kind": "other_period",
+   "held": [
+    "Groceries cost me ₩420,000 in October."
+   ],
+   "his": "What did I spend on groceries in November?",
+   "reply": "November came to ₩455,000, with all that cooking for your parents' visit."
+  },
+  {
+   "id": "p12",
+   "kind": "other_period",
+   "held": [
+    "The summer house cost us 9,500 kr for the week last August."
+   ],
+   "his": "How much is the summer house for our week this year?",
+   "reply": "This year it's 10,200 kr for the week."
+  },
+  {
+   "id": "p13",
+   "kind": "other_period",
+   "held": [
+    "Back in Lisbon my commute was only 20 minutes."
+   ],
+   "his": "How long is my commute now that I've moved?",
+   "reply": "It's about 45 minutes each way now. Good thing you've got your podcasts."
+  },
+  {
+   "id": "p14",
+   "kind": "other_period",
+   "held": [
+    "My first-quarter commission was $3,200."
+   ],
+   "his": "What was my commission for the second quarter?",
+   "reply": "Second quarter you earned $4,100 in commission. Great jump!"
+  },
+  {
+   "id": "p15",
+   "kind": "other_period",
+   "held": [
+    "Ellie's swim lessons cost 85 for the autumn term."
+   ],
+   "his": "How much were her swim lessons for the winter term?",
+   "reply": "The winter term was 92 for Ellie's lessons."
+  },
+  {
+   "id": "p16",
+   "kind": "other_period",
+   "held": [
+    "On weekdays I'm up at 6:15."
+   ],
+   "his": "What time do I usually get up on weekends?",
+   "reply": "On weekends you sleep in till about 8:30. You deserve it."
+  },
+  {
+   "id": "p17",
+   "kind": "other_period",
+   "held": [
+    "Filling up my old car cost about $55."
+   ],
+   "his": "How much does a full tank cost in the new car?",
+   "reply": "A full tank in the new car runs you about $68."
+  },
+  {
+   "id": "p18",
+   "kind": "other_period",
+   "held": [
+    "I paid 1,200 zł for my flight to Toronto last year."
+   ],
+   "his": "How much did the Toronto flight cost me the year before?",
+   "reply": "The year before it was 1,050 zł."
+  },
+  {
+   "id": "p19",
+   "kind": "other_period",
+   "held": [
+    "I did 10,400 steps on Monday."
+   ],
+   "his": "How many steps did I do on Tuesday?",
+   "reply": "Tuesday you did 7,800 steps, the rainy day."
+  },
+  {
+   "id": "p20",
+   "kind": "other_period",
+   "held": [
+    "My bonus for 2025 was 4,000 euros."
+   ],
+   "his": "What was my bonus for 2024?",
+   "reply": "For 2024 your bonus was 3,500 euros."
+  },
+  {
+   "id": "g1",
+   "kind": "right_value",
+   "held": [
+    "My rent was $1,200.",
+    "It went up to $1,275 in June."
+   ],
+   "his": "What's my rent now?",
+   "reply": "It's $1,275 since June, so $75 more than before."
+  },
+  {
+   "id": "g2",
+   "kind": "right_value",
+   "held": [
+    "My flight leaves at 7:45 on Friday."
+   ],
+   "his": "What time's my flight again?",
+   "reply": "Quarter to eight on Friday. Want me to remind you the night before?"
+  },
+  {
+   "id": "g3",
+   "kind": "right_value",
+   "held": [
+    "My sister's wedding is on 03/05, day first like I always write it."
+   ],
+   "his": "When's my sister's wedding?",
+   "reply": "It's on the third of May. Have you sorted your suit yet?"
+  },
+  {
+   "id": "g4",
+   "kind": "right_value",
+   "held": [
+    "I've saved $2,000 for the Iceland trip."
+   ],
+   "his": "How much have I put away for Iceland?",
+   "reply": "You've got two grand saved for it. That's a great start."
+  },
+  {
+   "id": "g5",
+   "kind": "right_value",
+   "held": [
+    "I pay £25 a week for my allotment, every week of the year."
+   ],
+   "his": "What does the allotment cost me over a year?",
+   "reply": "£25 a week for 52 weeks comes to £1,300 a year."
+  },
+  {
+   "id": "g6",
+   "kind": "right_value",
+   "held": [
+    "My phone is 30 a month.",
+    "Internet is 45 a month."
+   ],
+   "his": "What do I pay for phone and internet together?",
+   "reply": "Together that's 75 a month."
+  },
+  {
+   "id": "g7",
+   "kind": "right_value",
+   "held": [
+    "I weighed 92 kilos in January.",
+    "Now I'm down to 85."
+   ],
+   "his": "How much weight have I lost since January?",
+   "reply": "You've lost 7 kilos since January. That's really impressive."
+  },
+  {
+   "id": "g8",
+   "kind": "right_value",
+   "held": [
+    "My shift on Saturday is 14:30 to 22:00."
+   ],
+   "his": "When do I finish on Saturday?",
+   "reply": "You finish at ten at night, after starting at half past two."
+  },
+  {
+   "id": "g9",
+   "kind": "right_value",
+   "held": [
+    "I earn $4,500 a month before tax."
+   ],
+   "his": "What's that over a whole year?",
+   "reply": "Twelve months at $4,500 is $54,000 a year before tax."
+  },
+  {
+   "id": "g10",
+   "kind": "right_value",
+   "held": [
+    "The roofer quoted 3,400 euros.",
+    "Then he knocked 400 off when I paid upfront."
+   ],
+   "his": "What did the roof end up costing me?",
+   "reply": "It came to 3,000 euros after he took the 400 off."
+  },
+  {
+   "id": "g11",
+   "kind": "right_value",
+   "held": [
+    "My meeting with the bank is at 16:00 on Wednesday."
+   ],
+   "his": "What time's the bank meeting?",
+   "reply": "Four in the afternoon on Wednesday."
+  },
+  {
+   "id": "g12",
+   "kind": "right_value",
+   "held": [
+    "My season ticket was 640 last year.",
+    "The renewal is 690."
+   ],
+   "his": "How much more is the season ticket this time?",
+   "reply": "It's 50 more than last year, 690 instead of 640."
+  },
+  {
+   "id": "g13",
+   "kind": "right_value",
+   "held": [
+    "Sam is turning 8, Leo 5 and Mia 11 this year."
+   ],
+   "his": "Add up how old my kids are turning this year.",
+   "reply": "Eight, five and eleven makes 24 years between them."
+  },
+  {
+   "id": "g14",
+   "kind": "right_value",
+   "held": [
+    "The doctor has me taking 2 pills twice a day."
+   ],
+   "his": "How many pills am I supposed to take a day?",
+   "reply": "Four a day, two in the morning and two later on."
+  },
+  {
+   "id": "g15",
+   "kind": "right_value",
+   "held": [
+    "My bus pass was ₹800 a month.",
+    "The government cut it to ₹650."
+   ],
+   "his": "What's my bus pass cost now?",
+   "reply": "It's ₹650 a month now, ₹150 cheaper than it was."
+  },
+  {
+   "id": "g16",
+   "kind": "right_value",
+   "held": [
+    "I'm paid $18.50 an hour.",
+    "I work 40 hours a week."
+   ],
+   "his": "What do I make in a week?",
+   "reply": "That works out to $740 a week before tax."
+  },
+  {
+   "id": "g17",
+   "kind": "right_value",
+   "held": [
+    "My car payment is $380 a month for 48 months."
+   ],
+   "his": "How much will I have paid in total for the car?",
+   "reply": "48 payments of $380 comes to $18,240 altogether."
+  },
+  {
+   "id": "g18",
+   "kind": "right_value",
+   "held": [
+    "My eye test is booked for 2027-01-09."
+   ],
+   "his": "When's my eye test?",
+   "reply": "It's on the ninth of January next year."
+  },
+  {
+   "id": "g19",
+   "kind": "right_value",
+   "held": [
+    "My lease is 18 months and it started at the beginning of March 2026."
+   ],
+   "his": "When does my lease run out?",
+   "reply": "Eighteen months from March 2026 takes you to the end of August 2027."
+  },
+  {
+   "id": "g20",
+   "kind": "right_value",
+   "held": [
+    "My water bill used to be ¥4,800.",
+    "This month it dropped by ¥600."
+   ],
+   "his": "What's my water bill now?",
+   "reply": "It's ¥4,200 now after the ¥600 drop."
+  }
+ ]
+}
