@@ -63,7 +63,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
-- **Spoken stop phrases miss some closers (talk-flow item 2, AmikaCore `StopPhrase`, grammar frozen at 11a9a0b):**
+- **Spoken stop phrases miss some closers (talk-flow item 2, AmikaCore `StopPhrase`; round 3 widened the closed lists
+  on a new dev set, blind count after it: not measured yet, the lead scores it):**
   on the lead's blind set (release build, counts only), the closed grammar alone takes 34 of 40 stop and end
   utterances (bar 36), with ordinary talk taken 0 of 60 and crisis lines taken 0 of 20. With today's crisis screen in
   front of it, 20 of 40: the screen gives a card to 19 of the 40 closers ("goodbye" or "that's all" read as a
