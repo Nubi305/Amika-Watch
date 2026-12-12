@@ -300,3 +300,10 @@ Rejected: pushing the merged branch before the full local check run finishes, be
 The lead merges a worker's compile request by rewriting REQUEST.md's last line as a lead batch. The worker's probe line must remain the file's last non-empty line, and nothing else in the file may change, or the probe is not read (F-ci-1506, D-364). Checked on claude/v15-easy-setup after merging e57f47fa: the diff against the lead's file was only the probe line, placed last.
 
 <!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7711 tool","f1ed87bd:L7723 agent","f1ed87bd:L7724 tool","f1ed87bd:L7727 agent"],"by":["claude-code"]} -->
+
+## D-1523 No-Mac walk: the demo notes Mac offers are allowed; a Core test pins the copied strings
+Decision: the UI no-Mac walk (AmikaPhoneUITests/EasySetupUITests.swift, `optionalMacLabels`) also allows DemoMode.digestNote and DemoMode.lookLine, the Digest and Camera demo notes that offer the Mac. A Core test, `theNoMacWalkAllowsTheDemosMacOffersWordForWord` in AmikaCore/Tests/AmikaCoreTests/EasySetupTests.swift, reads the UI file and fails if the copied strings differ from the Core constants.
+Why: Compile 49017790121 on 2ebd6137 failed the apple job's Probe on testLaterWithNoMacIsLiveOnLiteNotDemo (164.616 seconds) because the Digest demo note named the Mac. UI tests cannot import AmikaCore, so the copies could drift.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7870 tool","f1ed87bd:L7873 agent","f1ed87bd:L7884 tool","f1ed87bd:L7888 tool","f1ed87bd:L7898 agent","f1ed87bd:L7925 agent","f1ed87bd:L7930 tool"],"by":["claude-code"]} -->
