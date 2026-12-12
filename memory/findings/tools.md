@@ -289,3 +289,13 @@ Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dis
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1266 tool","5e21f526:L1376 tool","5e21f526:L1272 agent","5e21f526:L1388 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"],"by":["claude-code"]} -->
+
+## F-tools-2100 Notes tool stopped filing notes over its weekly budget
+The context-librarian notes tool stopped filing new notes on 2026-12-06 because its weekly spending budget was exceeded; it asks to run context-librarian doctor. Do not change the tool from this project (R-005); record its mistakes with its flag command.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L713 agent"],"by":["claude-code"]} -->
+
+## F-tools-2101 Foreground until-loop wait with 600000 ms timeout moved to background again
+A foreground until grep -q '^EXIT' ...; do sleep 10; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: byt6153ix)." Use run_in_background for waits of several minutes and read its output file.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L2105 agent","89d01067:L2110 tool"],"by":["claude-code"]} -->

@@ -10,16 +10,16 @@
 ## Scorecard
 | Part | What is counted | This period | Good | Bad | Reads as |
 |---|---|---|---|---|---|
-| Reach | compactions of the main session that were followed by the brief | 63 of 63 (100%; between 94% and 100%) | 95% or more | under 80% | can't tell yet |
+| Reach | compactions of the main session that were followed by the brief | 57 of 57 (100%; between 94% and 100%) | 95% or more | under 80% | can't tell yet |
 | Filing | filings that failed | 0 of 334 (0%; between 0% and 1%) | under 2% | over 10% | good |
-| Notes read | compactions after which the agent looked in the notes within its next 20 calls (of those with 5 calls or more after them) | 15 of 62 (24%; between 14% and 37%) | 50% or more | under 20% | can't tell yet |
-| Handover | briefs after a compaction of which the agent then used a note they named | 10 of 62 (16%; between 8% and 28%) | 30% or more | under 10% | can't tell yet |
+| Notes read | compactions after which the agent looked in the notes within its next 20 calls (of those with 5 calls or more after them) | 14 of 56 (25%; between 14% and 38%) | 50% or more | under 20% | can't tell yet |
+| Handover | briefs after a compaction of which the agent then used a note they named | 11 of 56 (20%; between 10% and 32%) | 30% or more | under 10% | can't tell yet |
 | Filing | corrections the librarian's own checks made to what it had just filed, for each filing | 997 in 334 filings (2.99 each; between 2.80 and 3.18) | under 0.2 | over 1 | weak |
 | The book | notes that have another note that looks like them | 602 of 1238 (49%; between 46% and 51%) | under 5% | over 15% | weak |
 | Known failures | failures a note already records, hit again with the note in the agent's view | 1 (0.7 a week; between 0.0 and 3.7) | none | 2 or more a week | can't tell yet |
 | The brief | briefs whose "Where we left off" was more than a day old | 0 of 24 (0%; between 0% and 14%) | under 10% | over 30% | can't tell yet |
-| Upkeep | commits that changed nothing but the notes | 523 of 1135 (46%; between 43% and 49%) | under 10% | over 30% | weak |
-| By hand | problems a person flagged and notes changed by hand (a person's edit, or an agent's of the files) | 118 (77.8 a week; between 64.4 and 93.2) | none | 5 or more a week | weak |
+| Upkeep | commits that changed nothing but the notes | 565 of 1178 (48%; between 45% and 51%) | under 10% | over 30% | weak |
+| By hand | problems a person flagged and notes changed by hand (a person's edit, or an agent's of the files) | 78 (51.5 a week; between 40.7 and 64.2) | none | 5 or more a week | weak |
 | Secrets | secrets and private values taken out before the notes or a model saw them | 0 | counted, not judged |  |  |
 
 Weakest part: Filing (corrections the librarian's own checks made to what it had just filed, for each filing): 997 in 334 filings, where under 0.2 is good. Fix that next.
@@ -30,12 +30,12 @@ Weakest part: Filing (corrections the librarian's own checks made to what it had
 |---|---|---|
 | Times the agent lost track (said again, a note that misled it, forgot) | 6 | 0 |
 | Known failures hit again | 81 (1 with the note in view) | 1 (0 with the note in view) |
-| Notes put next to a failed command by the failure hook | 10 | 0 |
+| Notes put next to a failed command by the failure hook | 8 | 0 |
 | Wrong notes or task lines the agent or the person flagged | 0 | 0 |
-| Lookups in the notes by the agent | 917 (14 empty) | 5 (0 empty) |
-| Compactions | 120 (their summaries named 361 of 2108 open tasks by id; given the notes' focus: 300 of 822; held back: 6 of 894) | 0 |
-| Restarts in the transcripts: main-session compactions | 63 (63 with a brief; 0 in subagents; 37 session starts) | 0 (0 with a brief; 0 in subagents; 0 session starts) |
-| Subagents that ended (council 9: what each did about the notes) | 16 (given the notes' block 16, in the transcript of 16: a rule named by id in 1, a note looked up in 4, a notes file read whole in 0; held back 0, 0 fetched it themselves (0 by their third call): a rule named by id in 0, a note looked up in 0, a notes file read whole in 0) | 0 |
+| Lookups in the notes by the agent | 910 (12 empty) | 5 (0 empty) |
+| Compactions | 114 (their summaries named 361 of 2108 open tasks by id; given the notes' focus: 300 of 822; held back: 6 of 894) | 0 |
+| Restarts in the transcripts: main-session compactions | 57 (57 with a brief; 0 in subagents; 37 session starts) | 0 (0 with a brief; 0 in subagents; 0 session starts) |
+| Subagents that ended (council 9: what each did about the notes) | 11 (given the notes' block 11, in the transcript of 11: a rule named by id in 1, a note looked up in 4, a notes file read whole in 0; held back 0, 0 fetched it themselves (0 by their third call): a rule named by id in 0, a note looked up in 0, a notes file read whole in 0) | 0 |
 | Filings by the librarian | 334 (0 failed, $17.79) | 0 (0 failed, $0.00) |
 | The librarian's corrections of its own notes | 997 | 0 |
 | Your open questions waiting more than 3 days | 4 | |
@@ -176,16 +176,16 @@ Health: 21 open, none worded alike, 0 unchanged 3 days or more; in the period: t
 
 ## What agents were given
 - Sessions: 81 seen, 36 of them filed in this period
-- Notes put next to messages or promoted in a brief: 95 times in 31 sessions (a compaction clears what a session was shown, so this is a floor)
+- Notes put next to messages or promoted in a brief: 94 times in 30 sessions (a compaction clears what a session was shown, so this is a floor)
 - Shown most: D-010 (11), D-009 (9), F-tools-17 (7), F-openamika-01 (6), F-ci-09 (5)
-- Brief at session start: 5939 characters
-- Injected 2545246 chars over 79 sessions (median 29481/session); Stop blocked 249 times. Notes injected then used: 5/328; ranked but not injected, then used: 0/48 (once a window). A correlation, not an effect. To subagents at their start: 36134 chars in 17 blocks.
-- Recall: 1 of 64 notes cut short opened by the agent's call 3 (under D-143's bar of 1 in 2: the step to open them is out); 14 of 158 notes given named later before the person's next message (3 of 59 before D-143), 1 of the 1 opened; 0 of 249 listed as left out for room opened by call 3.
+- Brief at session start: 6021 characters
+- Injected 2426652 chars over 79 sessions (median 29481/session); Stop blocked 247 times. Notes injected then used: 12/128; ranked but not injected, then used: 0/48 (once a window). A correlation, not an effect. To subagents at their start: 24754 chars in 12 blocks.
+- Recall: 1 of 64 notes cut short opened by the agent's call 3 (under D-143's bar of 1 in 2: the step to open them is out); 13 of 158 notes given named later before the person's next message (3 of 59 before D-143), 1 of the 1 opened; 0 of 249 listed as left out for room opened by call 3.
 
 ## What agents looked up
-- 917 lookups in 42 sessions: `show` (id) 590, `search` (notes) 252, `brief` (subagent) 52, `search` (exact) 10, `search` (history) 7, `brief` (topic) 3, `brief` (brief) 3
-- 14 found nothing
-- After a compaction: 61 sessions compacted; 20 looked something up afterwards, 8 searched the exact lines from before it
+- 910 lookups in 42 sessions: `show` (id) 590, `search` (notes) 248, `brief` (subagent) 52, `search` (exact) 9, `search` (history) 6, `brief` (brief) 3, `brief` (topic) 2
+- 12 found nothing
+- After a compaction: 61 sessions compacted; 19 looked something up afterwards, 7 searched the exact lines from before it
 
 ## The notes now
 - 1238 entries: 10 rules, 477 decisions, 751 findings in 39 topics (largest: 135); 98 archived
