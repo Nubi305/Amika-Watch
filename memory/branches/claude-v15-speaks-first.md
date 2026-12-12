@@ -247,3 +247,31 @@ Why: so the cut test is not anchored on the agent's own rules.
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4884 agent","e16b16d4:L4885 agent"],"by":["claude-code"]} -->
+
+## D-2220 Speaks-first round 5: later words settle a thing; a thing is named only when whole, a part by its day
+Decision: his later words settle a thing: his talk turns and his own 'said' rows under other keys count (not learned rows, not the row's own key). A wish (morning of the day) is dropped when a later word names the thing and calls it off; an ask (after the day) is dropped when a later word names the thing on or after its day, or calls off anything. A thing is named only when whole (closed test: not ending in an ordinal, count, 'of', determiner or bare adjective; not followed by 'of', 'before', 'after' or 'up'; within the word limit). A part is named by its day only ('Good morning. Thinking of you today.', 'How did today go?'); an undated part opens nothing. The gate passes only these exact fixed no-thing forms.
+Why: the lead's round 5 items; the subagent's 60 made-up rows (L4950) now give 53 whole, 5 by day, 2 silent, 0 cut.
+Accepted: an 'it's off' about something else can cost a pending line; staying quiet is the safe failure.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4950 subagent","e16b16d4:L5081 agent","e16b16d4:L5092 agent","e16b16d4:L5116 tool","e16b16d4:L5125 agent","e16b16d4:L5159 agent","e16b16d4:L5170 agent"],"by":["claude-code"]} -->
+
+## F-build-2203 SpeaksFirst.check: closedMorning must come before opener in the call
+Tried: calling SpeaksFirst.check(...) with opener: before closedMorning: true failed to compile with: error: argument 'closedMorning' must precede argument 'opener'. Worked: moving closedMorning before opener in the argument list (SpeaksFirstRound5Tests.swift).
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L5134 tool","e16b16d4:L5137 agent"],"by":["claude-code"]} -->
+
+## D-2221 Speaks-first round 5 pushes with [skip ci] only after check_all exits 0
+Decision: push commit 59f89f45 on claude/v15-speaks-first with [skip ci] once check_all exits 0 (no new Compile run until the lead says so).
+Why: the lead's instruction: "push 59f89f45 with [skip ci] when gate green (R-010 read by reason, D-412); report Compile 49035688879 result when it ends; no new Compile until lead says".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2222 The 60-row 'cut 0 of 60' count is tuned; it is never the reported number
+Decision: report the speaks-first stranger test result as a measured number, and do not report 'cut 0 of 60' as the result; the count was tuned against.
+Why: the lead's instruction: "'cut 0 of 60' is tuned, never the reported number (D-450)".
+Rejected: not stated.
+Why: the number to report is the held-out result from a stranger subagent writing 40 look-alike rows (numbers as time/price/age/count; night/evening/week/year as thing/tail), with the bar being named 0 of 40, and it is reported with the sha, because the 60-row count was tuned against.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

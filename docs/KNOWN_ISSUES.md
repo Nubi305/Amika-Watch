@@ -365,7 +365,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   does not end in an ordinal, a count or number, "of", a determiner or a bare adjective; the words after it were not
   "of …", "before …", "after …" or "up"; it was not cut short); otherwise only its day is named ("Good morning. Thinking
   of you today.", "How did Saturday go?"), and an undated part opens nothing. A stranger's 60 made-up dated rows:
-  53 named whole, 5 by their day, 2 silent, none cut (a check over made-up rows, not the person's).
+  52 named whole, 5 by their day, 3 silent, none cut; 40 look-alikes another stranger wrote (a number that is a time,
+  price, age or count; "night", "evening", "week", "year" as the thing or its tail): none named. Both sets are tuned
+  checks on made-up rows, not the person's, and not the reported numbers (phone-eval's rerun is).
   A dated thing within 7 days books its own mornings, its day and the morning after, days ahead (round 4); an event
   today whose morning has passed gets only the evening. At most 8 of her lines are pending at any time, soonest first
   (iOS keeps 64 pending notifications per app, shared with the person's own reminders). An undated thing (her memory's ongoing kind, like a court

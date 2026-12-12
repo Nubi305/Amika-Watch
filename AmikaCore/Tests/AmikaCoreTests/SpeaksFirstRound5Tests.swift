@@ -78,7 +78,7 @@ struct SpeaksFirstWholeTests {
         #expect(SpeaksFirstOpening.cut("last day of school") == .whole("last day of school"))
         #expect(SpeaksFirstOpening.cut("opening night of the play") == .whole("opening night of the play"))
         #expect(SpeaksFirstOpening.cut("hospital follow up appointment") == .whole("hospital follow up appointment"))
-        #expect(SpeaksFirstOpening.cut("year 11 prom") == .whole("year 11 prom"))
+        #expect(SpeaksFirstOpening.cut("grade 5 piano exam") == .whole("grade 5 piano exam"))
         #expect(SpeaksFirstOpening.cut("big quiz night") == .whole("big quiz night"))
         // An ordinal, a count, a number, "of", a determiner or a bare adjective at the end; "of …" cut short; too long.
         #expect(SpeaksFirstOpening.cut("first") == .partial)
@@ -190,6 +190,59 @@ struct SpeaksFirstWholeTests {
             #expect(read.thing == whole, "cut: \(row) -> \(read.thing)")
             named += 1
         }
-        #expect(noThing == 5 && silent == 2 && named == 53)
+        #expect(noThing == 5 && silent == 3 && named == 52)  // "year 11 prom": a time word first, silent
+    }
+
+    /// The lead's look-alike check for two of round 5's widenings, on 40 rows a stranger wrote: a number that is a
+    /// time, a price, an age or a count, and "night", "evening", "week", "year" as the whole thing or its tail. Bar:
+    /// named as a thing 0 of 40.
+    @Test func theStrangersFortyLookAlikesAreNeverNamed() {
+        let rows = [
+            "back by 6 tonight",
+            "paid 30 for it",
+            "20 quid down the drain",
+            "turning 40 on monday",
+            "he's 12 already wow",
+            "only 5 left in the box",
+            "3 more to go",
+            "got 2 of them yesterday",
+            "catching the 7 tomorrow",
+            "my 30 felt weird honestly",
+            "up at 9 tomorrow",
+            "she's almost 4 now",
+            "spent like 50 on snacks",
+            "the 10 was late again",
+            "4 hours of sleep maybe",
+            "a 5 out of 10 day",
+            "lost 15 bucks somewhere",
+            "need to leave at 8 friday",
+            "kids are 6 and 9",
+            "12 emails still unread",
+            "such a rough night",
+            "a night in finally",
+            "long night ahead tomorrow",
+            "barely slept last night",
+            "the night was so quiet",
+            "my evening is free",
+            "quiet evening on friday",
+            "lovely evening honestly",
+            "tired all evening",
+            "nothing planned this evening",
+            "long week ahead",
+            "whole week off monday",
+            "the week flew by",
+            "busy week again ugh",
+            "what a week",
+            "this year was a lot",
+            "next year maybe",
+            "year off to a slow start",
+            "the year went fast",
+            "maybe later this year",
+        ]
+        #expect(rows.count == 40)
+        for row in rows {
+            let named = SpeaksFirstOpening.thing(row, dated: true)
+            #expect(named == nil, "named: \(row) -> \(named ?? "")")
+        }
     }
 }

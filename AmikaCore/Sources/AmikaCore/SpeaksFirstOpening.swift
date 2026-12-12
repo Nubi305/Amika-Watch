@@ -89,7 +89,7 @@ public enum SpeaksFirstOpening {
     /// THING ends at the first of these (a day, a preposition, a plan verb, a joining word, a pronoun or verb).
     static let stopAt: Set<String> = Set("""
         today tomorrow tonight yesterday monday tuesday wednesday \
-        thursday friday saturday sunday this next last on at in with for to from by about after before during of as starts planned \
+        thursday friday saturday sunday this next last on at in with for to from by about after before during of as starts off ahead back nothing something anything everything maybe planned \
         coming booked scheduled lined arranged set and but or so that which who because if when where i he she it you we \
         they is are was were will be been being soon later then there here my his her their our your up
         """.split(separator: " ").map(String.init))
@@ -168,7 +168,8 @@ public enum SpeaksFirstOpening {
         come comes came go goes went arrive arrives arrived arriving visited begin begins began started ended finished \
         happen happens happened fixed get gets got wanted made take takes took do does did have has had see sees saw say \
         says said ran met drove fly flies flew played opened closed moved can could would should must may might \
-        shall will isn't aren't wasn't don't doesn't didn't won't can't going coming getting having doing seeing leaving
+        shall will isn't aren't wasn't don't doesn't didn't won't can't going coming getting having doing seeing leaving \
+        need needs left spent paid lost slept catching
         """.split(separator: " ").map(String.init))
     /// An ordinal keeps its head noun: "first exam", or "first of four exams" (the count is kept with it).
     static let ordinals: Set<String> = ["first", "second", "third", "fourth", "fifth", "sixth", "final", "last"]
@@ -180,6 +181,12 @@ public enum SpeaksFirstOpening {
         whole main good bad full half proper first-ever only same overnight
         """.split(separator: " ").map(String.init)).subtracting(["overnight"])
 
+    /// Round 5: no longer stop words (a "quiz night" is a thing), but never a thing first or after a quality word.
+    static let timeNouns: Set<String> = ["night", "evening", "morning", "afternoon", "week", "weekend", "month", "year"]
+    static let qualities: Set<String> = Set("""
+        long rough quiet lovely busy whole late early good bad free slow quick short hard tough nice great same big \
+        lazy chill relaxed hectic crazy mad full packed easy sleepless fun weird strange lonely
+        """.split(separator: " ").map(String.init))
     static let upNouns: Set<String> = ["follow", "check", "catch", "warm", "make", "clean", "sign", "line", "set", "build", "pick"]
 
     /// What the cut gives: the whole thing, a part of it (named only by its day, round 5), or nothing to say.
@@ -217,6 +224,8 @@ public enum SpeaksFirstOpening {
             }
             // "follow up", "check up": a closed list of nouns that take "up".
             let takesUp = lower == "up" && words.last.map { upNouns.contains($0.lowercased()) } == true
+            // Round 5 (the lead's look-alike check): a time word first is a time, not a thing ("a night in").
+            if words.isEmpty && timeNouns.contains(lower) { next = lower; break }
             if stopAt.contains(lower) && !takesUp && !(words.isEmpty && ordinals.contains(lower)) { next = lower; break }
             if verbs.contains(lower) { return nil }
             if word.first?.isUppercase == true { return nil }
@@ -234,7 +243,9 @@ public enum SpeaksFirstOpening {
         guard !words.isEmpty, !MemoryRules.topic(words.joined(separator: " ")).isEmpty
                 || words.contains(where: { ordinals.contains($0.lowercased()) }) else { return nil }
         let last = words.last!.lowercased()
-        let whole = !short && next != "of" && next != "up" && next != "before" && next != "after" && last != "of" && !ordinals.contains(last) && !counts.contains(last)
+        // A time word last after a quality word is a stretch of time ("quiet evening", "long week"), not a thing.
+        let stretch = words.count >= 2 && timeNouns.contains(last) && qualities.contains(words[words.count - 2].lowercased())
+        let whole = !stretch && !short && next != "of" && next != "up" && next != "before" && next != "after" && last != "of" && !ordinals.contains(last) && !counts.contains(last)
             && !SpeaksFirstGate.found(number, last) && !determiners.contains(last) && !adjectives.contains(last)
         let thing = words.joined(separator: " ")
         guard whole, !MemoryRules.topic(thing).isEmpty else { return .partial }
