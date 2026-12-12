@@ -167,14 +167,15 @@ final class PhoneModel {
     /// field. Nothing of the turn goes to Chat, her mind, history or a reminder (not `relay`).
     /// 48-2: a Watch turn from before the wipe's start (dropped) is answered here too: the same line while a wipe
     /// runs, the late line once the last one has returned, with the card when his words are flagged.
-    private func refuseDuringWipe(id: String?, sessionId: String?, typed: String?) {
-        let wiping = refusesTurns
-        let reply = DeleteAll.Busy.reply(typed: typed, cardEnabled: settings.crisisCard, wiping: wiping)
+    /// 49-3: `late` says the late line whatever the wipe's state (a Talk whose last chunk came before the wipe).
+    private func refuseDuringWipe(id: String?, sessionId: String?, typed: String?, late: Bool = false) {
+        let wiping = refusesTurns && !late
+        let line = DeleteAll.Busy.fixed(typed: typed, cardEnabled: settings.crisisCard, wiping: wiping)
+        let reply = line.reply
         if let id, let sessionId, TurnOrigin(sessionId: sessionId).repliesToWatch {
-            connectivity.began(id)  // begun after the wipe's fence: this reply may go
-            let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970,
-                                   mode: .full, mouth: nil, spokenOnPhone: false)
-            for message in relay.messages { connectivity.send(.talkReply(message)) }
+            connectivity.began(id)  // a no-op for a turn begun before the wipe: its fence stays
+            // 49-3: a fenced turn's fixed line still goes, and nothing else of it. 51-4: written to no file.
+            connectivity.sendFixedLine(line, id: id, sessionId: sessionId)
             if reply.care == nil { return }
         }
         busyNotice.refused(reply, wiping: wiping)  // 48-1: a card already shown stays; the line only while wiping
@@ -514,6 +515,7 @@ final class PhoneModel {
             assemblers[id] = nil
             talkRates[id] = nil
             finishedTalks.insert(id)
+            droppedTalks.remove(id)  // 49-3: its talk has ended
             replyRelays.removeAll { $0.id == id }
             LiteVoice.shared.stopListening()  // you stopped her on the Watch: no barge-in needed
             PhoneTalkVoice.shared.stop(turnId: id)  // and if the iPhone is saying the reply (Watch on its charger), it stops
@@ -1115,6 +1117,7 @@ extension PhoneModel {
                 wipingAll = false
                 DeleteAll.Unfinished.end(.standard)
                 busyNotice.wipeEnded()  // 48-3: "deleting" is no longer true; a card on it stays
+                droppedTalks = []  // 49-3: bounded: a talk from before this wipe has had its time
                 let held = heldIdeas
                 heldIdeas = []
                 held.forEach(acceptIdea)
@@ -1216,7 +1219,16 @@ extension PhoneModel {
         replyDesk.clear()  // its UserDefaults copy goes with the domain sweep above
         // A Talk half arrived is over: its later chunks, sent after the wipe began, never start it again (review 13-a);
         // 48-2: they are dropped (none kept) and its last chunk is answered with the fixed line, not silence.
-        assemblers.keys.forEach { droppedTalks.insert($0) }
+        // 49-3: one whose last chunk had already come (it waited for a gap) gets nothing more: the late line once, now,
+        // before delete_all reaches the Watch.
+        for (id, entry) in assemblers {
+            if entry.assembler.expectedCount != nil {
+                finishedTalks.insert(id)
+                refuseDuringWipe(id: id, sessionId: entry.sessionId, typed: nil, late: true)
+            } else {
+                droppedTalks.insert(id)
+            }
+        }
         assemblers = [:]
         liteDraft = ""
         lastLook = nil

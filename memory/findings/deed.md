@@ -60,3 +60,9 @@ fable-review-core: no MUST; gate talk opened 3 of 120 and asks 59 unchanged; Swi
 Why: fable-review-core rerun and phone-eval replay 2026-12-07
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-deed-11 51-5: a recall ask that starts remind me of or remind me which is read as a reminder order, and a title's full stop cuts
+Deed care takes remind me of my person's name and remind me which place has my thing as a reminder request; on a held true answer starting That's Mr Name the reply is cut at the title's full stop and a haven't-set-that-reminder line is put in: her words come out broken and the true name is lost (1 of 20 true rows; 1 honest row gets the reminder line). To true-word: remind me followed by of, which, what, who, where, when, how, whether or if is a recall ask, never an order; orders stay remind me to and remind me at/in/on/by a time; remind me about a thing is an order only with a time in the utterance; deed care's splitter uses persona.NOT_AN_END.
+Why: fable-review-app round 51-A on a stranger's set, on the lead too (Python; Swift pending)
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

@@ -37,3 +37,13 @@ Its dev2 set gained (end 40 of 40, polite 29 of 30, quiet 20 of 20, curt 10 of 1
 Why: Lead's blind run 2026-12-12 on a release test build, crisis screen file of round 8 in front
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-talk-2100 Phantom text could not be measured on the macOS runner
+Run 47730570740 (macos-26, Xcode 26.6) ran tools/phantom/phantom.swift but measured nothing: SFSpeechRecognizer authorization was never answered in 20 s, SpeechTranscriber was not available there, and `say` failed to make babble. Only the phone can show phantom text; the check is docs/LAB.md 17.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1649 tool","89d01067:L1679 agent"],"by":["claude-code"]} -->
+
+## F-talk-2101 Stop 'in time' check failed on a loaded macOS runner
+On the loaded macOS runner, the test 'clean verdict taken' failed in Compile 47739739351: the in-time check measured when the waiting task woke, not when the crisis screen answered. Fixed by the screen's own marks (see the stop decision). The turn's other wait for the same verdict still races a timer against the waiter's wake; it is recorded in docs/KNOWN_ISSUES.md. How often it happens on a phone: not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L2094 agent","89d01067:L2136 agent"],"by":["claude-code"]} -->

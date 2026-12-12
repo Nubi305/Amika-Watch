@@ -66,3 +66,8 @@ Wrong times booked 0, wrong selections 0, multi-cancel confirmed 6 of 6, non-ord
 Why: Reviewer fable-review-app
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
+A throwaway probe (deleted afterwards) read the hands sets, the MacNeed sets and the B2 lines with and without added sentence punctuation: 668 lines, 0 changed result (PUNCT-PROBE lines=668 moves=0). The sample lines read the same both ways. So adding periods to the fallback's text does not move MacNeed or the hands on these sets.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L11196 tool","722d2df1:L11200 agent","722d2df1:L11211 tool","722d2df1:L11214 agent"],"by":["claude-code"]} -->

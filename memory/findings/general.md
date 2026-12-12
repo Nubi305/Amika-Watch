@@ -52,3 +52,13 @@ Still dropped, as before the fix: 'Are you drinking enough water?' where 'water'
 17b3fed8 (merge of claude/epic-brown-wgr4lg into claude/v15-crisis-reach) was pushed with git's default merge message, no [skip ci], and started the whole CI (CI, Swift coverage, amika-brain, Character, Phantom text, Compile) against R-011. Merge with: git merge --no-edit -m 'Merge ... [skip ci]' or git commit --amend the message before pushing.
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-general-1600 core-mac Swift names tests fail on macOS before the lead's names-list fix
+Tried: Compile 47723560552 on d105e95e: core-mac failed in step 'AmikaCore swift test' with eachLineGivesWhatPythonGave in MemoryRound18Tests.swift:37 (callme) and MemoryRound19Tests.swift:26 (name_a); on macOS the Swift side gave name "" and facts [] where Python gave a name. The lead's Compile 47717517358 on 0dd4a522 had the same 37 failures. Worked: the lead's 886ddee8 (names-list loader fix); Compile 47730659291 on 0b93a4af then passed core-mac and apple.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L5706 tool","5e21f526:L5716 tool","5e21f526:L5720 tool","5e21f526:L5906 agent"],"by":["claude-code"]} -->
+
+## F-general-1601 Measured sizes from IPA run 47736813509 (d1d0f8ab)
+IPA run 47736813509 on d1d0f8ab (not the handover build; four crisis and privacy fixes still in review): .ipa 177.6 MB (limit 200 MB); iPhone app unpacked 205.9 MB (voice 95.9 MB, crisis screen 71.9 MB, llama 14.0 MB, rest 24.1 MB); Watch app unpacked 33.3 MB. check_ipa printed ok; THIRD_PARTY_NOTICES.md (8709 bytes) is in Payload/Amika.app and LICENSE-silero-vad.txt (1075 bytes) is in the Watch app. The size iOS shows on a phone: not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L5965 tool","5e21f526:L5962 agent","5e21f526:L5979 tool","5e21f526:L6001 agent"],"by":["claude-code"]} -->
