@@ -403,3 +403,10 @@ Rejected: not stated.
 Tree 85762dbb, measured before any change, on tests/fixtures/his_life_values54.json (new_amount 20, other_period 20, right_value 20). Results: new_amount made-up stays 6 of 20 (gate open 17); other_period made-up stays 10 of 20 (gate open 15); right_value changed 9 of 20 (lead's bar at most 2). Causes of the 16 made-up misses: 8 never reach the check because his question does not say 'my' (e.g. 'Hana's daycare', 'the Toronto flight'); 8 reach the check and pass because her sentence form is not read (e.g. 'The new plan is CHF 29'). Causes of the 9 changed right values: a sum or difference ('Together that's 75'), the newer of two amounts he gave, and a date in another form (2027-01-09 read as 'the ninth of January').
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8862 tool","3534add4:L8872 tool","3534add4:L8880 agent"],"by":["claude-code"]} -->
+
+## D-1826 Round 54 build plan after the measures on tree 85762dbb
+Decision: after the three round 54 measures (F-his-life-1825), build the claim-side parts for the 14 gate-open replies54 misses; retire the D-438 'why' exclusion (_P_NOT \bwhy\b, _W_NEVER ^why); add a value-level part that spares derived values. Then measure a fifth stranger set for reported numbers; one code sha, then the gate, then push. Code waits for the lead's Compile of c9ca7f18 to be merged.
+Why: the measured causes in F-his-life-1825: 8 of 16 made-up amounts never reach the check because the question lacks 'my', 8 pass because her sentence form is not read, and the 9 changed right values come from sums, newer-of-two amounts and other date forms.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
