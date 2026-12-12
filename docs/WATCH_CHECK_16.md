@@ -1,4 +1,4 @@
-# Watch check 16: does her voice work on a real Watch? (about 12 minutes, plus one at the next hour)
+# Watch check 16: does her voice work on a real Watch? (about 15 minutes, plus one at the next hour)
 
 This is docs/LAB.md check 16 for someone who is not a developer. No tools and no computer are needed: just the Watch,
 the iPhone and something to write on. Everything below has only been tested in simulators and on Linux. Until a person
@@ -112,6 +112,41 @@ line plays. (If it comes as a notification instead, tap it to hear it.) When her
 - *Pass:* she wakes. *Fail:* nothing happens, or a notification says "Amika stopped listening".
 - When you are done, tap **Stop listening** if you don't want Always Listening left on.
 
+**12. Stop phrases (3 minutes).** Ten short lines; for each, write ✓ if you saw and heard what it says, else what
+happened. Talk mode is changed on the iPhone, not the Watch: Amika on the iPhone > **Settings** > **Hourly & Watch** >
+**Talk mode** > **Voice Chat** (the Watch's Settings then shows "Talk Mode: Voice Chat"). Write down the mode it had.
+
+First, silence: on the Watch, tap Talk once and say nothing at all.
+- *You should see:* after two listens in a row with nothing heard, "Voice Chat ended - I didn't hear anything", and
+  she stops listening. *Write down:* "ended after two", "ended after one", or "kept listening".
+
+Then the ten lines. On the Watch, tap Talk once, and ask "Tell me a short story
+about a lighthouse". She does not hear you while she speaks, so for lines 1 to 4 **tap the screen once** while she
+speaks (she stops and listens), then say the line. Ask for the story again before each line that needs her speaking.
+| # | Say | Then you should see and hear |
+|---|---|---|
+| 1 | "Stop" | She stays quiet, no new bubble, and within a few seconds "Listening..." again (Voice Chat goes on). |
+| 2 | "Shh, hold that thought" | The same as 1. |
+| 3 | "Okay, that's enough, thanks" | The same as 1. |
+| 4 | "Don't stop, keep going" | She **answers** it (it is not a stop). |
+| 5 | Wait until she has finished the story and listens, then "That's all for now, thanks Amika" | No answer, the mic goes off and Voice Chat ends: the screen says "Tap to start Voice Chat". |
+| 6 | Start Voice Chat again, wait until she listens: "Let's call it a night" | The same as 5. |
+| 7 | Start Voice Chat again: "That's all I had for breakfast" | She **answers** it (not a stop). |
+
+On the iPhone (Always Listening on, Amika app in front): say "Hey Amika, tell me a short story about a lighthouse".
+While she speaks, say "Hey Amika", then the line. If she does not wake while she speaks, write "no wake in her voice"
+and say the line after she has finished.
+| # | Say | Then you should see and hear |
+|---|---|---|
+| 8 | "Never mind" | Her voice stops, one strong buzz (success), no reply from her in Chat. |
+| 9 | "Be quiet" | Her voice stops, a different buzz (warning), no reply from her in Chat. |
+| 10 | "Goodbye" | The same as 8. |
+
+When you are done, set Talk mode back to the mode you wrote down.
+
+A stop is never taken when the crisis screen gives the words any card, or has not answered within 2 seconds: then
+she answers instead. Write that down as what happened; it is not your mistake.
+
 ## What to send back
 
 Fill this in and send it as one message (copy it, change only what is in brackets):
@@ -120,7 +155,9 @@ Fill this in and send it as one message (copy it, change only what is in bracket
 > tap to live mic [ms], first buffer [ms], faults [none / word], level [dBFS]; wrist-down speak [pass/fail], think
 > [pass/fail], speaks [pass/fail], relaunch [pass/fail]; iPhone closed mid-answer [pass/fail: what showed];
 > that's all with link cut [pass/fail: seconds]; after Siri
-> [came back / tap to resume] and wake [pass/fail]; quiet minute off [before]→[after]; hour wake [pass/fail].
+> [came back / tap to resume] and wake [pass/fail]; quiet minute off [before]→[after]; hour wake [pass/fail];
+> Voice Chat silence [ended after two / ended after one / kept listening]; stop phrases 1-10 [✓ or what happened, one
+> per line number]; iPhone wake in her voice [yes / no wake in her voice].
 
 The watchOS version is in the Watch app on the iPhone: General > About. The Amika version is the **Version** line
 near the bottom of the Watch's Amika Settings.
@@ -134,6 +171,10 @@ near the bottom of the Watch's Amika Settings.
 - Step 9 is the only place anyone checks whether watchOS lets the wake mic come back by itself after an interruption.
   The app only asks. This guide checks it with the app in front; with the app in the background it stays **not
   measured**.
+- **Step 12** is the only place a stop phrase meets a real microphone and transcription (talk-flow item 2). Your
+  ten lines are the record: no log on either device holds the words. If the Device day's pocket day is running,
+  `pocket.missed.interrupted` in its report counts Watch Talks a stop ended (lines 1-3, 5, 6), but Stop taps count
+  there too. The iPhone's wake turns (8-10) are logged nowhere. Lines 4 and 7 must be answered: a stop there is a bug.
 - What CI and the tests already show is in docs/briefs/watch-real.md. The developer's version of these steps is
   docs/LAB.md check 16.
 

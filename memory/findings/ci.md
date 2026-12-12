@@ -749,3 +749,13 @@ PhoneTurnOutboxTests dated its turns 2026-12-02 and called append and restore wi
 Why: Gate full59 on 2026-12-12 after a five-day stop; fixed in e57f47fa; gate full60 exit 0
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-2100 Every macOS job that runs swift or xcodebuild must select Xcode 26 first
+Gate test test_macos_jobs_select_xcode26_before_swift failed for the new phantom-text.yml job until it had the step `XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)` followed by `sudo xcode-select -s "$XCODE"`. Copy that step from compile.yml.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1499 tool","89d01067:L1510 agent"],"by":["claude-code"]} -->
+
+## F-ci-2101 Compile 47716673331 failed on a Keep Memory UI probe, not on talk-flow code
+On 7a350b4 the apple build succeeded (** BUILD SUCCEEDED **). The failed step was the Probe on KeepMemoryUITests testBothSheetsPassTheAuditAtTheDefaultSize (90.3 s, exit 65); the audit lines showed 0 failures.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1352 tool","89d01067:L1361 agent"],"by":["claude-code"]} -->

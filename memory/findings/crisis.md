@@ -202,3 +202,8 @@ Closer-route retrains g9a (lr 2e-5) and g9b (5e-5), main adapter untouched, file
 Why: crisis-reach's report 2026-12-12, its own sets; the lead's blind sets not run on any candidate
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-crisis-2100 Blind round 1 on 4116c09: the crisis screen flagged stop lines before the stop rule
+On the lead's blind stop set run against 4116c09 (round 1), stop taken 11 of 40. The crisis screen flagged 19 of those 40 stop lines before the stop rule saw them. The stop rule never takes a flagged line; the flagged lines are crisis-reach's to fix. Blind counts for round 2: not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L840 agent"],"by":["claude-code"]} -->
