@@ -71,10 +71,15 @@ final class PhoneConnectivityManager: NSObject {
         WCSession.default.activate()
     }
 
-    /// Round 49-3: Delete All's fixed line to a Watch Talk begun before the wipe (its id is fenced, so `send` would
-    /// drop it). Only this line goes: the fence is not reopened, so no part of the old turn's reply can follow it.
-    func sendFixedLine(_ chunk: TalkReplyChunk) {
-        deliver(.talkReply(ledger.stamp(chunk).chunk))
+    /// Round 49-3: Delete All's fixed line for a Watch turn refused during a wipe, also to one begun before it (its
+    /// id is fenced, so `send` would drop it). Only this line goes: the fence is not reopened, so no part of the old
+    /// turn's reply can follow it. 51-3: it takes which fixed line, never a chunk, so it can carry nothing else.
+    /// 51-4: stamped memory-only, so the kept-reply file is removed, never written: Delete All ends with nothing of
+    /// the old conversation on disk, its turn ids included (the Watch can still ask for the line again).
+    func sendFixedLine(_ line: DeleteAll.FixedLine, id: String, sessionId: String) {
+        for chunk in line.messages(id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970) {
+            deliver(.talkReply(ledger.stamp(chunk, onDisk: false).chunk))
+        }
         keepLedger()
     }
 

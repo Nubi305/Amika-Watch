@@ -49,24 +49,50 @@ import Testing
 
     /// Every line of the iPhone app that makes a talk_reply or look_reply to send goes through the manager's send.
     static let senders = [
-        "AmikaPhone/Models/PhoneModel.swift": 13,  // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
+        "AmikaPhone/Models/PhoneModel.swift": 12,  // resend x2, Look answer, relay(), Bridge stream, her mind/Lite,
                                                    // Look note, Look stream x2, Look answer, a stop phrase's end
-                                                   // (endTalkQuietly, talk-flow), Delete All's fixed line
-                                                   // to a Talk/Text and to a Look (46-1)
+                                                   // (endTalkQuietly, talk-flow), Delete All's fixed line to a Look
+                                                   // (46-1); to a Talk/Text it goes by sendFixedLine (51-3)
         "AmikaPhone/Services/Notifications.swift": 2,
         // watch-real (ReplyParts.swift): the manager numbers a reply (send), resends kept parts (reply_resume) and
         // sends the whole text by transferUserInfo; each passes `replies.allows` first (checked below).
-        "AmikaPhone/Services/PhoneServices.swift": 6,  // + sendFixedLine (49-3: only refuseDuringWipe calls it)
+        "AmikaPhone/Services/PhoneServices.swift": 6,  // + sendFixedLine (49-3: only refuseDuringWipe calls it; 51-3:
+                                                       // it takes a DeleteAll.FixedLine, never a chunk)
     ]
 
     /// The manager's own reply lines (watch-real), each behind the gate.
     static let managerLines = [
         "deliver(.talkReply(ledger.stamp(chunk).chunk))",
+        // 51-3: the fence's one exception, Delete All's fixed line (fixedLinesAloneGoPastTheFence below).
+        "deliver(.talkReply(ledger.stamp(chunk, onDisk: false).chunk))",
         "for part in parts where replies.allows(.talkReply(part)) {",
         "deliver(.talkReply(part))",
         "replies.allows(.talkReply(whole)) else { return }",
         "WCSession.default.transferUserInfo(WCMessage.talkReply(whole).dictionary())",
     ]
+
+    /// Reviewer 51-3: what goes past the fence is held by the type, not by its one caller: sendFixedLine takes which
+    /// fixed line (a case with no text of its own, only the refused turn's care) and the turn's ids, and builds the
+    /// chunks itself, so no other text can be handed to it.
+    @Test func fixedLinesAloneGoPastTheFence() throws {
+        let manager = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Services/PhoneServices.swift"), encoding: .utf8)
+        #expect(manager.contains("func sendFixedLine(_ line: DeleteAll.FixedLine, id: String, sessionId: String) {"))
+        let fixed = try PhoneHandsTurnBeginsWiringTests.body(of: "sendFixedLine", in: manager)
+        #expect(fixed.contains("for chunk in line.messages(id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970) {"))
+        #expect(!fixed.contains("replies."), "it does not reopen the fence")
+        let core = try String(contentsOf: Self.root().appendingPathComponent("AmikaCore/Sources/AmikaCore/DeleteAll.swift"), encoding: .utf8)
+        let cases = core.components(separatedBy: "\n").filter { $0.trimmingCharacters(in: .whitespaces).hasPrefix("case ") }
+        let fixedCases = cases.filter { $0.contains("(care: CareNotice?)") }
+        #expect(fixedCases.map { $0.trimmingCharacters(in: .whitespaces) } == ["case busy(care: CareNotice?)", "case late(care: CareNotice?)"])
+        // Each case's text is one of the two fixed lines, whatever care it carries.
+        let card = CareNotice(categories: [.distress])
+        for line in [DeleteAll.FixedLine.busy(care: nil), .late(care: nil), .busy(care: card), .late(care: card)] {
+            let messages = line.messages(id: "t1", sessionId: "watch-s1", timestamp: 0)
+            #expect(messages.count == 1 && messages[0].audioChunk == nil, "text only")
+            #expect([DeleteAll.Busy.line, DeleteAll.Busy.lateLine].contains(messages[0].textChunk))
+            #expect(messages[0].care == line.care)
+        }
+    }
 
     @Test func everyReplyToTheWatchPassesTheOneGate() throws {
         var found: [String: Int] = [:]

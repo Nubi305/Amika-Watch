@@ -42,8 +42,7 @@ import Testing
 
     @Test func aFencedTurnGetsOnlyItsFixedLinePastTheFence() throws {
         let refuse = try Self.body("refuseDuringWipe")
-        #expect(refuse.contains("let fenced = !connectivity.isCurrent(id)"))
-        #expect(refuse.contains("if fenced { connectivity.sendFixedLine(message) } else { connectivity.send(.talkReply(message)) }"))
+        #expect(refuse.contains("connectivity.sendFixedLine(line, id: id, sessionId: sessionId)"))  // 51-3: fenced or not
         let model = try Self.model()
         #expect(model.components(separatedBy: "sendFixedLine(").count == 2, "only refuseDuringWipe goes past the fence")
         let manager = try String(contentsOf: PhoneHandsTurnBeginsWiringTests.root.appendingPathComponent("AmikaPhone/Services/PhoneServices.swift"), encoding: .utf8)

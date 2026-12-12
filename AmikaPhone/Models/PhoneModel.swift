@@ -170,16 +170,12 @@ final class PhoneModel {
     /// 49-3: `late` says the late line whatever the wipe's state (a Talk whose last chunk came before the wipe).
     private func refuseDuringWipe(id: String?, sessionId: String?, typed: String?, late: Bool = false) {
         let wiping = refusesTurns && !late
-        let reply = DeleteAll.Busy.reply(typed: typed, cardEnabled: settings.crisisCard, wiping: wiping)
+        let line = DeleteAll.Busy.fixed(typed: typed, cardEnabled: settings.crisisCard, wiping: wiping)
+        let reply = line.reply
         if let id, let sessionId, TurnOrigin(sessionId: sessionId).repliesToWatch {
-            connectivity.began(id)  // begun after the wipe's fence: this reply may go
-            let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970,
-                                   mode: .full, mouth: nil, spokenOnPhone: false)
-            // 49-3: a turn begun before the wipe is fenced; its fixed line still goes, and nothing else of it.
-            let fenced = !connectivity.isCurrent(id)
-            for message in relay.messages {
-                if fenced { connectivity.sendFixedLine(message) } else { connectivity.send(.talkReply(message)) }
-            }
+            connectivity.began(id)  // a no-op for a turn begun before the wipe: its fence stays
+            // 49-3: a fenced turn's fixed line still goes, and nothing else of it. 51-4: written to no file.
+            connectivity.sendFixedLine(line, id: id, sessionId: sessionId)
             if reply.care == nil { return }
         }
         busyNotice.refused(reply, wiping: wiping)  // 48-1: a card already shown stays; the line only while wiping

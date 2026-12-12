@@ -287,7 +287,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   finishes a wipe the app was killed in refuses turns until it ends. A crisis card on the Watch's refusal reply lasts
   only until the Watch's own wipe lands (reviewer 48-4): the iPhone sends delete_all to the Watch at the end of its own
   wipe, after any refusal reply, and wipeThisWatch empties the reply text; the iPhone keeps its own card. Refusals
-  during the Mac part come after that and stay.
+  during the Mac part come after that and stay. The same holds for the late line to a Watch Talk whose last chunk came
+  before the wipe (49-3): it reaches the Watch just before delete_all, and the Watch's own wipe takes it off the screen
+  at once; a copy after that matches no turn and is not shown (by reading, round 51). No fixed line sent during a wipe
+  is written to the iPhone's kept-reply file (reviewer 51-4).
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
   flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).
