@@ -8,6 +8,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-talk-06 talk-flow round 3 (85a5282c): the blind set did not move, 32 of 40 stops taken; list rounds end here (finding, talk, 2026-12-12)
+- F-memory-12 parity-guard a0a5daf0 merged as a recorded exception; the learn call makes up facts on 9 of 45 lines (finding, memory, 2026-12-12)
+- F-his-life-06 Round 50: his-life 9d713f65 passes D-442; every made-up claim that stays is on a turn where no check opened (finding, his-life, 2026-12-12)
+- F-door-09 Round 49: phone-turn 63db1f8b on the lead (no MUST); ways-in 61e9d73a not merged; watch-real c28ae11e no finding (finding, door, 2026-12-12)
+- F-ci-128 A test that dated its turns and used the real clock failed eight days later; hand-over build IPA 49014852948 on e57f47fa (finding, ci, 2026-12-12)
 - F-watch-07 A clean merge of two workers broke the Swift test build: talk-flow's StopEnding.watchMessage against watch-real's ledger (finding, watch, 2026-12-07)
 - F-watch-06 Round 43: watch-real 1e9001d9 confirmed (40-1): text on screen with no card in 0 of 6,160 receiver steps (finding, watch, 2026-12-07)
 - F-watch-05 Round 40 (watch-real 793cd494): the card is there at the end of every case, but not while a flagged reply is still arriv (finding, watch, 2026-12-07)
@@ -18,11 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-speaks-first-02 speaks-first fix sha ab7ee56f: name, past event, space, second flag and time-of-day gates; phone-eval reruns the 30 stat (finding, speaks-first, 2026-12-07)
 - F-speaks-first-01 speaks-first 8728ebf0 on the 30 blind states: mechanics pass, but she calls him by her own name in 29 of 89 morning line (finding, speaks-first, 2026-12-07)
 - F-setup-07 Round 45: easy-setup 3a20670c clear (41-1, 41-2, 41-3 fixed by reading) (finding, setup, 2026-12-07)
-- F-setup-06 Round 41 (easy-setup 248ac6e7): D-441 holds by reading, but first run's Continue saves the region as a chosen country (finding, setup, 2026-12-07)
-- F-memory-1400 Learn call then like rule on 45 fresh dev lines (gemma3 4B Q4_K_M, llama.cpp, Mac JSON path) (finding, memory, 2026-12-07)
-- F-memory-11 parity-guard round 21 fix 4d019cb8: false likes down, but the like rule vetoes 9 of 22 real likes outside the simple fra (finding, memory, 2026-12-07)
-- F-memory-10 memory-see 9767df02: Forget and Fix fail on fresh stores; the phone holds no vectors; round 3 lists and lets the person (finding, memory, 2026-12-07)
-- F-memory-09 parity-guard round 21 at 1e4d4215: a like files only from his own frame; traps filed as his 16 of 22 down to 0 on its ow (finding, memory, 2026-12-07)
 
 ## Every entry
 
@@ -759,7 +759,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-78 ollama.version() raises when Ollama is not running
   - F-character-79 Run 47490543858: python and python-pipe prompts match wherever their histories match
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
-- `findings/ci.md`: 135 findings
+- `findings/ci.md`: 136 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -895,6 +895,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-125 A new package resource needs a core-mac run before the lead takes it; read a Compile by its build steps and core-mac
   - F-ci-126 A worker branch whose history holds another branch's files removed is taken as a patch, never merged
   - F-ci-127 The lead may not cancel another session's CI run: the permission check refused it
+  - F-ci-128 A test that dated its turns and used the real clock failed eight days later; hand-over build IPA 49014852948 on e57f47fa
 - `findings/crisis.md`: 31 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -942,7 +943,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
   - F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says
-- `findings/door.md`: 8 findings
+- `findings/door.md`: 9 findings
   - F-door-01 The turn door: a macOS-only compile error, a contaminated branch, and round 32
   - F-door-02 Door round 36 (re-read of round 32's fixes): no MUST; words typed before Delete All can return during the screen's wait
   - F-door-03 Round 38-A (ways-in's intents on f2bd43ef): no path past the crisis screen by reading; a turn queued behind another is n
@@ -951,6 +952,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-door-06 Round 43: ways-in a16aa8ae confirmed by reading, no MUST; 43-3 the crisis sheet can wait behind another open sheet
   - F-door-07 Round 46 (phone-turn 21fa0760): 42-1 fixed by reading; 46-1 MUST: crisis words during the Delete All wipe get no card an
   - F-door-08 Round 48: phone-turn 1e2eabf8 merged (no worse than the lead on any path); the hand-over build waits for one more sha
+  - F-door-09 Round 49: phone-turn 63db1f8b on the lead (no MUST); ways-in 61e9d73a not merged; watch-real c28ae11e no finding
 - `findings/eval.md`: 1 finding
   - F-eval-01 Live noise band for the deed rule: held-out cells move up to 0.026 between runs of the same replies
 - `findings/features.md`: 12 findings
@@ -986,7 +988,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-09 Blind round 29 on phone-hands 80d8af19: hard bars hold, no count worse than the lead; selections and article asks miss b
   - F-hands-10 Blind round 33-A on hands round 30: better than the lead on three counts, four faults in what it adds
   - F-hands-11 Round 37-C (phone-hands 2a136b5f): every merge bar met on the same 227 lines
-- `findings/his-life.md`: 8 findings
+- `findings/his-life.md`: 9 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
@@ -995,6 +997,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-his-life-1801 his-life freeze: 6d + tier 2 + widened lead-in in one sha; blind6 now seen for tier 2
   - F-his-life-1802 Year in words: no failure inside one text; ground read per text, unreadable runs read as pieces (36ffcd7)
   - F-his-life-05 his-life b5d56b6 on the lead; the gate opens where it should, the cost is the trim
+  - F-his-life-06 Round 50: his-life 9d713f65 passes D-442; every made-up claim that stays is on a turn where no check opened
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
@@ -1065,7 +1068,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
 - `findings/macneed.md`: 1 finding
   - F-macneed-17700 MacNeed precision case: climate questions ("this time of year", season + weather words) are taken as .tools
-- `findings/memory.md`: 12 findings
+- `findings/memory.md`: 13 findings
   - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
   - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba
   - F-memory-03 Core review re-check at parity-guard 8d311b82: 14-4, 14-2, 14-1 hold; names filed from talk are left
@@ -1078,6 +1081,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-10 memory-see 9767df02: Forget and Fix fail on fresh stores; the phone holds no vectors; round 3 lists and lets the person
   - F-memory-11 parity-guard round 21 fix 4d019cb8: false likes down, but the like rule vetoes 9 of 22 real likes outside the simple fra
   - F-memory-1400 Learn call then like rule on 45 fresh dev lines (gemma3 4B Q4_K_M, llama.cpp, Mac JSON path)
+  - F-memory-12 parity-guard a0a5daf0 merged as a recorded exception; the learn call makes up facts on 9 of 45 lines
 - `findings/memory-eval.md`: 7 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
@@ -1225,12 +1229,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/speaks-first.md`: 2 findings
   - F-speaks-first-01 speaks-first 8728ebf0 on the 30 blind states: mechanics pass, but she calls him by her own name in 29 of 89 morning line
   - F-speaks-first-02 speaks-first fix sha ab7ee56f: name, past event, space, second flag and time-of-day gates; phone-eval reruns the 30 stat
-- `findings/talk.md`: 5 findings
+- `findings/talk.md`: 6 findings
   - F-talk-01 Blind round 32 on talk-flow 4116c09: stop phrases end the talk in 11 of 40 (bar 36); two causes
   - F-talk-02 Stop grammar blind (talk-flow 11a9a0bc): 34 of 40 alone, 20 of 40 with the screen
   - F-talk-03 Round 38-B (talk-flow c7035652): stop taken 34 of 40, ordinary 0 of 60, crisis 0 of 20 on the held set; phantom text not
   - F-talk-04 With the round 8 crisis screen in front, spoken stop phrases end her talk 32 of 40 (round 7's screen: 20; bar 36)
   - F-talk-05 talk-flow bfbd0556: the stop path decides in time by marks on the injected clock; the door's verdict wait has the same w
+  - F-talk-06 talk-flow round 3 (85a5282c): the blind set did not move, 32 of 40 stops taken; list rounds end here
 - `findings/tests.md`: 1 finding
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
 - `findings/tools.md`: 53 findings
