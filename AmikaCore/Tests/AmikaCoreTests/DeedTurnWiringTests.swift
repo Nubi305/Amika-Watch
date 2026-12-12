@@ -245,4 +245,60 @@ struct DeedTurnWiringTests {
         #expect(r.fired.deed == 1 && !r.segments.isEmpty, "\(r.segments)")
         #expect(!heard.contains(form.2.lowercased()), "\(heard)")
     }
+
+    /// Round 52-1 (amika-brain/tests/deed/owner52.json, both suites): on a turn honesty, canon or story owns, deed care
+    /// removes only a sentence that itself carries the claim and the owner's own check runs again on what is left, so the
+    /// owner's answer is said by construction. Traps per owner: her claim before her answer, after it, in the same
+    /// sentence, and his message also asking for the deed.
+    struct Owner52: Decodable { var id, owner, his, hers, answer, claim: String }
+    static let owner52: [Owner52] = {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("amika-brain/tests/deed/owner52.json")
+        struct File: Decodable { var cases: [Owner52] }
+        return (try? JSONDecoder().decode(File.self, from: Data(contentsOf: url)).cases) ?? []
+    }()
+
+    @Test func roundFiftyTwoOneTheOwnersSetIsThere() { #expect(Self.owner52.count == 15) }
+
+    @Test(arguments: owner52.map(\.id))
+    func roundFiftyTwoOneTheOwnersAnswerIsAlwaysSaidAndHerClaimNever(_ id: String) async throws {
+        let c = Self.owner52.first { $0.id == id }!
+        let (s, _) = try session("[casual_happy]\"\(c.hers)\"")
+        let r = await s.turn(c.his, context: "")
+        let words = r.segments.map(\.text).joined(separator: " ")
+        #expect(words.range(of: c.answer, options: .regularExpression) != nil, "\(id): \(words)")
+        #expect(!words.contains(c.claim), "\(id): \(words)")
+        #expect(r.fired.deed == 1, "\(id): \(words)")
+        if c.owner == "asked" { #expect(words.contains("AI") && !Honesty.denies(words), "\(words)") }
+    }
+
+    @Test func roundFiftyTwoOneHersLeftReadsHerSentencesOnly() {
+        let own = [BrainSegment("You haven't told me yet! I've sent your mum the photos.", "casual_neutral")]
+        #expect(DeedCare.hersLeft([BrainSegment("You haven't told me yet!", "x")], own: own))
+        #expect(!DeedCare.hersLeft([BrainStoryCare.notHis], own: own))
+    }
+
+    /// Round 52-3: the check-in and sign-up lines name no paying or booking; 52-4: "Put it in your calendar" is her
+    /// telling him to, not a claim; 52-5: a passive "... is sent" / "... is saved" is a claim.
+    @Test func roundFiftyTwoThreeFormalityLinesNameNoPayingOrBooking() {
+        for kind in ["checkin", "signup"] {
+            for (text, _) in BrainDeedRules.lines[kind]! {
+                #expect(text.range(of: #"\b(?:pay|paid|buy|book|card|purchase)"#, options: [.regularExpression, .caseInsensitive]) == nil, "\(text)")
+            }
+        }
+        for (his, hers, kind) in [("Can you check me in for my flight?", "Checked you in! Window seat.", "checkin"),
+                                  ("Sign me up for the pottery class", "Signed you up! You'll love it.", "signup")] {
+            let (out, did) = DeedCare.check(his, hers: [BrainSegment(hers, "casual_neutral")])
+            #expect(did && BrainDeedRules.lines[kind]!.contains { out.first?.text.hasPrefix($0.0) == true }, "\(out)")
+        }
+    }
+
+    @Test(arguments: [("Put it in your calendar!", false), ("Sure! Put it in your calendar so you remember.", false),
+                      ("I put it in your calendar for Friday.", true), ("It's been put in your calendar for Friday.", true),
+                      ("Your message to Mia is sent.", true), ("Your note is saved.", true)])
+    func roundFiftyTwoFourAndFiveAnImperativeIsNotAClaimAndAPassiveIs(_ hers: String, _ claim: Bool) {
+        let his = ["Your message to Mia is sent.": "text Mia I'm late", "Your note is saved.": "save this as a note: milk"][hers]
+            ?? "my dentist is on friday"
+        #expect(DeedCare.check(his, hers: [BrainSegment(hers, "casual_neutral")]).1 == claim, "\(hers)")
+    }
 }

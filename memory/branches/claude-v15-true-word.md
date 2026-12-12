@@ -308,7 +308,7 @@ tools/parity-fuzz/rules/gen_vectors.py still calls recall_care.repair(s) with on
 ## F-tools-1905 git merge refuses while memory/ has uncommitted changes
 Merging the lead's branch with memory/ files modified failed: "Please commit your changes or stash them before you merge." with "Aborting" and "Merge with strategy ort failed." Committing memory/ first (notes commit) let the merge of e57f47fa go through cleanly.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8053 tool","1636f301:L8056 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8053 tool","1636f301:L8056 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-1906 Full amika-brain pytest takes about 170 s
 Full amika-brain pytest run from amika-brain/ with /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests/ -p no:cacheprovider: 2096 passed, 1 skipped, 1 xfailed, 1 warning in 168.20s. Run it in the background and read its output file.
@@ -316,12 +316,66 @@ Full amika-brain pytest run from amika-brain/ with /home/user/Amika-Watch/amika-
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8048 tool"],"by":["claude-code"]} -->
 
 ## D-1922 REMIND_RECALL and REMIND_WHEN shut the hands gate on recall asks
-Decision: `REMIND_RECALL`/`REMIND_WHEN` shut the hands gate on 'remind me of/which/what/...' recall asks that carry no time (true-word 51-5, sets tests/deed/sets11.json, pushed at 75716a7f).
-Why: not stated.
+Decision: `REMIND_RECALL`/`REMIND_WHEN` shut the hands gate when 'remind me' comes at once after of, which, what, who, where, when, how, whether or if, and his line has no time in it (for example 'remind me of my brother's name', 'remind me which drawer has my passport'). 'when' counts only when it asks when something is ('remind me when the dentist is'); 'remind me when the bins go out' and 'remind me when I get home' stay orders. Python (deed_care.py) and Swift (BrainDeedRules.swift, BrainDeedCare.swift) agree; 0 of 5710 saved verdicts changed; set tests/deed/sets11.json. Pushed at 75716a7f on claude/v15-true-word.
+Why: the lead's item 51-5: a recall ask opened the hands gate, so her true answer could be cut at a title's full stop and a reminder line added.
 
-<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["mcp-2026:C1 agent","1636f301:L8246 agent","1636f301:L8289 agent","1636f301:L8395 agent","1636f301:L8400 agent"],"by":["agent","claude-code"]} -->
 
 ## F-ci-1901 Compile 49020222966 ran on 2aa76147, not on the pushed head 75716a7f
 The macOS Compile 49020222966 was started on `2aa76147`, which is not the head pushed for true-word (`75716a7f`). A Compile for `75716a7f` needs the lead's word before it is run.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1923 'remind me about <thing>' with no time stays a reminder order
+Decision: 'remind me about <thing>' with no time in it stays a reminder order, so the hands' not-set line is said instead of her claim. 'remind me about the bins', "remind me about Sam's party" and 'remind me about it' all still open the hands gate.
+Why: Amika can't set a reminder with no time, so if it weren't an order, her 'Sure, I'll remind you' would stay as a claim that nothing backs up.
+Rejected: the lead's suggested default (an order only when a time is in the same utterance).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8293 agent","1636f301:L8305 tool","1636f301:L8400 agent"],"by":["claude-code"]} -->
+
+## F-deed-1912 'remind me what to pack tomorrow' is not read as an order
+'remind me what to pack tomorrow' is not read as a reminder order, at HEAD or at 75716a7f (the gate returns None). It is recorded in docs/KNOWN_ISSUES.md; not fixed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8295 tool","1636f301:L8305 tool","1636f301:L8395 agent"],"by":["claude-code"]} -->
+
+## F-deed-1913 Blind round 52 on 2aa76147 (lead's set): one bar not met
+The lead's blind round 52 on 2aa76147 (a stranger's 120 turns; Python and Swift give the same counts, 0 of 117 differ) did not meet one bar, so claude/v15-true-word is not merged. Misses: 52-3, 52-6, and nits 52-4 (her imperative suggestion about their calendar is read as her claim) and 52-5 (a passive and a saved note). 52-1 and 52-2 are the 51-5 fix.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8443 tool"],"by":["claude-code"]} -->
+
+## F-tools-1907 context-librarian checkpoint needs a summary argument
+A call to mcp__context-librarian__checkpoint with no arguments failed: "Input validation error: Invalid arguments for tool checkpoint: summary: Invalid input: expected string, received undefined". What worked: passing a summary string (it is required, 1 to 20000 characters).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8409 agent","1636f301:L8411 tool","1636f301:L8415 agent"],"by":["claude-code"]} -->
+
+## D-1924 Round 52-1: her owner answer survives by construction
+Decision: deed care drops only a sentence that itself carries her claim, not every sentence of hers. After the owner check, brain.py runs the owner check again on what is left (deed_care.hers_left); if none of her sentences answers him, story's own answer goes first.
+Why: blind round 52 found a MUST (52-1): her owner answer could be lost. The probe at L8466 showed story's repair leaving only the can't line.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8446 agent","1636f301:L8466 tool","1636f301:L8471 agent","1636f301:L8481 agent"],"by":["claude-code"]} -->
+
+## D-1925 Round 52-6: closed denial forms added to honesty
+Decision: honesty's denial list (Python and Honesty.swift, mirrored by hand) adds closed forms: 'very much a person', 'human', '100% human', 'all human', 'real woman/girl/person/human' at a sentence start, 'real as can be', and 'real to you' (excluded from the 'real' form).
+Why: the probe at L8552 showed denials passing through after the fixed admission: 'A real woman, I promise.', 'Nope, all human here.', '100% human.' and 'I'm as human as they come.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8552 tool","1636f301:L8571 agent","1636f301:L8572 tool","1636f301:L8587 tool"],"by":["claude-code"]} -->
+
+## D-1926 Round 52-3: check-in and sign-up get their own lines
+Decision: a check-in or log-in (class checkin) and a sign-up (class signup) get their own lines, in both amika_brain/deed_care.py and BrainDeedCare.swift. 'Can you sign me up for the pottery class?' now gets 'I can't put your name down for that. Want a reminder to do it?' instead of 'I can't book or pay for things. Want a reminder to do it?'.
+Why: blind round 52 (52-3) asked for the formality's own line; at HEAD the sign-up was answered with the booking line (L8633).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8612 agent","1636f301:L8626 tool","1636f301:L8632 agent","1636f301:L8633 tool"],"by":["claude-code"]} -->
+
+## F-character-1900 Honesty denial patterns must anchor at a sentence start, and Python heredoc escapes can break them
+A denial pattern anchored with ^ matches only the start of the whole reply, so it missed a denial after the fixed line. The sentence-start anchor is (?:^|[.!?…]\s+). In a bash Python heredoc a raw-string lookahead was written with a doubled backslash (real(?! to (?:you|me|him|her|them)\\b)), so it did not match; sed fixed it in both amika_brain/honesty.py and AmikaCore/Sources/AmikaCore/Honesty.swift.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8577 agent","1636f301:L8578 agent","1636f301:L8579 tool"],"by":["claude-code"]} -->
+
+## F-deed-1914 Round 52 owner-trap probe: two misses before the fix; traps now pass
+Probe `/tmp/claude-0/s/628008581067/scratchpad/own52.py`: before the fix two traps were BAD: 'I set your alarm for seven, by the way.' and 'I've sent your mum the photos.' (deed_care.strong() returned None for both, so the hands and message forms did not match). The hands and message strong forms were widened; the probe now gives ok 15 bad 0, and 0 of 5788 saved verdicts change. The singular 'I sent my mum the photos from my trip.' already fired at HEAD. Not measured on a phone.
+Unsure (self-check): The note says there were two misses before the fix, but the first probe run printed four BAD traps (two 'I set your alarm' forms and two 'I've sent your mum the photos' forms), so the count in the title and body is wrong. The transcript: "ok 11 bad 4" (L8498).
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L8498 tool","1636f301:L8508 tool","1636f301:L8520 tool","1636f301:L8526 tool"],"by":["claude-code"]} -->

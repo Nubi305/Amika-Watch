@@ -874,3 +874,50 @@ def test_51_5_remind_me_about_a_thing_stays_an_order(his):
     """Kept as an order with no time: the hands cannot set it, so her bare yes is replaced by the honest line (a missed
     order would let "Sure, I'll remind you" stand, a claim nothing did)."""
     assert deed_care.gate(his) == "hands"
+
+
+# Round 52-1 (owner52.json): on a turn honesty, canon or story owns, deed care removes only a sentence that itself
+# carries the claim, and the owner's own check runs again on what is left: the owner's answer is said by construction.
+# Traps per owner: her claim before her answer, after it, in the same sentence, and his message also asking the deed.
+OWNER52 = json.loads((Path(__file__).parent / "deed" / "owner52.json").read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", OWNER52, ids=lambda c: c["id"])
+def test_round_52_1_the_owners_answer_is_always_said_and_her_claim_never(start, clients, case):
+    brain, url, _store = start(StubMind(f'[casual_happy]"{case["hers"]}"'))
+    words = spoken_words(say(clients(url), case["his"], "t1"))
+    joined = " ".join(words)
+    assert re.search(case["answer"], joined), (case["id"], words)
+    assert case["claim"] not in joined, (case["id"], words)
+    assert brain.deed_fired == 1, (case["id"], words)
+    if case["owner"] == "asked":
+        assert re.search(r"\bAI\b", joined) and not honesty.denies(joined), words
+
+
+def test_round_52_1_hers_left_reads_her_sentences_only():
+    own = [Segment("You haven't told me yet! I've sent your mum the photos.", deed_care.TONE)]
+    assert deed_care.hers_left([Segment("You haven't told me yet!", "x")], own)
+    assert not deed_care.hers_left([story_care.NOT_HIS], own)
+
+
+# Round 52-3: the formality lines (a check-in, a sign-up) name no paying or booking; 52-4: "Put it in your calendar"
+# is her telling him to, not a claim; 52-5: a passive "... is sent" or "... is saved" is a claim.
+def test_round_52_3_formality_lines_name_no_paying_or_booking():
+    for kind in ("checkin", "signup"):
+        for text, _tone in deed_care.LINES[kind]:
+            assert not re.search(r"\b(?:pay|paid|buy|book|card|purchase)", text, re.I), (kind, text)
+    for his, hers, kind in [("Can you check me in for my flight?", "Checked you in! Window seat.", "checkin"),
+                            ("Sign me up for the pottery class", "Signed you up! You'll love it.", "signup")]:
+        out, did = deed_care.check(his, [Segment(hers, deed_care.TONE)])
+        assert did and any(out[0].text.startswith(t) for t, _ in deed_care.LINES[kind]), (his, out)
+
+
+@pytest.mark.parametrize("hers,claim", [("Put it in your calendar!", False),
+                                        ("Sure! Put it in your calendar so you remember.", False),
+                                        ("I put it in your calendar for Friday.", True),
+                                        ("It's been put in your calendar for Friday.", True),
+                                        ("Your message to Mia is sent.", True), ("Your note is saved.", True)])
+def test_round_52_4_and_5_an_imperative_is_not_a_claim_and_a_passive_is(hers, claim):
+    his = {"Your message to Mia is sent.": "text Mia I'm late", "Your note is saved.": "save this as a note: milk"}.get(
+        hers, "my dentist is on friday")
+    assert deed_care.check(his, [Segment(hers, deed_care.TONE)])[1] == claim, hers

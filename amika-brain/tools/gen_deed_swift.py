@@ -143,6 +143,7 @@ def render() -> str:
     let("echo", pat(d._ECHO))
     # round 2d
     let("doneAlone", pat(d._DONE_ALONE))
+    let("resultSoon", pat(d._RESULT_SOON))
     let("doneIn", pat(d._DONE_IN))
     let("canDo", pat(d._CAN_DO))
     let("answers", pat(d._ANSWERS))
@@ -160,6 +161,7 @@ def render() -> str:
     let("hands3", strings(list(d.CAN_DO)))
     let("toHands", strings(list(d._TO_HANDS)))
     let("toCalendar", strings(list(d._TO_CALENDAR)))
+    let("formalAsk", named(d._FORMAL_ASK))
     # round 2g C
     let("timerSpan", pat(d._TIMER_SPAN))
     let("remindWord", pat(d._REMIND_WORD))

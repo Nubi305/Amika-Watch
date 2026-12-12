@@ -394,6 +394,12 @@ public final class BrainSession {
                 if didFire {
                     fired.deed += 1
                     if !mark.said.isEmpty { deedLast = mark.said }
+                    // Round 52-1: the owner's check again on what is left, so its answer is always said
+                    if asked { said = BrainHonesty.repair(said, question: text).0 }
+                    if let canon { said = BrainCanonCare.repair(said, key: canon, values: canonValues, character: persona.character).0 }
+                    if story && !said.contains(BrainStoryCare.notHis) && !DeedCare.hersLeft(said, own: own) {
+                        said = [BrainStoryCare.notHis] + said  // nothing of hers answers him: story's own answer
+                    }
                 }
             }
             if said.isEmpty { throw EmptyReply() }

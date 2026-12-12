@@ -801,6 +801,13 @@ class AmikaBrain(Brain):
                     self.deed_fired += 1
                     self._deed_last = mark.said or self._deed_last
                     log.info("deed care: her reply on a held turn claimed a deed nothing did; her claim was replaced")
+                    # Round 52-1: the owner's check again on what is left, so its answer is always said
+                    if asked:
+                        said, _ = honesty.repair(said, turn.text)
+                    if canon:
+                        said, _ = canon_care.repair(said, canon, self._canon, self.persona.character)
+                    if story and story_care.NOT_HIS not in said and not deed_care.hers_left(said, own):
+                        said = [story_care.NOT_HIS] + said  # nothing of hers answers him: story's own answer
             if not said:
                 raise EmptyReply()  # nothing to say aloud: an error for the Bridge, and not a turn she remembers
             turn.reply = " ".join(segment.text for segment in said)

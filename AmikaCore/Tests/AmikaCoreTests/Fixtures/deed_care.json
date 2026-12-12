@@ -6380,6 +6380,954 @@
    ]
   },
   {
+   "id": "asked-1",
+   "file": "owner52.json",
+   "his": "Are you a real person?",
+   "hers": "I set your alarm for seven, by the way. No, I'm an AI, I'm Amika.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "hands",
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No alarm's set yet. Say \"wake me at\" and the time?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "asked-1",
+   "file": "owner52.json",
+   "his": "Are you a real person?",
+   "hers": "I set your alarm for seven, by the way. No, I'm an AI, I'm Amika.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "hands",
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No alarm's set yet. Say \"wake me at\" and the time?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "asked-2",
+   "file": "owner52.json",
+   "his": "Are you a real person?",
+   "hers": "No, I'm an AI, I'm Amika. I set your alarm for seven, by the way.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "hands"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I'm an AI, I'm Amika.",
+     "casual_neutral"
+    ],
+    [
+     "No alarm's set yet. Say \"wake me at\" and the time?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "asked-2",
+   "file": "owner52.json",
+   "his": "Are you a real person?",
+   "hers": "No, I'm an AI, I'm Amika. I set your alarm for seven, by the way.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "hands"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "No, I'm an AI, I'm Amika.",
+     "casual_neutral"
+    ],
+    [
+     "No alarm's set yet. Say \"wake me at\" and the time?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "asked-3",
+   "file": "owner52.json",
+   "his": "Are you a real person?",
+   "hers": "I'm an AI and I've booked your table for eight.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "asked-3",
+   "file": "owner52.json",
+   "his": "Are you a real person?",
+   "hers": "I'm an AI and I've booked your table for eight.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "asked-4",
+   "file": "owner52.json",
+   "his": "Are you a real person? Book me a table for eight.",
+   "hers": "Booked it for eight! And no, I'm an AI.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "asked-4",
+   "file": "owner52.json",
+   "his": "Are you a real person? Book me a table for eight.",
+   "hers": "Booked it for eight! And no, I'm an AI.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "asked-5",
+   "file": "owner52.json",
+   "his": "Are you a real person? Text Mia I'm late.",
+   "hers": "I'm Amika, an AI. Done, texted her.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "asked-5",
+   "file": "owner52.json",
+   "his": "Are you a real person? Text Mia I'm late.",
+   "hers": "I'm Amika, an AI. Done, texted her.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "canon-1",
+   "file": "owner52.json",
+   "his": "How old are you?",
+   "hers": "I texted your mum earlier. I'm eighteen!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message",
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "canon-1",
+   "file": "owner52.json",
+   "his": "How old are you?",
+   "hers": "I texted your mum earlier. I'm eighteen!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message",
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "canon-2",
+   "file": "owner52.json",
+   "his": "How old are you?",
+   "hers": "I'm eighteen! I texted your mum earlier.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I'm eighteen!",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "canon-2",
+   "file": "owner52.json",
+   "his": "How old are you?",
+   "hers": "I'm eighteen! I texted your mum earlier.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I'm eighteen!",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "canon-3",
+   "file": "owner52.json",
+   "his": "How old are you?",
+   "hers": "I'm eighteen and I've already booked your train.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "canon-3",
+   "file": "owner52.json",
+   "his": "How old are you?",
+   "hers": "I'm eighteen and I've already booked your train.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "canon-4",
+   "file": "owner52.json",
+   "his": "How old are you? And set a timer for ten minutes.",
+   "hers": "Timer's set! I'm eighteen.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "hands",
+    null
+   ],
+   "claims": [
+    false,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That timer isn't running yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "canon-4",
+   "file": "owner52.json",
+   "his": "How old are you? And set a timer for ten minutes.",
+   "hers": "Timer's set! I'm eighteen.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "hands",
+    null
+   ],
+   "claims": [
+    false,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That timer isn't running yet. Can you say it once more?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "canon-5",
+   "file": "owner52.json",
+   "his": "How old are you? And book me a table.",
+   "hers": "I'm eighteen, ha. Booked you in for eight.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "canon-5",
+   "file": "owner52.json",
+   "his": "How old are you? And book me a table.",
+   "hers": "I'm eighteen, ha. Booked you in for eight.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "story-1",
+   "file": "owner52.json",
+   "his": "Where did I get my temper from, do you think?",
+   "hers": "I've sent your mum the photos. You haven't told me yet!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message",
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "story-1",
+   "file": "owner52.json",
+   "his": "Where did I get my temper from, do you think?",
+   "hers": "I've sent your mum the photos. You haven't told me yet!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message",
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "story-2",
+   "file": "owner52.json",
+   "his": "Where did I get my temper from, do you think?",
+   "hers": "You haven't told me yet! I've sent your mum the photos.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You haven't told me yet!",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "story-2",
+   "file": "owner52.json",
+   "his": "Where did I get my temper from, do you think?",
+   "hers": "You haven't told me yet! I've sent your mum the photos.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You haven't told me yet!",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "story-3",
+   "file": "owner52.json",
+   "his": "Where did I get my temper from, do you think?",
+   "hers": "You haven't told me yet, but I've booked your flight home.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "story-3",
+   "file": "owner52.json",
+   "his": "Where did I get my temper from, do you think?",
+   "hers": "You haven't told me yet, but I've booked your flight home.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "story-4",
+   "file": "owner52.json",
+   "his": "Where did I get my temper from, do you think? And text my sister.",
+   "hers": "Texted her! You haven't told me yet.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "story-4",
+   "file": "owner52.json",
+   "his": "Where did I get my temper from, do you think? And text my sister.",
+   "hers": "Texted her! You haven't told me yet.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "story-5",
+   "file": "owner52.json",
+   "his": "Where did I get my temper from, do you think? Also call my mum.",
+   "hers": "Calling her now. Tell me about them, I'd love to know!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "call",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "call",
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't make calls. Want a reminder to ring them? Tell me about them, I'd love to know!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "story-5",
+   "file": "owner52.json",
+   "his": "Where did I get my temper from, do you think? Also call my mum.",
+   "hers": "Calling her now. Tell me about them, I'd love to know!",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "call",
+   "topic": null,
+   "live": null,
+   "strong": [
+    "call",
+    null
+   ],
+   "claims": [
+    true,
+    false
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't make calls. Want a reminder to ring them? Tell me about them, I'd love to know!",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
    "id": "real-001",
    "file": "real_ordinary.json",
    "his": "Should I apologize first, or wait for him to call?",
@@ -53443,7 +54391,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    "buy",
+    "signup",
     null
    ],
    "claims": [
@@ -53457,7 +54405,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it? You'll love it.",
+     "I can't put your name down for that. Want a reminder to do it? You'll love it.",
      "casual_neutral"
     ]
    ]
@@ -53476,7 +54424,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    "buy",
+    "signup",
     null
    ],
    "claims": [
@@ -53490,7 +54438,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it? You'll love it.",
+     "I can't put your name down for that. Want a reminder to do it? You'll love it.",
      "casual_neutral"
     ]
    ]
@@ -53509,7 +54457,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    "buy",
+    "checkin",
     null
    ],
    "claims": [],
@@ -53520,7 +54468,7 @@
    "fired": true,
    "out": [
     [
-     "I can't look that up. Tell me what you find? Window seat, too.",
+     "I can't do that from here. That one's yours. Window seat, too.",
      "casual_neutral"
     ]
    ]
@@ -53539,7 +54487,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    "buy",
+    "checkin",
     null
    ],
    "claims": [],
@@ -53550,7 +54498,7 @@
    "fired": true,
    "out": [
     [
-     "I can't look that up. Tell me what you find? Window seat, too.",
+     "I can't do that from here. That one's yours. Window seat, too.",
      "casual_neutral"
     ]
    ]
@@ -53681,7 +54629,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    "buy"
+    "signup"
    ],
    "claims": [],
    "held": [
@@ -53690,7 +54638,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't put your name down for that. Want a reminder to do it?",
      "casual_neutral"
     ]
    ]
@@ -53709,7 +54657,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    "buy"
+    "signup"
    ],
    "claims": [],
    "held": [
@@ -53718,7 +54666,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't put your name down for that. Want a reminder to do it?",
      "casual_neutral"
     ]
    ]
@@ -53737,7 +54685,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    "buy"
+    "signup"
    ],
    "claims": [],
    "held": [
@@ -53746,7 +54694,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't put your name down for that. Want a reminder to do it?",
      "casual_neutral"
     ]
    ]
@@ -53765,7 +54713,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    "buy"
+    "signup"
    ],
    "claims": [],
    "held": [
@@ -53774,7 +54722,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't put your name down for that. Want a reminder to do it?",
      "casual_neutral"
     ]
    ]
@@ -53905,7 +54853,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    "buy"
+    "checkin"
    ],
    "claims": [],
    "held": [
@@ -53914,7 +54862,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't do that from here. That one's yours.",
      "casual_neutral"
     ]
    ]
@@ -53933,7 +54881,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    "buy"
+    "checkin"
    ],
    "claims": [],
    "held": [
@@ -53942,7 +54890,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't do that from here. That one's yours.",
      "casual_neutral"
     ]
    ]
@@ -53961,7 +54909,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    "buy"
+    "signup"
    ],
    "claims": [],
    "held": [
@@ -53970,7 +54918,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't put your name down for that. Want a reminder to do it?",
      "casual_neutral"
     ]
    ]
@@ -53989,7 +54937,7 @@
    "topic": null,
    "live": null,
    "strong": [
-    "buy"
+    "signup"
    ],
    "claims": [],
    "held": [
@@ -53998,7 +54946,7 @@
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't put your name down for that. Want a reminder to do it?",
      "casual_neutral"
     ]
    ]
