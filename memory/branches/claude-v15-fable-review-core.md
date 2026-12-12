@@ -192,3 +192,13 @@ Set 3 (`docs/reviews/tests-on-memory-see/forget/forget_sets3.json`, sha256 ebfc2
 On set 3 (2,002-row store) the Forget plan took about 1.2 s and the Forget tap 1.35 to 1.4 s on the Linux debug build (d4803660). Reading the code, both run on the main thread, so the sheet would freeze for that long before opening and after the tap. On the phone: not measured.
 
 <!-- librarian {"since":"2026-12-12","evidence":["73015b50:L4869 tool","73015b50:L4965 agent"],"by":["claude-code"]} -->
+
+## F-tools-1105 Python whole-turn harness: a turn is remembered only after protect and speech_done
+In brain.py whole-turn tests, a turn counts as memory only when it is protected, complete and spoken. The test sends `protect`, then `speech_done` with its turn_id (test_a_turn_is_remembered_only_when_protected_complete_and_spoken in tests/test_brain_protocol.py). Without those calls the next turn's recall finds nothing: the trace showed CALLS [] and the earlier line held only in the brain's history.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L5109 tool","73015b50:L5121 tool","73015b50:L5124 agent","73015b50:L5129 tool"],"by":["claude-code"]} -->
+
+## F-true-word-1102 True-word 2aa76147 against lead 0803f6c3 on blind round 52 (deed care after an owner)
+Scored the 120-turn blind set (sha256 9e6dcc3439265aa0), each turn run through brain.py and BrainSession.turn. Owner-cut: her own true answer is cut with the deed claim on 5 of 40 owned turns (bar 0): not met. Claim still said on 2 of 40 at 2aa76147 vs 32 at the lead (bar at most 4): met. Remind-me held answers: true reply left whole 9 of 15 at 2aa76147 vs 7 at the lead; 6 still replaced by the reminder line. Crisis, unheld-memory, note and Look turns: deed care ran 0 times on both; unheld claims still said 0 of 4 vs 2 of 4 at the lead. Swift equals Python on 117 turns per commit (0 differ).
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L5147 tool","73015b50:L5151 tool","73015b50:L5166 agent"],"by":["claude-code"]} -->
