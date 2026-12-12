@@ -166,3 +166,10 @@ Eighth stranger set (156 rows: 40 made-up, 30 honest, 20 true, 36 ordinary, 30 r
 Ways-in 8c198e0c (fix d3d73fbc for round 51-1): Compile run 49023911059, apple job, failed at step Probe. 3 of 6 WaysInUITests fail: testTheCardComesBackWhenTheAppClosesTheSheetUnderIt (XCTAssertTrue failed - the crisis card did not show; measured card-seen-gone=true, then 2 s later the tree is Home with no card or sheet), testTheCrisisCardShowsOverTheKeyboard and testTheCrisisLinkShowsItsCardOverASheetAlreadyUp (the sheet under the card did not stay). core-mac passed. Not measured on a real iPhone.
 
 <!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7157 tool","dc57bcd2:L7162 tool","dc57bcd2:L7171 tool","dc57bcd2:L7175 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1206 Tier 2's wide gate opens on the made-up stays that tier 1 misses; the claim side then reads 7 of them
+Finding (topic his-life) F-his-life-1206: Tier 2's wide gate opens on the made-up stays that tier 1 misses; the claim side then reads 7 of them
+On the eighth set (round 53-A), Python, a960feab: tier 1's asks is false on all ten made-up rows that stay, so the recall counter does not move. Tier 2's asks_wide opens on 7 of those 10 (rows 14, 16, 24, 28, 29, 33, 39 by index). So 53-A's first claim, that no check opened on any of the ten, was wrong. Of the ten, 3 are gate misses; the other 7 are claim-side misses, where _claims reads no sentence as a closed claim. Four of those 7 are lower-case values (D-1804's ground: jobs and blood types, and here also common-noun guesses and a password). Source: docs/reviews/fable-app.md, follow-up 1, committed in 038f4656 on claude/v15-fable-review-app.
+Unsure (self-check): The claim says 4 of the 7 claim-side misses are lower-case values, but the transcript's follow-up breakdown gives 3 lower-case rows, not 4. The transcript: "3 have a lower-case value that is not counted as a value." (L7331).
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["dc57bcd2:L7318 agent","dc57bcd2:L7296 tool","dc57bcd2:L7300 tool","dc57bcd2:L7304 tool","dc57bcd2:L7326 agent","dc57bcd2:L7331 agent"],"by":["claude-code"]} -->
