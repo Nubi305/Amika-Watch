@@ -386,3 +386,8 @@ After the round 53 recall change, `python3 tools/memory_vectors.py --check` prin
 Round 53 pushed as c9ca7f18 with notes head 3b494759. Gate green: Swift 2838 tests in 516 suites, testkit 3702. On the third stranger's set: rhetorical opened 5 of 40; real lookalikes lost 11 of 40 missed (as reported). Reported to the lead, who is to send the next batch sha and the two parity row texts.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-his-life-1824 Round 53 third-stranger set: rhetorical and lookalike bars missed
+On his-life round 53 (c9ca7f18), a third stranger's set of 200 lines (fresh helper, no example sentences, measured once, never tuned on) gave: rhetorical questions wrongly opened 5 of 40 (limit at most 2: missed); real questions that only look rhetorical lost 11 of 40, down from 12 (limit at most 2: missed); ordinary lines wrongly opened 1 of 60 (limit at most 3: met). Made-up answers on 100 fresh replies: 28 of 40 caught (was 27); honest and true answers changed 0 of 30 each. Of the 12 that get through: 6 name a person without 'my' or are about a pet, 6 use sentence forms the check does not read.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8681 agent"],"by":["claude-code"]} -->
