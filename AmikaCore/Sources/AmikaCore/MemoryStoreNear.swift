@@ -49,7 +49,9 @@ extension MemoryStore {
     /// memory-see dev stores so that a row stating the value is never left off the sheet there).
     public static let nearAt = 0.5
     /// The second heading shows this many rows, nearest first, then a "show more" row: nothing is hidden for good.
-    public static let nearShown = 12
+    public static let nearShown = 8
+    /// How much of what the fact is about (its words without the value) a row must hold to be offered by that alone.
+    static let aboutAt = 0.34
 
     /// "the dog is called Biscuit", "our boat's name is Marigold": the name is the value.
     static let calledPattern = try! NSRegularExpression(
@@ -138,8 +140,9 @@ extension MemoryStore {
             if let accept, !terms.contains(where: accept) { continue }
             let strength = row.texts.map(needles.strength).max() ?? .none
             let overlap = terms.map { needles.overlap($0, weight: weight) }.max() ?? 0
-            guard strength >= .near || overlap >= Self.nearAt else { continue }
-            let score = overlap + (strength == .says ? 2 : strength == .near ? 1 : 0)
+            let about = terms.map { needles.attributeOverlap($0, weight: weight) }.max() ?? 0
+            guard strength >= .near || overlap >= Self.nearAt || about >= Self.aboutAt else { continue }
+            let score = max(overlap, about) + (strength == .says ? 2 : strength == .near ? 1 : 0)
             out.append(ForgetMaybe(id: row.id, kind: row.kind, text: row.shown, at: row.at, score: (score * 1000).rounded() / 1000))
         }
         return out.sorted { ($0.score, -$0.at, $0.id) > ($1.score, -$1.at, $1.id) }

@@ -147,6 +147,21 @@ public struct ForgetNeedles: Sendable, Equatable {
         return best
     }
 
+    /// How much of what the fact is ABOUT a line holds (round 4, the lead's reading): the fact's words without its
+    /// value's own terms (the marked ones: a name, a number, a time, a day), weighted by rarity. Entries that state one
+    /// fact in other words share the attribute ("sister", "rent", "alarm"), not the value's spelling.
+    func attributeOverlap(_ line: MemoryStore.LineTerms, weight: (String, Bool) -> Double) -> Double {
+        var best = 0.0
+        for group in groups {
+            let attr = group.words.filter { !group.marked.contains($0) }
+            let total = attr.reduce(0) { $0 + weight($1, false) }
+            guard total > 0 else { continue }
+            let hit = attr.filter { line.has($0, group, weak: false) }.reduce(0) { $0 + weight($1, false) }
+            best = max(best, hit / total)
+        }
+        return best
+    }
+
     /// The distinctive term of the fact that `text` holds (it may only mention it: such a fact stays, and the
     /// confirm says so): a name, a thing, a number, a time or a day.
     public func names(_ text: String) -> String? {
