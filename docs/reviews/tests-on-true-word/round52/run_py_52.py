@@ -35,6 +35,7 @@ def test_turn(start, clients, case):
         client.events.clear(); client.ended.clear()
         client.sio.emit("message", {"text": b["his"], "turn_id": f"b{n}", "context": case["context"], "channel": "voice", "voice": True})
         assert client.ended.wait(600)
+        client.sio.call("protect", {}, timeout=5)  # he heard it: the turn is hers to keep (brain.py drops it otherwise)
     base = {k: getattr(brain, k + "_fired") for k in RULES}
     mind.answer = case["reply"]
     client.events.clear(); client.ended.clear()
