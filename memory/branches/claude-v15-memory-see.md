@@ -281,3 +281,61 @@ The stem caches keep nothing from a turn asked in an old epoch, via MemoryRules.
 Refused: 'Blocked: sleep 60 followed by: cat ... ps aux ...'. Use a background until-loop (run_in_background: true) or Read the output file, as F-tools-42 says.
 
 <!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4775 tool"],"by":["claude-code"]} -->
+
+## D-2318 The Forget and Fix sheets and list lines say only what the tap did
+Decision: the Forget confirm says only how many lines of talk go (MemoryScreenText.forgetMessage(mentions:)). After a Forget the list shows the line that she may still know the fact from other things said, pointing to the screen's search (afterForget). After a Fix it shows that the old words may still stand in other things said (afterFix). The earlier lines 'She won't remember it, and the words you said it in are deleted too' and 'Also forgotten' are removed.
+Why: the lead's round 4 bar: the sheet never says more than is true; she may still know it from other things said. The old copy overclaimed.
+Rejected: not stated.
+Why the list line names the search field: the line is reworded so it names the screen's own search field ("Search what she remembers"), rather than giving a vaguer pointer.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["4bb13d23:L5090 agent","4bb13d23:L5100 agent","4bb13d23:L5117 tool","4bb13d23:L5144 agent","4bb13d23:L5155 agent","4bb13d23:L5099 agent"],"by":["claude-code"]} -->
+
+## D-2319 A name that starts a sentence inside a longer capitalised run is another name
+Decision: in MemoryStoreForget's otherName check, a name of the fact that starts a sentence inside a longer capitalised run (for example 'Rowan Lane' for the fact 'Her son is called Rowan') counts as another name, so that line is not shown under the first heading.
+Why: the test placeAtTheStartOfASentence failed before the fix: 'Expectation failed: !(lane.lines.contains { $0.text?.hasPrefix("Rowan Lane") == true }' at WordFormsTests.swift:54:9. After the change the 56 related tests in 14 suites passed.
+Rejected: not stated.
+Corrected 2026-12-12 by the self-check (L5133, L5140, L5143); it said: "Decision: in MemoryStoreForget's otherName check, a name of the fact that starts a sentence inside a longer capitalised run (for example 'Rowan Lane' for the fact 'Her son is called Rowan') counts as another name, so that line is not shown…"
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["4bb13d23:L5128 agent","4bb13d23:L5133 tool","4bb13d23:L5139 agent","4bb13d23:L5140 tool","4bb13d23:L5143 agent"],"by":["claude-code"]} -->
+
+## D-2320 Memory-see round 4c: heading 1 holds the value, not the topic (four rules)
+Decision: heading 1 ("says it", ticked) is changed by four rules: (1) an ordinal such as "the 14th floor" is its own term and is not the cardinal "flat 14", except before "birthday" or "anniversary", where it keeps the number ("Wilmet's 41st birthday" still says 41); (2) when the value after "is" has exactly two terms, heading 1 needs both ("plum crumble", not just "plum"); other lengths need one term; (3) a fact with no "is" and four or more content terms reads its value after the verb and object; (4) a name used as a shop's name ("Leopold's is the noodle bar") goes to heading 2 only. Code: Sources/AmikaCore/MemoryStoreForget.swift, tests in Tests/AmikaCoreTests/HeadingOneTests.swift. Committed locally as 9105a55c; not pushed; the lead has not yet approved shipping it (T-188).
+Why: stranger set #3 on da0c8243 had heading 1 wrong 6 of 20 against the bar of 0 (L5254); the fixes address the four kinds of wrong row found in that diagnosis.
+Rejected: a two-or-more-term value rule for every value after "is": the freeze bars fell to 0 of 30 removed (L5343); narrowed to exactly two terms (L5370).
+Why: the no-"is" derived-value rule (rule 3) was the suspect when the freeze bars fell from 27 or more removed out of 30 to 0, so it was switched off to isolate the cause.
+Why the two-term rule applies only to a value of exactly two terms: the fact "My cousin N is learning the T at P" has a 3–4 term value, and requiring 2 of those breaks real paraphrases.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["4bb13d23:L5254 tool","4bb13d23:L5278 agent","4bb13d23:L5321 agent","4bb13d23:L5338 agent","4bb13d23:L5343 tool","4bb13d23:L5370 agent","4bb13d23:L5386 agent","4bb13d23:L5419 tool","4bb13d23:L5347 agent","4bb13d23:L5369 agent"],"by":["claude-code"]} -->
+
+## F-memory-2312 Stranger set #3 on da0c8243 (round 4b): heading 1 wrong 6 of 20
+Stranger set #3 (20 stores, written blind, read through StrangerSetTests with AMIKA_STRANGER) on the round 4b code da0c8243, measured once before any change: heading 1 wrong 6 (bar 0); unlisted 10 of 20 (still stating after all ticked); all ticked still leaves the value 10 of 20; heading 2 unrelated offered median 2, max 6. The wrong rows were ordinals read as cardinals ("the sixteenth floor" vs "16 km"), a two-term value matched on one term ("plum"), a verb-object value read as the topic, and a shop's name read as the fact's name. Used for diagnosis only.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5254 tool","4bb13d23:L5269 agent","4bb13d23:L5270 tool","4bb13d23:L5278 agent"],"by":["claude-code"]} -->
+
+## F-memory-2313 A two-or-more-term value rule for all values breaks the freeze bars
+Requiring two of the value's terms in heading 1 for every value after "is" dropped the freeze bars to 0 of 30 removed (ForgetBarsTests); the cause is the fact "My cousin N is learning the T at P", whose value has 3 to 4 terms, so the 2-of-N rule rejects real paraphrases. Requiring two terms applies only when the value has exactly two terms.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5343 tool","4bb13d23:L5347 agent","4bb13d23:L5369 agent","4bb13d23:L5370 agent"],"by":["claude-code"]} -->
+
+## D-2321 memory-see round 4d: heading 1 is strict by construction
+Decision: Forget and Fix's heading 1 ticks a row only when the store links it to the fact (its key, fact_source or takeback turn) or one sentence holds the fact's whole value together with its anchor. Numbers stay whole, ordinals apart, codes whole as written; a name in another role is another thing; a paraphrase that leaves out part of the value goes under heading 2, unticked. The judge is the seeded property test HeadingOnePropertyTests (heading-1 wrong 0 over 20,000 facts).
+Why: the lead asked for heading 1 wrong 0; stranger set #3 on da0c8243 had heading-1 wrong 6 (F-memory-2312), and the lead's message at L5440 set the order.
+Rejected: the round 4c patch (9105a55c), which the lead turned down; spoken 'Forget that' keeps no second heading, pending the lead's answer.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5440 tool","4bb13d23:L5638 tool","4bb13d23:L5755 tool","4bb13d23:L5914 agent"],"by":["claude-code"]} -->
+
+## F-memory-2314 Heading-1 property test on the strict rule: first run wrong 1,225; 0 wrong after the fixes
+HeadingOnePropertyTests generates made-up facts and the rows that must not be ticked (any proper part of the value, the value's number as an ordinal or inside a longer number or code, a name inside a longer name). The first run on 3,000 facts gave 17,401 rows that must not be ticked and 1,225 wrong ticks (for example 'His cat is called Fennick.' ticked on 'We walked the cat to Fennick's and back.'). After the rules: 0 wrong over 20,000 facts (115,807 rows), with 0 whole restatements missed after the code-whole fix. Run with AMIKA_PROPERTY_CASES=20000 swift test --filter HeadingOneProperty (seed printed on failure).
+Unsure (self-check): The note says 0 whole restatements were missed over 20,000 facts after the code-whole fix, but the run right after that fix (L5765) reports 'whole restatements missed 1' (seed 667503, 'Their car plate is YJ41 TEN.' vs 'The car plate is YJ41TEN.'). Only a later 3,000-fact run shows 0 missed (L5823),  The transcript: "whole restatements missed 1" (L5765).
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["4bb13d23:L5638 tool","4bb13d23:L5646 tool","4bb13d23:L5738 tool","4bb13d23:L5755 tool","4bb13d23:L5765 tool","4bb13d23:L5823 tool"],"by":["claude-code"]} -->
+
+## F-tools-2304 Agent launched with the placeholder prompt $(cat) got that literal text, not the file
+Tried: an Agent call with prompt "$(cat)" meant to read the writer prompt from a file. The subagent received the literal placeholder, so it had nothing to write. Worked: TaskStop on the subagent (a8ab51daff7c2a860), then the prompt text was read from /tmp/claude-0/s/401074821031/scratchpad/stranger_prompt.txt and passed as the Agent call's own prompt text (agent a13f82859e4949b23).
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5842 agent","4bb13d23:L5846 agent","4bb13d23:L5852 tool","4bb13d23:L5863 agent"],"by":["claude-code"]} -->
+
+## F-ci-2306 A contrast audit that runs while the large title collapses fails on text that is not there yet
+Run 49017989965 and the Easy setup audit failed contrast on texts the evidence showed were not on screen at audit, because the large title collapsed mid-audit and moved the content. The fix pattern the lead asked for: run contrast on its own first, then the other checks, each through AuditRules.steadyAudit (reads frames before and after, scrolls back and re-audits when content moved, fails what is left by name with AUDIT-STEADY lines). No rule is widened. Bound the time of the test; 821 s for one test was too long.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5937 agent","4bb13d23:L5957 tool","4bb13d23:L6003 tool"],"by":["claude-code"]} -->

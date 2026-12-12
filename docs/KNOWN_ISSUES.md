@@ -153,8 +153,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   words is now offered there, not ticked (`ForgetBarsTests` counts it as offered and, ticked, gone; reviewer
   finding 1's line, "the pottery exam at the granary", still goes because it holds the whole value). The judge is
   a seeded property test over made-up stores (`HeadingOnePropertyTests`: 3,000 facts in the suite, 20,000 checked
-  once; heading-1 wrong 0). Reached, with the test
-  that shows it:
+  once; heading-1 wrong 0). A stranger's fourth set, written blind and measured once on this rule (reported as it
+  stands, not tuned on): 20 stores, heading 1 wrong 0; 11 stores with a stating row not listed under either heading
+  (lines or facts that say the value in other words, as "quarter to six" for 5:45);
+  ticking everything shown leaves 11; of 40 stating rows 36 are not under heading 1, and heading 2 offers 20 of them
+  on its first screen and 20 after Show more; unrelated rows offered under heading 2 median 2, max 5. Reached, with
+  the test that shows it:
   - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
     `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
   - The learn queue file and a learn call in flight: `MemoryStoreForgetTests` (learner, queue file); spoken

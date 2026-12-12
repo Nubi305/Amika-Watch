@@ -263,14 +263,40 @@ final class MemoryUITests: XCTestCase {
     }
 
     func testLearnedCardAccessibilityAudit() throws {
+        // Run 49031857745 (821 s): the labels moved 26 pt and the 'Chat' title shrank 20 pt mid-audit (the large title
+        // collapsing), "still moving after 2 attempts", and the dark contrast failure it named was taken mid-move. So the
+        // card is first scrolled until the large title has collapsed, then contrast runs on its own, then every other
+        // check (as EasySetupUITests and CrisisUITests), each through steadyAudit, which prints when the page moved.
+        // No rule is widened. The whole test is bounded: each pass prints its seconds and the test fails over 300 s.
+        let started = Date()
+        let passes: [(String, XCUIAccessibilityAuditType)] = [("contrast", .contrast),
+                                                              ("other", XCUIAccessibilityAuditType.all.subtracting(.contrast))]
         for scheme in ["light", "dark"] {
             let app = launch(scheme: scheme, extra: ["-AmikaSeedLearnedCard"])
-            _ = openCard(app)
-            // Steady (AuditRules.steadyAudit): run 49017989965 failed contrast on texts the evidence showed were "not
-            // on screen at audit" (Chat still moving under the audit); run again from where it began if it moved.
-            try AuditRules.steadyAudit(app, prefix: "AUDIT", screen: "LearnedCard-\(scheme)",
-                                       tabBar: AuditRules.tabBarFrame(app), in: self)
+            let facts = openCard(app)
+            collapseTitle(app, keeping: facts.firstMatch)
+            for (pass, types) in passes {
+                let passStarted = Date()
+                try AuditRules.steadyAudit(app, for: types, prefix: "AUDIT", screen: "LearnedCard-\(scheme)-\(pass)",
+                                           tabBar: AuditRules.tabBarFrame(app), in: self)
+                print("AUDIT-TIME [LearnedCard-\(scheme)-\(pass)] \(Int(Date().timeIntervalSince(passStarted).rounded())) s")
+            }
             app.terminate()
         }
+        let seconds = Date().timeIntervalSince(started)
+        XCTAssertLessThan(seconds, 300, "the learned-card audit took \(Int(seconds)) s")
+    }
+
+    /// Scrolls Chat a short way so its large title collapses before an audit, and back if that took the card off screen.
+    private func collapseTitle(_ app: XCUIApplication, keeping element: XCUIElement) {
+        let bar = app.navigationBars.firstMatch
+        let tall = bar.exists ? bar.frame.height : 0
+        if element.exists && element.isHittable {
+            let start = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -80)))
+        }
+        AuditRules.settle(app)
+        if !(element.exists && element.isHittable) { app.swipeUp(); AuditRules.settle(app) }
+        print("AUDIT-TITLE [LearnedCard] bar height \(Int(tall)) -> \(bar.exists ? Int(bar.frame.height) : 0) pt; card hittable: \(element.exists && element.isHittable)")
     }
 }
