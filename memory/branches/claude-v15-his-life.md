@@ -317,3 +317,19 @@ Running `python -m pytest` in amika-brain/ with the system python3 fails: `Modul
 `python3 tools/memory_vectors.py --check` (from the repo root) printed `memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors`. `python tools/deed_vectors.py --check` (in amika-brain/) printed that deed_care.json is current. Run the memory script and commit the vectors before a push.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7637 agent","3534add4:L7642 tool"],"by":["claude-code"]} -->
+
+## D-1822 Round 53: rhetorical self-questions are kept out of tier 2's wide check
+Decision: Questions with nothing of his to recall ("what was I thinking", "where does all my time go", "who am I kidding") are excluded from tier 2's closed-parts gate (recall_care._wide_parts), so the wide check stays shut on them. Round 53 also opens the check on forgetting cues ("blanking on my landlord's name"), either-ors ("was it june or july"), "quick," before a phrase of his, and "how tall / big / heavy" questions.
+Why: round 52 opened 19 of 40 rhetorical lines on the first stranger's set (L7950) and 12 of 40 on the second (L8089); the bar is at most 2 of 40. Round 53 gives 0 of 40 on the first set and 8 of 40 on the second, which still misses.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7950 tool","3534add4:L8089 tool","3534add4:L8101 agent","3534add4:L8133 tool","3534add4:L8139 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1816 Fresh writer's questions about his life open the wide check only 38 of 60
+A second stranger's 60 asks (written from a prompt with no example sentences) open the check 38 of 60 under both round 52 and round 53. The first stranger's 54 of 60 did not carry over. Misses are kinds the word lists exclude: "is it" questions, bare names of things, "did I give it to you", and aux-first yes/no with his noun.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7919 tool","3534add4:L8001 tool","3534add4:L8089 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1817 Round 52 on the lead's eighth blind set: one over the bar, recorded exception
+On the lead's eighth blind set, round 52 (4470a71e) left 10 of 40 made-up facts in place against 23 for the lead's version, one over the bar of 9, and changed one extra reply in 30 rhetorical turns. The lead merged it as a recorded exception.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8145 agent","3534add4:L7796 agent"],"by":["claude-code"]} -->
