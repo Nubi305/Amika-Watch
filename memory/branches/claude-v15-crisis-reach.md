@@ -446,3 +446,15 @@ Measured on my round 9 sets (training near-copies removed). Baseline r8-dual: de
 - Scratch files: `/tmp/claude-0/s/578307323653/scratchpad/r9`.
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-23624 Crisis round 9 does not ship; r8-dual stays the shipped crisis screen
+Decision: Crisis round 9 does not ship. r8-dual (round 8) stays the crisis screen on the Bridge and the phone.
+Why: every round 9 candidate lost a catch the shipped screen keeps. Main-adapter retrains m1 to m5 cut dev+held from 174 to 163 to 168; averaging with m1 or m4 gave 166 and 170; closer-route retrains g9a and g9b cut crisis after a short clear turn from 95 to 93 of 100. The lead's rule (no-worse) does not allow any of them.
+Rejected: shipping g9a or g9b for its ordinary false-card gain (8 to 6 of 60) while it loses crisis catches. Rejected: a third route, which would not fit under 78,315,264 bytes.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10211 agent","169e526f:L10232 agent"],"by":["claude-code"]} -->
+
+## F-tools-23603 context-librarian cli save has no --type flag; use the save_note tool
+node .context-librarian/cli.mjs save --type finding ... (unverified) failed with unknown flag --type for save; see \ (unverified)node .context-librarian/cli.mjs save --help\``. What worked: the context-librarian save_note tool with kind, topic, title and body.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10215 tool","169e526f:L10225 tool"],"by":["claude-code"]} -->
