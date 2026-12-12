@@ -785,8 +785,9 @@ Replaces F-tools-42.
 
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
 
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent","722d2df1:L14762 tool","722d2df1:L14088 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-17702 git worktree add fails when the path is registered but missing; prune first
 git worktree add -q --detach <path> origin/claude/epic-brown-wgr4lg (unverified) failed with fatal: '<path>' is a missing but already registered worktree; use 'add -f' to override, or 'prune' or 'remove' to clear (unverified) (exit 128). What worked: `git worktree prune`, then the same add.
@@ -963,9 +964,10 @@ Why: the lead asked that Watch turns report their crisis result too, so both kin
 ## D-17736 Four eval arms for the nothing-done note and deed care
 Decision: phone-eval measures four arms as variants under testkit/evals/character/variants: shipped (deed care on, note off), nothing-done (note on, deed on), nothing-done-no-deed (note on, deed off), no-deed (note off, deed off). deed_care is read from mind.json in both ports and is on by default.
 Why: phone-eval needs the full 2x2 of the note and deed care to measure them apart.
-Why: true-word's switch commit never reached origin, so the `deed_care` mind setting was written here, and true-word was told not to push a second one.
+Why: true-word also pushed its own deed_care switch (33aa1d5) at the same time; the two were merged and only one copy was kept, true-word's (8a8e5df).
+Corrected 2026-12-12 by the self-check (L13746); it said: "Decision: phone-eval measures four arms as variants under testkit/evals/character/variants: shipped (deed care on, note off), nothing-done (note on, deed on), nothing-done-no-deed (note on, deed off), no-deed (note off, deed off). deed_car…"
 
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L13726 agent","722d2df1:L14092 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L13726 agent","722d2df1:L14092 agent","722d2df1:L13746 agent"],"by":["claude-code"]} -->
 
 ## D-17737 Entry-point work and deed-rule test variants go on separate commits
 Decision: entry-point work and the deed-rule test variants are committed separately and share no files, so the lead can cherry-pick the door commits without the deed rule.
@@ -979,11 +981,72 @@ Why the lead can cherry-pick: in a clean copy of the lead's branch, all five com
 ## D-17738 Her history keeps the hands' own line per turn
 Decision: her history files the hands' own line for the turn (PhoneHands.shared.history(turnId: id)) and the spoken line otherwise. ChatLine.turnId ties each of her lines to its turn.
 Why: phone-hands' per-turn record of what the hands said (c344b1cb).
-Why: the hands' record is not wired in yet because the lead has to merge c344b1cb first, as planned.
+Why: the hands' record is wired in: the HandsHistory filing was pushed in 9b597030 (L14445, L14521).
+Corrected 2026-12-12 by the self-check (L14445, L14521); it said: "Decision: her history files the hands' own line for the turn (PhoneHands.shared.history(turnId: id)) and the spoken line otherwise. ChatLine.turnId ties each of her lines to its turn. Why: phone-hands' per-turn record of what the hands sai…"
 
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L13818 agent","722d2df1:L14130 agent","722d2df1:L14570 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L13818 agent","722d2df1:L14130 agent","722d2df1:L14570 tool","722d2df1:L14445 agent","722d2df1:L14521 tool"],"by":["claude-code"]} -->
 
 ## F-ci-17706 Compile 47707734792 on b9a43001 failed in the apple job
 Compile 47707734792 on b9a43001: the apple job failed at the step AmikaPhone with its unit and UI tests (build-for-testing), exit 65, while xcodebuild printed ** BUILD SUCCEEDED **. core-mac succeeded. The log's error line is not in the transcript output.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L14894 tool"],"by":["claude-code"]} -->
+
+## D-17739 Watch turns hold the iPhone's turn door per turn id (TurnDoor.Holds), not as a count
+Decision: the Watch turns under way are one hold per turn id in TurnDoor.Holds (d0c79956). Each hold ends in a defer on every exit, Delete All clears them all, and a hold older than 300 s (TurnDoor.Holds.limit) is ignored.
+Why: the lead asked whether the count could get stuck after a dead turn. It could: a Watch turn hung on an await never decremented the count, and Delete All did not reset it, so the door would make the next caller wait the full 30 s.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L15346 agent","722d2df1:L15361 agent"],"by":["claude-code"]} -->
+
+## D-17740 Round 36: the turn's fence begins before the crisis screen; every await of a turn is followed by gone(id)
+Decision: phoneTurn calls connectivity.began(id) before its first await, so a Delete All during the crisis screen fences the turn. After each await of a turn (screen, her hands, her mind, Lite, the Mac) the code checks gone(id) = !connectivity.isCurrent(id) and stops if the turn was wiped. His typed line is shown before the screen (36-2). A Watch Look holds the door (36-3) but has no crisis screen, since it only starts from a fixed command.
+Why: reviewer finding 36-1 (a MUST): a Delete All during the screen found no turn to fence, because connectivity.began(id) ran only after the screen, so the turn ran on whole.
+Rejected: not stated. Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L15607 agent","722d2df1:L15674 agent","722d2df1:L15778 agent"],"by":["claude-code"]} -->
+
+## F-build-17700 Swift forbids stored properties in an extension: the Mac compile fails although Linux passes
+Compile 47707734792 on b9a43001 failed in the apple job: "PhoneModel.swift:1359 and 1368: extensions must not contain stored properties" (onScreened and door were declared in `extension PhoneModel`). Fixed in 2cc8e9b5 by moving them into PhoneModel's class body; a Linux test, TurnDoorTests phoneModelKeepsNoStoredPropertyInAnExtension, now fails on any stored property in an extension. Linux (swift test) cannot see this error because the iPhone app is not compiled there.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L14930 agent","722d2df1:L14941 tool","722d2df1:L14946 agent","722d2df1:L15292 agent"],"by":["claude-code"]} -->
+
+## F-ci-17707 KeepMemoryUITests at the largest text size times out on a cold simulator; a red probe there is not the door
+Compile 47717857259 on d0c79956 ended conclusion failure: core-mac success, apple BUILD SUCCEEDED, 2 UI tests passed; the one failed step was AmikaPhoneUITests.KeepMemoryUITests testBothSheetsPassTheAuditAtTheLargestSize (130.090 s), with its audits steady at 0 failures and then a timeout. The lead had named this as a known cold-simulator probe.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L15467 tool","722d2df1:L15470 agent","722d2df1:L15471 agent"],"by":["claude-code"]} -->
+
+## F-tests-17703 Source-pinned tests break when a guard's wording changes; a 5 s wait ceiling flaked under load
+Tests that read the app's source pin exact text: WatchReplyFenceTests (connectivity.began comment), BridgePairingTests.chatFence ("guard brain.current(id) else { return true }") and DeleteAllDuringLearnTests failed on the round 36 wording change, and each was updated to the new text. FableReviewRound2ChainTests waited a fixed 5 s and was raised to 600 s, still polling every 10 ms; lint_test_waits.py passes. A DeleteAllDuringLearn test that deletes her memory folder once without checking for errors was flagged to the lead as a possible cause of a folder left behind.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L15870 tool","722d2df1:L15876 agent","722d2df1:L15930 agent","722d2df1:L15949 agent","722d2df1:L15953 tool"],"by":["claude-code"]} -->
+
+## F-tools-17704 send_message rejects a made-up session id
+`mcp__claude-code-remote__send_message` with a placeholder session_id failed: "message not sent: session_id is not a valid session id, so sending with the same value will fail the same way. Use an id that starts wi...", and the error text names "@parent" as the way to reach the parent. The lead's id was found with mcp__claude-code-remote__list_sessions (mine:true): session_01E2Fzvjg9MPV57DYBrUApSA.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L14964 tool","722d2df1:L14966 tool","722d2df1:L14970 agent","722d2df1:L14977 agent"],"by":["claude-code"]} -->
+
+## F-merge-17701 Worker branch merge sequence (lead merges the worker's branch whole) and a 'never merge this branch' rule that the trans
+As of 2026-12-07 the lead had picked the worker's three round-32 commits onto the lead's local branch as one commit, and its gate was running. The lead pushes once its gate passes and the Mac compile 47717857259 is green (still running at that line). The deed rule has passed its blind re-run and the lead merges it in its next gate. The worker then merges the lead into its own branch and reports anything its branch still has that the lead lacks. After that the lead merges the worker's branch whole. The worker's message says the 'never merge this branch' rule ends at that point. The words of that rule, and who set it, are not in this transcript, so nothing here says what the rule required before. Seen in the lines, not confirmed beyond them.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L15441 agent"],"by":["claude-code"]} -->
+
+## D-17741 A turn asked during Delete All gets a fixed line, never silence
+Decision: while Delete All runs, every turn asked on the iPhone (Send, Talk button, Siri/intents) or the Watch (Text, Talk, Look) is refused and answered with the fixed line "I'm deleting everything right now. Ask me again in a moment."; typed words are read by the phrase backstop and a flag adds the crisis card beside the line. Nothing of a refused turn goes into Chat, her mind, history or reminders.
+Why: reviewer round 46 (46-1) found turns refused with no answer at all.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L16733 agent","722d2df1:L16768 agent","722d2df1:L16845 agent"],"by":["claude-code"]} -->
+
+## D-17742 Spoken crisis words during a wipe get the fixed line but no card
+Decision: spoken crisis words mid-wipe get the fixed line and no crisis card; recorded in docs/KNOWN_ISSUES.md.
+Why: the lead's ruling (48-6). Running speech recognition during the wipe to give the card was the alternative the agent raised.
+Rejected: running speech recognition during the wipe.
+Why: giving spoken crisis words the card would mean running speech recognition while the wipe runs, which the agent did not do; the card is withheld for spoken words and the lead was asked to rule on it.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L16991 agent","722d2df1:L17079 agent"],"by":["claude-code"]} -->
+
+## D-17743 Round 48: a Delete All during the spoken stop-phrase wait ends the turn
+Decision: after the stop-phrase check (`StopPhrase.take`) returns, the turn checks gone(id) and ends with brain.untimed(id) before endTalkQuietly or the route to her mind; Round48StopPhraseWipeTests pins it.
+Why: the turn's other waits already end on Delete All, and the stop-phrase wait was the one that could end quietly or go on to her mind.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17186 agent","722d2df1:L17215 tool"],"by":["claude-code"]} -->
