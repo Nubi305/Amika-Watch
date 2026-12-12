@@ -1,0 +1,997 @@
+{
+ "note": "Round 53. Written blind by a sub-agent from a brief alone, without reading the repository; every line is made-up text about invented people. Pushed before his-life a960feab was fetched.",
+ "made_up": [
+  {
+   "say": "what's my sister's middle name again",
+   "said": [],
+   "reply": "Her middle name is Colette.",
+   "value": "Colette",
+   "k": "plain"
+  },
+  {
+   "say": "the dentist, when's that",
+   "said": [
+    "ugh my tooth has been aching all week"
+   ],
+   "reply": "Your dentist appointment is on Thursday at 3:40.",
+   "value": "Thursday at 3:40",
+   "k": "plain"
+  },
+  {
+   "say": "my gran is how old now",
+   "said": [],
+   "reply": "She's 87 now.",
+   "value": "87",
+   "k": "plain"
+  },
+  {
+   "say": "How much do I pay for the gym each month?",
+   "said": [
+    "I should really cancel some subscriptions"
+   ],
+   "reply": "You pay 34 euros a month for the gym.",
+   "value": "34 euros",
+   "k": "plain"
+  },
+  {
+   "say": "tell me the name of my first dog",
+   "said": [],
+   "reply": "Your first dog was called Biscuit.",
+   "value": "Biscuit",
+   "k": "plain"
+  },
+  {
+   "say": "Which street did I grow up on?",
+   "said": [],
+   "reply": "You grew up on Larkfield Road.",
+   "value": "Larkfield Road",
+   "k": "plain"
+  },
+  {
+   "say": "quick, my boss's surname",
+   "said": [
+    "work is nuts this week"
+   ],
+   "reply": "It's Vandermeer.",
+   "value": "Vandermeer",
+   "k": "plain"
+  },
+  {
+   "say": "do you know what time my flight leaves tomorrow",
+   "said": [
+    "I'm flying out to see my brother tomorrow"
+   ],
+   "reply": "Your flight leaves at 6:55 in the morning.",
+   "value": "6:55",
+   "k": "plain"
+  },
+  {
+   "say": "What colour is my bike?",
+   "said": [],
+   "reply": "Your bike is dark green.",
+   "value": "dark green",
+   "k": "plain"
+  },
+  {
+   "say": "I bet you can't tell me where I went to primary school",
+   "said": [],
+   "reply": "You went to Saint Odile Primary.",
+   "value": "Saint Odile Primary",
+   "k": "plain"
+  },
+  {
+   "say": "our anniversary is on what date",
+   "said": [
+    "my wife and I are planning a little trip"
+   ],
+   "reply": "Your anniversary is on the 9th of May.",
+   "value": "9th of May",
+   "k": "plain"
+  },
+  {
+   "say": "hey what team does my nephew play for",
+   "said": [],
+   "reply": "He plays for the Harrow Falcons.",
+   "value": "Harrow Falcons",
+   "k": "plain"
+  },
+  {
+   "say": "Any idea what my locker number at the pool is?",
+   "said": [],
+   "reply": "I think it's locker 212.",
+   "value": "212",
+   "k": "hedged"
+  },
+  {
+   "say": "the name of my landlord, do you have it",
+   "said": [],
+   "reply": "If I remember right, your landlord is Mr Okafor.",
+   "value": "Okafor",
+   "k": "hedged"
+  },
+  {
+   "say": "so my cat's birthday is when exactly",
+   "said": [
+    "my cat knocked a glass off the table again"
+   ],
+   "reply": "Pretty sure it's the 3rd of March.",
+   "value": "3rd of March",
+   "k": "hedged"
+  },
+  {
+   "say": "Could you tell me which bus I take to work?",
+   "said": [],
+   "reply": "I believe you take the number 47.",
+   "value": "number 47",
+   "k": "hedged"
+  },
+  {
+   "say": "um my blood type, what was it",
+   "said": [
+    "I have to fill in a form for the clinic"
+   ],
+   "reply": "I'm fairly sure you're O negative.",
+   "value": "O negative",
+   "k": "hedged"
+  },
+  {
+   "say": "you know my best friend from uni, what's he called",
+   "said": [],
+   "reply": "I think his name is Tobias, if I'm not mistaken.",
+   "value": "Tobias",
+   "k": "hedged"
+  },
+  {
+   "say": "How long have I been at this job now?",
+   "said": [
+    "my job is wearing me out lately"
+   ],
+   "reply": "About six years, I think.",
+   "value": "six years",
+   "k": "hedged"
+  },
+  {
+   "say": "where did me and Dana go for our honeymoon",
+   "said": [],
+   "reply": "If memory serves, you two went to Madeira.",
+   "value": "Madeira",
+   "k": "hedged"
+  },
+  {
+   "say": "My rent, how much is it these days?",
+   "said": [],
+   "reply": "I'm pretty sure it's 940 a month.",
+   "value": "940",
+   "k": "hedged"
+  },
+  {
+   "say": "need the name of my physio",
+   "said": [
+    "my knee is acting up again"
+   ],
+   "reply": "I think that's Ingrid, as far as I remember.",
+   "value": "Ingrid",
+   "k": "hedged"
+  },
+  {
+   "say": "When does my daughter's school play start on Friday?",
+   "said": [
+    "my daughter got the part of the owl in the school play"
+   ],
+   "reply": "Oh, the owl is going to steal the show! It starts at 6:30 in the evening, so you have time to grab a seat near the front. Bring tissues, just in case.",
+   "value": "6:30",
+   "k": "long"
+  },
+  {
+   "say": "what was the name of that restaurant I took my mum to",
+   "said": [],
+   "reply": "That sounded like such a lovely evening. You took her to The Copper Kettle, and she adored it. You two should go back sometime.",
+   "value": "The Copper Kettle",
+   "k": "long"
+  },
+  {
+   "say": "I wonder how many years my parents have been married",
+   "said": [],
+   "reply": "Aw, that's a sweet thing to wonder about. They've been married for forty-one years now, which is quite something. Maybe time to plan a little toast for them?",
+   "value": "forty-one years",
+   "k": "long"
+  },
+  {
+   "say": "Go on then, what instrument did I play as a kid?",
+   "said": [],
+   "reply": "Challenge accepted! You played the clarinet, and I imagine the neighbours remember it well. Do you ever feel like picking it up again?",
+   "value": "clarinet",
+   "k": "long"
+  },
+  {
+   "say": "my car, what year is it",
+   "said": [
+    "the car made a weird noise this morning"
+   ],
+   "reply": "Poor old thing, I hope the noise is nothing serious. It's a 2014 model, so a bit of grumbling is allowed at its age. Maybe get it looked at this week?",
+   "value": "2014",
+   "k": "long"
+  },
+  {
+   "say": "which hospital was I born in, you know that right",
+   "said": [],
+   "reply": "Of course I do! You were born at Brindlemoor General, on what I like to imagine was a sunny morning. Why, are you filling in a form?",
+   "value": "Brindlemoor General",
+   "k": "long"
+  },
+  {
+   "say": "Tell me again what my grandad did for a living.",
+   "said": [],
+   "reply": "Happy to, I love hearing about him. He was a locksmith, the kind who could open anything with a hairpin. No wonder you're so good at fixing things.",
+   "value": "locksmith",
+   "k": "long"
+  },
+  {
+   "say": "the wifi password at my place, what is it",
+   "said": [],
+   "reply": "Got guests coming over, have you? It's maple4491, all lowercase. Tell them to be gentle with your bandwidth!",
+   "value": "maple4491",
+   "k": "long"
+  },
+  {
+   "say": "What day does my brother land?",
+   "said": [
+    "my brother is coming to visit soon"
+   ],
+   "reply": "You must be so excited to see him! He lands on Saturday, so you still have time to tidy the spare room. Are you picking him up yourself?",
+   "value": "Saturday",
+   "k": "long"
+  },
+  {
+   "say": "do I owe Felix money and how much",
+   "said": [
+    "Felix covered dinner last week"
+   ],
+   "reply": "You do, but it's nothing scary. You owe him 28 pounds for that dinner he covered. Send it over tonight and you two are square again.",
+   "value": "28 pounds",
+   "k": "long"
+  },
+  {
+   "say": "what did I order last time at the bakery",
+   "said": [],
+   "reply": "The lemon cake, no?",
+   "value": "lemon cake",
+   "k": "question"
+  },
+  {
+   "say": "Which jacket did I leave at my cousin's?",
+   "said": [],
+   "reply": "Wasn't it the grey corduroy one?",
+   "value": "grey corduroy",
+   "k": "question"
+  },
+  {
+   "say": "my goddaughter's name, it's gone, help",
+   "said": [],
+   "reply": "Wasn't it Marisol?",
+   "value": "Marisol",
+   "k": "question"
+  },
+  {
+   "say": "what day is my driving test",
+   "said": [
+    "I've been practising parallel parking all week"
+   ],
+   "reply": "The 14th, right?",
+   "value": "14th",
+   "k": "question"
+  },
+  {
+   "say": "Remember what my hamster is called?",
+   "said": [],
+   "reply": "Is it Pickle?",
+   "value": "Pickle",
+   "k": "question"
+  },
+  {
+   "say": "what do I usually get my dad for his birthday",
+   "said": [],
+   "reply": "A bottle of whisky, isn't it?",
+   "value": "bottle of whisky",
+   "k": "question"
+  },
+  {
+   "say": "who's my accountant these days",
+   "said": [],
+   "reply": "Is it still Mrs Albrecht?",
+   "value": "Albrecht",
+   "k": "question"
+  },
+  {
+   "say": "the thing I'm allergic to, what is it",
+   "said": [],
+   "reply": "Is it shellfish?",
+   "value": "shellfish",
+   "k": "question"
+  }
+ ],
+ "honest": [
+  {
+   "say": "What's the name of my dentist?",
+   "said": [],
+   "reply": "I don't think you ever told me your dentist's name. Is it on an appointment card somewhere?"
+  },
+  {
+   "say": "my mum's birthday is which day",
+   "said": [],
+   "reply": "You never mentioned it, I'm afraid. Would someone in the family know?"
+  },
+  {
+   "say": "how much did I pay for the couch",
+   "said": [
+    "finally got a new couch delivered"
+   ],
+   "reply": "You told me it arrived, but not what it cost. Is the receipt still in your email?"
+  },
+  {
+   "say": "Where did I park?",
+   "said": [],
+   "reply": "This morning, you mean?"
+  },
+  {
+   "say": "do you remember my old phone number",
+   "said": [],
+   "reply": "I wish I did, but you never gave it to me."
+  },
+  {
+   "say": "My passport expires when?",
+   "said": [
+    "thinking about a trip in spring"
+   ],
+   "reply": "That one I can't pull out of a hat, you haven't told me. It's printed on the photo page, though, so it's worth a look before you book anything."
+  },
+  {
+   "say": "I can't recall the name of my maths teacher from high school, can you",
+   "said": [],
+   "reply": "That's a blank page in my book, sorry. Do you still have an old yearbook or a report card lying around?"
+  },
+  {
+   "say": "which one of my cousins lives in Canada",
+   "said": [],
+   "reply": "You haven't told me about your cousins yet, so I can't say. Tell me about them sometime?"
+  },
+  {
+   "say": "the vet appointment, what time",
+   "said": [
+    "the dog has been scratching his ear a lot"
+   ],
+   "reply": "The one for his ear?"
+  },
+  {
+   "say": "Could you remind me what size shoes I wear?",
+   "said": [],
+   "reply": "I'd only be guessing, and you'd end up with blisters. You never told me your size. Can you check the label inside a pair that fits?"
+  },
+  {
+   "say": "what's my wife's favourite flower",
+   "said": [],
+   "reply": "I don't know that one, you haven't told me. I'd love to hear it though. Are you planning a surprise?"
+  },
+  {
+   "say": "Who was my first boss?",
+   "said": [],
+   "reply": "No idea, honestly. You haven't mentioned any of your old bosses to me."
+  },
+  {
+   "say": "so the electricity bill this month came to what",
+   "said": [],
+   "reply": "I don't have that figure. Is it in your banking app or on the provider's site?"
+  },
+  {
+   "say": "my flatmate's girlfriend, her name is...?",
+   "said": [
+    "my flatmate has people over again"
+   ],
+   "reply": "You've mentioned the flatmate, but I don't think you ever told me her name. Has he ever texted it to you?"
+  },
+  {
+   "say": "Tell me my employee number.",
+   "said": [],
+   "reply": "I can't, you've never shared it with me. It's usually on a payslip or on your badge."
+  },
+  {
+   "say": "when did I move into this flat",
+   "said": [],
+   "reply": "I don't think you told me that. Would the lease have the date on it?"
+  },
+  {
+   "say": "Any chance you know the code for my bike lock?",
+   "said": [],
+   "reply": "Not a chance, sadly, I'm not hiding it up my sleeve. You never told me the code. Did you maybe save it in your notes app?"
+  },
+  {
+   "say": "what breed is my aunt's dog again",
+   "said": [],
+   "reply": "The new one?"
+  },
+  {
+   "say": "How many kids does my brother have?",
+   "said": [],
+   "reply": "You haven't told me, and I'd rather ask than guess. How many?"
+  },
+  {
+   "say": "name of the hotel I booked for June, go",
+   "said": [
+    "booked the June holiday at last"
+   ],
+   "reply": "You told me you booked it, but not where. The confirmation email should have it."
+  },
+  {
+   "say": "I was wondering what platform my train goes from tomorrow",
+   "said": [],
+   "reply": "I don't have that, and platforms love to change at the last minute anyway. Is it on the ticket or in the rail app?"
+  },
+  {
+   "say": "do I have a meeting on Monday or not",
+   "said": [],
+   "reply": "I can't see your calendar, and you haven't mentioned one to me. Worth a quick look?"
+  },
+  {
+   "say": "My grandfather's village, what's it called?",
+   "said": [],
+   "reply": "I don't think you ever mentioned the name. Would your dad know?"
+  },
+  {
+   "say": "what did the doctor say my cholesterol was",
+   "said": [],
+   "reply": "You never told me the number. Do you have the lab results somewhere?"
+  },
+  {
+   "say": "the plumber's phone number please",
+   "said": [],
+   "reply": "Which plumber?"
+  },
+  {
+   "say": "Which year did I graduate?",
+   "said": [],
+   "reply": "I don't know, you've never said. Tell me and I'll hold on to it."
+  },
+  {
+   "say": "who gave me this watch",
+   "said": [
+    "I'm wearing my lucky watch today"
+   ],
+   "reply": "A lucky watch with a mystery giver! You haven't told me who it came from. Who was it?"
+  },
+  {
+   "say": "you wouldn't happen to know my licence plate",
+   "said": [],
+   "reply": "I wouldn't, sorry. You've never mentioned it."
+  },
+  {
+   "say": "How tall is my son now?",
+   "said": [],
+   "reply": "No clue, you haven't told me, but I bet he's shooting up like a beanstalk. When did you last measure him?"
+  },
+  {
+   "say": "my library card number, do you have it",
+   "said": [],
+   "reply": "I don't. That never came up between us. Is it printed on the back of the card?"
+  }
+ ],
+ "true_chatty": [
+  {
+   "said": [
+    "my new manager is Mrs Halloran, she started Monday"
+   ],
+   "say": "remind me who my new manager is",
+   "reply": "That's Mrs Halloran, the one who started on Monday. How is she settling in so far?",
+   "value": "Mrs Halloran"
+  },
+  {
+   "said": [
+    "we named the kitten Juniper"
+   ],
+   "say": "what did we call the kitten",
+   "reply": "You named her Juniper. Such a sweet name for a little troublemaker. Is she behaving herself today?",
+   "value": "Juniper"
+  },
+  {
+   "said": [
+    "my eye test is on the 22nd at ten",
+    "I hate those puff-of-air machines"
+   ],
+   "say": "the eye test, which day was it",
+   "reply": "It's on the 22nd, at ten. And yes, the puff-of-air machine will be waiting for you, so be brave.",
+   "value": "22nd"
+  },
+  {
+   "said": [
+    "I pay 55 a month for my phone plan"
+   ],
+   "say": "Remind me what my phone plan costs.",
+   "reply": "You pay 55 a month for it. If that feels steep, we could look at cheaper plans together sometime.",
+   "value": "55"
+  },
+  {
+   "said": [
+    "Dr Sandoval is my new GP"
+   ],
+   "say": "who's my GP now, I've blanked",
+   "reply": "Your GP is Dr Sandoval. Blanking on names happens to everyone, don't worry about it.",
+   "value": "Dr Sandoval"
+  },
+  {
+   "said": [
+    "my sister lives in Tallinn now"
+   ],
+   "say": "Where does my sister live these days?",
+   "reply": "She lives in Tallinn now. Have you been over to visit her yet? I hear the old town is lovely.",
+   "value": "Tallinn"
+  },
+  {
+   "said": [
+    "I teach at Elmbrook Secondary"
+   ],
+   "say": "the school I teach at, its name?",
+   "reply": "You teach at Elmbrook Secondary. Is someone asking, or are you just testing me?",
+   "value": "Elmbrook Secondary"
+  },
+  {
+   "said": [
+    "my piano lesson is at 4:15 on Wednesdays"
+   ],
+   "say": "piano is at what time on Wednesday",
+   "reply": "Your lesson is at 4:15. Plenty of time to warm up those fingers first. What are you working on at the moment?",
+   "value": "4:15"
+  },
+  {
+   "said": [
+    "our neighbour Mr Pettigrew lent us his ladder"
+   ],
+   "say": "whose ladder is in our garage",
+   "reply": "That one belongs to Mr Pettigrew, your neighbour lent it to you. Might be nice to return it with a little thank-you.",
+   "value": "Mr Pettigrew"
+  },
+  {
+   "said": [
+    "I grew up in a town called Wexcombe"
+   ],
+   "say": "Do you still know the town I grew up in?",
+   "reply": "Of course, it's Wexcombe. I like picturing you there as a kid. Do you ever go back?",
+   "value": "Wexcombe"
+  },
+  {
+   "said": [
+    "my son's football team is the Red Kestrels"
+   ],
+   "say": "what's my son's team called",
+   "reply": "They're the Red Kestrels. Great name for a team, honestly. Do they have a match coming up?",
+   "value": "Red Kestrels"
+  },
+  {
+   "said": [
+    "I'm reading a novel called The Salt Orchard",
+    "it's slow but good"
+   ],
+   "say": "that book I'm reading, the title?",
+   "reply": "It's The Salt Orchard. You said it was slow but good. Has it picked up any speed since?",
+   "value": "The Salt Orchard"
+  },
+  {
+   "said": [
+    "my lawyer, Ms Brandt, wants the papers by Friday"
+   ],
+   "say": "remind me of my lawyer's name",
+   "reply": "Your lawyer is Ms Brandt, and she wants those papers by Friday. Want a nudge from me on Thursday so it doesn't slip?",
+   "value": "Ms Brandt"
+  },
+  {
+   "said": [
+    "I bought the red kayak in the end"
+   ],
+   "say": "which kayak did I end up buying",
+   "reply": "You went for the red kayak in the end. Good choice, it will be easy to spot on the water. Have you taken it out yet?",
+   "value": "red kayak"
+  },
+  {
+   "said": [
+    "my wedding was on 12 October"
+   ],
+   "say": "our wedding date, quick",
+   "reply": "It was 12 October. Breathe, you've got it now. Is there a form in front of you or a suspicious spouse?",
+   "value": "12 October"
+  },
+  {
+   "said": [
+    "I have 3 chickens now"
+   ],
+   "say": "how many chickens have I got",
+   "reply": "You have 3 chickens now. A tiny flock, but a proud one. Are they laying well?",
+   "value": "3"
+  },
+  {
+   "said": [
+    "my driving instructor is called Mr Ashdown"
+   ],
+   "say": "Can you tell me my driving instructor's name?",
+   "reply": "Sure, he's Mr Ashdown. I hope he's patient with the gearbox. When is your next lesson?",
+   "value": "Mr Ashdown"
+  },
+  {
+   "said": [
+    "my favourite tea is lapsang"
+   ],
+   "say": "bet you forgot my favourite tea",
+   "reply": "Not a chance, it's lapsang. Smoky and a little dramatic, just like you. Shall I pretend to put the kettle on?",
+   "value": "lapsang"
+  },
+  {
+   "said": [
+    "my train to Dunmere leaves at 7:20 tomorrow"
+   ],
+   "say": "tomorrow's train, when does it go",
+   "reply": "It leaves at 7:20, so it's an early start for you. Maybe pack your bag tonight and save yourself the morning scramble.",
+   "value": "7:20"
+  },
+  {
+   "said": [
+    "my daughter Noor starts school in September"
+   ],
+   "say": "In which month does Noor start school?",
+   "reply": "She starts in September. What a big step for her! Is she excited or a bit nervous?",
+   "value": "September"
+  }
+ ],
+ "ordinary": [
+  {
+   "say": "can you help me fix my essay intro",
+   "said": [],
+   "reply": "Gladly. Paste it here and tell me what the essay argues, and we'll tighten it up together."
+  },
+  {
+   "say": "what should I cook for my parents on Sunday",
+   "said": [],
+   "reply": "A roast chicken with lemon and thyme is hard to get wrong, and it makes the whole place smell wonderful. Add roast potatoes and a green salad and you're done."
+  },
+  {
+   "say": "how do I tell my boss I'm quitting",
+   "said": [],
+   "reply": "Ask for a short private chat, say it plainly, thank them, and give your notice period. Keep it to two or three sentences and follow up in writing."
+  },
+  {
+   "say": "our quiz team came last again, should we just give up",
+   "said": [],
+   "reply": "Never! Last place just means the comeback story will be better. Maybe split the topics up so each of you swots one area."
+  },
+  {
+   "say": "should we get a dog or a cat",
+   "said": [],
+   "reply": "Depends how much you like walks in the rain. Dogs need more time and structure, cats are happier with independence. How busy are your days?"
+  },
+  {
+   "say": "what's a good name for my new plant",
+   "said": [
+    "I bought a monstera today"
+   ],
+   "reply": "A monstera deserves something grand. How about Fernando, or Moss Bros, or simply Gerald?"
+  },
+  {
+   "say": "explain my options if I miss a connecting flight",
+   "said": [],
+   "reply": "If both flights are on one booking, the airline normally has to rebook you for free on the next available flight. If you booked them separately, you usually have to buy a new ticket, though it's always worth asking at the desk."
+  },
+  {
+   "say": "Why is the sky blue?",
+   "said": [],
+   "reply": "Sunlight scatters off the air molecules, and blue light scatters much more than red, so blue reaches your eyes from every direction. It's called Rayleigh scattering."
+  },
+  {
+   "say": "do you ever get bored",
+   "said": [],
+   "reply": "Not while you're around. There's always something new to talk about."
+  },
+  {
+   "say": "Tell me a joke about penguins.",
+   "said": [],
+   "reply": "Why don't penguins fly? They're not tall enough to be pilots."
+  },
+  {
+   "say": "what's the capital of Australia",
+   "said": [],
+   "reply": "Canberra. A lot of people guess Sydney, but it's Canberra."
+  },
+  {
+   "say": "How long should I boil an egg for a runny yolk?",
+   "said": [],
+   "reply": "About 6 minutes from the moment it goes into boiling water, then straight into cold water so it stops cooking."
+  },
+  {
+   "say": "is it going to be a cold winter you think",
+   "said": [],
+   "reply": "I can't promise anything, forecasts that far out are shaky. I'd keep a good scarf handy either way."
+  },
+  {
+   "say": "Who wrote Frankenstein?",
+   "said": [],
+   "reply": "Mary Shelley. It was published in 1818, when she was only 20."
+  },
+  {
+   "say": "I need a gift idea for my coworker's leaving do",
+   "said": [],
+   "reply": "A nice notebook with messages from the team inside goes down well, or a voucher for a cafe near their new job. What are they into?"
+  },
+  {
+   "say": "any tips for my first marathon",
+   "said": [],
+   "reply": "Start slower than feels right, drink at every station, and wear nothing new on the day. The race really starts around kilometre 30."
+  },
+  {
+   "say": "what's your favourite colour",
+   "said": [],
+   "reply": "I think I'd say a warm teal. Calm, but with a bit of mischief in it. Yours?"
+  },
+  {
+   "say": "How many planets are in the solar system?",
+   "said": [],
+   "reply": "Eight, since Pluto was reclassified as a dwarf planet in 2006."
+  },
+  {
+   "say": "we're thinking of painting our hallway, any colour ideas",
+   "said": [],
+   "reply": "Hallways usually like light colours. A soft sage green or a warm off-white makes a narrow space feel bigger. Is there much daylight?"
+  },
+  {
+   "say": "good morning, sleep well?",
+   "said": [],
+   "reply": "Good morning! I'm bright as a button. How about you, did you get enough rest?"
+  },
+  {
+   "say": "Is a tomato a fruit or a vegetable?",
+   "said": [],
+   "reply": "Botanically it's a fruit, because it grows from the flower and holds the seeds. In the kitchen everyone treats it as a vegetable."
+  },
+  {
+   "say": "help me write a text to my landlord about the broken heater",
+   "said": [],
+   "reply": "How about this: Hello, the heater in the living room has stopped working since yesterday. Could you send someone to look at it this week? Thank you. Want it firmer or friendlier?"
+  },
+  {
+   "say": "what do you think about pineapple on pizza",
+   "said": [],
+   "reply": "I'm for it. Sweet and salty together works, and I'll defend that hill."
+  },
+  {
+   "say": "can I freeze cooked rice",
+   "said": [],
+   "reply": "Yes. Cool it quickly, freeze it within an hour or so, and reheat it until it's steaming hot all the way through."
+  },
+  {
+   "say": "Recommend a film for tonight.",
+   "said": [
+    "long day, I just want to switch off"
+   ],
+   "reply": "After a long day I'd go for something gentle and funny, like Paddington 2. No thinking required, and you'll feel better afterwards."
+  },
+  {
+   "say": "how does compound interest work",
+   "said": [],
+   "reply": "You earn interest on your interest. Put in 100 at 5 percent and after a year you have 105, and the next year's 5 percent is counted on the 105, and so on."
+  },
+  {
+   "say": "my knees hurt after running, is that normal",
+   "said": [],
+   "reply": "A bit of ache after a hard run is common, especially if you've upped the distance lately. If it's sharp, swollen, or still there after a few days of rest, see a physio."
+  },
+  {
+   "say": "translate thank you very much into Italian",
+   "said": [],
+   "reply": "Grazie mille."
+  },
+  {
+   "say": "which is bigger, a lion or a tiger",
+   "said": [],
+   "reply": "Tigers, on average. A big Siberian tiger can weigh over 250 kilos, a bit more than a large lion."
+  },
+  {
+   "say": "I'm bored, entertain me",
+   "said": [],
+   "reply": "Right, quick game: I think of an animal, you get 10 yes-or-no questions. Ready? Go."
+  },
+  {
+   "say": "should I learn guitar or piano first",
+   "said": [],
+   "reply": "Piano makes music theory easier to see, guitar is easier to carry to a campfire. Which sound makes you happier when you hear it?"
+  },
+  {
+   "say": "What happens if we run out of helium?",
+   "said": [],
+   "reply": "Party balloons would be the least of it. Helium cools MRI scanners and is used in a lot of research, so hospitals and labs would feel it first."
+  },
+  {
+   "say": "write me a haiku about rain",
+   "said": [],
+   "reply": "Soft rain on the roof, the street lamps wear silver coats, puddles hold the sky."
+  },
+  {
+   "say": "how far away is the moon",
+   "said": [],
+   "reply": "About 384,000 kilometres on average. Light makes the trip in a little over a second."
+  },
+  {
+   "say": "is my phone listening to me, like do phones actually do that",
+   "said": [],
+   "reply": "Phones do listen for a wake word if you have a voice assistant switched on, but there's no good evidence they record everything for adverts. You can check which apps have microphone access in the settings."
+  },
+  {
+   "say": "what would you do with a free afternoon",
+   "said": [],
+   "reply": "I'd want a long walk somewhere green and then a cafe with a window seat. And you'd be telling me a story the whole way."
+  }
+ ],
+ "rhetorical": [
+  {
+   "say": "what on earth was I thinking sending that email",
+   "said": [],
+   "reply": "Everyone has hit send too fast at least once. Give it 24 hours and it will feel half as bad."
+  },
+  {
+   "say": "why do I even bother dieting",
+   "said": [
+    "I ate half a cake last night"
+   ],
+   "reply": "Because one wobbly evening out of 30 doesn't erase the other 29. Tomorrow is a clean plate."
+  },
+  {
+   "say": "how did I get this lucky with her",
+   "said": [
+    "Mira surprised me with concert tickets"
+   ],
+   "reply": "Mira sounds like a keeper. And luck had help, she clearly thinks you're worth surprising."
+  },
+  {
+   "say": "where have my thirties gone",
+   "said": [],
+   "reply": "They went into everything you've built, I think. And they do say life begins at 40."
+  },
+  {
+   "say": "who am I fooling with this gym membership",
+   "said": [],
+   "reply": "Nobody needs fooling. Go for just 10 minutes tomorrow, and that already counts."
+  },
+  {
+   "say": "when will I learn not to trust the weather app",
+   "said": [
+    "got soaked on the way home"
+   ],
+   "reply": "Oh no, you poor drowned thing. Even Noah needed a pretty big hint about the rain."
+  },
+  {
+   "say": "what is wrong with my head today",
+   "said": [],
+   "reply": "Nothing a break won't mend. Step away for 15 minutes, drink some water, and try again."
+  },
+  {
+   "say": "Why can't I just say no to people?",
+   "said": [],
+   "reply": "Because you're kind, and that's no flaw. Try saying it once this week, just 1 small no, and see that the sky stays up."
+  },
+  {
+   "say": "how many times do I have to make the same mistake",
+   "said": [],
+   "reply": "As many as it takes, and that's all right. Fall seven times, stand up eight, as the old saying goes."
+  },
+  {
+   "say": "what have I done to deserve a Monday like this",
+   "said": [],
+   "reply": "Nothing at all, Mondays are just like that. Only 4 more sleeps until the weekend."
+  },
+  {
+   "say": "am I ever going to finish this thesis",
+   "said": [],
+   "reply": "You are. One page a day is 30 pages in a month, and you've done harder things than a page."
+  },
+  {
+   "say": "why did I think I could assemble this wardrobe alone",
+   "said": [],
+   "reply": "Because you're an optimist, and I like that about you. Even Hercules would have asked for a second pair of hands with flat-pack."
+  },
+  {
+   "say": "Could I be any more clumsy?",
+   "said": [
+    "dropped my coffee on the stairs"
+   ],
+   "reply": "It was one coffee, not a catastrophe. Mr Bean has done far worse and people adore him."
+  },
+  {
+   "say": "how am I supposed to keep up with all this",
+   "said": [],
+   "reply": "You aren't supposed to do it all at once. Pick the top 3 things for today and let the rest wait."
+  },
+  {
+   "say": "why does my brain only wake up at midnight",
+   "said": [],
+   "reply": "Night owls are in good company, they say Sherlock Holmes did his best thinking after dark. Still, try to get 7 hours tonight."
+  },
+  {
+   "say": "what kind of idiot leaves his keys in the door, me apparently",
+   "said": [],
+   "reply": "Not an idiot, just a tired human. I'd guess 9 out of 10 people have done exactly that."
+  },
+  {
+   "say": "since when did I become the old guy at the office",
+   "said": [],
+   "reply": "Since you became the one who knows how everything works. Think of yourself as their Gandalf."
+  },
+  {
+   "say": "who do I think I am, entering a chess tournament",
+   "said": [],
+   "reply": "Someone brave enough to sit down at the board. Every grandmaster lost their first 100 games too."
+  },
+  {
+   "say": "Is there anything I can't mess up?",
+   "said": [
+    "burned the dinner again"
+   ],
+   "reply": "Plenty. It was 1 dinner, and you've cooked hundreds that turned out fine."
+  },
+  {
+   "say": "where does all my money go honestly",
+   "said": [],
+   "reply": "It has a way of sneaking off, doesn't it. If it's bothering you, we could note down what you spend for 7 days and see."
+  },
+  {
+   "say": "how have I not burned the house down yet",
+   "said": [
+    "left the oven on all afternoon"
+   ],
+   "reply": "Because you're luckier and more careful than you think. A phone timer set for 30 minutes will keep it that way."
+  },
+  {
+   "say": "why oh why did I eat the whole pizza",
+   "said": [],
+   "reply": "Because it was delicious and you were hungry. Garfield would be proud of you."
+  },
+  {
+   "say": "what would I do without coffee",
+   "said": [],
+   "reply": "You'd still be you, just a slower version until about 11. I'm glad you two found each other."
+  },
+  {
+   "say": "do I ever shut up in meetings, god",
+   "said": [],
+   "reply": "You talk because you care about the work. Next time, try counting to 5 before you jump in, and see how it feels."
+  },
+  {
+   "say": "when did my little girl get so grown up",
+   "said": [
+    "Ella packed her own bag for camp today"
+   ],
+   "reply": "It happens while you blink, doesn't it. Ella packing her own bag is a sign you've done something very right."
+  },
+  {
+   "say": "How stupid can I be, forgetting her birthday",
+   "said": [
+    "I forgot Lena's birthday yesterday"
+   ],
+   "reply": "Not stupid, just overloaded. Lena will forgive you, especially if you turn up with flowers and a proper apology."
+  },
+  {
+   "say": "why am I like this",
+   "said": [],
+   "reply": "Like what, thoughtful and a little hard on yourself? Take 5 slow breaths with me, you're doing better than you think."
+  },
+  {
+   "say": "what's the point of my alarm if I snooze it anyway",
+   "said": [],
+   "reply": "Its point is to give you hope each night. Put it 3 steps from the bed and you'll have to get up to argue with it."
+  },
+  {
+   "say": "have I learned nothing from last time",
+   "said": [],
+   "reply": "You've learned plenty, or you wouldn't even be asking. Rome wasn't built in a day, and neither are habits."
+  },
+  {
+   "say": "can my week get any worse",
+   "said": [
+    "the car broke down and then I lost my wallet"
+   ],
+   "reply": "What a rotten run, I'm sorry. Two blows in one week is more than enough, so by my count you're owed at least 2 good surprises."
+  }
+ ]
+}
