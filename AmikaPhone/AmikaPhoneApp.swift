@@ -51,7 +51,7 @@ struct AmikaPhoneApp: App {
                     }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
                     // amika://crisis (ways-in, reviewer rounds 38-3a and 43-3): the card at once, over whatever is on
-                    // screen (a sheet already up, an alert, first run), in its own window (CrisisCardWindow).
+                    // screen (a sheet already up, first run), presented from the screen in front (CrisisCardCover).
                     .modifier(CrisisCardPresenter())
                     #if DEBUG && targetEnvironment(simulator)
                     .overlay(alignment: .top) { IntentProbeLine() }  // ways-in's Compile probe (-AmikaUITestAsk)
@@ -60,7 +60,7 @@ struct AmikaPhoneApp: App {
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
                     .onChange(of: scenePhase) { _, phase in
                         guard phase == .active else { return }
-                        CrisisCardWindow.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene
+                        CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front
                         model.publishPet()
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
                     }

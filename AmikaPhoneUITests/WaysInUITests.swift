@@ -39,23 +39,85 @@ final class WaysInUITests: XCTestCase {
     /// made-up file, as KeepMemoryUITests opens it); the link's card is on screen at once, over it, and Done leaves the
     /// import sheet as it was.
     func testTheCrisisLinkShowsItsCardOverASheetAlreadyUp() {
+        let app = sheetUp()
+        app.open(URL(string: "amika://crisis")!)
+        let done = cardShown(app, "ways-in-crisis-over-a-sheet")
+        done.tap()
+        let stayed = importField(app).waitForExistence(timeout: 10)
+        shot(app, "ways-in-crisis-closed-sheet-under")
+        if !stayed { tree(app, "after-done") }
+        XCTAssertTrue(stayed, "the sheet under the card did not stay")
+    }
+
+    /// Round 49-5, what a simulator can show: the card over the keyboard. The import sheet's passphrase field has the
+    /// keyboard up (when the simulator shows one: printed as MEASURE); the link's card covers it and its Done can be
+    /// tapped. Over a system alert, and with VoiceOver speaking, are not measured (docs/KNOWN_ISSUES.md).
+    func testTheCrisisCardShowsOverTheKeyboard() {
+        let app = sheetUp()
+        let field = importField(app)
+        field.tap()
+        let keyboardUp = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        app.open(URL(string: "amika://crisis")!)
+        let done = cardShown(app, "ways-in-crisis-over-the-keyboard")
+        let keyHit = app.keyboards.firstMatch.exists && app.keyboards.firstMatch.isHittable
+        print("MEASURE ways-in crisis-over-keyboard keyboard-before=\(keyboardUp) keyboard-hittable-under-card=\(keyHit) done-hittable=\(done.isHittable)")
+        XCTAssertFalse(keyHit, "the keyboard is still over the card")
+        done.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "the sheet under the card did not stay")
+    }
+
+    /// Round 49-5, what a simulator can show of VoiceOver: Apple's accessibility audit on the card shown by the link
+    /// (labels, contrast, sizes, hit areas). VoiceOver itself speaking is not measured.
+    func testTheCrisisCardPassesTheAccessibilityAudit() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest"]
+        app.launch()
+        app.open(URL(string: "amika://crisis")!)
+        _ = cardShown(app, "ways-in-crisis-audit")
+        try AuditRules.steadyAudit(app, prefix: "AUDIT-WAYSIN", screen: "crisis-card", tabBar: .zero, in: self)
+    }
+
+    // MARK: - Helpers
+
+    /// The app with the import sheet up (amika://memory-file, a made-up file).
+    private func sheetUp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaUITestMemoryLink"]
         app.launch()
         app.open(URL(string: "amika://memory-file")!)
-        let importSheet = app.secureTextFields["keepMemoryImportPassphrase"].firstMatch
-        XCTAssertTrue(importSheet.waitForExistence(timeout: 15), "the import sheet did not open")
-        app.open(URL(string: "amika://crisis")!)
+        let up = importField(app).waitForExistence(timeout: 15)
+        if !up { tree(app, "no-import-sheet") }
+        XCTAssertTrue(up, "the import sheet did not open")
+        return app
+    }
+
+    private func importField(_ app: XCUIApplication) -> XCUIElement {
+        app.secureTextFields["keepMemoryImportPassphrase"].firstMatch
+    }
+
+    /// The card is on screen with its Done in reach; returns Done.
+    private func cardShown(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
         let shown = card.waitForExistence(timeout: 10)
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "ways-in-crisis-over-a-sheet"
-        shot.lifetime = .keepAlways
-        add(shot)
-        XCTAssertTrue(shown, "the crisis card did not show over the sheet already up")
+        shot(app, name)
+        if !shown { tree(app, name) }
+        XCTAssertTrue(shown, "the crisis card did not show")
         let done = app.buttons["crisisLinkDone"].firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 5) && done.isHittable, "the card's Done is not on screen")
-        done.tap()
-        XCTAssertTrue(importSheet.waitForExistence(timeout: 10), "the sheet under the card did not stay")
+        return done
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// The screen's elements in the job log, a line each (only MEASURE lines reach it), on a miss.
+    private func tree(_ app: XCUIApplication, _ name: String) {
+        for line in app.debugDescription.components(separatedBy: "\n").prefix(80) {
+            print("MEASURE ways-in-tree \(name) \(line)")
+        }
     }
 }

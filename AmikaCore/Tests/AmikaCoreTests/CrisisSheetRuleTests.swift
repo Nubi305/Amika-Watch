@@ -43,3 +43,40 @@ struct CrisisSheetRuleTests {
         #expect(!reports.isOpen("b"))
     }
 }
+
+/// The app's side of 42-3 and 49-4, read from its source (the app does not compile on Linux).
+@Suite("The crisis cover's wiring in the app")
+struct CrisisCoverWiringTests {
+    private static func source(_ path: String) throws -> String {
+        try String(contentsOf: PhoneHandsTurnBeginsWiringTests.root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    /// 49-4: Delete All's notice draws its card only in Chat's composer, so it never counts as the card on screen.
+    @Test func onlyACardBesideHerLineCountsAsShown() throws {
+        let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        let body = try PhoneHandsTurnBeginsWiringTests.body(of: "crisisCardState", in: model)
+        #expect(body.contains("reports.isOpen(id)"))
+        #expect(body.contains("$0.turnId == id && $0.care?.showsCard == true"))
+        #expect(!body.contains("busyNotice"))
+    }
+
+    /// 42-3: the hook keeps the listener before it, leaves intents to their own path and decides by the rule.
+    @Test func theHookKeepsTheListenerBeforeItAndUsesTheRule() throws {
+        let cover = try Self.source("AmikaPhone/Intents/CrisisCardCover.swift")
+        #expect(cover.contains("before?(id, source, screened)"))
+        #expect(cover.contains("guard screened.flagged, source != .intent, let model else { return }"))
+        #expect(cover.contains("CrisisSheetRule.sheet(for: screened, source: source, turnOpen: state.turnOpen,"))
+        let app = try Self.source("AmikaPhone/AmikaPhoneApp.swift")
+        #expect(app.contains("CrisisCardHook.listen(to: model)"))
+        #expect(app.contains(".modifier(CrisisCardPresenter())"))
+    }
+
+    /// 43-3 and 49-5: presented from the screen in front, full screen, the keyboard down first; no window of its own.
+    @Test func theCardIsPresentedFromTheScreenInFront() throws {
+        let cover = try Self.source("AmikaPhone/Intents/CrisisCardCover.swift")
+        #expect(cover.contains("while let next = top.presentedViewController, !next.isBeingDismissed { top = next }"))
+        #expect(cover.contains("host.modalPresentationStyle = .fullScreen"))
+        #expect(cover.contains("#selector(UIResponder.resignFirstResponder)"))
+        #expect(!cover.contains("UIWindow(windowScene:"))
+    }
+}

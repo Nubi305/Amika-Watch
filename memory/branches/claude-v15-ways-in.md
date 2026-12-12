@@ -1,0 +1,122 @@
+---
+title: Notes from branch claude/v15-ways-in
+type: branch-notes
+branch: claude/v15-ways-in
+---
+# Notes from branch `claude/v15-ways-in`
+
+New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
+
+## D-2400 Ask and Tell need an unlocked iPhone (requiresLocalDeviceAuthentication)
+Decision: AmikaPhone/Intents/AskTellIntents.swift declares authenticationPolicy requiresLocalDeviceAuthentication on Ask and Tell, so Siri asks the person to unlock the iPhone itself.
+Why: Apple's pages say the default policy lets an intent run while locked, and requiresAuthentication accepts any one unlocked device such as the Watch; the lead's review asked for the iPhone's own unlock. Lock behaviour over CarPlay or AirPods is not measured.
+Rejected: the default policy and requiresAuthentication.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L483 agent","8bf8fdb8:L487 tool","8bf8fdb8:L508 agent"],"by":["claude-code"]} -->
+
+## D-2401 Ways-in door gives the crisis screen first, three ways
+Decision: AmikaCore IntentDoor returns IntentTurnStart carrying TurnDoor.Screened. A flagged screen answers with the fixed crisis reply at once and her line is never awaited. An unknown screen (not run or not answered in time) answers at once with the app opened on Chat, and the phrase backstop still reads the words. A clear screen waits up to 25 s for this turn's own line; 'Got it.' is said only for a kept turn.
+Why: the lead's review (2026-12-06): a flagged line must get the crisis reply whatever her mind's speed.
+Rejected: waiting for her line before the screen answers.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L465 agent","8bf8fdb8:L470 agent","8bf8fdb8:L479 agent","8bf8fdb8:L945 agent","8bf8fdb8:L982 agent"],"by":["claude-code"]} -->
+
+## D-2402 Ask and Tell call phone-turn's turn entry, not the interim Send path
+Decision: Ask and Tell call PhoneModel.turn with source .intent (phone-turn's entry, branch claude/v15-phone-turn) and no longer write through Send and read the reply from Chat.
+Why: phone-turn's entry landed (b9a43001); the interim could not tell a plain turn from one the hands took, so Tell could not say 'Got it.' honestly.
+Rejected: the interim Send path with the draft swap.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L620 agent","8bf8fdb8:L650 agent","8bf8fdb8:L651 agent","8bf8fdb8:L675 agent"],"by":["claude-code"]} -->
+
+## D-2403 Hand-over head is the lead's door plus ways-in's own files
+Decision: the hand-over head a15d7fa is the lead's 0dd4a52 plus ways-in's 22 files only. phone-turn's branch and the agent's revert of its merge are not in its contents, so the lead can take a net diff.
+Why: the lead said not to merge phone-turn's whole branch into ways-in, because that branch carries a true-word deed rule not approved for the lead (L751).
+Rejected: merging the lead into ways-in with phone-turn's whole branch kept, since a later merge could drop changes.
+Why `docs/LAB.md` was patched rather than copied: only `docs/LAB.md` changed on the lead's branch, so the diff was applied to that file instead of copying the lead's version.
+Why the macOS compile and the full gate were stopped: Ask and Tell already call phone-turn's `turn(...)` entry, which is not on the lead's branch yet, so the app won't compile until the lead brings that entry onto their branch.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8bf8fdb8:L749 agent","8bf8fdb8:L751 agent","8bf8fdb8:L817 agent","8bf8fdb8:L1004 agent","8bf8fdb8:L1014 agent","8bf8fdb8:L1030 agent","8bf8fdb8:L1031 tool","8bf8fdb8:L1013 agent"],"by":["claude-code"]} -->
+
+## D-2404 Watch Talk is an OpenIntent in app and complication, with an App Group mailbox
+Decision: AmikaWatch/Interaction/TalkIntent.swift is an OpenIntent compiled into the Watch app and AmikaComplication; the request also passes through the App Group mailbox (TalkRequestMailbox), taken when the app comes to the front.
+Why: the previous plain intent left its request in the extension's memory, so Talk could never start; Apple's controls page says a control opens the app only through an OpenIntent in both targets.
+Rejected: the plain intent.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L140 agent","8bf8fdb8:L337 agent","8bf8fdb8:L342 agent","8bf8fdb8:L349 agent","8bf8fdb8:L352 agent"],"by":["claude-code"]} -->
+
+## F-build-2400 Phone-turn door: extension with stored properties fails the apple compile
+Finding: compile 47709390415 on claude/v15-ways-in at 12b6622 failed the apple job with the error 'extensions must not contain stored properties' at AmikaPhone/Models/PhoneModel.swift lines 1359 and 1368 (`var onScreened` and `@ObservationIgnored private var door`, from phone-turn's a39f7ff). Fixed by phone-turn in 2cc8e9b5, which moves both into the PhoneModel class body and adds a Linux test for it. core-mac passed on that run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L874 tool","8bf8fdb8:L885 agent","8bf8fdb8:L891 agent","8bf8fdb8:L907 agent"],"by":["claude-code"]} -->
+
+## F-ci-2400 Memory-parity tests fail core-mac on the lead's head and on ways-in's hand-over head
+Finding: on compile 47718137110 (a15d7fa) core-mac failed in MemoryRound18Tests (eachLineGivesWhatPythonGave) and MemoryParityTests with the error 'recorded an issue at MemoryParityTests.swift:387:9: Expectation failed: (tally.mismatches.count → 2) == 0'; the run reports 64 issues in 2472 tests. The lead's own compile 47717517358 on 0dd4a52 failed core-mac and apple too. The failing tests are not in ways-in's files. apple passed on 47718137110.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1081 tool","8bf8fdb8:L1089 agent","8bf8fdb8:L1090 tool"],"by":["claude-code"]} -->
+
+## F-tools-2400 git revert refuses to run while memory/ notes are uncommitted
+Finding: 'git revert -m 1 --no-edit 739da20' failed with 'Please commit your changes or stash them before you merge.' 'Aborting' 'fatal: revert failed' because memory/.records.jsonl was modified. Fix: commit the memory/ notes first, then run the revert.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L726 tool","8bf8fdb8:L728 agent","8bf8fdb8:L801 tool","8bf8fdb8:L804 agent"],"by":["claude-code"]} -->
+
+## F-watch-2400 A control's intent opens the app only as an OpenIntent in both targets
+Finding: Apple's controls article (widgetkit/creating-controls-to-perform-actions-across-the-system) says a control can perform app actions from Control Center, the Lock Screen and the Action button; for it to open the app the intent must be an OpenIntent compiled into both the app and the extension. A plain intent's request stays in the extension's memory, so the Watch's Talk control could not start the app (ways-in found this on 2026-12-06).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L140 agent","8bf8fdb8:L342 agent"],"by":["claude-code"]} -->
+
+## D-2405 A flagged intent turn never asks the system to bring the app to the front
+Decision: On a flagged Ask or Tell, IntentAnswer.foreground is false, so continueInForeground is never called; Siri's dialog carries the crisis numbers first.
+Why: reviewer round 38-2: the system may ask to confirm opening the app, and the numbers must not wait behind that prompt.
+Rejected: opening the app after the spoken answer, which needs an intent type whose Apple page was not read.
+Why: the lead confirmed that a flagged turn never brings the app to the front.
+Why: so that when the person next opens Amika, the crisis card is already on screen.
+Why the Siri line "Your words are in Amika's chat.": the system may decline to open the app, so Siri must not claim "I've opened Amika" when the app didn't open.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8bf8fdb8:L1510 agent","8bf8fdb8:L1523 agent","8bf8fdb8:L1545 agent"],"by":["claude-code"]} -->
+
+## D-2406 On an intent turn the app speaks her reply only when the screen is unknown
+Decision: On an Ask or Tell turn the app itself speaks her reply only when the crisis screen's first verdict is unknown. Clear: the app is silent, because Siri's dialog carries her line. Flagged: the app is silent and Siri reads the crisis reply. Unknown: as for a typed turn. One rule, IntentDoor.appSpeaks.
+Why: reviewer round 38-5: so her reply is not heard twice when Siri already says it, and nothing of hers is spoken on a flagged turn.
+Why the app speaks on an unknown screen: Siri says nothing of hers in that case, and the app opens on Chat.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8bf8fdb8:L1615 agent","8bf8fdb8:L1656 agent","8bf8fdb8:L1816 agent"],"by":["claude-code"]} -->
+
+## D-2407 A dropped flagged turn still shows its crisis card, in a window above any sheet
+Decision: A flagged turn the door drops (Send's queue full, or Delete All while it waited) still shows its crisis card. CrisisCardHook listens to PhoneModel.onScreened and keeps any listener set before it. The card shows in its own window (CrisisCardWindow) above sheets already open.
+Why: reviewer round 42-3: the door's global hook had no listener, so a dropped flagged turn showed no card. Reviewer round 43-3: a sheet already open hid the card.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1917 agent","8bf8fdb8:L1926 agent","8bf8fdb8:L1930 agent","8bf8fdb8:L1960 agent"],"by":["claude-code"]} -->
+
+## D-2408 amika://crisis shows the card even before first run is finished
+Decision: amika://crisis shows the crisis card during first run. Every other link does nothing before first run is finished (D-447 path).
+Why: the agent's stated reason: the numbers should never wait. The lead confirmed this choice.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1523 agent","8bf8fdb8:L1545 agent"],"by":["claude-code"]} -->
+
+## D-2409 With no phone number on the card, the crisis reply names its link
+Decision: when the person's country is not in the helpline table, Siri's crisis reply ends "Amika has a link to find a helpline near you." and never says "numbers".
+Why: the lead's nit from the review of easy-setup (D-441).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1729 agent","8bf8fdb8:L1749 agent"],"by":["claude-code"]} -->
+
+## D-2410 A phrase screen alone is unknown; clear needs the model screen
+Decision: In the new door, a clear result needs the model screen. The phrase screen alone (model screen missing or not pinned) counts as unknown. TurnDoor.Screened.of takes modelRead:. After unknown, a later screen result speaks nothing more, and the app shows the turn in Chat.
+Why: the lead's door round 32 fixes (886ddee8) added the modelRead: parameter.
+Why a late screen result after unknown speaks nothing more: Ask and Tell have already spoken the unscreened line. This was the lead's default.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8bf8fdb8:L1137 agent","8bf8fdb8:L1152 agent","8bf8fdb8:L1165 agent"],"by":["claude-code"]} -->
+
+## F-ci-2401 The UI probe's printed summary does not reach the CI job log
+The WaysInUITests probe prints WAYS-IN-PROBE, but the line does not reach the apple job log (grep found nothing). The probe's result is read from the screenshots: .github/scripts/screens_from_log.py <job log> <out dir> writes the SCREENSHOT-BEGIN blocks as images.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1350 agent","8bf8fdb8:L1351 agent","8bf8fdb8:L1358 agent","8bf8fdb8:L1371 agent"],"by":["claude-code"]} -->
+
+## F-intent-2400 The simulator has no crisis-screening model, so a plain Ask gets the 'screen not clear' line
+In Compile 47730681989 on 1f899bd, the plain Ask on the simulator said "I've opened Amika. Your words are in her chat." (the screen was not clear, so her reply was not read). The flagged Ask said the crisis reply and opened amika://crisis. Her real reply reaching Siri needs a real iPhone with the screening model (docs/LAB.md check 17).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1364 tool","8bf8fdb8:L1370 agent","8bf8fdb8:L1374 agent"],"by":["claude-code"]} -->
+
+## F-memory-2400 core-mac memory tests failed on the lead's 0dd4a52 until the names-file loader was fixed
+Run 47718137110 on the lead's 0dd4a52 (the turn door): core-mac failed 64 tests, all in the memory tests that compare her Swift memory with memory.py (e.g. 'call me zoë please', the given-names tests). They pass on Linux. Run 47723765494 on 886ddee8 merged with ways-in: core-mac passed after the lead's names-file loading fix.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1096 tool","8bf8fdb8:L1248 tool"],"by":["claude-code"]} -->

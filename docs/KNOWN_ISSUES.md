@@ -293,7 +293,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Ways in: a flagged Ask's card waits in memory only** (reviewer round 43-4, by reading). A flagged Ask or Tell
   says the numbers and sets the card for the next time the app opens (AppNavigator.crisisCard), without bringing the
   app to the front. That card is held in the running app only: if iOS ends the app before the person opens it, the
-  card does not show by itself. A turn that ran still has its card beside her line in Chat. Not measured on a real iPhone.
+  card does not show by itself. A turn that ran still has its card beside her line in Chat.
+- **Ways in: the crisis card over a system alert and with VoiceOver: not measured** (reviewer round 49-5). The card is
+  presented full screen from the screen in front (CrisisCardCover). WaysInUITests measures in the simulator: over a
+  sheet, over the keyboard (the keyboard goes down first), and Apple's accessibility audit of the card. Not measured:
+  a system alert on screen when the card comes (iOS draws it above any app), and VoiceOver speaking the card and moving
+  to it. The device steps are LAB 17 line L. Not measured on a real iPhone.
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
 - **Someone else's fact can hold the user's question:** "My brother studied law." earlier in the conversation makes "What did I study?" read as held, so Amika answers instead of saying she doesn't have it (recall_care.held is a shared-word test with no subject). It errs towards holding, the safer side; a subject check was not added because recall lines ("He said: ...") and "my brother and I" make it easy to get wrong (his-life, fable round 16-b).

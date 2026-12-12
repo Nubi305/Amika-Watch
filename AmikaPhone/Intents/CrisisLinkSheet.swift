@@ -2,8 +2,8 @@
 // amika://crisis (ways-in, reviewer round 38-3a): the crisis card on screen at once, by itself. A flagged Ask or Tell
 // says the numbers and sets this card for the next time the app opens; it does not wait for her line in Chat or for a
 // scroll to it. The card is the one Chat shows (Shared/CrisisCardView.swift), unchanged.
-// Round 43-3: it is shown in its own window above the app's (CrisisCardWindow), so a sheet already open, an alert or
-// first run never keeps it waiting; Done closes that window and what was under it is as it was.
+// Round 43-3: it is presented full screen from the screen in front (CrisisCardCover), so a sheet already open or
+// first run never keeps it waiting; Done dismisses it alone and what was under it is as it was.
 import SwiftUI
 import AmikaCore
 
