@@ -66,3 +66,8 @@ Deed care takes remind me of my person's name and remind me which place has my t
 Why: fable-review-app round 51-A on a stranger's set, on the lead too (Python; Swift pending)
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-deed-12 Swift and Python disagree on whole turns where two care rules meet: 5 of 156
+fable-review-app round 53 (53-6), on the lead: a true held answer followed by deed care's cannot-see-your-messages line (Python keeps the true sentence, Swift drops it); a true answer with a closing question (Python cuts the question, Swift keeps it); two rhetorical turns where Swift cuts a sentence with a small number and counts no check; Swift's deed care reads her offer of a nudge as a reminder and replaces the true sentence. The per-rule vectors do not see order effects between recall care and deed care. parity-guard item G: a whole-turn parity fixture from a stranger's 60 turns that put two care rules on one reply, kept in the gate. Swift is what ships on the phone.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

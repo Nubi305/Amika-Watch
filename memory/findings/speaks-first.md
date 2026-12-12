@@ -15,3 +15,8 @@ Her own name anywhere and an address name that is not the held name drop; a wish
 Why: speaks-first's report 2026-12-07
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-speaks-first-03 speaks-first round 3 on 45 blind states: nothing made up, but she is silent in 32 and asks about a called-off event once
+phone-eval, 13df3882 against the lead, 30 blind states plus 15 new ones, 3 seeds, the model never called. Made-up things 0, wrong tense or day relation 0, good-luck-after 0, over the Watch's length 0 (longest 60), asked-for-space held 3 of 3. Failed: a called-off event asked how it went in 1 state (3 lines); one state asked about the same thing in the morning and the evening; the thing cut broke 2 of 9 speaking states (a clause kept its verb; an ordinal lost its noun). Structure: events are booked only at the next morning slot, so an event later the same day never gets an on-the-day line (0 of 15); the open relation never fired; someone else's event is never picked though it was the best opener in 5 states; with events worded as a bare text-is-on-date row she booked 0 of 270 calls, so the frames must come from the row shapes the shipped learn call really writes (phone-eval measures them). Not merged. Round 4: book by the event's date up to 7 days ahead, one ask per thing across both slots, closed called-off forms, a closed my-relation's-thing frame; rerun bars: all the zeros, and speaks in at least 20 of the 34 states that deserve a line (tracked).
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

@@ -3941,3 +3941,9 @@ Why: Compile 49017790121 on 2ebd6137 failed the apple job's Probe on testLaterWi
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7870 tool","f1ed87bd:L7873 agent","f1ed87bd:L7884 tool","f1ed87bd:L7888 tool","f1ed87bd:L7898 agent","f1ed87bd:L7925 agent","f1ed87bd:L7930 tool"],"by":["claude-code"]} -->
+
+## D-453 his-life a960feab merges as a recorded exception to the no-worse rule
+Eighth blind set (fable-review-app round 53, 156 whole turns; old lead | lead 98bb1498 | a960feab): made-up stays 23 | 23 | 10 of 40 (bar 9, missed by 1; a check fired on 17 | 17 | 30 and the claim went wherever it fired); honest whole 19 | 21 | 24 of 30; true kept 20 | 20 | 20; ordinary replies changed 0 | 0 | 0 of 36; rhetorical self-questions changed 3 | 3 | 4 of 30 (3 are deed care's, on the lead too; 1 is the wider gate's: a where-does-all-my-thing-go ask opens recall and a sentence with a count is cut). Swift: made-up stays 23 | 10, rhetorical 5 | 6, Swift = Python 151 | 152 of 156. D-442 would hold it for the one worse count; the lead merges it anyway once its whole gate is green on the lead's head. Round 53 follows: the 10 misses are all no-check-opened (thing first then the question word 5; no question word 2; question inside a lead-in 2; which-thing-did-I-leave 1), plus a closed ask-side part for rhetorical asks; ninth set bar: made-up stays at most 6 of 40. The person may overrule.
+Why: 13 fewer made-up facts in 40 against one more cut sentence in 30 rhetorical turns; ordinary changed 0 of 36; nothing mad
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
