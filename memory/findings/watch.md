@@ -37,3 +37,8 @@ With the old rule put back: 416 steps in 39 cases. Longest bare time 0.0 s. Text
 Why: Reviewer fable-review-app round 43 with its own 44 cases and 6 stop endings
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-watch-07 A clean merge of two workers broke the Swift test build: talk-flow's StopEnding.watchMessage against watch-real's ledger
+Gate full56 on 02ab15a3 failed: talk-flow bfbd0556 gave StopEnding.watchMessage a first parameter (the phrase), and watch-real's WatchRealLinkTests (2 calls) and WatchRealSourceTests (1 source-text check) still used the old form. Git merged both without a conflict. Fixed on the lead at e4c27094. The same seam hid a product gap: ReplyLedger's whole-text copy (sent by transferUserInfo after a lost send) did not carry stopPhrase, so a stop ending resent whole could not tell 'stop' from 'that's all' on the Watch; it carries it now, with a test. Rule of thumb for the lead: after merging two workers that touch the same type, build the tests before starting the 25-minute gate.
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
