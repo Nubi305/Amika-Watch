@@ -41,4 +41,16 @@ judges nothing.
 - The Watch's own battery.
 - Whether iOS ended the app for using too much memory: relaunches and memory warnings are counted instead.
 
+## Meaning check (once the app has meaning vectors)
+
+The meaning vectors (docs/MEANING.md) are not in the app's memory yet. Once they are, do this check on the same day:
+
+1. With the app open, in **Lab** > **On this phone**, run **Meaning: 200 rows**. It reads 200 made-up memory rows into
+   meaning vectors in the background and reports `meaning_200_rows` (seconds in all, and ms a row, p50 and p95).
+2. While it runs, do one Talk from the Watch. The report's `meaning_screen_wait` line gives that Talk's safety check
+   time, and how long it waited for meaning work (the bar: no more than one row's time, and the check's p95 within
+   its usual 50 ms plus that).
+
+Until then, both lines say "not measured".
+
 The full detail is in docs/LAB.md, check 15.
