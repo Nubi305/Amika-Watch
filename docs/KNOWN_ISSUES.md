@@ -294,12 +294,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   says the numbers and sets the card for the next time the app opens (AppNavigator.crisisCard), without bringing the
   app to the front. That card is held in the running app only: if iOS ends the app before the person opens it, the
   card does not show by itself. A turn that ran still has its card beside her line in Chat.
-- **Ways in: the crisis card over a system alert and with VoiceOver: not measured** (reviewer round 49-5). The card is
-  presented full screen from the screen in front (CrisisCardCover). WaysInUITests measures in the simulator: over a
+- **Ways in: the crisis card over a system alert and with VoiceOver: not measured** (reviewer round 49-5). The card has a
+  window of its own above the app's (CrisisCardCover). WaysInUITests measures in the simulator: over a
   sheet, over the keyboard (the keyboard goes down first), and Apple's accessibility audit of the card. Not measured:
   a system alert on screen when the card comes (iOS draws it above any app), and VoiceOver speaking the card and moving
-  to it. The device steps are LAB 17 line L. Round 51-1: the card is owed until it is seen on screen and comes back
-  when the app closes the sheet under it; WaysInUITests measures a link while a sheet comes in, while one goes, and
+  to it. The device steps are LAB 17 line L. Round 51-1: the card is owed until its window is seen on screen, and no
+  presentation is involved, so a sheet coming in, going or closed by the app cannot drop it or take it away; WaysInUITests measures a link while a sheet comes in, while one goes, and
   the sheet under the card closed by the app (MEASURE lines say whether each moment really happened). Not measured: a
   cold launch by amika://crisis with the crash prompt coming up (a UI test cannot launch the app by a link with its
   test arguments).

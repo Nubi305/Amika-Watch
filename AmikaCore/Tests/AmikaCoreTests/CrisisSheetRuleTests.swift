@@ -71,40 +71,25 @@ struct CrisisCoverWiringTests {
         #expect(app.contains(".modifier(CrisisCardPresenter())"))
     }
 
-    /// 43-3 and 49-5: presented from the screen in front, full screen, the keyboard down first; no window of its own.
-    @Test func theCardIsPresentedFromTheScreenInFront() throws {
+    /// 43-3, 49-5 and 51-1: a window of its own whose root is the card (nothing presented, so nothing for UIKit to drop
+    /// or take away; Compile 49023911059 measured a presented card taking the sheet under it away and not coming back),
+    /// the keyboard down first, the card counted as shown only once its window is seen on screen, and Done reaching
+    /// the cover directly (Compile 49018503882: Done's clear went only through a view under the card).
+    @Test func theCardHasAWindowOfItsOwnAndIsOwedUntilSeen() throws {
         let cover = try Self.source("AmikaPhone/Intents/CrisisCardCover.swift")
-        #expect(cover.contains("while let next = top.presentedViewController, !next.isBeingDismissed { top = next }"))
-        #expect(cover.contains("card.modalPresentationStyle = .fullScreen"))
+        #expect(cover.contains("let cover = UIWindow(windowScene: scene)"))
+        #expect(cover.contains("cover.windowLevel = .alert + 1"))
+        #expect(cover.contains("cover.makeKeyAndVisible()"))
+        #expect(!cover.contains(".present("))
         #expect(cover.contains("#selector(UIResponder.resignFirstResponder)"))
-        #expect(!cover.contains("UIWindow(windowScene:"))
-    }
-
-    /// 51-1: the card is owed until it is seen on screen: shown only once the host is in a window and not coming in,
-    /// tried again at the front's transition end or after a short wait that never gives up, and back when anything but
-    /// Done took it away.
-    @Test func theCardIsOwedUntilItIsSeenOnScreen() throws {
-        let cover = try Self.source("AmikaPhone/Intents/CrisisCardCover.swift")
-        let confirm = try #require(cover.range(of: "guard !host.isBeingPresented, host.viewIfLoaded?.window != nil else { return retry(after: host) }"))
-        let shown = try #require(cover.range(of: "shownId = wanted.id  // confirmed on screen"))
-        #expect(confirm.lowerBound < shown.lowerBound)
-        #expect(cover.components(separatedBy: "shownId = wanted.id").count == 2)  // nowhere else, not on present
-        #expect(cover.contains("front.transitionCoordinator == nil else { return retry(after: front) }"))
-        #expect(cover.contains("front.present(card, animated: true) { [weak self] in self?.reconcile() }"))
-        #expect(cover.contains("if card.presentingViewController == nil { retry(after: nil) }"))
-        #expect(cover.contains("coordinator.animate(alongsideTransition: nil)"))
-        #expect(cover.contains("retryDelay = min(retryDelay == .zero ? .milliseconds(20) : retryDelay * 2, .milliseconds(500))"))
-        #expect(cover.contains("guard left === host, wanted != nil else { return }"))
-        #expect(cover.contains("CrisisCardCover.shared.hostLeft(self)"))
-        // Done clears the card first, so a dismissal by Done is never taken for one by something else.
+        #expect(cover.contains("host.view.accessibilityViewIsModal = true"))
+        #expect(cover.contains("shownId = window.map { !$0.isHidden && $0.windowScene != nil } == true ? wanted.id : nil  // seen on screen"))
+        #expect(cover.components(separatedBy: "shownId = ").count == 4)  // seen, no scene, taken away: never on the call alone
         #expect(cover.contains("CrisisLinkSheet(card: shown.card) { AppNavigator.shared.showCrisis(nil) }"))
-        // Compile 49018503882: Done's clear went only through a view under the card, which is not updated there.
         let navigator = try Self.source("AmikaPhone/Services/Notifications.swift")
         #expect(navigator.contains("crisisCard = shown\n        CrisisCardCover.shared.show(shown)"))
-        for file in ["AmikaPhone/Intents/CrisisCardCover.swift", "AmikaPhone/Services/Notifications.swift",
-                     "AmikaPhone/Intents/PhoneIntentDoor.swift", "AmikaPhone/AmikaPhoneApp.swift"] {
-            let text = try Self.source(file)
-            #expect(!text.contains("crisisCard = ShownCrisisCard") && !text.contains("crisisCard = nil"), "\(file)")
-        }
+        #expect(navigator.contains("private(set) var crisisCard: ShownCrisisCard?"))
+        let app = try Self.source("AmikaPhone/AmikaPhoneApp.swift")
+        #expect(app.contains("CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front"))
     }
 }

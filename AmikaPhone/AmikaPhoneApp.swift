@@ -51,7 +51,7 @@ struct AmikaPhoneApp: App {
                     }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
                     // amika://crisis (ways-in, reviewer rounds 38-3a and 43-3): the card at once, over whatever is on
-                    // screen (a sheet already up, first run), presented from the screen in front (CrisisCardCover).
+                    // screen (a sheet already up, first run), in a window of its own (CrisisCardCover).
                     .modifier(CrisisCardPresenter())
                     #if DEBUG && targetEnvironment(simulator)
                     .overlay(alignment: .top) { IntentProbeLine() }  // ways-in's Compile probe (-AmikaUITestAsk)

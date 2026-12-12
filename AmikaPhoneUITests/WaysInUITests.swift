@@ -109,9 +109,10 @@ final class WaysInUITests: XCTestCase {
     }
 
     /// Round 51-1 (c): the card is up over a sheet and the app closes that sheet by itself (a second file opened in
-    /// Amika replaces the import sheet, so the first goes, and UIKit takes everything above it). The card comes back
-    /// with Done never tapped. MEASURE says whether the card was seen gone in between.
-    func testTheCardComesBackWhenTheAppClosesTheSheetUnderIt() {
+    /// Amika replaces the import sheet, so the first goes). The card stays, or comes back, with Done never tapped.
+    /// MEASURE says whether the card was seen gone in between (a presented card was, and never came back: Compile
+    /// 49023911059).
+    func testTheCardStaysWhenTheAppClosesTheSheetUnderIt() {
         let app = sheetUp()
         app.open(URL(string: "amika://crisis")!)
         let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch

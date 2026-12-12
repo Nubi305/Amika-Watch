@@ -1,12 +1,13 @@
 // Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI.
-// The crisis card, over everything (ways-in, reviewer rounds 42-3, 43-3, 49-5). The app's sheets hang off many views
-// (the memory sheets on the root, Settings' and Journal's own); a second sheet from the root waits until the one already
-// up closes, so amika://crisis could show its card only after that. The card is presented full screen from the screen
-// in front, whatever it is (a sheet, first run, the tabs), so it is on screen at once; Done dismisses it and only it,
-// and what was under it is as it was. (Round 43-3's first try, a window of its own above the app's,
-// showed the card, but once it closed the test found no sheet under it: Compile 47768291697.) It shows AppNavigator.crisisCard: a link, a flagged intent turn's verdict, or a
-// flagged turn the door dropped. Over the keyboard and with VoiceOver: WaysInUITests measures what the simulator
-// shows; over a system alert: not measured (docs/KNOWN_ISSUES.md).
+// The crisis card, over everything (ways-in, reviewer rounds 42-3, 43-3, 49-5, 51-1). The card has a window of its
+// own above the app's (an alert's level and one more), whose root is the card itself: nothing is presented, so none of
+// UIKit's presentation rules can drop it, undo it or take it with something else. Compile 49023911059 measured the
+// other way, the card presented full screen from the screen in front: Done took the import sheet under it away too,
+// and when the app replaced that sheet the card went with it and never came back. The app's windows, sheets and first
+// run stay as they are under it; Done hides the window alone. It shows AppNavigator.crisisCard (set through
+// showCrisis only): a link, a flagged intent turn's verdict, or a flagged turn the door dropped. Over the keyboard:
+// it goes down first; WaysInUITests measures that, a sheet coming in and going, and Apple's audit. Over a system alert
+// and with VoiceOver speaking: not measured (docs/KNOWN_ISSUES.md).
 import SwiftUI
 import UIKit
 import AmikaCore
@@ -15,104 +16,60 @@ import AmikaCore
 final class CrisisCardCover {
     static let shared = CrisisCardCover()
 
-    /// The card owed (AppNavigator.crisisCard): until Done clears it, it is on screen or about to be.
+    /// The card owed (AppNavigator.crisisCard): until Done clears it, it is on screen, or will be the moment the app
+    /// has a scene in front.
     private var wanted: ShownCrisisCard?
-    private var host: CardHost?
-    /// Set only once the host is seen on screen (round 51-1), never on the present call alone.
+    private var window: UIWindow?
+    private weak var keyBefore: UIWindow?
+    /// Set only once the card's window is seen on screen (round 51-1), never on the call alone.
     private(set) var shownId: UUID?
-    private var retryPending = false
-    private var retryDelay: Duration = .zero
 
-    /// Puts `shown` on screen (nil takes the card away). With no scene in front (the app started in the background for
-    /// an intent) it waits for the next call, made when the app comes to the front.
+    /// Puts `shown` on screen (nil takes the card away). With no scene yet (the app started in the background for an
+    /// intent) it waits for the next call, made when the app comes to the front.
     func show(_ shown: ShownCrisisCard?) {
         wanted = shown
         reconcile()
     }
 
-    /// Round 51-1: UIKit drops or undoes a presentation while the screen in front is still coming in, while a sheet or
-    /// alert is on its way out, and when the app closes a sheet the card is over (it takes the card with it). So the
-    /// card is never taken as shown on the present call: each pass looks at where the host really is, and while the card
-    /// is owed and not on screen it tries again at the front's transition end, else on the next run loop turns (a short
-    /// wait that grows to half a second and never gives up while the card is owed and the app is in front).
     private func reconcile() {
         guard let wanted else {
-            if let host, host.presentingViewController != nil, !host.isBeingDismissed { host.dismiss(animated: true) }
-            host = nil
-            shownId = nil
-            retryDelay = .zero
-            return
-        }
-        if let host, host.presentingViewController != nil, !host.isBeingDismissed {
-            guard !host.isBeingPresented, host.viewIfLoaded?.window != nil else { return retry(after: host) }
-            if shownId != wanted.id { host.rootView = Self.view(wanted) }  // a newer card replaces the one up
-            shownId = wanted.id  // confirmed on screen
-            retryDelay = .zero
-            return
-        }
-        shownId = nil
-        guard let front = Self.front() else { return }  // no scene in front: shown when the app comes to the front
-        guard !front.isBeingPresented, !front.isBeingDismissed, front.presentedViewController == nil,
-              front.transitionCoordinator == nil else { return retry(after: front) }
-        // The keyboard goes down first (round 49-5): nothing typed is lost, and the card's rows are not under it.
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        let card = CardHost(rootView: Self.view(wanted))
-        card.modalPresentationStyle = .fullScreen
-        host = card
-        front.present(card, animated: true) { [weak self] in self?.reconcile() }  // confirmed, or tried again
-        if card.presentingViewController == nil { retry(after: nil) }  // refused at once
-    }
-
-    /// One more pass: at the end of `controller`'s transition when it has one, else after a short wait.
-    private func retry(after controller: UIViewController?) {
-        guard !retryPending else { return }
-        retryPending = true
-        if let coordinator = controller?.transitionCoordinator {
-            coordinator.animate(alongsideTransition: nil) { _ in
-                Task { @MainActor in CrisisCardCover.shared.retried() }
+            if let window {
+                window.isHidden = true
+                self.window = nil
+                keyBefore?.makeKey()
             }
+            shownId = nil
             return
         }
-        let delay = retryDelay
-        retryDelay = min(retryDelay == .zero ? .milliseconds(20) : retryDelay * 2, .milliseconds(500))
-        Task { @MainActor in
-            try? await Task.sleep(for: delay)
-            CrisisCardCover.shared.retried()
+        guard let scene = Self.scene() else { shownId = nil; return }  // no scene: shown when the app comes to the front
+        if let window, window.windowScene === scene, !window.isHidden {
+            if shownId != wanted.id { window.rootViewController = Self.host(wanted) }  // a newer card replaces it
+        } else {
+            // The keyboard goes down first (round 49-5): nothing typed is lost, and the card's rows are not under it.
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            if window == nil { keyBefore = scene.keyWindow }
+            let cover = UIWindow(windowScene: scene)
+            cover.windowLevel = .alert + 1  // above the app's window, its sheets and its alerts
+            cover.rootViewController = Self.host(wanted)
+            window?.isHidden = true
+            window = cover
+            cover.makeKeyAndVisible()  // VoiceOver moves to the card
         }
+        shownId = window.map { !$0.isHidden && $0.windowScene != nil } == true ? wanted.id : nil  // seen on screen
     }
 
-    private func retried() {
-        retryPending = false
-        reconcile()
+    private static func host(_ shown: ShownCrisisCard) -> UIViewController {
+        let host = UIHostingController(rootView: CrisisLinkSheet(card: shown.card) { AppNavigator.shared.showCrisis(nil) }
+            .amikaTheme())
+        host.view.accessibilityViewIsModal = true  // VoiceOver reads the card alone, not the app under it
+        return host
     }
 
-    /// The host left the screen. Done clears the card first, so a card still owed was taken by something else (the app
-    /// closed the sheet under it): it comes back (round 51-1 c).
-    fileprivate func hostLeft(_ left: CardHost) {
-        guard left === host, wanted != nil else { return }
-        retry(after: nil)
-    }
-
-    private static func view(_ shown: ShownCrisisCard) -> AnyView {
-        AnyView(CrisisLinkSheet(card: shown.card) { AppNavigator.shared.showCrisis(nil) }.amikaTheme())
-    }
-
-    /// The screen in front: the key window's last presented controller that is not on its way out.
-    private static func front() -> UIViewController? {
+    /// The scene in front, or one coming to the front.
+    private static func scene() -> UIWindowScene? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive })
-                ?? scenes.first(where: { $0.activationState == .foregroundInactive }),
-              var top = (scene.keyWindow ?? scene.windows.first)?.rootViewController else { return nil }
-        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
-        return top
-    }
-}
-
-/// The card's controller: it tells the cover when it leaves the screen, whoever took it away.
-final class CardHost: UIHostingController<AnyView> {
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
-        CrisisCardCover.shared.hostLeft(self)
+        return scenes.first { $0.activationState == .foregroundActive }
+            ?? scenes.first { $0.activationState == .foregroundInactive }
     }
 }
 
