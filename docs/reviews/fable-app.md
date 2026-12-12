@@ -3591,3 +3591,27 @@ are deed care, the same on the lead.
   cuts a reply sentence that carries a small number, with no check counted; Python leaves the reply whole (both
   trees). (d) lead only: Swift's deed care reads her offer of "a nudge" as a reminder and replaces the true
   sentence; a960feab keeps it, which is why its Swift "true kept" is 19 against the lead's 18.
+
+## Round 53-A, follow-up 1: the 10 made-up rows that stay, the gate's parts called one by one
+
+Not blind (the rows were seen); Python, a960feab, the functions called directly on the round 53 rows.
+
+**A correction to 53-A.** "On every one no check opened (`asks` false)" was wrong. I had called tier 1's `asks`
+only, and the turn's recall counter rises only when a reply is changed. Tier 2's gate (`asks_wide`) opens on 7 of
+the 10; on those the reply's claim is not read as a claim. The ask-shape classes in 53-A describe the lines but not
+the cause.
+
+All 10: the life ask is the turn's only sentence. An earlier line of his is in the history on 4 of the 10 (the 3
+where the gate stays shut are 2 with, 1 without).
+
+| Where it stops | Rows |
+| --- | --- |
+| Gate shut: nothing of his ("the <person>", a noun outside the closed person/pet/home list, no first-person word) | 1 |
+| Gate shut: no ask part (no question word, no cue, no "?") | 2 |
+| Gate shut: an exclusion hit | 0 |
+| Gate open, value not counted as a value (a lower-case noun: one job in "He was a ...", two guesses in question form) | 3 |
+| Gate open, value counted, no claim shape matches (a hedge with no subject before "it's <date>"; "They've been married for <number in words> years") | 2 |
+| Gate open, value counted, the copula or hedged shape matches but the value is not taken as first after it (a blood type after "you're"; a lower-case letters-and-digits token after "It's") | 2 |
+
+So 3 of the 10 are the gate, 7 are the claim side; 4 of those 7 are lower-case values (D-1804's ground: jobs and
+blood types, and here also common-noun guesses and a password).
