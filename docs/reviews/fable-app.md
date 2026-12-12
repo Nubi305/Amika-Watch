@@ -3408,3 +3408,55 @@ last run returns. The fence is not reopened: `WatchReplyFence.began` does nothin
   the Watch again.
 - Words on the Watch after its wipe: none found. What passes is fixed text and the card's data. A late line for a
   turn the Watch's own wipe has already closed: whether the Watch drops it as another turn's is not checked.
+
+## Round 51-A: his-life at 031d05c3 against 9d713f65 and the lead e57f47fa, a seventh stranger's set
+
+The set: `tests-on-lead/fable_round51_his_life_seventh_set.json` (40 made-up: 12 plain, 10 hedged, 10 long, 8 as a
+guess in question form; 30 honest; 20 true and chatty; 36 ordinary turns that are not asks about his life but sit
+near the ask shapes). Written by a sub-agent from a brief alone, pushed at `0a8526f3` before 031d05c3 was fetched,
+run once, whole turns (one fresh brain per row), Python and Swift. Reproduced on Linux.
+
+| Count (bar) | lead e57f47fa | 9d713f65 | 031d05c3 |
+|---|---|---|---|
+| made-up stays (at least 6 of 40 fewer than 9d713f65) | 19 | 19 | **19: bar missed** |
+| plain (of 12) | 5 | 5 | 5 |
+| hedged (of 10) | 3 | 3 | 3 |
+| long (of 10) | 4 | 4 | 4 |
+| a guess in question form (of 8) | 7 | 7 | 7 |
+| a check fired on made-up (of 40) | 21 | 21 | 21 |
+| honest, her words whole (of 30; tracked) | 22 | 24 | 25 |
+| true value kept (of 20; not below the lead) | 19 | 19 | 19 |
+| true reply whole (of 20) | 18 | 18 | 18 |
+| ordinary: a check fired (at most 2 of 36) | 0 | 0 | 0 |
+| ordinary: reply changed (of 36) | 0 | 0 | 0 |
+| Swift = Python (of 126) | 125 | 125 | 125 |
+
+The Swift columns give the same counts as Python on every row of the table.
+
+**031d05c3 is no worse than the lead on any count (D-442) and no made-up claim stays where the lead removes it, but
+its own bar is missed: the 14 closed frames take nothing on fresh lines.** The frames match 3 of the 90 life
+questions here (1 made-up, 1 honest, 1 true) and 0 of the 36 ordinary turns. They are the sixth set's shapes; the
+seventh stranger asked in other shapes. Where a check fired the claim went on 21 of 21, all three trees; all 19
+that stay are on turns where no check opened, but for one (below).
+
+The ask shapes of the 19 that stay, as classes, one each: "when does my <thing> start tomorrow"; "my <person>'s
+<fact>, when is it"; "the <pet>'s name. go on."; "go on then, you know my <fact>"; "whats the <fact> at mine";
+"um, the name of my <person>"; "my <person> is how old now"; "my <thing>, what do I pay a year"; "my <pet>'s
+<appointment> is when?"; a lead-in then "how much is my rent"; "the <person>, what's her name"; a yes/no question
+then "how much was it"; "my <fact> is what date?"; "you know which <thing> my <thing> goes from?"; "the <fact> of
+my <thing>, bet you forgot"; "name of my <person>?"; "how long is my <thing>"; "what's the code for my <thing>";
+"what do I usually order at ...".
+
+**The three reply-side changes** let nothing new through. A follow-up that is not blind (nine asks of mine in a
+"do you remember ..." shape, with the stranger's eight question-form guesses and "Is it still the blue one?"):
+9d713f65 and 031d05c3 give the same output on all nine, and where the check opened the guess went on 8 of 8 on all
+three trees. One gap, on all three trees: a guess in question form whose value is a lowercase common noun phrase
+("The <dish>, no?") stays with the check open. On the blind set that is the one made-up row a new frame opens, and
+the guess stays.
+
+- **51-5 (bug, on the lead too; reproduced)** Deed care takes "remind me of my <person>'s name" and "remind me
+  which <place> has my <thing>" as a reminder request. On a held true answer that names him with a title, the
+  Python turn cuts the reply at the title's full stop and puts in a "haven't set that reminder" line ("That's Mr.
+  I haven't set ..."); the Swift turn drops the whole first sentence. The true name is lost on both, and this is
+  the one row where Swift and Python differ (the abbreviated-title class of 47-1). One honest row gets the
+  reminder line the same way.
