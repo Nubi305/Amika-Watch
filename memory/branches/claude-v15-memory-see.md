@@ -213,11 +213,12 @@ Reading a helper's output file (tasks/<id>.output) by taking the last assistant 
 <!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4001 agent","4bb13d23:L4002 tool","4bb13d23:L4007 agent","4bb13d23:L4008 tool"],"by":["claude-code"]} -->
 
 ## D-2314 Heading 2 scoring goes behind one seam protocol in MemoryStoreNear.swift
-Decision: heading 2 is produced by one seam call that returns the rows near the text, with closeness, at most N. WordNear is the only implementation today.
-Why: the lead's plan change at 20:52 for round 4 remaining steps.
+Decision: heading 2 is produced by one seam call (protocol MemoryNearRanking, in AmikaCore/Sources/AmikaCore/MemoryStoreNear.swift) that returns the rows near the text, with closeness, at most N. WordNear, the memory's own terms with no model, is the only implementation today; MemoryStore.nearRanker holds it. A ranker by meaning (phone-meaning's MeaningRank) drops in without touching the sheet.
+Why: the lead's plan change for round 4: MeaningRank found all 80 reworded rows in the nearest 8, against 53 of 80 for word matching, so word rules stop being stretched. 'Rows stating the value left off the sheet' is reported, not gated, until a ranker is in.
 Rejected: not stated.
+Unsure (self-check): The note says MemoryStore.nearRanker holds WordNear, but the transcript's declaration comment says the property is nil by default and nil means the memory's own terms (WordNear) are used. The transcript: "nil, the memory's own terms (WordNear). Set once, before use." (L4274).
 
-<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["mcp-2026:C1 agent","4bb13d23:L4118 agent","4bb13d23:L4266 agent","4bb13d23:L4274 agent"],"by":["agent","claude-code"]} -->
 
 ## F-memory-2308 Heading 1 exact match on stranger #1: heading-1 wrong rows 5 to 2
 ForgetNeedles exact, otherName and Group.value make heading 1 match exact whole tokens. On stranger #1 (the d4803660 set), heading-1 wrong rows went from 5 to 2; the older bars still pass. Not tuned further on that set. a2e9b759 was pushed earlier and passed the full suite (2876 tests).
@@ -228,3 +229,22 @@ ForgetNeedles exact, otherName and Group.value make heading 1 match exact whole 
 The learned-card accessibility audit test is red on the memory-see tree. The planned fix is to let the card settle before the audit runs; the card audit was not yet re-run after the fix.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2315 Round 4 heading 1 is exact: every value term held, no name inside a longer name, and some of the fact's subject held
+Decision: heading 1 (exact) shows a line only when it holds every value term of the fact (numbers, times, days), and no name of the fact stands inside a longer name. A line must also hold some of what the fact says its subject is (a fallback), so a line that states the fact in other words still shows. Code: ForgetNeedles exact, otherName and Group.value in AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift.
+Why: the lead's round 4 bar is heading-1 wrong rows 0. Stranger set #1 heading-1 wrong rows went from 5 to 2. The first stricter version (every term, no subject fallback) removed 0 of 30 stating lines and failed the older freeze bars, so the subject fallback was added and the older bars pass again.
+Rejected: further tuning on stranger set #1 (not done; the set is a check, not the target).
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4082 tool","4bb13d23:L4191 tool","4bb13d23:L4200 agent","4bb13d23:L4211 agent","4bb13d23:L4216 tool","4bb13d23:L4245 tool","4bb13d23:L4251 agent"],"by":["claude-code"]} -->
+
+## D-2316 A Forget or Fix tap acts only on the plan the sheet showed; plans and taps run off the main actor
+Decision: a Forget or Fix tap acts only when the store's fingerprint (MemoryStore.fingerprint, which includes the ForgetListeners epoch) matches the plan the sheet showed; the plan is not worked out again when nothing changed. Plans and taps run off the main actor through MemoryPlanLoad (in AmikaCore/Sources/AmikaCore/MemoryStoreNear.swift): the sheet opens at once with a progress row and fills when the plan is ready.
+Why: the lead's round 4 bars: plan and tap off the main actor, with the time at 2,002 rows reported; the earlier freeze was 1.2 s plus 1.4 s at 2,002 rows.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4082 tool","4bb13d23:L4299 agent","4bb13d23:L4304 agent","4bb13d23:L4316 agent","4bb13d23:L4323 agent","4bb13d23:L4335 agent"],"by":["claude-code"]} -->
+
+## F-ci-2305 Probe runs stop xcodebuild at 31 minutes; named tests that have not started never run
+A probe shell line (sleep 1860, then pkill -INT -x xcodebuild) stopped xcodebuild at 31 minutes with SIGINT on Compile 49017989965. The probe log then printed 'named but never started' for AmikaPhoneUITests/MemoryUITests/testMemoryAccessibilityAudit, and a test that had started (testLearnedCardShowsBothAndForgetLeavesOne) got no passed or failed line. Read the apple job log with gh api jobs logs and grep for 'Test Case' lines.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4102 agent","4bb13d23:L4107 tool"],"by":["claude-code"]} -->

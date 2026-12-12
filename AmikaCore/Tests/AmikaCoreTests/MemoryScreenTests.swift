@@ -120,6 +120,13 @@ struct MemoryScreenTests {
         #expect(MemoryScreenText.accessibilityLabel(said, group: .toldHer, date: "Nov 16").hasSuffix("You said: \u{201C}I fixed the gate.\u{201D}"))
     }
 
+    @Test("Round 4's words: the sheet's progress row, and a plan that changed since says so")
+    func roundFourWords() {
+        #expect(MemoryScreenText.preparing == "Working out what goes\u{2026}")
+        #expect(MemoryScreenText.changedSince.contains("nothing went yet"))
+        #expect(MemoryScreenText.fixChangedSince.contains("nothing changed yet"))
+    }
+
     @Test("Round 3's words: what goes is counted, the second heading says the person decides, Forget's limit is said")
     func roundThreeWords() throws {
         #expect(MemoryScreenText.removed(3) == "Removed 3.")

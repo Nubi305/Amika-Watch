@@ -109,6 +109,8 @@ final class MemoryUITests: XCTestCase {
         let forget = app.buttons["memoryForget"].firstMatch
         XCTAssertTrue(forget.waitForExistence(timeout: 10))
         forget.tap()
+        // the sheet is up at once with a progress row; the confirm comes once the plan is worked out
+        _ = app.buttons["memoryForgetConfirm"].firstMatch.waitForExistence(timeout: 10)
         let confirm = app.buttons.matching(NSPredicate(format: "identifier == 'memoryForgetConfirm' OR label == 'Forget'"))
             .allElementsBoundByIndex.last { $0.exists && $0.isHittable }
         XCTAssertNotNil(confirm, "no Forget confirm")
@@ -126,11 +128,9 @@ final class MemoryUITests: XCTestCase {
         for scheme in ["light", "dark"] {
             let app = launch(scheme: scheme)
             openFromHome(app)
-            AuditRules.settle(app)
-            // A sheet over the tab bar: the under-the-tab-bar rule (D-25) is off here, as for the Journal.
-            try app.performAccessibilityAudit { issue in
-                AuditRules.handle(issue, prefix: "AUDIT", screen: "Memory-\(scheme)", tabBar: .zero)
-            }
+            // A sheet over the tab bar: the under-the-tab-bar rule (D-25) is off here, as for the Journal. Steady:
+            // run again from where it began if the content moved under the audit (AuditRules.steadyAudit).
+            try AuditRules.steadyAudit(app, prefix: "AUDIT", screen: "Memory-\(scheme)", tabBar: .zero, in: self)
             app.terminate()
         }
     }
@@ -265,10 +265,10 @@ final class MemoryUITests: XCTestCase {
         for scheme in ["light", "dark"] {
             let app = launch(scheme: scheme, extra: ["-AmikaSeedLearnedCard"])
             _ = openCard(app)
-            AuditRules.settle(app)
-            try app.performAccessibilityAudit { issue in
-                AuditRules.handle(issue, prefix: "AUDIT", screen: "LearnedCard-\(scheme)", tabBar: AuditRules.tabBarFrame(app))
-            }
+            // Steady (AuditRules.steadyAudit): run 49017989965 failed contrast on texts the evidence showed were "not
+            // on screen at audit" (Chat still moving under the audit); run again from where it began if it moved.
+            try AuditRules.steadyAudit(app, prefix: "AUDIT", screen: "LearnedCard-\(scheme)",
+                                       tabBar: AuditRules.tabBarFrame(app), in: self)
             app.terminate()
         }
     }

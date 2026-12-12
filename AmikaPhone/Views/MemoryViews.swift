@@ -27,12 +27,6 @@ enum PhoneMemoryAccess {
         return store
     }
 
-    /// The confirm for a Forget of `entry` (MemoryForgetSheet), worked out before anything is deleted.
-    static func ask(_ entry: MemoryEntry) -> MemoryForgetAsk? {
-        guard let plan = try? store()?.forgetPlan(key: entry.key) else { return nil }
-        return MemoryForgetAsk(entry: entry, plan: plan, booked: booked(mentioning: plan))
-    }
-
     /// What she booked (PhoneHands' ledger, not rung yet) whose words mention the fact: it stays (D-434), the confirm
     /// says so. Read only; the UI tests' seeded memory has none.
     static func booked(mentioning plan: ForgetPlan) -> [HandsBooking] {
@@ -85,19 +79,12 @@ final class MemoryScreenModel {
         loaded = true
     }
 
-    /// The confirm's tap: forgets only what `ask` showed. When that changed since (a learn call landed, a second
-    /// Forget, Delete All), nothing goes and the new confirm comes back to show (nil: nothing to ask any more).
-    @discardableResult
-    func forget(_ ask: MemoryForgetAsk, also: Set<String> = []) -> MemoryForgetAsk? {
-        guard let store = PhoneMemoryAccess.store(),
-              let outcome = try? store.forget(key: ask.entry.key, shown: ask.plan, also: ask.plan.listed(also)) else { return nil }
-        guard case .forgotten(let gone) = outcome else {
-            refresh()
-            return PhoneMemoryAccess.ask(ask.entry)
-        }
+    /// A Forget landed (MemoryForgetFlow, off the main actor): Undo holds it for 10 seconds.
+    func forgotten(_ gone: MemoryForgotten?) {
+        refresh()
+        guard let gone else { return }
         undo.hold(gone, now: now)
         removed = gone.removed
-        refresh()
         // Chat, her history and the learn queue hear of it through the store (PhoneForget.listen).
         expiry?.cancel()
         expiry = Task { [weak self] in
@@ -106,12 +93,7 @@ final class MemoryScreenModel {
             self.undo.expire(now: self.now)
             PhoneForget.expire()
         }
-        return nil
     }
-
-    /// The confirm, worked out before anything is deleted (MemoryStore.forgetPlan): every line and fact the tap
-    /// removes, and what stays that mentions it, booked reminders, alarms and timers among them (D-434: never cancelled).
-    func ask(_ entry: MemoryEntry) -> MemoryForgetAsk? { PhoneMemoryAccess.ask(entry) }
 
     func undoForget() {
         guard let store = PhoneMemoryAccess.store(), let gone = undo.take(now: now) else { return }
@@ -121,33 +103,215 @@ final class MemoryScreenModel {
         refresh()
     }
 
-    /// The Fix confirm, worked out before anything changes (MemoryStore.fixPlan): the other things she remembers
-    /// that state the old words and the lines that say them, which go (MS-2). nil: nothing to fix.
-    func fixAsk(_ entry: MemoryEntry, to text: String) -> MemoryFixAsk? {
-        guard let store = PhoneMemoryAccess.store(), let plan = try? store.fixPlan(key: entry.key, text: text) else { return nil }
-        return MemoryFixAsk(entry: entry, plan: plan)
-    }
-
-    /// The Fix's tap: changes only what `ask` showed. When that changed since, nothing changes and the new confirm
-    /// comes back (`.again`); `.done` once fixed, `.gone` when nothing is held under it any more.
-    enum FixTap { case done, again(MemoryFixAsk), gone }
-    func fix(_ ask: MemoryFixAsk, also: Set<String> = []) -> FixTap {
-        let listed = also.intersection(ask.plan.maybe.map(\.id))
-        guard let store = PhoneMemoryAccess.store(),
-              let outcome = try? store.fix(key: ask.entry.key, text: ask.plan.text, shown: ask.plan, also: listed) else { return .gone }
-        refresh()
-        switch outcome {
-        case .fixed: return .done
-        case .changed(let now?): return .again(MemoryFixAsk(entry: ask.entry, plan: now))
-        case .changed(nil): return .gone
-        }
-    }
-
     /// The screen went away: what Undo held is dropped for good.
     func leave() {
         expiry?.cancel()
         undo.expire(now: now, force: true)
         PhoneForget.expire()
+    }
+}
+
+/// One Forget confirm from one screen. The sheet is up at once with a progress row while the plan is worked out off
+/// the main actor (MemoryPlanLoad: 1.2 s at 2,002 rows on Linux would freeze the screen); the tap runs off it too, on
+/// the plan that was shown. The store checks that plan at the tap: changed since, nothing goes and the new plan is
+/// shown, saying so (ask.changed).
+@MainActor
+@Observable
+final class MemoryForgetFlow {
+    var asking: MemoryForgetAsking?
+    /// The tap is running: the sheet's buttons wait and it cannot be swiped away (the Undo must land).
+    private(set) var tapping = false
+    /// The last tap forgot it (or nothing was held any more): a fact's own screen goes once the sheet has.
+    private(set) var forgot = false
+    @ObservationIgnored private var task: Task<Void, Never>?
+
+    func start(_ entry: MemoryEntry) {
+        guard !tapping else { return }
+        task?.cancel()
+        forgot = false
+        asking = MemoryForgetAsking(entry: entry)
+        guard let store = PhoneMemoryAccess.store() else { asking = nil; return }
+        let key = entry.key
+        task = MemoryPlanLoad.start({ try? store.forgetPlan(key: key) }) { [weak self] plan in
+            guard let self, self.asking?.id == key, self.asking?.ask == nil else { return }
+            guard let plan else { self.asking = nil; return }
+            self.asking?.ask = MemoryForgetAsk(entry: entry, plan: plan, booked: PhoneMemoryAccess.booked(mentioning: plan))
+        }
+    }
+
+    func tap(_ ask: MemoryForgetAsk, also: Set<String>, model: MemoryScreenModel) {
+        guard !tapping, let store = PhoneMemoryAccess.store() else { return }
+        tapping = true
+        let entry = ask.entry, shown = ask.plan, listed = ask.plan.listed(also)
+        task = MemoryPlanLoad.start({ try? store.forget(key: entry.key, shown: shown, also: listed) }) { [weak self] outcome in
+            guard let self else { return }
+            self.tapping = false
+            switch outcome {
+            case .changed(let now?)?:
+                self.asking = MemoryForgetAsking(entry: entry, ask: MemoryForgetAsk(
+                    entry: entry, plan: now, booked: PhoneMemoryAccess.booked(mentioning: now), changed: true))
+                model.refresh()
+            case .forgotten(let gone)?:
+                self.forgot = true
+                self.asking = nil
+                model.forgotten(gone)
+            default:
+                self.forgot = true
+                self.asking = nil
+                model.forgotten(nil)
+            }
+        }
+    }
+
+    /// Keep it: a plan still being worked out is dropped; a tap already running is never cut off.
+    func keep() {
+        guard !tapping else { return }
+        task?.cancel()
+        task = nil
+        asking = nil
+    }
+
+    func handled() { forgot = false }
+}
+
+/// A Forget confirm on its way (ask nil: the progress row) or shown.
+struct MemoryForgetAsking: Identifiable {
+    let entry: MemoryEntry
+    var ask: MemoryForgetAsk?
+    var id: String { entry.key }
+}
+
+/// The sheet for a MemoryForgetFlow: the progress row, then the confirm.
+struct MemoryForgetFlowSheet: View {
+    let flow: MemoryForgetFlow
+    let asking: MemoryForgetAsking
+    let model: MemoryScreenModel
+
+    var body: some View {
+        // the flow's own value: the plan arrives into the sheet already up (same id, so it is not presented again)
+        let current = flow.asking?.id == asking.id ? flow.asking ?? asking : asking
+        Group {
+            if let ask = current.ask {
+                MemoryForgetSheet(ask: ask, busy: flow.tapping) { also in
+                    flow.tap(ask, also: also, model: model)
+                } keep: { flow.keep() }
+                .id(ask.shown)  // a new plan starts with nothing ticked
+            } else {
+                MemoryPlanPreparing(title: MemoryScreenText.forgetSheetTitle, keepLabel: MemoryScreenText.forgetSheetKeep,
+                                    id: "memoryForgetPreparing") { flow.keep() }
+            }
+        }
+        .interactiveDismissDisabled(flow.tapping)
+    }
+}
+
+/// The sheet's first moment: a progress row while the plan is worked out, and the way out.
+struct MemoryPlanPreparing: View {
+    let title: String
+    let keepLabel: String
+    let id: String
+    let keep: () -> Void
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        let colors = palette.colors
+        NavigationStack {
+            List {
+                Section {
+                    HStack(spacing: AmikaSpacing.m) {
+                        ProgressView()
+                        Text(MemoryScreenText.preparing)
+                            .amikaFont(AmikaType.phoneBody)
+                            .foregroundStyle(colors.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(minHeight: 44)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier(id)
+                    .listRowBackground(Color(palette.surface))
+                    Button(action: keep) {
+                        Text(keepLabel)
+                            .amikaFont(AmikaType.phoneBody)
+                            .foregroundStyle(colors.text)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityIdentifier(id + "Keep")
+                    .listRowBackground(Color(palette.surface))
+                }
+            }
+            .amikaScreenBackground()
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+}
+
+/// One Fix from a fact's screen. Save works the plan out off the main actor (the Save row shows progress); when the
+/// Fix changes only this fact it is done in the same step, otherwise the confirm comes up first (MS-2). The tap runs
+/// off the main actor too, on the plan shown; changed since, nothing changes and the new plan is shown, saying so.
+@MainActor
+@Observable
+final class MemoryFixFlow {
+    var fixing: MemoryFixAsk?
+    private(set) var working = false
+    /// Fixed (or nothing held under it any more) with no sheet up: the fact's screen goes now.
+    private(set) var leaveNow = false
+    /// Fixed from the sheet: the fact's screen goes once the sheet has (two dismissals at once can leave one undone).
+    private(set) var leaveAfterSheet = false
+
+    private enum Step: Sendable { case nothing, ask(FixPlan, changed: Bool), done }
+
+    nonisolated private static func apply(_ store: MemoryStore, key: String, plan: FixPlan, also: Set<String>) -> Step {
+        switch try? store.fix(key: key, text: plan.text, shown: plan, also: also) {
+        case .fixed?: return .done
+        case .changed(let now?)?: return .ask(now, changed: true)
+        default: return .done
+        }
+    }
+
+    func save(_ entry: MemoryEntry, to text: String, model: MemoryScreenModel) {
+        guard !working, let store = PhoneMemoryAccess.store() else { return }
+        working = true
+        let key = entry.key
+        MemoryPlanLoad.start({ () -> Step in
+            guard let plan = try? store.fixPlan(key: key, text: text) else { return .nothing }
+            if plan.reachesBeyond { return .ask(plan, changed: false) }
+            return MemoryFixFlow.apply(store, key: key, plan: plan, also: [])
+        }) { [weak self] step in
+            self?.landed(step, entry: entry, model: model)
+        }
+    }
+
+    func tap(_ ask: MemoryFixAsk, also: Set<String>, model: MemoryScreenModel) {
+        guard !working, let store = PhoneMemoryAccess.store() else { return }
+        working = true
+        let key = ask.entry.key, plan = ask.plan, entry = ask.entry
+        let listed = also.intersection(plan.maybe.map(\.id))
+        MemoryPlanLoad.start({ MemoryFixFlow.apply(store, key: key, plan: plan, also: listed) }) { [weak self] step in
+            self?.landed(step, entry: entry, model: model)
+        }
+    }
+
+    private func landed(_ step: Step, entry: MemoryEntry, model: MemoryScreenModel) {
+        working = false
+        switch step {
+        case .nothing:
+            return
+        case .ask(let plan, let changed):
+            if changed { model.refresh() }
+            fixing = MemoryFixAsk(entry: entry, plan: plan, changed: changed)
+        case .done:
+            model.refresh()
+            if fixing == nil { leaveNow = true } else { leaveAfterSheet = true; fixing = nil }
+        }
+    }
+
+    func keep() {
+        guard !working else { return }
+        fixing = nil
     }
 }
 
@@ -192,7 +356,7 @@ struct MemorySettingsSection: View {
 
 struct MemoryView: View {
     @State private var memory = MemoryScreenModel()
-    @State private var asking: MemoryForgetAsk?
+    @State private var forget = MemoryForgetFlow()
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -268,7 +432,7 @@ struct MemoryView: View {
                             .accessibilityIdentifier("memoryFact")
                             .listRowBackground(Color(palette.surface))
                             .swipeActions(edge: .trailing) {
-                                Button(MemoryScreenText.forget, role: .destructive) { asking = memory.ask(entry) }
+                                Button(MemoryScreenText.forget, role: .destructive) { forget.start(entry) }
                             }
                         }
                     } header: {
@@ -285,10 +449,8 @@ struct MemoryView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { memory.refresh() }
         .onDisappear { memory.leave() }
-        .sheet(item: $asking) { ask in
-            MemoryForgetSheet(ask: ask) { also in
-                asking = memory.forget(ask, also: also)
-            } keep: { asking = nil }
+        .sheet(item: $forget.asking, onDismiss: { forget.handled() }) { asking in
+            MemoryForgetFlowSheet(flow: forget, asking: asking, model: memory)
         }
     }
 }
@@ -335,20 +497,9 @@ struct MemoryFactView: View {
     let entry: MemoryEntry
     let group: MemoryEntry.Group
     @State private var text = ""
-    @State private var asking: MemoryForgetAsk?
-    @State private var forgetting = false
-    @State private var fixing: MemoryFixAsk?
-    @State private var fixed = false
+    @State private var forget = MemoryForgetFlow()
+    @State private var fix = MemoryFixFlow()
     @Environment(\.dismiss) private var dismiss
-
-    private func fixTap(_ ask: MemoryFixAsk, also: Set<String> = []) {
-        switch memory.fix(ask, also: also) {
-        case .done, .gone:
-            if fixing == nil { dismiss() } else { fixed = true; fixing = nil }
-        case .again(let now):
-            fixing = now
-        }
-    }
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
@@ -365,13 +516,17 @@ struct MemoryFactView: View {
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("memoryFixField")
                     .listRowBackground(Color(palette.surface))
-                Button(MemoryScreenText.fixSave) {
+                Button {
                     // one tap when it changes only this fact; asked first when it changes more (MS-2)
-                    guard let ask = memory.fixAsk(entry, to: text) else { return }
-                    if ask.plan.reachesBeyond { fixing = ask } else { fixTap(ask) }
+                    fix.save(entry, to: text, model: memory)
+                } label: {
+                    HStack(spacing: AmikaSpacing.s) {
+                        if fix.working { ProgressView() }
+                        Text(MemoryScreenText.fixSave)
+                    }
                 }
                 .buttonStyle(AmikaCardButtonStyle())
-                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || text == entry.text)
+                .disabled(fix.working || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || text == entry.text)
                 .accessibilityIdentifier("memoryFixSave")
                 .listRowBackground(Color.clear)
             } header: {
@@ -385,7 +540,7 @@ struct MemoryFactView: View {
             }
             Section {
                 Button(role: .destructive) {
-                    asking = memory.ask(entry)
+                    forget.start(entry)
                 } label: {
                     Text(MemoryScreenText.forget)
                         .amikaFont(AmikaType.phoneBody)
@@ -401,22 +556,24 @@ struct MemoryFactView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { text = entry.text }
         // the fact's screen goes once the sheet has (two dismissals at once can leave one undone)
-        .sheet(item: $asking, onDismiss: {
-            guard forgetting else { return }
-            forgetting = false
+        .sheet(item: $forget.asking, onDismiss: {
+            // what changed since the sheet comes back in it; forgotten, the fact's screen goes once the sheet has
+            guard forget.forgot else { return }
+            forget.handled()
             dismiss()
-        }) { ask in
-            MemoryForgetSheet(ask: ask) { also in
-                // what changed since the sheet comes back in a new sheet; forgotten, the fact's screen goes
-                if let again = memory.forget(ask, also: also) { asking = again } else { forgetting = true; asking = nil }
-            } keep: { asking = nil }
+        }) { asking in
+            MemoryForgetFlowSheet(flow: forget, asking: asking, model: memory)
         }
-        .sheet(item: $fixing, onDismiss: {
-            guard fixed else { return }
-            fixed = false
+        .sheet(item: $fix.fixing, onDismiss: {
+            guard fix.leaveAfterSheet else { return }
             dismiss()
         }) { ask in
-            MemoryFixSheet(ask: ask) { also in fixTap(ask, also: also) } keep: { fixing = nil }
+            MemoryFixSheet(ask: ask, busy: fix.working) { also in fix.tap(ask, also: also, model: memory) } keep: { fix.keep() }
+                .id(ask.shown)
+                .interactiveDismissDisabled(fix.working)
+        }
+        .onChange(of: fix.leaveNow) { _, leave in
+            if leave { dismiss() }
         }
     }
 }
@@ -426,11 +583,16 @@ struct MemoryFactView: View {
 struct MemoryFixAsk: Identifiable {
     let entry: MemoryEntry
     let plan: FixPlan
+    /// The store changed since the last confirm: this is the new plan, and the sheet says so.
+    var changed = false
+    var shown = UUID()
     var id: String { entry.key + "\u{1F}" + plan.text }
 }
 
 struct MemoryFixSheet: View {
     let ask: MemoryFixAsk
+    /// The tap is running off the main actor: the buttons wait.
+    var busy = false
     let change: (Set<String>) -> Void
     let keep: () -> Void
     @State private var ticked: Set<String> = []
@@ -441,6 +603,9 @@ struct MemoryFixSheet: View {
         let plan = ask.plan
         NavigationStack {
             List {
+                if ask.changed {
+                    MemoryChangedSince(text: MemoryScreenText.fixChangedSince, id: "memoryFixChanged")
+                }
                 Section {
                     Text(plan.text)
                         .amikaFont(AmikaType.phoneBody)
@@ -463,11 +628,15 @@ struct MemoryFixSheet: View {
                 MemoryMaybeList(title: MemoryScreenText.fixMaybeTitle, rows: plan.maybe, ticked: $ticked, id: "memoryFixMaybe")
                 Section {
                     Button { change(ticked) } label: {
-                        Text(MemoryScreenText.fixSheetGo)
-                            .amikaFont(AmikaType.phoneBody)
-                            .foregroundStyle(colors.text)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        HStack(spacing: AmikaSpacing.s) {
+                            Text(MemoryScreenText.fixSheetGo)
+                                .amikaFont(AmikaType.phoneBody)
+                                .foregroundStyle(colors.text)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            if busy { ProgressView() }
+                        }
                     }
+                    .disabled(busy)
                     .accessibilityIdentifier("memoryFixConfirm")
                     .listRowBackground(Color(palette.surface))
                     Button(action: keep) {
@@ -476,6 +645,7 @@ struct MemoryFixSheet: View {
                             .foregroundStyle(colors.text)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
+                    .disabled(busy)
                     .accessibilityIdentifier("memoryFixKeep")
                     .listRowBackground(Color(palette.surface))
                 } footer: {
@@ -497,11 +667,16 @@ struct MemoryForgetAsk: Identifiable {
     let entry: MemoryEntry
     let plan: ForgetPlan
     let booked: [HandsBooking]
+    /// The store changed since the last confirm: this is the new plan, and the sheet says so.
+    var changed = false
+    var shown = UUID()
     var id: String { entry.key }
 }
 
 struct MemoryForgetSheet: View {
     let ask: MemoryForgetAsk
+    /// The tap is running off the main actor: the buttons wait.
+    var busy = false
     let forget: (Set<String>) -> Void
     let keep: () -> Void
     @State private var ticked: Set<String> = []
@@ -514,6 +689,9 @@ struct MemoryForgetSheet: View {
         let plan = ask.plan
         NavigationStack {
             List {
+                if ask.changed {
+                    MemoryChangedSince(text: MemoryScreenText.changedSince, id: "memoryForgetChanged")
+                }
                 Section {
                     Text(ask.entry.text)
                         .amikaFont(AmikaType.phoneBody)
@@ -552,11 +730,15 @@ struct MemoryForgetSheet: View {
                         .accessibilityIdentifier("memoryForgetGoing")
                         .listRowBackground(Color(palette.surface))
                     Button(role: .destructive) { forget(ticked) } label: {
-                        Text(MemoryScreenText.forgetSheetGo)
-                            .amikaFont(AmikaType.phoneBody)
-                            .foregroundStyle(Color(palette.danger))
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        HStack(spacing: AmikaSpacing.s) {
+                            Text(MemoryScreenText.forgetSheetGo)
+                                .amikaFont(AmikaType.phoneBody)
+                                .foregroundStyle(Color(palette.danger))
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            if busy { ProgressView() }
+                        }
                     }
+                    .disabled(busy)
                     .accessibilityIdentifier("memoryForgetConfirm")
                     .listRowBackground(Color(palette.surface))
                     // in the list, not the toolbar: the toolbar's button measured clipped (run 47731640158)
@@ -566,6 +748,7 @@ struct MemoryForgetSheet: View {
                             .foregroundStyle(colors.text)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
+                    .disabled(busy)
                     .accessibilityIdentifier("memoryForgetKeep")
                     .listRowBackground(Color(palette.surface))
                 } footer: {
@@ -578,6 +761,25 @@ struct MemoryForgetSheet: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+    }
+}
+
+/// The confirm came back because what she remembers changed since it was shown: nothing went, and this is the new plan.
+struct MemoryChangedSince: View {
+    let text: String
+    let id: String
+    @Environment(\.amikaPalette) var palette
+
+    var body: some View {
+        Section {
+            Text(text)
+                .amikaFont(AmikaType.phoneBody)
+                .foregroundStyle(palette.colors.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 44, alignment: .leading)
+                .accessibilityIdentifier(id)
+                .listRowBackground(Color(palette.surface))
+        }
     }
 }
 
@@ -757,52 +959,77 @@ final class MemoryLearnedCards {
     /// take more (another line that says it, a fact from the same words), the confirm sheet shows that first.
     private(set) var asking: (ask: MemoryForgetAsk, card: MemoryLearnedCard)?
 
-    func forget(_ entry: MemoryEntry, in card: MemoryLearnedCard) {
-        if let ask = PhoneMemoryAccess.ask(entry), ask.plan.reachesBeyond {
-            asking = (ask, card)
-            return
+    /// Facts whose Forget is being worked out or done off the main actor (MemoryPlanLoad): their buttons wait.
+    private(set) var busy: Set<String> = []
+    /// The sheet's tap is running: its buttons wait and it cannot be swiped away.
+    var tapping: Bool { asking.map { busy.contains($0.ask.entry.key) } ?? false }
+
+    /// What a card's Forget comes to, worked out off the main actor.
+    private enum Step: Sendable { case gone, ask(ForgetPlan, changed: Bool) }
+
+    /// One tap: only the fact and the words it was just said in; checked again at the tap. Changed since to a plan
+    /// that takes more: nothing goes and the confirm shows it.
+    nonisolated private static func oneTap(_ store: MemoryStore, key: String, plan first: ForgetPlan) -> Step {
+        var plan = first
+        for _ in 0..<2 {
+            switch try? store.forget(key: key, shown: plan) {
+            case .changed(let now?)?:
+                if now.reachesBeyond { return .ask(now, changed: true) }
+                plan = now
+            default:
+                return .gone
+            }
         }
-        forgetNow(entry, in: card)
+        return .gone
+    }
+
+    func forget(_ entry: MemoryEntry, in card: MemoryLearnedCard) {
+        guard !busy.contains(entry.key), let store = PhoneMemoryAccess.store() else { return }
+        busy.insert(entry.key)
+        let key = entry.key
+        MemoryPlanLoad.start({ () -> Step in
+            guard let plan = try? store.forgetPlan(key: key) else { return .gone }
+            if plan.reachesBeyond { return .ask(plan, changed: false) }
+            return MemoryLearnedCards.oneTap(store, key: key, plan: plan)
+        }) { [weak self] step in
+            self?.landed(step, entry: entry, card: card)
+        }
     }
 
     func confirmAsked(_ also: Set<String> = []) {
-        guard let asked = asking, let store = PhoneMemoryAccess.store() else { asking = nil; return }
-        switch (try? store.forget(key: asked.ask.entry.key, shown: asked.ask.plan, also: asked.ask.plan.listed(also))) {
-        case .forgotten?:
-            asking = nil
-            answered(asked.ask.entry, in: asked.card)
-        case .changed(_?)?:
-            // what it removes changed since the sheet: shown again, nothing removed
-            asking = PhoneMemoryAccess.ask(asked.ask.entry).map { ($0, asked.card) }
-        default:
-            asking = nil
-            answered(asked.ask.entry, in: asked.card)
+        guard let asked = asking, !busy.contains(asked.ask.entry.key), let store = PhoneMemoryAccess.store() else { return }
+        let entry = asked.ask.entry, shown = asked.ask.plan, listed = asked.ask.plan.listed(also), card = asked.card
+        busy.insert(entry.key)
+        MemoryPlanLoad.start({ () -> Step in
+            switch try? store.forget(key: entry.key, shown: shown, also: listed) {
+            case .changed(let now?)?: return .ask(now, changed: true)  // shown again, nothing removed
+            default: return .gone
+            }
+        }) { [weak self] step in
+            self?.landed(step, entry: entry, card: card)
         }
     }
 
-    func keepAsked() { asking = nil }
-
-    private func forgetNow(_ entry: MemoryEntry, in card: MemoryLearnedCard) {
-        // Chat, her history and the learn queue hear of it through the store (PhoneForget.listen). One tap: only the
-        // fact and the words it was just said in (forget(_:in:) asked first otherwise); checked again at the tap.
-        var plan = PhoneMemoryAccess.ask(entry)?.plan
-        for _ in 0..<2 {
-            guard let shown = plan, let store = PhoneMemoryAccess.store(),
-                  let outcome = try? store.forget(key: entry.key, shown: shown) else { break }
-            switch outcome {
-            case .forgotten, .changed(nil):
-                break
-            case .changed(let now?):
-                if now.reachesBeyond {
-                    asking = (MemoryForgetAsk(entry: entry, plan: now, booked: PhoneMemoryAccess.booked(mentioning: now)), card)
-                    return
-                }
-                plan = now
-                continue
-            }
-            break
+    private func landed(_ step: Step, entry: MemoryEntry, card: MemoryLearnedCard) {
+        busy.remove(entry.key)
+        // a crisis verdict or Delete All took the card while the work ran: nothing more to show
+        guard cards.contains(where: { $0.turnId == card.turnId }) else {
+            if asking?.ask.entry.key == entry.key { asking = nil }
+            return
         }
-        answered(entry, in: card)
+        switch step {
+        case .gone:
+            if asking?.ask.entry.key == entry.key { asking = nil }
+            answered(entry, in: card)
+        case .ask(let plan, let changed):
+            asking = (MemoryForgetAsk(entry: entry, plan: plan, booked: PhoneMemoryAccess.booked(mentioning: plan),
+                                      changed: changed), card)
+        }
+    }
+
+    func keepAsked() {
+        guard !tapping else { return }
+        asking = nil
     }
 
     private func answered(_ entry: MemoryEntry, in card: MemoryLearnedCard) {
@@ -839,7 +1066,9 @@ struct MemoryLearnedCardsView: View {
         .onAppear { learned.seedForUITest() }
         .sheet(isPresented: Binding(get: { learned.asking != nil }, set: { if !$0 { learned.keepAsked() } })) {
             if let ask = learned.asking?.ask {
-                MemoryForgetSheet(ask: ask) { also in learned.confirmAsked(also) } keep: { learned.keepAsked() }
+                MemoryForgetSheet(ask: ask, busy: learned.tapping) { also in learned.confirmAsked(also) } keep: { learned.keepAsked() }
+                    .id(ask.shown)
+                    .interactiveDismissDisabled(learned.tapping)
             }
         }
     }
@@ -878,6 +1107,7 @@ struct MemoryLearnedCardView: View {
                             .accessibilityIdentifier("learnedKeep")
                         Button(MemoryLearnedCard.forget) { learned.forget(entry, in: card) }
                             .buttonStyle(AmikaCardButtonStyle())
+                            .disabled(learned.busy.contains(entry.key))
                             .accessibilityLabel("\(MemoryLearnedCard.forget): \(entry.text)")
                             .accessibilityIdentifier("learnedForget")
                     }
