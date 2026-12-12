@@ -143,6 +143,7 @@ def render() -> str:
     let("echo", pat(d._ECHO))
     # round 2d
     let("doneAlone", pat(d._DONE_ALONE))
+    let("resultSoon", pat(d._RESULT_SOON))
     let("doneIn", pat(d._DONE_IN))
     let("canDo", pat(d._CAN_DO))
     let("answers", pat(d._ANSWERS))
@@ -160,12 +161,16 @@ def render() -> str:
     let("hands3", strings(list(d.CAN_DO)))
     let("toHands", strings(list(d._TO_HANDS)))
     let("toCalendar", strings(list(d._TO_CALENDAR)))
+    let("formalAsk", named(d._FORMAL_ASK))
     # round 2g C
     let("timerSpan", pat(d._TIMER_SPAN))
     let("remindWord", pat(d._REMIND_WORD))
     let("handsAsk", named((str(i), p) for i, p in enumerate(d._HANDS_ASK)))
     let("handsTime", pat(d._HANDS_TIME))
     let("handsNot", pat(d._HANDS_NOT))
+    let("remindTail", pat(d._REMIND_TAIL))
+    let("remindRecall", pat(d._REMIND_RECALL))
+    let("remindWhen", pat(d._REMIND_WHEN))
     let("askNot", "[" + ", ".join(f"{literal(k)}: {pat(p)}" for k, p in d._ASK_NOT.items()) + "]")
     let("handsQ", pat(d._HANDS_Q))
     return HEADER + "\n".join(lines) + "\n}\n"

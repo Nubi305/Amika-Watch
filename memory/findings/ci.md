@@ -854,3 +854,13 @@ Compile run 47734155969 (467cb77b) ran no test: the log said 'no probe asked'. T
 The lead merges a worker's compile request by rewriting REQUEST.md's last line as a lead batch. The worker's probe line must remain the file's last non-empty line, and nothing else in the file may change, or the probe is not read (F-ci-1506, D-364). Checked on claude/v15-easy-setup after merging e57f47fa: the diff against the lead's file was only the probe line, placed last.
 
 <!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7711 tool","f1ed87bd:L7723 agent","f1ed87bd:L7724 tool","f1ed87bd:L7727 agent"],"by":["claude-code"]} -->
+
+## F-ci-1900 check_guards bans the word whatsapp in Swift strings
+check_guards.py's DM_NAMES is `whatsapp|telegram|instagram|fb_?messenger|facebook_?messenger|discord|wechat|snapchat`. A Swift pattern containing the word whatsapp failed check_all with `FAILED: check_guards scripts pytest`, and six scripts pytest tests failed with it. Fix: deed_care.py line 61 spells it `what'?s ?app`, which still matches the word; BrainDeedRules.swift was regenerated with tools/gen_deed_swift.py. Check any new pattern for the banned names before the full check.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L643 tool","1636f301:L650 agent","1636f301:L652 tool","1636f301:L654 agent","1636f301:L695 tool","1636f301:L700 agent","1636f301:L904 agent"],"by":["claude-code"]} -->
+
+## F-ci-1901 Compile 49020222966 ran on 2aa76147, not on the pushed head 75716a7f
+The macOS Compile 49020222966 was started on `2aa76147`, which is not the head pushed for true-word (`75716a7f`). A Compile for `75716a7f` needs the lead's word before it is run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

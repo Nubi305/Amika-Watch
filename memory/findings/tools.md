@@ -389,3 +389,43 @@ Running `python -m pytest` in amika-brain/ with the system python3 fails: `Modul
 `python3 tools/memory_vectors.py --check` (from the repo root) printed `memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors`. `python tools/deed_vectors.py --check` (in amika-brain/) printed that deed_care.json is current. Run the memory script and commit the vectors before a push.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7637 agent","3534add4:L7642 tool"],"by":["claude-code"]} -->
+
+## F-tools-1900 check_all.sh runs past 600 s; a timeout 600 wrapper kills it with exit=124
+Running `timeout 600 bash .github/scripts/check_all.sh` in the background ended with exit=124 at the 600 s cap, after passing every stage it reached. Run it without that wrapper, in the background, with a long timeout; read its output file afterwards.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2294 agent","1636f301:L2359 agent","1636f301:L2360 tool","1636f301:L2364 agent"],"by":["claude-code"]} -->
+
+## F-tools-1901 Editing files while check_all runs invalidates its result
+A check_all started at L4990 kept running while the deed_care.py and Swift port files were edited. At L5483 it was at 85% on a mixed tree, so it was stopped (TaskStop on bk7ce0hf2, L5493) and must be rerun on the final tree. Do not edit files while check_all runs.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L4990 agent","1636f301:L5483 tool","1636f301:L5485 agent","1636f301:L5493 tool"],"by":["claude-code"]} -->
+
+## F-tools-1902 Editing deed_care.py while check_all ran made its result unusable
+During the merge check_all (ca_merge) the agent edited amika_brain/deed_care.py, reasoning that the Swift stage reads only Swift sources. The run was stopped with pkill (L6525) and restarted later. Do not edit files until check_all has finished; a Python edit during the run invalidates it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6489 agent","1636f301:L6490 agent","1636f301:L6500 agent","1636f301:L6525 agent"],"by":["claude-code"]} -->
+
+## F-tools-1903 A chained sleep longer than the Bash limit is blocked (again)
+In this session sleep 100; grep -E ... <task output file> (unverified) was refused: "Blocked: sleep 100 followed by:". Use a background wait with an until-loop, or a timeout-bound until-loop as in timeout 580 bash -c "until grep -qE ... ; do sleep 5; done" (unverified), with timeout 600000, which worked.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7011 agent","1636f301:L7012 tool","1636f301:L7013 agent"],"by":["claude-code"]} -->
+
+## F-tools-1904 From amika-brain/, git archive HEAD amika-brain piped to tar fails; use git -C ..
+Extracting a HEAD copy with git archive HEAD amika-brain | tar -x -C ... (unverified) run from amika-brain/ failed with 'tar: This does not look like a tar archive'. git -C .. archive HEAD amika-brain | tar -x -C ... (unverified) worked and gave a usable HEAD copy for the parity check.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7871 agent","1636f301:L7876 tool"],"by":["claude-code"]} -->
+
+## F-tools-1905 git merge refuses while memory/ has uncommitted changes
+Merging the lead's branch with memory/ files modified failed: "Please commit your changes or stash them before you merge." with "Aborting" and "Merge with strategy ort failed." Committing memory/ first (notes commit) let the merge of e57f47fa go through cleanly.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8053 tool","1636f301:L8056 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-1906 Full amika-brain pytest takes about 170 s
+Full amika-brain pytest run from amika-brain/ with /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests/ -p no:cacheprovider: 2096 passed, 1 skipped, 1 xfailed, 1 warning in 168.20s. Run it in the background and read its output file.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8048 tool"],"by":["claude-code"]} -->
+
+## F-tools-1907 context-librarian checkpoint needs a summary argument
+A call to mcp__context-librarian__checkpoint with no arguments failed: "Input validation error: Invalid arguments for tool checkpoint: summary: Invalid input: expected string, received undefined". What worked: passing a summary string (it is required, 1 to 20000 characters).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8409 agent","1636f301:L8411 tool","1636f301:L8415 agent"],"by":["claude-code"]} -->
