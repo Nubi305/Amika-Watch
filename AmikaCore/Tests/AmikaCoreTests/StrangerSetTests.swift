@@ -19,6 +19,7 @@ struct StrangerSetTests {
         let stores = try JSONDecoder().decode([Store].self, from: Data(contentsOf: URL(fileURLWithPath: path)))
         var unlisted = 0, firstWrong = 0, allTickedLeft = 0
         var offered: [Int] = [], offeredShown: [Int] = []
+        var stated = 0, notTickedAll = 0, offeredFirstScreen = 0, offeredAfterMore = 0
         var notes: [String] = []
         for s in stores {
             let clock = T.Clock(T.noon)
@@ -52,6 +53,12 @@ struct StrangerSetTests {
             let wrong = first.subtracting(stating).subtracting([anchor])
             if !wrong.isEmpty { firstWrong += 1; notes.append("\(s.id) heading 1 wrong \(wrong.sorted())") }
             let order = plan.maybe.map(\.id)
+            // round 4d: the stating rows heading 1 does not tick, and how many of them heading 2 offers (first
+            // screen, then after Show more): the number heading 2's ranker has to beat
+            let notTicked = stating.subtracting(first)
+            stated += stating.count; notTickedAll += notTicked.count
+            offeredFirstScreen += notTicked.intersection(order.prefix(MemoryStore.nearShown)).count
+            offeredAfterMore += notTicked.intersection(order).count
             offered.append(Set(order).subtracting(stating).count)
             offeredShown.append(Set(order.prefix(MemoryStore.nearShown)).subtracting(stating).count)
             guard case .forgotten = try store.forget(key: key, shown: plan, also: Set(order)) else { notes.append("\(s.id) changed"); continue }
@@ -59,6 +66,8 @@ struct StrangerSetTests {
                 .union(try store.facts().map { "fact:" + $0.key })
             if !stating.isDisjoint(with: ids) { allTickedLeft += 1 }
         }
+        print("stranger heading 2: \(stated) stating rows, \(notTickedAll) not under heading 1; heading 2 offers \(offeredFirstScreen) "
+              + "on its first screen, \(offeredAfterMore) after Show more")
         print("stranger: \(stores.count) stores; unlisted \(unlisted); heading 1 wrong \(firstWrong); all ticked leaves it \(allTickedLeft); "
               + "heading 2 unrelated offered median \(FormsBarsTests.median(offered)) max \(offered.max() ?? 0); "
               + "before Show more median \(FormsBarsTests.median(offeredShown)) max \(offeredShown.max() ?? 0)")

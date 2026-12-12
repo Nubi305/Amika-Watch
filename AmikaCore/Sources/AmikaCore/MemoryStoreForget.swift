@@ -75,11 +75,18 @@ public struct ForgetNeedles: Sendable, Equatable {
         var words: [String]
         var marked: Set<String>
         var readings: [String: [String]] = [:]
-        /// The terms after its "is" / "named" / "called": what it says its subject is (round 4, heading 1 exact).
+        /// What it says its subject is (round 4d, heading 1 by construction): the terms after its "is" / "named" /
+        /// "called"; with none, its numbers, codes, times, days and units; with none of those, its distinctive terms
+        /// that are not a role word; with none of those, all but its first term.
         var value: Set<String> = []
-        /// How many value terms heading 1 asks for: two of a value of two or more after "is" ("plum crumble"), one
-        /// of a value read after the verb and its object (round 4c).
-        var valueNeeds = 1
+        /// What the value is of (the relation or thing words: "middle name", "flat", "favourite dish"): the rest.
+        var anchor: Set<String> = []
+        /// One common word, a bare number of under three digits or a single name: it needs every anchor term.
+        var weakValue = false
+        /// The anchor is the words before its "is" (the relation or thing): every one of them is needed too.
+        var anchorWhole = false
+        /// A value that is a code or a plate ("KV19 TRL"), letters and digits run together: it matches whole only.
+        var code: String? = nil
     }
     /// How surely a line says the fact: it says it (the sheet's first list, ticked), it may (the second, unticked).
     public enum Strength: Int, Sendable, Comparable {
@@ -101,24 +108,19 @@ public struct ForgetNeedles: Sendable, Equatable {
 
     public func strength(_ text: String) -> Strength {
         if isEmpty || text.isEmpty { return .none }
-        if MemoryStore.holds(text, phrases) { return .says }
-        // a name that is the value, unless it is a person's (people keep the name-and-role rule)
-        // whole tokens only, never inside another name ("Ines" in "Ines Varga" is someone else's name: the second list)
-        if valueNames.contains(where: { !naming.contains(MemoryRules.stem($0.lowercased())) && MemoryStore.holds(text, [$0.lowercased()])
-            && !Self.insideName($0, text) && !Self.shopName($0, text) }) {
+        // a sentence of the fact said whole, which also meets the rule below when the fact has words to meet it by
+        // ("my allotment plot is 9359" inside "…is 9359-41" does not)
+        if MemoryStore.holds(text, phrases), groups.isEmpty || groups.contains(where: { Self.strict($0, text, names: names) }) {
             return .says
         }
         var best = Strength.none
         if !groups.isEmpty {
             let line = MemoryStore.lineTerms(text)
             for group in groups {
+                // the first list, by construction (round 4d): the whole value with its anchor, in one sentence
+                if Self.strict(group, text, names: names) { return .says }
                 let strong = group.words.filter { line.has($0, group, weak: false) }
-                if Self.says(group, strong, naming) {
-                    // the first list is exact (round 4): every value term and every name of the fact is held
-                    if Self.exact(group, strong, names: names, text: text) { return .says }
-                    best = .near
-                    continue
-                }
+                if Self.says(group, strong, naming) { best = .near; continue }
                 if best == .none, Self.says(group, group.words.filter { line.has($0, group, weak: true) }, naming) { best = .near }
             }
         }
@@ -131,16 +133,69 @@ public struct ForgetNeedles: Sendable, Equatable {
     /// The fact's names (proper names it holds, lower case): the first list asks for all of them.
     var names: Set<String> { Set((properNames + valueNames).flatMap { [$0.lowercased(), MemoryRules.stem($0.lowercased())] }) }
 
-    /// Round 4, heading 1 exact: a line says the fact only when it holds every value term of the fact (its numbers,
-    /// times, days: "21 Wrenfield Road" does not say "12 Wrenfield Close"), and no name of the fact stands in it inside
-    /// a longer name the fact does not have ("Corvane Tessa" does not say "Corvane Lumo"; "Ines Varga" is not "Ines").
-    /// A line that meets the word rule but not this one goes under the second heading.
-    static func exact(_ group: Group, _ hits: [String], names: Set<String>, text: String) -> Bool {
-        let held = Set(hits)
-        for w in group.words where isValue(w) && !held.contains(w) { return false }
-        // the same attribute with another value ("his wife's blood type is A positive"): it holds none of the value
-        if !group.value.isEmpty, held.intersection(group.value).count < group.valueNeeds { return false }
-        return !names.isEmpty ? !otherName(names, text) : true
+    /// Round 4d, heading 1 by construction (the lead, after a stranger's third set): a line says the fact by its
+    /// words only when one sentence of it holds every term of the fact's value, with its anchor (one anchor term;
+    /// every one when the value is weak: one common word, a bare number or a single name). A number stands whole
+    /// ("4417", not "44170" or "4417-22"); an ordinal is never the number; a code matches whole; a name of the fact
+    /// inside a longer name or used as a shop's is another thing. Everything else it shares is the second heading's.
+    static func strict(_ group: Group, _ text: String, names: Set<String>) -> Bool {
+        // a weak value with nothing it is of ("Tea.", "38", "Max"): only by link, never by words
+        guard !group.value.isEmpty, !(group.weakValue && group.anchor.isEmpty) else { return false }
+        for sentence in clauses(text) {
+            let line = MemoryStore.lineTerms(sentence)
+            // a code is held whole as written ("YJ41 TEN", "yj41ten"), never by its terms (the forms read "TEN" as 10)
+            if let code = group.code { guard codeWhole(code, sentence) else { continue } }
+            else { guard group.value.allSatisfy({ line.variant($0) }) else { continue } }
+            if !group.anchor.isEmpty {
+                let held = group.anchor.filter { line.variant($0) }.count
+                if group.weakValue || group.anchorWhole ? held < group.anchor.count : held == 0 { continue }
+            }
+            if group.code == nil, !group.value.allSatisfy({ standsWhole($0, sentence) }) { continue }
+            if !names.isEmpty, otherName(names, sentence) || names.contains(where: { shopName($0, sentence) || possessive($0, sentence) }) { continue }
+            return true
+        }
+        return false
+    }
+
+    /// A text's sentences, split only at a mark that a space or the end follows ("7.5 km" stays one).
+    static func clauses(_ text: String) -> [String] {
+        let t = MemoryRules.straight(text), ns = t as NSString
+        var out: [String] = [], from = 0
+        for m in clauseEnd.matches(in: t, range: NSRange(location: 0, length: ns.length)) {
+            out.append(ns.substring(with: NSRange(location: from, length: m.range.location - from)))
+            from = m.range.location + m.range.length
+        }
+        out.append(ns.substring(from: from))
+        return out.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+    }
+    static let clauseEnd = try! NSRegularExpression(pattern: #"(?<=[.!?;])\s+"#)
+
+    /// A value number of two digits or more stands on its own somewhere in `text`, as the forms read it: not inside
+    /// a longer number or code ("44170", "A4417", "4417-22"). Other terms always do.
+    static func standsWhole(_ term: String, _ text: String) -> Bool {
+        guard term.count >= 2, term.allSatisfy(\.isNumber) else { return true }
+        // where the digits are written, as written ("9359-41"); else as the forms read the words
+        let raw = MemoryRules.straight(text)
+        let norm = raw.contains(term) ? raw : MemoryForms.spans(raw).0
+        let pattern = #"(?<![\p{L}\p{N}.\-/])"# + term + #"(?![\p{L}\p{N}]|[.\-/]\p{N})"#
+        let ns = norm as NSString
+        return (try? NSRegularExpression(pattern: pattern))?.firstMatch(in: norm, range: NSRange(location: 0, length: ns.length)) != nil
+    }
+
+    /// A code value ("kv19trl") is in `text` whole: its letters and digits in a row, whatever stands between them.
+    static func codeWhole(_ code: String, _ text: String) -> Bool {
+        let parts = MemoryRules.straight(text).lowercased()
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+        // the code is a run of whole neighbouring parts, never a piece of a longer one
+        for i in parts.indices {
+            var joined = ""
+            for j in i..<parts.count {
+                joined += parts[j]
+                if joined == code { return true }
+                if !code.hasPrefix(joined) { break }
+            }
+        }
+        return false
     }
 
     /// Words that end the name of a place or a thing (closed, small): a run that ends in one is a name of its own.
@@ -163,12 +218,25 @@ public struct ForgetNeedles: Sendable, Equatable {
             let head = m.range.location == 0 ? "" : ns.substring(with: NSRange(location: 0, length: m.range.location))
                 .trimmingCharacters(in: .whitespaces)
             let starts = head.isEmpty || head.hasSuffix(".") || head.hasSuffix("!") || head.hasSuffix("?") || head.hasSuffix(":")
-            // the first word of a sentence is not counted, unless the run ends in a place or thing ("Rowan Lane")
-            if starts, !(words.count >= 2 && placeWords.contains(words[words.count - 1])) { words.removeFirst() }
+            // the first word of a sentence is not counted when it is an everyday word ("Yesterday Fennick…"); a run
+            // that ends in a place or thing ("Rowan Lane") or starts with another name ("Tolley Fennick") is a name
+            if starts, words.count >= 2, !placeWords.contains(words[words.count - 1]),
+               MemoryStore.functionWords.contains(words[0]) || MemoryStore.commonWords.contains(words[0]) {
+                words.removeFirst()
+            }
             func known(_ w: String) -> Bool { names.contains(w) || names.contains(MemoryRules.stem(w)) }
             if words.count >= 2, words.contains(where: known), !words.allSatisfy(known) { return true }
         }
         return false
+    }
+
+    /// Whether a name of the fact stands in `text` with "'s" after it ("to Fennick's", "Fennick's lead"): a place, a
+    /// shop or something of theirs, never the fact's naming itself under the first heading (round 4d).
+    static func possessive(_ name: String, _ text: String) -> Bool {
+        let t = MemoryRules.straight(text)
+        let p = #"\b"# + NSRegularExpression.escapedPattern(for: name) + #"'s\b"#
+        return (try? NSRegularExpression(pattern: p, options: [.caseInsensitive]))?
+            .firstMatch(in: t, range: NSRange(location: 0, length: (t as NSString).length)) != nil
     }
 
     /// Whether `name` stands in `text` as a shop's or a place's name: "Leopold's is the noodle bar", "dinner at
@@ -657,17 +725,58 @@ extension MemoryStore {
         var g = ForgetNeedles.Group(words: content, marked: marked, readings: readings)
         // what the fact says its subject IS: the words after its first "is", "are", "was", "named" or "called"
         let t = MemoryRules.straight(text) as NSString
+        var valueTerms: [Term] = [], before: Set<String>? = nil, afterRaw: String? = nil
         if let m = valueAfter.firstMatch(in: t as String, range: NSRange(location: 0, length: t.length)) {
-            let after = Set(terms(t.substring(from: m.range.location + m.range.length)).filter(\.content).map(\.term))
-            if !after.isEmpty, after.count < content.count { g.value = after; g.valueNeeds = after.count == 2 ? 2 : 1 }
-        } else if content.count >= 4 {
-            // no "is": what it says comes after its verb and that verb's object ("drinks his cocoa | thick, no cream")
-            g.value = Set(content.dropFirst(2))
+            let after = terms(t.substring(from: m.range.location + m.range.length)).filter(\.content)
+            if !after.isEmpty, Set(after.map(\.term)).count < content.count {
+                valueTerms = after
+                afterRaw = t.substring(from: m.range.location + m.range.length)
+                before = Set(terms(t.substring(to: m.range.location)).filter(\.content).map(\.term))
+            }
+        }
+        if valueTerms.isEmpty {
+            // no "is": its numbers, codes, times, days and units; with none, all but its first term (its verb)
+            let all = terms(text).filter(\.content)
+            valueTerms = all.filter { $0.term.contains(where: \.isNumber) || ["t:", "t~", "d:", "d~", "u:"].contains(String($0.term.prefix(2))) }
+            // with none, its distinctive terms that are not a role ("cello", "lighthouse", "attic"); else all but its first
+            if valueTerms.isEmpty { valueTerms = all.filter { $0.marked && !roleWords.contains($0.term) } }
+            if valueTerms.isEmpty, all.count >= 2 { valueTerms = Array(all.dropFirst()) }
+            if valueTerms.isEmpty { valueTerms = all }
+        }
+        // a day or a time is one term: the words it is said in ("June", "13") are not more of the value
+        let spans = valueTerms.filter { ["t:", "t~", "d:", "d~"].contains(String($0.term.prefix(2))) }
+            .map { " " + $0.surface.lowercased() + " " }
+        valueTerms.removeAll { v in !v.term.contains(":") && !v.term.contains("~") && spans.contains { $0.contains(" " + v.surface.lowercased() + " ") } }
+        g.value = Set(valueTerms.map(\.term))
+        g.anchor = (before ?? Set(content)).subtracting(g.value)
+        g.anchorWhole = before != nil
+        if g.value.count == 1, let v = g.value.first {
+            let bareNumber = v.allSatisfy(\.isNumber) && !saysAlone(v)
+            let name = valueTerms.first.map { $0.surface.first?.isUppercase == true && !$0.surface.contains(where: \.isNumber) } ?? false
+            g.weakValue = bareNumber || (!marked.contains(v) && !v.contains(where: \.isNumber)) || name
+        }
+        // a code or a plate: as written after its "is" (the forms may read "MGS" as a unit, "ASK" is a common word)
+        // letters and digits in one word, not an ordinal ("14th") nor a number glued to its unit ("12km")
+        let mixed: (String) -> Bool = { w in
+            w.contains(where: \.isNumber) && w.contains(where: \.isLetter) && ordinal(w.lowercased()) == nil
+                && !terms(w).contains { $0.term.hasPrefix("u:") }
+        }
+        let raw = afterRaw ?? (t as String)
+        let words = raw.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+        if let i = words.firstIndex(where: mixed) {
+            // the code is that word and the words beside it written in capitals and digits ("KV19 TRL")
+            let plate: (String) -> Bool = { w in w.allSatisfy { $0.isNumber || ($0.isLetter && $0.isUppercase) } }
+            var lo = i, hi = i
+            while lo > 0, plate(words[lo - 1]), words[lo - 1].count <= 4 { lo -= 1 }
+            while hi + 1 < words.count, plate(words[hi + 1]), words[hi + 1].count <= 4 { hi += 1 }
+            g.code = words[lo...hi].joined().lowercased()
         }
         return g
     }
 
-    static let valueAfter = try! NSRegularExpression(pattern: #"\b(?:is|are|was|were|named|called)\b"#, options: [.caseInsensitive])
+    static let valueAfter = try! NSRegularExpression(
+        pattern: #"\bnames?\s+(?:is|are|was|were|'s)\b|\b(?:is|are|was|were)(?:\s+(?:called|named|known\s+as))?\b|\b(?:named|called)\b|'s\s+(?:called|named)\b"#,
+        options: [.caseInsensitive])
 
     /// A text's words, folded, split at every mark ("I'm" is "i" and "m").
     static func words(_ text: String) -> [String] {
@@ -688,6 +797,14 @@ extension MemoryStore {
     struct LineTerms {
         var strong: Set<String>
         var weak: Set<String>
+
+        /// Heading 1's narrower test: the same term, or a synonym that is a form of the same word ("allergy",
+        /// "allergic"), never one of the same kind ("dog" is not "cat", though both are pets).
+        func variant(_ w: String) -> Bool {
+            if strong.contains(w) { return true }
+            guard let syn = MemoryRules.synonyms[w] else { return false }
+            return syn.contains { $0.count >= 4 && w.count >= 4 && $0.prefix(4) == w.prefix(4) && strong.contains($0) }
+        }
 
         /// Whether the line holds `w`, a term of `group`: the same term or a synonym; `weak`, or one reading of it.
         func has(_ w: String, _ group: ForgetNeedles.Group, weak alsoWeak: Bool) -> Bool {

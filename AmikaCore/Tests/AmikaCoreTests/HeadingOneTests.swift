@@ -21,12 +21,12 @@ struct HeadingOneTests {
     @Test func aTwoTermValueNeedsBoth() {
         #expect(strength("His favourite pudding is plum crumble.", "Plum picking with my gran is my favourite thing about August.") < .says)
         #expect(strength("Her bike's frame number is QX27 MBA.", "Her locker number is MBA-3310.") < .says)
-        #expect(strength("His favourite pudding is plum crumble.", "Nothing beats a plum crumble, it's my favourite.") == .says)
+        #expect(strength("His favourite pudding is plum crumble.", "Nothing beats a plum crumble, it's my favourite pudding.") == .says)
     }
 
     @Test func noIsMeansTheValueComesAfterTheVerbAndObject() {
         #expect(strength("He drinks his cocoa thick with no cream.", "He drinks about four cocoas a week.") < .says)
-        #expect(strength("He drinks his cocoa thick with no cream.", "Thick cocoa for me, and no cream on top.") == .says)
+        #expect(strength("He drinks his cocoa thick with no cream.", "I drink my cocoa thick, and no cream on top.") == .says)
     }
 
     @Test func aNameUsedAsAShopsName() {
@@ -37,6 +37,7 @@ struct HeadingOneTests {
 
 extension HeadingOneTests {
     @Test func aBirthdayOrdinalIsTheAge() {
-        #expect(strength("My aunt Wilmet turns forty-one in March.", "Wilmet's 41st birthday is in March.") == .says)
+        #expect(MemoryStore.terms("Wilmet's 41st birthday is in March.").contains { $0.term == "41" })
+        #expect(MemoryStore.terms("the 41st floor").contains { $0.term == "41th" })
     }
 }

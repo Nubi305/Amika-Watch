@@ -1141,6 +1141,9 @@ struct MemoryLearnedCardView: View {
         .padding(AmikaSpacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(palette.surface), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        // a containing element of its own: an identifier on a plain stack goes down to every element in it and
+        // replaces theirs ("learnedFact", "learnedForget" were never found: F-memory-2304)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("learnedCard")
     }
 }

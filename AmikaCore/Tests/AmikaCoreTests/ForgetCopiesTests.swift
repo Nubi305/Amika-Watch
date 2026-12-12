@@ -24,7 +24,7 @@ struct ForgetCopiesTests {
         var outbox = PhoneTurnOutbox()
         let now = Date(timeIntervalSince1970: at + 60)
         outbox.append(PhoneTurn(turnId: "c1", sessionId: "s", user: T.cello, amika: "Oh, nice.", at: Self.iso(at)), now: now)
-        outbox.append(PhoneTurn(turnId: "x", sessionId: "s", user: "Ottoline tunes the cello in the lighthouse at dawn.",
+        outbox.append(PhoneTurn(turnId: "x", sessionId: "s", user: "Ottoline keeps her cello in the lighthouse attic, out of the damp.",
                                 amika: "Lovely.", at: Self.iso(at + 30)), now: now)
         outbox.append(PhoneTurn(turnId: "y", sessionId: "s", user: "Tea, please.", amika: "Oh, nice.", at: Self.iso(at + 40)), now: now)
         #expect(outbox.forget(gone, now: now) == 2)

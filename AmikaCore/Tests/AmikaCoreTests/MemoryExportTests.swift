@@ -238,7 +238,7 @@ struct MemoryExportTests {
         #expect(try !store.facts().contains { $0.text.contains("Quillon") })
         #expect(try store.facts().contains { $0.text.contains("tarnberries") }, "no recorded source: the file brings it back")
         let line = KeepMemoryWords.olderFile.lowercased()
-        #expect(line.contains("forget") && line.contains("exported") && line.contains("stays forgotten")
+        #expect(line.contains("removed") && line.contains("exported") && line.contains("stays removed")
                 && line.contains("before an update") && !line.contains("everything"))
     }
 

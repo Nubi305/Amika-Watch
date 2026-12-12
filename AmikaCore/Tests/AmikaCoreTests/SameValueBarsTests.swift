@@ -111,7 +111,9 @@ struct SameValueBarsTests {
             let before = try store.facts()
             let turnsBefore = Set(try store.read("SELECT turn_id FROM turns").compactMap { $0[0].text })
             let plan = try #require(try store.forgetPlan(key: fact.key))
-            guard case .forgotten = try store.forget(key: fact.key, shown: plan) else { Issue.record("\(i): changed"); continue }
+            // round 4d: a row that states the value without the whole fact is offered unticked; the person ticks it
+            let ticked = Set(plan.maybe.filter { Self.word(c.value, in: $0.text ?? "") }.map(\.id))
+            guard case .forgotten = try store.forget(key: fact.key, shown: plan, also: ticked) else { Issue.record("\(i): changed"); continue }
             let after = try store.facts()
             let left = after.filter { Self.word(c.value, in: $0.text) && !Self.word(c.value, in: c.other) }
             if !left.isEmpty { held += 1; notes.append("\(i) held: \(left.map(\.text))") }
@@ -121,9 +123,10 @@ struct SameValueBarsTests {
             let turnsAfter = Set(try store.read("SELECT turn_id FROM turns").compactMap { $0[0].text })
             if !turnsAfter.contains("n\(i)") { namesGone += 1; notes.append("\(i) names went") }
             for j in c.again.indices where turnsAfter.contains("a\(i)-\(j)") { notes.append("\(i) again \(j) stayed") }
-            unshown += turnsBefore.subtracting(turnsAfter).subtracting(plan.lines.map(\.id)).count
+            unshown += turnsBefore.subtracting(turnsAfter).subtracting(plan.lines.map(\.id))
+                .subtracting(ticked.filter { $0.hasPrefix("turn:") }.map { String($0.dropFirst(5)) }).count
             let goneFacts = before.filter { b in !after.contains { $0.key == b.key } && b.key != fact.key }
-            unshown += goneFacts.filter { !plan.facts.contains($0.text) }.count
+            unshown += goneFacts.filter { !plan.facts.contains($0.text) && !ticked.contains("fact:" + $0.key) }.count
             // what stays that shares a distinctive word or the value is on the sheet: never "nothing stays" wrongly
             let stays = after.filter { a in plan.needles.names(a.text) != nil }
             if !stays.isEmpty && plan.staying.isEmpty { stayingSilent += 1 }
@@ -148,13 +151,20 @@ struct SameValueBarsTests {
             guard let fact = try Self.first(store, c, i) else { Issue.record("\(i): no first fact"); continue }
             let before = try store.facts()
             let plan = try #require(try store.fixPlan(key: fact.key, text: c.fixed))
-            #expect(try store.fix(key: fact.key, text: c.fixed, shown: plan) == .fixed)
+            // round 4d: a row that states the old value in other words is offered unticked; the person ticks it
+            // (the lines that say it again, and what was filed from them: "the 13th of June" too)
+            let again = Set(c.again.indices.map { "a\(i)-\($0)" })
+            let ticked = Set(plan.maybe.filter { m in
+                Self.word(c.value, in: m.text ?? "") || again.contains(String(m.id.dropFirst(5)))
+                    || (m.id.hasPrefix("fact:") && ((try? store.sourceTurns(ofKey: String(m.id.dropFirst(5)))).map { !$0.isEmpty && Set($0).isSubset(of: again) } ?? false))
+            }.map(\.id))
+            #expect(try store.fix(key: fact.key, text: c.fixed, shown: plan, also: ticked) == .fixed)
             let after = try store.facts()
             let stating = after.filter { Self.word(c.value, in: $0.text) && !Self.word(c.value, in: c.other)
                 && !Self.word(c.value, in: c.fixed) }
             if !stating.isEmpty { oldListed += 1; notes.append("\(i) listed: \(stating.map(\.text))") }
             let gone = before.filter { b in b.key != fact.key && !after.contains { $0.key == b.key } }
-            unshown += gone.filter { !plan.facts.contains($0.text) }.count
+            unshown += gone.filter { !plan.facts.contains($0.text) && !ticked.contains("fact:" + $0.key) }.count
             var recalled: [String] = []
             for q in [c.said, c.fixed] + c.again { recalled.append(try store.recall(q, skipRecent: 0).block()) }
             if !Self.word(c.value, in: c.fixed), recalled.contains(where: { Self.word(c.value, in: $0) }) {
@@ -181,7 +191,10 @@ struct SameValueBarsTests {
                         [.text("I open my gym locker with 4417."), .real(Self.noon - 800), .real(Self.noon - 700)])
         clock.set(Self.noon)
         let plan = try #require(try store.forgetPlan(key: key))
-        guard case .forgotten = try store.forget(key: key, shown: plan) else { Issue.record("changed"); return }
+        // round 4d: "I open my gym locker with 4417" lacks the fact's "code": offered unticked; the person ticks it
+        let ticked = Set(plan.maybe.filter { ($0.text ?? "").contains("4417") }.map(\.id))
+        #expect(!ticked.isEmpty, "the retired sentence was not offered")
+        guard case .forgotten = try store.forget(key: key, shown: plan, also: ticked) else { Issue.record("changed"); return }
         #expect(try store.history().allSatisfy { !$0.text.contains("4417") })
         #expect(try T.onDisk(store, "4417").isEmpty)
     }

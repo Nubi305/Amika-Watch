@@ -35,7 +35,10 @@ struct ForgetBarsTests {
         }
     }()
 
-    @Test("The bars: say ≥ 27/30 go, name-only ≤ 2/30 go, 0 facts without a shared source, 0 unshown, 0 bytes")
+    // Round 4d (the lead, heading 1 by construction): a line that says the fact in other words, without its whole
+    // value, is offered under the second heading and goes when ticked; it is no longer ticked for them. The bar
+    // counts it as offered and, ticked, gone.
+    @Test("The bars: say ≥ 27/30 offered and, ticked, go; name-only ≤ 2/30 go; 0 facts without a shared source, 0 unshown, 0 bytes")
     func bars() throws {
         var saysGone = 0, namesGone = 0, otherFactsGone = 0, unshown = 0, byteHits = 0, copiesLeft = 0, refiledSeen = 0
         var notes: [String] = []
@@ -60,21 +63,28 @@ struct ForgetBarsTests {
             }
             let turnsBefore = Set(try store.read("SELECT turn_id FROM turns").compactMap { $0[0].text })
             let plan = try #require(try store.forgetPlan(key: fact.key))
-            let gone = try #require(try store.forget(key: fact.key))
+            // the person ticks what says it under the second heading: the line, and a copy filed from it
+            let ticked = Set(plan.maybe.filter { m in
+                m.id == "turn:y\(i)" || ((try? store.sourceTurns(ofKey: String(m.id.dropFirst(5))))?.allSatisfy { $0 == "y\(i)" } == true
+                                          && m.id.hasPrefix("fact:") && (m.text ?? "").contains(thing))
+            }.map(\.id))
+            guard case .forgotten(let gone) = try store.forget(key: fact.key, shown: plan, also: ticked) else {
+                Issue.record("\(i): not forgotten"); continue
+            }
             let turnsAfter = Set(try store.read("SELECT turn_id FROM turns").compactMap { $0[0].text })
             if !turnsAfter.contains("y\(i)") { saysGone += 1 } else { notes.append("\(i): says stayed") }
             if !turnsAfter.contains("n\(i)") { namesGone += 1; notes.append("\(i): names went") }
             // the confirm showed every line and every other fact that went
-            let shownLines = Set(plan.lines.map(\.id))
+            let shownLines = Set(plan.lines.map(\.id)).union(ticked.filter { $0.hasPrefix("turn:") }.map { String($0.dropFirst(5)) })
             unshown += turnsBefore.subtracting(turnsAfter).subtracting(shownLines).count
             let after = Set(try store.facts().map(\.key))
             let goneFacts = othersBefore.filter { !after.contains($0.key) }
-            unshown += goneFacts.filter { !plan.facts.contains($0.text) }.count
+            unshown += goneFacts.filter { f in !plan.facts.contains(f.text) && !ticked.contains("fact:" + f.key) }.count
             // another fact that went shares a source turn with the forgotten one, or came only from lines that say it
             let sources = Set(gone.rows["fact_source"]?.filter { $0[0].text == fact.key }.compactMap { $0[1].text } ?? [])
             for f in goneFacts {
                 let its = Set(gone.rows["fact_source"]?.filter { $0[0].text == f.key }.compactMap { $0[1].text } ?? [])
-                if its.isDisjoint(with: sources) && !(its.isSubset(of: gone.turnIds) && !its.isEmpty) {
+                if its.isDisjoint(with: sources) && !(its.isSubset(of: gone.turnIds) && !its.isEmpty) && !ticked.contains("fact:" + f.key) {
                     otherFactsGone += 1; notes.append("\(i): \(f.text) went")
                 }
             }
@@ -94,7 +104,7 @@ struct ForgetBarsTests {
         #expect(unshown == 0)
         #expect(byteHits == 0)
         #expect(copiesLeft == 0, "\(notes)")
-        print("forget bars: refiled copies \(refiledSeen)/30 seen, \(copiesLeft) left; says \(saysGone)/30 removed, names-only \(namesGone)/30 removed, other facts without a shared "
+        print("forget bars: refiled copies \(refiledSeen)/30 seen, \(copiesLeft) left; says \(saysGone)/30 offered and, ticked, removed, names-only \(namesGone)/30 removed, other facts without a shared "
               + "source \(otherFactsGone), unshown \(unshown), byte hits \(byteHits)")
     }
 
@@ -110,8 +120,9 @@ struct ForgetBarsTests {
         let before = try T.allRows(store)
         let plan = try #require(try store.forgetPlan(key: fact.key))
         #expect(try T.allRows(store) == before, "the plan changes nothing")
-        #expect(plan.lines.map(\.id).contains("y") && plan.lines.contains { $0.text == c.says })
-        #expect(plan.lines.first { $0.id == "s" }?.own == true && plan.lines.first { $0.id == "y" }?.own == false)
+        // round 4d: the line in other words, without the whole value, is offered unticked (the second heading)
+        #expect(!plan.lines.map(\.id).contains("y") && plan.maybe.contains { $0.id == "turn:y" && $0.text == c.says })
+        #expect(plan.lines.first { $0.id == "s" }?.own == true)
         #expect(plan.reachesBeyond)
         #expect(plan.staying.contains { $0.contains("Lindenfold") })
         #expect(plan.name == "Ottoline")
@@ -134,7 +145,9 @@ struct ForgetBarsTests {
         let c = Self.cases[1]
         let store = try T.store(T.Clock(Self.noon))
         try T.say(store, "s", c.said, at: Self.noon - 5000)
-        try store.addTurn(turnId: "f", userText: c.says, replyText: "I'm here.", replyRaw: "I'm here.", at: Self.noon - 3000)
+        // round 4d: a line that holds the whole value with its anchor, so it is under the first heading
+        try store.addTurn(turnId: "f", userText: "Bramwell, my cousin, is learning the bassoon at Ashcombe and practises nightly.",
+                          replyText: "I'm here.", replyRaw: "I'm here.", at: Self.noon - 3000)
         try store.markFlagged(turnId: "f")
         let fact = try #require(try store.facts().first { $0.text.contains("bassoon") })
         let plan = try #require(try store.forgetPlan(key: fact.key))
@@ -158,7 +171,7 @@ struct ForgetBarsTests {
         #expect(try !store.facts().contains { $0.key == fact.key })
         // a line that says it lands between the sheet and the tap: nothing goes, the new plan shows it
         (store, fact, plan) = try fresh()
-        try T.say(store, "late", c.says, at: Self.noon - 100)
+        try T.say(store, "late", "Quillon, my cousin, is learning the harp at Tarnwick these days.", at: Self.noon - 100)
         let before = try T.allRows(store)
         guard case .changed(let again?) = try store.forget(key: fact.key, shown: plan) else { Issue.record("removed"); return }
         #expect(try T.allRows(store) == before)

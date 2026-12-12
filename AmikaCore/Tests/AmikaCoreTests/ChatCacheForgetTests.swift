@@ -24,7 +24,7 @@ struct ChatCacheForgetTests {
     static func chat(_ store: MemoryStore) throws -> [CachedChatLine] {
         try store.read("SELECT user_text, reply_text, at FROM turns ORDER BY at").flatMap { row in
             [line(false, row[0].text ?? "", row[2].real ?? 0), line(true, row[1].text ?? "", row[2].real ?? 0)]
-        } + [line(false, "Did I tell you about the cello in the lighthouse attic", noon - 2500)]
+        } + [line(false, "Did I tell you Ottoline keeps her cello in the lighthouse attic", noon - 2500)]
     }
 
     @Test("After Forget, the cache file holds none of its words as bytes; the other lines stay; Undo brings them back")
@@ -70,7 +70,7 @@ struct ChatCacheForgetTests {
         let lines = [tagged(false, T.cello, Self.noon - 300, "c1"), tagged(true, "Mm.", Self.noon - 300, "c1"),
                      tagged(false, "Yes.", Self.noon - 295, "c2"), tagged(true, "Mm.", Self.noon - 295, "c2"),
                      // a turn rolled out of her memory that still says it
-                     tagged(false, "My cousin Ottoline keeps a cello in the lighthouse.", Self.noon - 80_000, "old"),
+                     tagged(false, "My cousin Ottoline keeps her cello in the lighthouse attic.", Self.noon - 80_000, "old"),
                      // an older line with no id: the word match as before
                      tagged(true, "Mm.", Self.noon - 302, nil)]
         let fact = try #require(try store.facts().first { $0.text.contains(T.needle) })

@@ -235,7 +235,7 @@ public enum MemoryScreenSeed {
         }
         try store.learn(key: "seed:said:3", kind: "said", text: "He keeps a fern called Doris on the stairs.", at: now - 6 * day)
         // a later line that says it again (no fact of its own): a Fix of the fern asks first (MemoryUITests, MS-2)
-        try store.addTurn(turnId: "seed-t9", userText: "Doris the fern is thriving on the stairs.", replyText: "Good for Doris.",
+        try store.addTurn(turnId: "seed-t9", userText: "I keep Doris the fern on the stairs and she's thriving.", replyText: "Good for Doris.",
                           replyRaw: "Good for Doris.", at: now - 2 * day)
         try store.learn(key: "seed:said:4", kind: "said", text: "He swims at the lido before work.", at: now - 5 * day)
         try store.learn(key: "person:wren", kind: "person", text: "Wren is his sister.", at: now - 9 * day, person: "Wren")
