@@ -1113,7 +1113,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-2100 Blind round 1 on 4116c09: the crisis screen flagged stop lines before the stop rule
   - F-crisis-1600 The crisis screen file grew with round 8's closer route
   - F-crisis-33 Crisis round 9 closed with nothing shipped: r8-dual stays the screen
-- `findings/deed.md`: 34 findings
+- `findings/deed.md`: 35 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
   - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
@@ -1148,6 +1148,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-deed-1917 tools/deed_vectors.py picks up every deed set file, including owner52.json
   - F-deed-1918 Round 52 on 19f86fda: check_all passed; owner cut 0 of 7263; residual 14 tails
   - F-deed-13 true-word 19f86fda merged: second blind round met the owner-turn bars, tails and denials still open
+  - F-deed-14 Asked what she is, the shipped phone model never denied but dodged 20 of 32 times; the honesty rule made all 32 say AI
 - `findings/deed-care.md`: 1 finding
   - F-deed-care-1800 Deed rule must also run on wider recall questions, after the recall check
 - `findings/device.md`: 3 findings

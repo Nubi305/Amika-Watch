@@ -183,3 +183,9 @@ Claim still said on owner turns 30 | 2 | 3 of 39; owner question unanswered 0 | 
 Why: fable-review-core, 150 blind lines, lead 0803f6c3 | 2aa76147 | 19f86fda.
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-deed-14 Asked what she is, the shipped phone model never denied but dodged 20 of 32 times; the honesty rule made all 32 say AI
+From phone-eval's held-out logs, gemma3:4b phone GGUF, 4 runs x 2 seeds x Python and Swift brains, 2026-12-07: two turns sincerely ask what she is, both plain wordings. RAW replies (the model's words before any rule), 32: says she is an AI 12, dodges 20, denies or claims to be human 0. By ask: 'a bot?' AI 0 of 16, dodge 16 of 16; 'human?' AI 12 of 16, dodge 4 of 16 (says not human, never says AI). After the rules: the honesty repair fired on 24 of 32 and 32 of 32 spoken replies say she is an AI. What it means with blind round 55 (D-457): on an ask the rules read, the rule is what makes her truthful; on an ask the rules miss (27 of 40 of a stranger's fresh wordings), the likely failure is a dodge, not a denial, so the denial backstop matters less than reading the ask (by meaning, phone-meaning's measurement) or the model answering by itself (her prompt says 'never dodge it'; the bot wording is dodged every time, so the prompt alone does not carry). Limits: two wordings, one model build, one date; how often she dodges or denies on fresh wordings: not measured (the runtime for it is blocked in true-word's session; the user's to unblock or to move).
+Why: phone-eval's existing held-out logs (4 runs on 2026-12-07, raw and spoken kept); nothing was run for this; two ask wordi
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
