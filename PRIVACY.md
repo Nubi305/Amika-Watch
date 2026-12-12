@@ -111,13 +111,20 @@ There is no Export button yet. With the API key you can read your data from the 
 Amika is an AI companion, not a human, not a therapist and not a medical professional. What she says about your
 heart rate or health is not medical advice. Amika Watch is for personal use by adults, not for children.
 
-Amika does not yet watch for a crisis: a crisis card beside her reply is in progress (D-31). If you are in danger or
-thinking about hurting yourself, call your local emergency number or a crisis line now.
+Amika reads what you say for signs of a crisis: a phrase list and a small screening model, both on your own devices
+(the iPhone, and the Bridge's computer when one is paired; docs/CRISIS.md). When they flag a message, a card with free
+helplines shows beside her reply. She learns nothing from that message, and Our Story does not quote a line the
+screening flags when the page is written. The words themselves are kept like the rest of the conversation (the table
+above) until they age out or you use Delete All; whether they should be removed sooner is an open point
+(docs/drafts/PRIVACY_phone_first.md, OPEN 1). The screening misses some messages and flags some ordinary ones
+(docs/KNOWN_ISSUES.md). It is not help. If you are in danger or thinking about hurting yourself, call your local
+emergency number or a crisis line now.
 
 ## Our Story (the journal)
 
 Each night around 9 pm the Bridge writes a page about your day with Amika (docs/STORY.md). A page **quotes your own
-words**: up to 6 things you said to her and up to 5 Quick Ideas you saved that day, word for word, plus the types of
+words**: up to 6 things you said to her and up to 5 Quick Ideas you saved that day, word for word (never a line the
+crisis screening flags when the page is written), plus the types of
 your workouts (only while Health Context is on) and how many messages needed a reply (counts only: never a sender or
 subject). Pages are kept in `bridge.db` for as long as the "Keep pages" setting says (1 year unless you change it, 1
 month to 10 years; Our Story > Keep pages), so your words stay that long even though the chat history itself keeps only
