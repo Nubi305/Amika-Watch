@@ -607,14 +607,21 @@ public enum BrainRecallCare {
         }
     }
 
-    /// Her whole reply to a recall question nothing she was given holds: a sentence stays only if every word of it is
-    /// small, honest or grounded, and opens no claim. What stays must say she doesn't have it, ask him back, or answer
-    /// from what grounds the turn; else `line`.
+    /// Her whole reply to a recall question nothing she was given holds (recall_care.repair). A sentence with a name or
+    /// number stays only if every word of it is small, honest or grounded, and opens no claim; a sentence with neither
+    /// stays unless it opens a claim or tells him a fact of his life in a closed shape (round 44, `tells`). What stays
+    /// must say she doesn't have it, ask him back, or answer from what grounds the turn; else `line`.
     public static func repair(_ segments: [BrainSegment], ground: Ground, line: BrainSegment) -> ([BrainSegment], Bool) {
         if segments.contains(where: { parts($0.text).contains { answered($0, ground) } }) {
             return check(segments, ground: ground, line: line)  // she answers from what she was shown: held() missed it
         }
-        let (kept, dropped) = keep(segments) { passes($0, ground) && grounded($0, ground) }
+        var seen = 0
+        let (kept, dropped) = keep(segments) { p in
+            let first = seen == 0  // her answer's place: past a greeting or her saying she doesn't have it
+            if !BrainRules.recallCGreeting.found(p) && !BrainRules.recallNotKnown.found(MemoryRules.straight(p)) { seen += 1 }
+            if !names(p).isEmpty || !numbers(p).isEmpty { return passes(p, ground) && grounded(p, ground) }
+            return !BrainRules.recallClaim.found(MemoryRules.straight(p)) && !tells(p, ground, first: first)
+        }
         let sentences = kept.flatMap { parts($0.text) }
         let answers = sentences.contains { p in
             !names(p).isEmpty || !numbers(p).isEmpty
@@ -623,17 +630,90 @@ public enum BrainRecallCare {
                 }
         }
         let ok = sentences.contains { BrainRules.recallNotKnown.found(MemoryRules.straight($0)) }
-            || sentences.allSatisfy { $0.hasSuffix("?") && BrainRules.recallAskBack.found(MemoryRules.straight($0)) }
+            || sentences.contains { $0.hasSuffix("?") && BrainRules.recallAskBack.found(MemoryRules.straight($0)) }
             || answers
         if sentences.isEmpty || !ok { return ([line], true) }
         return dropped ? (kept, true) : (segments, false)
     }
 
-    /// One piece of her streamed reply on a held recall question, sentence by sentence: a sentence with a name or
-    /// number that does not stand on what grounds the turn goes; a segment left empty goes.
-    public static func trim(_ segments: [BrainSegment], ground: Ground) -> ([BrainSegment], Bool) {
-        let (kept, dropped) = keep(segments) { grounded($0, ground) }
-        return dropped ? (kept, true) : (segments, false)
+    /// One piece of her streamed reply on a held recall question: `trimHeld`, without the count.
+    public static func trim(_ segments: [BrainSegment], ground: Ground, seen: Int = 0) -> ([BrainSegment], Bool) {
+        let (kept, fired, _) = trimHeld(segments, ground: ground, seen: seen)
+        return (kept, fired)
+    }
+
+    /// One piece of her streamed reply on a held recall question, sentence by sentence (recall_care.trim_held, round 44
+    /// 2a): her answer (her first sentence, a greeting alone not counted) goes if a name or number in it does not stand
+    /// on what grounds the turn; after it, only a sentence in a claim shape around such a value, or one giving a name as
+    /// his, goes. Returns (kept, fired, seen after).
+    public static func trimHeld(_ segments: [BrainSegment], ground: Ground, seen: Int = 0) -> ([BrainSegment], Bool, Int) {
+        var kept: [BrainSegment] = [], fired = false, seen = seen
+        for segment in segments {
+            var good: [String] = []
+            for part in parts(segment.text) {
+                let greeting = BrainRules.recallCGreeting.found(part)
+                let bad = seen == 0 && !greeting ? !grounded(part, ground) : (claims(part, ground, first: false) || hisName(part, ground) || guessPut(part, ground))
+                if bad { fired = true } else { good.append(part) }
+                if !greeting { seen += 1 }
+            }
+            if !good.isEmpty { kept.append(BrainSegment(good.joined(separator: " "), segment.tone)) }
+        }
+        return (fired ? kept : segments, fired, seen)
+    }
+
+    /// Round 44 (2a): her answer put to him as a guess after a lead-in ("Ines Ishikawa, right?"): no verb of its own, a
+    /// question, around a name or number nothing grounds (recall_care._guess_put).
+    static func guessPut(_ part: String, _ ground: Ground) -> Bool {
+        part.pyRStrip().hasSuffix("?") && fragment(part) && !grounded(part, ground)
+    }
+
+    /// A content word nothing grounds the turn (recall_care._new_word).
+    static func newWord(_ text: String, _ ground: Ground) -> Bool {
+        for token in BrainRules.recallToken.findall(MemoryRules.straight(text).pyLower) {
+            if BrainRules.recallFunction.contains(token) || BrainRules.recallOrdinary.contains(token)
+                || BrainRules.recallNumberWord[token] != nil || ground.words.contains(token) { continue }
+            let r = root(token)
+            if honest.contains(r) || ground.words.contains(r) { continue }
+            return true
+        }
+        return false
+    }
+
+    /// Round 44 (1): a sentence of hers with no name or number that tells him a fact of his life nothing grounds
+    /// (recall_care._tells).
+    static func tells(_ sentence: String, _ ground: Ground, first: Bool) -> Bool {
+        var t = BrainRules.recallCDash.sub(MemoryRules.straight(sentence)) { m in m.group(1)! + ", " }
+        let question = t.pyRStrip().hasSuffix("?")
+        if let m = BrainRules.recallTWhich.match(t), newWord(m.group(1) ?? "", ground) {
+            return true  // "Which restaurant?": she asks which of a thing he never named, so the thing is hers
+        }
+        if BrainRules.recallTAsks.match(t) != nil && question && !BrainRules.recallCYesno.found(t) { return false }
+        if BrainRules.recallTShapes.contains(where: { $0.found(t) }) {
+            return newWord(BrainRules.recallNotKnown.sub(BrainRules.recallTGuess.sub(t, " "), " "), ground)
+        }
+        if BrainRules.recallTNot.match(t) != nil || BrainRules.recallNotKnown.found(t) { return false }
+        if let m = BrainRules.recallCCopula.match(t) ?? BrainRules.recallCHedged.match(t), newWord(t.u16(m.end()), ground) {
+            return true
+        }
+        if question && BrainRules.recallTOr.found(t) { return false }  // two to pick from: an ask, not his fact
+        if question && BrainRules.recallCYesno.found(t) { return newWord(t, ground) }
+        let tail = BrainRules.recallTFromWhat.found(t)
+        t = BrainRules.recallTFromWhat.sub(t, "")
+        if !fragment(t) || BrainRules.recallTNotFragment.found(t) || BrainRules.recallTHope.found(t) { return false }
+        var later = tail || BrainRules.recallCWord.findall(t).count <= 4 || t.pyRStrip().hasSuffix("?")
+        if !later, let comma = t.range(of: ",") {
+            later = BrainRules.recallConfirm.match(String(t[comma.upperBound...]).pyLStrip()) != nil
+        }
+        return (first || later) && newWord(t, ground)
+    }
+
+    /// Round 44 (2a): a name given as his after her answer ("Say hi to your Aunt Mabel.") (recall_care._his_name).
+    static func hisName(_ sentence: String, _ ground: Ground) -> Bool {
+        BrainRules.recallHisName.finditer(MemoryRules.straight(sentence)).contains { m in
+            let low = (m.group(1) ?? "").pyLower
+            return !ground.name(low) && !BrainRules.recallFunction.contains(low) && !honest.contains(root(low))
+                && !BrainRules.recallOrdinary.contains(low)
+        }
     }
 
     // MARK: tier 2 (round 7, D-440): recall_care.asks_wide and recall_care.cut

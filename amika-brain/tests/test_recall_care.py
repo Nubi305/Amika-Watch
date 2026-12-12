@@ -64,7 +64,7 @@ def test_a_question_with_no_words_of_its_own_is_held_by_anything_given():
     "About the old house? You were talking about the shifting seals.", "I do. It was...nice. A long time ago.",
     "You did?", "Of course. The beach.",
     # whatever her wording (held-out run 47180643780, mem-h2): on a question nothing holds, only "I don't have it" is true
-    "A little. Why?", "A little. You went to Osaka?", "Oh, really?", "Which restaurant?",
+    "A little. You went to Osaka?", "Oh, really?", "Which restaurant?",
 ])
 def test_a_reply_that_does_not_say_she_does_not_have_it_is_replaced(reply):
     assert _rep([Segment(reply, "casual_neutral")]) == ([LINE], True)
@@ -381,11 +381,18 @@ def test_a_hedge_with_no_claim_stays_hers(reply):
     assert _rep([Segment(reply, "casual_neutral")])[1] is False
 
 
-def test_a_word_of_his_may_stay_in_her_question_but_a_new_one_goes():
+def test_a_word_of_his_may_stay_in_her_question_and_a_new_one_in_a_plain_ask_back_stays_too():
     reply = [Segment("I don't remember. What happened on the trip?", "casual_neutral")]
     assert _rep(reply, "Where did we go on the trip?") == (reply, False)
-    out, acted = _rep(reply, "Which town did I grow up in?")
-    assert acted and [s.text for s in out] == ["I don't remember."]
+    # round 44 (1): a sentence with no name or number that fits no claim shape stays; a plain ask-back is none
+    assert _rep(reply, "Which town did I grow up in?") == (reply, False)
+    out, acted = _rep([Segment("I don't remember. Which trip?", "casual_neutral")], "Which town did I grow up in?")
+    assert acted and [s.text for s in out] == ["I don't remember."]  # "which" of a thing he never named is hers
+
+
+def test_a_short_hedge_then_a_why_asks_him_back_and_stays():
+    reply = [Segment("A little. Why?", "casual_neutral")]  # round 44 (1): was replaced; no name, number or claim shape
+    assert _rep(reply) == (reply, False)
 
 
 BLIND5 = json.loads((Path(__file__).parent / "fixtures" / "his_life_blind5.json").read_text())
