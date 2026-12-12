@@ -5033,3 +5033,15 @@ Merging the lead (b3734078) into claude/v15-phone-eval conflicted only in `memor
 40 blind tells x 3 seeds at lead 3fde9b16, phone GGUF, CPU. event_on is right on the rules (learnFrom 'said') row in 87 of 120 runs and in some row in 95 of 120. The learn call (learnInferred 'learned', always 'He/His ...') sets a date in 15 of 120. The dated rows are his cut, lowercased words: mostly bare or a possessive name; 'my X is on D' is rare. The store has no time field. The learn call often turns other people's events into his: named 7 of 21, recurring 9 of 18 (parity-guard). The phone's BrainLearner path was not measured.
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-48045 Speaks-first round 4 rerun runs each set twice: round 3 wording and the casual wording the store holds
+Decision: each blind set runs twice. One run uses the 'My X is on <date>' wording from round 3, so results compare directly. The other uses the casual phrasing the real store holds, put through the real memory step so the store picks out the dates itself.
+Why: the store's dated rows are his casual words, cut and lowercased, and the 'my X is on D' form is rare (F-speaks-first-48003).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13200 agent","8072da25:L13086 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-48004 learnshape_classify.py's 'structured' label is a catch-all, not a row shape
+learnshape_classify.py labels any row that has event_on, at most 6 words and no date phrase as 'structured'. The 15 rows it covers are 3 tells x 3 seeds in three shapes: a bare thing with a weekday ('Haircut Saturday. Long overdue tbh'), a recurring thing ('therapy again tuesday.'), and the second half of a two-part mention that holds only the day. Read them as shapes; there is no separate title and date field. The first message to speaks-first had this wrong and was corrected.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13180 tool","8072da25:L13183 agent","8072da25:L13184 agent"],"by":["claude-code"]} -->
