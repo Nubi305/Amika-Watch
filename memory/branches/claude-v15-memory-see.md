@@ -211,3 +211,20 @@ On stranger #1 (scratchpad stranger1.json), d4803660: unlisted 15 of 20, heading
 Reading a helper's output file (tasks/<id>.output) by taking the last assistant text that starts with '[' gave `TypeError: the JSON object must be str, bytes or bytearray, not NoneType`: no text matched. Walking every JSON string in the file for one that starts with `[{"id":1` recovered the 20 stores (print(len(found)) (unverified) gave 20). Use that method for helper outputs of this shape.
 
 <!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4001 agent","4bb13d23:L4002 tool","4bb13d23:L4007 agent","4bb13d23:L4008 tool"],"by":["claude-code"]} -->
+
+## D-2314 Heading 2 scoring goes behind one seam protocol in MemoryStoreNear.swift
+Decision: heading 2 is produced by one seam call that returns the rows near the text, with closeness, at most N. WordNear is the only implementation today.
+Why: the lead's plan change at 20:52 for round 4 remaining steps.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-memory-2308 Heading 1 exact match on stranger #1: heading-1 wrong rows 5 to 2
+ForgetNeedles exact, otherName and Group.value make heading 1 match exact whole tokens. On stranger #1 (the d4803660 set), heading-1 wrong rows went from 5 to 2; the older bars still pass. Not tuned further on that set. a2e9b759 was pushed earlier and passed the full suite (2876 tests).
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tests-2301 testLearnedCardAccessibilityAudit (MemoryUITests) is red
+The learned-card accessibility audit test is red on the memory-see tree. The planned fix is to let the card settle before the audit runs; the card audit was not yet re-run after the fix.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

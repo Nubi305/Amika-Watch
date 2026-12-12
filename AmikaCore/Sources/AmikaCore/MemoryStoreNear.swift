@@ -21,6 +21,63 @@ public struct ForgetMaybe: Sendable, Equatable, Identifiable {
     public let score: Double
 }
 
+/// Round 4's seam for the second heading (the lead, 2026-12-12): one call, "the rows near this text, with how close,
+/// at most N". `WordNear` (the memory's own terms, no model) is today's only implementation; a ranker by meaning
+/// (phone-meaning's MeaningRank) drops in through `MemoryStore.nearRanker` without touching the sheet. It only ranks
+/// and offers: a row it returns is listed unticked, and nothing is removed or changed by closeness alone (D-422).
+public protocol MemoryNearRanking: Sendable {
+    /// The rows of `among` nearest `text`, nearest first, each with a closeness from 0 to 1; at most `limit`.
+    func near(_ text: String, among rows: [MemoryNearRow], limit: Int) -> [MemoryNearHit]
+}
+
+/// A row the ranker may offer: its id ("turn:", "fact:", "history:") and its words.
+public struct MemoryNearRow: Sendable, Equatable {
+    public let id: String
+    public let texts: [String]
+    public init(id: String, texts: [String]) { self.id = id; self.texts = texts }
+}
+
+/// A row the ranker offers, with how close it is (0 to 1).
+public struct MemoryNearHit: Sendable, Equatable {
+    public let id: String
+    public let closeness: Double
+    public init(id: String, closeness: Double) { self.id = id; self.closeness = closeness }
+}
+
+/// Today's ranker: the memory's own terms in one form, rarer terms counting for more, plus what the fact is about
+/// without its value (round 4), plus a time or date read both ways and a name the fact holds. `text` is not read: the
+/// needles (worked out from the fact's own texts) are what it matches.
+struct WordNear: MemoryNearRanking {
+    let needles: ForgetNeedles
+    let accept: (@Sendable (MemoryStore.LineTerms) -> Bool)?
+
+    func near(_ text: String, among rows: [MemoryNearRow], limit: Int) -> [MemoryNearHit] {
+        guard !needles.isEmpty else { return [] }
+        let lines = rows.map { $0.texts.map(MemoryStore.lineTerms) }
+        // how many rows hold each term: a term most rows hold says little
+        var df: [String: Int] = [:]
+        for row in lines {
+            for term in Set(row.flatMap { $0.strong.union($0.weak) }) { df[term, default: 0] += 1 }
+        }
+        let n = Double(max(rows.count, 1))
+        func weight(_ term: String, _ marked: Bool) -> Double {
+            let held = Double(df[term] ?? 0) + (MemoryRules.synonyms[term] ?? []).reduce(0) { $0 + Double(df[$1] ?? 0) }
+            return log(1 + n / (1 + held)) * (marked ? 2 : 1)
+        }
+        var out: [MemoryNearHit] = []
+        for (row, terms) in zip(rows, lines) {
+            if let accept, !terms.contains(where: accept) { continue }
+            let strength = row.texts.map(needles.strength).max() ?? .none
+            let overlap = terms.map { needles.overlap($0, weight: weight) }.max() ?? 0
+            let about = terms.map { needles.attributeOverlap($0, weight: weight) }.max() ?? 0
+            guard strength >= .near || overlap >= MemoryStore.nearAt || about >= MemoryStore.aboutAt else { continue }
+            let score = max(overlap, about) + (strength == .says ? 2 : strength == .near ? 1 : 0)
+            out.append(MemoryNearHit(id: row.id, closeness: (score / 3 * 1000).rounded() / 1000))
+        }
+        return Array(out.sorted { ($0.closeness, $0.id) > ($1.closeness, $1.id) }.prefix(limit))
+    }
+}
+
 /// What the person ticked under the second heading, by kind (`MemoryStore.ticked`).
 struct ForgetTicked: Equatable {
     var turns: Set<String> = []
@@ -98,7 +155,8 @@ extension MemoryStore {
     /// The rows left that may say what `needles` say (after the first heading's rows are gone, inside the plan's
     /// savepoint), nearest first. `skipKeys`: facts not to list (the fact itself, a Fix's new one). `accept`: a Fix
     /// lists only rows that still hold the old value and not the new one.
-    func maybeRows(_ needles: ForgetNeedles, skipKeys: Set<String>, accept: ((LineTerms) -> Bool)? = nil) throws -> [ForgetMaybe] {
+    func maybeRows(_ needles: ForgetNeedles, anchor: String, skipKeys: Set<String>,
+                   accept: (@Sendable (LineTerms) -> Bool)? = nil) throws -> [ForgetMaybe] {
         guard !needles.isEmpty else { return [] }
         let flagged = try flaggedTurns()
         struct Row { let id: String; let kind: ForgetMaybe.Kind; let shown: String?; let at: Double; let texts: [String] }
@@ -124,27 +182,25 @@ extension MemoryStore {
             guard let id = r[0].int else { continue }
             rows.append(Row(id: "history:\(id)", kind: .history, shown: r[1].text, at: at(r[2]), texts: [r[1].text ?? ""]))
         }
-        let lines = rows.map { $0.texts.map(Self.lineTerms) }
-        // how many rows hold each term: a term most rows hold says little
-        var df: [String: Int] = [:]
-        for row in lines {
-            for term in Set(row.flatMap { $0.strong.union($0.weak) }) { df[term, default: 0] += 1 }
+        let ranker = nearRanker ?? WordNear(needles: needles, accept: accept)
+        let hits = ranker.near(anchor, among: rows.map { MemoryNearRow(id: $0.id, texts: $0.texts) }, limit: rows.count)
+        let byId = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return hits.compactMap { hit in
+            byId[hit.id].map { ForgetMaybe(id: $0.id, kind: $0.kind, text: $0.shown, at: $0.at, score: hit.closeness) }
+        }.sorted { ($0.score, -$0.at, $0.id) > ($1.score, -$1.at, $1.id) }
+    }
+}
+
+/// Round 4: a Forget's or Fix's plan, and its tap, are worked out off the main actor; the sheet opens at once with a
+/// progress row and fills when `done` runs (on the main actor). Cancel the task when the sheet goes.
+public enum MemoryPlanLoad {
+    @discardableResult
+    public static func start<P: Sendable>(_ work: @escaping @Sendable () -> P,
+                                          done: @escaping @MainActor @Sendable (P) -> Void) -> Task<Void, Never> {
+        Task.detached(priority: .userInitiated) {
+            let result = work()
+            if Task.isCancelled { return }
+            await done(result)
         }
-        let n = Double(max(rows.count, 1))
-        func weight(_ term: String, _ marked: Bool) -> Double {
-            let held = Double(df[term] ?? 0) + (MemoryRules.synonyms[term] ?? []).reduce(0) { $0 + Double(df[$1] ?? 0) }
-            return log(1 + n / (1 + held)) * (marked ? 2 : 1)
-        }
-        var out: [ForgetMaybe] = []
-        for (row, terms) in zip(rows, lines) {
-            if let accept, !terms.contains(where: accept) { continue }
-            let strength = row.texts.map(needles.strength).max() ?? .none
-            let overlap = terms.map { needles.overlap($0, weight: weight) }.max() ?? 0
-            let about = terms.map { needles.attributeOverlap($0, weight: weight) }.max() ?? 0
-            guard strength >= .near || overlap >= Self.nearAt || about >= Self.aboutAt else { continue }
-            let score = max(overlap, about) + (strength == .says ? 2 : strength == .near ? 1 : 0)
-            out.append(ForgetMaybe(id: row.id, kind: row.kind, text: row.shown, at: row.at, score: (score * 1000).rounded() / 1000))
-        }
-        return out.sorted { ($0.score, -$0.at, $0.id) > ($1.score, -$1.at, $1.id) }
     }
 }

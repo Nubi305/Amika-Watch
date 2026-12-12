@@ -17,6 +17,8 @@ public struct FixPlan: Sendable, Equatable {
     /// The second heading, "These might say the old value too": rows that may still state it, nearest first; each
     /// stays as it is unless ticked (then it goes).
     public var maybe: [ForgetMaybe] = []
+    /// The store when the plan was worked out (`MemoryStore.fingerprint`): the tap checks it, not the plan again.
+    public internal(set) var fingerprint = ""
     /// Whether it changes anything beyond the fact and its own words, or may: then the confirm asks first.
     public var reachesBeyond: Bool { !facts.isEmpty || lines.contains { !$0.own } || !maybe.isEmpty }
 }
@@ -38,9 +40,12 @@ extension MemoryStore {
     }
 
     private func fixPlanLocked(key: String, text: String) throws -> FixPlan? {
+        let print = try fingerprint()
         try write("SAVEPOINT fix_plan")
         defer { _ = try? write("ROLLBACK TO fix_plan"); _ = try? write("RELEASE fix_plan") }
-        return try fixRows(key: key, typed: text, planning: true)?.plan
+        guard var plan = try fixRows(key: key, typed: text, planning: true)?.plan else { return nil }
+        plan.fingerprint = print
+        return plan
     }
 
     /// The Fix confirm's tap: the Fix only when what it changes is still what the person was shown.
@@ -51,6 +56,13 @@ extension MemoryStore {
     }
 
     private func fixShown(key: String, text: String, shown: FixPlan, also: Set<String>) throws -> FixOutcome {
+        // nothing changed since the sheet: its plan is what the tap changes, not worked out again
+        if !shown.fingerprint.isEmpty, shown.text == text, shown.fingerprint == (try fingerprint()) {
+            guard let ticked = Self.ticked(also, of: shown.maybe) else { return .changed(shown) }
+            guard let done = try fixRows(key: key, typed: text, planning: false, ticked: ticked) else { return .changed(nil) }
+            if done.changed { forgetWords() }
+            return .fixed
+        }
         let now = try fixPlan(key: key, text: text)
         guard let now, now == shown, let ticked = Self.ticked(also, of: now.maybe) else { return .changed(now) }
         guard let done = try fixRows(key: key, typed: text, planning: false, ticked: ticked) else { return .changed(nil) }
@@ -62,7 +74,7 @@ extension MemoryStore {
     /// fact (ForgetNeedles, as at Forget), they hold a term of the old words the new ones drop ("4417" fixed to
     /// "5237": 4417), and none the new ones bring (a later line that already says the new value stays).
     func oldValue(key: String, newKey: String, old: String, new: String) throws
-        -> (keys: [String], turns: Set<String>, needles: ForgetNeedles, holdsOld: (LineTerms) -> Bool) {
+        -> (keys: [String], turns: Set<String>, needles: ForgetNeedles, holdsOld: @Sendable (LineTerms) -> Bool) {
         var needles = Self.forgetNeedles([old])
         needles.naming = try namingTerms()
         let oldTerms = Self.terms(old).filter(\.content), newTerms = Set(Self.terms(new).filter(\.content).map(\.term))
@@ -70,7 +82,7 @@ extension MemoryStore {
         let readings = Dictionary(oldTerms.filter { !$0.readings.isEmpty }.map { ($0.term, $0.readings) }, uniquingKeysWith: { a, _ in a })
         let dropGroup = ForgetNeedles.Group(words: Array(dropped), marked: [], readings: readings)
         // a row that may still state the old value: it holds a term the new words dropped (or a reading of it), none they brought
-        let holdsOld: (LineTerms) -> Bool = { line in
+        let holdsOld: @Sendable (LineTerms) -> Bool = { line in
             dropped.contains { line.has($0, dropGroup, weak: true) } && brought.allSatisfy { !line.has($0, dropGroup, weak: false) }
         }
         guard !needles.isEmpty, !dropped.isEmpty else { return ([], [], needles, { _ in false }) }
@@ -144,7 +156,7 @@ extension MemoryStore {
                 try write("INSERT INTO fact_source (key, turn_id, source) VALUES (?, ?, 'person')",
                           [.text(newKey), .text("fix:\(Int(at))")])
                 // What may still state the old value (the second heading), from the rows left: only worked out for the sheet.
-                if planning { plan.maybe = try maybeRows(stating.needles, skipKeys: [key, newKey], accept: stating.holdsOld) }
+                if planning { plan.maybe = try maybeRows(stating.needles, anchor: row[1].text ?? "", skipKeys: [key, newKey], accept: stating.holdsOld) }
             }
         }
         if planning { try work() } else { try atomically { try work() } }

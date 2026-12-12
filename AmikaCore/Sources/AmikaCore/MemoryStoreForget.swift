@@ -246,6 +246,9 @@ public struct ForgetPlan: Sendable, Equatable {
     public var name: String?
     /// The second heading, "These might say it too": rows that may say it, nearest first; each stays unless ticked.
     public var maybe: [ForgetMaybe] = []
+    /// The store as it was when the plan was worked out (`MemoryStore.fingerprint`): the tap checks it instead of
+    /// working the plan out again (round 4).
+    public internal(set) var fingerprint = ""
     let needles: ForgetNeedles
 
     init(needles: ForgetNeedles) { self.needles = needles }
@@ -525,6 +528,12 @@ extension MemoryStore {
     }
 
     private func forgetShown(key: String, shown: ForgetPlan, also: Set<String>) throws -> ForgetOutcome {
+        // nothing changed since the sheet: its plan is what the tap removes, not worked out again
+        if !shown.fingerprint.isEmpty, shown.fingerprint == (try fingerprint()) {
+            guard let ticked = Self.ticked(also, of: shown.maybe) else { return .changed(shown) }
+            guard let gone = try forget(key: key, ticked: ticked) else { return .changed(nil) }
+            return .forgotten(gone)
+        }
         let now = try forgetPlan(key: key)
         guard let now, now == shown, let ticked = Self.ticked(also, of: now.maybe) else { return .changed(now) }
         guard let gone = try forget(key: key, ticked: ticked) else { return .changed(nil) }
@@ -835,6 +844,19 @@ extension MemoryStore {
         return (source, mentions)
     }
 
+    /// A cheap print of every table a Forget or Fix reads or writes: rows, the highest row id, and the length of the
+    /// text kept. Equal prints: nothing was added, removed or rewritten in between (a learn call, a second Forget,
+    /// Delete All all change it).
+    func fingerprint() throws -> String {
+        var parts: [String] = []
+        for (table, text) in [("facts", "text"), ("threads", "text"), ("fact_history", "text"), ("turns", "user_text"),
+                              ("fact_source", "turn_id"), ("flagged_turns", "turn_id")] {
+            let r = try read("SELECT count(*), coalesce(max(rowid), 0), total(length(\(text))) FROM \(table)").first ?? []
+            parts.append(r.map { $0.int.map(String.init) ?? $0.real.map { String($0) } ?? "" }.joined(separator: ","))
+        }
+        return parts.joined(separator: ";") + ";\(ForgetListeners.shared.epoch(self))"
+    }
+
     /// For the confirm, before anything is deleted: how many lines of talk go with it (`forgetPlan`).
     public func forgetPreview(key: String) throws -> Int { try forgetPlan(key: key)?.lines.count ?? 0 }
 
@@ -849,11 +871,13 @@ extension MemoryStore {
     private func forgetPlanLocked(key: String) throws -> ForgetPlan? {
         guard let words = try forgetWords(key: key) else { return nil }
         let own = try forgetTurnIds(key: key, words: words).source
+        let print = try fingerprint()
         try write("SAVEPOINT forget_plan")
         defer { _ = try? write("ROLLBACK TO forget_plan"); _ = try? write("RELEASE forget_plan") }
         let gone = try unrecorded { try forgetRows(key: key, words: words, planning: true) }
         let flagged = Set(try read("SELECT turn_id FROM flagged_turns").compactMap { $0[0].text })
         var plan = ForgetPlan(needles: gone.needles)
+        plan.fingerprint = print
         plan.lines = (gone.rows["turns"] ?? []).compactMap { row -> ForgetPlan.Line? in
             guard let id = row[1].text else { return nil }
             let at = row[2].real ?? row[2].int.map(Double.init) ?? 0
@@ -864,7 +888,7 @@ extension MemoryStore {
         }.sorted { $0.at < $1.at }
         plan.facts = (gone.rows["facts"] ?? []).filter { $0[1].text != key }.compactMap { $0[3].text }
         // What may say it and stays unless ticked (the second heading), from the rows left once these are gone.
-        plan.maybe = try maybeRows(gone.needles, skipKeys: [key])
+        plan.maybe = try maybeRows(gone.needles, anchor: words.first ?? "", skipKeys: [key])
         // What stays that names it: the facts left once these rows are gone (still inside the savepoint).
         for row in try read("SELECT text FROM facts ORDER BY at") {
             guard let text = row[0].text, let word = gone.needles.names(text) else { continue }

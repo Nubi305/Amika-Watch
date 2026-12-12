@@ -228,6 +228,8 @@ public final class MemoryStore: @unchecked Sendable {
     /// The day boundaries her memory goes by (Python: the process's local time).
     public let zone: TimeZone
     let lock = NSRecursiveLock()
+    /// The second heading's ranker (MemoryNearRanking): nil, the memory's own terms (WordNear). Set once, before use.
+    nonisolated(unsafe) public var nearRanker: (any MemoryNearRanking)?
     private var clockFunction: () -> Double
     private var db: MemoryDB?
     private var deleted = false
