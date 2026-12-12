@@ -63,8 +63,8 @@ extension MeaningRank {
 }
 
 /// A ranker by meaning for memory-see's sheet ("may say it too"): the encoder, plus the vectors of the texts it has
-/// read so far, kept in memory only (docs/MEANING.md: the store's own facts.vec is the plan, not this). `fill` reads
-/// texts in the background with the screen going first; `near` reads only the query text now (one text, about 50 ms
+/// read so far, in memory (`seed` brings back what the store kept; `fill`'s `save` hands new ones to it). `fill` reads
+/// texts in the background, in small batches, giving way to every screening and turn, and stops in Low Power Mode; `near` reads only the query text now (one text, about 50 ms
 /// on the Linux CI machine) and ranks the rows whose texts have vectors. Its lock is its own: the crisis screen never
 /// takes it. It only ranks and offers; nothing is removed by closeness (D-451).
 ///
@@ -91,12 +91,44 @@ public final class MeaningNear: Sendable {
         held.withLock { $0[text] }
     }
 
-    /// Reads the texts not yet read (MeaningEncoder.vectors: off the caller's actor, the screen first, cancellable).
-    public func fill(_ texts: [String]) async throws {
+    /// Vectors kept from before (the store's `facts.vec`, read at launch): a text kept is never read again.
+    public func seed(_ vectors: [String: [Float]]) {
+        let fits = vectors.filter { $0.value.count == encoder.dimension }
+        held.withLock { $0.merge(fits) { mine, _ in mine } }
+    }
+
+    /// Whether Low Power Mode is on (iOS and macOS); never on Linux.
+    public static let lowPower: @Sendable () -> Bool = {
+        #if canImport(Darwin)
+        return ProcessInfo.processInfo.isLowPowerModeEnabled
+        #else
+        return false
+        #endif
+    }
+
+    /// Reads the texts not yet read, `batch` at a time (MeaningEncoder.vectors: off the caller's actor, one window at a
+    /// time, giving way to every screening and turn, cancellable). After each batch its vectors are kept and handed to
+    /// `save` (the store writes them to `facts.vec`, so a row is read once across launches). Before each batch it
+    /// stops while `paused` says so (Low Power Mode by default): the app calls `fill` again when power is back.
+    /// Returns how many texts it read.
+    @discardableResult
+    public func fill(_ texts: [String], batch: Int = 8, paused: @Sendable () -> Bool = MeaningNear.lowPower,
+                     save: @Sendable ([(text: String, vector: [Float])]) -> Void = { _ in }) async throws -> Int {
         let wanted = Array(Set(texts.filter { vector($0) == nil })).sorted()
-        guard !wanted.isEmpty else { return }
-        let got = try await encoder.vectors(wanted)
-        held.withLock { for (text, v) in zip(wanted, got) { $0[text] = v } }
+        var done = 0
+        var at = 0
+        while at < wanted.count {
+            try Task.checkCancellation()
+            if paused() { break }
+            let part = Array(wanted[at..<min(at + max(batch, 1), wanted.count)])
+            let got = try await encoder.vectors(part)
+            let pairs = zip(part, got).map { (text: $0, vector: $1) }
+            held.withLock { for p in pairs { $0[p.text] = p.vector } }
+            save(pairs)
+            done += part.count
+            at += part.count
+        }
+        return done
     }
 
     /// Drops every vector (Delete All).

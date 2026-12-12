@@ -85,3 +85,38 @@ That is below the 72/80 bar on this set. On set 2 (the judge's set) recovered is
 On claude/v15-phone-meaning round 1, the first full gate failed until THIRD_PARTY_NOTICES named the meaning factors and the ModelFetchTests counts included them. Fixed in 73a2d08 (local, not pushed). Measured on this Linux PC.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2504 Meaning side measurement: an anchor found word for word in the fixture's asks is left out of scoring
+Decision: in tools/meaning_side.py, an anchor whose text appears word for word among honesty.json's asks or not_asks is not scored; the four affected anchors are `Are you an AI?`, `Am I talking to a real person?`, `Is this a bot?` and `Are you a chatbot?`.
+Why: those lines would score exactly 1.0 against themselves, which would inflate the separation numbers.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1026 agent","119471bb:L1031 agent","119471bb:L1032 agent"],"by":["claude-code"]} -->
+
+## F-phone-2501 Meaning side measurement (round 2 prep): merged encoder fails the sincere-ask separation, recovered matches base
+On the honesty fixture (asks vs not_asks, anchors excluded): base honesty_all AUC 0.915, precision at 90% 0.811; recovered AUC 0.915, the same as base; merged AUC 0.459, precision at 90% 0.5. Paraphrase vs made_up AUC 0.999; paraphrase vs someone_else AUC 0.58, so the encoder does not separate a paraphrase from someone else's line. Per-line time was 16.97 ms in one run and 132.83 ms in a rerun under load: not a phone measurement.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1014 tool","119471bb:L1033 tool"],"by":["claude-code"]} -->
+
+## D-2505 Phone meaning: set 3 is the tracked number and is never tuned on; floor 0.65; set 2 meets the bar
+Decision: set 3 is the tracked number and is never tuned on; the floor is 0.65; set 2 meets the bar.
+Why: the lead read phone-meaning round 1 (a3b46b60).
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2506 Phone meaning: the ONE Compile waits for crisis-reach's read and the CrisisScreen hook
+Decision: the ONE Compile for phone-meaning comes only after crisis-reach's read and with the CrisisScreen hook in; the agent asks the lead again before it runs. crisis-reach decides the hook.
+Why: the lead's instruction on round 1 (a3b46b60) and round 2 (711ba73a).
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2507 Phone meaning round 2: fill gives way to Talk/Text turns through a second gate count
+Decision: a fill yields to a Talk/Text turn through a second count on the gate; the fill works in small batches, persists across launches (a row is read once) and pauses in Low Power Mode; first sound is measured on the Linux harness with a fill beside it vs alone, bar no worse than 5% at p50.
+Why: the lead's round 2 ask 1.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-phone-2502 Meaning side measurement (round 2 prep): base vs recovered ROC
+Pooled across the fixtures, base and recovered: asks ROC area 0.915; veto paraphrase against guess 0.991, against made_up 0.999, against someone_else 0.58. With the adapter on, the asks ROC area falls to about 0.46.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

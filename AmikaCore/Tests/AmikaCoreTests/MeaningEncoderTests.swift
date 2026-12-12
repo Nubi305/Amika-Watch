@@ -227,6 +227,31 @@ struct MeaningGateTests {
         #expect(screened.isSet && toldToGiveWay.isSet && !gate.screening)
     }
 
+    @Test func aTurnHoldsMeaningBackAsAScreeningDoes() async throws {
+        let gate = ScreenFirstGate()
+        let (encoder, _) = try tinyMeaning(gate: gate)
+        let hold = gate.beginTurn()
+        #expect(gate.inTurn && gate.busy && !gate.screening)
+        #expect(gate.step({ _ in 1 }) == nil)
+        let done = MeaningFlag()
+        let task = Task { () throws -> [[Float]] in
+            let v = try await encoder.vectors(["Walks the dog at seven"])
+            done.set()
+            return v
+        }
+        // A check that something does NOT happen: no window is read while the turn runs.
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!done.isSet)
+        hold.end()
+        hold.end()  // a second end does nothing
+        #expect(!gate.inTurn)
+        #expect(try await task.value == [encoder.vector("Walks the dog at seven")])
+        let inside = await gate.turn { gate.inTurn && gate.step({ _ in 1 }) == nil }
+        #expect(inside && !gate.inTurn)
+        do { _ = gate.beginTurn() }  // dropped without end(): it ends then
+        #expect(!gate.inTurn)
+    }
+
     @Test func aWindowGivesWayAtItsNextLayer() throws {
         let (encoder, fixture) = try tinyMeaning()
         let ids = encoder.windows(fixture.texts[5].text)[0]

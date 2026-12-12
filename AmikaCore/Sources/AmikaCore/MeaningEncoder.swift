@@ -15,16 +15,17 @@ import Synchronization
 // several windows the plain mean of its windows' vectors, scaled to length 1. CPU only; nothing is stored, logged or
 // sent.
 //
-// The screen goes first, and never waits for this: a crisis read shares no lock, queue or mutable state with meaning
-// work. The two only read the same weight arrays (never written after load). The screen's hook marks a screening on
-// a ScreenFirstGate (one atomic add, no lock); `vectors` starts a window only while no screening is marked, and a
+// The screen and her turns go first, and never wait for this: a crisis read shares no lock, queue or mutable state
+// with meaning work. The two only read the same weight arrays (never written after load). The screen's hook marks a screening on
+// a ScreenFirstGate (one atomic add, no lock); `vectors` starts a window only while no screening or turn is marked, and a
 // window already running stops at its next layer (about 1/12 of a window) when one is, and is read again later.
 
-/// Orders the crisis screen and background meaning work on the weights they share, with no lock: a screening adds
-/// itself to an atomic count for as long as it runs; background work looks at the count and gives way. A screening
-/// never waits on anything here.
+/// Orders the crisis screen, her turns and background meaning work on the CPU they share, with no lock: a screening
+/// or a Talk or Text turn adds itself to an atomic count for as long as it runs; background work looks at the counts
+/// and gives way. Neither a screening nor a turn ever waits on anything here.
 public final class ScreenFirstGate: Sendable {
     private let screens = Atomic<Int>(0)
+    private let turns = Atomic<Int>(0)
 
     public init() {}
 
@@ -36,14 +37,46 @@ public final class ScreenFirstGate: Sendable {
         return try body()
     }
 
+    /// A Talk or Text turn, from his message to her last sound: marked as a turn while `body` runs.
+    public func turn<T>(_ body: () async throws -> T) async rethrows -> T {
+        let hold = beginTurn()
+        defer { hold.end() }
+        return try await body()
+    }
+
+    /// A turn marked by hand, for a turn that does not fit one closure: `end()` once it is over (a second `end()`
+    /// does nothing; a hold dropped without `end()` ends then).
+    public func beginTurn() -> TurnHold {
+        turns.add(1, ordering: .sequentiallyConsistent)
+        return TurnHold(self)
+    }
+
+    public final class TurnHold: Sendable {
+        private let gate: ScreenFirstGate
+        private let ended = Atomic<Bool>(false)
+        fileprivate init(_ gate: ScreenFirstGate) { self.gate = gate }
+        public func end() {
+            if !ended.exchange(true, ordering: .sequentiallyConsistent) {
+                gate.turns.subtract(1, ordering: .sequentiallyConsistent)
+            }
+        }
+        deinit { end() }
+    }
+
     /// Whether a screening is running.
     public var screening: Bool { screens.load(ordering: .sequentiallyConsistent) > 0 }
 
-    /// One background step, only when no screening is running; `body` gets a check to give way mid-step (it returns
-    /// nil to give way). nil when it did not run or gave way.
+    /// Whether a turn is running.
+    public var inTurn: Bool { turns.load(ordering: .sequentiallyConsistent) > 0 }
+
+    /// Whether background work must give way now (a screening or a turn).
+    public var busy: Bool { screening || inTurn }
+
+    /// One background step, only when no screening or turn is running; `body` gets a check to give way mid-step (it
+    /// returns nil to give way). nil when it did not run or gave way.
     func step<T>(_ body: (_ giveWay: () -> Bool) -> T?) -> T? {
-        guard !screening else { return nil }
-        return body { self.screening }
+        guard !busy else { return nil }
+        return body { self.busy }
     }
 }
 
@@ -171,10 +204,9 @@ public final class MeaningEncoder: @unchecked Sendable {
         Self.unit(windows(text).map { embed($0) }, dimension)
     }
 
-    /// One unit vector a text, in order. Off the caller's actor; one window at a time, each only when no screening is
-    /// running (`gate`), pausing `pause` while one is; a window a screening starts during is dropped at its next layer
-    /// and read again. Throws CancellationError when cancelled; nothing is
-    /// kept of a cancelled call.
+    /// One unit vector a text, in order. Off the caller's actor; one window at a time, each only when no screening or
+    /// turn is running (`gate`), pausing `pause` while one is; a window one starts during is dropped at its next layer
+    /// and read again. Throws CancellationError when cancelled; nothing is kept of a cancelled call.
     @concurrent
     public func vectors(_ texts: [String], pause: Duration = .milliseconds(2)) async throws -> [[Float]] {
         var out: [[Float]] = []

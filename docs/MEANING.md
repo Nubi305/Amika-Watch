@@ -129,6 +129,39 @@ The loss is in the new class. Meaning finds 15 of the 24 rows that share no word
 56. Floors on set 3 (recovered): 0.60 gives 68 and +5.95 other rows an anchor; 0.65 gives 66 and +4.6; 0.70 gives 57
 and +2.42.
 
+**Set 3's ceiling, by kind** (`tools/meaning_forms.py`; the 12 groups were labelled by kind from the list the
+writer was given; 2 rows a group; found in the nearest 8):
+
+| kind | groups | meaning | forms alone | meaning or forms |
+|---|---|---|---|---|
+| a named day for a date (Bonfire Night / 5 November) | 2 | 3 of 4 | 4 of 4 | 3 of 4 |
+| initials for a name | 1 | 2 of 2 | 1 of 2 | 2 of 2 |
+| a team's nickname for its name | 1 | 0 of 2 | 0 of 2 | 0 of 2 |
+| a unit conversion (feet / cm, stone / kg) | 2 | 2 of 4 | 0 of 4 | 1 of 4 |
+| a number in words or pairs | 2 | 2 of 4 | 0 of 4 | 0 of 4 |
+| a code with its space moved | 2 | 4 of 4 | 2 of 4 | 2 of 4 |
+| a time in words (half six pm / 18:30) | 1 | 0 of 2 | 0 of 2 | 0 of 2 |
+| money in words | 1 | 2 of 2 | 2 of 2 | 2 of 2 |
+| all | 12 | 15 of 24 | 9 of 24 | 10 of 24 |
+
+Meaning misses 9 rows: the team name (2), the time in words (2), a unit conversion (2), a number in words or pairs
+(2), and one named day for a date.
+
+**Meaning or forms** ranks rows that share a value with the anchor first, then by meaning. The values are
+memory-see's forms (`amika_brain/forms.py` at `bdeca62b`, read with `git show`): a number, time, date or closed-table
+token, any reading of it; a unit alone does not count.
+
+| set | meaning | forms alone | meaning or forms |
+|---|---|---|---|
+| set 2, nearest 8 / 12 | 75 / 77 | 25 / 25 | 76 / 77 |
+| set 3, nearest 8 / 12 | 68 / 72 | 21 / 24 | **61** / 67 |
+
+On set 3, "the better of the two" is worse than meaning alone. A shared value is not a shared fact: the set's other
+rows hold the same dates and numbers (diary lines on 5 November, other people's heights, other codes), and those
+rows jump ahead of the true rows. The forms also miss the kinds meaning misses: "half six pm", "four-two, one-seven",
+feet against cm. A form match is worth something only as a tie-break among rows meaning already ranks near, or for
+an exact value the fact is about. That was not measured here, and set 3 is not to be tuned on.
+
 **Set 1: the lead's first set,** now a tuning set (`meaning_set1.json`, 300 unrelated rows). Words 53 of 80, base 80,
 merged 50, recovered 80 in the nearest 8.
 
@@ -208,16 +241,44 @@ a background task asks the store for rows with `vec IS NULL` (the newest first).
 text it read: `UPDATE facts SET vec = ? WHERE key = ? AND text = ?`. A row changed in between keeps NULL and is
 taken next time.
 
-**Keeping vectors and text in step:**
+### What is kept, exactly
 
-- A changed row already sets `vec = NULL` in every write that changes `text` (the upsert's
-  `CASE WHEN facts.text = excluded.text THEN facts.vec ELSE NULL END`, the person-line and event rewrites). New
-  writes must keep that rule.
-- **Undo** (takeback) already saves and restores `vec` with the row, so an undone change gets back the vector that
-  matched its text.
-- **Delete All** removes the rows, and their vectors with them. Nothing is kept anywhere else. The background task
-  must be cancelled first (it checks for cancellation before every window, and a write after Delete All finds no row).
-- Forget of one row: the vector goes with the row.
+Nothing is stored yet: this branch adds a library with no caller, and every phone store's `facts.vec` is NULL.
+Once the store holds vectors, this is what is kept:
+
+| | |
+|---|---|
+| What | One vector a fact: 384 Float32 values, little-endian, **1,536 bytes**. Nothing else: no words, no scores, no list of near rows. |
+| Where | The `vec` column of that fact's own row in `facts`, in the memory store's file (the app's private files, excluded from backup, as the rest of her memory). The store's column already exists; nothing new is created. |
+| Tied to the row by | Being in the row. It is written only with `UPDATE facts SET vec = ? WHERE key = ? AND text = ?`, so a vector is never written to a row whose text changed after the vector was read. |
+| Which encoder made it | A `vec_model` tag, or the length (only 384-long vectors rank, `MeaningRank`). A vector of another encoder is read again. |
+| Turns and history rows | Not stored. memory-see's sheet also ranks turns and fact history. Their vectors live only in `MeaningNear`'s memory, and are read again after a launch. |
+| Its size for 2,000 facts | About 3 MB. |
+
+**It goes when its row goes:**
+
+- **Forget** deletes the row, so the vector goes with it.
+- **Fix** changes the row's text. Every write that changes `text` already sets `vec = NULL` (the upsert's
+  `CASE WHEN facts.text = excluded.text THEN facts.vec ELSE NULL END`, and the person-line and event rewrites).
+  The new text is read again later.
+- **Delete All** removes the store's rows and their vectors, and `MeaningNear.forgetAll()` drops what it holds in
+  memory. The fill is cancelled first. It checks for cancellation before every window, and a write after Delete All
+  finds no row.
+- **Undo** (take-back) saves and restores `vec` with the row, so the vector always matches its text.
+- **A restore that drops a row** ("Keep her memory" brought back over a memory) replaces the whole store, so
+  vectors of rows not in the file are gone.
+
+**"Keep her memory" files hold no vector.** That is the plan, and it needs one line in `exportMemory`, which is
+MemoryStore's file and not mine: in the snapshot copy, next to `DROP TABLE IF EXISTS owed`, run
+`UPDATE facts SET vec = NULL`. Why:
+- a vector is made again from the text in about 50 ms;
+- it belongs to the encoder of the app that made it;
+- it would add about 3 MB to a file the person keeps.
+
+Today the export copies `facts` whole, `vec` included. That is harmless while `vec` is always NULL, but the line
+must land before the first vector is written. A restored file's facts are then read again in the background.
+
+**Keeping vectors and text in step:**
 
 **What a store of 2,000 rows costs once.** On Linux, one thread, release: 104 s of one core, about 3 MB of vectors
 (2,000 × 1,536 bytes), and 5.5 MB of memory while the encoder is loaded. **On the phone: not measured.** It runs
@@ -228,8 +289,6 @@ plus a dot product per row (2,000 × 384 multiply-adds, well under a millisecond
 mix the closeness into memory.py's existing relevance (the cosine it already adds when an embedding model is set), with
 the parity rules that file sets.
 
-### PRIVACY.md, drafted for the lead
+### PRIVACY.md
 
-> To find memories that say the same thing in other words, the app turns each memory into a list of numbers on your
-> iPhone, using a model already inside the app. The numbers are made from your own memories, stay on the phone, hold
-> no words, are never sent anywhere, and are deleted with the memory they came from and with Delete All.
+Placed in PRIVACY.md's table ("Where each kind of data lives") on this branch, marked as not made by the app yet.

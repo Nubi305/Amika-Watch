@@ -77,4 +77,41 @@ struct MeaningRankTests {
         near.forgetAll()
         #expect(near.vector(texts[3]) == nil)
     }
+
+    final class Saved: @unchecked Sendable {
+        let lock = NSLock()
+        var batches: [[String]] = []
+        func add(_ texts: [String]) { lock.lock(); batches.append(texts); lock.unlock() }
+        var all: [[String]] { lock.lock(); defer { lock.unlock() }; return batches }
+    }
+
+    @Test func aFillGoesInBatchesSavesEachAndReadsARowOnce() async throws {
+        let (encoder, fixture) = try tinyMeaning()
+        let texts = Array(fixture.texts.prefix(10).map(\.text))
+        let near = MeaningNear(encoder: encoder)
+        let saved = Saved()
+        // Kept from before (a launch earlier): never read again.
+        near.seed([texts[0]: encoder.vector(texts[0]), "a vector of another length": [1, 2]])
+        #expect(near.vector("a vector of another length") == nil)
+        let read = try await near.fill(texts, batch: 4, paused: { false }, save: { saved.add($0.map(\.text)) })
+        #expect(read == 9)
+        #expect(saved.all.map(\.count) == [4, 4, 1])
+        #expect(!saved.all.joined().contains(texts[0]))
+        #expect(try await near.fill(texts, paused: { false }) == 0)  // all read: nothing again
+        #expect(texts.allSatisfy { near.vector($0) == encoder.vector($0) })
+    }
+
+    @Test func aFillStopsInLowPowerMode() async throws {
+        let (encoder, fixture) = try tinyMeaning()
+        let near = MeaningNear(encoder: encoder)
+        let texts = Array(fixture.texts.prefix(6).map(\.text))
+        #expect(try await near.fill(texts, batch: 2, paused: { true }) == 0)
+        #expect(texts.allSatisfy { near.vector($0) == nil })
+        let calls = Saved()
+        let read = try await near.fill(texts, batch: 2, paused: { calls.add(["x"]); return calls.all.count > 2 })
+        #expect(read == 4)  // two batches, then power went low
+        #if !canImport(Darwin)
+        #expect(MeaningNear.lowPower() == false)
+        #endif
+    }
 }
