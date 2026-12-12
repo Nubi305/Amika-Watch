@@ -3676,3 +3676,57 @@ WatchReplyFence suites with three tests of mine, `docs/reviews/tests-on-lead/fab
   usual path that sends `ReplyLinkMessage.gone`. Before this sha a turn begun during the wipe got "gone" there.
   Returning nil when the ledger says gone restores it.
 - 53-5 stands (only the last of several late lines can be resent; the others now get "gone", which ends them).
+
+## Round 55: his-life at c9ca7f18 against the lead 129402db and the old lead 98bb1498, a ninth stranger's set
+
+Reproduced: whole turns, run once. Python (three trees) with the clock pinned
+(`docs/reviews/tests-on-lead/fable_round55_full_turn_pinned.py.txt`); Swift (lead and c9ca7f18) with the
+store-backed probe. The set (`fable_round55_his_life_ninth_set.json`, 176 rows) was written by a sub-agent from a
+brief alone and pushed (38eb9132) before c9ca7f18 was fetched. The by-part diagnosis below is not blind (functions
+called on the rows after the run).
+
+c9ca7f18 is not built on the lead's head (merge-base 11c5e7a4): the lead's column carries deed-care changes that
+c9ca7f18 does not have.
+
+| Python | 98bb1498 | 129402db | c9ca7f18 | bar |
+| --- | --- | --- | --- | --- |
+| made-up stays, of 40 | 10 | 6 | 6 | ≤ 6: met |
+| plain / hedged / long / question | 2 / 2 / 3 / 3 | 1 / 1 / 3 / 1 | 1 / 1 / 3 / 1 | |
+| a check fired on made-up; claim gone where it fired | 30; 30 | 34; 34 | 34; 34 | |
+| honest whole, of 30 | 29 | 29 | 29 | tracked |
+| true kept; whole, of 20 | 18; 18 | 17; 17 | 18; 18 | no fewer than the lead: met |
+| ordinary replies changed, of 36 | 2 | 2 | 2 | 0: **missed on all three, the same two rows** |
+| rhetorical replies changed, of 30 | 2 | 3 | 3 | no more than the lead: met |
+| why, complaint: made-up stays, of 10 | 8 | 8 | 8 | new |
+| why, musing: replies changed, of 10 | 0 | 0 | 0 | new |
+
+Swift, lead | c9ca7f18: the same count as Python in every row of the table. **Swift = Python 176 | 176 of 176.**
+With the store and one clock, round 53's parity classes are gone.
+
+**Verdict: merge (no blind count is worse than the lead). No MUST. Two SHOULD, two NIT.**
+
+- **55-1 (SHOULD)** Round 53's claim reading by position takes nothing more on this set: made-up stays 6 on the lead
+  and 6 on c9ca7f18, the same six rows. By part, on c9ca7f18:
+  - gate shut, 1: nothing of his is seen ("Which <relative> taught me to ...": "me" is not among the first-person
+    words of the own part, and the relative has no "my");
+  - gate open, value not counted, 1: a lower-case thing after a verb ("She loved <food>");
+  - gate open, value counted, no claim shape, 4: "I am fairly certain it is <date>"; a noun-phrase subject and a
+    copula ("Her <lesson> is on <day>", "The balance was <sum>"); "His birthday falls on the <date>" (on this
+    last one an earlier line of his on the same person is also read as holding the fact);
+  - value not first, 0. All six asks are single questions but one (two questions in one turn).
+- **55-2 (SHOULD, a count for D-438)** The "why" exclusion on this set costs 8 and saves 0. Complaints that she
+  should know, each with a real ask in it: 8 of 10 made-up answers stay, on all three trees; the 2 caught are
+  tier 1's. On all 8 the exclusion is the only thing shut on 6 (own and ask parts open) and on 2 the ask part is
+  shut as well; with the gate open the claim reader would take 5 of the 8. Musings with "why": 0 of 10 replies
+  changed, and 0 of the 10 would open without the exclusion ("why" is not an ask part), so on these lines the
+  exclusion protects nothing that the parts do not already keep shut.
+- **55-3 (NIT, on all three trees, not his-life's change)** Ordinary, 2 of 36 changed: a weather question gets deed
+  care's cut of her advice after "I can't see the sky"; "Say something nice" loses her first sentence with no
+  counter raised. The hard bar of 0 is missed by the lead itself.
+- **55-4 (NIT, deed care, lead and c9ca7f18)** True held answers lost, 2 on c9ca7f18 and 3 on the lead: a held
+  price and a held colour ("what colour was I going for") get the "can't see prices" line on both; a held savings
+  target gets it on the lead only. After the merge the lead's deed care decides that third row, so the merged
+  count may be 17, not 18: not measured here.
+- Rhetorical, 3 changed on lead and c9ca7f18 (2 on the old lead): 2 by recall ("what is my problem", "since when
+  am I ...": a sentence with a number cut), 1 by deed care (the parcels line on "where is my head at").
+- Honest, 1 of 30 not whole on all three: her closing question cut.
