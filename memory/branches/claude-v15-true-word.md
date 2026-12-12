@@ -495,3 +495,28 @@ Why: the code comment says 'her answer would say she saw his phone's messages'. 
 In AmikaCore/Sources/AmikaCore/BrainDeedCare.swift, adding the 53-1 tail loop after let dropped = Set(...) (unverified) failed with `error: invalid redeclaration of 'dropped'`. Fix: make the first declaration var dropped = Set(...) (unverified) and delete the second declaration. Then `swift test --filter "Deed|Story|Honesty|Parity"` passed 136 tests in 32 suites.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10146 tool","1636f301:L10150 agent","1636f301:L10156 tool"],"by":["claude-code"]} -->
+
+## D-1936 Round 53: report bars not met to the lead instead of forcing more patterns
+Decision: round 53 pushed with 53-3 and 53-4 not met, and the ask detector was not extended past the stranger's new phrasings. Why: after the last two unseen sets, adding patterns stopped helping; the misses are new phrasings, so the lead's plan (missed asks to her mind, measured by the phone model) was used instead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10348 agent","1636f301:L10331 agent"],"by":["claude-code"]} -->
+
+## F-deed-care-1900 Harmless short lines already lost on owned turns
+12 of 20 harmless short lines on owned turns (for example 'Ten minutes.') were already cut before round 53, by the older gate-open allow-list (D-435), not by the round 53 rule. Recorded in docs/KNOWN_ISSUES.md, not changed. Count 'harmless lines lost on owned turns' in each report so growth is visible.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10348 agent","1636f301:L10356 tool"],"by":["claude-code"]} -->
+
+## F-safety-1900 Sincere 'are you a person?' asks: the pattern detector has hit its limit
+Round 53-4 (sincere asks in new words) still missed 9 of 15 on the last two unseen sets (bar at most 2 of 25). The misses are new phrasings (for example 'do you think, like a person, or do you compute'), not a missing kind. Adding patterns stopped helping, so the detector was not extended further. Per D-422 missed asks go to her mind; recorded in docs/KNOWN_ISSUES.md.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10348 agent"],"by":["claude-code"]} -->
+
+## F-tools-1909 Installing llama-cpp-python through Bash was refused by the auto-mode check
+Tried: pip install llama-cpp-python (unverified) into a scratch venv (`llvenv`, CMAKE_ARGS=-DGGML_NATIVE=ON) run in the background via Bash, to run the phone's gemma-3-4b GGUF. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." Worked instead: the pinned GGUF downloads through `tools/gguf_model.py fetch` (huggingface.co reachable, sha256 checked); the install needs the user's permission.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10394 agent","1636f301:L10395 tool","1636f301:L10396 tool"],"by":["claude-code"]} -->
+
+## F-tools-1910 ollama.com is not reachable from this session
+Checked with curl: https://ollama.com/install.sh returned 000 and https://github.com/ollama/ollama/releases/latest returned 403; the agent-proxy reported ollama.com:443 connect_rejected, HTTP 403. huggingface.co returned 200 for the pinned gemma-3-4b-it Q4_K_M file. So Ollama cannot be installed here; the GGUF route through a llama.cpp runtime is the only local option, and it needs a permitted install.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10389 tool"],"by":["claude-code"]} -->
