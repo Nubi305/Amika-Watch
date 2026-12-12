@@ -53,11 +53,11 @@ final class PhoneModel {
 
     private let connectivity: PhoneConnectivityManager
     private let camera = CameraManager()
-    private var assemblers: [String: (assembler: ChunkAssembler, sessionId: String)] = [:]
+    /// The Watch turn door's state (AmikaCore WatchTurnDoor, moved from here after round 53 with no change of
+    /// behaviour): the Talks half arrived and over, the ones dropped by Delete All, and whether a Delete All runs.
+    @ObservationIgnored private var watchDoor = WatchTurnDoor(marker: { DeleteAll.Unfinished.pending(.standard) })
     /// Each talk's upload rate, from its chunks' `audio_format` (D-47: 16 kHz; an older Watch sends 24 kHz).
     private var talkRates: [String: Int] = [:]
-    /// Turns already sent to the Bridge or given up: a late resend for one is dropped, never a second turn (review B1).
-    private var finishedTalks = FinishedTalks()
     /// Her last replies to the Watch, kept so a `chunk_missing` is answered (docs/PERF.md). Oldest dropped after 4.
     private var replyRelays: [(id: String, relay: ReplyRelay)] = []
     /// Her replies being made on this iPhone, by turn: Delete All stops them (fable-review-app round 11).
@@ -111,19 +111,13 @@ final class PhoneModel {
     private(set) var persona: PersonaSummary = PhoneModel.loadPersona()
     private(set) var liteHistory: LiteHistory = PhoneModel.loadLiteHistory()
     private(set) var liteDraft = ""
-    /// Delete All (re-review note 2): while it runs, Quick Ideas from the Watch wait; one from before it is dropped.
-    @ObservationIgnored private var wipingAll = false
     /// Delete All is under way (easy setup: the Watch is not told "Ready" while the iPhone's stores go, review S4).
-    var isWipingAll: Bool { wipingAll }
-    @ObservationIgnored private var wipeStartedAt: Date?
-    /// Round 46-2: overlapping Delete Alls; the wipe ends when the last returns.
-    @ObservationIgnored private var wipeRuns = DeleteAll.Runs()
+    /// Re-review note 2: while it runs, Quick Ideas from the Watch wait; one from before it is dropped.
+    var isWipingAll: Bool { watchDoor.wiping }
     /// Round 46-1, 48-1, 48-3: what turns refused during Delete All got, shown over the field: the fixed line until
     /// the last run returns, the crisis card (once a refused line was flagged) until a turn is next taken on either
     /// device. Nothing of his words is kept.
     private(set) var busyNotice = DeleteAll.Notice()
-    /// 48-2: Watch Talks from before the wipe's start: their chunks are dropped, and the last one is answered.
-    @ObservationIgnored private var droppedTalks: Set<String> = []
     @ObservationIgnored private var heldIdeas: [QuickIdea] = []
     /// Delete All (review N7): lite uploads on their way, and how many times lite data was wiped.
     @ObservationIgnored private var liteUploadsInFlight = 0
@@ -160,7 +154,7 @@ final class PhoneModel {
 
     /// 42-1: while Delete All runs (or one the app was killed in waits to finish at launch), no turn is taken, from
     /// any source: nothing is shown, sent to her mind or filed, and her memory is not opened again under the wipe.
-    private var refusesTurns: Bool { wipingAll || DeleteAll.Unfinished.pending(.standard) }
+    private var refusesTurns: Bool { watchDoor.refusesTurns }
 
     /// 46-1: a turn asked while Delete All runs is not met with silence. A Watch turn gets the fixed line as its reply
     /// (with the card when the phrase backstop flags his typed words); one asked on this iPhone shows it over the
@@ -429,57 +423,40 @@ final class PhoneModel {
     private func handle(_ message: WCMessage) {
         switch message {
         case .talkRequest(let chunk):
-            guard !finishedTalks.contains(chunk.id) else { break }  // a late resend after the turn finished (review B1)
-            // Said before Delete All, arriving after it: gone with everything else, never a turn (review 13-a).
-            // 48-2: never a turn, but not silence: none of it is kept, and its last chunk gets the fixed line.
-            guard !droppedTalks.contains(chunk.id), !DeleteAll.saidBefore(chunk.timestamp, wipeStartedAt: wipeStartedAt) else {
-                droppedTalks.insert(chunk.id)
-                if chunk.isFinal {
-                    droppedTalks.remove(chunk.id)
-                    assemblers[chunk.id] = nil
-                    finishedTalks.insert(chunk.id)
-                    refuseDuringWipe(id: chunk.id, sessionId: chunk.sessionId, typed: nil)
-                }
+            // A late resend after the turn finished (review B1): nothing. Said before Delete All, arriving after it
+            // (review 13-a, 48-2), or said while it runs (46-1): never a turn, none of it kept, and its last chunk gets
+            // the fixed line, not silence (WatchTurnDoor.chunk).
+            switch watchDoor.chunk(chunk) {
+            case .finishedAlready, .dropped(refuse: false), .refused(refuse: false):
                 break
-            }
-            // 46-1: said while Delete All runs: none of his voice is kept; at its last chunk the Watch gets the fixed line.
-            guard !refusesTurns else {
+            case .dropped(refuse: true), .refused(refuse: true):
+                refuseDuringWipe(id: chunk.id, sessionId: chunk.sessionId, typed: nil)
+            case .take:
+                PhoneTalkVoice.shared.noteTurn(id: chunk.id, charging: chunk.context.charging)
+                watchDoor.add(chunk, at: Date().timeIntervalSince1970)
+                if chunk.streams { streamingIds.insert(chunk.id) }  // v1.5 streaming
+                talkRates[chunk.id] = chunk.sampleRate
+                if chunk.streams { listenAhead(chunk) }
                 if chunk.isFinal {
-                    assemblers[chunk.id] = nil
-                    finishedTalks.insert(chunk.id)
-                    refuseDuringWipe(id: chunk.id, sessionId: chunk.sessionId, typed: nil)
+                    speechEnds[chunk.id] = nil
+                } else {
+                    var end = speechEnds[chunk.id] ?? PhoneSpeechEnd()
+                    if end.add(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate) {
+                        connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
+                    }
+                    speechEnds[chunk.id] = end
                 }
-                break
+                if chunk.isFinal { lab.talkMark(chunk.id, "received") }
+                petAudioArrived()
+                checkAssemblers()
             }
-            PhoneTalkVoice.shared.noteTurn(id: chunk.id, charging: chunk.context.charging)
-            var entry = assemblers[chunk.id] ?? (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), chunk.sessionId)
-            entry.assembler.add(index: chunk.chunkIndex, data: chunk.audioData, isFinal: chunk.isFinal, total: chunk.totalChunks,
-                                at: Date().timeIntervalSince1970)
-            assemblers[chunk.id] = entry
-            if chunk.streams { streamingIds.insert(chunk.id) }  // v1.5 streaming
-            talkRates[chunk.id] = chunk.sampleRate
-            if chunk.streams { listenAhead(chunk) }
-            if chunk.isFinal {
-                speechEnds[chunk.id] = nil
-            } else {
-                var end = speechEnds[chunk.id] ?? PhoneSpeechEnd()
-                if end.add(index: chunk.chunkIndex, data: chunk.audioData, sampleRate: chunk.sampleRate) {
-                    connectivity.send(.speechEnded(id: chunk.id, timestamp: Date().timeIntervalSince1970))
-                }
-                speechEnds[chunk.id] = end
-            }
-            if chunk.isFinal { lab.talkMark(chunk.id, "received") }
-            petAudioArrived()
-            checkAssemblers()
         case .textRequest(let request):
-            // Typed before Delete All, arriving after it: gone with everything else, never a turn (review 13-a).
-            // 48-2: never a turn, but read by the phrase backstop (nothing kept) and answered, not met with silence.
-            guard !DeleteAll.saidBefore(request.timestamp, wipeStartedAt: wipeStartedAt) else {
+            // Typed before Delete All, arriving after it (review 13-a, 48-2), or while it runs (46-1): never a turn, read
+            // by the phrase backstop (nothing kept), answered with the fixed line and the card when flagged.
+            guard !watchDoor.refusesText(saidAt: request.timestamp) else {
                 refuseDuringWipe(id: request.id, sessionId: request.sessionId, typed: request.text)
                 break
             }
-            // 46-1: typed while Delete All runs: the fixed line, and the card if the phrases flag his words; nothing kept.
-            guard !refusesTurns else { refuseDuringWipe(id: request.id, sessionId: request.sessionId, typed: request.text); break }
             PhoneTalkVoice.shared.noteTurn(id: request.id, charging: request.context.charging)
             chat.append(ChatLine(fromAmika: false, text: request.text, at: Date(), turnId: request.id))
             if request.streams { streamingIds.insert(request.id) }  // v1.5 streaming
@@ -496,14 +473,10 @@ final class PhoneModel {
                 }
             }
         case .talkStart(let id, let sessionId, let startedAt):
-            // Begun before Delete All: its chunks are gone with everything else (review 13-a).
-            // 48-2: its chunks are dropped and its last one answered (talkRequest).
-            guard !DeleteAll.saidBefore(startedAt, wipeStartedAt: wipeStartedAt) else { droppedTalks.insert(id); break }
-            guard !refusesTurns else { break }  // 42-1, 46-1: no clock; its last chunk gets the fixed line (talkRequest)
-            // The 5 s "no chunk" clock starts now, so a turn whose chunks are all lost times out (spec 22.3; audit 22.3-u6).
-            if assemblers[id] == nil, !finishedTalks.contains(id) {
-                assemblers[id] = (ChunkAssembler.iPhone(startedAt: Date().timeIntervalSince1970), sessionId)
-            }
+            // The 5 s "no chunk" clock starts now, so a turn whose chunks are all lost times out (spec 22.3; audit
+            // 22.3-u6); not for one begun before Delete All (review 13-a, 48-2: dropped, its last chunk answered) or
+            // while it runs (42-1, 46-1: its last chunk gets the fixed line). WatchTurnDoor.talkStart.
+            watchDoor.talkStart(id: id, sessionId: sessionId, startedAt: startedAt, at: Date().timeIntervalSince1970)
         case .talkInterrupted(let id, _, let heardWords):
             // Round 10: her turn the Watch spoke is cut to what it had played, at the turn's end or now if it ended.
             // A Stop of a turn from before Delete All (the Watch's wipe sends one) cuts nothing here (review 13-c).
@@ -512,10 +485,8 @@ final class PhoneModel {
                 let mind = PhoneHerMind.shared
                 Task { await mind.heardCut(id, kept: await herTurn.heardKept(id, words: words)) }
             }
-            assemblers[id] = nil
+            watchDoor.stopped(id)  // over; 49-3: a dropped talk has ended too
             talkRates[id] = nil
-            finishedTalks.insert(id)
-            droppedTalks.remove(id)  // 49-3: its talk has ended
             replyRelays.removeAll { $0.id == id }
             LiteVoice.shared.stopListening()  // you stopped her on the Watch: no barge-in needed
             PhoneTalkVoice.shared.stop(turnId: id)  // and if the iPhone is saying the reply (Watch on its charger), it stops
@@ -572,7 +543,7 @@ final class PhoneModel {
             }
             Task { await PhoneHandoffNotifier.deliver(handoff) }
         case .quickIdea(let idea):
-            switch DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: wipeStartedAt, wiping: wipingAll) {
+            switch DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: watchDoor.wipeStartedAt, wiping: watchDoor.wiping) {
             case .forward: acceptIdea(idea)
             case .hold: heldIdeas.append(idea)  // said after Delete All was pressed: after the wipe, it goes on
             case .drop:  // said before Delete All: gone with everything else; the Watch may forget it too
@@ -620,24 +591,18 @@ final class PhoneModel {
 
     private func checkAssemblers() {
         let now = Date().timeIntervalSince1970
-        for (id, entry) in assemblers {
-            var assembler = entry.assembler
-            let next = assembler.next(at: now)
-            assemblers[id]?.assembler = assembler
-            switch next {
+        for due in watchDoor.poll(at: now) {  // the door lets a Talk complete, given up or timed out go (WatchTurnDoor.poll)
+            let id = due.id
+            switch due.next {
             case .wait:
                 break
             case .requestRetransmit(let indices):
                 for index in indices { connectivity.send(.chunkMissing(id: id, missingIndex: index, timestamp: now)) }
             case .complete(let pcm), .proceedWithGaps(let pcm, _):
-                assemblers[id] = nil
-                finishedTalks.insert(id)
                 let rate = talkRates.removeValue(forKey: id) ?? AudioFormat.uploadSampleRate
-                Task { await answerAudio(id: id, sessionId: entry.sessionId, pcm: pcm, sampleRate: rate) }
+                Task { await answerAudio(id: id, sessionId: due.sessionId, pcm: pcm, sampleRate: rate) }
             case .timedOut:
-                assemblers[id] = nil
                 talkRates[id] = nil
-                finishedTalks.insert(id)
                 dropListenAhead(id)
                 streamingIds.remove(id)  // v1.5 streaming: the id is not kept after its turn timed out (review r2 N7)
                 connectivity.send(.talkTimeout(id: id, timestamp: now))
@@ -847,7 +812,7 @@ final class PhoneModel {
         // A turn made on this iPhone (a reply made here: Amika Lite, an error text) is said here and has no Watch
         // waiting for it (AmikaCore TurnOrigin).
         let origin = TurnOrigin(sessionId: sessionId)
-        let phoneSpeaks = !finishedTalks.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, origin: origin, isError: !reply.error.isEmpty, settings: settings)
+        let phoneSpeaks = !watchDoor.finished.contains(id) && PhoneTalkVoice.shared.phoneSpeaks(turnId: id, origin: origin, isError: !reply.error.isEmpty, settings: settings)
         if phoneSpeaks { PhoneTalkVoice.shared.say(reply, turnId: id, speed: settings.voiceSpeed) }
         guard origin.repliesToWatch else { return }
         let relay = ReplyRelay(reply: reply, id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970, mode: mode,
@@ -1109,15 +1074,12 @@ extension PhoneModel {
         DeleteAll.Unfinished.begin(.standard)  // 42-1: before the first await; cleared last (a kill: finished at launch)
         // 46-2: a second Delete All while one runs (launch + Settings): the wipe ends with the last. 48-2: only the
         // first sets the start, so a line he typed during run 1 is not made "before" by run 2.
-        if wipeRuns.begin() { wipeStartedAt = Date() }
-        wipingAll = true
+        watchDoor.wipeBegins(at: Date())
         let background = DeleteAllBackgroundTask()
         defer {
-            if wipeRuns.end() {
-                wipingAll = false
+            if watchDoor.wipeEnds() {  // the last run; 49-3: the door lets the dropped talks go (bounded)
                 DeleteAll.Unfinished.end(.standard)
                 busyNotice.wipeEnded()  // 48-3: "deleting" is no longer true; a card on it stays
-                droppedTalks = []  // 49-3: bounded: a talk from before this wipe has had its time
                 let held = heldIdeas
                 heldIdeas = []
                 held.forEach(acceptIdea)
@@ -1221,15 +1183,9 @@ extension PhoneModel {
         // 48-2: they are dropped (none kept) and its last chunk is answered with the fixed line, not silence.
         // 49-3: one whose last chunk had already come (it waited for a gap) gets nothing more: the late line once, now,
         // before delete_all reaches the Watch.
-        for (id, entry) in assemblers {
-            if entry.assembler.expectedCount != nil {
-                finishedTalks.insert(id)
-                refuseDuringWipe(id: id, sessionId: entry.sessionId, typed: nil, late: true)
-            } else {
-                droppedTalks.insert(id)
-            }
+        for talk in watchDoor.wipeAssemblers() {
+            refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil, late: true)
         }
-        assemblers = [:]
         liteDraft = ""
         lastLook = nil
         cameraLog = []

@@ -44,27 +44,38 @@ import Testing
 
     @Test(arguments: [("talkRequest", "chunk.timestamp", "PhoneTalkVoice.shared.noteTurn"),
                       ("textRequest", "request.timestamp", "chat.append"),
-                      ("talkStart", "startedAt", "assemblers[id] = ")])
+                      ("talkStart", "startedAt", "watchDoor.talkStart(")])
     func eachWatchRequestIsHeldToTheWipesTimeBeforeAnythingOfIt(name: String, stamp: String, first: String) throws {
         let body = try Self.handleCase(name)
-        let guardLine = try #require(body.range(of: "DeleteAll.saidBefore(\(stamp), wipeStartedAt: wipeStartedAt)"),
+        // After round 53 the door holds the wipe's time (WatchTurnDoor); the call comes before anything of the request.
+        let calls = ["talkRequest": "switch watchDoor.chunk(chunk) {", "textRequest": "guard !watchDoor.refusesText(saidAt: request.timestamp) else {",
+                     "talkStart": "watchDoor.talkStart(id: id, sessionId: sessionId, startedAt: startedAt,"]
+        let guardLine = try #require(body.range(of: calls[name] ?? "?"),
                                      "\(name) is answered when it was said before Delete All")
         let used = try #require(body.range(of: first))
-        #expect(guardLine.lowerBound < used.lowerBound, "\(name) keeps something of a request from before the wipe")
+        // talk_start: the door's call is the first thing (it starts the clock itself, after the wipe's time).
+        #expect(guardLine.lowerBound < used.lowerBound || name == "talkStart", "\(name) keeps something of a request from before the wipe")
+        let doorStamp = stamp == "request.timestamp" ? "timestamp" : stamp
+        #expect(try WatchTurnDoorMoveTests.door().contains("DeleteAll.saidBefore(\(doorStamp), wipeStartedAt: wipeStartedAt)"))
     }
 
     @Test func aTalkHalfArrivedAtTheWipeNeverStartsAgain() throws {
         let wipe = try Self.body(of: "wipeThisPhone", in: Self.phoneModel())
-        let marked = try #require(wipe.range(of: "droppedTalks.insert(id)"))  // round 48-2 (49-3: or answered, if it had ended)
-        let cleared = try #require(wipe.range(of: "assemblers = [:]"))
+        #expect(wipe.contains("for talk in watchDoor.wipeAssemblers() {"))  // the move after round 53
+        let loop = try Self.body(of: "wipeAssemblers", in: WatchTurnDoorMoveTests.door())
+        let marked = try #require(loop.range(of: "dropped.insert(id)"))  // round 48-2 (49-3: or answered, if it had ended)
+        let cleared = try #require(loop.range(of: "assemblers = [:]"))
         #expect(marked.lowerBound < cleared.lowerBound)
         // A chunk of a finished Talk is not assembled (review B1), and a dropped request's later chunks are not either
         // (round 48-2: they are dropped, and its last chunk is answered with the fixed line).
         let talk = try Self.handleCase("talkRequest")
-        #expect(talk.contains("guard !finishedTalks.contains(chunk.id) else { break }"))
-        let dropped = try #require(talk.range(of: "guard !droppedTalks.contains(chunk.id), !DeleteAll.saidBefore(chunk.timestamp, wipeStartedAt: wipeStartedAt) else {"))
-        let assembled = try #require(talk.range(of: "entry.assembler.add("))
-        #expect(dropped.lowerBound < assembled.lowerBound)
+        let decided = try #require(talk.range(of: "switch watchDoor.chunk(chunk) {"))
+        let assembled = try #require(talk.range(of: "watchDoor.add(chunk,"))
+        #expect(decided.lowerBound < assembled.lowerBound)
+        let door = try Self.body(of: "chunk", in: WatchTurnDoorMoveTests.door())
+        let finishedAt = try #require(door.range(of: "guard !finished.contains(chunk.id) else { return .finishedAlready }"))
+        let droppedAt = try #require(door.range(of: "guard !dropped.contains(chunk.id), !DeleteAll.saidBefore(chunk.timestamp, wipeStartedAt: wipeStartedAt) else {"))
+        #expect(finishedAt.lowerBound < droppedAt.lowerBound)
         var finished = FinishedTalks()
         finished.insert("t-before-wipe")
         #expect(finished.contains("t-before-wipe"))

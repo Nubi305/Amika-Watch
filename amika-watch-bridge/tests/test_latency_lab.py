@@ -234,8 +234,11 @@ def test_the_shipped_apps_call_what_the_lab_models():
     assert "total: r.audioTotalChunks, at: now)" in watch  # watchKnowsTotal
     assert "Timer.scheduledTimer(withTimeInterval: 0.5" in watch and "watchTickSeconds: 0.5" in relay  # the Watch's timer
     assert "SentVoiceChunks()" in watch and "talk.audioStalled(at: now)" in watch
-    assert "finishedTalks.contains(chunk.id)" in phone  # phoneRemembersFinished
-    assert "ChunkAssembler.iPhone(startedAt:" in phone and "relay.retransmit(index: index)" in phone  # gapRequests, endProbe
+    # The Watch turn door's state lives in AmikaCore's WatchTurnDoor (moved from PhoneModel after round 53).
+    door = (ROOT / "AmikaCore" / "Sources" / "AmikaCore" / "WatchTurnDoor.swift").read_text()
+    assert "guard !finished.contains(chunk.id) else { return .finishedAlready }" in door  # phoneRemembersFinished
+    assert "case .finishedAlready," in phone and "switch watchDoor.chunk(chunk) {" in phone
+    assert "ChunkAssembler.iPhone(startedAt:" in door and "relay.retransmit(index: index)" in phone  # gapRequests, endProbe
     assert "case .talkStart(" in phone and ".talkStart(id: id, sessionId: self.sessionId" in watch  # watchAnnouncesTurn (audit 22.3-u6)
 
 
