@@ -371,3 +371,13 @@ Agent's own counts on a stranger-written set (his_life_replies53.json: 40 made_u
 Agent's own counts on 200 lines written by a fresh subagent that read no repo file (60 asks, 60 ordinary, 40 rhetorical, 40 real lookalikes). Before (bdf53d8a): asks opened 44 of 60, ordinary 1 of 60, rhetorical 5 of 40, real lookalikes 28 of 40. Now: asks 47 of 60, ordinary 1 of 60, rhetorical 5 of 40, real lookalikes 29 of 40. The 13 asks still not opened include 'um what did the dermatologist say the cream was called', 'how many milligrams was the new blood pressure pill' and 'whats the name of biscuits groomer'. Not the lead's bars.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8442 agent","3534add4:L8467 agent","3534add4:L8468 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1822 Round 53 fresh stranger's 100 reply cases: claim read 28 of 40 after the position change
+A subagent wrote 100 reply cases (made_up 40, honest 30, true 30). After the round 53 change (claims read by position, ask parts from strangers' kinds): made_up claim read 28 of 40 with the gate open on 34, against 27 of 40 before the change. Honest words changed 0 of 30 (gate open 23); true words changed 0 of 30 (gate open 21). Swift RecallSetsParityTests first reported 10 differing lines (the Python '?' sentence rule was not ported); after porting it to BrainCare.swift and regenerating BrainRules.swift it reported 0.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8496 subagent","3534add4:L8508 tool","3534add4:L8517 tool","3534add4:L8529 agent","3534add4:L8530 tool"],"by":["claude-code"]} -->
+
+## F-memory-eval-1800 memory vectors go out of date when the recall gate changes
+After the round 53 recall change, `python3 tools/memory_vectors.py --check` printed 'memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors'. Re-recording with `python3 tools/memory_vectors.py` then `--check` printed 'the same as a fresh recording'. evals.json changed in one scenario (ops 765 to 767, store calls the same).
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8541 tool","3534add4:L8547 agent","3534add4:L8548 tool"],"by":["claude-code"]} -->
