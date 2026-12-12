@@ -125,3 +125,23 @@ ways-in fec81f20 (head a6464aaf) presents the crisis card full screen from the s
 `git cat-file -t fec81f20 a6464aaf cb1bbe9a 583b72f4 e57f47fa` failed with `fatal: too many arguments` and printed the usage text. Run `git cat-file -t` once per object (or use --batch-check).
 
 <!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6750 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1202 Round 51 seventh stranger set: his-life's new ask frames do not lower made-up stays
+On the seventh set (docs/reviews/tests-on-lead/fable_round51_his_life_seventh_set.json: 40 made_up, 30 honest, 20 true_chatty, 36 ordinary), made-up stays was 19 of 40 on lead e57f47fa, 9d713f65 and 031d05c3 alike. The 14 closed ask frames added in 031d05c3 (recall_care._ASK_FRAMES) match only 3 of the 90 life questions; ordinary turns: 0 of 36 fired. The bar (made-up stays fall by at least 6 against 9d713f65) was missed. Not measured on the phone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6857 agent","dc57bcd2:L6870 tool","dc57bcd2:L6888 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1203 Question-form guesses: the check opens, but a lowercase guess value stays
+With the ask check open on a question-form guess ('Wasn't it Mrs. Pellgrave?'), the reply becomes a 'rather not guess' line on all three trees (8 of 9 fired). A guess whose value is lowercase ('The green curry, no?') stays even with the check open. Without the check, guesses stay on ld51, hl9d and hl03 alike.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6866 tool","dc57bcd2:L6870 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1204 'Remind me of my <person>'s name' is read as a reminder request; titles cut
+On all three trees, the lead included: 'remind me of my <person>'s name' is taken as a reminder request. A true answer with a title ('That's Mr. Quimby, ...') is cut at 'Mr.' and a 'I haven't set that reminder yet' line is put in (1 of 20 true rows; 1 honest row gets the reminder line).
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6858 tool","dc57bcd2:L6884 agent"],"by":["claude-code"]} -->
+
+## F-tools-1204 Swift ProbeR47 first build takes about 233 s; the Python probe run about 30 s
+The first `swift test --filter ProbeR47` build in AmikaCore/ (Swift 6.2 at /tmp/claude-0/s/273782831124/scratchpad/swift/swift-6.2-RELEASE-ubuntu24.04/usr/bin/swift) finished with 'Build complete! (232.96s)'. Python `pytest -q tests/test_fable_r47.py` from amika-brain/ on the 126 seventh-set rows ran in about 30 s (236 passed, 1 xfailed). Run the Swift build in the background.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6835 tool","dc57bcd2:L6866 tool","dc57bcd2:L6870 tool"],"by":["claude-code"]} -->
