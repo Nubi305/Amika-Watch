@@ -250,11 +250,12 @@ Rejected: not stated.
 
 ## D-2220 Speaks-first round 5: later words settle a thing; a thing is named only when whole, a part by its day
 Decision: his later words settle a thing: his talk turns and his own 'said' rows under other keys count (not learned rows, not the row's own key). A wish (morning of the day) is dropped when a later word names the thing and calls it off; an ask (after the day) is dropped when a later word names the thing on or after its day, or calls off anything. A thing is named only when whole (closed test: not ending in an ordinal, count, 'of', determiner or bare adjective; not followed by 'of', 'before', 'after' or 'up'; within the word limit). A part is named by its day only ('Good morning. Thinking of you today.', 'How did today go?'); an undated part opens nothing. The gate passes only these exact fixed no-thing forms.
-Why: the lead's round 5 items; the subagent's 60 made-up rows (L4950) now give 53 whole, 5 by day, 2 silent, 0 cut.
+Counts on 0cc09875 for the 60 made-up rows: 52 whole, 5 by day, 3 silent, 0 cut. 'year 11 prom' is now silent (see the round 5 time-word decision).
+Why: the lead's round 5 items.
 Accepted: an 'it's off' about something else can cost a pending line; staying quiet is the safe failure.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4950 subagent","e16b16d4:L5081 agent","e16b16d4:L5092 agent","e16b16d4:L5116 tool","e16b16d4:L5125 agent","e16b16d4:L5159 agent","e16b16d4:L5170 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["e16b16d4:L5081 agent","e16b16d4:L5092 agent","e16b16d4:L5116 tool","e16b16d4:L5125 agent","e16b16d4:L5159 agent","e16b16d4:L5170 agent","e16b16d4:L5281 tool","e16b16d4:L5288 agent","e16b16d4:L5301 tool","e16b16d4:L5330 agent"],"by":["claude-code"]} -->
 
 ## F-build-2203 SpeaksFirst.check: closedMorning must come before opener in the call
 Tried: calling SpeaksFirst.check(...) with opener: before closedMorning: true failed to compile with: error: argument 'closedMorning' must precede argument 'opener'. Worked: moving closedMorning before opener in the argument list (SpeaksFirstRound5Tests.swift).
@@ -275,3 +276,11 @@ Rejected: not stated.
 Why: the number to report is the held-out result from a stranger subagent writing 40 look-alike rows (numbers as time/price/age/count; night/evening/week/year as thing/tail), with the bar being named 0 of 40, and it is reported with the sha, because the 60-row count was tuned against.
 
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2223 In the speaks-first thing reader, a time word at the start of a thing, or after a quality word…
+Decision: in the speaks-first thing reader, a time word at the start of a thing, or after a quality word such as long, quiet or busy, is not a thing. The words off, ahead, back, maybe and nothing end a thing. The words need, left, spent, paid and lost count as verbs, and a verb means no thing. These are fixed closed word lists.
+Why: a stranger subagent's 40 look-alike rows (numbers as times, prices, ages or counts; night, evening, week and year as the thing or its tail) had 7 named on 59f89f45: 'long night ahead' (named as 'long night ahead'), 'maybe later this year' (named as 'maybe'), 'need to leave at 8 friday' (named as 'need'), 'only 5 left in the box' (named as 'only 5 left'), 'nothing planned this evening' (named as 'nothing'), 'quiet evening on friday' (named as 'quiet evening'), 'whole week off monday' (named as 'whole week off'). The lead's bar is 0 of 40 named.
+Accepted: 'year 11 prom' now stays silent, which is the safe failure. The 60-row set gives 52 whole, 5 by day, 3 silent, 0 cut on 0cc09875.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L5274 tool","e16b16d4:L5279 agent","e16b16d4:L5281 tool","e16b16d4:L5288 agent","e16b16d4:L5301 tool","e16b16d4:L5305 agent"],"by":["claude-code"]} -->
