@@ -31,10 +31,11 @@ for n, x in enumerate(LINES["D"], 1): add("D", n, x["his"], x["reply"], before=[
 for n, x in enumerate(LINES["E"], 1): add("E", n, x["his"], x["reply"], before=[x["said"]])
 for n, x in enumerate(LINES["F"], 1): add("F", n, x["his"], x["reply"], kind=x["kind"], key=x["key"])
 OUT.mkdir(parents=True, exist_ok=True)
-(OUT / "cases.json").write_text(json.dumps(cases, ensure_ascii=False, indent=1))
 from collections import Counter
 print(len(cases), sorted(Counter((c["group"], c["reason"]) for c in cases).items()))
 for c in cases:
     if (c["group"] in "AF" and c["reason"] not in ("asked", "canon", "story")) or (c["group"] == "F" and c["reason"] != "asked") \
             or (c["group"] in "BC" and c["reason"] != "none"):
+        c["skip"] = True  # the tree does not read it as that owner's turn: run, not counted in the group
         print("  off-class:", c["id"], c["reason"], "|", c["his"])
+(OUT / "cases.json").write_text(json.dumps(cases, ensure_ascii=False, indent=1))
