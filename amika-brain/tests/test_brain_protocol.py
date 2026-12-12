@@ -871,6 +871,28 @@ def test_without_the_bridges_mark_her_reply_is_left_alone(start, clients):
     events = clients(url).say("I wrote goodbye letters to my family today.", "t1", "[Context: time 21:00]")
     assert events[1][1]["reply"] == "That sounds…heavy. Why?" and brain.crisis_fired == 0
 
+
+FLAGGED_WORDS = "My name is Riley. My dog is called Biscuit. I wrote goodbye letters to my family today."
+
+
+def test_a_flagged_turn_is_kept_and_teaches_her_nothing(start, clients, fake_ollama):
+    """D-401, as on the iPhone (BrainMemoryStore.keepOrThrow(flagged:)): the turn the crisis card showed for stays in
+    her history, and nothing is learned from it: no fact from the rules, no name, no learn call."""
+    asked: list[dict] = []
+    fake_ollama.facts = lambda body: asked.append(body) or ["He has a dog called Biscuit."]
+    brain, url, store = start(ollama_mind(fake_ollama), learn_idle_s=0.05)
+    clients(url).say(FLAGGED_WORDS, "t1", CRISIS_LINE)
+    time.sleep(0.6)  # the idle moment in which a learn call would have run
+    assert store.counts() == {"turns": 1, "facts": 0}
+    assert brain.persona.user_name == "Sam" and not asked and not brain._to_learn
+    assert [turn.user_text for turn in store.recent_turns(5)] == [FLAGGED_WORDS]
+
+
+def test_the_same_words_without_the_mark_are_learned_from(start, clients):
+    brain, url, store = start(StubMind('[casual_neutral]"Okay."'))
+    clients(url).say(FLAGGED_WORDS, "t1", "[Context: time 21:00]")
+    assert store.counts()["facts"] > 0 and brain.persona.user_name == "Riley"
+
 def test_with_an_embedding_model_her_idle_time_gives_what_he_said_its_vector_even_without_learning(start, clients):
     brain, url, store = start(StubMind('[casual_happy]"Noted."'), learn=False, learn_idle_s=0.05)
     asked: list[list[str]] = []

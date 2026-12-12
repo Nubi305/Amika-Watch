@@ -217,15 +217,18 @@ class AmikaBrain(Brain):
             return
         turn.archived = True
         kind = getattr(turn, "kind", "talk")
+        # A turn the crisis card showed for is kept and teaches her nothing (D-401): no fact from the rules, no name,
+        # no learn call. BrainMemoryStore.keepOrThrow(flagged:) on the iPhone does the same.
+        learns = kind == "talk" and not getattr(turn, "flagged", False)
         try:
             self.store.add_turn(turn.turn_id, turn.text, turn.reply, getattr(turn, "raw", turn.reply), kind)
-            if kind == "talk":
+            if learns:
                 self.store.learn_from(turn.text)
                 self._take_name(stated_name(turn.text))
         except Exception as exc:  # a full disk must not take her voice away: she still answers from this session
             log.warning("memory write failed: %s", type(exc).__name__)
             return
-        if kind == "talk" and (self.learn or getattr(self.store, "embed", None) is not None):
+        if learns and (self.learn or getattr(self.store, "embed", None) is not None):
             if self.learn:
                 self._to_learn.append((turn.text, turn.reply))
             self._learn_later()
@@ -645,6 +648,7 @@ class AmikaBrain(Brain):
             # trust-care: on a turn the crisis card shows for, her reply is held until whole and made sure to stay
             # with him and name help (crisis_care.py).
             crisis = not proactive and crisis_care.flagged(context)
+            turn.flagged = bool(crisis)  # type: ignore[attr-defined]  # read by _archive: a flagged turn is not learned from
             # mem-h2: asked to remember something of his that nothing she was given holds, she never makes it up:
             # her reply is held until whole and replaced if it claims the memory (recall_care.py).
             # Round 6 (D-436): on a recall question her reply stands on one ground, his words and what she was shown

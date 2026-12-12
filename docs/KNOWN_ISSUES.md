@@ -299,6 +299,15 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   the card does not show until that sheet closes. Over the keyboard, and when the app closes the sheet under the
   card: not measured on this build. The ways-in round that puts the card in a window of its own above every sheet
   is not merged: its Mac run is red in exactly these moments and the cause is being measured.
+- **Crisis: what a flagged message leaves behind** (read from the code on 2026-12-12; nothing run on a device).
+  She learns nothing from a message the crisis screening flags (iPhone and Mac; the Mac's brain did learn from it
+  until this date). Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
+  waiting for a Mac, the Bridge's chat history. So she can bring them back in a later answer ("you said ..."), and
+  they are in a "Keep her memory" file. Our Story does not quote a line the screening flags when the page is
+  written; a turn flagged only together with the turn before it is read on its own there and can still be quoted.
+  Whether the words are removed when the conversation ends is the person's choice and is open
+  (docs/drafts/PRIVACY_phone_first.md, OPEN 1). Builds before this date say "Nothing about it is saved." in
+  Settings > Crisis support; that sentence was not true of the words.
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
 - **Someone else's fact can hold the user's question:** "My brother studied law." earlier in the conversation makes "What did I study?" read as held, so Amika answers instead of saying she doesn't have it (recall_care.held is a shared-word test with no subject). It errs towards holding, the safer side; a subject check was not added because recall lines ("He said: ...") and "my brother and I" make it easy to get wrong (his-life, fable round 16-b).
