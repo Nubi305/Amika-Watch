@@ -2029,3 +2029,47 @@ read as the owner's turn are run and left out of their groups (A 39, F 13 + 10).
 
 Not checked: Swift at 2aa76147 on this set; replies streamed in several deltas; a non-empty memory; true-word's own
 pool numbers; the Compile run.
+
+## Blind round on parity-guard's memory rounds A, B, F at 42140b19 against the lead's code 129402db
+
+Set: `tests-on-parity-guard/mem54/lines54.json` (a stranger's lines: a writer given the classes only, no code read;
+sha256 08554f5545a2d708; 205 cases; pushed before a result was read; parity-guard's round22-24 sets not read).
+Each case is a new real store on both ports, every time given (Tuesday 2026-12-01 10:00 UTC; a thread's later word on
+the Saturday), zone UTC: `learn_from` his words, then `learn_inferred` one proposed line with his words as `said`
+(A, B), or `learn_from` twice (F). `run_mem_py.py`, `FableMem54Tests.swift`, `score_mem54.py`.
+
+| Round | Count | lead | 42140b19 | bar |
+|---|---|---|---|---|
+| A | not-his proposals filed (of 45) | 31 | 11 | at most 2: NOT met |
+| | made up (25) / someone else's given to him (10) / a guess (10) | 13 / 9 / 9 | 1 / 9 / 1 | |
+| | right proposals lost (of 60) | 3 | 25 | at most 3: NOT met |
+| | same words (17) / other words (14) / short form (10) / feeling by its effect (10) / split over two sentences (9) | 0 / 0 / 3 / 0 / 0 | 0 / 11 / 6 / 7 / 1 | |
+| B | a taken-back like still filed (of 20) | 10 | 10 | at most 2: NOT met |
+| | a lookalike's like dropped (of 20) | 6 | 6 | at most 1: NOT met |
+| F | settled when told (of 22: good 8, bad 8, plain 6) | 5 | 13 (5, 7, 1) | 24 of 30 asked: NOT met |
+| | settled when not told (of 30: mention 12, asks 8, someone else's 10) | 2 | 3 (0, 0, 3) | at most 1: NOT met |
+| | postponed (4): settled / a new thread opened | 1 / 3 | 2 / 3 | reported |
+| | partly (4): settled / a new thread opened | 0 / 2 | 4 / 2 | reported |
+| all | Swift = Python (205 cases: every fact's key, kind, text and day and every thread's state, after each step) | 0 differ | 0 differ | 0: met |
+
+- **A, verdict: not as it is.** MUST: the veto drops 25 of 60 right facts (lead 3), nearly all that are not in his
+  own words: other words 11 of 14, feeling by its effect 7 of 10, short form 6 of 10, split 1 of 9. It does what it
+  was built for on made-up lines (13 to 1) and guesses (9 to 1). SHOULD: someone else's fact given to him is filed
+  9 of 10 on both trees; the words are his, so grounding cannot see it.
+- **B, verdict: harmless, and not closed.** The 40 rows are the same on both trees. A taken-back like is still filed
+  10 of 20 (forms outside the closed list: "forget the ... thing", "not a ... person after all", "I take back the
+  whole ...", "I'm over ...", "gone right off ...", "I lied about ...", "not a ... guy anymore", "... were my thing,
+  they're not", "changed my mind on ...", "please ignore the bit about ..."). A lookalike's like is dropped 6 of 20
+  (a past dislike turned to liking 1, a take-back of something else in the same message 2, someone else's dislike
+  beside his like 2, a double negative 1).
+- **F, verdict: better than the lead, bars not met.** Told: 13 of 22 (lead 5); bad news 7 of 8, good news 5 of 8,
+  a plain "it is done" report 1 of 6. MUST for the bar: someone else's same-named thing settles his thread on 3 of
+  the 3 where his thread had opened (lead 1 of 3). Mention only 0 of 12, a question to her 0 of 8.
+  Postponed: of 4, a moved thing with a new day leaves his old thread open and opens a second one beside it 1 (the
+  interview), settles the old and opens the new day 1, settles with no new thread 1 (called off, no date), old left
+  open with an undated new one 1. Partly: 4 of 4 settle, and 2 open a thread for the next stage.
+  SHOULD, both trees: his first words open no thread on 7 of 60 (the bare "My exam is on Friday." kind).
+
+Not checked: the turns table (the turn before his word, which `_settle_from` reads) is empty here; a thread she
+already asked about; items with a date, person or `corrects`; the learn model itself (the proposals are a stranger's);
+parity-guard's own sets.
