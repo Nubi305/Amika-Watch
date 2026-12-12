@@ -75,6 +75,8 @@ public struct ForgetNeedles: Sendable, Equatable {
         var words: [String]
         var marked: Set<String>
         var readings: [String: [String]] = [:]
+        /// The terms after its "is" / "named" / "called": what it says its subject is (round 4, heading 1 exact).
+        var value: Set<String> = []
     }
     /// How surely a line says the fact: it says it (the sheet's first list, ticked), it may (the second, unticked).
     public enum Strength: Int, Sendable, Comparable {
@@ -98,14 +100,22 @@ public struct ForgetNeedles: Sendable, Equatable {
         if isEmpty || text.isEmpty { return .none }
         if MemoryStore.holds(text, phrases) { return .says }
         // a name that is the value, unless it is a person's (people keep the name-and-role rule)
-        if valueNames.contains(where: { !naming.contains(MemoryRules.stem($0.lowercased())) && MemoryStore.holds(text, [$0.lowercased()]) }) {
+        // whole tokens only, never inside another name ("Ines" in "Ines Varga" is someone else's name: the second list)
+        if valueNames.contains(where: { !naming.contains(MemoryRules.stem($0.lowercased())) && MemoryStore.holds(text, [$0.lowercased()])
+            && !Self.insideName($0, text) }) {
             return .says
         }
         var best = Strength.none
         if !groups.isEmpty {
             let line = MemoryStore.lineTerms(text)
             for group in groups {
-                if Self.says(group, group.words.filter { line.has($0, group, weak: false) }, naming) { return .says }
+                let strong = group.words.filter { line.has($0, group, weak: false) }
+                if Self.says(group, strong, naming) {
+                    // the first list is exact (round 4): every value term and every name of the fact is held
+                    if Self.exact(group, strong, names: names, text: text) { return .says }
+                    best = .near
+                    continue
+                }
                 if best == .none, Self.says(group, group.words.filter { line.has($0, group, weak: true) }, naming) { best = .near }
             }
         }
@@ -113,6 +123,43 @@ public struct ForgetNeedles: Sendable, Equatable {
             best = .near
         }
         return best
+    }
+
+    /// The fact's names (proper names it holds, lower case): the first list asks for all of them.
+    var names: Set<String> { Set((properNames + valueNames).flatMap { [$0.lowercased(), MemoryRules.stem($0.lowercased())] }) }
+
+    /// Round 4, heading 1 exact: a line says the fact only when it holds every value term of the fact (its numbers,
+    /// times, days: "21 Wrenfield Road" does not say "12 Wrenfield Close"), and no name of the fact stands in it inside
+    /// a longer name the fact does not have ("Corvane Tessa" does not say "Corvane Lumo"; "Ines Varga" is not "Ines").
+    /// A line that meets the word rule but not this one goes under the second heading.
+    static func exact(_ group: Group, _ hits: [String], names: Set<String>, text: String) -> Bool {
+        let held = Set(hits)
+        for w in group.words where isValue(w) && !held.contains(w) { return false }
+        // the same attribute with another value ("his wife's blood type is A positive"): it holds none of the value
+        if !group.value.isEmpty, held.isDisjoint(with: group.value) { return false }
+        return !names.isEmpty ? !otherName(names, text) : true
+    }
+
+    static let capitalRun = try! NSRegularExpression(pattern: #"\p{Lu}[\p{L}'\-]+(?:\s+\p{Lu}[\p{L}'\-]+)*"#)
+
+    /// Whether a name of the fact stands in `text` inside a run of capitalised words that holds another name (the
+    /// first word of a sentence is not counted as a name).
+    static func otherName(_ names: Set<String>, _ text: String) -> Bool {
+        let t = MemoryRules.straight(text), ns = t as NSString
+        for m in capitalRun.matches(in: t, range: NSRange(location: 0, length: ns.length)) {
+            var words = ns.substring(with: m.range).split(separator: " ").map { String($0).lowercased() }
+            let head = m.range.location == 0 ? "" : ns.substring(with: NSRange(location: 0, length: m.range.location))
+                .trimmingCharacters(in: .whitespaces)
+            if head.isEmpty || head.hasSuffix(".") || head.hasSuffix("!") || head.hasSuffix("?") || head.hasSuffix(":") { words.removeFirst() }
+            func known(_ w: String) -> Bool { names.contains(w) || names.contains(MemoryRules.stem(w)) }
+            if words.count >= 2, words.contains(where: known), !words.allSatisfy(known) { return true }
+        }
+        return false
+    }
+
+    /// Whether `name` stands next to another capitalised word in `text` (it is part of a longer name there).
+    static func insideName(_ name: String, _ text: String) -> Bool {
+        otherName([name.lowercased()], text)
     }
 
     /// A value term: a number of two digits or more, a time, a day, a diet ("x:vegan"). A fact that holds one is
@@ -572,8 +619,17 @@ extension MemoryStore {
             if !t.readings.isEmpty { readings[t.term] = t.readings }
         }
         guard !content.isEmpty else { return nil }
-        return ForgetNeedles.Group(words: content, marked: marked, readings: readings)
+        var g = ForgetNeedles.Group(words: content, marked: marked, readings: readings)
+        // what the fact says its subject IS: the words after its first "is", "are", "was", "named" or "called"
+        let t = MemoryRules.straight(text) as NSString
+        if let m = valueAfter.firstMatch(in: t as String, range: NSRange(location: 0, length: t.length)) {
+            let after = Set(terms(t.substring(from: m.range.location + m.range.length)).filter(\.content).map(\.term))
+            if !after.isEmpty, after.count < content.count { g.value = after }
+        }
+        return g
     }
+
+    static let valueAfter = try! NSRegularExpression(pattern: #"\b(?:is|are|was|were|named|called)\b"#, options: [.caseInsensitive])
 
     /// A text's words, folded, split at every mark ("I'm" is "i" and "m").
     static func words(_ text: String) -> [String] {
