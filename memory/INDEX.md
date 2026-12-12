@@ -39,7 +39,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
   - R-1900 A check that never ran goes to the system note or known-issues list, not a wider rule
-- `decisions.md`: 611 decisions
+- `decisions.md`: 614 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -651,6 +651,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-1926 Round 52-3: check-in and sign-up get their own lines
   - D-1927 On a turn honesty, canon or story owns, deed care (deedcare.afterowner in Python,…
   - D-1928 Residual state tails: no widening before the reviewer's table; closed tail shape only if above 2 of 40
+  - D-454 Forget and Fix: heading 1 is by link or the whole value with its anchor; everything else is only offered
+  - D-455 A learned row about an event is filed under the owner their words give, or not filed
+  - D-456 Day care counts only a scene's listed things as her day, not every word of its prose
 - `findings/apps.md`: 37 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

@@ -4226,3 +4226,21 @@ Why: the lead's message: "do not widen anything before the reviewer's table. If 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9131 tool"],"by":["claude-code"]} -->
+
+## D-454 Forget and Fix: heading 1 is by link or the whole value with its anchor; everything else is only offered
+A row is under heading 1 only by a tie the store has (the fact's own row, the same key, the words it was filed from) or because it holds the whole value, every term, with the fact's anchor word in the same sentence when the value is one common word, a bare number or a single name. An ordinal is never the cardinal; a name in another role is another thing; a code or plate matches whole or not at all. The judge before a stranger is a seeded property test over generated near-miss rows (heading-1 wrong 0), then a fourth stranger's set measured once. Unlisted rows are heading 2's and MeaningRank's, through MemoryStore.nearRanker. The texts after Forget and Fix say what was removed by count and that she may still know it from other things they said.
+Why: memory-see's three stranger sets gave heading-1 wrong 1, then a first-word case, then 6 of 20 stores (ordinals, one shar
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-455 A learned row about an event is filed under the owner their words give, or not filed
+At filing time a learned row that makes the event theirs is checked against their words of this turn and the one before. Refiled only when exactly one named person or kin stands in those two turns; with none or several it is not filed. Any first-person word in the event clause (I, me, my, mine, we, us, our) keeps it theirs; a group they belong to stays untouched. Bars: wrong-owner filed at most 1 of 40, right-owner lost at most 1 of 40, no wrong refile, their own events changed 0 of 20 plain and 0 of 20 with someone else as subject or shared, Swift = Python. Until it lands, her first words never say your X from a learned row alone.
+Why: parity-guard, 40 stranger tells through the real learn call: 11 wrong-owner rows (2 named, 9 where the owner is a pronou
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-456 Day care counts only a scene's listed things as her day, not every word of its prose
+persona/scenes.json gets a things list per scene, written by hand from that scene's text (food, objects, places, an activity as a noun). day_words reads it when present; a persona without it falls back to the stems. A test holds every shipped scene to a non-empty list whose stems are in the scene's own text. Judge on a stranger's lines per scene: 40 projections of her day onto them still cut (no fewer than today minus 1), 60 ordinary closers cut at most 1; the recorded week, follow-up and honest-week rows unchanged; Swift = Python. Not another exclusion list (D-431).
+Why: parity-guard traced two parity classes to day care: day_words is every stem of the scene's text minus a common-word list
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
