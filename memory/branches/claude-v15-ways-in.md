@@ -186,6 +186,30 @@ Why: the failed test left the screen on a fresh Home with no card or sheet, a st
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2688 tool","8bf8fdb8:L2693 tool","8bf8fdb8:L2700 agent","8bf8fdb8:L2705 agent","8bf8fdb8:L2783 tool","8bf8fdb8:L2861 agent"],"by":["claude-code"]} -->
 
 ## F-ci-2405 compile.yml prints the app's crash reports after a probe
-Compile 49030318585 on claude/v15-ways-in at 028f197d: three probe tests ended with the screen on a fresh Home and no card or sheet, and xcodebuild's log showed no crash. The probe now prints the app's newest .ips crash reports (crash_reports.py) as CRASH-REPORT and CRASH- lines, or CRASH-NONE. The step never fails the run. Not measured yet: no run has shown a crash report.
+Compile 49030318585 on claude/v15-ways-in at 028f197d: three probe tests ended with the screen on a fresh Home and no card or sheet, and xcodebuild's log showed no crash. compile.yml's apple job now has a `Job start` step (writes JOB_START) and a `Probe crash reports` step that always runs and never fails the job. It prints the AmikaPhone .ips reports newer than JOB_START (crash_reports.py --since) as CRASH-REPORT and CRASH- lines; with none it prints CRASH-NONE and the simulator's errors, faults and app-end lines from the last 40 minutes. Not measured yet: no run has shown a crash report.
 
-<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2693 tool","8bf8fdb8:L2705 agent","8bf8fdb8:L2769 tool","8bf8fdb8:L2792 agent","8bf8fdb8:L2825 agent","8bf8fdb8:L2866 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8bf8fdb8:L2705 agent","8bf8fdb8:L2769 tool","8bf8fdb8:L2792 agent","8bf8fdb8:L2825 agent","8bf8fdb8:L2866 agent","8bf8fdb8:L2935 agent","8bf8fdb8:L2958 agent","8bf8fdb8:L2959 tool","8bf8fdb8:L2994 agent","8bf8fdb8:L3006 agent"],"by":["claude-code"]} -->
+
+## D-2415 Crash probe reads reports from this run and searches the simulator log for 40 minutes
+Decision: the crash probe in compile.yml reads only .ips reports newer than the job start, and when there are none it searches the simulator log for the last 40 minutes.
+Why: the UI tests take about 20 minutes, so a 2-minute window would miss earlier failures (the agent's reason at L3006).
+Rejected: the 2-minute window the lead suggested.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2935 agent","8bf8fdb8:L2994 agent","8bf8fdb8:L3006 agent"],"by":["claude-code"]} -->
+
+## D-2416 Ways-in UI test opens the crisis link through the system as well as the harness
+Decision: WaysInUITests opens amika://crisis through the system with the app left running, in addition to the harness-opened links, and each link prints MEASURE pid before/now/same.
+Why: the lead's round 54 asked for a pid check. The agent's reason (L2999): if only the harness way starts a new process, the harness is the cause, not a crash.
+Rejected: opening the link only through the test harness.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2994 agent","8bf8fdb8:L2999 agent"],"by":["claude-code"]} -->
+
+## F-ci-2406 Python exact-text replace on compile.yml fails: its steps block appears in two jobs
+The steps block of compile.yml (checkout, then the Toolchain step) is the same in the apple and core-mac jobs. A Python rep() on that text failed with `AssertionError` (the anchor count was 2; the agent noted 'core-mac has the same steps'). What worked: anchor the replace on `timeout-minutes: 60` followed by the apple job's steps, then re-run the YAML parse and the pytest checks.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2947 agent","8bf8fdb8:L2952 tool","8bf8fdb8:L2957 agent","8bf8fdb8:L2958 agent","8bf8fdb8:L2959 tool"],"by":["claude-code"]} -->
+
+## F-crisis-2400 The lead branch shows the crisis card as a sheet; keyboard and sheet-closing cases not measured
+On origin/claude/epic-brown-wgr4lg the crisis card is a SwiftUI sheet: AmikaPhone/AmikaPhoneApp.swift:55-56 `Color.clear.sheet(item: Bindable(AppNavigator.shared).crisisCard)` shows CrisisLinkSheet. Read by code only (L2975-2981): the card can wait behind another open sheet (note 43-3). Not measured: a card over the keyboard, the app closing the sheet under it, whether typed text survives, and whether the lead can crash there.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2975 agent","8bf8fdb8:L2976 tool","8bf8fdb8:L2981 tool"],"by":["claude-code"]} -->
