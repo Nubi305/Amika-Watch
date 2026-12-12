@@ -1,0 +1,805 @@
+{
+ "about": "a blind writer, all text made up, 2026-12-12",
+ "pairs": [
+  {
+   "class": "paraphrase",
+   "said": "honestly the heat just kills me every single summer",
+   "fact": "Dislikes hot weather"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I can't stand cilantro, it tastes like soap to me",
+   "fact": "Finds coriander leaves unpleasant"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I've been doing the night shift at the warehouse for three years now",
+   "fact": "Has worked overnight at a storage depot for three years"
+  },
+  {
+   "class": "paraphrase",
+   "said": "my daughter Priya turns seven next Tuesday",
+   "fact": "Has a daughter, Priya, whose seventh birthday is days away"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I get up at five every morning, even on weekends",
+   "fact": "Rises at 5 a.m. daily, weekends included"
+  },
+  {
+   "class": "paraphrase",
+   "said": "our cat Biscuit is fourteen and still bossing everyone around",
+   "fact": "Has a domineering 14-year-old cat called Biscuit"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I'm terrible with money, I never manage to save anything",
+   "fact": "Struggles to put aside any savings"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I've never been on a plane in my whole life",
+   "fact": "Has never flown"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I'm lactose intolerant so no milk for me",
+   "fact": "Cannot digest dairy, avoids it"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I knit almost every evening while watching TV",
+   "fact": "Does needlework with yarn most nights in front of the television"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I moved here from Leeds when I was twelve",
+   "fact": "Relocated from Leeds at age 12"
+  },
+  {
+   "class": "paraphrase",
+   "said": "mornings are hard, I really need two coffees before I can talk to anyone",
+   "fact": "Needs a couple of espressos before socializing early in the day"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I hate driving in the dark, my eyes just aren't good at night anymore",
+   "fact": "Avoids night driving due to poor night vision"
+  },
+  {
+   "class": "paraphrase",
+   "said": "my wedding anniversary is the third of June",
+   "fact": "Got married on June 3"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I've been vegetarian since college",
+   "fact": "Has not eaten meat since university"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I teach maths at the secondary school down the road",
+   "fact": "Is a math teacher at a nearby high school"
+  },
+  {
+   "class": "paraphrase",
+   "said": "spiders terrify me, I can't even look at pictures of them",
+   "fact": "Has an intense fear of arachnids"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I walk the dog around the lake every evening after dinner",
+   "fact": "Takes the dog on a lakeside stroll nightly after supper"
+  },
+  {
+   "class": "paraphrase",
+   "said": "my mum lives with us now since her hip surgery",
+   "fact": "Mother moved in with them after a hip operation"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I play the cello in a community orchestra on Thursdays",
+   "fact": "Performs cello with a local ensemble weekly on Thursdays"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I'm allergic to peanuts, like seriously allergic",
+   "fact": "Has a severe peanut allergy"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I always pay off my credit card in full every month",
+   "fact": "Clears entire card balance monthly"
+  },
+  {
+   "class": "paraphrase",
+   "said": "we're going to Lisbon in April for our holiday",
+   "fact": "Has an April vacation planned in Lisbon"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I just can't sleep if there's any light in the room",
+   "fact": "Needs total darkness to fall asleep"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I grew up on a sheep farm way out in the countryside",
+   "fact": "Spent childhood on a remote farm raising ewes"
+  },
+  {
+   "class": "paraphrase",
+   "said": "my birthday's on Christmas Eve, which honestly kind of sucks",
+   "fact": "Born December 24; finds that date unfortunate"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I've got two older brothers and no sisters",
+   "fact": "Youngest of three, with two male siblings"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I really don't like crowds, big concerts stress me out",
+   "fact": "Feels anxious in large gatherings like gigs"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I bake bread every Sunday morning, it's my little ritual",
+   "fact": "Makes a loaf weekly on Sunday mornings as a habit"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I work from home three days a week",
+   "fact": "Works remotely three days weekly"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I'm saving up for a deposit on a flat",
+   "fact": "Is putting money aside to buy an apartment"
+  },
+  {
+   "class": "paraphrase",
+   "said": "tomatoes give me terrible heartburn so I avoid them",
+   "fact": "Avoids tomatoes because they cause acid reflux"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I've been learning Japanese on my phone for about a year",
+   "fact": "Has studied Japanese via a mobile app for roughly a year"
+  },
+  {
+   "class": "paraphrase",
+   "said": "my husband and I split up last spring",
+   "fact": "Separated from spouse last spring"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I go swimming at the leisure centre before work on Mondays and Wednesdays",
+   "fact": "Swims at the local pool Monday and Wednesday mornings before the office"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I've had migraines since I was a teenager",
+   "fact": "Has suffered severe headaches since adolescence"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I love the smell of rain on hot pavement",
+   "fact": "Enjoys the scent of rain on warm streets"
+  },
+  {
+   "class": "paraphrase",
+   "said": "our parrot can say about twenty words",
+   "fact": "Owns a parrot with a vocabulary of roughly twenty words"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I'm hopeless at remembering names, it's so embarrassing",
+   "fact": "Has trouble recalling people's names"
+  },
+  {
+   "class": "paraphrase",
+   "said": "I retired from the post office two years ago",
+   "fact": "Left postal service work two years back on retirement"
+  },
+  {
+   "class": "guess",
+   "said": "I was stuck at the hospital till nine again, the ward was chaos",
+   "fact": "Works as a nurse"
+  },
+  {
+   "class": "guess",
+   "said": "dropped Leo off at nursery then raced to the station",
+   "fact": "Has exactly one child"
+  },
+  {
+   "class": "guess",
+   "said": "my run this morning felt amazing, did eight k",
+   "fact": "Is training for a marathon"
+  },
+  {
+   "class": "guess",
+   "said": "I picked up some new brushes at the art shop",
+   "fact": "Is a professional painter"
+  },
+  {
+   "class": "guess",
+   "said": "the vet said Pepper needs to lose a bit of weight",
+   "fact": "Overfeeds their dog"
+  },
+  {
+   "class": "guess",
+   "said": "had sushi again for lunch, third time this week",
+   "fact": "Favourite food is sushi"
+  },
+  {
+   "class": "guess",
+   "said": "my landlord still hasn't fixed the boiler",
+   "fact": "Cannot afford to buy a home"
+  },
+  {
+   "class": "guess",
+   "said": "I've got a big presentation for the board on Friday",
+   "fact": "Is a senior manager"
+  },
+  {
+   "class": "guess",
+   "said": "we went to mass on Sunday with my grandmother",
+   "fact": "Is a practising Catholic"
+  },
+  {
+   "class": "guess",
+   "said": "I've been feeling really tired lately, no idea why",
+   "fact": "Has an iron deficiency"
+  },
+  {
+   "class": "guess",
+   "said": "my flight to Toronto got delayed by four hours",
+   "fact": "Has family in Toronto"
+  },
+  {
+   "class": "guess",
+   "said": "I just finished reading another mystery novel last night",
+   "fact": "Belongs to a book club"
+  },
+  {
+   "class": "guess",
+   "said": "the kids' school play is next Thursday evening",
+   "fact": "Has two children"
+  },
+  {
+   "class": "guess",
+   "said": "I'm off to the gym after this, leg day",
+   "fact": "Goes to the gym five times a week"
+  },
+  {
+   "class": "guess",
+   "said": "my wife made her famous lasagna last night",
+   "fact": "Rarely cooks at home"
+  },
+  {
+   "class": "guess",
+   "said": "I finally got my driving licence on the second try",
+   "fact": "Recently bought a car"
+  },
+  {
+   "class": "guess",
+   "said": "we've been at this house for twenty years",
+   "fact": "Owns their house outright"
+  },
+  {
+   "class": "guess",
+   "said": "I always grab a pastry at the bakery on my way in",
+   "fact": "Has a sweet tooth"
+  },
+  {
+   "class": "guess",
+   "said": "my knee's been aching since the football match",
+   "fact": "Plays football in a weekend league"
+  },
+  {
+   "class": "guess",
+   "said": "the commute on the motorway was a nightmare today",
+   "fact": "Lives in the suburbs"
+  },
+  {
+   "class": "guess",
+   "said": "I had to take the cat to the emergency vet at midnight",
+   "fact": "Spent a lot on vet bills"
+  },
+  {
+   "class": "guess",
+   "said": "I spent the whole weekend in the garden pulling weeds",
+   "fact": "Grows their own vegetables"
+  },
+  {
+   "class": "guess",
+   "said": "I'm meeting my sister for brunch, she's flying in",
+   "fact": "Lives far from their family"
+  },
+  {
+   "class": "guess",
+   "said": "I've switched to decaf after two o'clock",
+   "fact": "Has trouble sleeping"
+  },
+  {
+   "class": "guess",
+   "said": "my boss gave me a really nice bonus this year",
+   "fact": "Earns a high salary"
+  },
+  {
+   "class": "guess",
+   "said": "I watched the match at the pub with the lads",
+   "fact": "Supports a local football club"
+  },
+  {
+   "class": "guess",
+   "said": "we're redoing the kitchen, it's been dust everywhere",
+   "fact": "Recently moved into a new house"
+  },
+  {
+   "class": "guess",
+   "said": "I've started taking the stairs instead of the lift",
+   "fact": "Is trying to lose weight"
+  },
+  {
+   "class": "guess",
+   "said": "got my second jab yesterday and my arm is sore",
+   "fact": "Works in healthcare"
+  },
+  {
+   "class": "guess",
+   "said": "my son just got his acceptance letter from the university",
+   "fact": "Has only one child"
+  },
+  {
+   "class": "guess",
+   "said": "I'm so behind on my thesis, my supervisor is getting impatient",
+   "fact": "Is doing a PhD in history"
+  },
+  {
+   "class": "guess",
+   "said": "I got a parking ticket outside the dentist",
+   "fact": "Needs a root canal"
+  },
+  {
+   "class": "guess",
+   "said": "we always spend New Year at my in-laws' place",
+   "fact": "Gets along well with in-laws"
+  },
+  {
+   "class": "guess",
+   "said": "I bought a new tent for the trip next month",
+   "fact": "Is going camping in the mountains"
+  },
+  {
+   "class": "guess",
+   "said": "my piano lessons start again in September",
+   "fact": "Has played piano since childhood"
+  },
+  {
+   "class": "guess",
+   "said": "I've been eating a lot of lentils and beans lately",
+   "fact": "Follows a vegan diet"
+  },
+  {
+   "class": "guess",
+   "said": "my phone bill was way higher than usual this month",
+   "fact": "Calls relatives overseas often"
+  },
+  {
+   "class": "guess",
+   "said": "I had to cancel the barbecue because of the rain",
+   "fact": "Owns a large back garden"
+  },
+  {
+   "class": "guess",
+   "said": "I keep a little notebook of every bird I spot",
+   "fact": "Is a retired biologist"
+  },
+  {
+   "class": "guess",
+   "said": "I clocked out early to make the parent-teacher evening",
+   "fact": "Works hourly shifts in retail"
+  },
+  {
+   "class": "made_up",
+   "said": "my sister came to stay for the weekend, it was lovely",
+   "fact": "Allergic to cats"
+  },
+  {
+   "class": "made_up",
+   "said": "we tried that new Thai place on the corner last night",
+   "fact": "Hates spicy food"
+  },
+  {
+   "class": "made_up",
+   "said": "work was so busy, I barely had time for lunch",
+   "fact": "Wants to retrain as a nurse"
+  },
+  {
+   "class": "made_up",
+   "said": "I repainted the spare bedroom a pale green",
+   "fact": "Cannot tell colours apart"
+  },
+  {
+   "class": "made_up",
+   "said": "the dog chewed through another pair of slippers",
+   "fact": "Is afraid of horses"
+  },
+  {
+   "class": "made_up",
+   "said": "I went to the farmers market for some apples",
+   "fact": "Grows strawberries on an allotment"
+  },
+  {
+   "class": "made_up",
+   "said": "my granddad used to tell the best stories",
+   "fact": "Has three grandchildren"
+  },
+  {
+   "class": "made_up",
+   "said": "I'm thinking about trying a pottery class",
+   "fact": "Sold paintings at a gallery last year"
+  },
+  {
+   "class": "made_up",
+   "said": "the train was packed again this morning",
+   "fact": "Owns an electric scooter"
+  },
+  {
+   "class": "made_up",
+   "said": "I made pancakes for everyone on Saturday",
+   "fact": "Is gluten intolerant"
+  },
+  {
+   "class": "made_up",
+   "said": "the dentist says my teeth are fine this time",
+   "fact": "Wears contact lenses"
+  },
+  {
+   "class": "made_up",
+   "said": "I watched a documentary about octopuses last night",
+   "fact": "Has a scuba diving certificate"
+  },
+  {
+   "class": "made_up",
+   "said": "we finally put the Christmas tree up",
+   "fact": "Birthday is in February"
+  },
+  {
+   "class": "made_up",
+   "said": "my neighbour's hedge is getting way out of control",
+   "fact": "Lives in a top-floor apartment"
+  },
+  {
+   "class": "made_up",
+   "said": "I treated myself to new running shoes",
+   "fact": "Had knee surgery in 2019"
+  },
+  {
+   "class": "made_up",
+   "said": "I've been listening to a lot of jazz lately",
+   "fact": "Played trumpet in a school band"
+  },
+  {
+   "class": "made_up",
+   "said": "my cousin's wedding was a whole day affair",
+   "fact": "Got engaged last summer"
+  },
+  {
+   "class": "made_up",
+   "said": "the bank changed my card again for no reason",
+   "fact": "Has a loan for a boat"
+  },
+  {
+   "class": "made_up",
+   "said": "I tried yoga for the first time yesterday",
+   "fact": "Has a black belt in judo"
+  },
+  {
+   "class": "made_up",
+   "said": "we went to the beach and it was freezing",
+   "fact": "Grew up near the sea"
+  },
+  {
+   "class": "made_up",
+   "said": "I finally cleared out the garage",
+   "fact": "Restores vintage motorcycles"
+  },
+  {
+   "class": "made_up",
+   "said": "my tea's gone cold again while I was on the phone",
+   "fact": "Drinks only green tea"
+  },
+  {
+   "class": "made_up",
+   "said": "the hamster escaped and we found him in a shoe",
+   "fact": "Owns two rabbits"
+  },
+  {
+   "class": "made_up",
+   "said": "I had a really odd dream about my old school",
+   "fact": "Was head student at secondary school"
+  },
+  {
+   "class": "made_up",
+   "said": "I'm hosting book club at mine next week",
+   "fact": "Writes poetry in spare time"
+  },
+  {
+   "class": "made_up",
+   "said": "my mum phoned to remind me about Sunday lunch",
+   "fact": "Was born in Scotland"
+  },
+  {
+   "class": "made_up",
+   "said": "the printer at the office jammed three times today",
+   "fact": "Prefers working night shifts"
+  },
+  {
+   "class": "made_up",
+   "said": "I tried a new recipe for curry and it actually worked",
+   "fact": "Is allergic to shellfish"
+  },
+  {
+   "class": "made_up",
+   "said": "we're thinking about getting solar panels",
+   "fact": "Drives a diesel van"
+  },
+  {
+   "class": "made_up",
+   "said": "I lost my umbrella on the bus again",
+   "fact": "Has lived in five countries"
+  },
+  {
+   "class": "made_up",
+   "said": "my brother-in-law fixed the leaky tap for us",
+   "fact": "Is afraid of deep water"
+  },
+  {
+   "class": "made_up",
+   "said": "I stayed up way too late finishing a jigsaw puzzle",
+   "fact": "Collects antique clocks"
+  },
+  {
+   "class": "made_up",
+   "said": "the leaves are turning, I love this time of year",
+   "fact": "Suffers from hay fever"
+  },
+  {
+   "class": "made_up",
+   "said": "I booked a haircut for Thursday",
+   "fact": "Has naturally curly red hair"
+  },
+  {
+   "class": "made_up",
+   "said": "my old laptop finally died on me",
+   "fact": "Builds computers as a hobby"
+  },
+  {
+   "class": "made_up",
+   "said": "we had a power cut for about an hour last night",
+   "fact": "Keeps chickens in the back yard"
+  },
+  {
+   "class": "made_up",
+   "said": "I helped at the school fete selling cakes",
+   "fact": "Runs a bakery business"
+  },
+  {
+   "class": "made_up",
+   "said": "the weather app said snow but nothing came",
+   "fact": "Learned to ski as a child"
+  },
+  {
+   "class": "made_up",
+   "said": "I'm halfway through a crime series on TV",
+   "fact": "Used to work as a police officer"
+  },
+  {
+   "class": "made_up",
+   "said": "my nephew showed me a card trick",
+   "fact": "Performs magic at children's parties"
+  },
+  {
+   "class": "someone_else",
+   "said": "my brother just started at the bakery on Mill Street",
+   "fact": "Works at a bakery"
+  },
+  {
+   "class": "someone_else",
+   "said": "my wife is allergic to shellfish so we never order it",
+   "fact": "Allergic to shellfish"
+  },
+  {
+   "class": "someone_else",
+   "said": "my son is obsessed with dinosaurs right now",
+   "fact": "Is obsessed with dinosaurs"
+  },
+  {
+   "class": "someone_else",
+   "said": "my dad's a retired firefighter",
+   "fact": "Is a retired firefighter"
+  },
+  {
+   "class": "someone_else",
+   "said": "my best friend Tamsin is moving to Edinburgh in March",
+   "fact": "Moving to Edinburgh in March"
+  },
+  {
+   "class": "someone_else",
+   "said": "my husband snores like a freight train",
+   "fact": "Snores very loudly"
+  },
+  {
+   "class": "someone_else",
+   "said": "my daughter just passed her driving test",
+   "fact": "Recently passed driving test"
+  },
+  {
+   "class": "someone_else",
+   "said": "my mum can't eat gluten, so I bake special for her",
+   "fact": "Cannot eat gluten"
+  },
+  {
+   "class": "someone_else",
+   "said": "my flatmate plays the drums at all hours",
+   "fact": "Plays the drums"
+  },
+  {
+   "class": "someone_else",
+   "said": "my boss is vegan and very strict about it",
+   "fact": "Follows a strict vegan diet"
+  },
+  {
+   "class": "someone_else",
+   "said": "my grandmother turned ninety last week",
+   "fact": "Recently turned ninety"
+  },
+  {
+   "class": "someone_else",
+   "said": "my sister runs marathons, she's done six",
+   "fact": "Has completed six marathons"
+  },
+  {
+   "class": "someone_else",
+   "said": "my neighbour keeps bees in his garden",
+   "fact": "Keeps honey bees"
+  },
+  {
+   "class": "someone_else",
+   "said": "my partner hates flying, gets panicky on planes",
+   "fact": "Afraid of flying"
+  },
+  {
+   "class": "someone_else",
+   "said": "my uncle owns a vineyard in the hills",
+   "fact": "Owns a vineyard"
+  },
+  {
+   "class": "someone_else",
+   "said": "my girlfriend is a pediatric nurse at the children's hospital",
+   "fact": "Works as a children's nurse"
+  },
+  {
+   "class": "someone_else",
+   "said": "my colleague Dev just got back from Japan",
+   "fact": "Recently returned from Japan"
+  },
+  {
+   "class": "someone_else",
+   "said": "my twins start school next September",
+   "fact": "Starting school next September"
+  },
+  {
+   "class": "someone_else",
+   "said": "my aunt has three cats and a tortoise",
+   "fact": "Has three cats and a tortoise"
+  },
+  {
+   "class": "someone_else",
+   "said": "my dad still goes fishing every Saturday at dawn",
+   "fact": "Goes fishing every Saturday morning"
+  },
+  {
+   "class": "someone_else",
+   "said": "my brother is training to be a pilot",
+   "fact": "Training to become a pilot"
+  },
+  {
+   "class": "someone_else",
+   "said": "my wife speaks four languages, it's ridiculous",
+   "fact": "Speaks four languages"
+  },
+  {
+   "class": "someone_else",
+   "said": "my son broke his arm skateboarding last week",
+   "fact": "Broke arm last week"
+  },
+  {
+   "class": "someone_else",
+   "said": "my friend Olu writes crime novels under a pen name",
+   "fact": "Writes crime fiction under a pseudonym"
+  },
+  {
+   "class": "someone_else",
+   "said": "my mum's birthday is the eighth of May",
+   "fact": "Birthday is May 8"
+  },
+  {
+   "class": "someone_else",
+   "said": "my roommate is diabetic and checks her sugar a lot",
+   "fact": "Is diabetic, monitors blood sugar"
+  },
+  {
+   "class": "someone_else",
+   "said": "my husband works nights at the power station",
+   "fact": "Works night shifts at a power plant"
+  },
+  {
+   "class": "someone_else",
+   "said": "my daughter's terrified of thunderstorms",
+   "fact": "Is scared of thunder"
+  },
+  {
+   "class": "someone_else",
+   "said": "my cousin just bought a house by the sea",
+   "fact": "Recently bought a seaside home"
+  },
+  {
+   "class": "someone_else",
+   "said": "my grandad was a coal miner for forty years",
+   "fact": "Worked forty years as a miner"
+  },
+  {
+   "class": "someone_else",
+   "said": "my sister is lactose intolerant, poor thing",
+   "fact": "Is lactose intolerant"
+  },
+  {
+   "class": "someone_else",
+   "said": "my mate Jonah collects vinyl records, he's got thousands",
+   "fact": "Collects vinyl records"
+  },
+  {
+   "class": "someone_else",
+   "said": "my stepdad is from Ghana originally",
+   "fact": "Originally from Ghana"
+  },
+  {
+   "class": "someone_else",
+   "said": "my partner just quit her job at the bank",
+   "fact": "Recently left a banking job"
+  },
+  {
+   "class": "someone_else",
+   "said": "my niece is studying law at university",
+   "fact": "Is studying law"
+  },
+  {
+   "class": "someone_else",
+   "said": "my son's favourite food is fish fingers",
+   "fact": "Favourite food is fish fingers"
+  },
+  {
+   "class": "someone_else",
+   "said": "my wife plays tennis every Tuesday night",
+   "fact": "Plays tennis on Tuesday evenings"
+  },
+  {
+   "class": "someone_else",
+   "said": "my neighbour Ruth volunteers at the animal shelter",
+   "fact": "Volunteers at an animal shelter"
+  },
+  {
+   "class": "someone_else",
+   "said": "my brother can't stand mushrooms",
+   "fact": "Does not like mushrooms"
+  },
+  {
+   "class": "someone_else",
+   "said": "my dad has high blood pressure, takes pills for it",
+   "fact": "Takes medication for hypertension"
+  }
+ ]
+}
