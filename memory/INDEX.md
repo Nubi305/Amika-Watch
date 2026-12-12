@@ -910,7 +910,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
   - F-character-1900 Honesty denial patterns must anchor at a sentence start, and Python heredoc escapes can break them
   - F-character-1901 Round 52-6: more denials of being an AI are caught after the fixed line
-- `findings/ci.md`: 159 findings
+- `findings/ci.md`: 161 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1070,7 +1070,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-1507 The lead rewrites docs/compile/REQUEST.md's last line on merge; a worker's probe line must stay last
   - F-ci-1900 check_guards bans the word whatsapp in Swift strings
   - F-ci-1901 Compile 49020222966 ran on 2aa76147, not on the pushed head 75716a7f
-- `findings/crisis.md`: 34 findings
+  - F-ci-129 A push that carries code and no [skip ci] starts the full CI run, not only Compile
+  - F-ci-130 The nightly setup-mac on Intel was red from 2026-12-05 because the status check ran one second after a Bridge restart
+- `findings/crisis.md`: 35 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1105,7 +1107,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-32 Crisis round 9: no candidate meets every bar; r8-dual stays; one bounded try g9c, then the round closes
   - F-crisis-2100 Blind round 1 on 4116c09: the crisis screen flagged stop lines before the stop rule
   - F-crisis-1600 The crisis screen file grew with round 8's closer route
-- `findings/deed.md`: 33 findings
+  - F-crisis-33 Crisis round 9 closed with nothing shipped: r8-dual stays the screen
+- `findings/deed.md`: 34 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
   - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
@@ -1139,6 +1142,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-deed-1916 An imperative 'Put it in your calendar!' was read as her claim
   - F-deed-1917 tools/deed_vectors.py picks up every deed set file, including owner52.json
   - F-deed-1918 Round 52 on 19f86fda: check_all passed; owner cut 0 of 7263; residual 14 tails
+  - F-deed-13 true-word 19f86fda merged: second blind round met the owner-turn bars, tails and denials still open
 - `findings/deed-care.md`: 1 finding
   - F-deed-care-1800 Deed rule must also run on wider recall questions, after the recall check
 - `findings/device.md`: 3 findings
@@ -1197,7 +1201,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-10 Blind round 33-A on hands round 30: better than the lead on three counts, four faults in what it adds
   - F-hands-11 Round 37-C (phone-hands 2a136b5f): every merge bar met on the same 227 lines
   - F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
-- `findings/his-life.md`: 23 findings
+- `findings/his-life.md`: 25 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
@@ -1221,6 +1225,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-his-life-1813 his-life round 51 own rows are not blind and do not stand in for the lead's bars
   - F-his-life-1814 his-life round 52 counts on a subagent-written set, before any tuning on it
   - F-his-life-1815 widening the tier 2 gate changes recorded fixtures and two tests
+  - F-his-life-08 Two rules met in one test: a recall ask's answer is true only when it is held
+  - F-his-life-09 his-life round 53: parts built on one stranger do not carry to the next; most of what is left is on the claim side
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
@@ -1291,7 +1297,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
 - `findings/macneed.md`: 1 finding
   - F-macneed-17700 MacNeed precision case: climate questions ("this time of year", season + weather words) are taken as .tools
-- `findings/memory.md`: 15 findings
+- `findings/memory.md`: 17 findings
   - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
   - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba
   - F-memory-03 Core review re-check at parity-guard 8d311b82: 14-4, 14-2, 14-1 hold; names filed from talk are left
@@ -1307,6 +1313,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-12 parity-guard a0a5daf0 merged as a recorded exception; the learn call makes up facts on 9 of 45 lines
   - F-memory-13 Recall by meaning: the app's own text encoder finds reworded facts; the crisis-tuned copy does not
   - F-memory-17700 An unchanged rewrite of a fact moves its time with no fact_history row, so takeBack deleted a fact he said earlier
+  - F-memory-14 A wide digit in their words crashed recall on the Swift side; fixed on the lead
+  - F-memory-15 Forget by word rules leaves the value somewhere in 12 of 20 stranger stores; the sheet must not say more than it does
 - `findings/memory-eval.md`: 7 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
@@ -1468,10 +1476,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-1501 Chat keeps turns across launches; a demo test needs a clean Chat
   - F-setup-1502 Home's Setup card and Settings > Setup share one setup sheet (unsure)
   - F-setup-1503 Easy setup taps: 8 to a first reply, 10 to Home (the D-1500 note says 10 and 12)
-- `findings/speaks-first.md`: 3 findings
+- `findings/speaks-first.md`: 4 findings
   - F-speaks-first-01 speaks-first 8728ebf0 on the 30 blind states: mechanics pass, but she calls him by her own name in 29 of 89 morning line
   - F-speaks-first-02 speaks-first fix sha ab7ee56f: name, past event, space, second flag and time-of-day gates; phone-eval reruns the 30 stat
   - F-speaks-first-03 speaks-first round 3 on 45 blind states: nothing made up, but she is silent in 32 and asks about a called-off event once
+  - F-speaks-first-04 What the real learn path files: dates sit in event_on on rules and thread rows; the learn call makes other people's even
 - `findings/stop-phrases.md`: 1 finding
   - F-stop-phrases-2100 Stop phrases during phone-hands' pending question: who takes what
 - `findings/talk.md`: 8 findings

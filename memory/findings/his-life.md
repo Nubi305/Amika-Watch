@@ -124,3 +124,15 @@ Gate on 120 made-up lines (60 asks, 60 ordinary) written by a fresh subagent tha
 Widening tier 2's gate changed the recorded turns: recall went 18 to 21, then 20 after a guard; story 4 to 3. Two turns that had recorded `model failed: EmptyReply` now have replies. Two tests failed: `FAILED tests/test_recall_care.py::test_tier_two_leaves_talk_and_his_questions_of_judgement[I've completely forgotten my locker number. Help?]` and `FAILED tests/test_deed_care.py::test_round_2h_an_inbox_ask_whose_reply_gives_her_story_as_his_is_storys[Any mail from my grandma?]`. Fix: a closed guard on what/how do/would/did you questions; then 845 passed, 1 xfailed.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7609 tool","3534add4:L7614 agent","3534add4:L7615 tool","3534add4:L7620 agent","3534add4:L7625 tool","3534add4:L7629 agent"],"by":["claude-code"]} -->
+
+## F-his-life-08 Two rules met in one test: a recall ask's answer is true only when it is held
+true-word's test called a name in her reply her true answer while the session's memory held nothing. his-life's wider tier-2 gate reads remind me of my landlord's name as a life ask and, with nothing held, replaces the name with Let me not guess. Tell me? That is the rule working. The test now gives her memory the name (reply stands whole, title's full stop included) and a twin pins the unheld case as recall care's, not deed care's. Swift 2853 tests in 517 suites green after. When two care rules land in one batch, a test that says true must hold the fact.
+Why: Gate full64 on 477c4fa8: one Swift test red after merging his-life 4470a71e with true-word 19f86fda; every Python suite
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-his-life-09 his-life round 53: parts built on one stranger do not carry to the next; most of what is left is on the claim side
+Second stranger, round 52 to round 53: rhetorical opened 12 to 8 of 40 (bar 2, missed); real lookalikes open 38 of 40; asks open 38 of 60; ordinary open 6 of 60. On the first stranger (built on): rhetorical 19 to 0, asks 48 to 59. The reviewer's 10 rows: the gate was open on 7 (an earlier report said no check opened on all 10; that was wrong). Gate shut 3. Claim not read 7: value not counted as a value 3 (lower-case), no claim shape 2, value not taken as first after the shape 2. Order set by the lead: claim side first (value read by position in closed shapes), then ask parts, a third stranger measured once, one sha to the ninth set (made-up stays at most 6 of 40).
+Why: his-life's second stranger's 200 lines (measured once, not tuned on) and fable-review-app's diagnosis of the 10 made-up
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

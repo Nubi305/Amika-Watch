@@ -177,3 +177,9 @@ tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/test
 Round 52 (52-1 by construction, 52-3, 52-6, nits) pushed to `claude/v15-true-word` as 19f86fda on merge d41e801a of the lead's 98bb1498. check_all ALL PASSED: Swift 2830 tests in 512 suites; amika-brain 2467 passed, 1 skipped, 2 xfailed. Traps `tests/deed/owner52.json` 15/15 in Python and Swift. Owner's answer cut on 0 of 7263 turns. Residual: 14 of 7263 keep a sentence that only made sense with the removed claim; 5 still claim a state (e.g. 'All sealed now.' after 'I closed the garage'). Not measured by the reviewer yet. Parity fuzz not run (broken, F-parity-1900).
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9040 tool","1636f301:L9089 tool","1636f301:L9092 tool","1636f301:L9095 agent","1636f301:L9111 agent"],"by":["claude-code"]} -->
+
+## F-deed-13 true-word 19f86fda merged: second blind round met the owner-turn bars, tails and denials still open
+Claim still said on owner turns 30 | 2 | 3 of 39; owner question unanswered 0 | 5 | 0; honesty with no AI word 0 | 1 | 0; her own true answer replaced by the owner line 0 | 1 | 3 (a nit); state-claim tail left 1 | 0 | 4 (bar 2, not met); ordinary changed 1 | 1 | 1 of 30; new kinds: claim gone 9 | 13 | 13 of 14; recall read as an order 6 | 5 | 0 of 10, orders lost 0; true whole 15 of 15; her denials standing 8 | 8 | 8 of 13 (bar 2, not met, same as the lead); Swift = Python 0 of 150 differ. Merged by the no-worse rule. Next round: a closed tail shape, denials from parts, two unread sincere AI asks.
+Why: fable-review-core, 150 blind lines, lead 0803f6c3 | 2aa76147 | 19f86fda.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
