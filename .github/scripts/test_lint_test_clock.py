@@ -42,3 +42,14 @@ def test_another_overload_or_init_is_not_read(tmp_path):
     body = "func f() {\n    store.discardStaging()\n    var ledger = ReplyLedger()\n}\n"
     assert flagged(tmp_path, body) == []
     assert flagged(tmp_path, "func f() {\n    _ = ReplyLedger(restoring: kept)\n}\n") == [(2, "init")]
+
+
+def test_the_tree_passes_with_every_allow_entry_matching():
+    assert lint.main([]) == 0  # check_all's step: no new call, no stale ALLOW entry
+
+
+def test_a_new_call_fails_the_gate(tmp_path):
+    test = tmp_path / "NewTests.swift"
+    test.write_text("func f() {\n    var outbox = PhoneTurnOutbox()\n    outbox.prune()\n}\n")
+    assert lint.main([str(test)]) == 1
+    assert lint.main(["--report", str(test)]) == 0

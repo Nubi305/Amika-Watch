@@ -9,7 +9,9 @@ TimeInterval or Double whose default reads the clock is read from the source eac
 matched to one by its name (an init by its type's name) and its argument labels; a method call's receiver is matched to
 the type when the test file shows the variable's type, and otherwise only when the name is the Sources' one function
 of that name and the call's labels fit it. A call that only needs "some time" says so on its line or the line above:
-`// clock-lint: <why the real clock is fine here>`.
+`// clock-lint: <why the real clock is fine here>`, or is listed in ALLOW below with its reason (lead, 2026-12-12: the
+four calls on the lead that only need "some time"). check_all runs it: a new call that leans on the clock fails the
+gate, and so does an ALLOW entry that no longer matches a call.
 
     python3 .github/scripts/lint_test_clock.py [--report] [files or folders...]   (default: AmikaCore/Tests)
 
@@ -25,6 +27,18 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "AmikaCore/Sources"
 DEFAULT = ("AmikaCore/Tests",)
 OPT_OUT = "clock-lint:"
+# (test file, the call's line as it stands, stripped, why the real clock is fine there)
+ALLOW = (
+    ("AmikaCore/Tests/AmikaCoreTests/ErrorMatrixAndAccessibilityTests.swift",
+     '#expect(AccessibilityText.label(.digest, AccessibilityContext(needsReply: 2)) == "Digest, 2 need reply")',
+     "no digest time is given, so the clock is not read"),
+    ("AmikaCore/Tests/AmikaCoreTests/BridgeOpsV15Tests.swift", "let export = try await client.exportData()",
+     "the clock only names the file, and the name is not read"),
+    ("AmikaCore/Tests/AmikaCoreTests/BridgeOpsV15Tests.swift",
+     "await #expect(throws: BridgeError.unauthorized) { _ = try await client.exportData() }", "it throws first"),
+    ("AmikaCore/Tests/AmikaCoreTests/BridgeOpsV15Tests.swift",
+     "await #expect(throws: BridgeError.invalidResponse) { _ = try await client.exportData() }", "it throws first"),
+)
 CLOCK_DEFAULT = re.compile(r"^\s*(?:(\w+)\s+)?(\w+)\s*:\s*(?:Date|TimeInterval|Double)\s*=\s*"
                            r"(?:Date\(\)(?:\.timeIntervalSince1970)?|Date\.now|\.now)\s*$")
 DECL = re.compile(r"\b(?:func\s+(\w+)|(init))\s*(?:<[^>]*>)?\s*\(")
@@ -218,13 +232,19 @@ def main(argv: list[str]) -> int:
         p = ROOT / t
         paths += sorted(p.rglob("*.swift")) if p.is_dir() else [p]
     decls = clocked_functions()
-    hits = flagged(paths, decls)
+    found = flagged(paths, decls)
+    allowed = {(f, t) for f, t, _ in ALLOW}
+    hits = [h for h in found if (h[0], h[2]) not in allowed]
+    stale = [] if [a for a in argv if a != "--report"] else sorted(allowed - {(h[0], h[2]) for h in found})
     print(f"lint_test_clock: {len(decls)} functions default to the real clock: "
           + ", ".join(f"{d.owner}.{d.name}({d.clock}:)" for d in decls))
     for file, line, text, d in hits:
         print(f"{file}:{line}: {d.owner}.{d.name} without {d.clock}: ({d.where}): {text[:120]}")
-    print(f"lint_test_clock: {len(hits)} test call(s) lean on the real clock")
-    return 0 if report or not hits else 1
+    for file, text in stale:
+        print(f"{file}: ALLOW entry matches no call any more: {text[:120]}")
+    print(f"lint_test_clock: {len(hits)} test call(s) lean on the real clock ({len(found) - len(hits)} allowed, "
+          f"{len(stale)} stale allow entries)")
+    return 0 if report or not (hits or stale) else 1
 
 
 if __name__ == "__main__":

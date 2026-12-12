@@ -99,7 +99,7 @@ struct BridgeOpsV15Tests {
         let data = try fixture("export.json")
         let transport = FakeTransport([HTTPResponse(status: 200, body: data), HTTPResponse(status: 401)])
         let client = try BridgeClient(baseURL: base, apiKey: "K", transport: transport)
-        let export = try await client.exportData()  // clock-lint: the clock only names the file, and the name is not read
+        let export = try await client.exportData()
         #expect(transport.sent.first?.url.path == "/export" && transport.sent.first?.method == "GET")
         #expect(export.format == 1 && export.userId == "main" && export.rawJSON == data)
         #expect(export.chatHistory.map(\.role) == [.user, .amika] && export.chatHistory.first?.text == "Hi Amika")
@@ -108,13 +108,13 @@ struct BridgeOpsV15Tests {
         #expect(export.settings == AmikaSettings().bridgeSettings)
         #expect(export.notIncluded.contains("photos (never stored)"))
         #expect(export.fileName == "amika-export-2026-12-01.json")
-        await #expect(throws: BridgeError.unauthorized) { _ = try await client.exportData() }  // clock-lint: it throws first
+        await #expect(throws: BridgeError.unauthorized) { _ = try await client.exportData() }
     }
 
     @Test func exportRejectsAnUnexpectedBody() async throws {
         let client = try BridgeClient(baseURL: base, apiKey: "K",
                                       transport: FakeTransport([HTTPResponse(status: 200, body: Data("<html>".utf8))]))
-        await #expect(throws: BridgeError.invalidResponse) { _ = try await client.exportData() }  // clock-lint: it throws first
+        await #expect(throws: BridgeError.invalidResponse) { _ = try await client.exportData() }
     }
 }
 
