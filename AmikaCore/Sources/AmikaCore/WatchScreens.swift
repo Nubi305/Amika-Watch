@@ -119,7 +119,7 @@ extension TalkFailure {
     /// Not paired has none: spec 22.5 "No, user must re-pair".
     public var action: TalkFailureAction? {
         switch self {
-        case .micDenied: .typeInstead
+        case .micDenied, .micSilent: .typeInstead
         case .watchNotPaired: nil
         case .iPhoneNotReachable, .didNotHear, .tooSlow, .bridge: .retry
         }

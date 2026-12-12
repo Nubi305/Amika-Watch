@@ -178,6 +178,7 @@ struct ChatView: View {
                     }
                     ForEach(lines) { line in
                         ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
+                        if line.fromAmika, line.id == lines.last?.id { HandsUndoButton(model: model, line: line.text, turnId: line.turnId) }  // round 30: Undo, 10 s
                         if line.mode.madeOnIPhone && line.fromAmika {
                             LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -470,7 +471,7 @@ struct PhoneSettingsView: View {
                     NavigationLink { SetupScreen(model: model) } label: { Text("Setup") }
                         .accessibilityIdentifier("settingsSetup")
                     ForEach(SettingsGroup.allCases) { group in
-                        NavigationLink(value: group) { Text(group.title) }
+                        NavigationLink(value: group) { Text(group.title(macPaired: !model.apiKey.isEmpty)) }
                             .accessibilityIdentifier(group.identifier)
                     }
                 }

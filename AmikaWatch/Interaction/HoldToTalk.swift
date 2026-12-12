@@ -83,6 +83,7 @@ struct HoldToTalkArea<Content: View>: View {
 
     private func hint(_ mode: TalkMode) -> String {
         switch model.talk.state {
+        case .listening where !model.micLive: MicWatchdog.startingLabel  // watch-real: not "Listening" before the mic is live
         case .listening: model.isHolding || mode != .holdToTalk ? "Listening..." : "Listening... tap to send"
         case .idle: mode.idleHint
         default: model.talk.state.label

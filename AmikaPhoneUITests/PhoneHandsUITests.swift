@@ -67,4 +67,24 @@ final class PhoneHandsUITests: XCTestCase {
         XCTAssertTrue(waitFor(app, "I cancelled your reminder", timeout: 10), "she must cancel it")
         screenshot(app, "phone-hands-cancelled")
     }
+
+    /// Round 30: the Undo button beside her line takes the booking back, within 10 s, once; then it is gone.
+    func testUndoOnHerLineTakesTheBookingBack() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest"]
+        app.launch()
+        app.tabBars.buttons["Chat"].tap()
+
+        send(app, "remind me at 7 to water the ferns")
+        XCTAssertTrue(waitFor(app, "to water the ferns.", timeout: 20), "the reminder was not booked")
+        let undo = element(app, "handsUndo")
+        XCTAssertTrue(undo.waitForExistence(timeout: 5), "no Undo button beside her line")
+        screenshot(app, "phone-hands-undo-button")
+        undo.tap()
+        XCTAssertTrue(waitFor(app, "Okay, undone: I cancelled the reminder I just set.", timeout: 10), "Undo must take the booking back")
+        XCTAssertFalse(element(app, "handsUndo").exists, "an undo cannot be undone: the button goes")
+        send(app, "What reminders do I have?")
+        XCTAssertFalse(waitFor(app, "You have one reminder", timeout: 5), "nothing may stay booked after the undo")
+        screenshot(app, "phone-hands-undone")
+    }
 }

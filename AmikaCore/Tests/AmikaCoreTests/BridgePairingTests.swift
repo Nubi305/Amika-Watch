@@ -98,7 +98,7 @@ struct PairedOnceTests {
             .deletingLastPathComponent().deletingLastPathComponent()
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         let body = String(model[try #require(model.range(of: "func answerOnIPhone(")).lowerBound...])
-        let fence = try #require(body.range(of: "guard brain.current(id) else { return true }")).lowerBound
+        let fence = try #require(body.range(of: "guard brain.current(id), !gone(id) else { return true }")).lowerBound
         let chat = try #require(body.range(of: "chat.append(ChatLine(fromAmika: false, text: heard")).lowerBound
         #expect(fence < chat)
     }

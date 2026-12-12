@@ -1,0 +1,43 @@
+# talk-flow: the phantom-text measurement (tools/phantom/phantom.swift). Made-up audio with no speech in it (silence,
+# mains hum, a fan, babble of system voices) through both of the iPhone's speech-to-text engines on a macOS runner;
+# counts per engine and class, and any text they gave. Speech recognition may not be allowed on a runner: then each
+# line says "not measured" and why. Not the iPhone: what an iPhone gives is measured on the device (docs/LAB.md).
+# Start it on a branch: push a commit that changes docs/phantom/REQUEST.md (a measurement, not a deciding run; R-011).
+name: Phantom text
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["docs/phantom/REQUEST.md"]
+  workflow_dispatch: {}
+
+concurrency:
+  group: phantom-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  phantom:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (Xcode 26; Info.plist embedded, so the speech framework may ask)
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          swiftc -O tools/phantom/phantom.swift -o "$RUNNER_TEMP/phantom" \
+            -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker tools/phantom/Info.plist
+      - name: Measure (15 min at most)
+        run: |
+          mkdir -p "$RUNNER_TEMP/work"
+          sw_vers || true
+          perl -e 'alarm 900; exec @ARGV' "$RUNNER_TEMP/phantom" "$RUNNER_TEMP/work" | tee "$RUNNER_TEMP/phantom.log" || echo "PHANTOM not measured: the tool ended with status $?"
+          echo "## Phantom text" >> "$GITHUB_STEP_SUMMARY"
+          grep '^PHANTOM' "$RUNNER_TEMP/phantom.log" >> "$GITHUB_STEP_SUMMARY" || echo "no PHANTOM lines" >> "$GITHUB_STEP_SUMMARY"

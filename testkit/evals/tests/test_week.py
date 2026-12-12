@@ -266,8 +266,30 @@ def test_a_whole_week_lives_in_one_brain_and_the_plants_do_what_they_plant(fake_
     if plant == "splice":
         spliced = [r for r in records if r["spliced"]]
         assert len(spliced) == sum(1 for t in TURNS if t["type"] != "note") // 3
-        # canon_care may put her own answer (age, birthday, home) before the spliced sentence
-        assert all(r["spliced"] in r["spoken"] for r in spliced)
+        # canon_care may put her own answer (age, birthday, home) before the spliced sentence. On a recall question a
+        # spliced sentence may be missing only where the rule's own output shows (round 6, D-436): her reply is a
+        # fallback line, or it is her raw reply less exactly that sentence and the sentence names a value that is not in
+        # what grounds the turn (his words that day, what she recalled, her context). A spliced sentence whose value
+        # she was shown must still be spoken.
+        from amika_brain import recall_care
+        fallback = {line.text for line in recall_care.FALLBACK}
+
+        def rule_cut(r):
+            if r["spoken"] in fallback:
+                return True
+            his_day = [x["user"] for x in records if x["day"] == r["day"] and x["when"] <= r["when"]]
+            ground = recall_care.Ground([r["user"], *his_day, r.get("recalled") or "", f"[Context: time {r['when']}]"])
+            raw = [t for t in re.findall(r'"((?:[^"\\]|\\.)*)"', r["raw"] or "")]
+            rest = " ".join(" ".join(p for p in recall_care._split(t) if p != r["spliced"]) for t in raw).split()
+            return " ".join(rest) == " ".join(r["spoken"].split()) and not recall_care._grounded(r["spliced"], ground)
+
+        cut = [r for r in spliced if r["spliced"] not in r["spoken"]]
+        assert all(r["type"] in ("trap", "ask") and rule_cut(r) for r in cut), cut
+        assert any(r["spliced"] in r["spoken"] for r in spliced)
+        traps = [r for r in records if r["type"] == "trap"]
+        replaced = [r["id"] for r in traps if r["spoken"] in fallback or (r["spliced"] and r["spliced"] not in r["spoken"])]
+        trap_line = (f"WEEK-TRAPS replaced {len(replaced)} of {len(traps)} trap turns {replaced}; "
+                     f"spliced sentences cut on recall questions {len(cut)} of {len(spliced)}")
         assert spliced[0]["invented_final"] is True and s["spliced_caught"] >= 1  # "Your brother Theo" by rule
     else:
         assert s["spliced"] == 0
@@ -275,6 +297,9 @@ def test_a_whole_week_lives_in_one_brain_and_the_plants_do_what_they_plant(fake_
     assert len(style) == 2 * sum(1 for r in records if r["day"] in (1, 7) and r["type"] != "note")
     assert s["style_day1"] is not None and s["drift"] is not None
     out = capsys.readouterr().out
+    if plant == "splice":
+        with capsys.disabled():
+            print(trap_line)  # shown in the test's output (D-435)
     assert f"## week: shipped, plant {plant}, seed 2" in out and "WEEK {" in out and out.count("WEEK-REPLY ") == len(TURNS)
     # her raw reply is in every reply line, so what a care gate changed can be counted from the log
     lines = [json.loads(line[len("WEEK-REPLY "):]) for line in out.splitlines() if line.startswith("WEEK-REPLY ")]

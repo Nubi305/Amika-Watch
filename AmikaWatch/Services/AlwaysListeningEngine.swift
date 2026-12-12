@@ -56,11 +56,17 @@ final class WakeCapture: @unchecked Sendable {
         }
     }
 
-    /// Must first be called from a user tap in the foreground (watchOS rule, F-listening-01).
-    func start() throws {
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .default)
-        try session.setActive(true)
+    /// Must first be called from a user tap in the foreground (watchOS rule, F-listening-01). watch-real (reviewer
+    /// round 30): the session's activation and the engine's start run on the session queue, never the main actor;
+    /// `done` is told on the main actor, nil or the error. A stop before it ran undoes it (queued after it).
+    func start(done: @escaping @MainActor @Sendable (Error?) -> Void) {
+        // The wake mic holds the session through its one owner (AudioSessionDriver): play-and-record, kept as it is
+        // while a Talk turn, her hour line or a clip comes and goes; let go in stop().
+        AudioSessionDriver.shared.acquire(.wakeMic, then: { [weak self] in try self?.startEngine() }, done: done)
+    }
+
+    /// On the session queue, with the session active.
+    private func startEngine() throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw AmikaAudioError.noMicrophone }
@@ -84,16 +90,24 @@ final class WakeCapture: @unchecked Sendable {
         }
     }
 
+    /// Stops the mic (on the session queue, after a start queued there) and lets go of the session. Call once per
+    /// start that succeeded; a start that failed was let go by the driver.
     func stop() {
+        lock.withLock {
+            collector.reset()
+            generation += 1
+        }
+        AudioSessionDriver.shared.enqueue { [weak self] in self?.stopEngine() }
+        AudioSessionDriver.shared.release(.wakeMic)
+    }
+
+    /// On the session queue.
+    private func stopEngine() {
         if tapInstalled {
             engine.inputNode.removeTap(onBus: 0)
             tapInstalled = false
         }
         engine.stop()
-        lock.withLock {
-            collector.reset()
-            generation += 1
-        }
     }
 
     // MARK: speech gate
@@ -216,6 +230,9 @@ final class AlwaysListeningEngine {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var snippetId = ""
+    /// talk-flow's wake_id: the WakeResult id of the last verdict that may start a turn (the Watch's snippet id for
+    /// `.verified`, the iPhone's result id for `.remoteWake`). Read by the turn the wake starts.
+    @ObservationIgnored private(set) var lastWakeVerdictId: String?
     @ObservationIgnored private var pendingSnippet = Data()
     @ObservationIgnored private var idleSince: Date?
     @ObservationIgnored private var talkWasIdle = true
@@ -297,8 +314,13 @@ final class AlwaysListeningEngine {
         observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
                                             queue: nil) { @Sendable note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            guard raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began else { return }
-            Task { @MainActor in AlwaysListeningEngine.shared.interrupted() }
+            let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+            let began = raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .began
+            let shouldResume = AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)
+            // watch-real: the session's side is the driver's (it activates again for the holders still in).
+            Task { @MainActor in
+                if began { AlwaysListeningEngine.shared.interrupted() } else { AlwaysListeningEngine.shared.interruptionEnded(shouldResume) }
+            }
         })
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { @Sendable _ in
             Task { @MainActor in AlwaysListeningEngine.shared.configurationChanged() }
@@ -340,11 +362,15 @@ final class AlwaysListeningEngine {
         switch message {
         case .wakeResult(let result) where result.origin == "phone":
             // A Talk turn by hand is running: the iPhone's wake must not toggle it off (review N5).
-            if result.matched, talkIsIdle?() ?? true { run(.remoteWake) }
+            if result.matched, talkIsIdle?() ?? true {
+                lastWakeVerdictId = result.id  // talk-flow: the turn this starts names it (wake_id)
+                run(.remoteWake)
+            }
         case .wakeResult(let result) where result.id == snippetId:
             if WakeResult.verifierUnavailableErrors.contains(result.error) {
                 run(.verifierUnavailable)  // the iPhone cannot check: say so instead of "Listening" (review N7)
             } else {
+                lastWakeVerdictId = result.id  // talk-flow: the snippet id the wake turn names (wake_id)
                 run(.verified(matched: result.matched))
             }
         case .listeningStatus(let status) where status.device == "phone":
@@ -402,6 +428,10 @@ final class AlwaysListeningEngine {
         saveGateStats()
     }
 
+    /// watch-real: the wake capture's starts, numbered on the main actor; and whether one is running (its hold is in).
+    private var captureRuns = 0
+    private var capturing = false
+
     private func run(_ event: ListeningEvent) {
         let actions = core.handle(event, now: Date().timeIntervalSince1970)
         publish()
@@ -417,15 +447,28 @@ final class AlwaysListeningEngine {
                 run(.captureStarted)
                 return
             }
-            do {
-                try capture.start()
-                run(.captureStarted)
-            } catch {
-                capture.stop()
-                run(.captureFailed(micDenied: false))
+            captureRuns += 1
+            let thisRun = captureRuns
+            capturing = false
+            capture.start { [weak self] error in
+                // reviewer round 30-10: an answer for a start that a stop (or a newer start) overtook does nothing;
+                // that stop already let go (or lets go now, for a start that succeeded after it).
+                guard let self else { return }
+                guard self.captureRuns == thisRun else {
+                    if error == nil { self.capture.stop() }
+                    return
+                }
+                if error == nil {
+                    self.capturing = true
+                    self.run(.captureStarted)
+                } else {
+                    self.run(.captureFailed(micDenied: false))
+                }
             }
         case .stopCapture:
-            capture.stop()
+            captureRuns += 1
+            if capturing { capture.stop() }
+            capturing = false
             wipeSnippet()
         case .sendSnippet:
             snippetId = UUID().uuidString
@@ -465,6 +508,14 @@ final class AlwaysListeningEngine {
 
     private func interrupted() {
         run(.interruptionBegan)
+    }
+
+    /// watch-real, lead's point 1: the interruption is over and the system says the app may resume: a wake mic the
+    /// interruption paused starts again by the same path as the person's tap. Whether watchOS lets the mic start
+    /// while the app is in the background here: not measured (a refusal pauses it with "Tap to resume", as before).
+    private func interruptionEnded(_ shouldResume: Bool) {
+        guard shouldResume, core.state == .paused(.interrupted), !uiTestMode else { return }
+        run(.startTapped)
     }
 
     /// The engine stops itself when the audio route or session changes under it. Never pretend: pause.

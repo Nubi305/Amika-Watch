@@ -236,7 +236,7 @@ def test_the_shipped_apps_call_what_the_lab_models():
     assert "SentVoiceChunks()" in watch and "talk.audioStalled(at: now)" in watch
     assert "finishedTalks.contains(chunk.id)" in phone  # phoneRemembersFinished
     assert "ChunkAssembler.iPhone(startedAt:" in phone and "relay.retransmit(index: index)" in phone  # gapRequests, endProbe
-    assert "case .talkStart(" in phone and ".talkStart(id: talkId" in watch  # watchAnnouncesTurn (audit 22.3-u6)
+    assert "case .talkStart(" in phone and ".talkStart(id: id, sessionId: self.sessionId" in watch  # watchAnnouncesTurn (audit 22.3-u6)
 
 
 def test_the_shipped_apps_upload_what_the_lab_models():
@@ -258,13 +258,14 @@ def test_the_watch_keeps_the_re_review_fixes():
     """Re-review N1-N4 (docs/reviews/v15-perf-r2.md on the lead), read from WatchViewModel: not compiled on Linux."""
     watch = (ROOT / "AmikaWatch" / "ViewModels" / "WatchViewModel.swift").read_text()
     assert "event(.audioPlaying(playsUntil: until))" in watch  # N1: Speaking on the first audio that plays
-    assert "let newText = !replyTextFinal" in watch and "replyTextFinal = true" in watch  # N2: text once per talk
+    # N2: text once per talk. watch-real: the reply receiver drops a duplicate part and finishes the text once.
+    assert "guard !step.otherTurn, !step.duplicate else { return }" in watch and "} else if step.textNowFinal {" in watch
     start = watch.index("private func startListening()")
     body = watch[start:watch.index("private func stopListening()")]
     assert "voice = ReplyVoiceQueue()" in body and "replyFallback = false" in body and "replyTextFinal = false" in body  # N3
     assert "if voiceWanted, let step = voice.tick(at: now)" in watch  # N4: no draining after Stop
     # Review r3 B2: the mic stops whenever handle() says so, not only on the way to Thinking.
-    assert "switch talk.recorderStop(mustStop: mustStopRecorder)" in watch and "case .discard:\n            _ = recorder.stop()" in watch
+    assert "switch talk.recorderStop(mustStop: mustStopRecorder)" in watch and "case .discard:\n            _ = stopRecorder()" in watch
     assert "if voiceWanted {  // after Stop" in watch
 
 

@@ -106,12 +106,12 @@ The iPhone app carries these model files (`PhoneModels/voice`, fetched at build 
   Apache License 2.0). Full text: https://www.apache.org/licenses/LICENSE-2.0
 - Silero VAD v6.2.1, Core ML conversion: https://huggingface.co/FluidInference/silero-vad-coreml at revision
   b419383c55c110e2c9271fa6ee0ea83d03c70d96. MIT License (Silero VAD by Silero Team, https://github.com/snakers4/silero-vad).
-- The crisis screen (`crisis/crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16.bin`): BAAI/bge-small-en-v1.5
+- The crisis screen (`crisis/crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16.bin`): BAAI/bge-small-en-v1.5
   (https://huggingface.co/BAAI/bge-small-en-v1.5 at revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a, MIT License,
   by the Beijing Academy of Artificial Intelligence) with this repository's adapter
   (`amika-watch-bridge/bridge/crisis_screen_adapter.npz`, trained on made-up lines only) merged into its weights, and the
-  route adapter (`amika-watch-bridge/bridge/crisis_screen_route_adapter.npz`, also made-up lines only) kept beside them
-  as a low-rank difference, and
+  route adapter and the closer adapter (`amika-watch-bridge/bridge/crisis_screen_route_adapter.npz` and
+  `crisis_screen_closer_adapter.npz`, also made-up lines only) kept beside them as low-rank differences, and
   written as fp16 by `amika-watch-bridge/tools/export_crisis_screen.py`. Built at build time
   (`.github/scripts/build_crisis_screen.sh`), SHA-256 checked; not in this repository.
 

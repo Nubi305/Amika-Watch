@@ -121,7 +121,7 @@ struct HandsRound4Tests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let hands = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
-        #expect(hands.contains("func turnBegins() { slot.began() }"))
+        #expect(hands.contains("func turnBegins() { slot.began(); after.began() }"))
     }
 
     /// Spelled-out numbers wherever a duration is read: one to fifty-nine, "half an hour", "an hour and a half"; the

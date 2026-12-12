@@ -202,6 +202,12 @@ public struct PlaybackBuffer: Sendable {
 
     public init() {}
 
+    /// watch-real: voice that waited in the buffer while the Watch was suspended too long is not played: each chunk
+    /// held keeps its place with nothing in it, so the order and the end still hold.
+    public mutating func silenceBuffered() {
+        for key in chunks.keys { chunks[key] = Data() }
+    }
+
     public mutating func add(index: Int, data: Data, isFinal: Bool) {
         guard index >= nextIndex else {  // already played (a duplicate), or skipped
             if skippedPending.remove(index) != nil { skippedThenArrived += 1 }

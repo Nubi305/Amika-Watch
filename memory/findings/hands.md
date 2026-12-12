@@ -60,3 +60,9 @@ Why: Reviewer fable-review-app, 185 fresh lines, write-up b3a09a2d in docs/revie
 fable-review-app, 227 fresh lines by a stranger, phone-hands 24a96f94 beside the lead 9798cb5e (lead | round 30): article cancel asks she asks or acts 8 | 14 of 20 (bar 18); selections right 23 | 27 of 40, wrong 0 | 0 (bar 36); two-number times a wrong time booked 8 | 1 of 10 (bar 0); talk taken 0, questions back 0, all/every talk 0, talk holding undo 0 of 140; non-orders acted 2 | 2 of 40 (a report about someone else with a time; an order taken back in the same line). Undo in time: the six undo wordings taken 30 of 36, all exact; late: nothing changed 72 of 72. Not merged: a selection of two or all after her question cancels with no confirm (6 of 6); Delete All drops wipe()'s line and deletes the ledger that kept the alarms iOS refused to cancel; the Undo button's undo is not filed in her history; act stops at the first refused booking. Ordered round 30b; the same 227 lines are re-run. Its first Compile failed on a missing import in the new button's file (fixed 3121ab52).
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-hands-11 Round 37-C (phone-hands 2a136b5f): every merge bar met on the same 227 lines
+Wrong times booked 0, wrong selections 0, multi-cancel confirmed 6 of 6, non-orders acted 0 of 40, Undo exact. Its Compile 47726355181 failed on its own glue error (brain out of scope in undoHands); merges after the fixed sha's Compile is green. Open: '12 on friday night' asks back if a closed form, else KNOWN_ISSUES.
+Why: Reviewer fable-review-app
+
+<!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->

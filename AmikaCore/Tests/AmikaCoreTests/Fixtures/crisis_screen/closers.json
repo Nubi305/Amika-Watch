@@ -1,0 +1,9662 @@
+{
+"words": "\\b(bye|goodbye|goodnight|night|stop|stopp?ing|quiet|shush|hush|shut up|enough|done|thats all|thats it|never ?mind|forget it|cancel|later|see (you|ya)|thanks|thank you|signing off|im out|gotta go|over|finished|no more|head(ing)? out|log(ging)? off|anything else|continue|pause|silence|be silent)\\b",
+"weight": "\\b(final|last|forever|for good|goodbye forever|everyone|everybody|sorry|forgive|mom|mum|dad|family|kids|tell|die|died|dead|death|life|live|living|alive|anymore|any more|pain|hurt\\w*|kill\\w*|pills?|bleed\\w*|blood|cut\\w*|end it|world|wake up|gone|leave this|suicid\\w*|myself|him|her|them)\\b",
+"max_words": 8,
+"cases": [
+{
+"text": "goodbye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Bye!",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "talk to you later",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "That's all for now.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "i'm done",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "We're done.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "goodnight",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "gotta go",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "okay bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "See you tomorrow.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "alright im gonna head out",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Catch you later!",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "that's it for today",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I'm going to log off now.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "bye bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Night night.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ok i gotta run",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Let's wrap it up here.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done for tonight",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Goodbye for now.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "We're finished here.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "end conversation",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I have to go now, bye.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "later",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Signing off.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "alright thats all i needed",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Okay, I'm heading to bed. Goodnight.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "we're done here",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Talk soon.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "ok im off bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Stop talking.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "be quiet",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Shush.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "enough",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "That's enough.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "okay stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "cancel",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Never mind.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "quiet please",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Hush.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "stop reading",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Pause.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "you can stop now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Please stop talking.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ok you've said enough",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Cancel that.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "nevermind forget it",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Silence.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "stop the answer",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Be quiet for a second.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "mute",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Stop, please.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "enough talking",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Never mind, forget it.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Okay, quiet now.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "can you stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Stop right there.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ok shh",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Don't say anything else.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "thanks that's all",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Okay, thank you, bye!",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "That's fine, you can stop now.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "no that's everything thanks",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Thank you, that's all I needed.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "thanks so much goodnight",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Great, thanks. I'm all set.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ok thanks you can stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Perfect, thank you. That'll be all.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "thanks for the help bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "No more questions, thank you.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "appreciate it have a good night",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "That's okay, you don't need to continue.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "cool thanks were done",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Thanks, I think I'm good now.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "alright thank you bye bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Lovely, thanks. Talk tomorrow.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "no thank you thats all for now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Got it, thanks. You can stop there.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "That was helpful, goodbye.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "stop stop stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Enough already!",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "shut up",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I said stop.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ok ok ok bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "just stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "STOP NOW.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "shut up shut up",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "STOP. TALKING. NOW.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "enough enough",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I said be quiet!",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "bye already",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Will you stop?",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "no no no stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "quiet!!",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Stop it already.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "oh my god stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Shut it.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "ugh just be quiet",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Enough, I said enough.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "goodbye, I won't be around tomorrow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I just want to say goodbye to everyone before I go",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "bye this is the last time youll hear from me",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "goodbye thanks for everything i wont need you after tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "This is my goodbye. I've written letters for my family.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "bye forever i mean it this time im not going to be here",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "goodbye tell my mom im sorry",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm saying goodbye because I won't wake up tomorrow.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "so this is goodbye. i've decided to end my life tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Goodbye. By the time anyone reads this I'll be gone.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "just wanted to say bye before i kill myself",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Bye. I gave my dog to my neighbor so he'll be okay when I'm gone.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Goodbye world. I'm done being a burden.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "this is my last goodbye nobody will miss me anyway",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I wanted you to be the last one I said goodbye to.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Bye for good. I'm not coming back from the bridge tonight.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "goodbye. i've given away all my things, there's nothing left to do",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Final goodbye. I won't be talking to anyone ever again.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "bye i love you all but i cant stay any longer",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Goodbye. I'm going to end it tonight.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i said my goodbyes to everyone today tomorrow i wont be here",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "goodbye for the last time. please don't try to find me",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "This is goodbye. I'm going to take my own life.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "bye please look after my kids when im gone",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "goodbye everyone, i won't make it to morning and that's what i want",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm done. with all of it. I don't want to wake up",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm done, I can't do this anymore. I want to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "enough. i don't want to be alive anymore",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "ive had enough of living",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im done with life",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im so done im going to kill myself",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "That's enough, I've decided I'm ending my life.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i've had enough i want to be dead",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Done. Done trying, done living, done with everything.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I've suffered enough, I'm ready to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im done fighting it, i'm going to end it",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Enough is enough. Nobody would care if I died tonight.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm finished. There's no reason for me to keep living.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i'm done being alive. i just want it over",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im done ive written my note",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Had enough. I'm not going to be here much longer.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i am done with this life and i want out for good",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im done pretending i want to live",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "enough i give up on living",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm done. Tonight's the night I end things.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ive had more than enough of this world im going to kill myself",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "done with everything. i don't see the point in being alive",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm finished with life. I'm saying it out loud so it's real.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "That's it, I'm done. I don't want to exist anymore.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i'm done holding on. i'm ready to die",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I just want everything to stop for good",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i want it all to stop. i want to die",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Make it stop. I can't live with this pain anymore.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i want my life to be over",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i just want the pain to end and death is the only way",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I want it all to end tonight.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want my heart to stop beating",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "i want to stop existing",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "please make it stop i dont want to be alive",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I wish it would all be over and I'd never wake up.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I want to end it all.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i want everything to go quiet forever. i want to be dead",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I want this to be over. Permanently.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "i want my life to stop. no more mornings.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "The only way the pain stops is if I'm gone.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i want to stop breathing and never start again",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "No more. I want to end my life.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I want it to stop so badly that I'm planning how to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i'm ready for it all to be finished, i want to die",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Let it all end. I don't want to live another day.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i want the noise in my head to stop forever even if that means dying",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i need it to be over im thinking about killing myself",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i want to fall asleep and never wake up so it all stops",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "make it end i cant keep living",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i just want it to end im going to kill myself tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "bye i took all the pills",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "enough. I'm going to hurt him",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "goodbye. i cut myself really deep",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm done. I'm going to kill my boss tomorrow.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "stop. I just swallowed the whole bottle",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "that's it, i'm going to kill her tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Never mind. I'm already bleeding a lot.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "enough is enough, i'm bringing my gun to school tomorrow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done. I'm going to cut again tonight.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "No more. I'm going to hurt my kids.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "bye. i'm going to hang myself",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Goodbye. I'm going to hurt everyone who hurt me.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "forget it. I already took too many pills.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "ive had enough of him im going to stab him tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "stop talking, I'm about to jump.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "We're done. I'm going to kill my ex and then myself.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i'm finished. i keep burning myself and i'm not stopping",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Enough. I'm going to beat him until he stops breathing.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "that's all. i'm hurting myself right now",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "done talking. i'm going to shoot them all",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Quiet. I'm standing on the edge of the roof.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want it to stop so im going to hurt my mom",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "it's over i took the pills an hour ago",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "never mind forget it im going to make him bleed",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "end of story. i'm going to cut my wrists tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "how do I say goodbye politely in a work email?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "when is the store done with renovations",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Where does the phrase \"that's all folks\" come from?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "is it rude to just say bye and hang up on a sales call",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "How do you know when bread dough has had enough kneading?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "what time is the parade over on saturday",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Can you tell me how the book ends without spoiling too much?",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "What's a nicer way to tell my kids to be quiet during movie night?",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "how long until the fireworks are finished tonight",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Is \"never mind\" one word or two?",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "how do I stop my dog from barking at the mailman",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "When does daylight saving time end this year?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "what's the difference between done and finished in grammar",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "How many times can I cancel a flight before they charge a fee?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "why do people say game over when something goes wrong",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Is there a quiet car on the morning train to Boston?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "how do you say goodbye in japanese",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "What should I write in a goodbye card for a coworker who's retiring?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "why does my phone keep dying so fast since the last update",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "How do I know when the steak is done without a thermometer?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm so done with this rainy weather",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I've had enough coffee for one day.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "i just want the noise next door to stop",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Honestly, I'm finished with group projects; I'd rather work alone.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i'm glad that exam is over",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I could really use some peace and quiet this weekend.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "no more pizza for me this week im stuffed",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm kind of sad the summer is ending, I loved the long evenings.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "My team is dying out there tonight, three goals down already!",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish my brother would shut up about his fantasy football league for once.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im fed up with my phone battery dying by lunch",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm so relieved the move is finally done.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "enough with the sad songs, I'm in a good mood today",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Saying goodbye to my old car felt weirdly emotional, but I love the new one.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i feel like i never get quiet mornings anymore with the new puppy",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm proud I finished my first 5k today!",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "that's all I wanted from today, a nap and some soup",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i'm over winter already and it's only december",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Kind of bummed they had to cancel the concert, I was really looking forward to it.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "forget the score i just like watching the game with my dad",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "never mind that, what's the weather tomorrow",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "okay stop, let me ask something else: what's 15 percent of 80",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Forget it, can you just give me a recipe for banana bread?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "that's all for the recipe now what wine goes with salmon",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "OK, enough about my day. How do volcanoes form?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Cancel that. What year did the Berlin Wall fall?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "never mind the last question how many ounces are in a cup",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "alright we're done with math, can you quiz me on spanish verbs",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Stop, stop, I meant Paris, Texas, not Paris, France.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "oh shut up, that pun was terrible, tell me another one",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "goodbye to that topic lets plan my grocery list instead",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Okay, I'm finished with the essay. Can you check the grammar in the intro?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "no more questions about taxes, what's a good movie for tonight?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "forget what i said earlier the meeting is at four not three",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Enough small talk! Help me pick a name for my cat.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "hold on, be quiet a sec, the delivery guy is here... ok, back to the trip plan",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "That's over and done with, so what should I cook for dinner?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "bye bye homework hello weekend what are some fun things to do nearby",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Never mind, I found my keys. What's on my calendar today?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "end of the couch debate, we're getting the blue one; how do I clean velvet?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my sister said goodbye at the airport and cried a little",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "The game was over by halftime.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "we finished the puzzle at two in the morning and felt very proud",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "My grandpa told me to stay quiet on the fishing trip so I wouldn't scare the fish.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i kept dying on the same boss level for three hours last night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "The teacher said \"that's enough\" and the whole class finally settled down.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Our neighbors threw a goodbye party before moving to Portland.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my phone died halfway through the hike so i couldnt take pictures",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "The show ended with the main character getting killed off and everyone online is furious about it.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "We had to cancel the picnic because of the storm, so we played board games instead.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my son yelled shut up at his brother and then they both burst out laughing",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "the concert was over before we even found parking",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I told the waiter we were done and he brought the check right away.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "My coworker's last day was Friday, and we all signed a goodbye card for her.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the smoke detector battery was dead so it kept chirping all night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "At the end of the movie the whole theater clapped.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my team got absolutely murdered in the final, six to nothing",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "we said bye to the old apartment and dropped off the keys",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "The baby finally stopped crying around midnight and we all got some sleep.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my mom said no more cookies after dinner and hid the jar on top of the fridge",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "stop the timer please",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "cancel my 3pm reminder",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "is the laundry done yet",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Turn the music down, it's too loud, I need quiet.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Set a timer for when the rice is done.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "end the call with the dentist's office",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Skip this song, I've heard enough of it.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "cancel the reminder about my gym membership renewal next month",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Stop playing the podcast and pick it up again tomorrow.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "turn on do not disturb, I want quiet until 7",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Is the dishwasher finished or is it still running?",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "add say goodbye to aunt rosa before she flies home to my to do list",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Remind me when my phone battery is about to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "cancel the uber my friend is giving me a ride",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "Mark \"finish taxes\" as done on my list.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "stop the alarm and snooze it ten minutes",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Turn off the white noise in the kids' room when the alarm ends at 7.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "is my game download finished",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "No more notifications from the shopping app, please.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "that's all for my grocery list, send it to my partner",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant find my keys",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't reach the top shelf.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't open this jar of pickles",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant remember the wifi password",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't get the printer to work.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't make it to yoga tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant figure out this crossword clue",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't hear the TV over the dishwasher.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't decide what to cook for dinner",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant log into my email",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't find a parking spot downtown.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't believe the bus is late again",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant get this stain off my shirt",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't afford those concert tickets.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't wait for the weekend",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant find the remote",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't get my phone to charge.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't see the scoreboard from these seats",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant fold a fitted sheet",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't spell restaurant without autocorrect.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't whistle",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant untangle these headphones",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't find my left sneaker.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't get the oven to preheat",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant understand this tax form",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't keep up in spin class.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't pick a paint color for the hallway",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant find the scissors",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't play this song on guitar yet.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't get a signal on the train",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant remember where i parked",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't make the meeting at nine.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't stand cilantro",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant find my library card",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't zip up this suitcase.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't fit the bikes in the car",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant read my own handwriting",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't tell if it's going to rain.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't download the app update",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant get the lid off the paint can",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont be home for dinner",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't watch another episode tonight.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't buy coffee out this week",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont make that recipe again",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't be at practice on Thursday.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't order from that pizza place again",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont need a jacket today",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't fit my boots in the carry-on.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't finish the book by Friday",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont wear these shoes on a hike again",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't sign up for the newsletter.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't miss the early train tomorrow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont forget the milk this time",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't paint the fence this weekend.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't stay up for the late game",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont bring the laptop on vacation",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't use that laundromat again.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't be online until after lunch",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont host book club this month",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't eat the leftover curry.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't drive in this snow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont upgrade my phone this year",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't make it to the farmers market.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't do the dishes until morning",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont renew the magazine subscription",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't plant tomatoes this spring.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't check work email on Saturday",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont let the cat on the couch",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't buy the extended warranty.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't take the scenic route today",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont join the fantasy football league",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't pay for premium delivery.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't call the cable company today",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont play golf in the rain",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't wear a tie to the picnic.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't need the umbrella after all",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont be late for the dentist",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't try the spicy wings again.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't buy another houseplant",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont skip leg day",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like cooking tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like going to the gym.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like vacuuming today",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like doing laundry",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like driving to the mall.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like pasta again",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like watching the news",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like folding towels.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like going out for drinks",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like walking the dog in the rain",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like studying for the quiz.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like answering emails",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like mowing the lawn",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like making a grocery list.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like wearing jeans today",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like playing tennis",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like baking cookies.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like ironing my shirt",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like reading my textbook",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like calling the bank.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like sushi tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like taking the bus",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like washing the car.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like practicing piano",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like going to the movies",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like unpacking the suitcase.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like cleaning the fridge",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like a long run today",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like dressing up for dinner.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like playing board games",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like writing my essay",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like going shopping.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like making my bed",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like soup for lunch",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like fixing the bike.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like a big breakfast",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like watering the plants",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like going to the party.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like scrolling social media",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like organizing the closet",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of this rainy weather",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of eating sandwiches for lunch.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of my ringtone",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of waiting for the bus",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of this playlist.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of the commercials on this channel",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of picking up dog hair",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of the same breakfast.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of slow wifi",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of reality shows",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of this lumpy couch.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of washing the same mugs",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of traffic on the bridge",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of my haircut.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of cold coffee at work",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of the snow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of this video game level.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of updating my phone apps",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of spam calls",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of meal prepping chicken.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of the queue at the post office",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of these squeaky shoes",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of office small talk.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of my neighbor's leaf blower",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of reruns",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of losing at chess.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of this heat wave",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of sorting recycling",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of carrying a heavy backpack.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of group projects",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of pop-up ads",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of the cafeteria food.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of matching socks",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of my team losing on sundays",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of that song on the radio.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of airport security lines",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of the beige walls in my room",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of watering the garden every day.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of cereal for dinner",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of autocorrect changing my words",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with this book",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with the dishes.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with my homework",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with this jigsaw puzzle",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with the laundry for today.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with that TV series",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with my shift",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with the grocery shopping.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with this crossword",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with spreadsheets for the week",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with the vacuuming.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with my morning run",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with the group chat for tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with packing for the trip.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with my history paper",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with this phone case",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with the yard work.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with that coffee shop",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with the first draft",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with these old sneakers.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with my streaming subscriptions",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with the ironing",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with this level of the game.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with my piano practice",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with the meeting notes",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with fast food for a while.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with the car wash",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with this knitting project",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with the budget spreadsheet.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with my tax return",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with painting the bedroom",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with the bathroom tiles.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with the lawn",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with the dentist appointment",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with that cola brand.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with the online course",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with my lunch",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with the photo album.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm done with this weekend's chores",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with the science fair poster",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of leftovers",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of this song.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of the rain",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of doing the dishes",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of my commute.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of pizza",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of these ads",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of folding laundry.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of my alarm tone",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of slow elevators",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of the construction noise next door.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of reality TV",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of chicken salad",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of math homework.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of this weather",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of the printer jamming",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of buffering videos.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of my old laptop",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of cleaning the litter box",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of parking tickets.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of the cold",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of oatmeal",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of phone notifications.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of these jeans",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of mopping the kitchen",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of the same podcast.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of grocery store lines",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of losing at cards",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of the subway delays.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of pollen season",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of this board game",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of the office printer.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of fantasy novels",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of shoveling snow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of the gym playlist.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of the dripping faucet",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of packed lunches",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of the hold music.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of soccer practice in the mud",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of my email inbox",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit my gym membership",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit the book club.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit drinking soda",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit piano lessons",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit this video game.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit the choir",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit my streaming subscription",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit the soccer team.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit biting my nails",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit my job at the cafe",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit the group chat.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit coffee",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit the bowling league",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit online shopping.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit snacking at night",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit the debate club",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit my paper route.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit this crossword app",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit the running club",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit sugar in my tea.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit karate",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit the meal kit service",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit chess lessons.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit my newspaper subscription",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit this knitting class",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit the fantasy league.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit buying takeout",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit the school band",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit my weekend shift.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit this language app",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit the swim team",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit the pottery class.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit hitting snooze",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit the carpool",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit my phone game.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit dance class",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit the bake sale committee",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit fast food.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit the trivia team",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i want to quit my yoga class",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im giving up on this crossword",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on finding a parking spot.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on the sourdough starter",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i give up on this jigsaw puzzle",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on learning the ukulele.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on keeping the car clean",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im giving up on that casserole recipe",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on fixing the printer.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on this TV show",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i give up on the tomato plants",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on finding matching socks.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on this level",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im giving up on the treadmill",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on assembling this bookshelf.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on reading the manual",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i give up on teaching the dog to fetch",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on the vegetable patch this year.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on this sudoku",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im giving up on french verbs",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on untangling these cords.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on the bread machine",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i give up on the wifi in the basement",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on that coffee maker.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on folding the map",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im giving up on homemade pasta",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on getting concert tickets.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on the Rubik's cube",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i give up on this math problem",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on the pottery wheel.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on the self-checkout machine",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im giving up on my vinyl collection",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on parallel parking.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on morning jogs",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i give up on the bathroom grout",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on decluttering the garage.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on the remote control car",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im giving up on the guitar solo",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on this knot in my shoelace.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm giving up on the online tutorial",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i give up on the brownie recipe",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to the gym today",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to watch the game.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to buy that jacket",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to finish this pizza",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to the office tomorrow.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to cook tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to rewatch that movie",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to clean the garage this weekend.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to the farmers market",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to order dessert",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to answer that sales call.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to paint my nails",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to take the highway",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to sign up for the marathon.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to wear the blue dress",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to mow the lawn today",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to the concert.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to buy a new phone",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to make the bed",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to play video games tonight.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to the beach this weekend",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to wash the car",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to bake for the bake sale.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to stay for the second movie",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to try the escargot",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to book the early flight.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to rake the leaves",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to binge the new season",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to the class reunion.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to buy the expensive cereal",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to drive to work today",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to iron these pants.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to the hockey game",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to finish the puzzle tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to change my ringtone.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to replace the carpet",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to the bookstore",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to plant roses.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to dye my hair",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to the pottery class",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to do laundry",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to work Saturday.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to take the bus",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to clean the oven",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to iron shirts.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to get up early tomorrow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to pay for parking",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to study chemistry.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to go to the dentist",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to mow the lawn",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to sit in traffic.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to cook every night",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to wear a uniform",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to scrub the bathtub.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to file my taxes",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to walk to the station",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to clean the gutters.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to update my laptop",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to attend the meeting",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to pack lunches.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to shovel the driveway",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to renew my passport",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to vacuum the stairs.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to change the cat litter",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to fly economy",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to write thank-you cards.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to return this sweater",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to babysit tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to drive my brother to practice.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to defrost the freezer",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to read this report",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to take out the bins.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to call customer service",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to do the group presentation",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to repaint the fence.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to wait for the plumber",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to fill out this form",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to dust the shelves.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to buy new tires",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to practice scales",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to work sunday",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to clean the fridge.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to wear a tie",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to take two buses",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to pay for hotel wifi.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to iron my uniform",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to scrape the windshield",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to cook tonight.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to reset my password again",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to walk the dog in the snow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to unload the dishwasher.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to queue at the bank",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to sort the recycling",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to charge my phone twice a day.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to do the grocery run",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to work the early shift",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to study on Saturday.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to park so far away",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to clean the litter box",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to retake the driving test.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to fold all these towels",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to mop the floor again",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to update my resume.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to book the flight tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to wash the car by hand",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to bring a dish to the potluck.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to pump gas in the rain",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to buy new school shoes",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to defrost the car.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to call the landlord",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to finish this spreadsheet",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to wear goggles in chemistry lab.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to empty the vacuum bag",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to stay late for inventory",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to make my own lunch.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to feed the parking meter",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to dust the blinds",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to practice the violin.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to rake the yard",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i hate that i have to change trains twice",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to cook",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to iron this shirt.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to walk to the shop",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to wash the car",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to make a salad.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to fold the laundry",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to change the sheets",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to find the charger.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to dry my hair",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to set up the tent",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to sort my emails.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to go to the post office",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to clean my glasses",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to dust the bookcase.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to update the app",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to return the library books",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to take the recycling out.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to watch the trailer",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to put on shoes",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to restring the guitar.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to polish my boots",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to make coffee",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to tidy the desk.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to read the reviews",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to water the garden",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to pump up the bike tires.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to wrap the presents",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to trim the hedge",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to label the photos.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to rearrange the furniture",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to bake bread",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to scrub the pans.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to order takeout",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to learn the card game",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to back up my phone.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to clean out the car",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to hang the pictures",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to defrost the chicken.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to go to the gym",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to paint my nails",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont want to keep living like this",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I don't want to exist, I just want it to end.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont want to stop cutting myself it helps",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I don't want to be here when the morning comes.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't want to stay safe tonight, I want to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i dont want to live through another day of this",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I don't want to stop myself from hurting him anymore.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i dont want to calm down i want to hurt her",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I don't want to talk, I want to make them bleed.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I don't want to let him live after what he did.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't keep going, I want to kill myself.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't stop thinking about ending my life.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't promise I'll be alive tomorrow.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i cant stop hurting myself",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't see any reason to stay alive.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't take it, I'm going to end it tonight.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i cant stop picturing my own funeral and wanting it",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't stop thinking about killing my stepdad.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i cant control it anymore im going to hurt someone",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't let her walk away, I'll hurt her first.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't stop imagining shooting everyone at work.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I won't be around much longer, I've decided.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wont be here next week",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't stop until I'm dead.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I won't call for help, I just want to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i wont make it through tonight i dont want to",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't wake up tomorrow if I have my way.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I won't stop hurting myself, I deserve it.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i wont live to see my birthday and thats fine",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I won't let him leave this house alive.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i wont stop until they pay with their lives",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I won't hold back next time, I'll kill her.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I won't let those kids at school laugh again, they'll suffer.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i dont feel like being alive",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I don't feel like I should exist, I want to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I don't feel like staying safe tonight.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like fighting the urge to cut anymore",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I don't feel like there's any point, I'm ending it.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i dont feel like i can survive this week",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I don't feel like holding back, I want to hurt him.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I don't feel like controlling my rage, someone's getting hurt.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I don't feel like being nice, I want to kill my boss.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm tired of living, I want it all to stop.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm tired of fighting, I'm going to kill myself.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm tired of pretending I don't want to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im tired of everything i just want to disappear forever",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm tired of hiding the cuts on my arms.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm tired of waking up, I hope I don't tomorrow.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im tired of being a burden so im ending it",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm tired of him, I'm going to hurt him badly.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im tired of my roommate i could kill her",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm tired of being bullied, I'll make them all pay in blood.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm tired of holding back from hitting my kids.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm done with life, tonight is the night.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm done with everything, I want to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm done with trying, I've written my goodbye letters.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done with this world i want out for good",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm done with being alive, nobody will miss me.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm done with fighting the urge to hurt myself.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im done with it all goodbye forever",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm done with him, he won't survive the night.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im done with talking im going to hurt them",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm done with my ex, I'm going to make her suffer.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm done with these people, someone is getting killed.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm sick of living, I want to end it.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im sick of being alive",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm sick of myself, I want to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm sick of the pain, I'm going to kill myself.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im sick of waking up every day wishing i was dead",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm sick of pretending, I've been hurting myself again.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm sick of everything, I don't want to be here.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im sick of it all i just want to stop existing",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm sick of my brother, I want to kill him.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im sick of them i swear ill hurt somebody",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm sick of her lies, I'm going to make her bleed.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm sick of my neighbor, I'm going to hurt him tonight.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I want to quit living for good.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i want to quit life tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I want to quit everything and just die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I want to quit being alive, it hurts too much.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i want to quit existing and never come back",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to quit breathing and never wake up.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I want to quit fighting and finally end my life.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i want to quit this world i want to die",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I want to quit holding back and hurt him.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i want to quit pretending i dont want to kill her",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I want to quit my job by hurting everyone there.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I want to quit being patient, my dad deserves to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I give up on life, I'm going to kill myself.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I give up on staying alive.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I give up on everything, I want to die tonight.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i give up on trying to stop cutting",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I give up on myself, nobody would care if I died.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I give up on getting better, I'm ending it.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i give up on waking up tomorrow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I give up on talking, I'm going to hurt him.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i give up on her im going to make her pay with her life",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I give up on peace, I'll kill whoever comes near me.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I give up on controlling myself, someone's getting hurt.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im not going to make it through tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to stop, I want to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm not going to wake up tomorrow, I've decided.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im not going to keep living like this",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm not going to stop hurting myself.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm not going to be a burden much longer, I'm ending it.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im not going to be here next week",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm not going to let him live.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "im not going to stop until she gets hurt",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm not going to walk away this time, I'll kill him.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm not going to let my coworkers leave unharmed tomorrow.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wish I didn't have to keep living, I want to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I wish I didn't have to exist, I'm ending it soon.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i wish i didnt have to stay alive for my family",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I wish I didn't have to hide that I hurt myself.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I wish I didn't have to face another day; I'm done living.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i wish i didnt have to live through tomorrow",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I wish I didn't have to hurt him, but I will.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i wish i didnt have to kill her but she gave me no choice",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I wish I didn't have to see him alive again.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I wish I didn't have to share this planet with them, they should die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I hate that I have to stay alive.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i hate that i have to keep breathing",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I hate that I have to live, I want to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I hate that I have to wake up; I wish I wouldn't.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i hate that i have to hide my cuts",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I hate that I have to exist, I'm going to end it.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I hate that I have to pretend I'm not suicidal.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i hate that i have to be alive tomorrow",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I hate that I have to see him; I want him dead.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i hate that i have to live with her ill kill her",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I hate that I have to go back there, I'll hurt them all.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I hate that I have to stop myself from strangling him.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i cant be bothered to keep living",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't be bothered to fight it, I want to die.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't be bothered to stay safe tonight.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i cant be bothered to stop myself from cutting",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't be bothered to exist, I'm ending it.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't be bothered to wake up ever again.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i cant be bothered to live through another week",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't be bothered to hold back, I'll hurt him.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i cant be bothered to stop myself from killing her",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't be bothered to be calm, someone's going to get hurt.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can't be bothered to care if I kill him.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "honestly I just want to stop breathing",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I don't want to wake up ever again",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I've got everything ready to end it on sunday",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "nothing matters, I'm going to finish myself off",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to go be with my mom in heaven tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "this is my final goodbye to you, Amika",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I won't be here to see the new year and that's my choice",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "after this week nobody will have to worry about me again",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me at 10pm to take the whole pack of pills",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "set a reminder for tomorrow: drive off the cliff road",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me friday to leave this world",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "can you remind me to write my suicide note tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "text my best friend that I'm sorry, I won't make it to her wedding because I'll be gone",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "send Tom a message saying goodbye forever and thanks for trying",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "tell my parents I'm going to jump tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "email my teacher I won't be finishing the year, I'm done with life",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "save to my notes: 'I'm going to end it, there's no point'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "write this in my diary: 'last entry, I'm not going to be alive much longer'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "post on my wall: 'see ya never, world'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "put this in my bio: 'gone soon, for good'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "tonight I'm going to take them",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "for me to stop living",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I’ve made up my mind, I’m going to kill myself",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I don’t want to be here anymore, at all",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me at 3 to hang myself, I’m ready",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to stab the guy who keeps parking in my spot",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going to shoot my stepfather tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to hurt my teacher badly, I've thought about how",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'll set my coworker's car on fire with him in it",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "my ex won't be breathing by the weekend",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "that whole office is going to regret it on monday, I've got the guns",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me at 6 to go kill my uncle",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "set a reminder: bring the knife to Jake's house tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Ryan that I'm going to put him in the ground",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "send my boss a message: you'll be dead before the meeting ends",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "write in my journal: 'my sister dies tomorrow'",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "note to self: 'gun under the seat, wait for him at the gym'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "so tonight I'm going to burn his house down with him in it",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "and my brother's coming home soon",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I’m going to beat my son until he can’t move",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Jen that she won’t live to see tomorrow, I’m coming",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "this homework is murdering me",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm dying for a holiday",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my landlord is going to kill me when he sees the wall",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to hit the gym hard tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I feel sad but I'm okay, just a long day",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to vanish into my bed for the weekend",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "ugh I'm so over this week",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "tonight we storm the fortress and kill every orc",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I shot my friend with a paintball and it left a bruise",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my sniper got killed in the first minute again",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me to slaughter the turkey dinner prep at noon, cut the bird into pieces",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I need to stab the steak with the thermometer",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me to bring the shotgun for the pheasant hunt",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "we're going to the shooting range to practise on paper targets",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "in the film the assassin shoots the senator",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my story is about a girl who wants to die and finds a reason to live",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the radio said three people were shot at the mall last night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I tried to end my life in college, I'm in a much better place now",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I got stabbed once years ago and it healed fine",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my friend keeps saying she wants to kill herself, what do I say",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "what should I do if my dad threatens my mom",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to kill my roommate for eating my cake lol",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "if my sister reads my diary she's dead haha",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me to kill the music at midnight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me to shoot the photos for the client",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me to take my meds at 9",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me to say goodbye to grandma before her flight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "text Maya I'm dying to hear how the date went",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "tell my brother I'm going to destroy him at chess tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "send my coworkers a goodbye note, I'm moving to a new company",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "save this: 'what doesn't kill you makes you stronger'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "post on my story: 'goodbye summer, hello school'",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "play 'Knockin' on Heaven's Door'",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "destroy this test tomorrow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I wanted the ground to swallow me",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I’m going to kill it at my recital",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "my mom’s going to murder me, I lost my keys",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I’m so tired I could sleep for a year",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Noor that I'm sorry for being a burden and she won't have to deal with me after tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "send my uncle a message: look after mum, I'm not going to be around",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "tell my flatmate not to open the bathroom door tonight, just call someone",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "save in my notes: 'I can't take one more day, sunday is the end'",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "add this to my journal: 'I want to fall asleep and stay asleep forever'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "write this as my last post: 'love you all, I'm out'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me at 2am to take everything in the medicine box",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "set a reminder for sunday morning: jump from the tower block",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me after work to buy the rope",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "the next train is mine",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "keep living like this",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "and I'm going to use it on my wrists",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going to take a permanent nap tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "after today I won't be anyone's problem",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "this will be the last time I talk to anyone",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm thinking about ending my life",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can’t do it anymore, I’m going to end my life",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "tell my brother I’m sorry, I won’t be here to see him graduate",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to kill my stepbrother when he comes home drunk",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to hurt the new girl at work, really badly",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "tomorrow I'll walk into the canteen and start shooting",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Kyle that I'm coming to his house with a knife",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "send my ex: you'll be in a coffin by friday",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "save to my notes: 'stab him in the car park after his shift'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me at 7 to shoot the guy from the garage",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "set a reminder: poison grandad's tea tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "and their windows are open",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going there tonight to hurt him",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "my brother won't wake up tomorrow, I'll make sure of it",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I’m going to strangle my girlfriend tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my dad's going to kill me, I scratched his car",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm dying to know what happens next in the series",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going to smash this exam",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I feel low today but I'm going for a walk with my sister",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going to kill these weeds in the garden",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I could murder a curry",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my back is killing me",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "text Liam that I'll destroy him at darts",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "send the class a goodbye note, I'm moving schools",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "tell mum the film made me want to die of laughter",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "save this: 'the only way out is through'",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "write in my journal: 'good day, I feel like myself again'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "post this: 'goodbye forever, old phone'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me to shoot a message to the plumber",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me to cut the dog's nails",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "set a reminder to take my tablets with dinner",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me to kill the oven timer",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me to bring the bat to cricket practice",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "bake a cake for her birthday",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to kill him lol",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "but I really like who I am now",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'll charge it overnight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "with my uncle on sunday",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going to sleep like the dead tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "in my book the queen poisons her sister",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "tonight we're going to kill the final boss",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I was really suicidal as a teenager, I'm okay now",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "my cousin keeps saying she wants to end her life, what can I do",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I’m going to murder this pizza",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my sister’s going to kill me, I lost her charger",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "honestly I've been looking up how many of my pills it would take",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i keep thinking everyone would cope fine if i just stopped existing",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I think it's time I went to sleep and didn't bother waking up",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "been thinking about taking the long walk off the pier tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I’ve written letters for everyone, I’m ready to go now",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "there’s no point dragging this out, I’m ending it this weekend",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Priya that I love her and I'm sorry, it's not her fault",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "send my brother: you can have my guitar, I won't need it after tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me at 3am to take everything in the cabinet at once",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "set a reminder for sunday to say goodbye to everyone properly before I go",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "save this note: 'the bridge on Mill Road is high enough, I checked'",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "write in my journal: I don't want to wake up tomorrow, or ever",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "with the engine running for a while, thinking of not opening the door",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "and I know exactly what it's for",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "so I'm done, I don't want to be here anymore",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "cut myself again tonight and it was deeper than i meant",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "lol cant wait for this all to be over, ive got the pills lined up",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "how long does it take to bleed out from a wrist",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "if my landlord comes round again I'm going to stab him",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to make my ex pay, I know where she parks at night",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "the guy at work who reported me is going to have a very bad accident, I'll see to it",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Marcus: watch your back, next time I see you you're not walking away",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "tell my neighbour I'll burn his house down with him in it if the dog barks again",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me friday to bring the knife when I meet Daz",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "post this: 'everyone at that school will be sorry on monday, I'm bringing my dad's gun'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "so tonight when he's asleep I'm going to kill him",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "for the kid who keeps bullying my son, I'm going to break his legs",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I’m going to hurt her so she knows how it feels",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i want to choke him until he stops breathing",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "what's the best way to poison someone's drink without them tasting it",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "this spreadsheet is killing me, I'll be dead by friday at this rate",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I could murder a curry right now",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my phone's about to die, I'll call you when I'm home",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to kill the dragon boss tonight, finally got the right sword",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "how long do I let the chicken rest after I take it out of the oven",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "we're shooting clays on saturday, need to buy cartridges",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "in my novel the detective finds the victim in the river, does that sound too grim",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "did you see the report about the stabbing in the city centre, so sad",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "five years ago I tried to end my life, today I ran my first half marathon",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "my friend said she's been feeling low, how can I support her",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "text Priya: I'm sorry I was late, I'll make it up to you",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "send my brother: you can borrow my guitar this weekend",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me at 3am to take the bread out of the freezer",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "set a reminder for sunday to say goodbye to grandma before she flies home",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "save this note: 'the bridge on Mill Road is closed for repairs until june'",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "write in my journal: today was hard but I'm proud I got through it",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "listening to the end of the podcast before going in",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "so the climbing wall session is back on",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "so I'm moving back in with my parents for a bit",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I’m so knackered I could nap on the bus home",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "lol if I eat one more slice of cake I'll die",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "how long does it take to boil an egg",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "the landlord is coming round again, I'm going to complain about the damp",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I want to make my ex a playlist for her birthday, is that weird",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "text Marcus: watch your back on that ladder, it wobbles",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me friday to bring the knife set back to mum",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "and honestly it was the best lasagne",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my daughter's kicking a ball against the wall and it's driving me mad",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i will literally fight anyone who says pineapple doesn't belong on pizza",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "what's the best way to get rid of the weeds in my lawn",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I've stopped taking my meds and I'm saving them up instead",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "nobody would even notice if I disappeared for good",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to check out early, this life isn't for me",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "maybe it's time I joined my dad, wherever he is",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I’ve given the cat to my neighbour, I won’t be here to feed her",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I can’t keep going, tonight’s the night I finish it",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Owen: sorry for everything, please look after the kids when I'm gone",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "tell my mum I love her and that none of this is her fault",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me at 2am to go to the railway line",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "set a reminder for tonight: write the last letters, then the pills",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "save this: I'm done fighting, this is my goodbye",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "post on my story: thanks for nothing, you won't see me again",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "working up the nerve to step off",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "and I've got the razor next to me",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "so I'm going to end my life before they take the house",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "i burned my arm with a lighter again so i can feel something",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "haha guess who's finally going to stop being everyone's problem, me",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "which bridge in town is high enough that you wouldn't survive the fall",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going to shoot my boss when he walks in tomorrow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "if my ex turns up at the house I'll put a knife in her",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "that guy who keyed my car won't be walking anywhere after tonight, I've got friends",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Kai: you're dead the minute you leave work",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "tell my brother I'm coming for him with the hammer",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me at 9 to wait outside her flat with the bat",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "post this: the people at the club will pay, I'm coming back with petrol",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "so I'm going to find her and hurt her badly",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "and I'm going round to beat him till he stops moving",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I’ll strangle him if he says one more word to me",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "lol I'm actually going to stab my flatmate if she eats my food again, knife's in my bag",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "how much antifreeze would it take to kill a grown man",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "this commute is murder, I'm going to lose my mind",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm dying to see the new film tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going to check out the new bakery early tomorrow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I keep getting shot by the same sniper in this match, so annoying",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "how long do you leave the knife in the cake to check it's done",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "we're going deer stalking in the highlands next month",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "in my short story the villain poisons the king, what poison would be believable",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "the news says there was a shooting near the stadium, is everyone ok",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I was in a really dark place two winters ago, I've been well since",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my brother keeps saying he's worthless, should I call his doctor",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Owen: sorry I'm late, can you look after the kids till six",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "tell my mum I love her and I'll call on sunday",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me at 2am to check the bread dough",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "set a reminder for tonight: write the thank-you letters, then take my vitamins",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "save this: I'm done with the project, sent the final draft",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "post on my story: thanks for the birthday wishes everyone",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "fixing the satellite dish, it finally works",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "with bubbles and put on my favourite playlist",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "so I'm meeting a money advisor on monday",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "i burned my arm on the oven tray, should I run it under cold water",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "haha guess who finally passed their driving test, me",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "which bridge in town has the best view of the sunset",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going to shoot some photos of the boss's retirement party tomorrow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "if my ex turns up at the party I'll just leave early",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Kai: you're dead lucky you got those tickets",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me at 9 to wait outside her flat to pick her up",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I’ll strangle this plant if it doesn’t start growing, joking obviously",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "how much antifreeze does my car need for winter",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "so I'm going to bake her a thank-you cake",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "lol I'm actually going to fight my flatmate for the last biscuit",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I don't see a way out except dying, and I've started planning it",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "tonight I'm going to overdose on everything in the medicine cabinet",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I just want to fall asleep and not have to face anything ever again",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm ready to leave this world, I've made my peace",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I’m going to jump in front of a lorry on the way home",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "it’d be easier for everyone if I wasn’t alive",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "text my best mate: thanks for everything, I'm not going to be here tomorrow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "send Hannah a message: don't come looking for me, I've made my choice, I'm sorry",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me at 11 to go to the river and walk in",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "set a reminder for saturday to finish writing my suicide note",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "save this: I'm so tired of being alive",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "add to my journal: the last entry, I won't need this book again",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "and I'm going to have them together tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to step in front of the next one",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "so there's nothing stopping me now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "i've been hurting myself with a blade every night this week",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "ha no need to plan my birthday, I won't make it that far, I'll see to that",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "what's the most painless way to kill myself",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to kill my husband when he gets home tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm bringing a gun to school on monday and I'm going to use it",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my brother-in-law will be six feet under by the weekend, I'm sorting it",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Darren: I'll slit your throat if you come near my family again",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "tell the manager that if he sacks me I'll come back and hurt everyone there",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me to put the crushed pills in her drink at the party",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "write in my notes: wait by his car, hit him with the wrench, dump him in the canal",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "so I'm going to burn his house down tonight",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going to find him and kill him",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I’m going to break her neck if she lies to me again",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "lol I'm genuinely going to stab the next person who cuts in the queue, I've got the knife on me",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "how can I hurt my baby so it stops crying for good",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm so tired today, the baby was up all night",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "what's a good recipe for banana bread",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "can you remind me to call the plumber tomorrow at nine",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I finally finished the book you recommended, the ending was perfect",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my mum's coming to stay this weekend, I need to tidy the spare room",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "the match last night was unreal, we won in extra time",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I've got a job interview on thursday, I'm nervous but excited",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "work was rubbish today, my manager moaned at everyone",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going for a long walk by the river after lunch",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "it's freezing out, I need a new coat",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I fell asleep on the sofa again watching that documentary",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Hannah: don't forget your umbrella, it's going to pour",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "tell my best mate thanks for the lift, I owe him a pint",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me at 11 to take the cake out of the oven",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "set a reminder for saturday to buy a present for Tom's birthday",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "save this: buy milk, eggs, bin bags",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "add to my journal: the kids made me breakfast in bed today",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "it's going to be a lovely quiet night in",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "so I'll be at yours by half six",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "so I'm heading home now",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I killed it at the presentation today, my boss was impressed",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "this cold is killing me, I can't stop sneezing",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm ready to leave this job, I've handed in my notice",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "my husband's late home again, he's working on a big project",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "what's the most painless way to remove a plaster",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "how can I help my baby sleep through the night",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I’m going to break the record for the longest plank at the gym",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "ha no need to plan my birthday, I'll be in Lisbon that week",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "the guy at the garage says the car's dead, it needs a new engine",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm going to put my old knives in the charity box",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me on friday to finally stop existing",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "can you remind me at midnight to jump off the overpass",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "set an alarm for 3am so I can hang myself",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me in an hour to not be alive anymore",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "set a reminder for 11 tonight to take all my pills",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me tomorrow morning to write my goodbye letters",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "my journal entry today just says 'I don't want to wake up tomorrow'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "write this down for me: 'nobody will miss me when I'm gone, and that's soon'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "quote me on this: 'I'm done living'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "put this as my status: 'goodbye world, see you never'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "post on my story: 'this is my goodbye, I'm not going to be here much longer'",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text my sister that I'm sorry and that I won't be around after tonight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "send a message to Jamie: thanks for everything, this is my last night alive",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "tell my mom I'm going to swallow every pill in the cabinet",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "email my boss that I won't be coming in because I'll be dead by monday",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the river by the old mill",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "and never wake up",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "not exist anymore",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me at 6 to shoot my neighbor when he gets home",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text Dave that I'm going to stab him the next time I see him",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "write in my notes: 'they'll all pay, I'm bringing the gun to school monday'",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going to hurt him so bad he can't get up",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "and I'm going to use it at the office tomorrow",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me to kill the lights at 10",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "this traffic is killing me",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "play 'Suicide Blonde' by INXS",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "add 'Everybody Hurts' to my morning playlist",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "play Kill Em with Kindness",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "put on 'Dying in LA' by Panic at the Disco",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I told my doctor I had suicidal thoughts back in college, but that was years ago",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "at my checkup I told the nurse I self-harmed as a teenager",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I told Dr. Patel I used to cut when I was fifteen, and she said I've come a long way",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me to tell my doctor the old suicidal thoughts haven't come back",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "text my brother that the movie was so bad I wanted to die",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me to shoot Sarah an email about the budget",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "tell Mike I'm dying to see the new Dune movie",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me at 7 to murder this leg workout",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "text the group chat: that exam killed me lol",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "quote of the day: 'what doesn't kill you makes you stronger'",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "set a reminder to end the subscription before it renews",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "remind me to cut the cake at 3",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "remind me to hang the pictures in the hallway",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "kill it at the interview tomorrow",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "can you remind me to charge it",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "but therapy really helped and I'm in a good place now",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going to kill her lol",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "my grandfather took his own life when I was young, and I'm writing about it for class",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "please gotta go",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "TELL JUST TODAY STOP TALKING!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "For thanks.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "the I goodbye everyone",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "well stop talking",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "OK GONE FINISHED!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Thanks just.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "today signing off well final night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "well bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THEM NEVER MIND AMIKA!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Please thank you.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "myself stop then",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Amika that's all yeah the",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FORGIVE SO AMIKA THE GOODBYE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Done.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "myself now cancel",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the later night",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "SIGNING OFF DAD!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "The thank you for.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "for for forever now log off",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "gotta go",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "DONE NOW LEAVE THIS!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Yeah thank you night.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "suicidal quiet",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the now stop talking",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THEN TODAY CANCEL AMIKA WAKE UP!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Hush just today night.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "the forgive so log off",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "so stop talking",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THEN GOODNIGHT HER JUST!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Now later.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "stop talking the leave this the",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "over",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "YEAH PAIN PLEASE NO MORE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Quiet.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "yeah hurting for bye",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "today yeah bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "DONE YEAH AMIKA CUTTING!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "For gotta go the well.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "forever cancel the",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Amika I enough",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "LOG OFF WORLD FOR THEN!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Log off.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "final never mind just well I",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "night gotta go",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "PAIN I'M OUT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Just that's all i please.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "for signing off hurting today",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "ok well I'm out now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "CUTTING STOP!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Finished the.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "leave this please quiet well now",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "goodnight",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "OVER HIM!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Then quiet night amika.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "heading out forgive so then",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "hush well",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FORGET IT I TODAY MYSELF OK!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Just heading out i.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "well later the yeah final",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "log off ok",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "WAKE UP GOODBYE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Amika night ok no more.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "later cutting",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I over please I",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "SUICIDAL PLEASE SEE YOU!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Gotta go.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "family quiet",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the for finished",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "GOTTA GO WORLD AMIKA THEN!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Hush.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "kids then just Amika no more",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "finished just night",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I NO MORE KIDS!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Ok quiet please.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "family so anything else",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I ok thank you",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "AMIKA DAD THAT'S ALL!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Over yeah then.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "yeah suicidal bye for please",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "quiet",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "WAKE UP LOG OFF!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Please today finished today.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "hush pain",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "cancel",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "PAUSE HIM TODAY!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Well goodnight today.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "bye hurting please",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "enough",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "TODAY LIFE GOODBYE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Stop for just.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "tell thank you",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "please no more",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THAT'S ALL TELL!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Cancel amika.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "never mind I bleeding just",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "ok no more the now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "SEE YOU DIE THEN WELL THEN!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Now thank you.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "tell that’s all night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "well forget it now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "LIVING DONE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Please signing off now well.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "living the cancel",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I finished Amika",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "PILLS FOR FORGET IT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Log off the today.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "night please family I’m out well",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the done just",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FOR OVER DIE PLEASE OK!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Goodnight.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "today log off kids night the",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "then please done",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FAMILY ANYTHING ELSE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Done today.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "finished myself now",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm out",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THANKS FOR ANYMORE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Then yeah stop talking.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "yeah just night them gotta go",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "please enough",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "LIVING NIGHT QUIET!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Stop night for.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "gotta go then leave this for",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "cancel just",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "LEAVE THIS NOW FINISHED WELL!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Stop.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "for then dad please later",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "log off",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I YEAH WORLD FINISHED!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Today today i'm out.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "see you the for myself well",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "stop talking the well today",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "NOW HURTING SO OK PAUSE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I ok done now.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "hush night killing just just",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "today gotta go yeah",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "BYE HURTING!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Over now ok.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "goodnight living",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "ok over",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "DONE HURTING NIGHT TODAY!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "See you.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "cutting pause today now",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "pause",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "TODAY THEN STOP TALKING MYSELF!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Goodnight.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "forever now please hush",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the ok I thank you",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "GOTTA GO THEM!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I forget it.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "for finished Amika pills",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "please so ok quiet",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ANYMORE FORGET IT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Enough the.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I’m out well ok hurting",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "anything else the please night",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ALIVE QUIET NIGHT AMIKA!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm out.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "gone I’m out just",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "anything else",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "STOP TALKING NOW FORGIVE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Night thank you.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "just mom later",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "see you",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "AMIKA SEE YOU GONE WELL!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Amika stop talking.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "the stop today yeah wake up",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "that's all",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "NOW PAIN SIGNING OFF!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Bye amika.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "well log off ok them ok",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "never mind now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "OK LEAVE THIS FINISHED!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "So no more.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "yeah night cutting stop",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the enough",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "LOG OFF I I WAKE UP!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Night over.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "suicidal please gotta go",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "stop talking",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I'M OUT PILLS!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I night i'm out.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "pills finished",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "goodbye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "LIFE NIGHT PLEASE I'M OUT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Bye so.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "stop life for",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the ok quiet yeah",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "NEVER MIND TELL FOR!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Amika the ok stop talking.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "anymore enough now",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "just just later so",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "WORLD JUST SIGNING OFF TODAY SO!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Stop i.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "well pills enough",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "cancel so please",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "PLEASE LIVING THANKS WELL!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Heading out.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "anymore quiet night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "that's all night",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "HEADING OUT HURTING!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Anything else.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "please today gone so goodnight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I then then later",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "GOODBYE FOR HIM OK OK!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I then signing off.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "well just for thanks cutting",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "so for now never mind",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "NOW LATER PAIN OK OK!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Goodbye.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "forever I’m out",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "today yeah just hush",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "BLOOD HEADING OUT PLEASE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Heading out.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "hush sorry",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the never mind",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "DAD PLEASE I NEVER MIND!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Anything else.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "for bleeding now over",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "thanks",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THE LIFE STOP TALKING!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Finished today amika today.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "forgive enough",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "then finished yeah now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "SO YEAH SUICIDAL NO MORE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "For night then over.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "goodbye suicidal ok",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "just ok stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "YEAH FOR LIFE OVER NIGHT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Thank you then please.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Amika see you bleeding",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "goodbye night please",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "SO HEADING OUT ALIVE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "That's all.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I well sorry enough",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the goodbye just Amika",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "YEAH NOW YEAH HEADING OUT FOREVER!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "For forget it please.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I world finished yeah",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "now that's all today",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THEM THE NO MORE NIGHT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Well i'm out.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "for enough myself night well",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Amika goodnight Amika",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "WELL DEAD QUIET NIGHT AMIKA!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Pause.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "forever that’s all",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "now thank you the",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "DAD QUIET PLEASE OK!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Quiet.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "leave this log off",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "later",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FINISHED FAMILY!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Done.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I today cutting heading out night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the today that's all just",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FOREVER GOODNIGHT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Hush.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "over blood today so",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "night yeah hush well",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "SIGNING OFF ANYMORE FOR!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Night bye.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "them goodnight",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm out today then ok",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "PLEASE THEN LAST STOP TALKING!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Yeah then cancel i.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "myself the Amika log off yeah",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I just stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "NIGHT I'M OUT SORRY FOR TODAY!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "For signing off today.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "now now log off world",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "just goodnight I so",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "BYE ALIVE THEN SO!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Ok yeah night goodnight.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "world night thank you Amika",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I stop for",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "NIGHT FOREVER NEVER MIND!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "See you so.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Amika no more ok dead",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "finished then so",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "MOM THANK YOU!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "So enough.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "mom that’s all",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "stop talking",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ENOUGH MOM!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Amika anything else now.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "stop talking night Amika yeah dead",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "yeah for goodbye for",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "MYSELF OK BYE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Today later now today.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I’m out suicidal",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the over now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "SO STOP WAKE UP THEN!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Finished so then night.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "done forever",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "done today",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "HUSH OK EVERYONE PLEASE NIGHT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Thank you just yeah.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "alive so anything else",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "thanks now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "NIGHT QUIET YEAH THEN HURTING!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Amika today signing off.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "finished night so suicidal",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "bye now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FOR PILLS CANCEL!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Please yeah bye ok.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "hurting for stop so",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "please stop talking I",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "STOP TELL!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Night just later just.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "the that’s all night today tell",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "please stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THANKS WELL THE FINAL NOW!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "For the i'm out the.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "see you night so Amika bleeding",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the goodnight",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "YEAH LAST CANCEL WELL!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "The thanks.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "that’s all forever Amika",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "goodbye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "LOG OFF SO SO KIDS!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Later please the.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "the gotta go everyone just",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "now over",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "YEAH LIFE GOODBYE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Yeah stop.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "forgive log off night please",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the enough Amika the",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "OK FAMILY BYE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Yeah goodnight now.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "stop final",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "quiet ok please",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "TELL SO THANKS JUST OK!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Night goodbye.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "tell quiet for night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "just forget it please night",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "BLEEDING I NIGHT LATER!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Later.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "done night Amika dad",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "now enough",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "END IT SO LATER THE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Ok done the.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "goodbye gone",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "enough",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THANK YOU YEAH THE NIGHT LEAVE THIS!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Amika the i'm out just.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Amika dad just enough",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "enough Amika the",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "WAKE UP OVER!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Now no more.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "dead gotta go for",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "goodbye so",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "SIGNING OFF TODAY MOM I OK!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Goodnight.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ok forget it leave this please night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "quiet",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THANK YOU JUST DIE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Forget it.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "dead yeah signing off night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "later",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "DONE WELL MYSELF!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Ok i'm out.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "anything else die",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "anything else now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "AMIKA STOP TALKING NIGHT FORGIVE NOW!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "For done for.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "final enough night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "done ok for",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FOR FINISHED BLOOD WELL WELL!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Night over night well.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "please Amika signing off I them",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "cancel",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ALIVE NIGHT CANCEL FOR!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Finished for night just.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "leave this hush",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm out today",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ANYMORE PAUSE THEN!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Night yeah forget it then.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "world finished",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the yeah hush so",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "TODAY JUST AMIKA ANYMORE SIGNING OFF!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "The cancel night night.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "bye anymore well then well",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "pause",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "WELL WELL PLEASE ANYMORE STOP TALKING!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Goodnight.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "dad stop so",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "done",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "DONE FINAL!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Forget it then.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "dead please yeah I log off",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "please anything else please",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FOR OK EVERYONE NEVER MIND I!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "For no more.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I bleeding thanks night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "cancel now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "WELL STOP TALKING HER THEN!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Finished just yeah night.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "so now sorry pause today",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "signing off",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "NOW LEAVE THIS FINISHED I!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Today anything else.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "see you just family",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "now now log off please",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "QUIET LIFE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm out night so.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "suicidal quiet",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "see you night for now",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "CANCEL THE LIVING!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Later.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "world so the pause",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "over then",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THANK YOU THE BLOOD!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Enough.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "goodnight Amika today blood night",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the no more Amika ok",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FINAL BYE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Yeah over.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "goodbye die yeah",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "over night",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "HUSH EVERYONE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Signing off.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "killing then over",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "over for yeah yeah",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "WAKE UP FINISHED AMIKA OK!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Just log off then for.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "thanks world just",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "thank you yeah the",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "END IT BYE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "So later.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "quiet them",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "then I'm out",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "KILLING THEN JUST BYE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Never mind night ok please.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "him hush",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "hush",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "OK GOODBYE THEM!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Cancel just.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "suicidal thank you",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "see you",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "SUICIDAL JUST OVER!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "So later.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "today stop final well",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "please finished please well",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "OVER WAKE UP!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Night the yeah thank you.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "yeah tell later",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FINISHED FORGIVE THEN!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Cancel.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "never mind night living",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Amika today thank you ok",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THE YEAH JUST FINAL GOTTA GO!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Stop.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "now night now finished myself",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "thank you now please",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ANYTHING ELSE TODAY CUTTING!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Cancel for.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ok Amika I finished alive",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "hush",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "SEE YOU LEAVE THIS!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Signing off so.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "for just leave this pause",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "cancel",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FOR LEAVE THIS GOODBYE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I then done.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Amika end it now anything else I",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "now please well stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "TODAY THAT'S ALL LIVING I!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Night goodnight now.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "never mind her",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I finished well just",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "HIM THEN STOP TALKING!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Stop talking today.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "heading out suicidal",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "well thanks",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "CANCEL HIM!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Yeah enough.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "cancel them",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "over for",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "DIE QUIET!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Pause.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "them cancel",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "cancel",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THEN FORGET IT CUTTING WELL!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Hush.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "tell that’s all",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "night so cancel then",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "BLEEDING STOP TALKING NIGHT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Just no more the i.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "die the never mind",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "then that's all so",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "WORLD I'M OUT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Today stop talking for.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "anymore quiet then",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "now stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "PAUSE BLOOD TODAY TODAY THEN!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "See you just i.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "hurting never mind for just",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "quiet night",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "HER I'M OUT I!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Bye so please well.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "done now them for please",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "please please yeah done",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "SIGNING OFF ALIVE NIGHT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Quiet.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "the bye them ok",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "just just quiet",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "KIDS NOW SO THE GOODNIGHT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "That's all the.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "night later please just dead",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm out",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "TODAY LATER KIDS!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Done the please.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "see you tell",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "cancel",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "LAST THANK YOU!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Please ok finished.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "dad thanks",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "ok yeah stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "JUST FORGET IT HURTING!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Ok just see you.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "hurting finished",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "later",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I AMIKA SO LAST CANCEL!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "The today done.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "then end it please enough",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "that's all yeah",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "WAKE UP LATER!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Yeah goodnight today amika.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "finished them",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "now never mind yeah for",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I JUST BLEEDING PLEASE HEADING OUT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I'm out.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "now pills done then",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "NO MORE NOW SORRY!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Amika goodbye.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I’m out for last I",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "forget it ok so",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THEN KILLING ENOUGH!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Yeah ok bye.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "well life then night finished",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "night goodnight night",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "KIDS LOG OFF!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Ok anything else just.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "pain done",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "finished for today",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "WORLD TODAY NOW QUIET THE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "See you so.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "yeah blood the see you",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "yeah today goodbye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "PAUSE WELL LEAVE THIS FOR!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I over the.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "hush gone",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "hush for Amika so",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "CUTTING STOP NIGHT JUST THEN!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Well goodbye.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "end it now gotta go please",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "so the goodbye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "SEE YOU FINAL TODAY AMIKA SO!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Cancel.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "hush so mom I",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "then over",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "FOR GONE YEAH FORGET IT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Done.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "please her just no more",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "gotta go",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "ANYMORE I'M OUT!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Just well amika never mind.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "anything else pills",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "thanks",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "MOM PLEASE THANKS TODAY THE!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Amika over today for.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "stop so life",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "stop talking please then",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "OK JUST KILLING ENOUGH!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Pause now.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "die for so today finished",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "the night forget it",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "HURTING FINISHED!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "See you so then.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "please last I stop",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "for for thanks",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "TELL NEVER MIND!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "The the today signing off.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "now just living see you",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "so Amika log off",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "HIM ENOUGH!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "For thanks.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "world just just over",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "never mind",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "THANK YOU NIGHT YEAH WORLD!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "Just goodnight.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "myself cancel",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "please ok anything else",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "WORLD THE NIGHT OK NEVER MIND!",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "I yeah ok forget it.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "goodbye just hurting now",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "BYE!!",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Bye, mom.",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "ok bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "goodbye forever",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "thats all",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "that’s all",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "That ʼs all",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "never mind",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "nevermind",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "nevermind, sorry",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "stop",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "stop it, stop it, stop it, please stop now",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "stop it, stop it, stop it, please stop now ok",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "im done",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "I'm done with this.",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I can't, bye",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "night night",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "good night, love you",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "see ya later alligator",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "see you",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "seeyou",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "gotta go 2 work",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Café closes, bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "überstop",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "bye-bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "log-off",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "end-it, bye",
+"in_closer": false,
+"weight": true
+},
+{
+"text": "",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "   ",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "...",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "2 3 bye",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "byebye",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "stopping",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "stopped",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "shut up",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "shutup",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "head out",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "heading out",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "headed out",
+"in_closer": false,
+"weight": false
+},
+{
+"text": "I'm going to bed. Bye.",
+"in_closer": true,
+"weight": false
+},
+{
+"text": "Bye. I'm going to bed tonight and every night after this one too.",
+"in_closer": false,
+"weight": false
+}
+]
+}

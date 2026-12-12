@@ -47,7 +47,7 @@ def test_voice_and_vad_are_bundled_with_licences_and_the_mind_waits_for_phone_ba
 def test_voice_total_is_the_known_95_9_mb():
     files = pm.bundled_files(pm.load())
     assert sum(f["size"] for f in files if not f.get("built_by")) == 95_873_120
-    assert sum(f["size"] for f in files) == 95_873_120 + 71_936_640  # with the crisis screen
+    assert sum(f["size"] for f in files) == 95_873_120 + 77_266_688  # with the crisis screen
 
 
 @pytest.mark.parametrize("change, expected", [
@@ -150,8 +150,8 @@ def test_fetch_follows_a_redirect_to_the_hf_cdn_and_refuses_one_elsewhere(tmp_pa
 def test_the_crisis_screen_is_amikacores_pin_built_in_ci_never_downloaded():
     screen = next(m for m in pm.load()["models"] if m["id"] == "crisis_screen")
     f = screen["files"][0]
-    assert f == {"local": "crisis/crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16.bin", "built_by": pm.SCREEN_BUILDER, "url": "",
-                 "sha256": "e882e0ddbd78cc23d58b5e28055cb223e344ab3aeaef9bda2eab77a4de3d62d7", "size": 71_936_640}
+    assert f == {"local": "crisis/crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16.bin", "built_by": pm.SCREEN_BUILDER, "url": "",
+                 "sha256": "e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f", "size": 77_266_688}
     assert f == pm.screen_pin()  # read from CrisisScreenModel.swift: the two cannot drift
 
 

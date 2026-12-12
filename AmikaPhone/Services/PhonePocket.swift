@@ -102,7 +102,9 @@ final class PhonePocket {
         case .activity(let id): apply(wake.activity(turn: id, at: now))
         case .finished(let id):
             lastReply = "replied background=\(UIApplication.shared.applicationState != .active) error=\(!chunk.error.isEmpty)"
-            finishTurn(id, answered: chunk.error.isEmpty, miss: chunk.error.isEmpty ? nil : .error)
+            // A stop phrase's end (StopEnding, error "interrupted") is the person stopping, not a failed reply.
+            finishTurn(id, answered: chunk.error.isEmpty,
+                       miss: chunk.error.isEmpty ? nil : chunk.error == "interrupted" ? .interrupted : .error)
             apply(wake.finished(turn: id, at: now))
         }
     }
