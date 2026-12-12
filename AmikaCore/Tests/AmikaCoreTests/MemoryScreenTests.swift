@@ -120,6 +120,24 @@ struct MemoryScreenTests {
         #expect(MemoryScreenText.accessibilityLabel(said, group: .toldHer, date: "Nov 16").hasSuffix("You said: \u{201C}I fixed the gate.\u{201D}"))
     }
 
+    @Test("The sheets never say more than is true: removed by count, and she may still know it from other things said")
+    func neverSaysMoreThanTrue() {
+        let shown = [MemoryScreenText.forgetMessage, MemoryScreenText.forgetMessage(mentions: 2), MemoryScreenText.goingFactsTitle,
+                     MemoryScreenText.undoNote, MemoryScreenText.forgotten, MemoryScreenText.removed(3),
+                     MemoryScreenText.afterForget, MemoryScreenText.fixFooter, MemoryScreenText.afterFix]
+        for text in shown {
+            for claim in ["won't remember", "no longer", "forgotten", "not kept", "gone for good", "for good"] {
+                #expect(!text.lowercased().contains(claim), "\(text) says \(claim)")
+            }
+        }
+        #expect(MemoryScreenText.removed(3) == "Removed 3.")
+        #expect(MemoryScreenText.afterForget.contains("may still know it from other things you said"))
+        #expect(MemoryScreenText.afterForget
+                == "She may still know it from other things you said. Search what she remembers to check.")
+        #expect(MemoryScreenText.afterFix.contains(MemoryScreenText.searchPrompt))
+        #expect(MemoryScreenText.afterFix.contains("old words may still stand"))
+    }
+
     @Test("Round 4's words: the sheet's progress row, and a plan that changed since says so")
     func roundFourWords() {
         #expect(MemoryScreenText.preparing == "Working out what goes\u{2026}")

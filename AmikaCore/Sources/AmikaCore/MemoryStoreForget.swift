@@ -140,6 +140,15 @@ public struct ForgetNeedles: Sendable, Equatable {
         return !names.isEmpty ? !otherName(names, text) : true
     }
 
+    /// Words that end the name of a place or a thing (closed, small): a run that ends in one is a name of its own.
+    static let placeWords: Set<String> = Set("""
+        street st road rd lane avenue ave drive way close court crescent place square row terrace gardens park hill
+        hills bridge river lake bay beach island valley wood woods forest farm green common station airport port
+        harbour harbor school academy college university hospital clinic surgery library church chapel hall house
+        centre center market mall cafe café bakery restaurant pub inn hotel club stadium theatre theater cinema museum
+        gallery tower mill mills works quay wharf
+        """.split(whereSeparator: { $0.isWhitespace }).map(String.init))
+
     static let capitalRun = try! NSRegularExpression(pattern: #"\p{Lu}[\p{L}'\-]+(?:\s+\p{Lu}[\p{L}'\-]+)*"#)
 
     /// Whether a name of the fact stands in `text` inside a run of capitalised words that holds another name (the
@@ -150,7 +159,9 @@ public struct ForgetNeedles: Sendable, Equatable {
             var words = ns.substring(with: m.range).split(separator: " ").map { String($0).lowercased() }
             let head = m.range.location == 0 ? "" : ns.substring(with: NSRange(location: 0, length: m.range.location))
                 .trimmingCharacters(in: .whitespaces)
-            if head.isEmpty || head.hasSuffix(".") || head.hasSuffix("!") || head.hasSuffix("?") || head.hasSuffix(":") { words.removeFirst() }
+            let starts = head.isEmpty || head.hasSuffix(".") || head.hasSuffix("!") || head.hasSuffix("?") || head.hasSuffix(":")
+            // the first word of a sentence is not counted, unless the run ends in a place or thing ("Rowan Lane")
+            if starts, !(words.count >= 2 && placeWords.contains(words[words.count - 1])) { words.removeFirst() }
             func known(_ w: String) -> Bool { names.contains(w) || names.contains(MemoryRules.stem(w)) }
             if words.count >= 2, words.contains(where: known), !words.allSatisfy(known) { return true }
         }

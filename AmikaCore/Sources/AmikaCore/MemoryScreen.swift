@@ -33,7 +33,9 @@ public enum MemoryScreenText {
     // Forget
     public static let forget = "Forget"
     public static let forgetTitle = "Forget this?"
-    public static let forgetMessage = "She won't remember it, and the words you said it in are deleted too. You can undo for 10 seconds."
+    /// What the tap does, and no more (the lead, round 4: the sheet never says more than is true; she may still know
+    /// it from other things said, which `otherWords` and `afterForget` say).
+    public static let forgetMessage = "This removes it and the words you said it in. You can undo for 10 seconds."
     /// The confirm's words, with how many other lines of talk go (MemoryStore.forgetPreview), said before anything goes.
     public static func forgetMessage(mentions: Int) -> String {
         switch mentions {
@@ -75,15 +77,17 @@ public enum MemoryScreenText {
     /// A crisis-flagged line that goes: named, never quoted.
     public static let flaggedLine = "A line from a hard moment. Its words are not shown."
     public static let goingLinesTitle = "Lines of your talk that go"
-    public static let goingFactsTitle = "Also forgotten"
+    public static let goingFactsTitle = "Also removed"
     public static let stayingTitle = "These stay"
     public static let bookedTitle = "Booked, and staying"
 
     /// Under Undo: the window is in memory only.
-    public static let undoNote = "If Amika closes before then, it stays forgotten."
+    public static let undoNote = "If Amika closes before then, what was removed stays removed."
     /// A copy the person took out of the app earlier is theirs: Forget cannot reach it (the lead's inventory).
     public static let exportNote = "A copy you exported or shared earlier is not changed by Forget."
-    public static let forgotten = "Forgotten."
+    public static let forgotten = "Removed."
+    /// Under the Undo row once a Forget went: what is true (what was removed, counted above) and where to look.
+    public static let afterForget = "She may still know it from other things you said. \(searchPrompt) to check."
     /// The Undo row once it went: how many things went, the fact and its lines among them.
     public static func removed(_ n: Int) -> String { "Removed \(max(n, 1))." }
     /// The second heading of the Forget sheet: rows that may say it, each staying unless ticked.
@@ -113,7 +117,9 @@ public enum MemoryScreenText {
     public static let fix = "Fix"
     public static let fixTitle = "Fix what she remembers"
     public static let fixSave = "Save"
-    public static let fixFooter = "She'll use the new words from your next message. The old ones are not kept."
+    public static let fixFooter = "She'll use the new words from your next message. The old words go from here and from what is listed."
+    /// Once a Fix went, on the screen it goes back to: the old value may still stand elsewhere.
+    public static let afterFix = "Changed. The old words may still stand in other things you said. \(searchPrompt) to check."
     /// The Fix confirm, when it changes more than the fact (MemoryStore.fixPlan): asked before anything changes.
     public static let fixSheetTitle = "Change this?"
     public static let fixSheetGo = "Change it"

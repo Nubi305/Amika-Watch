@@ -47,4 +47,15 @@ struct WordFormsTests {
         #expect(!drive.lines.contains { $0.text?.contains("Linden Dr ") == true }, "a two-meaning abbreviation was ticked")
         #expect(drive.maybe.contains { $0.text?.contains("Linden Dr ") == true }, "a two-meaning abbreviation was not offered")
     }
+
+    @Test("A name of the fact that starts a sentence inside a place's name is another name: not under the first heading")
+    func placeAtTheStartOfASentence() throws {
+        let lane = try Self.plan("Her son is called Rowan.", "Rowan Lane is where the school bus stops now.")
+        #expect(!lane.lines.contains { $0.text?.hasPrefix("Rowan Lane") == true }, "a street named like him was ticked")
+        let school = try Self.plan("Her son is called Rowan.", "Rowan Hill School closed early for the snow.")
+        #expect(!school.lines.contains { $0.text?.hasPrefix("Rowan Hill") == true }, "a school named like him was ticked")
+        // still said: the name alone at the start of a sentence
+        let alone = try Self.plan("Her son is called Rowan.", "Rowan finally learned to swim, my son is so proud.")
+        #expect(alone.lines.contains { $0.text?.hasPrefix("Rowan finally") == true }, "the name said alone was not listed to go")
+    }
 }

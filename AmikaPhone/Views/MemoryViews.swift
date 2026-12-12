@@ -57,6 +57,8 @@ final class MemoryScreenModel {
     private(set) var undo = MemoryUndo()
     /// How many things the last Forget removed ("Removed 3.").
     private(set) var removed = 1
+    /// A Fix just went: the list says the old words may still stand elsewhere (MemoryScreenText.afterFix).
+    private(set) var fixedNote = false
     var query = ""
     @ObservationIgnored private var expiry: Task<Void, Never>?
 
@@ -81,6 +83,7 @@ final class MemoryScreenModel {
 
     /// A Forget landed (MemoryForgetFlow, off the main actor): Undo holds it for 10 seconds.
     func forgotten(_ gone: MemoryForgotten?) {
+        fixedNote = false
         refresh()
         guard let gone else { return }
         undo.hold(gone, now: now)
@@ -104,7 +107,13 @@ final class MemoryScreenModel {
     }
 
     /// The screen went away: what Undo held is dropped for good.
+    func fixedOne() {
+        fixedNote = true
+        refresh()
+    }
+
     func leave() {
+        fixedNote = false
         expiry?.cancel()
         undo.expire(now: now, force: true)
         PhoneForget.expire()
@@ -304,7 +313,7 @@ final class MemoryFixFlow {
             if changed { model.refresh() }
             fixing = MemoryFixAsk(entry: entry, plan: plan, changed: changed)
         case .done:
-            model.refresh()
+            model.fixedOne()
             if fixing == nil { leaveNow = true } else { leaveAfterSheet = true; fixing = nil }
         }
     }
@@ -380,11 +389,26 @@ struct MemoryView: View {
                     .frame(minHeight: 44)
                     .listRowBackground(Color(palette.surface))
                 } footer: {
-                    Text(MemoryScreenText.undoNote)
-                        .amikaFont(AmikaType.phoneCaption)
-                        .foregroundStyle(colors.textSecondary)
-                        .accessibilityIdentifier("memoryUndoNote")
+                    VStack(alignment: .leading, spacing: AmikaSpacing.xs) {
+                        Text(MemoryScreenText.undoNote)
+                            .accessibilityIdentifier("memoryUndoNote")
+                        // what is true after a Forget: she may still know it from other things said (the lead, round 4)
+                        Text(MemoryScreenText.afterForget)
+                            .accessibilityIdentifier("memoryAfterForget")
+                    }
+                    .amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+            if memory.fixedNote {
+                Text(MemoryScreenText.afterFix)
+                    .amikaFont(AmikaType.phoneBody)
+                    .foregroundStyle(colors.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 44, alignment: .leading)
+                    .accessibilityIdentifier("memoryAfterFix")
+                    .listRowBackground(Color(palette.surface))
             }
             if let limits = memory.limits, let line = MemoryScreenText.limitsLine(limits) {
                 Text(line)

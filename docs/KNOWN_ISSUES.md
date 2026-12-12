@@ -136,7 +136,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   saying so. On Linux one Forget's plan took 0.22 s at 200 rows, 2.1 s at 2,000 (2,200 turns and facts) and 4.1 s at
   10,000, the tap 0.11, 1.6 and 3.6 s (`ForgetTimingTests`, AMIKA_FORGET_TIMING=1), none of it on the main actor
   now; the phone is not measured. A saying reworded with no shared term is still not found (unlisted, reported as it
-  stands until phone-meaning merges). Reached, with the test that shows it:
+  stands until phone-meaning merges). Next (the lead, round 4, not this round): each row's forms are worked out per
+  plan; they should be worked out once per row and kept by the store's fingerprint. After a tap the sheets say only
+  what is true: "Removed N." and "She may still know it from other things you said. Search what she remembers to
+  check."; after a Fix, "Changed. The old words may still stand in other things you said." Reached, with the test
+  that shows it:
   - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
     `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
   - The learn queue file and a learn call in flight: `MemoryStoreForgetTests` (learner, queue file); spoken

@@ -89,6 +89,7 @@ final class MemoryUITests: XCTestCase {
         confirm.tap()
         let undo = app.buttons["memoryUndo"].firstMatch
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "no Undo after Forget")
+        XCTAssertTrue(app.staticTexts["memoryAfterForget"].firstMatch.exists, "no line that she may still know it")
         let gone = facts(app).matching(NSPredicate(format: "label == %@", label)).firstMatch
         XCTAssertFalse(gone.exists, "the forgotten fact is still listed")
         screenshot(app, "memory-forgotten")
