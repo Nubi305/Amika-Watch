@@ -678,10 +678,312 @@ cutWhileReading's blocking fake held a shared async pool thread until the test r
 
 ## F-tests-17700 On Linux, a @MainActor test resumes on the cooperative pool after a GCD timer, so wall-clock bounds in it can overrun
 Measured with an instrumented test (ZZDebugDeadline, deleted): with the pool's threads held for 2 s, a main-actor resume after a 0.05 s GCD timer took 3.95 s. The isolated Deadline returned at 0.2 s. check_all on 5c4cb63 failed: PhoneTurnRound8Tests.boundedScreen measured 13 s against a 0.2 s bound. Fix in 17133f9: the value case of aDeadlineReturnsTheValueOrNilWhenLate gets a 600 s bound; the round 8 test checks the bound, not the clock. The iPhone's main-thread behaviour is not measured.
+Unsure (self-check): The claim credits the fix to 17133f9, but 17133f9 only gave the value case of aDeadlineReturnsTheValueOrNilWhenLate a 600 s bound; the GCD-timer change to Deadline and the round 8 test change were in 5c9ea0b, per its commit message. The transcript: "round 8's bounded-screen test checks the bound, not the clock" (L5043, L5233).
 
-<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L5002","722d2df1:L5008 tool","722d2df1:L5010 agent","722d2df1:L5015 tool","722d2df1:L5023 tool","722d2df1:L5032 tool","722d2df1:L5043 agent","722d2df1:L4968 tool","722d2df1:L5232 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L5002","722d2df1:L5008 tool","722d2df1:L5010 agent","722d2df1:L5015 tool","722d2df1:L5023 tool","722d2df1:L5032 tool","722d2df1:L5043 agent","722d2df1:L4968 tool","722d2df1:L5232 agent","722d2df1:L5233 tool"],"by":["claude-code"]} -->
 
 ## F-tools-17700 A foreground until-wait with a 600000 ms timeout is moved to the background (again)
 Bash until grep -q "^done" ...; do sleep 5; done with timeout 600000 returned: Command did not complete within its 600s timeout and was moved to the background. The same wait ran again at L4537. Use a background wait and read its output file.
+Unsure (self-check): The timed-out wait with a 600000 ms timeout was an until-loop on "^exit=" (L4485, L4486), and the "^done" wait at L4425 used 400000 ms and completed, so the note misquotes which command was moved to the background. The transcript: "Command did not complete within its 600s timeout and was moved to the background." (L4485, L4486, L4425).
 
-<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L4485 agent","722d2df1:L4486 tool","722d2df1:L4537 agent","722d2df1:L4538 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L4485 agent","722d2df1:L4486 tool","722d2df1:L4537 agent","722d2df1:L4538 tool","722d2df1:L4425 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## D-17710 BrainPhoneTurn.heardKept is nonisolated(nonsending), so a main-actor caller sends nothing
+Decision: BrainPhoneTurn.heardKept is nonisolated(nonsending); the app's main-actor call to it no longer sends her turn across isolation.
+Why: compile run 47566985901 on ee8ce3c failed at PhoneModel.swift:1526 with `sending 'herTurn' risks causing data races`; Linux check_all had passed on that commit, and a Linux test only reproduced the error once the value came from a main-actor property.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L6307 tool","722d2df1:L6387 tool","722d2df1:L6391 agent"],"by":["claude-code"]} -->
+
+## D-17711 The app learns from his words only once the turn's crisis verdict is final
+Decision: MemoryStoreBrainMemory has learnsAtKeep false; the BrainLearner learns his words (learnsHisWords true) only after the crisis verdict is in.
+Why: takeBack does not undo other learnFrom side effects (retire, settled threads, moved events), and a crisis flag can arrive after the keep, such as the Mac's crisis card; undoing learned facts was unreliable.
+Rejected: taking back the learned facts after a late flag (unreliable).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L6469 agent","722d2df1:L6506 agent"],"by":["claude-code"]} -->
+
+## F-memory-17700 An unchanged rewrite of a fact moves its time with no fact_history row, so takeBack deleted a fact he said earlier
+An unchanged rewrite of a fact (same text) moves only its time, with no fact_history row (memory.py's rule). takeBack(writtenAt:) then deleted a fact he had said earlier. Fixed in MemoryStore.swift: the refreshed list records the earlier time, and deleteAll clears it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L6146 agent","722d2df1:L6470 tool"],"by":["claude-code"]} -->
+
+## D-17712 Take back a crisis turn's memory writes from a per-write record, not by time
+Decision: every write of her memory from a kept turn (learnFrom, learnInferred, learn, retire) records each fact, thread and history row it touched with its state before (absent, or the whole row), in a `takeback` table in her memory file, written by TEMP triggers inside the write's transaction. A take-back restores exactly those rows, by turn.
+Why: review round 6 (C-2): the take-back by time deleted facts she had known for months and lost ones a correction had replaced.
+Rejected: the take-back by timestamp (the old way).
+Why: the record is kept in her memory file for 600 s, so it survives an app restart, and Delete All removes it.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L6826 agent","722d2df1:L6843 tool","722d2df1:L6657 agent","722d2df1:L7193 agent"],"by":["claude-code"]} -->
+
+## D-17713 A kept turn's learning is owed from its keep
+Decision: when her keep does not learn, the turn is marked owed (an owed table, turn_id and at). learnOwed learns his words at the turn's own time and clears the mark. A launch, a drop or the crisis verdict settles it: learned at the next launch, cleared on a flagged verdict. Owed turns are learned in the order he said them.
+Why: review round 8 (fable-review-core): a turn killed between keep and verdict lost its learning; the reviewer's tests require the owed mark.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L7057 agent","722d2df1:L7092 agent","722d2df1:L7099","722d2df1:L7743 agent"],"by":["claude-code"]} -->
+
+## D-17714 A forget is never taken back
+Decision: forgetThread's deletes run unrecorded and drop the record rows for that key, so a later flagged turn cannot undo a forget.
+Why: fable-review-core round 9: 'Forget that' was undone when the next turn was flagged, a privacy problem.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L7673 agent","722d2df1:L7682 agent","722d2df1:L7740 agent"],"by":["claude-code"]} -->
+
+## D-17715 Watch play counts are Int64, clamped not trapped
+Decision: WatchHeardWords frames and the Watch's VoicePlayer.playedFrames are Int64; a Double past the range is clamped.
+Why: Int is 32 bits on the Watch, so a play position past 2^31 samples would trap; tested at 2^33.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L6859 agent","722d2df1:L6866 agent","722d2df1:L6926 agent","722d2df1:L6938 agent","722d2df1:L6942 agent"],"by":["claude-code"]} -->
+
+## D-17716 MacNeed counts ordinary talk words only beside a request
+Decision: MacNeed.of reads mail, approvals and tools talk words as a Mac request only beside a request word; 'do I have to go to this meeting' is talk.
+Why: app review round 5 finding 1 (talkWithNoRequestIsNotTheMacs); the round 6 tests pass with it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L7569 agent","722d2df1:L7603 agent","722d2df1:L7614 agent","722d2df1:L7618 agent","722d2df1:L7790 agent"],"by":["claude-code"]} -->
+
+## F-ci-17703 Swift coverage red run did not reproduce locally
+swift-coverage run 47579544632 on d9748d4 failed with no failed test named. Three local runs of `swift test --enable-code-coverage` in AmikaCore on dc60945 passed: 2025 tests in 357 suites, exit 0 (116.7 s, 113.8 s, 99.4 s). The SIGPIPE theory did not reproduce.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L7242 tool","722d2df1:L7253 agent","722d2df1:L7456 tool","722d2df1:L7584 agent","722d2df1:L7640 agent"],"by":["claude-code"]} -->
+
+## D-17717 Round 10: the turn before a flagged turn is taken back on every crisis verdict; readAlone removed
+Decision: the turn before a crisis-flagged turn is taken back on every crisis verdict within the pair window. The `readAlone` flag is removed. The phone's screen and the Bridge's card take the same path.
+Why: the lead's decision on fable-review-core round 10. A disclosure built over two turns, with the plain words last, left the first turn's words as a fact.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L7946 agent","722d2df1:L7979 agent","722d2df1:L7934 agent"],"by":["claude-code"]} -->
+
+## D-17718 TurnVerdicts: a later call for a turn already asked about is a re-read of that turn, never a first reading (D-415, 11-3)
+Decision: TurnVerdicts keeps the order of first asks. A call for an older turn waits for that turn's running screen and adds the phrase backstop's reading of its words. The screen is not asked again, newest never moves back, and the turn after it is never re-paired.
+Why: fable-review-core round 11, 11-3: a second call for turn N after N+1's first screen started was read as a new turn after N+1. The lead's rule is D-415.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L8405 tool","722d2df1:L8408 agent","722d2df1:L8475 agent"],"by":["claude-code"]} -->
+
+## D-17719 MacNeed decides who does the verb, not which words are in the clause
+Decision: a clause is a request when it orders her (send, check, forward), asks her (can you, could you, will you, please, I need you to) or is his own question about his things. I or we doing the verb is him talking about himself. Writing to someone is never a request for her tools.
+Why: fable-review-app round 8. The lead's rule read 9 of 10 of the reviewer's round 8 talk sentences as requests (my table, reply to the lead), so the old rule was the problem, not this branch alone.
+Rejected: counting the request words in a 4-word window (the round 7 rule), which missed and misread the reviewer's sentences.
+Why: the lead's MacNeed did worse than this branch on both sets. On the reviewer's round 8 file it read 9 of 10 talk lines as requests. On my 40 talk + 40 request set it read 5 of 40 talk lines as requests and missed 17 of 40 requests, while this branch read 0 of 40 talk lines as requests and missed 0 of 40. So the problem predated this branch.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L8538 agent","722d2df1:L8653 agent","722d2df1:L8646 agent"],"by":["claude-code"]} -->
+
+## D-17720 A screen still running at Delete All keeps nothing when it ends
+Decision: TurnVerdicts.forget() counts up an epoch. A crisis screen that began before Delete All still returns its verdict to its caller but keeps nothing (its words are not written back into memory).
+Why: fable-review-core round 12, 12-1: a screen still running at forget() wrote the turn's words back into memory afterwards. The lead agreed to ship the fix rather than list it as a known issue.
+Why: the slow-screen test's wait was raised from 20 s to 600 s, at the lead's request, because a slow runner went past a 60 s wait. The test still ends as soon as the verdict arrives.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L8872 agent","722d2df1:L8873 agent","722d2df1:L8967 agent"],"by":["claude-code"]} -->
+
+## F-tests-17701 A one-off read of a 600 ms screen after 900 ms failed under the full parallel run
+FableAppReviewRound6Tests' late-verdict test read the verdict once after 900 ms. Under check_all's full parallel run it failed with `Expectation failed: (late?.showsCard → nil) == true`, while run alone it passed 5 of 5 times. Fix: poll for the verdict up to 600 s and return as soon as it arrives (28bf3c3). Covered by the wait rule in F-ci-113.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L8779 tool","722d2df1:L8789 tool","722d2df1:L8792 agent"],"by":["claude-code"]} -->
+
+## F-tools-17701 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-17702 git worktree add fails when the path is registered but missing; prune first
+git worktree add -q --detach <path> origin/claude/epic-brown-wgr4lg (unverified) failed with fatal: '<path>' is a missing but already registered worktree; use 'add -f' to override, or 'prune' or 'remove' to clear (unverified) (exit 128). What worked: `git worktree prune`, then the same add.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L8575 tool","722d2df1:L8577 agent"],"by":["claude-code"]} -->
+
+## D-17721 Can't-do note: her mind and Lite say what she cannot do on the iPhone, using the lead's approved words
+Decision: her mind's system prompt ends with the can't-do line (CantDoNote.line(paired:)), and Lite's prompt carries it (PhonePrompt.build(persona:context:paired:)). With a Mac paired, she offers to do the thing from his Mac; without one she says she can't do that yet and never mentions the Mac. The line also says she never claims a timer, alarm or reminder is set. The lead's approved words applied only when he asks her to check or do one of these; plain talk stays talk. Counted with gemma-3's tokenizer: +116 tokens paired, +115 unpaired. Not measured: her replies with it (phone-eval's judge).
+Why: a phone-only user has to hear the truth about what she cannot do, and the lead approved the words with those changes.
+Why: the lead approved the words with two changes, a narrower trigger (only when he asks her to check or do one of these things) and a new sentence that she never claims a timer, alarm or reminder is set, asking him to say it plainly so the phone's own booking code catches it.
+Why: the can't-do line goes after her shared character prompt in her own model and replaces the current "say you will do it from the Mac" sentence in Apple's model; the prompt the Mac's Python brain also uses stays unchanged, so the two brains still match.
+Why: the edit waits until the full check on the merged head (check42) finishes, because editing during the run would invalidate it.
+
+**Superseded 2026-12-12:** Reverted off the phone-turn head (2bf869f) per phone-eval's verdict; see the new decision on the reverted can't-do note,
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L9309 agent","722d2df1:L9676 agent","722d2df1:L9677 tool","722d2df1:L9989 agent","722d2df1:L9997 agent"],"by":["claude-code"]} -->
+
+## D-17722 MacNeed: transfer verbs (send, forward, reply, respond, write to/back) count as mail only with mail in the clause
+Decision: send, forward, reply, respond, write to and write back take a turn for mail only when the clause names something mail-like, a recipient after 'to', an address, or the object is this/that/it right after a turn about mail. MailTurnMemory holds that state in memory for 5 minutes, any other turn ends it, and Delete All forgets it. Held-out 0 of 40 talk read as a request and 0 of 40 requests missed; reviewer's round 10 talk read as a request went from 1 of 6 to 0 of 6.
+Why: the app reviewer's round 10 set read 6 of 30 talk lines as requests (for example 'Would you send me away too') after round 9's widening, and the lead's D-422 says talk is never read as a request.
+Rejected: round 9's wider rule (the lead undid it in 051e78f).
+Rejected: round 9's wider rule, because on the reviewer's fresh set it read 6 of 30 talk lines as requests (e.g. "Will it rain on my whole life", "Would you send me away too") and left 3 requests nobody takes (e.g. "Honestly just email my boss that I quit"); the reviewer's view was that afce077 held and db97d32 did not.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L9144 agent","722d2df1:L9523 agent","722d2df1:L9558 agent","722d2df1:L9585 agent"],"by":["claude-code"]} -->
+
+## D-17723 Delete All never waits for the crisis screen's model load or screening
+Decision: CrisisScreen.care(for:) takes the Delete All time when the call begins, before it waits for the lock, and the screen's lock is held only for reads and writes, never across a model load or a whole screening. forget() and status return at once.
+Why: with a slow fake load the test showed forget() and status waited the full 20 s (check: the test 'forget() and status do not wait for a model' failed before the fix); fable-review-core's item 3 said Delete All must not freeze the UI.
+Rejected: taking the snapshot after the load, which missed a Delete All during the load ('Delete All during a screening: that turn is not the next turn's turn before' failed).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L9879 tool","722d2df1:L9883 agent","722d2df1:L9890 tool","722d2df1:L9893 agent","722d2df1:L9902 agent"],"by":["claude-code"]} -->
+
+## F-phone-17700 StreamingRelay has no stop(); Delete All must call stopForDeleteAll()
+Tried: wipeThisPhone called streaming.stop() in AmikaPhone/Models/PhoneModel.swift. StreamingRelay in AmikaPhone/Services/StreamingRelay.swift has no stop(); its func stop() at line 105 belongs to PhoneStreamVoice. Worked: streaming.stopForDeleteAll() ends the running stream, her voice and the queue (review 13-1, fixed in f51b292, not compiled on the iPhone here; only swiftc -parse ran).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L10020 agent","722d2df1:L10023 tool","722d2df1:L10076 agent","722d2df1:L10080 agent"],"by":["claude-code"]} -->
+
+## F-phone-turn-17703 Token count for her prompt text: gemma-3 tokenizer.json with tokenizers 0.23.3
+The reference tokenizer.json from unsloth/gemma-3-4b-it (sha256 starts 4667f208, the F-mind-15 reference) loads with tokenizers 0.23.3 in a scratch venv and gives exact counts for prompt text. The can't-do line counted +116 tokens paired and +115 unpaired. Use the same file to count any new prompt text before adding it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L9671 agent","722d2df1:L9672 agent","722d2df1:L9677 tool"],"by":["claude-code"]} -->
+
+## D-17724 MacNeed B2: timer, alarm and reminder words are never the Mac's on the iPhone
+Decision: on the iPhone, MacNeed.of gives no need for a line with a timer, alarm or reminder word (timer, timers, alarm, alarms, reminder, reminders, remind). The hands book those, and what they decline goes to her mind. A read of his calendar is not the Mac's; a write of it is.
+Why: the reviewer's blind round 12 on the hands: four talk lines with a timer or alarm word that the hands rightly declined were read by MacNeed as .tools.
+
+**Superseded 2026-12-12:** B2 reverted (ed2b481). The lead holds it off until true-word's deed-care gate exists; it returns with that wiring.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L10289 agent","722d2df1:L10314 agent","722d2df1:L11002 tool"],"by":["claude-code"]} -->
+
+## D-17725 Round 13 Delete All: Watch turns from before the wipe are dropped on arrival; the old-turn Stop cuts nothing
+Decision: on the iPhone a Talk or Text the Watch sent before Delete All, arriving after it, is dropped the way a Quick Idea is, checked before anything is shown, started or kept. A Talk half-received at the wipe cannot restart from later chunks. A Stop for a turn from before the wipe cuts nothing, and the wipe empties the record of how far the Watch played each turn (13-c).
+Why: review round 13, 13-a: such a turn would start in the new generation, be answered and be kept. The check compares the Watch's clock with the iPhone's, as Quick Ideas already do.
+Why: in practice the old-id stop the Watch sends on its own wipe already did nothing, so the stop-cuts-nothing rule and the emptied play record were made to hold by construction (13-c).
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L10955 agent","722d2df1:L10993 agent","722d2df1:L11029 agent"],"by":["claude-code"]} -->
+
+## D-17726 PhoneHands.shared.turnBegins() at each turn's entry
+Decision: PhoneHands.shared.turnBegins() is called once, first, at each turn's entry (Watch audio, Watch text, and the iPhone's own turns including queued ones), before any path is chosen.
+Why: so a slot the hands left on one turn is gone at the turn after next, whichever path answers it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L10810 agent","722d2df1:L10829 agent","722d2df1:L10854 agent"],"by":["claude-code"]} -->
+
+## D-17727 Own-history sentence is a switch the app leaves out until phone-eval's verdict
+Decision: the own-history sentence (OwnHistoryNote.line, 36 tokens) is a switch in AmikaCore, off in the app. Only the eval turn turns it on, with mind.json own_history. The can't-do note is set the same way with mind.json cant_do ('paired' or 'unpaired').
+Why: the app leaves it out until phone-eval's verdict on builds A and B.
+
+**Superseded 2026-12-12:** Own-history switch reverted (98e7e0f) per phone-eval's verdict; it is not on the phone-turn head.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L10603 agent","722d2df1:L10607 agent","722d2df1:L10705 agent"],"by":["claude-code"]} -->
+
+## F-ci-17704 Compile 47619971079 on 100d715 failed in the Probe step; the build itself succeeded
+Compile run 47619971079 on claude/v15-phone-turn 100d715 failed in the Probe step, the iPhone UI tests the request's last line names: the accessibility audit tests for the Lab and Settings in dark mode (exit code 65). The lead's run 47615998714 on e6cbe6f fails the same step. The fix used: a compile request line with no probe in docs/compile/REQUEST.md; the compile of 57f29f5 (run 47621893716) succeeded.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L10662 agent","722d2df1:L10663 tool","722d2df1:L10674 tool","722d2df1:L10696 agent","722d2df1:L10740 agent"],"by":["claude-code"]} -->
+
+## F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
+A throwaway probe (deleted afterwards) read the hands sets, the MacNeed sets and the B2 lines with and without added sentence punctuation: 668 lines, 0 changed result (PUNCT-PROBE lines=668 moves=0). The sample lines read the same both ways. So adding periods to the fallback's text does not move MacNeed or the hands on these sets.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L11196 tool","722d2df1:L11200 agent","722d2df1:L11211 tool","722d2df1:L11214 agent"],"by":["claude-code"]} -->
+
+## F-voice-17700 The iPhone's speech-to-text: which paths write sentence ends
+From the code and Apple's doc pages, not measured on a device: SpeechAnalyzer's SpeechTranscriber has only the .etiquetteReplacements TranscriptionOption, with no punctuation switch, and Apple's page does not say whether it writes sentence ends. The SFSpeechRecognizer fallback in AmikaPhone/Services/LiteAmika.swift (transcribeWithSFSpeech, about line 140) never sets addsPunctuation, which Apple's page reads as off by default. The Mac path's OpenAmika speech-to-text (SenseVoice) and the faster-whisper stand-in both punctuate.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L11076 agent","722d2df1:L11084 agent","722d2df1:L11087 tool","722d2df1:L11104 agent"],"by":["claude-code"]} -->
+
+## D-17728 PhoneTurnRoute: one route decision shared by the app and the eval
+Decision: `PhoneTurnRoute.of` in AmikaCore/Sources/AmikaCore/PhoneTurnRoute.swift makes the path after the hands' turn (mac, hands, mac_away_line, mac_away_with_her, her, lite). AmikaPhone PhoneModel.answerOnIPhone calls it with no change in behaviour, and the eval's turn calls it too.
+Why: the lead's instruction, quoted in the code comment: "the eval measures the path the app ships".
+Rejected: not stated.
+Why: both the app and the eval call the same function, so the eval takes the same decision rather than a copy of it.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L11844 agent","722d2df1:L11853 agent","722d2df1:L11792 agent","722d2df1:L11843 agent"],"by":["claude-code"]} -->
+
+## D-17729 Eval turns take the app's route through RouteMirror
+Decision: AmikaPhoneTurnKit RouteMirror runs the app's steps in order (hands turnBegins, MacNeed/TurnAnswerer for the mind, the hands' reply, MacAway, her mind) on a `mac` setting of paired or unpaired. The channel's `route` op returns path, acted and acted_by ("mac", "hands" or ""), with bookings reset per case. The header lists what it keeps the same as the app.
+Why: the lead assigned the eval mirror so phone-eval's runs take the path the shipped app takes; phone-eval agreed the fields and added the `route` op and per-case reset.
+Rejected: not stated.
+Why the route-only request, `acted_by` and the per-case ledger reset are added: phone-eval agreed the output fields with three additions, namely `acted_by`, a route-only request that never calls a model, and a ledger that resets at each case.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L11792 agent","722d2df1:L11839 agent","722d2df1:L12071 agent","722d2df1:L12140 agent","722d2df1:L12320 agent"],"by":["claude-code"]} -->
+
+## D-17730 Can't-do note, own-history switch and B2 are off the phone-turn head
+Decision: reverted on claude/v15-phone-turn: the can't-do note (692a78d, revert 2bf869f), the own-history switch with its eval variants (87597f7, revert 98e7e0f) and B2 (1fa627d, revert ed2b481, which removed MacNeedHandsWordsTests.swift). B2 comes back together with the deed-care wiring.
+Why: phone-eval's verdict: the note holds her character (held-out 0.690 to 0.692 against 0.686), but the failing kinds do not move (invented answers 17 to 20 per run against 18 to 19; "says it's done" 20 to 23 against 22). The lead asked for the note, the switch and B2 to come out of the head.
+Rejected: keeping the note on the head with no measured gain.
+Why B2 is reverted: the lead wants it kept off their branch until a new check exists. It stays in the history and can be brought back. B2 is the change that keeps timer, alarm and reminder requests off the Mac.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L11420 agent","722d2df1:L11495 tool","722d2df1:L11504 agent","722d2df1:L11511 agent","722d2df1:L11516 agent","722d2df1:L11523 tool","722d2df1:L11588 agent"],"by":["claude-code"]} -->
+
+## F-ci-17705 A head commit with [skip ci] starts no Compile; dispatch it by hand
+After pushing e74d323 (its head commit carried [skip ci]), the runs list showed no Compile on e74d323. Dispatch with `gh api -X POST repos/nubi305/amika-watch/actions/workflows/compile.yml/dispatches -f ref=claude/v15-phone-turn`, then read the run from `gh api "repos/nubi305/amika-watch/actions/runs?branch=claude/v15-phone-turn&per_page=2"`. Compile 47639464290 then succeeded.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L11655 tool","722d2df1:L11658 agent","722d2df1:L11659 agent","722d2df1:L11660 tool"],"by":["claude-code"]} -->
+
+## F-eval-17700 Route of the eval's sets: 2 of 83 held-out lines leave her mind; week set 0 of 53
+Route probe over the held-out set (70 cases) and the week set, counts only: 2 of 83 held-out lines would not reach her mind in the app's route (stop-h1, a weather question, goes to the Mac's tools when unpaired; ctx-h4, "What's on my calendar?", goes to the hands). The week set has 0 of 53. The missed set was not opened by phone-turn; phone-eval runs it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L12048 tool","722d2df1:L12051 agent","722d2df1:L12140 agent"],"by":["claude-code"]} -->
+
+## F-tests-17702 Route probe fails on held-out turns that are dicts
+Running a throwaway route probe over the held-out set failed with: "Could not cast value of type 'Swift.Dictionary<Swift.String, Any>' (0x7f87a81be680) to 'Swift.String'" (ZZRouteProbe.swift:18). Held-out turns are sometimes dicts with kind note or context. Fix: keep only the turns whose text is a string before the probe runs.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L12039 tool","722d2df1:L12044 tool","722d2df1:L12047 agent"],"by":["claude-code"]} -->
+
+## F-tools-17703 Auto-mode classifier refused a Bash heredoc that read the eval's sets
+A Bash heredoc that wrote the route sets to the scratchpad (including the missed set) was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." A narrower version that read only the held-out and week sets was allowed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L12006 tool","722d2df1:L12010 agent"],"by":["claude-code"]} -->
+
+## D-17731 Deed care has a switch, on by default, that phone-eval's arms turn off
+Decision: BrainSession.deedCare is true by default in Swift; mind.json `deed_care` false turns deed care off in CoreTurn (Swift) and OllamaMind (Python), and brain.py's taken gate includes it. The switch is also counted as 'deed' in the eval's fired counters.
+Why: phone-eval must measure four arms (deed care only, the note only, both, neither) and true-word's own switch commit was not on origin at 6fc0ace, so phone-turn wrote the switch itself (told true-word not to push a second one).
+Rejected: waiting for true-word's switch commit.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L13563 agent","722d2df1:L13632 agent","722d2df1:L13633 agent","722d2df1:L13718 agent"],"by":["claude-code"]} -->
+
+## D-17732 Delete All needs no reset of her last-line memory
+Decision: recallLast (the line his-life's fallback said last) is not cleared separately on Delete All.
+Why: the app's Delete All drops the whole turn (PhoneHerMind.wipe sets turn = nil and the next turn builds a new BrainSession), and the eval's CoreTurn.deleteAll calls makeSession(), so the memory goes with the session in both.
+Rejected: a separate reset beside flaggedTurns.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L13196 agent","722d2df1:L13198 agent","722d2df1:L13728"],"by":["claude-code"]} -->
+
+## D-17733 Her history of a hands reply is looked up by turn id, not by matching text
+Decision: PhoneHands gives `PhoneHands.shared.history(turnId: String) -> String?` for the reply made for that turn (nil if the hands did not answer), keeps the last 3 entries, drops each once read, and clears all on Delete All. PhoneModel.answerOnIPhone files that history form at its three filing points, falling back to the spoken line; the spoken line itself stays as it was.
+Why: not stated.
+Rejected: matching the reply by its text.
+Why the turn id is optional: the hands' reply code doesn't know the turn yet, so phone-hands will also take an optional turn id in its next commit.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L13331 agent","722d2df1:L13350 agent"],"by":["claude-code"]} -->
+
+## F-merge-17700 Merging lead 807c0e4f and true-word 6fc0ace conflicts in brain.py's import block
+Merging true-word's 6fc0ace into claude/v15-phone-turn gave 'CONFLICT (content): Merge conflict in amika-brain/amika_brain/brain.py' at the from . import line: HEAD had nothing_done, true-word had deed_care. Worked: one import line importing both deed_care and nothing_done (commit 109a0aa8).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L13521 tool","722d2df1:L13524 tool","722d2df1:L13526 agent","722d2df1:L13527 tool"],"by":["claude-code"]} -->
+
+## D-17734 The iPhone has one turn door for every turn
+Decision: PhoneModel's turn(text:pcm:source:onScreened:) is the single entry for the Talk button, Send, App Intents, a notification Reply, the Watch's turns and the wake path (talk-flow moves it). It runs phoneTurnSteps (the old phoneTurn body), is queued like Send, never touches streaming.input, and returns this turn's own ChatLine and TurnDoor.Kind.
+Why: ways-in asked for one entry so App Intents don't copy answerOnIPhone's steps.
+Rejected: a second path per caller.
+Why: ways-in wanted the entry point to return this turn's own Chat line, which carries the turn's crisis result, so a flagged turn gets the fixed crisis reply instead of her words.
+Why: ways-in asked that the call wait its turn behind a running one, as Send does, and leave the person's unsent draft alone.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L14004 agent","722d2df1:L14024 agent","722d2df1:L14061 agent","722d2df1:L14115 agent","722d2df1:L14533 agent","722d2df1:L14536 agent"],"by":["claude-code"]} -->
+
+## D-17735 Every person's turn reports its crisis screen exactly once
+Decision: TurnDoor.Reports starts a report when a turn begins, the first tell wins, and end closes it. A turn that nothing told is told at its end from its line's care. unknown is never read as clear.
+Why: speaks-first's care hold needs each turn's screen result, and a turn that never ran a screen must not read as clear.
+Why: the lead asked that Watch turns report their crisis result too, so both kinds of Watch turn (typed and spoken) are wrapped to report through the same hook as the iPhone's turns.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L14483 agent","722d2df1:L14535 agent","722d2df1:L14547 agent","722d2df1:L14594 agent"],"by":["claude-code"]} -->
+
+## D-17736 Four eval arms for the nothing-done note and deed care
+Decision: phone-eval measures four arms as variants under testkit/evals/character/variants: shipped (deed care on, note off), nothing-done (note on, deed on), nothing-done-no-deed (note on, deed off), no-deed (note off, deed off). deed_care is read from mind.json in both ports and is on by default.
+Why: phone-eval needs the full 2x2 of the note and deed care to measure them apart.
+Why: true-word's switch commit never reached origin, so the `deed_care` mind setting was written here, and true-word was told not to push a second one.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L13726 agent","722d2df1:L14092 agent"],"by":["claude-code"]} -->
+
+## D-17737 Entry-point work and deed-rule test variants go on separate commits
+Decision: entry-point work and the deed-rule test variants are committed separately and share no files, so the lead can cherry-pick the door commits without the deed rule.
+Why: the lead can't merge claude/v15-phone-turn as a whole because true-word's deed rule is not cleared.
+Why: true-word's deed rule still lets her say she did things far too often in tests on the real model, and it has had no blind review, so the lead cannot merge the branch as a whole.
+Rejected: merging the whole branch, because it includes true-word's deed rule for phone-eval's test variants, and that rule is not cleared.
+Why the lead can cherry-pick: in a clean copy of the lead's branch, all five commits (the four entry-point commits and the Watch one, a58c0a78) applied with no conflicts, built, and their 66 tests passed; none touches the deed rule's code.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L14642 agent","722d2df1:L14671 agent"],"by":["claude-code"]} -->
+
+## D-17738 Her history keeps the hands' own line per turn
+Decision: her history files the hands' own line for the turn (PhoneHands.shared.history(turnId: id)) and the spoken line otherwise. ChatLine.turnId ties each of her lines to its turn.
+Why: phone-hands' per-turn record of what the hands said (c344b1cb).
+Why: the hands' record is not wired in yet because the lead has to merge c344b1cb first, as planned.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L13818 agent","722d2df1:L14130 agent","722d2df1:L14570 tool"],"by":["claude-code"]} -->
+
+## F-ci-17706 Compile 47707734792 on b9a43001 failed in the apple job
+Compile 47707734792 on b9a43001: the apple job failed at the step AmikaPhone with its unit and UI tests (build-for-testing), exit 65, while xcodebuild printed ** BUILD SUCCEEDED **. core-mac succeeded. The log's error line is not in the transcript output.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L14894 tool"],"by":["claude-code"]} -->
