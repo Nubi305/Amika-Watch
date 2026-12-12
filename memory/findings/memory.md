@@ -97,3 +97,9 @@ Heading-1 wrong 1 (a capitalised run at a sentence start read as the name); all 
 Why: memory-see round 4 (bdeca62b), its second stranger's 20 stores, run once.
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-memory-16 Blind round on parity-guard 42140b19: the veto drops paraphrased right facts; F settles on someone else's thing; nothing
+A (written proposals): not-theirs filed 31 | 11 of 45 (made up 13 | 1 of 25; someone else's 9 | 9 of 10; a guess 9 | 1 of 10); right proposals lost 3 | 25 of 60 (same words 0 of 17; other words 11 of 14; slang 6 of 10; a feeling as its effect 7 of 10; split over two sentences 1 of 9). parity-guard's own run through the real learn model lost 2 of 366, so the lead's bar on written proposals measured the mechanism, not the frequency: the deciding judge is end to end on blind tells in indirect speech (phone-eval; bars: not-theirs rows filed halved against the lead, gold facts lost to the veto at most 5 percent of those the model proposed). B: 0 of 40 rows change; taken-back like still filed 10 of 20, a lookalike's like dropped 6 of 20, both trees. F: settled when told 6 | 19 of 30 (bar 24; plain done report 1 of 6); settled when not told 2 | 3 of 30 (bar 1): someone else's same-named thing settles their own thread 3 of 3 where it had opened; a moved interview leaves two open threads; on both trees the bare My thing is on day kind opens no thread on 7 of 60. Lesson: a bar on a class-balanced written set says what a rule can do, not how often it will; set frequency bars on the real path.
+Why: fable-review-core, one stranger, 205 cases written from class descriptions before any result; a real store per case and
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
