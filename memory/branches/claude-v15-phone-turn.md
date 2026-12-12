@@ -1115,3 +1115,12 @@ Rejected: not stated.
 Moving the Watch turn door state from PhoneModel.swift into AmikaCore's WatchTurnDoor made 18 source-reading tests fail (full AmikaCore run: 2837 tests in 516 suites, 18 issues). They read PhoneModel's text (for example `refusesTurns` and `assemblers = [:]`). Fixed by pointing each check at the door's new code and at the PhoneModel call, and by pinning both in WatchTurnDoorMoveTests.door().
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L18241 tool","722d2df1:L18264 agent","722d2df1:L18277 agent"],"by":["claude-code"]} -->
+
+## F-door-17700 WatchTurnDoor interleaving test (sha 2): two finds, a lost last chunk during a wipe and droppedTalks refilled after the
+`WatchTurnInterleavingTests` (draft in the scratchpad, not committed; waiting on the lead's ruling) drives the real `WatchTurnDoor`, `Round52KeptReplyTests.Link` (WatchReplyFence + ReplyKeeper on a file) and `DeleteAll.Notice`, with PhoneModel's glue replayed in app order. 17 scripted runs (13-a, 13-c, 36-1, 42-1, 46-1, 46-2, 48-1/2/3, 49-3, 51-4, 52, 53-C) and the 10,000-step bound pass. Seeded runs: 6 of 4000 seeds fail (from 0x5EED0000, 60 steps each); 2000 seeds in the gate take 10.7 s.
+- Find 1 (a): a Talk begun during Delete All whose LAST chunk is lost is never answered. talk_start during the wipe makes no assembler or clock, so nothing asks for the chunk or times it out. The Watch gives up after `TalkMachine.giveUpAfter` (40 s). Seed 5eed0a1c.
+- Find 2 (e, at rest): late chunks of a pre-wipe Talk put its id back into `dropped` after `wipeEnds` cleared it. The id stays until the next Delete All ends; this is bounded. Seed 5eed04f6.
+Model rules learned: the Watch sends Talk, Text and Stop by `sendMessage` (no queue), so messages in flight at an iPhone kill are lost. The Watch resends a chunk only when the iPhone asks. "Before the wipe" means before the first overlapping run's start (48-2). `FinishedTalks` and `wipeStartedAt` are memory-only across a relaunch. Also: `door` is already PhoneModel's `DoorTurn?`, so the moved property is named `watchDoor`.
+Why: Finds of the lead-approved interleaving test, reported to the lead before any fix
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
