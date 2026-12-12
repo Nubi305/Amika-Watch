@@ -63,15 +63,15 @@ struct NeedsYouView: View {
         .accessibilityIdentifier("needsYouList")
     }
 
-    private struct Group { let key: String; let kind: NeedsYouKind?; let items: [NeedsYouItem] }
+    private struct ItemGroup { let key: String; let kind: NeedsYouKind?; let items: [NeedsYouItem] }
 
     /// Newest first; by kind only when more than 6 (NeedsYouList.grouped's rule, on the snapshot shown).
-    private var groups: [Group] {
+    private var groups: [ItemGroup] {
         let items = needs.items
-        guard items.count > 6 else { return items.isEmpty ? [] : [Group(key: "all", kind: nil, items: items)] }
+        guard items.count > 6 else { return items.isEmpty ? [] : [ItemGroup(key: "all", kind: nil, items: items)] }
         return NeedsYouKind.allCases.compactMap { kind in
             let of = items.filter { $0.kind == kind }
-            return of.isEmpty ? nil : Group(key: kind.rawValue, kind: kind, items: of)
+            return of.isEmpty ? nil : ItemGroup(key: kind.rawValue, kind: kind, items: of)
         }
     }
 
