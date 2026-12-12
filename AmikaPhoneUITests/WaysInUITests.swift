@@ -59,6 +59,9 @@ final class WaysInUITests: XCTestCase {
         let app = sheetUp()
         importField(app).tap()
         let keyboardUp = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        // Something typed before the card (the lead, round 54): after Done the field still holds it.
+        if keyboardUp { importField(app).typeText("ab") }
+        let typed = importField(app).value as? String
         let started = pid(app)
         app.open(URL(string: "amika://crisis")!)
         let done = cardShown(app, "ways-in-crisis-over-the-keyboard")
@@ -66,7 +69,19 @@ final class WaysInUITests: XCTestCase {
         let keyHit = app.keyboards.firstMatch.exists && app.keyboards.firstMatch.isHittable
         print("MEASURE ways-in crisis-over-keyboard keyboard-before=\(keyboardUp) keyboard-hittable-under-card=\(keyHit) done-hittable=\(done.isHittable)")
         XCTAssertFalse(keyHit, "the keyboard is still over the card")
-        doneLeavesTheSheet(app, done, "ways-in-crisis-keyboard-after-done")
+        doneLeavesTheSheet(app, done, "ways-in-crisis-keyboard-after-done", kept: typed)
+    }
+
+    /// Round 54 (the lead): the same link over a sheet already up, opened through the system with the app left running,
+    /// as a person's tap on a link elsewhere opens it, not through XCUIApplication.open. If this one keeps the process
+    /// and testTheCrisisLinkShowsItsCardOverASheetAlreadyUp does not, the harness started the app again, not a crash.
+    func testTheCrisisLinkFromTheSystemOverASheetAlreadyUp() {
+        let app = sheetUp()
+        let started = pid(app)
+        XCUIDevice.shared.system.open(URL(string: "amika://crisis")!)
+        let done = cardShown(app, "ways-in-crisis-system-over-a-sheet")
+        sameApp(app, started, "ways-in-crisis-system-over-a-sheet")
+        doneLeavesTheSheet(app, done, "ways-in-crisis-system-closed-sheet-under")
     }
 
     /// Round 49-5 and 54-6: Apple's accessibility audit on the card in its window, at the default size and at the
@@ -151,7 +166,7 @@ final class WaysInUITests: XCTestCase {
     // MARK: - Helpers
 
     /// Done takes the card away; the sheet under it is there, and its field takes the keyboard and a character.
-    private func doneLeavesTheSheet(_ app: XCUIApplication, _ done: XCUIElement, _ name: String) {
+    private func doneLeavesTheSheet(_ app: XCUIApplication, _ done: XCUIElement, _ name: String, kept: String? = nil) {
         done.tap()
         let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
         XCTAssertTrue(card.waitForNonExistence(timeout: 10), "Done did not take the card away")
@@ -161,6 +176,11 @@ final class WaysInUITests: XCTestCase {
         if !stayed { tree(app, name) }
         XCTAssertTrue(stayed, "the sheet under the card did not stay")
         guard stayed else { return }
+        if let kept {
+            let now = field.value as? String
+            print("MEASURE ways-in crisis-typed-kept \(name) kept=\(now == kept) length-before=\(kept.count) length-after=\(now?.count ?? -1)")
+            XCTAssertEqual(now, kept, "the field under the card lost what was typed")
+        }
         field.tap()
         let keyboard = app.keyboards.firstMatch.waitForExistence(timeout: 5)
         let before = field.value as? String

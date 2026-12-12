@@ -65,6 +65,10 @@ def test_the_newest_reports_of_the_app_only(tmp_path, capsys):
     out = capsys.readouterr().out.splitlines()
     assert out[0] == "CRASH-REPORT AmikaPhone-2.ips"
     assert all(line.startswith("CRASH-") for line in out)
+    # Only this run's: a report older than the job's start is not read as this run's.
+    assert [p.name for p in reports(tmp_path, "AmikaPhone", 3, since=1_000.5)] == ["AmikaPhone-2.ips"]
+    assert main(["--dir", str(tmp_path), "--since", "2000"]) == 0
+    assert capsys.readouterr().out.startswith("CRASH-NONE no AmikaPhone report")
 
 
 def test_no_report_is_said(tmp_path, capsys):

@@ -34,6 +34,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # The job's start, so the crash reports step reads this run's reports only.
+      - name: Job start
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - name: Toolchain (as ci.yml's apple job)
         run: |
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
@@ -110,11 +113,24 @@ jobs:
       - name: Probe (every named test started)
         if: always() && steps.probe.outcome != 'skipped'
         run: python3 .github/scripts/compile_probe.py --started docs/compile/REQUEST.md build/probe.log
-      # The app's crash reports, if the probe left any (ways-in round 54: three tests ended on a fresh Home, as if the
-      # app had been started again, with no crash in xcodebuild's log). CRASH-NONE when there is none.
+      # The app's crash reports from this run, if the probe left any (ways-in round 54: three tests ended on a fresh
+      # Home, as if the app had been started again, with no crash in xcodebuild's log): exception, reason, the crashed
+      # thread's frames. With none (CRASH-NONE), an end without a report (watchdog, jetsam) shows in the simulator's
+      # log instead: the app's errors and faults, and the system's lines that name its end. Never fails the job.
       - name: Probe crash reports
-        if: always() && steps.probe.outcome != 'skipped'
-        run: python3 .github/scripts/crash_reports.py || true
+        if: always()
+        run: |
+          OUT=$(python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" || true)
+          echo "$OUT"
+          case "$OUT" in
+            CRASH-NONE*)
+              IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone 2>/dev/null || true)
+              [ -n "$IPHONE" ] || exit 0
+              xcrun simctl spawn "$IPHONE" log show --last 40m --style compact --predicate \
+                '(process == "AmikaPhone" AND messageType IN {16, 17}) OR (eventMessage CONTAINS "AmikaPhone" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "exited"))' \
+                2>/dev/null | tail -150 | sed 's/^/CRASH-LOG /' || true ;;
+          esac
+          exit 0
       - name: Probe screenshots
         if: always() && steps.probe.outcome != 'skipped'
         run: |

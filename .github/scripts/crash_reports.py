@@ -6,9 +6,10 @@ simulator app leaves an .ips report in the runner's ~/Library/Logs/DiagnosticRep
 the app: when, the exception, the reason, and the frames of the thread that crashed (the exception's own backtrace
 first, when there is one), each line starting with CRASH- so the log is searched for it.
 
-    python3 crash_reports.py [--dir DIR] [--app NAME] [--newest N] [--frames N]
+    python3 crash_reports.py [--dir DIR] [--app NAME] [--since EPOCH] [--newest N] [--frames N]
 
-Prints "CRASH-NONE" when there is no report: the run left none, which is said rather than left out.
+--since: only reports written after that time (the job's start), so an older run's report on the runner is not read
+as this run's. Prints "CRASH-NONE" when there is no report: the run left none, which is said rather than left out.
 """
 
 from __future__ import annotations
@@ -73,10 +74,11 @@ def summary(text: str, frames: int = 25) -> list[str]:
     return lines
 
 
-def reports(folder: Path, app: str, newest: int) -> list[Path]:
+def reports(folder: Path, app: str, newest: int, since: float = 0) -> list[Path]:
     if not folder.is_dir():
         return []
-    found = [p for p in folder.iterdir() if p.name.startswith(app) and p.suffix in (".ips", ".crash")]
+    found = [p for p in folder.iterdir()
+             if p.name.startswith(app) and p.suffix in (".ips", ".crash") and p.stat().st_mtime > since]
     return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)[:newest]
 
 
@@ -84,12 +86,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dir", default=os.path.expanduser("~/Library/Logs/DiagnosticReports"))
     parser.add_argument("--app", default="AmikaPhone")
+    parser.add_argument("--since", type=float, default=0)
     parser.add_argument("--newest", type=int, default=3)
     parser.add_argument("--frames", type=int, default=25)
     args = parser.parse_args(argv)
-    found = reports(Path(args.dir), args.app, args.newest)
+    found = reports(Path(args.dir), args.app, args.newest, args.since)
     if not found:
-        print(f"CRASH-NONE no {args.app} report in {args.dir}")
+        print(f"CRASH-NONE no {args.app} report in {args.dir} since {args.since:.0f}")
         return 0
     for path in found:
         try:
