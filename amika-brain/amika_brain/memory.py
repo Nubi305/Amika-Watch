@@ -1035,7 +1035,17 @@ _NOT_HIS_SENTENCE = _Rule(r"\b(?:if|suppose|supposing|imagine|do\s+you\s+think|w
                           r"|any\s?more|no\s+longer|went\s+off|gone\s+off|grew\s+out\s+of)\b"
                           r"|(?<!\bi\s)\b(?:thinks?|thought|assumes?|assumed|believes?|believed|swears|figures|figured"
                           r"|(?:is|are)\s+convinced)\s+(?:that\s+)?(?:i|im|i'm|i'd|i've)\b", re.I)
-_DENIED = _Rule(r"\b(?:just|only)\s+(?:kidding|joking)\b|\bi'?m\s+(?:kidding|joking)\b|\byeah,?\s+right\b", re.I)
+# A like he takes back (round 23, closed forms only): "just kidding", "yeah right", ", joking,", a line ending ", not.",
+# "Joking." or "Kidding." as a sentence of its own, a line ending "but that's long gone", "long gone now" or "not any
+# more". What follows the take-back is his: "I love mowing the lawn, just kidding, I hate it." keeps "He hates mowing
+# the lawn."
+_DENIED = _Rule(r"\b(?:just|only)\s+(?:kidding|joking)\b|\bi'?m\s+(?:kidding|joking)\b|\byeah,?\s+right\b"
+                r"|,\s*(?:kidding|joking)\s*,|,\s*not\s*[.!]*\s*$"
+                r"|(?:^|(?<=[.!?])\s)\s*(?:kidding|joking)\b(?:\s*[.!]+|\s*,\s*obviously[.!]*|\s*$)"
+                r"|(?:,|\bbut)\s+(?:(?:that'?s|it'?s|that\s+is|it\s+is)\s+)?long\s+gone(?:\s+now)?\s*[.!]*\s*$"
+                r"|(?:,|\bbut)\s+not\s+any\s?more(?:\s+now)?\s*[.!]*\s*$", re.I)
+_DISLIKE_SAID = _Rule(r"\b(?:hate|hates|hated|detest|detests|despise|despises|loathe|loathes|can'?t\s+stand"
+                      r"|cannot\s+stand)\b", re.I)
 _OWN_HEDGE = _Rule(r"\b(?:if\s+i'?m\s+(?:being\s+)?honest|if\s+you\s+ask\s+me|to\s+be\s+honest|i\s+(?:have|had|gotta|got)"
                    r"\s+to\s+say|i\s+must\s+say|i'?ve\s+got\s+to\s+say|i'?ll\s+be\s+honest|not\s+gonna\s+lie"
                    r"|truth\s+be\s+told|honestly)\b", re.I)
@@ -1104,8 +1114,11 @@ def liked_by_another(text: str, said: str) -> bool:
     if not _carries_liking(said):
         return False
     said = straight(said)
-    if _DENIED.search(said):
-        return True
+    denied = _DENIED.finditer(said)
+    if denied:
+        rest = said[denied[-1].end():]  # what he says after taking it back is his: a dislike he states stands
+        return not (_LEARNED_DISLIKE.search(text) and _DISLIKE_SAID.search(rest)
+                    and any(_liking_in_own_frame(c, text) for c in _liking_clauses(rest)))
     quoted = [m.group(2) for m in _OWN_QUOTE.finditer(said)]
     own = _YOUR_LIKING.sub(" ", _QUOTED.sub(" ", _OWN_HEDGE.sub(" ", _OWN_QUOTE.sub(" ", said))))
     for sentence in quoted + _liking_clauses(own):
@@ -1124,7 +1137,6 @@ def unliked(text: str, said: str) -> bool:
     if _PLAIN_FACT.search(said) and not _LIKING_WORD.search(_YOUR_LIKING.sub(" ", said)):
         return True
     return liked_by_another(text, said)
-
 
 
 # Round 22 (lead, 2026-12-07): a learned line is his only when it is grounded in his own words of that exchange. Its

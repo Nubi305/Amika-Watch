@@ -594,25 +594,23 @@
      "He enjoys queuing at the post office.",
      "He has no pets mentioned."
     ],
-    "got": [
-     "He enjoys queuing at the post office."
-    ]
+    "got": []
    },
    {
     "said": "I love mowing the lawn, just kidding, I hate it.",
     "facts": [
      "He hates mowing the lawn."
     ],
-    "got": []
+    "got": [
+     "He hates mowing the lawn."
+    ]
    },
    {
     "said": "Yeah, I'm a huge fan of Monday meetings. Joking.",
     "facts": [
      "He is a fan of Monday meetings."
     ],
-    "got": [
-     "He is a fan of Monday meetings."
-    ]
+    "got": []
    },
    {
     "said": "I adore getting up at five, said no one ever.",

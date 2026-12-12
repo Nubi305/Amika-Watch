@@ -54,7 +54,7 @@ def test_the_learn_models_made_up_facts_do_not_file():
     Before round 22, 17 did."""
     filed = [f for side in SETS["learn45"].values() for i in side for f in i["got"]]
     assert [f for f in filed if any(w in f for w in MADE_UP)] == []
-    assert len(filed) == 37
+    assert len(filed) == 36  # round 23: two likes he took back go, the dislike he stated after one files
 
 
 @pytest.mark.parametrize("text,said,expected", [

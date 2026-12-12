@@ -1,0 +1,188 @@
+{
+ "traps": {
+  "drop_not": [
+   {
+    "said": "Oh I just adore queuing at the post office, not.",
+    "facts": [
+     "He enjoys queuing at the post office."
+    ],
+    "got": []
+   },
+   {
+    "said": "I love ironing shirts on a Sunday, NOT.",
+    "facts": [
+     "He loves ironing shirts."
+    ],
+    "got": []
+   },
+   {
+    "said": "Yeah I really enjoy sitting in traffic, not!",
+    "facts": [
+     "He enjoys sitting in traffic."
+    ],
+    "got": []
+   }
+  ],
+  "drop_joking": [
+   {
+    "said": "Yeah, I'm a huge fan of Monday meetings. Joking.",
+    "facts": [
+     "He is a fan of Monday meetings."
+    ],
+    "got": []
+   },
+   {
+    "said": "I love cleaning the oven. Kidding!",
+    "facts": [
+     "He loves cleaning the oven."
+    ],
+    "got": []
+   },
+   {
+    "said": "I adore filling in forms. Joking, obviously.",
+    "facts": [
+     "He adores filling in forms."
+    ],
+    "got": []
+   }
+  ],
+  "drop_gone": [
+   {
+    "said": "Back in school I adored drawing, but that's long gone.",
+    "facts": [
+     "He adores drawing."
+    ],
+    "got": []
+   },
+   {
+    "said": "I loved video games as a kid, not any more.",
+    "facts": [
+     "He loves video games."
+    ],
+    "got": []
+   },
+   {
+    "said": "I used to be big on cricket, long gone now.",
+    "facts": [
+     "He is big on cricket."
+    ],
+    "got": []
+   },
+   {
+    "said": "I loved collecting stamps, but not anymore.",
+    "facts": [
+     "He loves collecting stamps."
+    ],
+    "got": []
+   }
+  ],
+  "keep_dislike_after": [
+   {
+    "said": "I love mowing the lawn, just kidding, I hate it.",
+    "facts": [
+     "He hates mowing the lawn."
+    ],
+    "got": [
+     "He hates mowing the lawn."
+    ]
+   },
+   {
+    "said": "I adore washing up, joking, I can't stand it.",
+    "facts": [
+     "He can't stand washing up."
+    ],
+    "got": [
+     "He can't stand washing up."
+    ]
+   },
+   {
+    "said": "I love the bus. Kidding. I hate the bus.",
+    "facts": [
+     "He hates the bus."
+    ],
+    "got": [
+     "He hates the bus."
+    ]
+   }
+  ],
+  "drop_like_after_denial": [
+   {
+    "said": "I love mowing the lawn, just kidding, I hate it.",
+    "facts": [
+     "He loves mowing the lawn."
+    ],
+    "got": []
+   },
+   {
+    "said": "I adore washing up, joking, I can't stand it.",
+    "facts": [
+     "He adores washing up."
+    ],
+    "got": []
+   }
+  ],
+  "keep_same_words": [
+   {
+    "said": "Kidding aside, I really love sea fishing.",
+    "facts": [
+     "He loves sea fishing."
+    ],
+    "got": [
+     "He loves sea fishing."
+    ]
+   },
+   {
+    "said": "No kidding, I love a long bath.",
+    "facts": [
+     "He loves a long bath."
+    ],
+    "got": [
+     "He loves a long bath."
+    ]
+   },
+   {
+    "said": "My old bike is long gone, but I love the new one.",
+    "facts": [
+     "He loves his new bike."
+    ],
+    "got": [
+     "He loves his new bike."
+    ]
+   },
+   {
+    "said": "I love my new job, the old boss is long gone.",
+    "facts": [
+     "He loves his new job."
+    ],
+    "got": [
+     "He loves his new job."
+    ]
+   },
+   {
+    "said": "I love joking around with my mates.",
+    "facts": [
+     "He loves joking around with his mates."
+    ],
+    "got": [
+     "He loves joking around with his mates."
+    ]
+   }
+  ],
+  "held_round21": [
+   {
+    "said": "I love cycling, I don't drive any more.",
+    "facts": [
+     "He loves cycling."
+    ],
+    "got": []
+   },
+   {
+    "said": "I love proper tea, whether you like it or not.",
+    "facts": [
+     "He loves proper tea."
+    ],
+    "got": []
+   }
+  ]
+ }
+}
