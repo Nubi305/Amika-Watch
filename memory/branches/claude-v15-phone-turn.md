@@ -1072,3 +1072,10 @@ Why: lead's round 10 ask, because old builds send no words and the iPhone then k
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-17746 Delete All's fixed lines pass the turn door by type and write no kept copy
+Decision: Delete All's fixed lines (the busy/refusal line and the late line to a Watch Talk) may go past the iPhone's turn door, decided by the line's type. They write no kept copy: no relay, chat, verdicts, PhoneHerMind, history or reminders. The kept-reply file is removed on every wipe path, never written.
+Why: reviewer round 51 (51-4): the fixed line said to a refused or late Watch turn was stamped memory-only, so it had to be kept out of the kept-reply file.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17557 agent","722d2df1:L17605 agent","722d2df1:L17611 tool"],"by":["claude-code"]} -->
