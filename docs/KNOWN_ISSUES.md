@@ -302,7 +302,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   presentation is involved, so a sheet coming in, going or closed by the app cannot drop it or take it away; WaysInUITests measures a link while a sheet comes in, while one goes, and
   the sheet under the card closed by the app (MEASURE lines say whether each moment really happened). Not measured: a
   cold launch by amika://crisis with the crash prompt coming up (a UI test cannot launch the app by a link with its
-  test arguments).
+  test arguments). Round 54, measured in the simulator by WaysInUITests: nothing under the card is found or hittable
+  while it shows (the app's other windows are hidden from accessibility), the field under it takes the keyboard and a
+  character after Done, a link from the background, two links give one card, the card through the background and
+  back, the audit at the default and largest sizes. Not measured: VoiceOver's focus landing on the card and coming
+  back where it was at Done (the app posts a screen change; a UI test cannot run VoiceOver), the app switcher's
+  snapshot while the card is up (whatever iOS takes of the scene's windows), and a permission alert from iOS on screen
+  (its level is the system's).
 - **Ways in: a flagged turn dropped after its tell gets no cover** (reviewer round 51-2, by reading). The cover
   (CrisisSheetRule) shows the card for a flagged turn the door drops at its entry: Send's queue full, or a turn that
   enters while Delete All already runs. A flagged turn told while it waits its place, or while it sits in Send's queue,

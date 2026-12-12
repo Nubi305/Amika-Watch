@@ -21,6 +21,8 @@ final class CrisisCardCover {
     private var wanted: ShownCrisisCard?
     private var window: UIWindow?
     private weak var keyBefore: UIWindow?
+    /// The scene's other windows, hidden from VoiceOver while the card is up (round 54-1): nothing under it is reachable.
+    private var quieted: [UIWindow] = []
     /// Set only once the card's window is seen on screen (round 51-1), never on the call alone.
     private(set) var shownId: UUID?
 
@@ -36,7 +38,10 @@ final class CrisisCardCover {
             if let window {
                 window.isHidden = true
                 self.window = nil
-                keyBefore?.makeKey()
+                for other in quieted { other.accessibilityElementsHidden = false }
+                quieted = []
+                keyBefore?.makeKey()  // the app's own window is key again; the keyboard can come back in its field
+                UIAccessibility.post(notification: .screenChanged, argument: nil)  // VoiceOver back in the app
             }
             shownId = nil
             return
@@ -53,6 +58,10 @@ final class CrisisCardCover {
             cover.rootViewController = Self.host(wanted)
             window?.isHidden = true
             window = cover
+            for other in scene.windows where other !== cover && !other.accessibilityElementsHidden {
+                other.accessibilityElementsHidden = true
+                quieted.append(other)
+            }
             cover.makeKeyAndVisible()  // VoiceOver moves to the card
         }
         shownId = window.map { !$0.isHidden && $0.windowScene != nil } == true ? wanted.id : nil  // seen on screen

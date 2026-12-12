@@ -284,6 +284,8 @@ final class AppNavigator {
     /// Keep her memory's sheet on screen: export, or bring (with an .amikamemory file they opened in Amika, from Files
     /// or the share sheet, or nil when they choose one in it).
     var memorySheet: MemorySheet?
+    /// UI tests only (amika://memory-file-then-crisis): run once, in the turn the next memory sheet is set.
+    @ObservationIgnored private var uiTestAfterSheet: (() -> Void)?
     /// The last export's or import's line, for Settings' Keep her memory section.
     var memoryLine: String?
 
@@ -299,6 +301,21 @@ final class AppNavigator {
             try? (Data("AMIKAMEM".utf8) + Data(repeating: 1, count: 96)).write(to: file)
             return open(file)
         }
+        // UI tests only (WaysInUITests, round 54-3): the moments round 51-1 names, produced in the app, since two links
+        // from the test never overlap a sheet's animation. amika://memory-file-then-crisis: the card is set in the same
+        // turn the import sheet starts coming in. amika://close-sheet-then-crisis: the sheet is closed and the card set
+        // in the same turn, while the sheet is going.
+        if url.scheme == DeepLink.scheme, ProcessInfo.processInfo.arguments.contains("-AmikaUITestMemoryLink") {
+            switch url.host {
+            case "memory-file-then-crisis":
+                uiTestAfterSheet = { [weak self] in self?.open(AmikaLink.crisis) }
+                return open(URL(string: "\(DeepLink.scheme)://memory-file")!)
+            case "close-sheet-then-crisis":
+                memorySheet = nil
+                return open(AmikaLink.crisis)
+            default: break
+            }
+        }
         if url.isFileURL {
             guard url.pathExtension.lowercased() == KeepMemoryWords.fileExtension else { return }
             // Read off the main actor, its size and first bytes before its body (review 15-5): a file far too large
@@ -311,6 +328,8 @@ final class AppNavigator {
                 let inbox = PhoneMemoryFiles.inbox().resolvingSymlinksInPath().path + "/"
                 if url.resolvingSymlinksInPath().path.hasPrefix(inbox) { try? FileManager.default.removeItem(at: url) }
                 memorySheet = MemorySheet(kind: .bring(file))
+                uiTestAfterSheet?()  // UI tests only: the card while this sheet comes in (nil otherwise)
+                uiTestAfterSheet = nil
             }
             return
         }

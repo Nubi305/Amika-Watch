@@ -35,83 +35,72 @@ final class WaysInUITests: XCTestCase {
         XCTAssertTrue(summary.contains(" spoken=") && summary.contains("The numbers are in Amika too."), summary)
     }
 
-    /// Reviewer round 43-3: amika://crisis with another sheet already up. The import sheet is up (amika://memory-file, a
-    /// made-up file, as KeepMemoryUITests opens it); the link's card is on screen at once, over it, and Done leaves the
-    /// import sheet as it was.
+    /// Reviewer rounds 43-3 and 54: amika://crisis with another sheet already up. The import sheet is up
+    /// (amika://memory-file, a made-up file, as KeepMemoryUITests opens it); the link's card is on screen at once, over
+    /// it, and nothing under it can be reached (54-1: not hittable, not found). Done takes the card away and leaves the
+    /// sheet as it was: its field takes the keyboard and a character again (54-2).
     func testTheCrisisLinkShowsItsCardOverASheetAlreadyUp() {
         let app = sheetUp()
         app.open(URL(string: "amika://crisis")!)
         let done = cardShown(app, "ways-in-crisis-over-a-sheet")
-        done.tap()
-        let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
-        XCTAssertTrue(card.waitForNonExistence(timeout: 10), "Done did not take the card away")
-        let stayed = importField(app).waitForExistence(timeout: 10)
-        shot(app, "ways-in-crisis-closed-sheet-under")
-        if !stayed { tree(app, "after-done") }
-        XCTAssertTrue(stayed, "the sheet under the card did not stay")
+        let under = importField(app)
+        print("MEASURE ways-in crisis-modal field-under-found=\(under.exists) field-under-hittable=\(under.exists && under.isHittable)")
+        XCTAssertFalse(under.exists && under.isHittable, "the sheet under the card can be reached while it shows")
+        XCTAssertFalse(under.exists, "the sheet under the card is found by VoiceOver while it shows")
+        doneLeavesTheSheet(app, done, "ways-in-crisis-closed-sheet-under")
     }
 
-    /// Round 49-5, what a simulator can show: the card over the keyboard. The import sheet's passphrase field has the
-    /// keyboard up (when the simulator shows one: printed as MEASURE); the link's card covers it and its Done can be
-    /// tapped. Over a system alert, and with VoiceOver speaking, are not measured (docs/KNOWN_ISSUES.md).
+    /// Round 49-5 and 54-2: the card over the keyboard. The import sheet's passphrase field has the keyboard up; the
+    /// link's card covers it (the keyboard goes down first) and its Done can be tapped; after Done the field takes the
+    /// keyboard and a character again.
     func testTheCrisisCardShowsOverTheKeyboard() {
         let app = sheetUp()
-        let field = importField(app)
-        field.tap()
+        importField(app).tap()
         let keyboardUp = app.keyboards.firstMatch.waitForExistence(timeout: 5)
         app.open(URL(string: "amika://crisis")!)
         let done = cardShown(app, "ways-in-crisis-over-the-keyboard")
         let keyHit = app.keyboards.firstMatch.exists && app.keyboards.firstMatch.isHittable
         print("MEASURE ways-in crisis-over-keyboard keyboard-before=\(keyboardUp) keyboard-hittable-under-card=\(keyHit) done-hittable=\(done.isHittable)")
         XCTAssertFalse(keyHit, "the keyboard is still over the card")
-        done.tap()
-        let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
-        XCTAssertTrue(card.waitForNonExistence(timeout: 10), "Done did not take the card away")
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "the sheet under the card did not stay")
+        doneLeavesTheSheet(app, done, "ways-in-crisis-keyboard-after-done")
     }
 
-    /// Round 49-5, what a simulator can show of VoiceOver: Apple's accessibility audit on the card shown by the link
-    /// (labels, contrast, sizes, hit areas). VoiceOver itself speaking is not measured.
+    /// Round 49-5 and 54-6: Apple's accessibility audit on the card in its window, at the default size and at the
+    /// largest accessibility size (AX5). VoiceOver itself speaking is not measured.
     func testTheCrisisCardPassesTheAccessibilityAudit() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest"]
-        app.launch()
-        app.open(URL(string: "amika://crisis")!)
-        _ = cardShown(app, "ways-in-crisis-audit")
-        try AuditRules.steadyAudit(app, prefix: "AUDIT-WAYSIN", screen: "crisis-card", tabBar: .zero, in: self)
+        try auditCard(arguments: [], prefix: "AUDIT-WAYSIN")
     }
 
-    /// Round 51-1 (a): the link while a sheet is still coming in. amika://memory-file and amika://crisis right after it,
-    /// with no wait between; the card is on screen at the end. MEASURE says whether the sheet was already up when the
-    /// second link went (if it was, the moment was not produced).
+    func testTheCrisisCardPassesTheAccessibilityAuditAtTheLargestSize() throws {
+        try auditCard(arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+                      prefix: "AUDIT-WAYSIN-XXXL")
+    }
+
+    /// Round 51-1 (a) and 54-3: the card set in the same turn the import sheet starts coming in (the app's own UI-test
+    /// link, amika://memory-file-then-crisis: two links from the test never overlapped the animation, Compile
+    /// 49023911059). The card is on screen at the end, and after Done the sheet is there.
     func testTheCrisisLinkWhileASheetComesIn() {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaUITestMemoryLink"]
         app.launch()
-        app.open(URL(string: "amika://memory-file")!)
-        let sheetAlreadyUp = importField(app).exists
-        app.open(URL(string: "amika://crisis")!)
-        print("MEASURE ways-in crisis-while-sheet-comes-in sheet-already-up=\(sheetAlreadyUp)")
-        _ = cardShown(app, "ways-in-crisis-while-a-sheet-comes-in")
+        app.open(URL(string: "amika://memory-file-then-crisis")!)
+        let done = cardShown(app, "ways-in-crisis-while-a-sheet-comes-in")
         settled(app, "ways-in-crisis-while-a-sheet-comes-in-end")
+        doneLeavesTheSheet(app, done, "ways-in-crisis-sheet-came-in-under")
     }
 
-    /// Round 51-1 (b): the link while a sheet is on its way out. The import sheet's Done, then amika://crisis at once;
-    /// the card is on screen at the end. MEASURE says whether the sheet was still there when the link went.
+    /// Round 51-1 (b) and 54-3: the sheet closed and the card set in the same turn, while the sheet is going (the app's
+    /// own UI-test link, amika://close-sheet-then-crisis). The card is on screen at the end.
     func testTheCrisisLinkWhileASheetGoes() {
         let app = sheetUp()
-        app.buttons["keepMemoryDone"].firstMatch.tap()
-        let sheetStillThere = importField(app).exists
-        app.open(URL(string: "amika://crisis")!)
-        print("MEASURE ways-in crisis-while-sheet-goes sheet-still-there=\(sheetStillThere)")
+        app.open(URL(string: "amika://close-sheet-then-crisis")!)
         _ = cardShown(app, "ways-in-crisis-while-a-sheet-goes")
         settled(app, "ways-in-crisis-while-a-sheet-goes-end")
     }
 
     /// Round 51-1 (c): the card is up over a sheet and the app closes that sheet by itself (a second file opened in
-    /// Amika replaces the import sheet, so the first goes). The card stays, or comes back, with Done never tapped.
-    /// MEASURE says whether the card was seen gone in between (a presented card was, and never came back: Compile
-    /// 49023911059).
+    /// Amika replaces the import sheet, so the first goes). The card stays, with Done never tapped. MEASURE says
+    /// whether the card was seen gone in between (a presented card was, and never came back: Compile 49023911059).
     func testTheCardStaysWhenTheAppClosesTheSheetUnderIt() {
         let app = sheetUp()
         app.open(URL(string: "amika://crisis")!)
@@ -124,7 +113,59 @@ final class WaysInUITests: XCTestCase {
         settled(app, "ways-in-crisis-after-the-sheet-went-end")
     }
 
+    /// Round 54-4: the link while the app is in the background, two links in a row give one card, and the card is still
+    /// there after the app goes to the background and comes back. The app switcher's snapshot is not measured.
+    func testTheCrisisCardThroughTheBackgroundAndTwoLinks() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest"]
+        app.launch()
+        XCUIDevice.shared.press(.home)
+        _ = app.wait(for: .runningBackgroundSuspended, timeout: 10)
+        print("MEASURE ways-in crisis-from-background state-before=\(app.state.rawValue)")
+        app.open(URL(string: "amika://crisis")!)
+        _ = cardShown(app, "ways-in-crisis-from-the-background")
+        app.open(URL(string: "amika://crisis")!)
+        sleep(2)
+        let cards = app.descendants(matching: .any).matching(identifier: "crisisLinkSheet").count
+        print("MEASURE ways-in crisis-two-links cards=\(cards)")
+        XCTAssertEqual(cards, 1, "two links gave more than one card")
+        XCUIDevice.shared.press(.home)
+        _ = app.wait(for: .runningBackgroundSuspended, timeout: 10)
+        app.activate()
+        settled(app, "ways-in-crisis-back-from-the-background")
+    }
+
     // MARK: - Helpers
+
+    /// Done takes the card away; the sheet under it is there, and its field takes the keyboard and a character.
+    private func doneLeavesTheSheet(_ app: XCUIApplication, _ done: XCUIElement, _ name: String) {
+        done.tap()
+        let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
+        XCTAssertTrue(card.waitForNonExistence(timeout: 10), "Done did not take the card away")
+        let field = importField(app)
+        let stayed = field.waitForExistence(timeout: 10)
+        shot(app, name)
+        if !stayed { tree(app, name) }
+        XCTAssertTrue(stayed, "the sheet under the card did not stay")
+        guard stayed else { return }
+        field.tap()
+        let keyboard = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+        let before = field.value as? String
+        if keyboard { field.typeText("x") }
+        let typed = keyboard && (field.value as? String) != before  // the placeholder is the value while empty
+        print("MEASURE ways-in crisis-after-done keyboard-back=\(keyboard) typed=\(typed)")
+        XCTAssertTrue(keyboard, "the keyboard did not come back in the field after Done")
+        XCTAssertTrue(typed, "the field did not take a character after Done")
+    }
+
+    private func auditCard(arguments: [String], prefix: String) throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest"] + arguments
+        app.launch()
+        app.open(URL(string: "amika://crisis")!)
+        _ = cardShown(app, prefix.lowercased())
+        try AuditRules.steadyAudit(app, prefix: prefix, screen: "crisis-card", tabBar: .zero, in: self)
+    }
 
     /// Two seconds on, the card is still on screen with Done in reach (nothing undid it after it came).
     private func settled(_ app: XCUIApplication, _ name: String) {

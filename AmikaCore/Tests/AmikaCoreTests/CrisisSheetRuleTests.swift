@@ -83,6 +83,10 @@ struct CrisisCoverWiringTests {
         #expect(!cover.contains(".present("))
         #expect(cover.contains("#selector(UIResponder.resignFirstResponder)"))
         #expect(cover.contains("host.view.accessibilityViewIsModal = true"))
+        // 54-1 and 54-2: the other windows hidden from VoiceOver while it shows, given back with the key at Done.
+        #expect(cover.contains("other.accessibilityElementsHidden = true"))
+        #expect(cover.contains("for other in quieted { other.accessibilityElementsHidden = false }"))
+        #expect(cover.contains("UIAccessibility.post(notification: .screenChanged, argument: nil)"))
         #expect(cover.contains("shownId = window.map { !$0.isHidden && $0.windowScene != nil } == true ? wanted.id : nil  // seen on screen"))
         #expect(cover.components(separatedBy: "shownId = ").count == 4)  // seen, no scene, taken away: never on the call alone
         #expect(cover.contains("CrisisLinkSheet(card: shown.card) { AppNavigator.shared.showCrisis(nil) }"))
