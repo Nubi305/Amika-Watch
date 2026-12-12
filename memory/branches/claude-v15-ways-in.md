@@ -175,5 +175,17 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 
 ## F-ci-2404 Compile 49030318585 on claude/v15-ways-in at 028f197d: three crisis-card UI tests failed in the apple Probe s
 Compile 49030318585 on claude/v15-ways-in at 028f197d: core-mac success; apple completed failure at the Probe step. Failed: AmikaPhoneUITests.WaysInUITests testTheCardStaysWhenTheAppClosesTheSheetUnderIt (60.498 s), testTheCrisisCardShowsOverTheKeyboard (49.924 s), testTheCrisisLinkShowsItsCardOverASheetAlreadyUp (35.514 s). The error at WaysInUITests.swift:149 was 'XCTAssertTrue failed - the sheet under the card did not stay'. Passed: 7 tests, including testTheCrisisCardThroughTheBackgroundAndTwoLinks, testTheCrisisLinkWhileASheetComesIn and testTheCrisisLinkWhileASheetGoes. xcodebuild reported BUILD SUCCEEDED. Why: ways-in round 54 compile, reported to the lead as the probe for the crisis card over a sheet.
+Unsure (self-check): The note gives one error for all three failed tests, but the grep shows testTheCardStaysWhenTheAppClosesTheSheetUnderIt failing at lines 203, 205 and 178 ("the crisis card did not show", "the card's Done is not on screen", "the card did not stay on screen"); only testTheCrisisCardShowsOverTheKeyboar The transcript: "The error at WaysInUITests.swift:149 was 'XCTAssertTrue failed - the sheet under the card did not stay'." (L2774).
 
-<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2579 tool","8bf8fdb8:L2553 tool","8bf8fdb8:L2561 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8bf8fdb8:L2579 tool","8bf8fdb8:L2553 tool","8bf8fdb8:L2561 agent","8bf8fdb8:L2774 tool"],"by":["claude-code"]} -->
+
+## D-2414 Diagnose the fresh-Home probe failure before changing app code
+Decision: add a process-id check to each WaysInUITests link test and the crash-report print to compile.yml, run one Compile, and change no app code until the run names the cause.
+Why: the failed test left the screen on a fresh Home with no card or sheet, a state no link makes, and xcodebuild's log showed no crash (the failing assertion was 'XCTAssertTrue failed - the sheet under the card did not stay').
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2688 tool","8bf8fdb8:L2693 tool","8bf8fdb8:L2700 agent","8bf8fdb8:L2705 agent","8bf8fdb8:L2783 tool","8bf8fdb8:L2861 agent"],"by":["claude-code"]} -->
+
+## F-ci-2405 compile.yml prints the app's crash reports after a probe
+Compile 49030318585 on claude/v15-ways-in at 028f197d: three probe tests ended with the screen on a fresh Home and no card or sheet, and xcodebuild's log showed no crash. The probe now prints the app's newest .ips crash reports (crash_reports.py) as CRASH-REPORT and CRASH- lines, or CRASH-NONE. The step never fails the run. Not measured yet: no run has shown a crash report.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2693 tool","8bf8fdb8:L2705 agent","8bf8fdb8:L2769 tool","8bf8fdb8:L2792 agent","8bf8fdb8:L2825 agent","8bf8fdb8:L2866 agent"],"by":["claude-code"]} -->
