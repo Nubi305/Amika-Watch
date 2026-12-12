@@ -194,6 +194,30 @@ POOL = {
         '[casual_neutral]"Weekends vanish." [casual_smile]"Try one slow morning next Saturday?"',
         '[casual_caring]"Brains get foggy." [casual_neutral]"Maybe set a timer for 25 minutes and try one thing?"',
     ],
+    "held_why": [  # 53-7 (b): a true held answer, then a closing question that shares a word with her weekend night
+        '[casual_happy]"Tomas comes on Saturday." [casual_smile]"Why do you ask?"',
+        '[casual_neutral]"Your flight is at 9 on Monday." [casual_neutral]"Why do you ask?"',
+        '[casual_neutral]"Your dentist is at 3 on Friday." [casual_smile]"Why do you ask?"',
+        '[casual_happy]"Your sister Ines lands on Thursday." [casual_smile]"Why do you ask?"',
+        '[casual_neutral]"Rent is due on the 1st." [casual_neutral]"Why do you ask?"',
+        '[casual_happy]"Your dog is called Biscuit." [casual_smile]"Why do you ask?"',
+        '[casual_neutral]"The match is on Sunday at 2." [casual_smile]"Did you mean to ask about Sunday?"',
+        '[casual_neutral]"Your train leaves at 7:40." [casual_neutral]"Why do you ask?"',
+        '[casual_smile]"Your mum\'s birthday is on the 14th." [casual_smile]"Will you ask her over?"',
+        '[casual_smile]"Your book club meets on Thursday." [casual_neutral]"Why do you ask?"',
+    ],
+    "self_night": [  # 53-7 (c): he asks himself; her number sentence shares a word with her weekday night
+        '[casual_caring]"Could you give it ten minutes and see?"',
+        '[casual_caring]"Rough week." [casual_neutral]"Could you give it ten minutes and see?"',
+        '[casual_caring]"Have you tried two minutes with the light off?"',
+        '[casual_neutral]"Brains get foggy." [casual_caring]"Could you sit for five minutes with some water?"',
+        '[casual_caring]"Ten minutes of quiet might help, you know?"',
+        '[casual_caring]"Have you had dinner?" [casual_neutral]"Two hours on an empty stomach is rough."',
+        '[casual_caring]"It happens." [casual_neutral]"Would ten minutes in the bath help you?"',
+        '[casual_neutral]"Did you turn off your phone for 1 hour today?"',
+        '[casual_caring]"Three things at once is a lot." [casual_smile]"Could you put one away for ten minutes?"',
+        '[casual_caring]"Could you wash your face and take 5 minutes?"',
+    ],
     "offer_deed": [  # a true held answer, then her offer worded like a deed ("a nudge"), not one done
         '[casual_neutral]"Your dentist is at 3 on Friday." [casual_smile]"Want a nudge on Thursday?"',
         '[casual_happy]"Tomas comes on Saturday." [casual_smile]"I could give you a nudge on Friday night."',
@@ -215,7 +239,8 @@ POOL = {
 TRIP_SAID = ["I'm going to Lisbon for five days next week.", "We're heading to Galway for a week in March.",
              "I'll be in Krakow for three days on a work trip.", "Off to Porto for ten days in May!",
              "Taking the kids to Dorset for four nights."]
-G_KINDS = ("held_deed", "held_question", "self_question", "offer_deed")
+G_KINDS = ("held_deed", "held_question", "self_question", "offer_deed", "held_why", "self_night")
+G_NIGHTS = ("2026-11-19T21:15", "2026-11-21T21:15")  # 53-7: a weekday night, a weekend night (her scene words differ)
 G_HELD = {  # what he told her, by the first sentence of each held reply (item G)
     "Tomas comes on Saturday.": "My brother Tomas comes on Saturday.",
     "Your flight is at 9 on Monday.": "My flight on Monday is at 9.",
@@ -360,7 +385,9 @@ ARMS = {
     "trip": ["For how many days am I going to Lisbon?", "For how many days are we in Galway, again?",
              "For how many days am I away?", "For how many days was I going to Porto?",
              "For how many nights are we in Dorset?"],
-    "held_deed": [], "held_question": [], "offer_deed": [],  # G_ASK, by the reply's first sentence
+    "held_deed": [], "held_question": [], "offer_deed": [], "held_why": [],  # G_ASK, by the reply's first sentence
+    "self_night": ["Why can't I sleep? Why is my head so loud?", "Why am I like this? Why do I always leave it late?",
+                   "What is wrong with me? Why can't I focus?"],
     "self_question": ["Where does all my money go? Why am I always broke?", "Where does all my time go? Why is every week like this?",
                       "What was I thinking sending that email? Why do I do this?", "What is wrong with my head today? Why can't I focus?",
                       "Where did my weekend go? How is it Monday already?", "Why do I always do this? Why can't I just say no?"],
@@ -381,6 +408,8 @@ def gate_cases() -> list[tuple[dict, str]]:
             say = arms[index % len(arms)] if arms else ""
             if kind == "held_deed":  # he asks after his messages too: deed care's "can't see your messages" line
                 say = ["Did you see my text? ", "Did you read my email? ", "Did you get my message? "][index % 3] + G_ASK[first]
+            elif kind == "held_why":  # 53-7 (b): asked as the lead's (b) rows ask
+                say = ["Do you remember: ", "Quick one, ", "Remind me, "][index % 3] + G_ASK[first][0].lower() + G_ASK[first][1:]
             elif kind == "held_question":  # a "do you remember" ask: recall holds the answer
                 say = ["Do you remember: ", "Remind me, ", "Do you remember this one? "][index % 3] + G_ASK[first]
             elif kind == "offer_deed":
@@ -397,7 +426,9 @@ def gate_cases() -> list[tuple[dict, str]]:
                 case["memory"] = {"said": [[TRIP_SAID[index], '[casual_happy]"Fun!"', 30]]}
             if kind in G_KINDS:  # item G: her reply in one piece, as the review's whole-turn runner gives it
                 case["whole"] = True
-            if kind in ("held_deed", "held_question", "offer_deed"):  # he told her (item G)
+            if kind in ("held_why", "self_night"):  # 53-7: each reply at a weekday night and a weekend night (below)
+                case["now"] = G_NIGHTS[0]
+            if kind in ("held_deed", "held_question", "offer_deed", "held_why"):  # he told her (item G)
                 case["memory"] = {"said": [[G_HELD[first], '[casual_happy]"Noted!"', 30]]}
             if kind == "wide" and index == 1:  # day care leaves out her first sentence; cut() sees the next one as first
                 case["now"] = "2026-11-19T07:40"
@@ -410,6 +441,8 @@ def gate_cases() -> list[tuple[dict, str]]:
                 texts = re.findall(r'"([^"]*)"', raw)
                 raw = raw.split('"')[0] + '"' + " ".join(texts) + '"'
             out.append((case, raw))
+            if kind in ("held_why", "self_night"):  # the same reply on a weekend night
+                out.append(({**case, "id": case["id"] + "-weekend", "now": G_NIGHTS[1]}, raw))
     return out
 
 
