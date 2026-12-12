@@ -104,13 +104,23 @@ final class EasySetupUITests: XCTestCase {
     private static let optionalMacLabels: Set<String> = [
         "Your Mac (optional)", "Mac (optional)", "Add my Mac", "Just my iPhone and Watch",
         "Amika works with just your iPhone and Watch. A Mac can add a bigger brain and your mail, now or later.",
+        // The Digest's and Camera's made-up demos offer the Mac (DemoMode.digestNote, DemoMode.lookLine,
+        // LookWithMe.needsMac; the same set the AmikaCore no-Mac test allows). Compile 49017790121 saw the Digest's.
+        "Made-up messages, to show how it works. Add your Mac in Settings to see yours.",
+        "Made up: I can't see yet. Add your Mac in Settings, Setup and ask me to look.",
+        "I can't see yet: looking needs your Mac. Add it in Settings, Setup, then Look and I'll tell you what I see.",
     ]
+    /// The demo badge and its note can read as one element: "Demo, <note>". Only that exact prefix is taken off.
+    private static func allowed(_ label: String) -> Bool {
+        optionalMacLabels.contains(label)
+            || (label.hasPrefix("Demo, ") && optionalMacLabels.contains(String(label.dropFirst("Demo, ".count))))
+    }
     private func assertNoMacWords(_ app: XCUIApplication, _ screen: String, file: StaticString = #filePath, line: UInt = #line) {
         // A new predicate per query: one NSPredicate sent to two queries is a data race to Swift 6 (Compile 47766809809).
         func names() -> NSPredicate { NSPredicate(format: "label CONTAINS 'Bridge' OR label CONTAINS 'Mac'") }
         let found: [String] = (app.staticTexts.matching(names()).allElementsBoundByIndex
             + app.buttons.matching(names()).allElementsBoundByIndex).map { $0.label }
-        let wrong: [String] = found.filter { !Self.optionalMacLabels.contains($0) }
+        let wrong: [String] = found.filter { !Self.allowed($0) }
         print("AUDIT-EASYSETUP-NOMAC [\(screen)] Mac or Bridge labels: \(found), not allowed: \(wrong)")
         XCTAssertTrue(wrong.isEmpty, "\(screen) names a Mac or the Bridge with no Mac set up: \(wrong)", file: file, line: line)
     }

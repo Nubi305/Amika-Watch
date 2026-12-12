@@ -587,6 +587,16 @@ struct EasySetupSourceTests {
         DeleteAllTests.appSources().first { $0.path == path }?.text ?? ""
     }
 
+    /// The UI no-Mac walk copies the demos' Mac offers as text (UI tests can't import AmikaCore); they must match
+    /// (Compile 49017790121: the Digest's demo note was missing from the walk's allowed set).
+    @Test func theNoMacWalkAllowsTheDemosMacOffersWordForWord() throws {
+        let url = DeleteAllTests.repo.appendingPathComponent("AmikaPhoneUITests/EasySetupUITests.swift")
+        let walk = try String(contentsOf: url, encoding: .utf8)
+        for offer in [DemoMode.digestNote, DemoMode.lookLine, LookWithMe.needsMac] {
+            #expect(walk.contains("\"\(offer)\""), "the walk's allowed set has \(offer)")
+        }
+    }
+
     /// Review S1 (D-290): Delete All during her mind's download, files kept, stopped nothing; S3: its failure stayed.
     @Test func deleteAllStopsHerMindsDownloadBeforeItForgetsTheConsent() throws {
         let downloads = Self.source("AmikaPhone/Services/ModelDownloads.swift")
