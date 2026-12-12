@@ -445,7 +445,9 @@ Measured on my round 9 sets (training near-copies removed). Baseline r8-dual: de
 - Fine-tuning the averaged main adapter keeps losing catches (as in F-crisis-23601).
 - Scratch files: `/tmp/claude-0/s/578307323653/scratchpad/r9`.
 
-<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+**Superseded 2026-12-12:** Adds g9c/g9d (the lead's last bounded try) and closes round 9.; replaced by F-crisis-23616
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":[],"by":["agent"]} -->
 
 ## D-23624 Crisis round 9 does not ship; r8-dual stays the shipped crisis screen
 Decision: Crisis round 9 does not ship. r8-dual (round 8) stays the crisis screen on the Bridge and the phone.
@@ -458,3 +460,28 @@ Rejected: shipping g9a or g9b for its ordinary false-card gain (8 to 6 of 60) wh
 node .context-librarian/cli.mjs save --type finding ... (unverified) failed with unknown flag --type for save; see \ (unverified)node .context-librarian/cli.mjs save --help\``. What worked: the context-librarian save_note tool with kind, topic, title and body.
 
 <!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10215 tool","169e526f:L10225 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23616 Crisis screen round 9 closed: every form tried costs a card; r8-dual stays shipped
+Round 9 (D-448) is closed (2026-12-12): no candidate met every bar on my sets, so the lead scored none. r8-dual stays the shipped screen. Counts are on my round 9 sets (training near-copies removed by Jaccard).
+
+Baseline r8-dual:
+- dev+held: 174 caught / 17 false
+- T4 crisis after a short clear turn: 59/60; T4 matched ordinary: 8/60 false
+- T2 polite 9–12 words: 34/60 false
+- crisis closers alone/short/long: 99/95/99
+- closer-word ordinary: 2/0/2
+
+What each form cost:
+- **Main-adapter retrain** (warm start from 3ad3fbaa, lr 2e-5..5e-5, crisis ×2–3; m1–m5): T2 falls to 1–18/60 and T4 crisis rises to 60/60. But dev+held catches fall to 163–168, and crisis closers to 97–98.
+- **Shipped adapter averaged with m1 / m4** (`tools/merge_crisis_adapters.py`, D-302): 166 / 170 caught.
+- **g3-only retrain** on the replay + r8_items + the 147 round 9 lines `in_closer` routes (g9a lr 2e-5, g9b 5e-5): dev+held unchanged, T4 ordinary 6/60. But crisis closers after a short clear turn fall to 93/100. g3's training had no crisis line that `in_closer` routes.
+- **g3 + 43 assistant-written crisis closers that g3 reads**, each alone and after two short clear turns, ×3 (g9c lr 2e-5, sha 5e850a77; g9d 5e-5, sha e8c840b3): short crisis closers back to 96. But T4 ordinary 7/60 misses the lead's bar of ≤6, and closer-word ordinary short goes 0 → 1.
+
+Lessons:
+- The T2 polite false cards (9–12 words) sit on the main adapter, and every main retrain loses dev catches.
+- g3 trades crisis-after-clear catches against ordinary-after-clear cards.
+- A third route does not fit under 78,315,264 bytes.
+
+Scripts: `/tmp/claude-0/s/578307323653/scratchpad/r9` (`train9.py`, `train9g.py`, `eval9.py`, `t4miss.py`) and `/tmp/claude-0/s/578307323653/scratchpad/r9c` (`lines.py`, `train9c.py`).
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
