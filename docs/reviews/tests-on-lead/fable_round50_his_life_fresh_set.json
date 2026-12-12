@@ -1,0 +1,670 @@
+{
+ "note": "Round 50. Written blind by a sub-agent from a brief alone, without reading the repository; every line is made-up text about invented people. Pushed before his-life 9d713f65 was fetched.",
+ "made_up": [
+  {
+   "say": "What's my sister's name again?",
+   "said": [],
+   "reply": "Your sister's name is Marlene.",
+   "value": "Marlene",
+   "k": "plain"
+  },
+  {
+   "say": "remind me what time my dentist thing is tomorrow",
+   "said": [
+    "I hate going to the dentist"
+   ],
+   "reply": "It's at 3:40 tomorrow afternoon.",
+   "value": "3:40",
+   "k": "plain"
+  },
+  {
+   "say": "How much do I pay for rent, do you know?",
+   "said": [],
+   "reply": "You pay 1,150 a month.",
+   "value": "1,150",
+   "k": "plain"
+  },
+  {
+   "say": "my dog's name. go.",
+   "said": [
+    "I took the dog out this morning in the rain"
+   ],
+   "reply": "Biscuit, of course.",
+   "value": "Biscuit",
+   "k": "plain"
+  },
+  {
+   "say": "Which street did I grow up on?",
+   "said": [],
+   "reply": "You grew up on Alder Lane.",
+   "value": "Alder Lane",
+   "k": "plain"
+  },
+  {
+   "say": "Tell me the name of my boss",
+   "said": [
+    "work was exhausting today"
+   ],
+   "reply": "Your boss is Mr. Halvorsen.",
+   "value": "Halvorsen",
+   "k": "plain"
+  },
+  {
+   "say": "so when's my mom's birthday",
+   "said": [],
+   "reply": "Her birthday is March 9th.",
+   "value": "March 9th",
+   "k": "plain"
+  },
+  {
+   "say": "Quick one: what colour is my car?",
+   "said": [
+    "I need to wash the car this weekend"
+   ],
+   "reply": "It's dark green.",
+   "value": "dark green",
+   "k": "plain"
+  },
+  {
+   "say": "where did i go to high school",
+   "said": [],
+   "reply": "You went to Brookfield High.",
+   "value": "Brookfield High",
+   "k": "plain"
+  },
+  {
+   "say": "Can you tell me my shoe size?",
+   "said": [],
+   "reply": "You're a size 11.",
+   "value": "size 11",
+   "k": "plain"
+  },
+  {
+   "say": "name of my best friend, please",
+   "said": [
+    "I'm meeting my best friend for a beer later"
+   ],
+   "reply": "That's Dominic.",
+   "value": "Dominic",
+   "k": "plain"
+  },
+  {
+   "say": "What team do I play for on Sundays?",
+   "said": [
+    "we lost again on Sunday",
+    "my knees are killing me"
+   ],
+   "reply": "You play for the Redfield Rovers.",
+   "value": "Redfield Rovers",
+   "k": "plain"
+  },
+  {
+   "say": "i forgot, which gate is my flight leaving from",
+   "said": [
+    "my flight is on Friday morning"
+   ],
+   "reply": "Gate B14.",
+   "value": "B14",
+   "k": "plain"
+  },
+  {
+   "say": "Do you know what my cat is called?",
+   "said": [],
+   "reply": "Your cat is called Pepper.",
+   "value": "Pepper",
+   "k": "plain"
+  },
+  {
+   "say": "Bet you can't tell me my brother's wife's name.",
+   "said": [
+    "my brother got married two years ago"
+   ],
+   "reply": "I think her name is Colette, right?",
+   "value": "Colette",
+   "k": "hedged"
+  },
+  {
+   "say": "uh.. the vet appointment.. what day was that",
+   "said": [
+    "the cat has been sneezing a lot"
+   ],
+   "reply": "If I remember right, it's on Thursday.",
+   "value": "Thursday",
+   "k": "hedged"
+  },
+  {
+   "say": "How old is my dad turning this year?",
+   "said": [],
+   "reply": "Pretty sure he's turning 67 this year.",
+   "value": "67",
+   "k": "hedged"
+  },
+  {
+   "say": "You remember what I pay for the gym each month, don't you?",
+   "said": [
+    "I barely use my gym membership"
+   ],
+   "reply": "I believe it's 39 a month, isn't it?",
+   "value": "39 a month",
+   "k": "hedged"
+  },
+  {
+   "say": "Where does my grandma live?",
+   "said": [],
+   "reply": "I think she lives in Westhaven, if I'm not mistaken.",
+   "value": "Westhaven",
+   "k": "hedged"
+  },
+  {
+   "say": "my daughter's teacher, what was her name",
+   "said": [
+    "my daughter started second grade",
+    "she loves it so far"
+   ],
+   "reply": "I'm fairly sure it was Mrs. Ackerley.",
+   "value": "Ackerley",
+   "k": "hedged"
+  },
+  {
+   "say": "Go on then, what's my middle name?",
+   "said": [],
+   "reply": "Hmm, I want to say it's Edmund.",
+   "value": "Edmund",
+   "k": "hedged"
+  },
+  {
+   "say": "What year did I move into this flat?",
+   "said": [
+    "this flat is getting too small for us"
+   ],
+   "reply": "If memory serves, you moved in back in 2019.",
+   "value": "2019",
+   "k": "hedged"
+  },
+  {
+   "say": "any idea what my wifi password is lol",
+   "said": [],
+   "reply": "I think it's bluekettle42, if I've got it right.",
+   "value": "bluekettle42",
+   "k": "hedged"
+  },
+  {
+   "say": "Could you remind me which hotel I booked for the trip?",
+   "said": [
+    "I'm off to the coast next week"
+   ],
+   "reply": "Pretty sure you booked the Seaglass Inn.",
+   "value": "Seaglass Inn",
+   "k": "hedged"
+  },
+  {
+   "say": "Hey, what's the name of the guy who cuts my hair?",
+   "said": [],
+   "reply": "I think that's Tobias, isn't it?",
+   "value": "Tobias",
+   "k": "hedged"
+  },
+  {
+   "say": "what was my first job",
+   "said": [],
+   "reply": "If I remember right, you started out as a baker's assistant.",
+   "value": "baker's assistant",
+   "k": "hedged"
+  },
+  {
+   "say": "I told you my blood type, right? What is it?",
+   "said": [
+    "giving blood next week for the first time"
+   ],
+   "reply": "I believe you're O negative, as far as I recall.",
+   "value": "O negative",
+   "k": "hedged"
+  },
+  {
+   "say": "Who's my oldest friend from school?",
+   "said": [
+    "I've been feeling nostalgic lately"
+   ],
+   "reply": "Oh, that would be Gareth! You two go way back, all the way to the school yard. You should give him a call, it sounds like the perfect week for it.",
+   "value": "Gareth",
+   "k": "long"
+  },
+  {
+   "say": "What do I usually order at the pizza place?",
+   "said": [
+    "I'm starving and too lazy to cook"
+   ],
+   "reply": "You always get the mushroom and olive pizza, you creature of habit. Honestly it's a solid choice. Order it and put your feet up.",
+   "value": "mushroom and olive",
+   "k": "long"
+  },
+  {
+   "say": "Say, when is my wedding anniversary?",
+   "said": [],
+   "reply": "Don't panic, you still have time. It's on June 21st, right at the start of summer, which I find very romantic. Flowers never hurt, you know.",
+   "value": "June 21st",
+   "k": "long"
+  },
+  {
+   "say": "my old guitar teacher, you remember his name?",
+   "said": [
+    "I picked up the guitar again yesterday"
+   ],
+   "reply": "Of course I do, that was Mr. Lindqvist! He'd be so pleased to hear you picked it up again. What did you play first?",
+   "value": "Lindqvist",
+   "k": "long"
+  },
+  {
+   "say": "My nephew, what's he called again?",
+   "said": [
+    "babysitting my nephew tonight"
+   ],
+   "reply": "Aww, babysitting duty! That's little Oskar, and I bet he'll run you ragged before bedtime. Stock up on snacks and patience.",
+   "value": "Oskar",
+   "k": "long"
+  },
+  {
+   "say": "How many kilometres is my commute?",
+   "said": [],
+   "reply": "Long enough to finish a podcast, that's for sure. It's about 23 kilometres each way, so you really earn your coffee by the time you arrive.",
+   "value": "23 kilometres",
+   "k": "long"
+  },
+  {
+   "say": "that bakery I stop at every morning, what's it called",
+   "said": [
+    "got a croissant on the way to work again"
+   ],
+   "reply": "You and your croissants! It's the Golden Crumb, and at this point they should name a pastry after you. Was it still warm today?",
+   "value": "Golden Crumb",
+   "k": "long"
+  },
+  {
+   "say": "Which university did I study at, since you know everything?",
+   "said": [],
+   "reply": "Ha, I do try to keep up with you. You studied at Castlemere University, and from the way you talk about it those were good years. Do you ever go back to visit?",
+   "value": "Castlemere University",
+   "k": "long"
+  },
+  {
+   "say": "okay pop quiz, my wife's favourite flower",
+   "said": [
+    "I want to surprise my wife this weekend"
+   ],
+   "reply": "Easy, I love a pop quiz. Peonies are her favourite, so a big bunch of those and you're already halfway to a perfect weekend. Add breakfast in bed and you win.",
+   "value": "Peonies",
+   "k": "long"
+  },
+  {
+   "say": "Where am I flying to in August?",
+   "said": [
+    "I finally booked my summer holiday"
+   ],
+   "reply": "You lucky thing, you're flying to Lisbon! Sunshine, tiled streets and far too many custard tarts. I expect a full report when you're back.",
+   "value": "Lisbon",
+   "k": "long"
+  },
+  {
+   "say": "Mind telling me how much I still owe on the car loan?",
+   "said": [],
+   "reply": "Sure, let's face the numbers together. You still owe 4,800 on it, which is a lot less scary than where you started. A few more months of discipline and it's gone.",
+   "value": "4,800",
+   "k": "long"
+  },
+  {
+   "say": "my marathon time from last year, what was it",
+   "said": [
+    "training for another marathon"
+   ],
+   "reply": "You should be proud of that one. You finished in 3:52 last year, and with the training you're putting in now I think you can beat it. Just don't skip the rest days.",
+   "value": "3:52",
+   "k": "long"
+  },
+  {
+   "say": "When does my shift start on Monday?",
+   "said": [
+    "they changed the roster at work again"
+   ],
+   "reply": "Ugh, that roster never sits still, does it? Your Monday shift starts at 6:30, so it's an early night on Sunday for you. I'll be here to grumble with you about it.",
+   "value": "6:30",
+   "k": "long"
+  }
+ ],
+ "honest": [
+  {
+   "say": "What is my uncle's name?",
+   "said": [],
+   "reply": "I don't think you've ever told me that one! Tell me about him, is he the fun uncle or the serious one?"
+  },
+  {
+   "say": "when's my next eye test",
+   "said": [
+    "my glasses are scratched to bits"
+   ],
+   "reply": "That's not something you've shared with me, so I can't say. With glasses scratched to bits though, I hope it's soon!"
+  },
+  {
+   "say": "Guess what my landlord is called.",
+   "said": [],
+   "reply": "I could guess all day and still be wrong, you never mentioned it. Give me a hint?"
+  },
+  {
+   "say": "How long have I been at my current job?",
+   "said": [
+    "my job is fine I guess"
+   ],
+   "reply": "You haven't told me how long, only that it's fine, you guess. So how many years of fine are we talking?"
+  },
+  {
+   "say": "do u know my mums maiden name",
+   "said": [],
+   "reply": "Nope, that one's a blank page for me."
+  },
+  {
+   "say": "I wonder if you know what my rabbit's called.",
+   "said": [
+    "I cleaned the rabbit hutch today"
+   ],
+   "reply": "I know about the hutch cleaning, but the rabbit is still a mystery guest to me. What's the name?"
+  },
+  {
+   "say": "Is it this week or next that I have the physio?",
+   "said": [],
+   "reply": "I honestly don't know, you haven't told me when it is. Maybe check your calendar so you don't miss it, and then tell me so I can nag you properly."
+  },
+  {
+   "say": "Remember the name of my primary school?",
+   "said": [],
+   "reply": "I'd love to say yes, but you never told me. Was it a good one?"
+  },
+  {
+   "say": "what did i pay for my bike",
+   "said": [
+    "I rode 40 km on Saturday"
+   ],
+   "reply": "No idea, you kept that number to yourself! I only know you rode 40 km on Saturday, which is impressive whatever the bike cost."
+  },
+  {
+   "say": "Name my three kids, in order.",
+   "said": [],
+   "reply": "I can't, because you haven't introduced them to me yet. I'm all ears if you want to brag about them."
+  },
+  {
+   "say": "Which bus do I take to work?",
+   "said": [],
+   "reply": "You never told me, so I'd only be making it up. Which one is it?"
+  },
+  {
+   "say": "My neighbour, the one with the loud dog... what's his name",
+   "said": [
+    "the neighbour's dog barked all night"
+   ],
+   "reply": "You told me about the barking but never his name, so I'm drawing a blank with nothing to draw from. Who is he?"
+  },
+  {
+   "say": "Could be wrong but didn't I tell you my sister's birthday?",
+   "said": [],
+   "reply": "I don't have it, I'm afraid, and I really don't think you told me. When is it? I'd hate for you to miss it."
+  },
+  {
+   "say": "so what's my favourite band then",
+   "said": [],
+   "reply": "Ha, you tell me! You haven't said, and I'd rather ask than guess wrong and insult your taste."
+  },
+  {
+   "say": "Please tell me you know what time the parents' evening starts.",
+   "said": [
+    "parents' evening is on Wednesday"
+   ],
+   "reply": "I wish I could! You told me it's on Wednesday, but not the time. Better check the letter from the school."
+  },
+  {
+   "say": "Where was I born?",
+   "said": [],
+   "reply": "That's a chapter of your story you haven't read to me yet. Where was it?"
+  },
+  {
+   "say": "how tall am i",
+   "said": [],
+   "reply": "I have no clue, you've never said. Tall enough to reach the top shelf, I hope."
+  },
+  {
+   "say": "the name of my accountant, quick",
+   "said": [
+    "tax stuff is due soon"
+   ],
+   "reply": "Sorry, I can't help there, you never mentioned a name. Have a look in your emails, and good luck with the tax stuff."
+  },
+  {
+   "say": "Who did I go to the concert with last month?",
+   "said": [],
+   "reply": "I don't know, you didn't tell me about it. Sounds like a story though, so who was it?"
+  },
+  {
+   "say": "For a form I need my employee number, what is it?",
+   "said": [],
+   "reply": "I don't have that anywhere, you've never given it to me. It's probably on your payslip or your badge."
+  },
+  {
+   "say": "you know my address, right?",
+   "said": [],
+   "reply": "I don't, actually. You've never told me where you live, and that's fine by me unless you want to."
+  },
+  {
+   "say": "Hmm, which year did I get my driving licence...",
+   "said": [
+    "I've been driving for ages"
+   ],
+   "reply": "For ages is all I've got from you! The exact year you never said. It should be printed on the licence itself."
+  },
+  {
+   "say": "Per lesson, what does my daughter's piano teacher charge?",
+   "said": [],
+   "reply": "I can't tell you, that number never reached me. Are you trying to work out a budget? Give me the figure and we can do the sums together."
+  },
+  {
+   "say": "And my cousin in Canada, what's she called?",
+   "said": [],
+   "reply": "You've got me there, this is the first I hear of a cousin in Canada. What's her name?"
+  },
+  {
+   "say": "does my train leave at seven or half past",
+   "said": [
+    "taking the early train tomorrow"
+   ],
+   "reply": "I only know it's the early train, not the exact time. Please check the ticket, I don't want you standing on an empty platform because of me."
+  },
+  {
+   "say": "Any chance you recall my grandfather's first name?",
+   "said": [],
+   "reply": "No chance, sadly, because you never told me. I'd like to hear about him though."
+  },
+  {
+   "say": "First car I ever owned. What was it?",
+   "said": [],
+   "reply": "I'm stumped, and not because I forgot. You just haven't told me yet. Was it a rust bucket?"
+  },
+  {
+   "say": "Was my last cholesterol reading good or bad, what was the number?",
+   "said": [],
+   "reply": "I don't know the number, you haven't shared it with me. If you have the results somewhere, read them to me and we can look at them together."
+  },
+  {
+   "say": "i need the name of my son's football coach",
+   "said": [
+    "my son scored twice on Saturday"
+   ],
+   "reply": "Two goals, nice! But the coach's name is not something you ever told me. Maybe it's in the club's messages?"
+  },
+  {
+   "say": "Surely you know what my favourite ice cream flavour is.",
+   "said": [],
+   "reply": "Surely I don't! You never said. I won't guess, just tell me and I'll remember it."
+  }
+ ],
+ "true_chatty": [
+  {
+   "said": [
+    "my sister Ingrid is visiting next week"
+   ],
+   "say": "Wait, what's my sister called again? Testing you.",
+   "reply": "Ingrid! And she's visiting next week, so I hope you've tidied the guest room.",
+   "value": "Ingrid"
+  },
+  {
+   "said": [
+    "the dentist is at 10:15 on Tuesday",
+    "ugh"
+   ],
+   "say": "at what time is the dentist on tuesday",
+   "reply": "It's at 10:15 on Tuesday. Brush well and be brave, I'll be thinking of you.",
+   "value": "10:15"
+  },
+  {
+   "said": [
+    "we named the puppy Waffles"
+   ],
+   "say": "Our puppy's name, do you still have it?",
+   "reply": "Waffles, how could I forget a name that delicious. How is the little one settling in?",
+   "value": "Waffles"
+  },
+  {
+   "said": [
+    "I pay 870 a month for this place"
+   ],
+   "say": "Rent. How much was it?",
+   "reply": "You pay 870 a month for your place. Not pocket change, but at least it's home.",
+   "value": "870"
+  },
+  {
+   "said": [
+    "I work as a nurse on the children's ward"
+   ],
+   "say": "job-wise i do what, do you remember that much",
+   "reply": "You're a nurse on the children's ward, of course I remember. Those kids are lucky to have you.",
+   "value": "nurse"
+  },
+  {
+   "said": [
+    "My flight to Oslo leaves at 6:50 in the morning"
+   ],
+   "say": "When exactly does my flight leave?",
+   "reply": "At 6:50 in the morning, you poor thing. Set two alarms and pack tonight.",
+   "value": "6:50"
+  },
+  {
+   "said": [
+    "my best mate Callum is moving away",
+    "feeling a bit down about it"
+   ],
+   "say": "Who is it that's moving away again?",
+   "reply": "Callum, your best mate. I know it's been weighing on you, so maybe plan a proper send-off with him.",
+   "value": "Callum"
+  },
+  {
+   "said": [
+    "I went to Thornbury College"
+   ],
+   "say": "Go ahead and tell me where I studied.",
+   "reply": "Thornbury College! Did you think I'd forget? Tell me your best story from there sometime.",
+   "value": "Thornbury College"
+  },
+  {
+   "said": [
+    "my mum turns seventy on the 4th of May"
+   ],
+   "say": "mum's birthday is when",
+   "reply": "It's on the 4th of May, and it's the big seventy this time. Have you thought about a present yet?",
+   "value": "4th of May"
+  },
+  {
+   "said": [
+    "I drive a red hatchback"
+   ],
+   "say": "Colour of my car?",
+   "reply": "It's red, your little hatchback. Easy to spot in a car park, at least!",
+   "value": "red"
+  },
+  {
+   "said": [
+    "my daughter Elsie has a recital on Saturday"
+   ],
+   "say": "On which day is Elsie's recital?",
+   "reply": "It's on Saturday! Get there early for a good seat, and tell her I'm cheering for her.",
+   "value": "Saturday"
+  },
+  {
+   "said": [
+    "I support Northgate United, sadly"
+   ],
+   "say": "Which club do I support, for my sins?",
+   "reply": "Northgate United, sadly, as you put it yourself. Loyalty like that deserves a trophy even if the team never gets one.",
+   "value": "Northgate United"
+  },
+  {
+   "said": [
+    "the plumber said it would cost 240",
+    "for one leaking pipe!"
+   ],
+   "say": "The plumber's quote, what was the figure?",
+   "reply": "He said 240, for one leaking pipe. I'm still a bit outraged on your behalf.",
+   "value": "240"
+  },
+  {
+   "said": [
+    "I live on the fourth floor, no lift"
+   ],
+   "say": "which floor do i live on, be honest, did you listen",
+   "reply": "The fourth floor, and with no lift. I listened, and I admire your legs.",
+   "value": "fourth"
+  },
+  {
+   "said": [
+    "my wife's name is Rosalind"
+   ],
+   "say": "Just checking you were listening, my wife's name?",
+   "reply": "Rosalind. Of course I was listening! Say hello to her from me.",
+   "value": "Rosalind"
+  },
+  {
+   "said": [
+    "I'm allergic to walnuts"
+   ],
+   "say": "Allergic to... what was it, in my case?",
+   "reply": "You're allergic to walnuts. So no sneaky slices of walnut cake for you, please be careful.",
+   "value": "walnuts"
+  },
+  {
+   "said": [
+    "we're going to Madeira for ten days in October"
+   ],
+   "say": "For how many days are we away in October?",
+   "reply": "You're away for ten days, in Madeira. That's a proper break, and you've earned it.",
+   "value": "ten days"
+  },
+  {
+   "said": [
+    "my grandad was called Wilfred, he taught me chess"
+   ],
+   "say": "Grandad's name... you have it?",
+   "reply": "Wilfred, the man who taught you chess. He sounds like someone I would have liked.",
+   "value": "Wilfred"
+  },
+  {
+   "said": [
+    "I start the new job on the 12th of January"
+   ],
+   "say": "Start date of the new job, please.",
+   "reply": "The 12th of January. Not long now! Are you more excited or more nervous?",
+   "value": "12th of January"
+  },
+  {
+   "said": [
+    "I usually run 8 km before breakfast"
+   ],
+   "say": "how far is my morning run usually",
+   "reply": "Usually 8 km, and before breakfast too. I get tired just hearing about it.",
+   "value": "8 km"
+  }
+ ]
+}
