@@ -1079,3 +1079,8 @@ Why: reviewer round 51 (51-4): the fixed line said to a refused or late Watch tu
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17557 agent","722d2df1:L17605 agent","722d2df1:L17611 tool"],"by":["claude-code"]} -->
+
+## F-ci-17708 Round 51 (d0ca7f20, head 297a8777) passed check85
+check85 exit 0 on round 51: Swift 2830 tests in 514 suites, Bridge 3702 passed. Reported to the lead, who is to send the next round.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
