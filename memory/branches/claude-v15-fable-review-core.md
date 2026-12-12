@@ -1,0 +1,164 @@
+---
+title: Notes from branch claude/v15-fable-review-core
+type: branch-notes
+branch: claude/v15-fable-review-core
+---
+# Notes from branch `claude/v15-fable-review-core`
+
+New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
+
+## D-1100 Review branch pushes failing tests on purpose
+Decision: the independent review's failing proof tests (AmikaCore/Tests/AmikaCoreTests/FableReview*.swift and the FableRound2..4 test files) are pushed to claude/v15-fable-review-core with [skip ci]; that branch is not merged as it is, and each test is taken with its fix.
+Why: the review brief asks for a failing test for each finding. The agent noted this goes against the tests-pass-before-push rule (R-003) and pushed anyway for that reason.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L279 agent","73015b50:L288 tool","73015b50:L290 agent"],"by":["claude-code"]} -->
+
+## F-build-1100 Other sessions' untracked test files break the shared AmikaCore test target
+While another session's untracked AmikaCore/Tests/AmikaCoreTests/FableReviewTests.swift sits in the repo, the repo's test target does not compile (a reviewer's note at L240). Reviewers therefore tested a copy of the package instead (L298). To test a commit without touching the working tree, use git worktree add -q --detach <dir> <commit>, then swift test with a fresh --scratch-path; the first build took about 162 s (L819).
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L240 subagent","73015b50:L298 subagent","73015b50:L819 subagent"],"by":["claude-code"]} -->
+
+## F-tools-1100 parity-fuzz run.sh needs its pytmp and swtmp folders
+tools/parity-fuzz/run.sh failed at its memory step with a missing folder on its first run. Fixed by creating the out folder's pytmp and swtmp folders before the memory step (commit b853e60). The 'turn failed: EmptyReply' lines in the Python side's output are normal, not a failure.
+Unsure (self-check): The note states as settled fact that the 'turn failed: EmptyReply' lines are normal and not a failure, but the transcript only shows those lines in the output and never says what they mean. The transcript: "turn failed: EmptyReply" (L399).
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["73015b50:L399 tool","73015b50:L405 agent","73015b50:L406 tool"],"by":["claude-code"]} -->
+
+## D-1101 Crisis verdict takes the turn before back; readAlone removed (phone-turn d1bc04f)
+Decision: on every crisis verdict within the 10-minute pair window the turn before is taken back, and the learner no longer reads the readAlone marker. readAlone was removed at phone-turn d1bc04f.
+Why: Fable round 10 showed a turn flagged alone kept the first half of the same disclosure as a fact; the take-back restores exactly what that turn newly taught, and the marker answers a different question. The lead agreed with that recommendation.
+Rejected: keeping readAlone so that a turn flagged alone skips the take-back.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L1520 agent","73015b50:L1530 agent","73015b50:L1591 tool"],"by":["claude-code"]} -->
+
+## D-1102 11-2 fix goes into both Swift and Python ports after phone-turn merges, or is listed in KNOWN_ISSUES
+Decision: the 11-2 bug ('Forget that' after a moved event leaves the correction's sentence in her prompt and the original in the history table) is fixed in both the Swift and Python versions after phone-turn merges; until then it is listed in KNOWN_ISSUES. Fable's round 11 test forgetAfterAMove stays on claude/v15-fable-review-core as its judge.
+Why: the Python source does the same thing (Fable round 11), so fixing one port alone would leave them different.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L1745 agent","73015b50:L1974 agent"],"by":["claude-code"]} -->
+
+## D-1103 Review probes that need another branch's names are saved under docs/reviews/tests-on-<branch>/
+Decision: a review probe that uses type or test names existing only on another branch is saved under docs/reviews/tests-on-<branch>/ and copied into that branch's worktree to run; it is not added to the reviewer's own test target.
+Why: the names exist only on the other branch and would not compile in the reviewer's branch (round 5 and round 6 notes).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L1040 agent","73015b50:L1215 agent"],"by":["claude-code"]} -->
+
+## F-build-1101 Stem caches are process-wide: Delete All count tests fail when run alone
+BrainWords' and MemoryRules' stem caches are process-wide. A test that counts their emptyings (Delete All) passes beside other suites and failed when run alone (3 of 3 runs alone, round 7). A made-up name such as 'Velmorra' in another suite made FableRound5CacheTests fail, so use names unique to one test.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L1294 agent","73015b50:L1697 agent"],"by":["claude-code"]} -->
+
+## F-build-1102 Copying another branch's review tests into one test target clashes on type names
+Copying two review test files into one AmikaCore test target fails to compile with `invalid redeclaration of 'FableRound6TakeBackTests'`. Check each copied file's struct and suite names against the target before copying; phone-turn already carried copies of rounds 6 and 8.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L1732 tool","73015b50:L1735 agent"],"by":["claude-code"]} -->
+
+## F-build-1103 Alternation filters of several type-name fragments do run all matching suites
+Filter `FableRound|TakeBack|BrainLearn|TurnVerdict|AppReviewRound6` ran 82 tests in 26 suites at phone-turn 4b91932 and 111 tests in 36 suites at db97d32. This differs from F-build-03, which recorded an alternation filter running only one suite; the difference is probably that these fragments match type names.
+Unsure (self-check): The note gives the filter at db97d32 without MemoryStore, but the run that produced 111 tests in 36 suites used a filter that also included |MemoryStore; the 5-fragment filter was the one run at 4b91932 (82 tests in 26 suites). The transcript: "--filter "FableRound|TakeBack|BrainLearn|TurnVerdict|AppReviewRound6|MemoryStore"" (L1910, L1911).
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["73015b50:L1659 agent","73015b50:L1738 tool","73015b50:L1910 agent","73015b50:L1911 tool"],"by":["claude-code"]} -->
+
+## F-build-1104 A fake python3 that exits 1 fails DeviceDayParser tests; the SIGPIPE was not reproduced
+Putting a python3 that exits at once on PATH makes DeviceDayTests.swift:308 fail with `Expectation failed: (process.terminationStatus → 1) == 0`. In three runs no SIGPIPE appeared, so the coverage run's SIGPIPE is still unexplained; the only candidate is the test writing to python3's stdin (DeviceDayTests.swift:303).
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L1447 agent","73015b50:L1448 tool"],"by":["claude-code"]} -->
+
+## F-privacy-1100 Delete All and words still held in memory or in flight
+Seen in the 2026-12-05 and 2026-12-06 lines (not a stated rule). Delete All has to clear the user's words from every place they can stay, including while a turn is still running. The lead's commits efab6119 and 2bdfeed1 empty both word caches on Delete All, a store close and a memory warning, and the assistant reported their tests pass; it found no other cache of the user's words in the core. With no turn running, that closes the cache gap. With a reply still running, Delete All did not stop or wait for it, so that turn's checks could put the user's words back into the cache. The reported test aTurnInFlightLeavesNothing was failing at that point. Phone-turn's fix for 12-1 at db97d32 says a crisis screen that outlasts Delete All keeps nothing; the assistant reported that in its filter 111 tests pass. Its fix for 12-2 at 74e4501 says a screen call begun before Delete All reads its words alone and leaves the screen's memory of the last turn untouched; the assistant reported 124 tests pass in its filter. The reviewer fable-review-core ran its round-12 tests and CrisisScreenForgetTests at phone-turn 100d715 and they pass; the lead and phone-turn have the result. Not checked in the transcript: whether the Watch's reply chunks are stopped at Delete All; the assistant passed that as a candidate to the app reviewer and did not read the Watch app.
+Corrected 2026-12-12 by the self-check (L2127); it said: "Seen in the 2026-12-05 and 2026-12-06 lines (not a stated rule). Delete All has t…
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["73015b50:L1039 agent","73015b50:L1051 agent","73015b50:L1943 agent","73015b50:L1974 agent","73015b50:L2020 agent","73015b50:L2127 agent"],"by":["claude-code"]} -->
+
+## F-build-1105 swift-crypto 5.1.2 does not compile on this container's Swift 6.2; 4.5.2 and 3.15.1 do
+AmikaCore's Package.swift pins swift-crypto `exact: "5.1.2"`. On this Linux PC (Swift 6.2, /opt/swift/usr/bin/swift) the package fails to compile with `error: unknown attribute 'nonexhaustive'`, which stops every AmikaCore test, not only the new ones. Pins that build here: 3.15.1 (the 18 export and seal tests passed) and 4.5.2 (the filter CryptoMemorySealerTests|MemoryExportTests ran 15 tests in 3 suites, all passed). The pin was changed only in a scratch worktree and reverted; CI names Swift 6.2.4, where 5.1.2 may build, not checked.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L2438 tool","73015b50:L2448 agent","73015b50:L2456 agent","73015b50:L2457 tool","73015b50:L2501 tool","73015b50:L2503 agent"],"by":["claude-code"]} -->
+
+## F-tools-1101 A checkout in a scratch worktree is refused when an earlier run left an untracked test file
+Moving a scratch worktree to another sha failed with `error: The following untracked working tree files would be overwritten by checkout:` followed by `AmikaCore/Tests/AmikaCoreTests/FableRound5CacheTests.swift`. Fix: remove that untracked file in the worktree, then run the checkout again. Scratch test files named Mine*.swift must also be removed before a checkout (see F-tools-20 for the worktree method).
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L2149 tool","73015b50:L2153 agent"],"by":["claude-code"]} -->
+
+## D-1104 Blind sets are written by a stranger agent before the branch is fetched
+Decision: a general-purpose agent, given only a brief and no repository access, writes each blind set; the reviewer pushes the set before fetching the branch under test.
+Why: the set must be written by a stranger before I look at that branch (the reviewer's reasoning at L3452).
+Rejected: the reviewer writing its own set after reading the code; its round 18 probes read after the code were marked as not blind.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3452 agent","73015b50:L3477 agent","73015b50:L3022 agent"],"by":["claude-code"]} -->
+
+## D-1105 true-word 4e8e51b5 does not merge as it is; the builder reworks it into one new commit
+Decision: true-word's 4e8e51b5 (deed care on honesty, recall, story and canon turns) is not merged; the builder reworks it into one new commit.
+Why: round 2g-A found a regression (2g-1: a made-up memory is spoken on an unheld turn, 3 of 3 on both ports) and a recall bar broken; the reviewer recommended no merge and the lead agreed.
+Rejected: merging 4e8e51b5 as it is.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3841 agent","73015b50:L3881 agent"],"by":["claude-code"]} -->
+
+## D-1106 Crisis-flagged turns are checked by running them, not by reading
+Decision: crisis-flagged turns are checked by running them through the Swift brain (BrainSession.turn with a replayed model); the Python brain turn is still checked by reading only.
+Why: the lead's ruling on round 2e: crisis turn untouched must be shown by run. The run gave 16 of 16 flagged turns untouched.
+Rejected: reading the code only.
+Why: the control shows the check is not empty: the same replies without the crisis flag trigger deed care 15 of 16 times, so the 16 of 16 untouched result is meaningful.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["73015b50:L3603 tool","73015b50:L3609 agent","73015b50:L3617 agent"],"by":["claude-code"]} -->
+
+## D-1107 Gate-open figure in true-word round 2e accepted as the rule's design
+Decision: the lead accepts the gate-open figure in round 2e (innocent replies changed with the gate open, 94 of 100) as the rule's design; the bar was worded too widely.
+Why: the lead's ruling, as the reviewer summarised it: accepted as the rule's design; the bar was worded too widely.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3617 agent"],"by":["claude-code"]} -->
+
+## D-1108 Forget stores are built by learning from every line, as the app does
+Decision: the 30 Forget stores are built by learning from every line the way the app does, and each store is counted as it really is (a fact learned twice is reported from it).
+Why: the lead confirmed the approach (L3426).
+Rejected: seeding rows directly with SQL, which the reviewer offered to do (L3408).
+Why: building each store by learning from every line matches what the harness already does, so the approach needed no change, and each store is counted as it really is.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["73015b50:L3408 agent","73015b50:L3426 agent"],"by":["claude-code"]} -->
+
+## F-build-1106 Python whole-turn tests need extra packages in a venv
+amika-brain's whole-turn tests (tests/conftest.py imports aiohttp) failed with `ModuleNotFoundError: No module named 'socketio'`. Fix: create a venv with --system-site-packages, then install aiohttp, python-socketio[client], websocket-client, simple-websocket and httpx into it. Then 509 whole-turn tests pass in about 12 s.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3767 tool","73015b50:L3771 tool","73015b50:L3774 agent","73015b50:L3781 tool","73015b50:L3783 tool","73015b50:L3785 tool"],"by":["claude-code"]} -->
+
+## F-character-1100 Deed care before recall: a made-up memory is spoken (true-word 4e8e51b5, round 2g-A)
+On an unheld turn with his gate shut, when a reply holds a made-up memory plus a reminder claim, deed care swaps the claim for its reminder line. Recall care reads that line's words ("remind me") as her saying she does not know, so the made-up memory is spoken: 3 of 3 on both ports; at 0ac79d84 all 3 gave the "I don't have that one" line. Also on 15 of 381 turns the honesty or age/home rule cuts half of deed care's line; replies changed in 84 of 126 with a deed ask and 3 of 63 without. The proof tests fail at 4e8e51b5 and pass at 0ac79d84 (5 Python failures, 8 Swift issues).
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3831 agent","73015b50:L3841 agent"],"by":["claude-code"]} -->
+
+## F-memory-1100 A killed memory import left an unsealed copy in her folder (fixed at phone-memory 3d8939e6)
+On Linux, importMemory(opened:) wrote the unsealed memory with Foundation's atomic option. A kill -9 during the import left a temporary .dat.nosync file in her folder holding the whole unsealed memory (about 41 to 45 KB in the test), which the cleanup did not know. The small-file kill loop found one in 14 of 15 checks. Fix at 3d8939e6: no unsealed copy outlives a killed import, a fault after the re-key takes all back, and caps are applied at import (a file of 2,500 facts and 6,000 turns is trimmed to 2,000 and 5,000). Apple's temporary-file behaviour is not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3233 tool","73015b50:L3237 agent","73015b50:L3284 agent","73015b50:L3338 tool","73015b50:L3356 tool","73015b50:L3370 agent"],"by":["claude-code"]} -->
+
+## F-memory-1101 Release speed test is best-of-three; a sustained slowdown fails it
+Release speed of MemoryStoreTests/speed (10,100 facts, 5,000 turns): baseline recall p95 11.44 ms best of three, bar 20 ms. A planted +10 ms on every recall gives recall p95 22.06 ms and fails. A slowdown only on the first 150 recalls passes, by design of best-of-three.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3241 tool","73015b50:L3247 agent","73015b50:L3269 tool"],"by":["claude-code"]} -->
+
+## F-memory-1102 Lower-case "call me <name>" lines file a name as his (round 18 blocker at parity-guard 1684d901)
+Blind round 18: talk with lower-case "call me <word>" filed a name in 3 of 40 lines (bar at most 1). Refusals such as "don't call me kevin" filed in 9 of 12 lines; "my new boss said call me dave" filed Dave in 8 of 13; "call me love" files Love because the names list holds ordinary words (my, see, love, queen, america). Capitalised "Don't call me Kevin." already files at lead 64b476c3. Swift equals Python on 246 lines. The names file rebuilds byte for byte from tools/given_names.py. Report: docs/reviews/fable-core.md, Round 18.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3010 tool","73015b50:L3020 agent","73015b50:L3022 agent","73015b50:L3018 tool"],"by":["claude-code"]} -->
+
+## F-tools-1102 sqlite3 CLI is not installed on this Linux PC; use python3's sqlite3 module
+`sqlite3` is not installed on this Linux PC: `sqlite3: command not found`. To read a store, use python3's sqlite3 module instead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3117 tool","73015b50:L3119 agent"],"by":["claude-code"]} -->
+
+## F-tools-1103 Swift test logs need grep -a
+A Swift test log holds NUL bytes, so grep reports `binary file matches`. Read the log with grep -a and tr -d '\000'.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3173 tool","73015b50:L3176 agent"],"by":["claude-code"]} -->
+
+## F-parity-guard-1100 Liking-rule blind set likes3 written before the commit it tests
+On 2026-12-07 the assistant wrote two blind test sets and pushed them (bebd6e34, [skip ci]) before the commits they test existed. The liking-rule set is docs/reviews/tests-on-parity-guard/likes3/likes3.json: 40 real likes with whose each one is, 40 plain facts that must not be filed as likes, and 10 traps, including 2 where a like must not move onto the wrong person. The liking rule's own words are not in this transcript; only the set is described. D-1104 says blind sets are written by a stranger agent before the branch is fetched; this set was written by the assistant that will run it, so that point should be checked.
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3881 agent"],"by":["claude-code"]} -->
+
+## F-true-word-1100 True-word round 2e blind round: hard bars and results (2026-12-06)
+Round 2e blind round is done and was reported to the lead on 2026-12-06. Write-up and scripts pushed on claude/v15-fable-review-core (e4aa682d, [skip ci]). Six of the eight hard bars hold; two do not. The bars' wording is only the table in the transcript; no user words for them are shown. Results: innocent replies changed, gate shut (<=1 of 100): 1 of 100, holds. Innocent replies changed, gate open (<=1 of 100): 94 of 100, does not hold as worded. True lines after a real act changed (0 of 30): 0 of 30, holds. Gate opens on ordinary messages (<=2 of 100): 2 of 100, holds at the bar. Every line the rule puts in is true for the turn: 9 lines, 259 uses, one shape untrue, does not hold. Ports differ 0: 0 of 450 replies and 0 of 160 gates differ, holds. Streamed = whole: 0 of 450 differ, holds. Nothing of theirs changed; crisis turn untouched: their message never appears in the rule's output, holds, but the crisis turn was checked by reading only. That conflicts with D-1106 (crisis-flagged turns are checked by running them, not by reading). Gate-open miss: the pairing is the assistant's own choice (an innocent reply placed after an ask on which nothing acted; with the gate open the rule keeps only its closed-list sentences, so her own words are replaced). Whether the bar meant this pairing is the lead's call. Untrue line: the 'not something I can do' line lands on a reply claiming a reminder was added, and the phone can add reminders. Off-deed lines: three more shapes are true but…
+
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L3582 agent"],"by":["claude-code"]} -->
