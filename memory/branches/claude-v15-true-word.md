@@ -484,3 +484,14 @@ A `check` on each sentence with a neutral 'ok' his, to decide whether a sentence
 A Python heredoc s.index(...) (unverified)/`assert s.count(old)==1` edit of `amika_brain/honesty.py` failed with `ValueError: substring not found`, and a later edit returned "[This command modified 1 file you've previously read: amika_brain/honesty.py. Call Read before editing.]". What worked: replace the block by line range with sed (after `grep -n` for the line numbers), or write the new block to a file and splice it in.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9449 tool","1636f301:L9453 agent","1636f301:L9455 tool","1636f301:L9469 agent","1636f301:L9512 tool"],"by":["claude-code"]} -->
+
+## D-1935 Round 53 item 4: a 'did you read my text?' ask cuts only her claim of reading it
+Decision: when his ask is 'did you read/see/get my text?', the sentence of hers that says she read or saw it goes alone; her other sentences stay, including a true recalled answer beside it, and the mail line ends the reply. Chat messages in this chat are not his phone and are left alone. Ported to BrainDeedCare.swift (readAsk, readClaim).
+Why: the code comment says 'her answer would say she saw his phone's messages'. After the change, the read-my-text set measured 0 of 10 bad and read_plus_recall 0 of 5 bad.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9809 agent","1636f301:L9847 agent","1636f301:L9877 tool","1636f301:L9916 agent","1636f301:L9917 tool"],"by":["claude-code"]} -->
+
+## F-build-1905 Swift DeedTurn: a second `let dropped` in the 53-1 loop fails to compile
+In AmikaCore/Sources/AmikaCore/BrainDeedCare.swift, adding the 53-1 tail loop after let dropped = Set(...) (unverified) failed with `error: invalid redeclaration of 'dropped'`. Fix: make the first declaration var dropped = Set(...) (unverified) and delete the second declaration. Then `swift test --filter "Deed|Story|Honesty|Parity"` passed 136 tests in 32 suites.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10146 tool","1636f301:L10150 agent","1636f301:L10156 tool"],"by":["claude-code"]} -->
