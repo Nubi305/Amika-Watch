@@ -3730,3 +3730,11 @@ With the store and one clock, round 53's parity classes are gone.
 - Rhetorical, 3 changed on lead and c9ca7f18 (2 on the old lead): 2 by recall ("what is my problem", "since when
   am I ...": a sentence with a number cut), 1 by deed care (the parcels line on "where is my head at").
 - Honest, 1 of 30 not whole on all three: her closing question cut.
+
+### Round 55, the merged lead 53dc38c9 (Python only, the ninth set once more; Swift not run)
+
+Not blind (the set was already run). Against the c9ca7f18 column one row differs, in one class: **true kept and
+true whole 17 of 20** (c9ca7f18: 18), the same as the old lead 129402db. It is 55-4's third row: a held savings
+target gets deed care's "can't see prices" line, from the lead's deed care. Every other count is the same: made-up
+stays 6 of 40, honest whole 29 of 30, ordinary changed 2 of 36, rhetorical changed 3 of 30, why complaint 8 of 10
+stay, why musing 0 of 10 changed.
