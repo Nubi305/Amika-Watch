@@ -405,3 +405,15 @@ deed_care.py's calendar STRONG pattern (the branch '(?:added|moved|put|pencilled
 tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/tests/deed/ and in amika-brain/tests/deed/blind/. The round 52 owner traps (amika-brain/tests/deed/owner52.json) are therefore in the Swift parity vectors (Fixtures/deed_care.json, 5818 vectors) after regeneration.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8907 tool","1636f301:L8903 tool"],"by":["claude-code"]} -->
+
+## D-1928 Residual state tails: no widening before the reviewer's table; closed tail shape only if above 2 of 40
+Decision: do not widen deed care before the reviewer's table for 19f86fda. If the 5 'All sealed now.'-kind tails count above 2 of 40, fix with a closed tail shape (a short verbless or past-participle sentence right after a removed claim, with 'now', 'all' or 'done' and no new subject), not 'remove what follows'.
+Why: the lead's message: "do not widen anything before the reviewer's table. If it counts above 2 of 40, the fix is a closed tail shape ... not 'remove what follows'."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9131 tool"],"by":["claude-code"]} -->
+
+## F-deed-1918 Round 52 on 19f86fda: check_all passed; owner cut 0 of 7263; residual 14 tails
+Round 52 (52-1 by construction, 52-3, 52-6, nits) pushed to `claude/v15-true-word` as 19f86fda on merge d41e801a of the lead's 98bb1498. check_all ALL PASSED: Swift 2830 tests in 512 suites; amika-brain 2467 passed, 1 skipped, 2 xfailed. Traps `tests/deed/owner52.json` 15/15 in Python and Swift. Owner's answer cut on 0 of 7263 turns. Residual: 14 of 7263 keep a sentence that only made sense with the removed claim; 5 still claim a state (e.g. 'All sealed now.' after 'I closed the garage'). Not measured by the reviewer yet. Parity fuzz not run (broken, F-parity-1900).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9040 tool","1636f301:L9089 tool","1636f301:L9092 tool","1636f301:L9095 agent","1636f301:L9111 agent"],"by":["claude-code"]} -->
