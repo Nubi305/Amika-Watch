@@ -3361,3 +3361,50 @@ he called again" (1); "that <place> I ..., what's it called" (1); "pop quiz, my 
   held. The Python turn keeps the reply whole; the Swift turn drops that first sentence and keeps the chat, with no
   recall and no deed check counted. A true held answer lost on the Swift port only. Not his-life's: the same on
   787b986f.
+
+## Round 51-B: ways-in fec81f20 (head a6464aaf), the crisis card presented from the screen in front
+
+Read only. What UIKit does in each case below is from its documented rules, not measured here; the UI tests cover a
+sheet at rest and the keyboard, none of these moments.
+
+49-1 is moot and 49-4 fixed by reading (`crisisCardState` reads Chat's lines only; `PhoneModel.swift:79`). The
+keyboard goes down before the card (`CrisisCardCover.swift`, `show`). First run is a root swap, not a presented
+cover (`AmikaPhoneApp.swift:35`), so the card over first run is presented from the root and stays through the swap.
+D-447 holds: nothing here starts the microphone.
+
+- **51-1 (crisis; read only, not measured)** `CrisisCardCover.swift`, `show` and `front()`: `top.present(host)` is
+  taken as done, but UIKit refuses a presentation in three moments, and nothing tries again while
+  `AppNavigator.crisisCard` is still set (the next `show` comes only when the app next becomes active or another
+  card is set):
+  (a) the screen in front is itself still animating in (a sheet or alert presented in the same moment: a cold
+  launch by amika://crisis with the crash prompt coming up, amika://memory-file then amika://crisis): a
+  presentation from a controller whose own presentation is in progress is dropped;
+  (b) a sheet or alert on its way out: `front()` steps down to the controller under it, but that controller still
+  holds the leaving one as its presented controller until the animation ends, and it cannot present a second;
+  (c) the card is up over a sheet and the app then closes that sheet by itself (its binding goes false): UIKit
+  dismisses everything above the sheet, the card with it, though Done was never tapped.
+  In (a) and (b) the card never shows; in (c) it goes. `shownId` is set in all three, as if shown.
+- **51-2 (doc)** `CrisisSheetRule.swift` says a flagged turn dropped by "Delete All while it waited" gets the
+  cover. Its tell is made when it enters (the turn is open then, so the rule gives nothing), and the later drop
+  makes no tell. Only a turn that enters while the wipe already runs is covered. The door's callers are intents
+  (left out of the rule), and Send's queue loses its card at Delete All by the earlier ruling, so no new route; the
+  comment claims more than the code does.
+
+## Round 51-C: phone-turn cb1bbe9a (head 583b72f4), the fixed line past the fence
+
+Read only. 49-2 has its sentence. 49-3 by reading: a talk whose last chunk had come gets the late line once in
+`wipeThisPhone` (before `delete_all` is sent); `droppedTalks` loses ids at the last chunk, at Stop, and when the
+last run returns. The fence is not reopened: `WatchReplyFence.began` does nothing for an id it knows
+(`PrivateFiles.swift:121`), so `isCurrent` stays false and nothing else of the old turn can follow.
+
+- **51-3 (should)** `PhoneServices.swift:76` `sendFixedLine(_ chunk: TalkReplyChunk)`: the argument is any reply
+  chunk with any text; that only Delete All's two lines pass is held by its one caller (`PhoneModel.swift:181`),
+  not by the type. Nothing else calls it today. A function that takes the turn's id and builds the line itself
+  could carry nothing else.
+- **51-4 (nit)** `sendFixedLine` and `send` stamp the ledger and write the kept copy (`keepLedger`). The late line
+  sent from `wipeThisPhone` is written after `PhonePrivateFiles.deleteAll()` (`PhoneModel.swift:1205`, loop after
+  it), and a refusal during the Mac part is written later still: Delete All can end with the kept-reply file on
+  disk. It holds the fixed line and the turn's ids, none of his words; after a relaunch the line may be sent to
+  the Watch again.
+- Words on the Watch after its wipe: none found. What passes is fixed text and the card's data. A late line for a
+  turn the Watch's own wipe has already closed: whether the Watch drops it as another turn's is not checked.
