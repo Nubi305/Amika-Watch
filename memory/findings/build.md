@@ -620,3 +620,8 @@ Why: gate full12 on ea6b3d49, 2026-12-06
 Why: ipa.yml on the lead; check_ipa output
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-build-2100 Swift Result needs a real Error type in the phantom tool
+Run 47730393727 did not compile: `error: type 'String' does not conform to protocol 'Error'`, because a plain String was used as the error of a Result. Fixed with a struct Why conforming to Error (run 47730570740 compiled).
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1622 tool","89d01067:L1625 agent"],"by":["claude-code"]} -->
