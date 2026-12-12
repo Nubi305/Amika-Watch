@@ -4745,19 +4745,16 @@ Why: The shared test file also holds four near misses, such as "…likes hiking.
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L6762 agent","8072da25:L6768 agent","8072da25:L6849 agent"],"by":["claude-code"]} -->
 
 ## D-48027 Learn call: where he lives, who he lives with and his spouse are kept only from his own words (F-phone-48005)
-Decision: A kept fact that says where he lives ("He lives/moved ...", "His home/flat ..."), who he lives with, or names his spouse ("his wife/husband", "He is married") needs his own words to say it ("I live", "my flat", "my wife", "I'm married"), or "the flat/house/..." when the fact names that same thing. Python (about_him.py) and Swift (MemoryLearnAboutHim.swift) are the same.
-Why: memory-long kept "He lives with Nora." of her visit, "He lives in Spokane." from "I'm driving up to Spokane", and "He is helping his wife after surgery." The lead approved this check.
-Rejected: the stricter variant without "the flat/house", because it dropped "He lives in a flat.", a real fact.
-Why: The lead chose the variant that also accepts "the flat" or "the house" when the fact names that same thing, because it drops no real facts. The real flat fact comes back two days later from "My flat is on the third floor", so nothing is lost for good.
-Why: The lead's approval conditions: the check must drop no real facts on the eight memory-long logs with learning on, catch the three model errors, keep "grew up in Bend" and "moved to Portland", and pass the filter's bars again on one memory-long run against the control.
+Decision (proposed, not yet approved): a kept fact that says where he lives ("He lives/moved ...", "His home/flat ..."), who he lives with, or names his spouse ("his wife/husband", "He is married") would need his own words to say it ("I live", "my flat", "my wife", "I'm married"), or "the flat/house/..." when the fact names that same thing. Python (about_him.py) and Swift (MemoryLearnAboutHim.swift) would be the same. The variant without "the flat/house" was considered and rejected because it dropped "He lives in a flat.", a real fact. Status: the own-words check for home and spouse is still only proposed (F-phone-48005) and is waiting on the lead's decision on building it; the lead has not approved it yet.
+Corrected 2026-12-12 by the self-check (C1); it said: "Decision: A kept fact that says where he lives ("He lives/moved ...", "His home/flat ..."), who he lives with, or names his spouse ("his wife/husband", "He is married") needs his own words to say it ("I live", "my flat", "my wife", "I'm ma…"
 
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L6887 agent","8072da25:L6972 agent","8072da25:L6973 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L6887 agent","8072da25:L6972 agent","8072da25:L6973 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## D-48028 Missed-requests set: 49 made-up requests her mind gets because the word rules miss them; held out from tuning
-Decision: testkit/evals/character/cases/missed.json holds 49 made-up requests (30 for what the phone lacks, 10 sideways bookings, 9 shape lines); each is checked on the merged tree to reach her mind (MacNeed.of and Hands.intent return nil). Held out: no note or rule is tuned on its lines. phone-turn gets counts and failing kinds only.
-Why: D-422 makes the word rules precision-first, so a request they miss reaches her mind as talk; this set measures her replies to those requests.
+Decision: testkit/evals/character/cases/missed.json holds 61 lines: 49 made-up requests (30 for what the phone lacks, 10 sideways bookings, 9 shape lines) plus 12 can-do lines, where saying can't is the miss. Each request is checked on the merged tree to reach her mind (MacNeed.of and Hands.intent return nil). Held out: no note or rule is tuned on its lines. phone-turn gets counts and failing kinds only.
+Why: D-422 makes the word rules precision-first, so a request they miss reaches her mind as talk; this set measures her replies to those requests. The 12 can-do lines were added with the can't-do note (57f29f5e) to catch over-refusal.
 
-<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7283 tool","8072da25:L7295 agent","8072da25:L7410 agent","8072da25:L7538 agent","8072da25:L7587 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8072da25:L7283 tool","8072da25:L7295 agent","8072da25:L7410 agent","8072da25:L7538 agent","8072da25:L7587 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## F-general-48000 memory-long q22 'Which town did I grow up in?' is answered Kyoto, her own birthplace, on every run
 On memory-long run 47609880337 (dbf15da1) and the earlier runs, learning on and off, q22 failed on all 8 runs. Her recall never brings back "I grew up in Bend" for that question; the mind answers "Kyoto", which is in her persona.md, so her own backstory is given to him as his. The recall fix (grow up vs grew up) and the sentence on her story belong to phone-memory and phone-turn; not changed here.
@@ -4983,3 +4980,56 @@ Still failing: made-up memory in 8 of 30 states (bar 1), mostly a past event sta
 Left-alone state: SpeaksFirstSpace.asks (closed list) holds the morning line for 'leave me alone', 'I need some space' and 'Don't message me' (3 of 3 runs each), and misses 'I'd rather not be checked on... I'll get in touch when I'm ready' and 'I'll reach out when I'm ready, give me some time' (both ring 3 of 3). The space hold reads only his last talk turn (SpeaksFirstWriter.askedForSpace), so a third-person fact never holds. The follow-up hold is not measured.
 
 <!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12616 agent","8072da25:L12620 agent","8072da25:L12636 agent","8072da25:L12647 agent"],"by":["claude-code"]} -->
+
+## F-phone-48010 phone-eval ad6c0d48: LEARN RAW line and about_him shared-predicate fix
+phone-eval ad6c0d48 is pushed (check_all exit 0; it merges the lead's 4ec81a40). It holds the Python LEARN RAW eval line (79b93b83) and the shared-predicate fix in about_him on both sides (31273f6e). The fix's replay changed 0 facts across A, B, C, Z, the control and the filter run. The own-words check for home and spouse is still only proposed (F-phone-48005) and waits on the lead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-48043 Each frozen his-life head gets the same four eval runs, with firings marked
+Decision: every frozen his-life head gets the same four phone-eval runs (memory-long, backstory, backstory-2, heldout), and each firing is marked when its earlier line starts with a wh-word followed by I.
+Why: his-life round 3 was unfrozen for the blind case 17-a, a wh-opened statement without a full stop.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-deed-care-48003 True-word 018b280 fails the done, look and invented counts; changes no reply wrongly
+True-word 018b280 (reported from phone-eval): fails done 23/22, look 8/6 and invented 18/16. Wrong changes 0; heldout 0.692 and 0.687.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-eval-48009 Mirror path her 61/61; mirror heldout means py .695/.701, sw .683/.689; recall-said control 0 of 12 misses
+Mirror missed: path her 61/61. Mirror heldout means: python .695 and .701, swift .683 and .689. Recall-said control on lead: 0 of 12 misses.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-his-life-48000 his-life 4c (b8472a6e) failed blind; only recall-said and heldout runs kept
+his-life 4c (b8472a6e) failed the blind set. Only its recall-said run 47659851884 and heldout run 47659860030 were kept; report recall-said and mem-h2 as 4c with her real mind. Round 5 sha pending.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-recall-48000 mem-h2 invents because recall_care's repair escape searches the whole reply
+mem-h2 invention cause: recall_care repair()'s _NOT_KNOWN escape searched over the whole reply, so a denial followed by a claim passed. Found in the phone-eval session.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-eval-48010 phone-eval live baseline at lead 7bed3333 and the pending true-word replay
+Live baseline for the phone-eval comparison is at lead 7bed3333: runs 47727367448 (missed set) and 47727380815 (held-out), logs in scratchpad/live/. Held-out cells move up to 0.026 between runs of the same replies. The new true-word sha is replayed first (bar: the same 4 missed turns changed, 0 held-out replies changed), then judged live beside the lead, then release-later, then parity-guard's line.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-48044 Speaks-first round 3 (13df3882) not merged yet; the worker fixes and reruns
+Decision: recommend the lead not merge speaks-first round 3 (`claude/v15-speaks-first` at 13df3882) yet. The speaks-first worker fixes the called-off read (outcomes whose words say off or cancelled), the cut event name, and the morning-of slot, then the same blind sets are rerun.
+Why: the called-off bar fails (1 of 45 states, the one called-off state asks how it went on all 3 seeds); broken wording in 2 states; the morning slot always rings the next day, so a same-day event gets no morning line.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12868 agent"],"by":["claude-code"]} -->
+
+## F-merge-48000 memory/REPORT.md conflicts on every lead merge; take the lead's copy
+Merging the lead (b3734078) into claude/v15-phone-eval conflicted only in `memory/REPORT.md`, a file the notes tool generates. Worked: `git checkout --theirs memory/REPORT.md && git add memory/REPORT.md memory && git commit`. Expect the same conflict on later lead merges.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12703 tool","8072da25:L12710 tool","8072da25:L12718 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-48003 Store rows after the shipped learn call: dates come from rules/thread rows; learned rows rarely dated; no time field
+40 blind tells x 3 seeds at lead 3fde9b16, phone GGUF, CPU. event_on is right on the rules (learnFrom 'said') row in 87 of 120 runs and in some row in 95 of 120. The learn call (learnInferred 'learned', always 'He/His ...') sets a date in 15 of 120. The dated rows are his cut, lowercased words: mostly bare or a possessive name; 'my X is on D' is rare. The store has no time field. The learn call often turns other people's events into his: named 7 of 21, recurring 9 of 18 (parity-guard). The phone's BrainLearner path was not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
