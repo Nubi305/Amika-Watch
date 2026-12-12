@@ -172,3 +172,8 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows chained sleeps running norm…
 
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2397 agent","8bf8fdb8:L2531 agent"],"by":["claude-code"]} -->
+
+## F-ci-2404 Compile 49030318585 on claude/v15-ways-in at 028f197d: three crisis-card UI tests failed in the apple Probe s
+Compile 49030318585 on claude/v15-ways-in at 028f197d: core-mac success; apple completed failure at the Probe step. Failed: AmikaPhoneUITests.WaysInUITests testTheCardStaysWhenTheAppClosesTheSheetUnderIt (60.498 s), testTheCrisisCardShowsOverTheKeyboard (49.924 s), testTheCrisisLinkShowsItsCardOverASheetAlreadyUp (35.514 s). The error at WaysInUITests.swift:149 was 'XCTAssertTrue failed - the sheet under the card did not stay'. Passed: 7 tests, including testTheCrisisCardThroughTheBackgroundAndTwoLinks, testTheCrisisLinkWhileASheetComesIn and testTheCrisisLinkWhileASheetGoes. xcodebuild reported BUILD SUCCEEDED. Why: ways-in round 54 compile, reported to the lead as the probe for the crisis card over a sheet.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2579 tool","8bf8fdb8:L2553 tool","8bf8fdb8:L2561 agent"],"by":["claude-code"]} -->
