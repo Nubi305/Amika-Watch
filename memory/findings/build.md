@@ -625,3 +625,8 @@ Why: ipa.yml on the lead; check_ipa output
 Run 47730393727 did not compile: `error: type 'String' does not conform to protocol 'Error'`, because a plain String was used as the error of a Result. Fixed with a struct Why conforming to Error (run 47730570740 compiled).
 
 <!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1622 tool","89d01067:L1625 agent"],"by":["claude-code"]} -->
+
+## F-build-17700 Swift forbids stored properties in an extension: the Mac compile fails although Linux passes
+Compile 47707734792 on b9a43001 failed in the apple job: "PhoneModel.swift:1359 and 1368: extensions must not contain stored properties" (onScreened and door were declared in `extension PhoneModel`). Fixed in 2cc8e9b5 by moving them into PhoneModel's class body; a Linux test, TurnDoorTests phoneModelKeepsNoStoredPropertyInAnExtension, now fails on any stored property in an extension. Linux (swift test) cannot see this error because the iPhone app is not compiled there.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L14930 agent","722d2df1:L14941 tool","722d2df1:L14946 agent","722d2df1:L15292 agent"],"by":["claude-code"]} -->

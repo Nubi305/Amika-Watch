@@ -23,3 +23,29 @@ Adding a reply to the Watch in PhoneModel.swift fails WatchReplyFenceTests: ever
 Plain `python3 -m pytest` on .github/scripts fails with `ERROR .github/scripts/test_watch_reply.py` and `Interrupted: 1 error during collection`. Run with amika-watch-bridge/.venv/bin/python (PY in check_all.sh): 562 passed, 1 skipped.
 
 <!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1497 tool","89d01067:L1499 tool","89d01067:L1511 tool"],"by":["claude-code"]} -->
+
+## F-tests-17700 On Linux, a @MainActor test resumes on the cooperative pool after a GCD timer, so wall-clock bounds in it can overrun
+Measured with an instrumented test (ZZDebugDeadline, deleted): with the pool's threads held for 2 s, a main-actor resume after a 0.05 s GCD timer took 3.95 s. The isolated Deadline returned at 0.2 s. check_all on 5c4cb63 failed: PhoneTurnRound8Tests.boundedScreen measured 13 s against a 0.2 s bound. Fix in 17133f9: the value case of aDeadlineReturnsTheValueOrNilWhenLate gets a 600 s bound; the round 8 test checks the bound, not the clock. The iPhone's main-thread behaviour is not measured.
+Unsure (self-check): The claim credits the fix to 17133f9, but 17133f9 only gave the value case of aDeadlineReturnsTheValueOrNilWhenLate a 600 s bound; the GCD-timer change to Deadline and the round 8 test change were in 5c9ea0b, per its commit message. The transcript: "round 8's bounded-screen test checks the bound, not the clock" (L5043, L5233).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L5002","722d2df1:L5008 tool","722d2df1:L5010 agent","722d2df1:L5015 tool","722d2df1:L5023 tool","722d2df1:L5032 tool","722d2df1:L5043 agent","722d2df1:L4968 tool","722d2df1:L5232 agent","722d2df1:L5233 tool"],"by":["claude-code"]} -->
+
+## F-tests-17701 A one-off read of a 600 ms screen after 900 ms failed under the full parallel run
+FableAppReviewRound6Tests' late-verdict test read the verdict once after 900 ms. Under check_all's full parallel run it failed with `Expectation failed: (late?.showsCard → nil) == true`, while run alone it passed 5 of 5 times. Fix: poll for the verdict up to 600 s and return as soon as it arrives (28bf3c3). Covered by the wait rule in F-ci-113.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L8779 tool","722d2df1:L8789 tool","722d2df1:L8792 agent"],"by":["claude-code"]} -->
+
+## F-tests-17702 Route probe fails on held-out turns that are dicts
+Running a throwaway route probe over the held-out set failed with: "Could not cast value of type 'Swift.Dictionary<Swift.String, Any>' (0x7f87a81be680) to 'Swift.String'" (ZZRouteProbe.swift:18). Held-out turns are sometimes dicts with kind note or context. Fix: keep only the turns whose text is a string before the probe runs.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L12039 tool","722d2df1:L12044 tool","722d2df1:L12047 agent"],"by":["claude-code"]} -->
+
+## F-tests-17703 Source-pinned tests break when a guard's wording changes; a 5 s wait ceiling flaked under load
+Tests that read the app's source pin exact text: WatchReplyFenceTests (connectivity.began comment), BridgePairingTests.chatFence ("guard brain.current(id) else { return true }") and DeleteAllDuringLearnTests failed on the round 36 wording change, and each was updated to the new text. FableReviewRound2ChainTests waited a fixed 5 s and was raised to 600 s, still polling every 10 ms; lint_test_waits.py passes. A DeleteAllDuringLearn test that deletes her memory folder once without checking for errors was flagged to the lead as a possible cause of a folder left behind.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L15870 tool","722d2df1:L15876 agent","722d2df1:L15930 agent","722d2df1:L15949 agent","722d2df1:L15953 tool"],"by":["claude-code"]} -->
+
+## F-tests-17704 BrainLearnTests races under full check_all load (blocking semaphore wait)
+Two BrainLearnTests tests failed in the first round 5 check_all run on claude/v15-phone-turn under load. Cause: they used a blocking semaphore wait. Fixed in the test file; check_all was rerun. Use non-blocking waits or generous bounds in learner tests so they do not race under the full run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

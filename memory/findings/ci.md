@@ -759,3 +759,43 @@ Gate test test_macos_jobs_select_xcode26_before_swift failed for the new phantom
 On 7a350b4 the apple build succeeded (** BUILD SUCCEEDED **). The failed step was the Probe on KeepMemoryUITests testBothSheetsPassTheAuditAtTheDefaultSize (90.3 s, exit 65); the audit lines showed 0 failures.
 
 <!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1352 tool","89d01067:L1361 agent"],"by":["claude-code"]} -->
+
+## F-ci-17701 After a merge that changes MindGovernor, an incremental AmikaCore build crashed swift test with signal 11; a clean .buil
+On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API), every full AmikaCore swift test on the incremental .build crashed: check12 and four more runs (5 of 5). Backtraces read Bad pointer dereference in MindGovernor.reply, and Thread crashed frames pointed at MindGovernor.swift:135 and :183 (a test hook read without a lock). After rm -rf .build, two clean full runs passed (1846 tests in 309 suites, 68 to 70 s). Cause not proven: the clean result suggests a stale incremental build. Rule taken: after a merge that changes a public type's members in AmikaCore, clear AmikaCore/.build before check_all.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L5170 agent","722d2df1:L5182 tool","722d2df1:L5243 agent","722d2df1:L5244 agent","722d2df1:L5252 agent","722d2df1:L5262 agent","722d2df1:L5278 tool","722d2df1:L5289 tool"],"by":["claude-code"]} -->
+
+## F-ci-17702 a test's blocking fake held a pool thread, and five full runs then passed
+cutWhileReading's blocking fake held a shared async pool thread until the test resumed on another pool thread; with a full pool every suite stalled about 40 s. The fake now runs on a Thread; BrainLearner runs mind.learn and mind.cut on threads of its own (95d8770). Full swift test passed 5 of 5 on bc0875e (1814 tests each, 65 to 80 s, 4-core Linux). A test that counted on the same stall passed on this 4-core PC even without the fix, so it was dropped (L4243); the source check stays.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L4243 agent","722d2df1:L4259 agent","722d2df1:L4374 tool","722d2df1:L4429 tool","722d2df1:L4438 agent"],"by":["claude-code"]} -->
+
+## F-ci-17703 Swift coverage red run did not reproduce locally
+swift-coverage run 47579544632 on d9748d4 failed with no failed test named. Three local runs of `swift test --enable-code-coverage` in AmikaCore on dc60945 passed: 2025 tests in 357 suites, exit 0 (116.7 s, 113.8 s, 99.4 s). The SIGPIPE theory did not reproduce.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L7242 tool","722d2df1:L7253 agent","722d2df1:L7456 tool","722d2df1:L7584 agent","722d2df1:L7640 agent"],"by":["claude-code"]} -->
+
+## F-ci-17704 Compile 47619971079 on 100d715 failed in the Probe step; the build itself succeeded
+Compile run 47619971079 on claude/v15-phone-turn 100d715 failed in the Probe step, the iPhone UI tests the request's last line names: the accessibility audit tests for the Lab and Settings in dark mode (exit code 65). The lead's run 47615998714 on e6cbe6f fails the same step. The fix used: a compile request line with no probe in docs/compile/REQUEST.md; the compile of 57f29f5 (run 47621893716) succeeded.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L10662 agent","722d2df1:L10663 tool","722d2df1:L10674 tool","722d2df1:L10696 agent","722d2df1:L10740 agent"],"by":["claude-code"]} -->
+
+## F-ci-17705 A head commit with [skip ci] starts no Compile; dispatch it by hand
+After pushing e74d323 (its head commit carried [skip ci]), the runs list showed no Compile on e74d323. Dispatch with `gh api -X POST repos/nubi305/amika-watch/actions/workflows/compile.yml/dispatches -f ref=claude/v15-phone-turn`, then read the run from `gh api "repos/nubi305/amika-watch/actions/runs?branch=claude/v15-phone-turn&per_page=2"`. Compile 47639464290 then succeeded.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L11655 tool","722d2df1:L11658 agent","722d2df1:L11659 agent","722d2df1:L11660 tool"],"by":["claude-code"]} -->
+
+## F-ci-17706 Compile 47707734792 on b9a43001 failed in the apple job
+Compile 47707734792 on b9a43001: the apple job failed at the step AmikaPhone with its unit and UI tests (build-for-testing), exit 65, while xcodebuild printed ** BUILD SUCCEEDED **. core-mac succeeded. The log's error line is not in the transcript output.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L14894 tool"],"by":["claude-code"]} -->
+
+## F-ci-17707 KeepMemoryUITests at the largest text size times out on a cold simulator; a red probe there is not the door
+Compile 47717857259 on d0c79956 ended conclusion failure: core-mac success, apple BUILD SUCCEEDED, 2 UI tests passed; the one failed step was AmikaPhoneUITests.KeepMemoryUITests testBothSheetsPassTheAuditAtTheLargestSize (130.090 s), with its audits steady at 0 failures and then a timeout. The lead had named this as a known cold-simulator probe.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L15467 tool","722d2df1:L15470 agent","722d2df1:L15471 agent"],"by":["claude-code"]} -->
+
+## F-ci-17708 Round 51 (d0ca7f20, head 297a8777) passed check85
+check85 exit 0 on round 51: Swift 2830 tests in 514 suites, Bridge 3702 passed. Reported to the lead, who is to send the next round.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

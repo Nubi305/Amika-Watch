@@ -186,11 +186,6 @@ Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folder
 
 <!-- librarian {"since":"2026-12-05","evidence":["3ac173c4:L1245 agent","3ac173c4:L1250 tool","3ac173c4:L1263 agent","3ac173c4:L1268 tool"],"by":["claude-code"]} -->
 
-## F-tools-42 A chained sleep longer than the Bash limit is blocked
-sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
-
-<!-- librarian {"since":"2026-12-04","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"missed":["2026-12-05 known_failure"]} -->
-
 ## F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand
 testkit/evals/amika_evals/character/__main__.py `lines` prints one REPLY JSON per reply of a merged report (run, id, turn, score, broke, tokens, fired flags, user, raw, spoken). The character report job's log carries these lines, so per-reply scores can be read from the job log (gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified)) when the run's files cannot be fetched. Used on crisis run 47448473085. The report log also has # her brain: <model> (unverified) and ### <model> against the first model, <variant>, seed <n> (unverified) sections with a `| overall |` row.
 
@@ -299,3 +294,33 @@ The context-librarian notes tool stopped filing new notes on 2026-12-06 because 
 A foreground until grep -q '^EXIT' ...; do sleep 10; done (unverified) with timeout 600000 did not finish in 600 s. The tool said: "Command did not complete within its 600s timeout and was moved to the background (ID: byt6153ix)." Use run_in_background for waits of several minutes and read its output file.
 
 <!-- librarian {"since":"2026-12-12","evidence":["89d01067:L2105 agent","89d01067:L2110 tool"],"by":["claude-code"]} -->
+
+## F-tools-17700 A foreground until-wait with a 600000 ms timeout is moved to the background (again)
+Bash until grep -q "^done" ...; do sleep 5; done with timeout 600000 returned: Command did not complete within its 600s timeout and was moved to the background. The same wait ran again at L4537. Use a background wait and read its output file.
+Unsure (self-check): The timed-out wait with a 600000 ms timeout was an until-loop on "^exit=" (L4485, L4486), and the "^done" wait at L4425 used 400000 ms and completed, so the note misquotes which command was moved to the background. The transcript: "Command did not complete within its 600s timeout and was moved to the background." (L4485, L4486, L4425).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L4485 agent","722d2df1:L4486 tool","722d2df1:L4537 agent","722d2df1:L4538 tool","722d2df1:L4425 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-17701 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent","722d2df1:L14762 tool","722d2df1:L14088 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-17702 git worktree add fails when the path is registered but missing; prune first
+git worktree add -q --detach <path> origin/claude/epic-brown-wgr4lg (unverified) failed with fatal: '<path>' is a missing but already registered worktree; use 'add -f' to override, or 'prune' or 'remove' to clear (unverified) (exit 128). What worked: `git worktree prune`, then the same add.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L8575 tool","722d2df1:L8577 agent"],"by":["claude-code"]} -->
+
+## F-tools-17703 Auto-mode classifier refused a Bash heredoc that read the eval's sets
+A Bash heredoc that wrote the route sets to the scratchpad (including the missed set) was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." A narrower version that read only the held-out and week sets was allowed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L12006 tool","722d2df1:L12010 agent"],"by":["claude-code"]} -->
+
+## F-tools-17704 send_message rejects a made-up session id
+`mcp__claude-code-remote__send_message` with a placeholder session_id failed: "message not sent: session_id is not a valid session id, so sending with the same value will fail the same way. Use an id that starts wi...", and the error text names "@parent" as the way to reach the parent. The lead's id was found with mcp__claude-code-remote__list_sessions (mine:true): session_01E2Fzvjg9MPV57DYBrUApSA.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L14964 tool","722d2df1:L14966 tool","722d2df1:L14970 agent","722d2df1:L14977 agent"],"by":["claude-code"]} -->

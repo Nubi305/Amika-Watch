@@ -80,3 +80,8 @@ Why: parity-guard's table with the shipped model in the loop (gemma-3-4b-it Q4_K
 Lead's probe (amika-watch-bridge/tools/meaning_probe.py, set tests/data/meaning_set1.json: 40 groups of anchor + 2 same-fact rows, 300 unrelated rows, a stranger's made-up text). Same-fact rows in the nearest 8: word stems 53 of 80; bge-small-en-v1.5 base, mean of token vectors 80 of 80; base, first token 75 of 80; the phone's crisis file as it ships (adapter merged) 50 of 80; base recovered from the phone's fp16 file minus the adapter's rank-16 factors 80 of 80, cosine 1.000000 to base. The factors are 2,654,208 bytes in fp16 over 72 matrices. Floors on this set: 0.60 offers 79 of 80 with 7.1 other rows an anchor; 0.65: 73, 2.0; 0.70: 64, 0.5; 0.75: 51, 0.2. One set, numpy on Linux at about 15 ms a row: a 2,000-row store, Swift and an iPhone are not measured. Set 1 is now a tuning set (D-450).
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-memory-17700 An unchanged rewrite of a fact moves its time with no fact_history row, so takeBack deleted a fact he said earlier
+An unchanged rewrite of a fact (same text) moves only its time, with no fact_history row (memory.py's rule). takeBack(writtenAt:) then deleted a fact he had said earlier. Fixed in MemoryStore.swift: the refreshed list records the earlier time, and deleteAll clears it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L6146 agent","722d2df1:L6470 tool"],"by":["claude-code"]} -->
