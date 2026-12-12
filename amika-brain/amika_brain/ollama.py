@@ -45,7 +45,7 @@ LEARN_EMPTY = ("not mentioned", "not specified", "not known", "not stated", "unk
                "where he lives", "his mood today", "about the woman", "empty list", "short sentence", "yyyy-mm-dd",
                # what the exchange did not say, said otherwise ("He has no pets mentioned.", "No plans with a date are
                # mentioned."; parity-guard's learn-call measure, round 22)
-               "mentioned", "no pets")
+               "mentioned.", "no pets")
 
 
 def learn_empty(fact: str) -> bool:

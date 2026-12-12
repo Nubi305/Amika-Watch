@@ -1141,7 +1141,7 @@ _GROUND_FRAME = stems("like likes loves love enjoys enjoy adores adore prefers p
                       "works work job name named called lives live plans plan going goes go has have owns own wants want "
                       "does not doesn't never no always often usually lot very much more less than over about "
                       "especially mostly just also still")
-_CAPITAL = re.compile(r"\b[A-Z][\w'\-]*")
+_CAPITAL = _Rule(r"\b[A-Z][\w'\-]*")
 
 
 def _ground_content(text: str) -> frozenset[str]:
@@ -1158,9 +1158,10 @@ def ungrounded(text: str, said: str) -> bool:
     his = stems(said or "")
     if not content & his or len(content - his) > 1:
         return True
-    capitals = frozenset(s for word in _CAPITAL.findall(straight(text))[1:] if word not in ("He", "His", "I")
-                         for s in stems(word)) - _GROUND_FRAME
+    capitalised = [m.group(0) for m in _CAPITAL.finditer(straight(text))][1:]
+    capitals = frozenset(s for word in capitalised if word not in ("He", "His", "I") for s in stems(word)) - _GROUND_FRAME
     return bool(capitals - his)
+
 
 # A learned line that places him ("He moved to March.", "His location is March.", learn-shapes run 47692927184 line 11,
 # round 19), and the word it places him at.

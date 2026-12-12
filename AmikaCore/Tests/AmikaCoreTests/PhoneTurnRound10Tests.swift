@@ -498,7 +498,7 @@ struct BackgroundLearnRound10Tests {
 
     static func queue(_ n: Int, _ store: MemoryStore, _ learner: BrainLearner) async {
         for i in 0..<n {
-            await BrainLearnTests.talk(BrainKeptTurn(turnId: "b\(i)", text: "I fixed the gate today, number \(i).", reply: "Nice!", raw: ""),
+            await BrainLearnTests.talk(BrainKeptTurn(turnId: "b\(i)", text: "I keep bees and fixed the gate today, number \(i).", reply: "Nice!", raw: ""),
                                        store, learner)
         }
     }

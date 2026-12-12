@@ -79,7 +79,8 @@ struct PhoneTurnCrisisTakeBackTests {
             prompt.contains(before) ? #"{"facts": ["He keeps a notebook by his bed."]}"# : #"{"facts": []}"#
         }
         let learner = BrainLearnTests.learner(mind, store, idle: .milliseconds(30))
-        await BrainLearnTests.talk(BrainKeptTurn(turnId: "old", text: before, reply: "Mm.", raw: "Mm."), store, learner)
+        await BrainLearnTests.talk(BrainKeptTurn(turnId: "old", text: before + ". I keep a notebook by my bed.", reply: "Mm.", raw: "Mm."), store,
+                                   learner)  // the fact is in his words (round 22)
         try await Task.sleep(for: .milliseconds(200))
         await learner.settled()
         clock.set(Self.noon)

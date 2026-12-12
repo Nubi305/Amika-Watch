@@ -40,7 +40,13 @@ def test_a_like_that_is_not_his_is_not_filed_as_his(side):
 
 @pytest.mark.parametrize("side", KEEP)
 def test_his_own_likes_still_file(side):
-    assert [i["said"] for i in SETS["traps"][side] if i["got"] != i["facts"]] == []
+    lost = [i["said"] for i in SETS["traps"][side] if i["got"] != i["facts"]]
+    assert lost == (PARAPHRASED if side == "keep" else [])
+
+
+# Round 22's known cost (the lead accepted it): his like in other words than the fact's ("footy" for football) is not
+# grounded in his words, so it does not file.
+PARAPHRASED = ["love me a bit of footy on a friday"]
 
 
 def test_another_persons_like_is_not_moved_onto_her_either():

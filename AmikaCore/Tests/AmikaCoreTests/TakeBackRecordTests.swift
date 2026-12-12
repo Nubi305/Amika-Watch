@@ -124,7 +124,7 @@ struct Round10QuestionsTests {
             prompt.contains("figs") ? #"{"facts": ["He likes ripe figs.", "He bought figs at the market."]}"# : #"{"facts": []}"#
         }
         let first = BrainLearnTests.learner(mind, store, idle: .milliseconds(20))
-        let whole = BrainKeptTurn(turnId: "w1", text: "How was the market?", reply: "The market was busy today. I found ripe figs.",
+        let whole = BrainKeptTurn(turnId: "w1", text: "I bought figs at the market.", reply: "The market was busy today. I found ripe figs.",
                                   raw: "")
         await BrainLearnTests.talk(whole, store, first)
         try await Task.sleep(for: .milliseconds(200))
