@@ -62,3 +62,31 @@ Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 2857 tests in
 Corrected 2026-12-12 by the self-check (L671); it said: "Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`E…"
 
 <!-- librarian {"since":"2026-12-12","evidence":["1417de36:L671 tool"],"by":["claude-code"]} -->
+
+## D-2603 needs-you round 2: didNotKnow comes-to-know rule and question cut
+Decision: NeedsYouAnswered lists a turn as 'did not know' only when her reply is the held line or matches the closed answer shapes; the person's question is cut at 200 characters; a quiet hour follows a crisis flag.
+Why: not stated. Round 2 results: held alone 8/10 listed, 0/10 gone; shapes blind set4 4/10 listed, 9/10 gone.
+Rejected: not stated.
+Rejected: held-line-only rule for didNotKnow, because in round 2 it listed 8/10 turns as 'did not know' and removed 0/10, while adding the closed answer shapes listed 4/10 and removed 9/10 on blind set4.
+Unsure (self-check): The note says held alone gave 8 of 10 listed and 0 of 10 gone, but the measurement shows held alone removed 8 of 10 told-answer items and kept 0 of 10 near-line items. The transcript: "NEEDSYOU-KNOW "told the answer, item gone: 8 of 10"" (L759).
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["mcp-2026:C1 agent","1417de36:L759 tool"],"by":["agent","claude-code"]} -->
+
+## D-2604 needs-you: a didNotKnow item goes when she comes to know: held AND a value of the asked slot
+Decision: NeedsYouAnswered removes a didNotKnow item once recall's BrainRecallCare.held holds AND the later words contain a value of the asked slot (a name, place, time, number or colour, in closed answer shapes). Slot list stays closed. Known limit on blind sets: 4 of 10 told answers stay listed; near lines kept 9 to 10 of 10.
+Why: held alone is too wide: it holds on the subject ('My sister is moving to Leeds' holds 'What's my sister's name?'), so held alone removed 8 of 10 told lines but kept 0 of 10 near lines. The lead agreed: a stale row costs a glance; a waiting row dropped is her forgetting twice.
+Rejected: recall's held alone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L759 tool","1417de36:L802 tool","1417de36:L808 agent","1417de36:L854 agent"],"by":["claude-code"]} -->
+
+## D-2605 needs-you round 2: fable-review-app reads before merge, Compile asked of the lead
+Decision: round 2 gets a read by fable-review-app before the merge (approval cards on two devices). Nothing is auto-approved; no answer is a denial; no approval by voice; the Watch's cut detail offers no Approve; an expired card sends nothing. Code goes up with [skip ci] first, then REQUEST.md alone; the agent asks the lead before the one Compile.
+Why: the lead's round 2 note: round 2 has approval cards on two devices, so it gets a read by fable-review-app before the merge.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L706 agent"],"by":["claude-code"]} -->
+
+## F-build-2602 Swift test macro rejects a mutating call inside #expect
+`#expect(list.didNotKnow(...))` in AmikaCore's NeedsYouTests.swift failed: `macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`. Fix: call the mutating method into a let first, then #expect the let (the test run then passed 29 tests in 8 suites).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L752 tool","1417de36:L758 agent","1417de36:L802 tool"],"by":["claude-code"]} -->

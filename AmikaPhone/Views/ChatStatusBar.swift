@@ -94,6 +94,7 @@ struct ChatComposer: View {
             if let note = streaming.note {
                 Text(note).font(.footnote).foregroundStyle(palette.colors.text).fixedSize(horizontal: false, vertical: true)
             }
+            NeedsYouAskedAbove()  // needs-you's Tell her: their question above the field, until they send a turn
             HStack(alignment: .bottom, spacing: AmikaSpacing.s) {
                 TextField("Message Amika", text: $streaming.input, axis: .vertical)
                     .lineLimit(1...4)

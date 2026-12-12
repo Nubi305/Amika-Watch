@@ -68,6 +68,34 @@ public enum NeedsYouAnswer: Sendable, Equatable, Hashable {
         case .reopen: "Open"
         }
     }
+
+    /// A short stable name for the answer (accessibility identifiers, UI tests): "done", "later-inAnHour", "approve".
+    public var key: String {
+        switch self {
+        case .done: "done"
+        case .later(let l): "later-\(l.rawValue)"
+        case .tryAgain: "tryAgain"
+        case .tellHer: "tellHer"
+        case .dismiss: "dismiss"
+        case .approve: "approve"
+        case .deny: "deny"
+        case .refresh: "refresh"
+        case .openOnPhone: "openOnPhone"
+        case .reopen: "reopen"
+        }
+    }
+}
+
+extension NeedsYouKind {
+    /// The heading of its group on the list screen (grouped only when more than 6 items list).
+    public var heading: String {
+        switch self {
+        case .reminderFired: "Reminders"
+        case .couldNot: "Couldn't set"
+        case .didNotKnow: "She didn't know"
+        case .approval: "To approve"
+        }
+    }
 }
 
 public struct NeedsYouItem: Codable, Sendable, Equatable, Identifiable {
@@ -105,7 +133,7 @@ public struct NeedsYouItem: Codable, Sendable, Equatable, Identifiable {
         switch state {
         case .expired: NeedsYou.expiredLine
         case .blocked: NeedsYou.blockedLine
-        case .open: kind == .couldNot ? detail : nil
+        case .open: kind == .couldNot ? detail?.split(separator: "\n", maxSplits: 1).first.map(String.init) : nil
         }
     }
 

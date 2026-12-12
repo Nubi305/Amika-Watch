@@ -46,7 +46,7 @@ struct HandsTruthTests {
         #expect(hands.contains("let refused = await cancel(bookings)"))
         #expect(hands.contains("refusedCancels += refused"))  // round 30b: the rest is still tried
         #expect(hands.contains("ledger.remove(ids: Set(bookings.map(\\.id)).subtracting(refused.map(\\.id)))"))
-        #expect(hands.contains("let took = await ReminderBooking.bookWaiting(note)"))
+        #expect(hands.contains("let took = await ReminderBooking.bookWaiting(note, tag: tag)"))  // needs-you: Done / Later
         #expect(hands.contains("if took, wait.gaveUp { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id]) }"))
         #expect(hands.contains("wait.giveUp()\n            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])\n            return .unconfirmed"))
         #expect(hands.contains("static let bookWait: TimeInterval = 10"))

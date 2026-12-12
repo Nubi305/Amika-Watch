@@ -10,9 +10,7 @@ struct JobsHomeRow: View {
         NavigationLink { JobsView(model: model) } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Label(model.jobs.line, systemImage: "sparkles").font(.footnote)
-                if let badge = model.summary.badge {
-                    Text("\(badge) to approve").font(.caption2).foregroundStyle(.orange)
-                }
+                // needs-you: the approvals count is in the one "Needs you" row above, not counted twice here
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -40,7 +38,10 @@ struct JobsView: View {
             Section("Approvals") {
                 if model.queue.open.isEmpty { Text("Nothing to approve") }
                 ForEach(model.queue.open) { approval in
-                    Text(approval.title).font(.footnote)
+                    // needs-you: a card that left the screen opens again from here (the card's own Hold and Deny)
+                    Button { model.reopen(approval.id) } label: { Text(approval.title).font(.footnote) }
+                        .accessibilityHint("Opens its card again")
+                        .accessibilityIdentifier("reopen-\(approval.id)")
                 }
             }
             if let note = model.note {

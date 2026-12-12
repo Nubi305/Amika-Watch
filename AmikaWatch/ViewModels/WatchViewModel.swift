@@ -755,6 +755,8 @@ final class WatchViewModel {
             ReminderBooking.book(push)  // wrist part 4: her reminder, on the wrist at its time
         case .calendarPush(let push):
             DayStore.write(push)  // the next-event complication (docs/CONTEXT.md)
+        case .needsYou(let m):
+            NeedsYouWatchModel.shared.handle(m)  // needs-you's list from the iPhone (NeedsYouWatchView.swift)
         default:
             ApprovalsWatchModel.shared.handle(message)  // v1.5 approvals and jobs (ApprovalCard.swift)
             MomentsWatch.shared.handle(message)  // v1.5 heart & rituals (docs/MOMENTS.md)
@@ -821,6 +823,7 @@ final class WatchViewModel {
         pendingLook = nil
         streaming = StreamingText()
         ApprovalsWatchModel.shared.wipe()  // the approval cards on screen and their queue
+        NeedsYouWatchModel.shared.wipe()  // needs-you's list (memory only)
         connectivity.wipeOutgoing()  // nothing queued for the iPhone arrives there after its own wipe
         ArtPackReceiver.deleteAll()  // her art from the PC (DeleteAll.Store.artPack); then tells the iPhone it keeps none
         WatchPresence.shared.wipe()  // her acknowledgment clips (DeleteAll.Store.presenceClips)

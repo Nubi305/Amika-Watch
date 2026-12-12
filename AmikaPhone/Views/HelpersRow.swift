@@ -2,24 +2,20 @@
 import SwiftUI
 import AmikaCore
 
-/// The helpers row on the iPhone home (#8): approvals to do, the jobs line, and each helper's status.
+/// The helpers row on the iPhone home (#8): what needs them, the jobs line, and each helper's status.
+/// needs-you: one "Needs you: N" row replaces "N things to approve" (absent at 0); approvals answer in its list.
 struct HelpersRow: View {
     let phone: PhoneModel
     @Bindable var sparks = SparksModel.shared
-    @State private var showApprovals = false
+    @Bindable var navigator = AppNavigator.shared
+    let needs = PhoneNeedsYou.shared
     @State private var showBoard = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 8) {
                 if !HomeBisect.hides("approvals") {
-                    Button { showApprovals = true } label: {
-                        Label(sparks.summary.spoken, systemImage: "checkmark.seal")
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(minHeight: 44)
-                    }
-                    .buttonStyle(AmikaCardButtonStyle())  // palette text on palette surface, contrast-tested (r2 B3)
-                    .accessibilityIdentifier("approvalsButton")
+                    NeedsYouRowButton(needs: needs)  // palette text on palette surface, contrast-tested (r2 B3)
                 }
                 if !HomeBisect.hides("sparks") {
                     Button { showBoard = true } label: {
@@ -43,12 +39,13 @@ struct HelpersRow: View {
                 }
             }
         }
-        .sheet(isPresented: $showApprovals) { ApprovalsView(sparks: sparks) }
+        .sheet(isPresented: $navigator.needsYouShown) { NeedsYouView(needs: needs) }
         .sheet(isPresented: $showBoard) { SparksView(sparks: sparks) }
         .task {
             sparks.attach(phone)
             while !Task.isCancelled {
                 await sparks.refresh()
+                needs.refresh()  // the approvals as fetched, and reminders that came due, read now
                 try? await Task.sleep(for: .seconds(30))
             }
         }

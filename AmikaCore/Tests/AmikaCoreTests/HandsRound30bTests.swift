@@ -179,7 +179,8 @@ struct HandsRound30bTests {
         #expect(model.contains("if let handsKept { outcome.line += \" \" + handsKept }"))
         let hands = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
         #expect(hands.contains("func keepRefused() { if !ledger.items.isEmpty { save() } }"))
-        #expect(hands.contains("PhonePrivateFiles.write(PrivateFiles.hands, ledger.items.isEmpty ? nil : try? JSONEncoder().encode(ledger))"))
+        // needs-you: fired reminders stay in the ledger 7 days, so the file goes only when nothing at all is left.
+        #expect(hands.contains("PhonePrivateFiles.write(PrivateFiles.hands, ledger.isEmpty ? nil : try? JSONEncoder().encode(ledger))"))
         // No stored property in the extension (phone-turn's TurnDoorTests rule).
         #expect(!model.contains("private var handsKept"))
     }

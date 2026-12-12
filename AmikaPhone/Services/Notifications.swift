@@ -181,6 +181,10 @@ final class AmikaNotifications: NSObject {
             speech.speak(found.map { $0.result ?? $0.error ?? "\($0.server) is still working on it." } ?? "I couldn't find that job.")
         case .look(let id):
             await answerPendingLook(tappedId: id)
+        case .needsYou(let item, let answer):
+            // Needs you: Done or Later (1 hour) from the reminder's notification, through the same store call.
+            PhoneNeedsYou.shared.attach(model)
+            await PhoneNeedsYou.shared.answer(item, answer)
         case .open(let link):
             AppNavigator.shared.open(link)  // the app is in front (`.foreground` actions and taps): select the tab
         case .ignore:
@@ -272,6 +276,8 @@ final class AppNavigator {
     var tab: PhoneTab = .amika
     /// The Settings tab's pushed groups (SettingsGroupViews.swift); empty = Settings' root list.
     var settingsPath: [SettingsGroup] = []
+    /// Needs you's list screen on screen (Home's row, or "Open on iPhone" from the Watch).
+    var needsYouShown = false
 
     /// The storage-full banner's Delete All (spec 23.5): straight to Settings > Privacy & Data, where Delete All My
     /// Amika Data is, not the root list and a second hop (lead's decision: at the largest text two hops are too many

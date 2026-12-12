@@ -1,0 +1,109 @@
+// NOT COMPILED HERE (written on Linux; docs/DECISIONS.md D-07). Judged by the macOS CI.
+//
+// Needs you on the Watch (docs/NEEDS_YOU.md): the iPhone's list, titles one line each, with the answers that fit a
+// wrist (NeedsYouWristItem.answers): a reminder Done / Later (1 hour); an approval opens its card again (never an
+// Approve from this list); couldNot and didNotKnow Dismiss or "Open on iPhone". Kept in memory only: the iPhone holds
+// the list, and Delete All empties this one. Not measured: on a real Watch.
+import SwiftUI
+import AmikaCore
+
+@MainActor
+@Observable
+final class NeedsYouWatchModel {
+    static let shared = NeedsYouWatchModel()
+
+    private(set) var items: [NeedsYouWristItem] = []
+    private(set) var count = 0
+
+    // MARK: - incoming (WatchViewModel.handle)
+
+    func handle(_ message: NeedsYouMessage) {
+        guard case .push(_, _, let count, let items) = message else { return }  // request and answer go the other way
+        self.items = items
+        self.count = count
+    }
+
+    /// Asks the iPhone for the list (when the Watch's list appears), only while it is reachable: a request queued
+    /// for later has nothing to add.
+    func refresh() {
+        guard WatchConnectivityManager.shared.isReachable else { return }
+        WatchConnectivityManager.shared.send(.needsYou(.request(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))) { _ in }
+    }
+
+    /// The person answered on the wrist. An approval's Open reopens its card here; Approve and Deny never travel as
+    /// a needs-you answer (they go by approval_decision from the card).
+    func answer(_ item: NeedsYouWristItem, _ answer: NeedsYouAnswer) {
+        if answer == .reopen, item.kind == .approval {
+            let id = item.id.hasPrefix("approval:") ? String(item.id.dropFirst("approval:".count)) : item.id
+            ApprovalsWatchModel.shared.reopen(id)
+            return
+        }
+        guard NeedsYouMessage.wire(answer) != nil else { return }
+        if answer != .openOnPhone { items.removeAll { $0.id == item.id }; count = max(0, count - 1) }
+        _ = WatchConnectivityManager.shared.sendOrQueue(.needsYou(.answer(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
+                                                                          item: item.id, answer: answer)))
+    }
+
+    /// The card's "Open on iPhone" for a detail cut at 160 characters (NeedsYouWatch.cardAnswers).
+    func openOnPhone(approval id: String) {
+        _ = WatchConnectivityManager.shared.sendOrQueue(.needsYou(.answer(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970,
+                                                                          item: "approval:\(id)", answer: .openOnPhone)))
+    }
+
+    /// Delete All: nothing is left on the wrist.
+    func wipe() {
+        items = []
+        count = 0
+    }
+}
+
+/// "Needs you: N" on the Watch home, absent at 0 (NeedsYouRow.title). Opens the list.
+struct NeedsYouWatchRow: View {
+    @Bindable var model = NeedsYouWatchModel.shared
+
+    var body: some View {
+        Group {
+            if let title = NeedsYouRow.title(count: model.count) {
+                NavigationLink { NeedsYouWatchList(model: model) } label: {
+                    Label(title, systemImage: "tray.full").font(.footnote)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .accessibilityIdentifier("needsYouRow")
+            }
+        }
+        .onAppear { model.refresh() }
+    }
+}
+
+struct NeedsYouWatchList: View {
+    @Bindable var model: NeedsYouWatchModel
+
+    var body: some View {
+        List {
+            if model.items.isEmpty { Text("Nothing waits on you.") }
+            ForEach(model.items, id: \.id) { item in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.title).font(.footnote).lineLimit(1)
+                    if let status = status(item) {
+                        Text(status).font(.caption2).foregroundStyle(.secondary)
+                    }
+                    ForEach(item.answers, id: \.self) { answer in
+                        Button(answer.label) { model.answer(item, answer) }
+                            .font(.caption)
+                            .accessibilityIdentifier("\(answer.key)-\(item.id)")
+                    }
+                }
+            }
+        }
+        .navigationTitle("Needs you")
+        .onAppear { model.refresh() }
+    }
+
+    private func status(_ item: NeedsYouWristItem) -> String? {
+        switch item.state {
+        case .expired: NeedsYou.expiredLine
+        case .blocked: NeedsYou.blockedLine
+        case .open: nil
+        }
+    }
+}

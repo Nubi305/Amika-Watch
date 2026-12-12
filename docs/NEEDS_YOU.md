@@ -74,7 +74,8 @@ Their question's words are theirs and private. A `didNotKnow` item keeps the que
 same, one line, 80 characters), in the private file `needs-you.json` only. With "Keep her words off the locked screen"
 on, a notification says "Something Amika didn't know" and never their words. The Watch gets the one-line title cut to 60
 characters and nothing more. A crisis-flagged turn writes nothing, and neither does any turn inside the hour after a
-crisis-flagged turn (`NeedsYou.quietAfterFlag`).
+crisis-flagged turn (`NeedsYou.quietAfterFlag`). When that flag came is kept in memory only, never on disk, so a
+relaunch inside the hour ends the quiet early (a known limit; writing a crisis time to disk would be worse).
 
 ### When she comes to know
 
@@ -114,8 +115,40 @@ empty list writes no file: Delete All leaves 0 items and 0 bytes.
 `needs_you_answer` (Watch to iPhone: Done, Later in 1 hour, Dismiss, Open on iPhone). An older build reads them as unknown
 and ignores them; a newer build skips an item kind it does not know and drops only an answer message it does not know.
 
+## Where items come from (the hooks)
+
+Each hook is one call, additive; the list reads its sources when it is read (Home's 30 s refresh, every turn's end,
+the list screen, a notification's answer), so nothing depends on a timer of ours or the app being awake.
+
+| Kind | Hook | File |
+|---|---|---|
+| `reminderFired` | `PhoneHands.firedReminders(now:)` = `HandsLedger.fired(now:)`, read by `PhoneNeedsYou.refresh` | `AmikaPhone/Services/PhoneHands.swift` |
+| `couldNot` | the hands' refusal (`outcomes.record(turnId, .refused)`) calls `PhoneNeedsYou.couldNot` | `AmikaPhone/Services/PhoneHands.swift` |
+| `didNotKnow` | every turn's end (`PhoneModel.screenEnds`) calls `PhoneNeedsYou.turnEnded` with their words, her line, the line's care and Delete All; a flagged verdict (`PhoneModel.deliver`) starts the quiet hour | `AmikaPhone/Models/PhoneModel.swift` |
+| `approval` | `SparksModel.approvals` as fetched, only with a Mac paired and the last fetch fine | `AmikaPhone/Services/PhoneNeedsYou.swift` |
+
+Later rebooks through the hands' own `book()` and ledger (`PhoneHands.rebook`), never a second path. The ledger's file is
+now removed only when nothing at all is left (`ledger.isEmpty`: fired reminders are kept 7 days).
+
+## The screens
+
+- iPhone Home: one "Needs you: N" row (it replaces "N things to approve"; absent at 0). It opens the list: newest first,
+  grouped by kind only when more than 6, each item answered in place. Buttons wrap to a column when a row does not fit
+  (Dynamic Type through AX5), each answer is a button VoiceOver names by its label, and nothing animates with Reduce
+  Motion on. Try again opens Chat with the field filled; Tell her opens Chat with the field empty and "You asked: ..."
+  above it until they send a turn or close it. Neither sends anything.
+- A reminder booked on the iPhone carries the `amika-needs-you-reminder` category: Done and Later (1 hour) from the
+  notification, through the same store call (`NotificationRoute.needsYou`). Its user info names the item, never the
+  reminder's words. Alarms and timers do not carry it. `willPresent` is not touched (speaks-first owns it).
+- Watch: "Needs you: N" on the home (absent at 0) and the list, titles one line each, the wrist's answers only. An
+  approval's Open reopens its card; the Approvals section of the jobs screen reopens a card too. A card whose detail is
+  over 160 characters shows Deny and "Open on iPhone" in place of the hold ring, and its VoiceOver Approve does nothing;
+  Open on iPhone leaves the card with nothing decided and opens the list on the iPhone. The Watch keeps the list in
+  memory only; Delete All empties it.
+
 ## Not measured
 
-Anything on a device; a reminder's actions on a locked iPhone; the mirrored Watch notification; the complication; the screens
-(round 2); Dynamic Type, VoiceOver and Reduce Motion on the list (round 2). The old-build side of the Watch decode is shown
+Anything on a device; a reminder's actions on a locked iPhone; the mirrored Watch notification; the complication; the
+screens on a real iPhone and Watch (the app code is parsed here, not compiled: the one Compile is asked of the lead);
+Dynamic Type at AX5, VoiceOver and Reduce Motion on the list. The old-build side of the Watch decode is shown
 by this build's decoder default (any type it does not list is `.unknown`), not by running an older build.

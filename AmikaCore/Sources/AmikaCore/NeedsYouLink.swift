@@ -118,3 +118,31 @@ public enum NeedsYouMessage: Sendable, Equatable {
         }
     }
 }
+
+// MARK: - The reminder's notification
+
+/// A reminder booked on the iPhone carries this category, so its notification offers Done and Later (1 hour); its
+/// user info names the needs-you item (`NeedsYouList.reminderId`), never the reminder's words. Alarms and timers do
+/// not carry it (AlarmKit rings them, and a timer has nothing to do later).
+public enum NeedsYouNotification {
+    public static let category = "amika-needs-you-reminder"
+    public static let doneAction = "amika-needs-you-reminder.done"
+    public static let laterAction = "amika-needs-you-reminder.later"
+    public static let itemKey = "needs_you_item"
+
+    /// The category and user info for a booking, or nil when it is not a reminder.
+    public static func tag(_ booking: HandsBooking) -> (category: String, userInfo: [String: String])? {
+        guard booking.kind == .reminder else { return nil }
+        return (category, [itemKey: NeedsYouList.reminderId(booking)])
+    }
+}
+
+extension NeedsYouList {
+    /// Later's booking: the fired reminder `source` (a booking id) at its new time, or nil when it is not among the
+    /// fired ones or the time is not ahead. The same booking id, so its notification replaces nothing still pending.
+    public static func rebooked(source: String, at: TimeInterval, fired: [HandsBooking], now: Date) -> HandsBooking? {
+        guard at > now.timeIntervalSince1970,
+              let b = fired.last(where: { $0.id == source && $0.kind == .reminder }) else { return nil }
+        return HandsBooking(id: b.id, kind: .reminder, fireAt: at, text: b.text, name: b.name)
+    }
+}

@@ -81,6 +81,19 @@ final class ApprovalsWatchModel {
         startTicker()
     }
 
+    /// needs-you: a card that left the screen, opened again from the Watch's Needs you list (still pending only).
+    func reopen(_ id: String) {
+        guard let approval = queue.open.first(where: { $0.id == id }) else { return }
+        card = approval
+        hold = ApprovalHold(cardTimeout: uiTestMode ? 600 : ApprovalHold.cardTimeout)
+        _ = hold.handle(.show(at: now))
+        ringProgress = 0
+        startTicker()
+    }
+
+    /// The card leaves with nothing decided (as at its timeout): it stays pending and in the lists.
+    func leaveCard() { apply(.leave) }
+
     func pressDown() { apply(hold.handle(.pressDown(at: now))) }
 
     func pressUp() { apply(hold.handle(.pressUp(at: now))) }
@@ -89,6 +102,7 @@ final class ApprovalsWatchModel {
 
     /// VoiceOver cannot hold a ring easily: its named action is an explicit approve, the same single decision.
     func accessibilityApprove() {
+        guard let card, NeedsYouWatch.cardAnswers(detail: card.detail).contains(.approve) else { return }  // a cut detail: no Approve
         let t = now
         _ = hold.handle(.pressDown(at: t))
         apply(hold.handle(.pressUp(at: t + ApprovalHold.holdDuration)))
@@ -253,7 +267,18 @@ struct ApprovalCardView: View {
                     .frame(width: 44, height: 44)
                     .accessibilityIdentifier("approvalDeny")
                     .accessibilityLabel("Deny")
-                ring
+                // needs-you: a detail longer than 160 characters is cut on the wrist, and what was not read is not
+                // approved here: Deny and "Open on iPhone" only (NeedsYouWatch.cardAnswers).
+                if NeedsYouWatch.cardAnswers(detail: approval.detail).contains(.approve) {
+                    ring
+                } else {
+                    Button(NeedsYouAnswer.openOnPhone.label) {
+                        NeedsYouWatchModel.shared.openOnPhone(approval: approval.id)
+                        model.leaveCard()  // nothing is decided: the card leaves and stays pending; the iPhone shows it whole
+                    }
+                    .font(.caption)
+                    .accessibilityIdentifier("approvalOpenOnPhone")
+                }
             }
         }
         .padding(8)

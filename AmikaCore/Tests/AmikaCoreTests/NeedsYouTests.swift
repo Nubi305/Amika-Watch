@@ -517,3 +517,74 @@ struct NeedsYouComesToKnowTests {
         #expect(NeedsYouWristItem(item).title.count <= 60)
     }
 }
+
+struct NeedsYouNotificationTests {
+    let reminder = HandsBooking(id: "b1", kind: .reminder, fireAt: day0.timeIntervalSince1970, text: "water the made-up fern")
+
+    @Test func aReminderCarriesTheCategoryAndTheItemNotItsWords() throws {
+        let tag = try #require(NeedsYouNotification.tag(reminder))
+        #expect(tag.category == NeedsYouNotification.category)
+        #expect(tag.userInfo == [NeedsYouNotification.itemKey: NeedsYouList.reminderId(reminder)])
+        #expect(!tag.userInfo.values.joined().contains("fern"))
+        #expect(NeedsYouNotification.tag(HandsBooking(id: "t", kind: .timer, fireAt: 1, text: "Timer")) == nil)
+    }
+
+    @Test func theCategoryOffersDoneAndLaterOnly() throws {
+        let c = try #require(NotificationCatalog.category(NeedsYouNotification.category))
+        #expect(c.actions.map(\.title) == ["Done", "Later (1 hour)"])
+        #expect(c.actions.allSatisfy { !$0.opensApp && !$0.destructive && $0.textInputButton == nil })
+    }
+
+    @Test func theRouterTakesDoneLaterAndATap() {
+        let info = [NeedsYouNotification.itemKey: NeedsYouList.reminderId(reminder)]
+        let cat = NeedsYouNotification.category
+        #expect(NotificationRouter.route(category: cat, action: NeedsYouNotification.doneAction, userInfo: info)
+                == .needsYou(item: "reminder:b1:1800000000", .done))
+        #expect(NotificationRouter.route(category: cat, action: NeedsYouNotification.laterAction, userInfo: info)
+                == .needsYou(item: "reminder:b1:1800000000", .later(.inAnHour)))
+        #expect(NotificationRouter.route(category: cat, action: SystemNotificationAction.dismiss, userInfo: info) == .ignore)
+        #expect(NotificationRouter.route(category: cat, action: SystemNotificationAction.tap, userInfo: info) == .open(deepLink: "amika://home"))
+        // only a reminder's item: nothing else is answered from a notification
+        #expect(NotificationRouter.route(category: cat, action: NeedsYouNotification.doneAction,
+                                         userInfo: [NeedsYouNotification.itemKey: "approval:a1"]) == .ignore)
+    }
+
+    @Test func doneFromTheNotificationClosesTheFiredItem() {
+        var list = NeedsYouList()
+        let now = day0.addingTimeInterval(60)
+        list.sync(fired: [reminder], approvals: nil, now: now)
+        let effect = list.answer(NeedsYouList.reminderId(reminder), .done, now: now, timeZone: utc)
+        #expect(effect == NeedsYouEffect.none)
+        list.sync(fired: [reminder], approvals: nil, now: now)
+        #expect(list.count(now: now) == 0)
+    }
+
+    @Test func laterRebooksTheSameReminderAnHourOn() throws {
+        var list = NeedsYouList()
+        let now = day0.addingTimeInterval(60)
+        list.sync(fired: [reminder], approvals: nil, now: now)
+        let effect = list.answer(NeedsYouList.reminderId(reminder), .later(.inAnHour), now: now, timeZone: utc)
+        guard case .rebook(let source, let at) = effect else { Issue.record("no rebook"); return }
+        let again = try #require(NeedsYouList.rebooked(source: source, at: at, fired: [reminder], now: now))
+        #expect(again.id == "b1" && again.text == reminder.text && again.fireAt == now.timeIntervalSince1970 + 3600)
+        #expect(NeedsYouList.rebooked(source: "nope", at: at, fired: [reminder], now: now) == nil)
+        #expect(NeedsYouList.rebooked(source: source, at: 1, fired: [reminder], now: now) == nil)
+    }
+}
+
+struct NeedsYouScreenWordsTests {
+    @Test func aCouldNotShowsTheHandsLineOnceAndKeepsTheirWordsForTryAgain() {
+        var list = NeedsYouList()
+        list.couldNot(turn: "t1", title: "remind me to call Pim", line: "I couldn't set that.", asked: "remind me to call Pim", now: day0)
+        let item = list.visible(now: day0)[0]
+        #expect(item.status == "I couldn't set that.")
+        #expect(list.answer(item.id, .tryAgain, now: day0, timeZone: utc) == .openChat(filled: "remind me to call Pim"))
+    }
+
+    @Test func everyAnswerHasItsOwnKeyAndEveryKindAHeading() {
+        let all: [NeedsYouAnswer] = [.done, .tryAgain, .tellHer, .dismiss, .approve, .deny, .refresh, .openOnPhone, .reopen]
+            + NeedsYouAnswer.Later.allCases.map { .later($0) }
+        #expect(Set(all.map(\.key)).count == all.count)
+        #expect(Set(NeedsYouKind.allCases.map(\.heading)).count == NeedsYouKind.allCases.count)
+    }
+}
