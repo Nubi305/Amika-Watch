@@ -390,12 +390,12 @@ public enum BrainRecallCare {
     /// The times of day in a lowered, straight text, and the text with them blanked.
     static func times(_ text: String) -> (String, [Set<Int>]) {
         var out: [Set<Int>] = []
-        func hour(_ w: String) -> Int { Int(w) ?? BrainRules.recallHour[w] ?? -1 }
+        func hour(_ w: String) -> Int { Int(w.asciiDigits) ?? BrainRules.recallHour[w] ?? -1 }
         let blanked = BrainRules.recallTimeRe.sub(text) { m in
             if let a = m.group(1) {
-                out.append(clock(Int(a)!, Int(m.group(2)!)!, m.group(3)))
+                out.append(clock(Int(a.asciiDigits)!, Int(m.group(2)!.asciiDigits)!, m.group(3)))
             } else if let a = m.group(4) {
-                out.append(clock(Int(a)!, 0, m.group(5)))
+                out.append(clock(Int(a.asciiDigits)!, 0, m.group(5)))
             } else if let a = m.group(6) {
                 out.append(clock(hour(a), 0, m.group(7)))
             } else if let frac = m.group(8) {
@@ -433,17 +433,17 @@ public enum BrainRecallCare {
         }
         // thousands said another way (6d, 31-b): "23k", "12.5k", "23 grand"; "twenty-three grand", "thirty-one and a half thousand"
         text = BrainRules.recallKDigits.sub(text) { m in
-            let value = Double(m.group(1)!)!
+            let value = Double(m.group(1)!.asciiDigits)!
             var values: Set<Int> = [Int((value * 1000).rounded())]
             if m.group(2) == "k" && value == value.rounded() { values.insert(Int(value)) }
             out.append(values)
             return String(repeating: " ", count: m.group(0)!.utf16.count)
         }
         text = BrainRules.recallKWords.sub(text) { m in m.group(1)! + (m.group(2) != nil ? " thousand five hundred" : " thousand") }
-        out += BrainRules.recallYearShort.findall(text).map { y in let n = Int(y)!; return [n, 1900 + n, 2000 + n] }
+        out += BrainRules.recallYearShort.findall(text).map { y in let n = Int(y.asciiDigits)!; return [n, 1900 + n, 2000 + n] }
         text = BrainRules.recallYearShort.sub(text, "   ")
         out += BrainRules.recallDigits.findall(text).map { $0.replacingOccurrences(of: ",", with: "") }
-            .filter { $0.utf16.count <= 15 }.map { [Int($0)!] }
+            .filter { $0.utf16.count <= 15 }.map { [Int($0.asciiDigits)!] }
         var run: [String] = []
         var last = 0
         let found = BrainRules.recallToken.finditer(text)
@@ -828,7 +828,7 @@ public enum BrainCanonCare {
         var found = Values()
         if let m = PyRe(#"\bYou are ([\w-]+)\."#).search(character), let n = number(m.group(1)!) { found.age = n }
         if let m = PyRe(#"\bborn on ("# + BrainRules.canonMonths.joined(separator: "|") + #")\s+(\d{1,2})"#, [.i]).search(character),
-           let day = Int(m.group(2)!) {
+           let day = Int(m.group(2)!.asciiDigits) {
             found.birthday = (m.group(1)!.pyLower, day)
         }
         if let m = PyRe(#"\bborn on [^.]*?\bin (?:[^.]*?\bin )?([A-Z][a-z]+), ([A-Z][a-z]+)\b"#).search(character) {
