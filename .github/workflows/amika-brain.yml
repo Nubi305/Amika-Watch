@@ -17,6 +17,9 @@ on:
       - "AmikaCore/Tests/AmikaCoreTests/WarmingStatusTests.swift"       # the apps reading her brain's "warming"
       - "AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/**"   # the memory-parity vectors (tools/memory_vectors.py --check)
       - "tools/memory_vectors.py"
+      - "tools/parity-fuzz/**"                                 # the fuzz's Swift side typechecks in honesty-swift
+      - "AmikaCore/Sources/AmikaCore/Brain*.swift"            # the Swift ports the fuzz calls
+      - "AmikaCore/Sources/AmikaCore/Memory*.swift"
       - "testkit/evals/**"                                     # its week, follow-up and memory-long tests are recorded too
       - ".github/workflows/amika-brain.yml"
       - ".github/workflows/intel-mac.yml"
@@ -45,6 +48,7 @@ jobs:
       # (python-socketio), so it runs in with-the-bridge below, not here (run 47519931852 failed it here).
       # test_amika_brain_workflow.py holds that every test this job leaves out runs there.
       - run: python -m pytest amika-brain/tests -q -p no:cacheprovider --ignore=amika-brain/tests/test_bridge_live.py --deselect amika-brain/tests/test_brain_swift.py::test_context_vectors_are_current
+      - run: PARITY_FUZZ_PYTHON=python bash tools/parity-fuzz/smoke.sh python  # the parity fuzz's generators still run
 
   # The Bridge's real live client against amika-brain, with the Bridge's own packages (Python 3.13, as ci.yml).
   with-the-bridge:
@@ -76,3 +80,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: AmikaCore's honesty and warming tests
         run: cd AmikaCore && swift test --filter "SeamHonestyTests|WarmingStatusTests"
+      - name: The parity fuzz's Swift side typechecks against AmikaCore (built by the step above)
+        run: bash tools/parity-fuzz/smoke.sh swift
