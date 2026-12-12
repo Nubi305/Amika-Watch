@@ -17,8 +17,9 @@ install. You type its password only on Apple's pages. The TestFlight app comes f
 install, and iOS won't put one over the other, so the free one is deleted in step 11 with what it keeps.
 
 **Keep her memory first.** In the free Amika: Settings > Privacy & Data > **Export her memory…** saves her memory to
-a file in Files, sealed with a passphrase you choose (write it down). After step 12, in the TestFlight Amika:
-Settings > Privacy & Data > **Bring her memory from a file…**, with the same passphrase. Not measured on a phone.
+a file in Files, sealed with a passphrase you choose (write it down). In the TestFlight Amika (step 12), her setup
+shows a **Bring her memory from a file** row while her memory there is still empty; later it is Settings > Privacy &
+Data > **Bring her memory from a file…**. Either way, the same passphrase. Not measured on a phone.
 
 1. **Wait for Apple's confirmation e-mail.** Apple: "If you haven't received a membership confirmation within 24
    hours of your purchase, contact us."
@@ -28,7 +29,9 @@ Settings > Privacy & Data > **Bring her memory from a file…**, with the same p
    App IDs > App. Description: Amika. Bundle ID, Explicit: `<prefix>.amikawatch`, where `<prefix>` is new for this
    account, for example `com.amika` followed by digits you make up. Don't reuse `com.amika26698`: a free Apple ID that
    installed Amika holds it, and Apple states no way to move it. If Apple says the ID **is not available**, change
-   the digits and try again. Tick **HealthKit** and **App Groups**, then Register.
+   the digits and try again. Tick **HealthKit** and **App Groups**, then Register. The iPhone app also asks for more
+memory for her mind (`increased-memory-limit`): Apple's pages read for this show no box for it, and automatic
+signing in step 8 is expected to add it: **not confirmed** ([TESTFLIGHT_RULES.md](TESTFLIGHT_RULES.md)).
 4. **Make the app record.** App Store Connect > **Apps** > **+** > **New App**: iOS, a name (App Store names are
    unique: if "Amika" is taken, add a word), language, the bundle ID from step 3, any SKU (e.g. AMIKA1), Full Access.
    The bundle ID can't change after the first upload.
@@ -78,8 +81,13 @@ Settings > Privacy & Data > **Bring her memory from a file…**, with the same p
    for `ITSAppUsesNonExemptEncryption = NO` in the app, and later uploads stop asking.
 10. **Add yourself as a tester.** TestFlight > Internal Testing > **+**: a group name, then add yourself (you are an
     App Store Connect user already). Up to 100 internal testers.
-11. **Install on the iPhone.** Delete the free Amika (press and hold its icon > Remove App > Delete App). Install
+11. **Install on the iPhone.** The build is a 183.4 MB .ipa (IPA run 49014852948 on e57f47fa, the hand-over
+    build; about 212 MB unpacked, Watch app about 35 MB); what TestFlight downloads and what iPhone Storage shows:
+    not measured. Delete the free Amika (press and hold its icon > Remove App > Delete App). Install
     **TestFlight** from the App Store, open the invitation (e-mail, or TestFlight itself), and tap **Install**.
     The Watch app comes with it: on the Watch, or in the iPhone's Watch app > Available Apps > Install.
-12. **Open Amika.** Her setup walks you through the rest, as the first time. A TestFlight build lasts 90 days; run
-    the workflow again (step 8) for a new one, and TestFlight updates her without deleting anything.
+12. **Open Amika.** Her setup walks you through the rest, as in the free build: after **Say hi** it asks for your
+    helpline country (suggested from your region; Continue keeps it). Her mind is a **2.5 GB** download on Wi-Fi,
+    and Amika asks for **3.5 GB** free first; if the iPhone gives her less than 3.0 GB of memory she warns before
+    the download, and does not stop you. Not measured on iOS 27. A TestFlight build lasts 90 days; run the
+    workflow again (step 8) for a new one, and TestFlight updates her without deleting anything.
