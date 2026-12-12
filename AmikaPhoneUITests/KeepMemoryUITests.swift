@@ -33,12 +33,16 @@ final class KeepMemoryUITests: XCTestCase {
         XCTAssertTrue(reveal(app, export), "Export her memory is missing from Settings > Privacy")
         let passphrase = app.secureTextFields["keepMemoryPassphrase"].firstMatch
         XCTAssertTrue(open(app, export, until: passphrase), "the export sheet did not open")
-        app.open(URL(string: "amika://memory-file")!)
+        // Through the system, the app left running (AppLinks): XCUIApplication.open starts a new process, which has
+        // no export sheet to replace (Compile 49037406572). Until the round 54c run this test was not measured.
+        let started = AppLinks.pid(app)
+        AppLinks.open("amika://memory-file")
         let filePassphrase = app.secureTextFields["keepMemoryImportPassphrase"].firstMatch
         let shown = filePassphrase.waitForExistence(timeout: 15)
         shot(app, "keep-memory-open-in-amika-over-export")
         if !shown { describe(app, "open in amika over export") }
         XCTAssertTrue(shown, "the file opened in Amika did not show its passphrase field over the export sheet")
+        AppLinks.sameProcess(app, started, "keep-memory-open-in-amika-over-export")
         XCTAssertTrue(waitGone(passphrase), "the export sheet gave way to the file")
     }
 
