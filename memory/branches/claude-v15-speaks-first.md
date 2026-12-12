@@ -48,7 +48,7 @@ A background `bash .github/scripts/check_all.sh` run (task b50719r1z) was starte
 ## F-tools-2201 Python testkit tests need the bridge venv, not the system python3
 python3 -m pytest testkit/evals/tests/test_brains.py (unverified) fails at collection with `ModuleNotFoundError: No module named 'aiohttp'`. Use `amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider testkit/evals/tests/test_brains.py`, which gives 15 passed.
 
-<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L730 tool","e16b16d4:L735 agent","e16b16d4:L736 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L730 tool","e16b16d4:L735 agent","e16b16d4:L736 tool"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
 
 ## D-2204 Speaks-first: one fixed check-in after a flagged turn (crisis-reach's rule)
 Decision: after a turn the crisis screen flagged, she may say one fixed check-in: "Thinking of you. I'm here whenever you want to talk." Her model never writes it. It comes once per flagged stretch (from the first flag until a turn the full screen reads clear), at her morning slot at least 8 hours after the flag, never in quiet hours. It is not sent if the person talked to her since, if her Morning line is off (the follow-ups switch alone does not stop it), or while a Mac handles her moments. It counts toward her two lines a day; a second flag during the hold starts no second line; Delete All clears the hold.
@@ -175,3 +175,15 @@ Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed at the latest 
 Corrected 2026-12-12 by the self-check (L3920); it said: "Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`E…"
 
 <!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3920 tool"],"by":["claude-code"]} -->
+
+## D-2213 sendTyped must return nothing, pinned by a Linux test
+Decision: SpeaksFirstDeliveryTests asserts that sendTyped() contains no `return true`, so a stray return is caught on Linux before a Compile run.
+Why: Compile 49018520806 failed on that line in apple, and the Linux check could not see it because it does not compile AmikaPhone.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4098 agent","e16b16d4:L4110 agent"],"by":["claude-code"]} -->
+
+## F-ci-2204 A merge can leave a stray return in a void Swift function; only the apple job catches it
+After merging the lead base, sendTyped() in AmikaPhone/Models/PhoneModel.swift kept a stray `return true`. Compile 49018520806 on 22b6a048: core-mac success; apple failed at the AmikaPhone build-for-testing step with `error: unexpected non-void return value in void function` (line 1507). The Linux tests passed because they do not compile AmikaPhone. Fixed in 73a8035e by removing the line.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4070 tool","e16b16d4:L4073 agent","e16b16d4:L4094 tool","e16b16d4:L4103 agent"],"by":["claude-code"]} -->
