@@ -390,6 +390,9 @@ public enum SpeaksFirstPlan {
     public static let followUpAt = ClockTime(hour: 18, minute: 10)
     /// How far ahead the plan books (iOS may not give the app time again before then; not measured).
     public static let horizon: TimeInterval = 36 * 3600
+    /// Round 4: a dated thing of his within this many days books its own mornings (calendar triggers can sit days
+    /// ahead): the morning of its day and the morning after.
+    public static let eventDays = 7
     public static let identifierPrefix = "amika-first-"
     /// The iPhone's phone-local switch for follow-ups (UserDefaults; default on).
     public static let followUpsKey = "amika.speaksFirst.followUps"
@@ -426,7 +429,8 @@ public enum SpeaksFirstPlan {
     /// `thread`: her memory's due thread, nil when none is due or the person has been low lately (memory's rule).
     public static func decide(now: Date, calendar: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
                               thread: SpeaksFirstThread?, macCounts: Bool, followUpsOn: Bool = true,
-                              afterFlag: SpeaksFirstAfterFlag = .nothing, spaceAsked: Bool = false) -> SpeaksFirstDecision {
+                              afterFlag: SpeaksFirstAfterFlag = .nothing, spaceAsked: Bool = false,
+                              eventDays: [String] = []) -> SpeaksFirstDecision {
         if ledger.careHold {
             switch afterFlag {
             case .nothing: return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "care hold")
@@ -451,7 +455,21 @@ public enum SpeaksFirstPlan {
             planned.book(SpeaksFirstBooking(identifier: slot.identifier, kind: slot.kind, fireDate: slot.fireDate, hers: true,
                                             threadKey: slot.thread?.key), now: now)
         }
-        if settings.momentMorning, let date = nextMorning(after: now, calendar: calendar, settings: settings) {
+        // Her mornings: the next one, and (round 4) by each dated thing's own day within `eventDays`: the morning of its
+        // day and the morning after, booked days ahead; the daily cap and quiet hours still decide each day. The line
+        // itself is picked when it is written, for its own ring day (none when nothing of his fits that day).
+        var mornings: [Date] = []
+        if settings.momentMorning {
+            if let date = nextMorning(after: now, calendar: calendar, settings: settings) { mornings.append(date) }
+            for on in eventDays {
+                guard let day = MemoryDay.fromISO(on) else { continue }
+                for d in [day, day.adding(days: 1)] {
+                    if let date = morning(on: d.iso, after: now, calendar: calendar, settings: settings),
+                       !mornings.contains(where: { calendar.isDate($0, inSameDayAs: date) }) { mornings.append(date) }
+                }
+            }
+        }
+        for date in mornings.sorted() {
             let id = identifier(.morning, on: date, calendar: calendar)
             if ledger.bookings.contains(where: { $0.identifier == id }) {
                 reasons.append("morning booked")
@@ -502,6 +520,26 @@ public enum SpeaksFirstPlan {
             at = morningWithoutQuiet
         }
         guard let date = next(at, after: now, calendar: calendar), !quiet.contains(date, calendar: calendar) else { return nil }
+        return date
+    }
+
+    /// Round 4: her morning instant on the day `iso` (local), if it is after `now`, within `eventDays` + 1 of it and
+    /// outside quiet hours.
+    public static func morning(on iso: String, after now: Date, calendar: Calendar, settings: AmikaSettings) -> Date? {
+        guard let day = MemoryDay.fromISO(iso) else { return nil }
+        let quiet = settings.quietHours
+        let at: ClockTime
+        if quiet.enabled && quiet.start != quiet.end {
+            let minutes = quiet.end.hour * 60 + quiet.end.minute + Int(morningAfterQuiet / 60)
+            at = ClockTime(hour: (minutes / 60) % 24, minute: minutes % 60)
+        } else {
+            at = morningWithoutQuiet
+        }
+        var parts = DateComponents()
+        (parts.year, parts.month, parts.day, parts.hour, parts.minute, parts.second) = (day.year, day.month, day.day, at.hour, at.minute, 0)
+        guard let date = calendar.date(from: parts), date > now,
+              date.timeIntervalSince(now) <= TimeInterval(eventDays + 1) * 86400,
+              !quiet.contains(date, calendar: calendar) else { return nil }
         return date
     }
 
@@ -834,13 +872,46 @@ public enum SpeaksFirstWriter {
         let keys = Set(dated.map(\.key))
         dated += ((try? store.facts()) ?? []).filter { !($0.eventOn ?? "").isEmpty && !settled.contains($0.key) && !keys.contains($0.key) }
             .map { SpeaksFirstSource(key: $0.key, text: $0.text, eventOn: $0.eventOn, at: $0.at) }
+        // Round 4: memory's dueThread gives one thread, a dated one first, so an undated thread never came while any
+        // dated one was due. Her memory's own rule (MemoryRules.threadDue) is read for the undated ones directly: the
+        // oldest open undated thread due on the ring day (1–2 days after he said it). None when he said words of
+        // distress in the last day (memory's rule, as its peek reads it).
         var open: SpeaksFirstSource?
-        if let peek = try? store.recall(MemoryRules.followUpPeek, mark: false), !peek.followUp.isEmpty,
-           let day = MemoryDay.fromISO(ringDay), let due = try? store.dueThread(today: day), (due.eventOn ?? "").isEmpty,
-           due.state == "open" {
-            open = SpeaksFirstSource(key: due.key, text: due.text, eventOn: nil, at: due.saidAt)
+        if let day = MemoryDay.fromISO(ringDay), !lowLately(store) {
+            open = threads.filter { ($0.eventOn ?? "").isEmpty && MemoryRules.threadDue($0, today: day, zone: store.zone) }
+                .min { $0.saidAt < $1.saidAt }
+                .map { SpeaksFirstSource(key: $0.key, text: $0.text, eventOn: nil, at: $0.saidAt) }
         }
         return (dated, open)
+    }
+
+    /// Words of distress in his talk turns of the last day (MemoryStore's own rule: then no thread is raised).
+    static func lowLately(_ store: MemoryStore) -> Bool {
+        let now = store.clock()
+        return ((try? store.recentTurns(200)) ?? []).contains { $0.kind == "talk" && $0.at >= now - 86400 && MemoryRules.distress.test($0.userText) }
+    }
+
+    /// The facts her memory holds, as notes for the called-off read (a fact that says it moved or is off).
+    static func notes(_ store: MemoryStore) -> [SpeaksFirstHeard] {
+        ((try? store.facts()) ?? []).map { SpeaksFirstHeard(text: $0.text, at: $0.at) }
+    }
+
+    /// Round 4: the days within `SpeaksFirstPlan.eventDays` from `now` that hold a dated thing of his the code can
+    /// open (a frame of his, not told, not called off): the plan books its on-the-day morning and the next morning.
+    public static func eventDays(_ store: MemoryStore, now: Date, calendar: Calendar) -> [String] {
+        let today = SpeaksFirstOpening.iso(now.timeIntervalSince1970, calendar)
+        guard let first = MemoryDay.fromISO(today) else { return [] }
+        let last = first.adding(days: SpeaksFirstPlan.eventDays).iso
+        let found = sources(store, ringDay: today).dated
+        let heard = heard(store), notes = notes(store)
+        let people = ((try? store.people()) ?? []).map(\.name)
+        let days = found.filter { s in
+            guard let on = s.eventOn, on >= today, on <= last else { return false }
+            return SpeaksFirstOpening.thing(s.text, people: people) != nil
+                && !SpeaksFirstOpening.calledOff(s, heard: heard, notes: notes, calendar: calendar)
+                && !SpeaksFirstOpening.told(s, heard: heard, calendar: calendar)
+        }.compactMap(\.eventOn)
+        return Array(Set(days)).sorted()
     }
 
     /// The code's opener for `kind` ringing at `ring` (SpeaksFirstOpening.pick over her memory), or nil.
@@ -849,7 +920,7 @@ public enum SpeaksFirstWriter {
         let found = sources(store, ringDay: SpeaksFirstOpening.iso(ring.timeIntervalSince1970, calendar))
         let people = ((try? store.people()) ?? []).map(\.name)
         return SpeaksFirstOpening.pick(kind: kind, ring: ring, calendar: calendar, dated: found.dated, open: found.open,
-                                       heard: heard(store), asked: asked, people: people, seed: seed)
+                                       heard: heard(store), asked: asked, people: people, notes: notes(store), seed: seed)
     }
 
     /// The thread a follow-up at `ring` would ask about (for the plan), or nil.
@@ -920,6 +991,24 @@ public enum SpeaksFirstWriter {
             }
         }.value
         return out.value ?? SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: "memory closed")
+    }
+}
+
+extension SpeaksFirstWriter {
+    /// Round 4: the plan's slots written in order, as the app's write-ahead does: each line's asked thing joins
+    /// `asked` before the next is written, so one call never asks about one thing twice (morning and evening).
+    nonisolated(nonsending)
+    public static func writeAll(_ slots: [SpeaksFirstSlot], turn: BrainPhoneTurn, now: Date, calendar: Calendar,
+                                clock: HourClock, asked: Set<String> = [], seed: Int? = nil) async -> [SpeaksFirstWritten] {
+        var asked = asked
+        var out: [SpeaksFirstWritten] = []
+        for slot in slots.sorted(by: { $0.fireDate < $1.fireDate }) {
+            let got = await write(slot, turn: turn, now: now, calendar: calendar, clock: clock, asked: asked, seed: seed)
+            out.append(got)
+            if got.yielded { break }
+            if got.text != nil, let key = got.slot.thread?.key { asked.insert(key) }
+        }
+        return out
     }
 }
 

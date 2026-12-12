@@ -252,7 +252,9 @@ enum SpeaksFirstPhone {
                                                                                                       asked: book.ledger.askedKeys) },
                                               macCounts: macCounts(model: model, now: now), followUpsOn: followUps,
                                               afterFlag: .checkIn,  // crisis-reach's rule 3: one fixed check-in an episode
-                                              spaceAsked: store.map(SpeaksFirstWriter.askedForSpace) ?? false)
+                                              spaceAsked: store.map(SpeaksFirstWriter.askedForSpace) ?? false,
+                                              // round 4: each dated thing of theirs within 7 days books its own mornings
+                                              eventDays: store.map { SpeaksFirstWriter.eventDays($0, now: now, calendar: .current) } ?? [])
         if decision.cancelPending { book.cancelPending(now: now, keepingCheckIn: true) }
         guard !decision.slots.isEmpty, await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
         var gaveWay = false

@@ -333,6 +333,7 @@ struct SpeaksFirstEveryPathTests {
         let ahead = body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "writeAhead")
         #expect(ahead.contains("SpeaksFirstWriter.eveningThread($0, now: now, calendar: .current,") && ahead.contains("asked: book.ledger.askedKeys"))
         #expect(ahead.contains("spaceAsked: store.map(SpeaksFirstWriter.askedForSpace) ?? false"))
+        #expect(ahead.contains("eventDays: store.map { SpeaksFirstWriter.eventDays($0, now: now, calendar: .current) } ?? []"))
         #expect(ahead.contains("about: written.pick?.source.text, aboutOn: written.pick?.source.eventOn"))
         #expect(ahead.contains("written.text == nil, written.pick != nil"))  // only a real gate drop counts as a dropped try
         #expect(!ahead.contains("SpeaksFirstWriter.dueThread"))

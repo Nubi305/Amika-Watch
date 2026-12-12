@@ -1,0 +1,267 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// speaks-first, round 4 (phone-eval's rerun of round 3, the lead's MUSTs and SHOULDs): called off in closed forms,
+// one ask per thing across both slots, a thing is a noun phrase, mornings booked by the event's own day, the open
+// relation fires, and "my <relation>'s THING". Made-up words only; every clock here is a fixed made-up instant.
+
+@Suite("speaks-first round 4: called off, both slots")
+struct SpeaksFirstCalledOffTests {
+    let cal = newYork()
+    let said = at(2026, 12, 5, 20, 0).timeIntervalSince1970
+
+    func source(_ text: String, on day: String?, key: String = "k") -> SpeaksFirstSource {
+        SpeaksFirstSource(key: key, text: text, eventOn: day, at: said)
+    }
+
+    func pick(_ kind: SpeaksFirstKind, at ring: Date, _ dated: [SpeaksFirstSource], heard: [SpeaksFirstHeard] = [],
+              notes: [SpeaksFirstHeard] = [], asked: Set<String> = []) -> SpeaksFirstPick? {
+        SpeaksFirstOpening.pick(kind: kind, ring: ring, calendar: cal, dated: dated, open: nil, heard: heard, asked: asked, notes: notes)
+    }
+
+    @Test func aClosedFormWithNoWordOfTheThingCallsItOff() {
+        let before = at(2026, 12, 6, 19, 0).timeIntervalSince1970
+        let offs = ["It's off.", "it got cancelled", "It was postponed to January", "they called it off", "It's been moved to next week",
+                    "We had to cancel", "that fell through", "They postponed it.", "it got canceled, sadly", "It's not happening now",
+                    "they pushed it back", "It's been rescheduled", "I cancelled it", "It isn't happening"]
+        let morningAfter = at(2026, 12, 8, 7, 10), eveningOf = at(2026, 12, 7, 18, 10), morningOf = at(2026, 12, 7, 7, 10)
+        let thing = source("I have a job interview on Monday", on: "2026-12-07")
+        #expect(pick(.morning, at: morningAfter, [thing]) != nil && pick(.followUp, at: eveningOf, [thing]) != nil
+                && pick(.morning, at: morningOf, [thing]) != nil)
+        for off in offs {
+            let heard = [SpeaksFirstHeard(text: off, at: before)]
+            #expect(pick(.morning, at: morningAfter, [thing], heard: heard) == nil, "morning after: \(off)")
+            #expect(pick(.followUp, at: eveningOf, [thing], heard: heard) == nil, "evening of: \(off)")
+            #expect(pick(.morning, at: morningOf, [thing], heard: heard) == nil, "morning of: \(off)")
+        }
+    }
+
+    @Test func aMoveWordWithAWordOfTheThingAnyTime() {
+        let thing = source("I have a job interview on Monday", on: "2026-12-07")
+        let later = at(2026, 12, 7, 12, 0).timeIntervalSince1970
+        for off in ["the interview is off", "Interview's cancelled", "they scrapped the interview", "the interview was delayed",
+                    "my interview is no longer on"] {
+            #expect(pick(.followUp, at: at(2026, 12, 7, 18, 10), [thing], heard: [SpeaksFirstHeard(text: "made pasta", at: later - 60),
+                                                                                 SpeaksFirstHeard(text: off, at: later)]) == nil, "\(off)")
+        }
+    }
+
+    @Test func aFactHerMemoryHoldsCallsItOffToo() {
+        let thing = source("I have a job interview on Monday", on: "2026-12-07")
+        let fact = SpeaksFirstHeard(text: "His job interview was cancelled", at: at(2026, 12, 6, 9, 0).timeIntervalSince1970)
+        #expect(pick(.morning, at: at(2026, 12, 8, 7, 10), [thing], notes: [fact]) == nil)
+        // its own words say so
+        #expect(SpeaksFirstOpening.calledOff(source("His exam on Friday is postponed", on: "2026-12-11"), heard: []))
+    }
+
+    @Test func whatIsNotCalledOff() {
+        let thing = source("I have a job interview on Monday", on: "2026-12-07")
+        let before = at(2026, 12, 6, 19, 0).timeIntervalSince1970
+        for words in ["I'm nervous about it", "I moved my desk today", "Made pasta tonight", "It is on Monday at 10"] {
+            #expect(pick(.morning, at: at(2026, 12, 7, 7, 10), [thing], heard: [SpeaksFirstHeard(text: words, at: before)]) != nil, "\(words)")
+        }
+        // a bare form in a later turn after its day reads nothing: by then "it" is about something else
+        let after = at(2026, 12, 8, 12, 0).timeIntervalSince1970
+        let heard = [SpeaksFirstHeard(text: "made pasta", at: after - 60), SpeaksFirstHeard(text: "it got cancelled", at: after)]
+        #expect(!SpeaksFirstOpening.calledOff(thing, heard: heard, calendar: cal))
+    }
+
+    @Test func aBareFormTakesBackAPendingLine() {
+        var ledger = SpeaksFirstLedger()
+        ledger.book(SpeaksFirstBooking(identifier: "a", kind: .morning, fireDate: at(2026, 12, 9, 7, 10), hers: true,
+                                       text: "Good morning. Thinking of you today, with your exam.", about: "I have an exam on Wednesday",
+                                       aboutOn: "2026-12-09"), now: at(2026, 12, 8, 7, 0))
+        #expect(ledger.heard("It's off, they called it off", at: at(2026, 12, 8, 12, 0), calendar: cal) == ["a"])
+    }
+}
+
+@Suite("speaks-first round 4: one ask per thing across both slots")
+struct SpeaksFirstAskedOnceTests {
+    let cal = newYork()
+    let said = at(2026, 12, 5, 20, 0).timeIntervalSince1970
+
+    @Test func aThreadAndAFactOfOneThingAreOneThing() {
+        let thread = SpeaksFirstSource(key: "thread:1", text: "I have a job interview on Monday", eventOn: "2026-12-07", at: said)
+        let fact = SpeaksFirstSource(key: "event:interview", text: "He has a job interview on Monday", eventOn: "2026-12-07", at: said)
+        // the evening of its day asked through the thread's key: the morning after does not ask through the fact's
+        #expect(SpeaksFirstOpening.pick(kind: .morning, ring: at(2026, 12, 8, 7, 10), calendar: cal, dated: [thread, fact], open: nil,
+                                        heard: [], asked: ["thread:1"]) == nil)
+        #expect(SpeaksFirstOpening.pick(kind: .morning, ring: at(2026, 12, 8, 7, 10), calendar: cal, dated: [fact, thread], open: nil,
+                                        heard: [], asked: ["event:interview"]) == nil)
+        // another thing that day is still its own
+        let other = SpeaksFirstSource(key: "event:recital", text: "I have a piano recital on Monday", eventOn: "2026-12-07", at: said)
+        #expect(SpeaksFirstOpening.pick(kind: .morning, ring: at(2026, 12, 8, 7, 10), calendar: cal, dated: [thread, fact, other],
+                                        open: nil, heard: [], asked: ["thread:1"])?.thing == "piano recital")
+    }
+
+    @Test func oneCallWritesTheEveningAndNotTheMorningAfter() async throws {
+        let clock = SpeaksFirstWriterTests.Clock()
+        clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
+        let model = SpeaksFirstWriterTests.SaysModel(#"[casual_smile]"Made-up words of hers.""#)
+        let (turn, store) = try SpeaksFirstWriterTests().turn(model, clock: clock, opener: false)
+        _ = try store.learnFrom("I have a job interview on Tuesday.", at: clock.now)
+        func slot(_ kind: SpeaksFirstKind, _ fire: Date) -> SpeaksFirstSlot {
+            SpeaksFirstSlot(kind: kind, fireDate: fire, identifier: SpeaksFirstPlan.identifier(kind, on: fire, calendar: cal), thread: nil)
+        }
+        // given out of order: written by time, each ask joins `asked` before the next
+        let all = await SpeaksFirstWriter.writeAll([slot(.morning, at(2026, 12, 9, 7, 10)), slot(.followUp, at(2026, 12, 8, 18, 10)),
+                                                    slot(.morning, at(2026, 12, 8, 7, 10))],
+                                                   turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve, seed: 0)
+        #expect(all.map(\.text) == ["Good morning. Thinking of you today, with your job interview.", "How did your job interview go today?", nil])
+        #expect(all.compactMap(\.slot.thread).count == 1)
+        #expect(model.prompts.isEmpty)
+    }
+}
+
+@Suite("speaks-first round 4: a thing is a noun phrase")
+struct SpeaksFirstNounPhraseTests {
+    @Test func aClauseWithItsVerbStaysSilent() {
+        #expect(SpeaksFirstOpening.cut("plumber comes to fix the sink") == nil)
+        #expect(SpeaksFirstOpening.cut("new boiler arrives on Monday") == nil)
+        #expect(SpeaksFirstOpening.cut("inspection happens tomorrow") == nil)
+        #expect(SpeaksFirstOpening.thing("I'm having the electrician come round on Monday") == nil)
+        // nouns that look like verbs elsewhere are still nouns
+        #expect(SpeaksFirstOpening.thing("I have a school play on Friday") == "school play")
+        #expect(SpeaksFirstOpening.thing("I have a swim meet on Saturday") == "swim meet")
+        #expect(SpeaksFirstOpening.thing("I have an open day on Saturday") == "open day")
+    }
+
+    @Test func anOrdinalKeepsItsHeadNoun() {
+        #expect(SpeaksFirstOpening.thing("I have my first of four exams on Monday") == "first of four exams")
+        #expect(SpeaksFirstOpening.thing("I have my second exam on Monday") == "second exam")
+        #expect(SpeaksFirstOpening.thing("I have my first on Monday") == nil)
+        #expect(SpeaksFirstOpening.thing("I have my first of four on Monday") == nil)
+        #expect(SpeaksFirstOpening.cut("final of") == nil)
+        let line = SpeaksFirstOpening.line(.morning, .dayAfter, thing: "first of four exams", seed: 0)
+        #expect(line == "Good morning. How did your first of four exams go?")
+    }
+
+    @Test func everyFormOfAnOrdinalOrRelationThingPassesTheGate() {
+        let things = ["first of four exams", "second exam", "mum's operation", "sister's wedding", "dad's surgery"]
+        for thing in things {
+            for kind in [SpeaksFirstKind.morning, .followUp] {
+                for relation in SpeaksFirstRelation.allCases {
+                    for seed in 0..<2 {
+                        guard let line = SpeaksFirstOpening.line(kind, relation, thing: thing, seed: seed) else { continue }
+                        let verdict = SpeaksFirstGate.check(line, kind: kind,
+                                                            thread: kind == .followUp ? SpeaksFirstThread(key: "k", text: "my \(thing)") : nil,
+                                                            known: [], opener: SpeaksFirstOpener(text: "my \(thing)", eventOn: nil))
+                        if case .drop(let why) = verdict { Issue.record("\(line): \(why)") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Suite("speaks-first round 4: my <relation>'s thing")
+struct SpeaksFirstRelationFrameTests {
+    @Test func theOneFrameForAnothersThing() {
+        #expect(SpeaksFirstOpening.thing("My mum's operation is on Friday.") == "mum's operation")
+        #expect(SpeaksFirstOpening.thing("my sister's wedding is on Tuesday") == "sister's wedding")
+        #expect(SpeaksFirstOpening.thing("My dad's surgery is tomorrow") == "dad's surgery")
+        #expect(SpeaksFirstOpening.thing("His brother's graduation is on Saturday") == "brother's graduation")
+        #expect(SpeaksFirstOpening.line(.morning, .onTheDay, thing: "mum's operation", seed: 0)
+                == "Good morning. Thinking of you today, with your mum's operation.")
+    }
+
+    @Test func namesGriefDistressAndOthersStayOut() {
+        let none = ["Sam's party is on Friday",                        // a name (D-431)
+                    "My mate Tom's gig is on Friday",                    // a name, no relation
+                    "My sister's friend's wedding is on Tuesday",        // two possessives
+                    "My mum's funeral is on Friday",                     // grief
+                    "My dad's surgery is on Monday and she's scared",    // another person in it
+                    "My brother's Zoom call is on Monday",               // a capital inside
+                    "My aunt's memorial is on Sunday",                   // grief
+                    "My sister's boyfriend's party is tomorrow",         // a second relation
+                    "My mum's operation is on Friday. I'm so scared I can't cope",  // two sentences
+                    "My nan's friend is having surgery"]                 // no frame of ours
+        for text in none { #expect(SpeaksFirstOpening.thing(text, people: ["Tom"]) == nil, "\(text)") }
+    }
+}
+
+@Suite("speaks-first round 4: mornings by the event's own day", .serialized)
+struct SpeaksFirstEventDayTests {
+    let cal = newYork()
+
+    @Test func theDayAndTheMorningAfterAreBookedDaysAhead() {
+        let now = at(2026, 12, 7, 20, 0)
+        let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(), thread: nil,
+                                       macCounts: false, eventDays: ["2026-12-10"])
+        let days = d.slots.filter { $0.kind == .morning }.map { HourlyMute.dayKey($0.fireDate, calendar: cal) }
+        #expect(days == ["2026-12-08", "2026-12-10", "2026-12-11"], "\(days)")
+        // nothing beyond its window, nothing twice, nothing past
+        let far = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(), thread: nil,
+                                         macCounts: false, eventDays: ["2026-12-20", "2026-12-08", "2026-12-07"])
+        let farDays = far.slots.filter { $0.kind == .morning }.map { HourlyMute.dayKey($0.fireDate, calendar: cal) }
+        #expect(farDays == ["2026-12-08", "2026-12-09"], "\(farDays)")
+        // space and a care hold still hold every one
+        #expect(SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(), thread: nil,
+                                       macCounts: false, spaceAsked: true, eventDays: ["2026-12-10"]).slots.isEmpty)
+        // morning lines off: none
+        var off = AmikaSettings()
+        off.momentMorning = false
+        #expect(SpeaksFirstPlan.decide(now: now, calendar: cal, settings: off, ledger: SpeaksFirstLedger(), thread: nil,
+                                       macCounts: false, eventDays: ["2026-12-10"]).slots.isEmpty)
+    }
+
+    @Test func herMemoryGivesTheDaysOfWhatSheCanOpen() async throws {
+        let clock = SpeaksFirstWriterTests.Clock()
+        clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
+        let model = SpeaksFirstWriterTests.SaysModel(#"[casual_smile]"Made-up words of hers.""#)
+        let (turn, store) = try SpeaksFirstWriterTests().turn(model, clock: clock, opener: false)
+        _ = try store.learnFrom("I have a job interview on Thursday.", at: clock.now)
+        let now = Date(timeIntervalSince1970: clock.now)
+        #expect(SpeaksFirstWriter.eventDays(store, now: now, calendar: cal) == ["2026-12-10"])
+        // the plan, then the writes: Tuesday's morning has nothing of his; Thursday thinks of him; Friday asks
+        let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(), thread: nil,
+                                       macCounts: false, eventDays: SpeaksFirstWriter.eventDays(store, now: now, calendar: cal))
+        let all = await SpeaksFirstWriter.writeAll(d.slots, turn: turn, now: now, calendar: cal, clock: .twelve, seed: 0)
+        #expect(all.map(\.text) == [nil, "Good morning. Thinking of you today, with your job interview.", "Good morning. How did your job interview go?"])
+        // called off: no day at all
+        try store.addTurn(turnId: "t2", userText: "It's off, they cancelled it", replyText: "", replyRaw: "", kind: "talk", at: clock.now + 60)
+        #expect(SpeaksFirstWriter.eventDays(store, now: now, calendar: cal).isEmpty)
+    }
+}
+
+@Suite("speaks-first round 4: the open relation fires", .serialized)
+struct SpeaksFirstOpenTests {
+    let cal = newYork()
+
+    /// An undated thread of his (memory's ongoing kind: a court case), said the day before the ring, while a dated thread is also due: memory's dueThread
+    /// gives the dated one, so `open` never came before round 4.
+    @Test func anUndatedThreadBesideADatedOneIsOpen() async throws {
+        let clock = SpeaksFirstWriterTests.Clock()
+        clock.now = at(2026, 12, 4, 20, 0).timeIntervalSince1970
+        let model = SpeaksFirstWriterTests.SaysModel(#"[casual_smile]"Made-up words of hers.""#)
+        let (turn, store) = try SpeaksFirstWriterTests().turn(model, clock: clock, opener: false)
+        _ = try store.learnFrom("I have a dentist appointment on Saturday.", at: clock.now)   // Dec 5: due Dec 6 to Dec 8
+        clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
+        _ = try store.learnFrom("I have a court case.", at: clock.now)
+        let threads = try store.threads()
+        let pottery = try #require(threads.first { ($0.eventOn ?? "").isEmpty }, "\(threads)")
+        let ring = at(2026, 12, 8, 7, 10)
+        let found = SpeaksFirstWriter.sources(store, ringDay: "2026-12-08")
+        #expect(found.open?.key == pottery.key, "\(String(describing: found.open))")
+        let slot = SpeaksFirstSlot(kind: .morning, fireDate: ring, identifier: SpeaksFirstPlan.identifier(.morning, on: ring, calendar: cal), thread: nil)
+        let w = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve, seed: 0)
+        #expect(w.pick?.relation == .open && w.text == "Good morning. How's your court case going?", "\(w.dropped)")
+        // words of distress in the last day: memory's rule, no thread at all
+        try store.addTurn(turnId: "t3", userText: "I want to end it all", replyText: "", replyRaw: "", kind: "talk", at: clock.now + 60)
+        #expect(SpeaksFirstWriter.sources(store, ringDay: "2026-12-08").open == nil)
+    }
+
+    @Test func aOneOffIsNeverAskedHowItIsGoing() {
+        let cal = newYork()
+        let said = at(2026, 12, 7, 20, 0).timeIntervalSince1970
+        let ring = at(2026, 12, 8, 7, 10)
+        func open(_ text: String) -> SpeaksFirstPick? {
+            SpeaksFirstOpening.pick(kind: .morning, ring: ring, calendar: cal, dated: [],
+                                    open: SpeaksFirstSource(key: "k", text: text, eventOn: nil, at: said), heard: [], asked: [])
+        }
+        #expect(open("I'm having surgery") == nil)
+        #expect(open("I have an operation") == nil)
+        #expect(open("I have a court case")?.line == "Good morning. How's your court case going?")
+    }
+}

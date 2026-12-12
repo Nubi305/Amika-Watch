@@ -148,6 +148,20 @@ import Testing
         let none = await ask(c, ["id": 11, "op": "speaks_first", "kind": "follow_up", "fire_at": "2026-12-10T18:10"])
         #expect(none["ran"] == false && none["reason"] == "no thread" && none["booked_by"] == "none", "\(none.line())")
         #expect(await ask(c, ["id": 5, "op": "speaks_first", "kind": "evening", "fire_at": "2026-12-08T18:10"])["ok"] == false)
+        // round 4: kind "plan" books in one call what the app would: the day's morning (a wish), its evening (an ask)
+        // and the morning after, which asks nothing more (one ask per thing, both slots)
+        let plan = await ask(c, ["id": 12, "op": "speaks_first", "kind": "plan", "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600],
+                                 "seed": 0])
+        let lines = plan["lines"]?.array ?? []
+        #expect(lines.map { $0["kind"]?.string ?? "" } == ["morning", "follow_up", "morning"], "\(plan.line())")
+        #expect(lines.map { $0["booked"]?.string ?? "" } == ["Good morning. Thinking of you today, with your job interview.",
+                                                              "How did your job interview go today?", ""], "\(plan.line())")
+        #expect(lines.last?["fire_at"]?.string?.hasPrefix("2026-12-09") == true)
+        // what was asked before (its key): nothing asks again
+        let key = lines[1]["pick"]?["key"]?.string ?? ""
+        let again = await ask(c, ["id": 13, "op": "speaks_first", "kind": "follow_up", "fire_at": "2026-12-08T18:10", "asked": [.string(key)]])
+        #expect(again["booked_by"] == "none" && again["reason"] == "no thread", "\(again.line())")
+        #expect(mind.seen.isEmpty)
         // the closed morning gate (D-431) passes the forms as the open one does
         let open = await ask(c, ["id": 7, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10", "seed": 0])
         let closed = await ask(c, ["id": 8, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10", "closed_morning": true])

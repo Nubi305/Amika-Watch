@@ -354,10 +354,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   after; "How's your pottery class going?" for an undated thing still going on). The thing comes only from his own
   positive frames ("I have a/an/my …", "I'm having/taking/sitting/starting …", "my … is on …", and the third-person
   mirror her memory stores); another person's event or trouble, "we", a name, a capitalised word, grief or distress
-  open nothing. With nothing of his, nothing of hers rings that morning. Each thing is asked about once, ever; the
+  open nothing, but one frame for another's thing does: "my <relation>'s …" with a relation from her memory's closed
+  list ("How did your mum's operation go?"); names, grief and distress stay out. A thing is a noun phrase: a verb
+  inside it ("the plumber comes to …") or an ordinal with no noun ("my first of …" with nothing after) gives no line.
+  A dated thing within 7 days books its own mornings, its day and the morning after, days ahead (round 4); an event
+  today whose morning has passed gets only the evening. An undated thing (her memory's ongoing kind, like a court
+  case) is asked how it is going 1–2 days after he said it; a one-off (an operation, an exam) never is.
+  With nothing of his, nothing of hers rings that morning. Each thing is asked about once, ever; the
   evening asks how it went today only when it gave no time or its time was at least 2 h before. A thing he has told
-  (one of its words on or after its day, or an outcome like "it went great" first after it) or moved or called off is
-  not asked, and a pending line about it goes when he says so. What can still make a line wrong: her memory's own fact
+  (one of its words on or after its day, or an outcome like "it went great" first after it) or moved or called off
+  (with a word of it, or "it's off", "they cancelled it", "it got moved" in his first turn after it or up to its day,
+  or a fact her memory holds) is not asked, in either slot; a thing her memory holds twice (a thread and a fact) is
+  asked once; and a pending line about it goes when he says so. What can still make a line wrong: her memory's own fact
   (a mis-dated day, a fact drawn from her reply), another person's event her rules read as his, a name he wrote in lower
   case inside the thing (a known person's name is dropped in any case; an unknown one is not caught), a move he made in
   words they do not catch, the phone's time zone changing between writing and ringing. The gate still checks every line as a

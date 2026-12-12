@@ -161,12 +161,14 @@ public final class Channel {
         case "speaks_first":
             // speaks-first: her first word written ahead as the app writes it (CoreTurn.speaksFirst); her turn only.
             guard let core = try need(brain, op) as? CoreTurn else { throw Refused(description: "speaks_first needs her turn (CoreTurn)") }
+            let asked = Set((r["asked"]?.array ?? []).compactMap(\.string))
+            if r["kind"]?.string == "plan" { return try core.speaksFirstPlan(now: now, storeNow: at, seed: seed, asked: asked) }
             guard let kind = r["kind"]?.string.flatMap(SpeaksFirstKind.init(rawValue:)) else {
-                throw Refused(description: "speaks_first: kind is morning, follow_up or check_in")
+                throw Refused(description: "speaks_first: kind is morning, follow_up, check_in or plan")
             }
             guard let fireAt = r["fire_at"]?.string.flatMap(Self.minute) else { throw Refused(description: "speaks_first: fire_at") }
             return try core.speaksFirst(kind: kind, fireAt: fireAt, now: now, storeNow: at, seed: seed,
-                                        closedMorning: r["closed_morning"]?.bool ?? false)
+                                        closedMorning: r["closed_morning"]?.bool ?? false, asked: asked)
         case "recall":
             return ["block": .string(try need(memory, op).recall(r["text"]?.string ?? "", skipRecent: r["max_turns"]?.int ?? 12,
                                                                  note: r["note"]?.bool ?? false, mark: r["mark"]?.bool ?? true,

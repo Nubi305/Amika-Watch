@@ -30,8 +30,8 @@ struct SpeaksFirstFrameTests {
 
     @Test func anythingElseOpensNothing() {
         let none = [
-            "My sister's wedding is on Tuesday.",        // another person's
             "Sam's party is on Friday",                   // another person's
+            "My sister's friend's wedding is on Tuesday", // another person's, past one relation
             "My friend has a hard week ahead",            // a relation word: another person's trouble
             "We have a dinner party on Saturday",         // "we": none in version 1
             "We're moving on Saturday",
@@ -133,8 +133,9 @@ struct SpeaksFirstPickTests {
         let both = pick(.morning, at: morning, [source("I have an exam", on: "2026-12-07", key: "a"),
                                                 source("I have a party", on: "2026-12-08", key: "b")])
         #expect(both?.source.key == "b")
-        // another person's thing is never opened, even on its day
-        #expect(pick(.morning, at: morning, [source("My sister's wedding is on Tuesday", on: "2026-12-08")]) == nil)
+        // another person's thing only through "my <relation>'s THING" (round 4), never through a name
+        #expect(pick(.morning, at: morning, [source("My sister's wedding is on Tuesday", on: "2026-12-08")])?.thing == "sister's wedding")
+        #expect(pick(.morning, at: morning, [source("Sam's wedding is on Tuesday", on: "2026-12-08")]) == nil)
     }
 
     @Test func oneAskPerThingEver() {

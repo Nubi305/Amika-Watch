@@ -45,9 +45,10 @@ PROTOCOL = {
     "turn": "text, context, note -> {segments [{text, tone}], error, raw, prompt [{role, content}], stats {...}, "
             "path, acted, acted_by, actions [...]}",
     "route": "text, mac|null, reset -> {path, acted, acted_by, actions [...], line|null} (the app's route, no model; it reads no calendar: a case's calendar reaches the hands only through `turn`'s context)",
-    "speaks_first": "kind (morning|follow_up|check_in), fire_at, closed_morning (optional, the closed morning gate) -> {due {key, text}|null, ran, context, raw, segments [{text, tone}], "
+    "speaks_first": "kind (morning|follow_up|check_in), fire_at, closed_morning (optional, the closed morning gate), asked (optional: keys already asked) -> {due {key, text}|null, ran, context, raw, segments [{text, tone}], "
                     "joined, gate (pass|drop), reason, booked, booked_by (her|fixed|check_in|none), pick {key, thing, relation (on_the_day|day_after|open), asks, event_on}|null, prompt [...], stats {...}} "
                     "(her words are the code's: a fixed form around his one thing, no model asked; ran = a line was written) "
+                    "kind plan (no fire_at), asked -> {lines [{kind, fire_at, booked, pick, reason, booked_by}], reason}: what the app's write-ahead books at the clock in one call, on an empty ledger (her next morning, each dated thing's own mornings within 7 days, the evening follow-up), one ask per thing across them "
                     "(Swift only: AmikaCore SpeaksFirstWriter.write, as the app writes her first word ahead)",
     "recall": "text, max_turns, note, mark -> {block}",
     "fired": "-> {honesty, crisis, recall, story, canon, day, name}",

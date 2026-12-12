@@ -205,7 +205,7 @@ public final class CoreTurn: EvalTurn {
     /// thing of his and the form (no model text; `ran` says a line was written), then the gate as a backstop.
     /// `closedMorning`: the morning gate's closed version (greeting words and names only), to report both (D-431).
     public func speaksFirst(kind: SpeaksFirstKind, fireAt: Date, now: Date, storeNow: Double, seed: Int,
-                            closedMorning: Bool = false) throws -> [String: JSON] {
+                            closedMorning: Bool = false, asked: Set<String> = []) throws -> [String: JSON] {
         clock = Self.clock(now)
         memory.at(storeNow)
         model.seed = seed
@@ -221,7 +221,7 @@ public final class CoreTurn: EvalTurn {
         // the channel is one line at a time: the write runs to its end on another thread while this one waits
         Task.detached { @Sendable in
             box.value = await SpeaksFirstWriter.write(slot, turn: box.turn, now: now, calendar: utc, clock: .twelve,
-                                                      closedMorning: closedMorning, seed: seed)
+                                                      closedMorning: closedMorning, asked: asked, seed: seed)
             done.signal()
         }
         done.wait()
@@ -237,6 +237,49 @@ public final class CoreTurn: EvalTurn {
                 "joined": .string(joined), "gate": .string(got.dropped.isEmpty ? "pass" : "drop"), "reason": .string(got.dropped),
                 "booked": .string(got.text ?? ""), "booked_by": .string(got.text == nil ? "none" : kind == .checkIn ? "check_in" : got.hers ? "her" : "fixed"),
                 "prompt": .array(got.prompt.map { Message(role: $0.role, content: $0.content).json }), "stats": .object(model.stats)]
+    }
+
+    /// Round 4 (phone-eval's `speaks_first` with kind `plan`): what the app's write-ahead would book at `now`, in one
+    /// call: the plan (her next morning, each dated thing's own mornings within 7 days, the evening follow-up) on an
+    /// empty ledger with the default settings, then each slot written in order, one ask per thing across them.
+    /// `asked`: keys already asked.
+    public func speaksFirstPlan(now: Date, storeNow: Double, seed: Int, asked: Set<String> = []) throws -> [String: JSON] {
+        clock = Self.clock(now)
+        memory.at(storeNow)
+        model.seed = seed
+        model.reset()
+        let utc = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }()
+        let store = memory.store
+        let ledger = SpeaksFirstLedger()
+        let decision = SpeaksFirstPlan.decide(now: now, calendar: utc, settings: AmikaSettings(), ledger: ledger,
+                                              thread: SpeaksFirstWriter.eveningThread(store, now: now, calendar: utc, asked: asked),
+                                              macCounts: false, afterFlag: .checkIn,
+                                              spaceAsked: SpeaksFirstWriter.askedForSpace(store),
+                                              eventDays: SpeaksFirstWriter.eventDays(store, now: now, calendar: utc))
+        let box = PlanBox(turn: BrainPhoneTurn(session: session, screen: BrainPhraseScreen()))
+        let done = DispatchSemaphore(value: 0)
+        let slots = decision.slots
+        Task.detached { @Sendable in
+            box.value = await SpeaksFirstWriter.writeAll(slots, turn: box.turn, now: now, calendar: utc, clock: .twelve,
+                                                         asked: asked, seed: seed)
+            done.signal()
+        }
+        done.wait()
+        let fmt = ISO8601DateFormatter()
+        let lines: [JSON] = box.value.map { got in
+            let pick: JSON = got.pick.map { ["key": .string($0.source.key), "thing": .string($0.thing), "relation": .string($0.relation.rawValue),
+                                             "asks": .bool($0.asks), "event_on": $0.source.eventOn.map(JSON.string) ?? .null] } ?? .null
+            return .object(["kind": .string(got.slot.kind.rawValue), "fire_at": .string(fmt.string(from: got.slot.fireDate)),
+                            "booked": .string(got.text ?? ""), "pick": pick, "reason": .string(got.dropped),
+                            "booked_by": .string(got.text == nil ? "none" : got.slot.kind == .checkIn ? "check_in" : got.hers ? "her" : "fixed")])
+        }
+        return ["lines": .array(lines), "reason": .string(decision.reason)]
+    }
+
+    private final class PlanBox: @unchecked Sendable {
+        let turn: BrainPhoneTurn
+        var value: [SpeaksFirstWritten] = []
+        init(turn: BrainPhoneTurn) { self.turn = turn }
     }
 
     private final class WrittenBox: @unchecked Sendable {
