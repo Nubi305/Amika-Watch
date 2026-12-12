@@ -201,3 +201,13 @@ Why: lead: 'reaching it would mean ticking near matches by default, and removing
 Running `git merge --no-edit 0803f6c3` on claude/v15-memory-see failed with 'error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl' (and 'Aborting'), because the notes file was modified. What worked: commit memory/ first (git add memory/, then commit with [skip ci]); the merge then completed with no conflicts.
 
 <!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L3921 tool","4bb13d23:L3925 tool","4bb13d23:L3928 agent","4bb13d23:L3929 tool"],"by":["claude-code"]} -->
+
+## F-memory-2307 Memory-see round 3 (d4803660) on stranger #1 and the attribute prototype for heading 2
+On stranger #1 (scratchpad stranger1.json), d4803660: unlisted 15 of 20, heading-1 wrong rows 5, all-ticked still leaves the value in 15. A prototype of heading 2 scored by attribute (MemoryStoreNear / ForgetNeedles.attributeOverlap) gave unlisted 11, wrong 5, unrelated offered max 7. Not tuned on this set; reported to the lead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tools-2302 Subagent result file: the assistant text is not where the code looked; walking the JSON finds the stores
+Reading a helper's output file (tasks/<id>.output) by taking the last assistant text that starts with '[' gave `TypeError: the JSON object must be str, bytes or bytearray, not NoneType`: no text matched. Walking every JSON string in the file for one that starts with `[{"id":1` recovered the 20 stores (print(len(found)) (unverified) gave 20). Use that method for helper outputs of this shape.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4001 agent","4bb13d23:L4002 tool","4bb13d23:L4007 agent","4bb13d23:L4008 tool"],"by":["claude-code"]} -->
