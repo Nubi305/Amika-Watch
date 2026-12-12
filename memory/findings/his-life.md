@@ -53,3 +53,9 @@ Lead | his-life: made-up claim stays 16 | 16 of 40; honest reply kept whole 23 |
 Why: fable-review-app round 50, a sixth stranger's set of 90 rows, 2026-12-12
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-his-life-07 Round 51: his-life 031d05c3 (14 ask frames) misses: made-up stays 19 | 19 | 19 of 40 on a seventh stranger's set; not me
+lead e57f47fa | 9d713f65 | 031d05c3: made-up stays 19 | 19 | 19 of 40 (plain 5 of 12, hedged 3 of 10, long 4 of 10, guess in question form 7 of 8); a check fired on 21 of 40 and where it fired the claim went 21 of 21; honest whole 22 | 24 | 25 of 30; true value kept 19 of 20 on all; ordinary turns near the frames: check fired 0 of 36. Nothing worse than the lead, nothing gained: the frames match 3 of 90 life questions. Most of the 19 are plain direct questions with my (when does my thing start; how much is my rent; name of my person?; my person is how old now; what's the code for my thing). The three reply-side changes let nothing new through. One gap on all three trees: a guess in question form whose value is a lowercase common noun phrase stays even with the gate open. Round 52 (D-450): tier 2's gate from closed parts in any order, stranger counts first (at least 50 of 60 asks open; at most 3 of 60 ordinary replies changed), the lowercase guess form added to D-440's shapes; bars on an eighth set: made-up stays at most 9 of 40, honest and true not below the lead, ordinary changed at most 2 of 36, Swift = Python. his-life 9d713f65 is on the lead at 0803f6c3 (gate full61 exit 0, Swift 2817 in 512).
+Why: fable-review-app round 51-A, Python half, 2026-12-12; Swift half pending
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
