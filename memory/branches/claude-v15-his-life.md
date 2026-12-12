@@ -381,3 +381,8 @@ A subagent wrote 100 reply cases (made_up 40, honest 30, true 30). After the rou
 After the round 53 recall change, `python3 tools/memory_vectors.py --check` printed 'memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors'. Re-recording with `python3 tools/memory_vectors.py` then `--check` printed 'the same as a fresh recording'. evals.json changed in one scenario (ops 765 to 767, store calls the same).
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8541 tool","3534add4:L8547 agent","3534add4:L8548 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1823 Round 53 pushed as c9ca7f18; third stranger's counts
+Round 53 pushed as c9ca7f18 with notes head 3b494759. Gate green: Swift 2838 tests in 516 suites, testkit 3702. On the third stranger's set: rhetorical opened 5 of 40; real lookalikes lost 11 of 40 missed (as reported). Reported to the lead, who is to send the next batch sha and the two parity row texts.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
