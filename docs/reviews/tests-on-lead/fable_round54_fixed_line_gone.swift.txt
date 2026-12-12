@@ -1,0 +1,54 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// Reviewer round 54 (phone-turn b5bc7485). Every text is made up.
+/// 54-1: once the Watch has confirmed the fixed line, a later reply_resume for that turn must get "gone" as any
+/// let-go turn does (the manager sends ReplyLinkMessage.gone when the ledger answers .gone). fixedLineAgain answers
+/// an empty list instead, and the manager then sends nothing at all.
+@Suite struct FableRound54FixedLineGone {
+    @Test func aConfirmedFixedLineAnswersALaterResumeAsGone() throws {
+        let folder = Round52KeptReplyTests.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var link = Round52KeptReplyTests.Link(folder: folder, defaults: try Round52KeptReplyTests.defaults())
+        link.began("turn-old")
+        link.send(Round52KeptReplyTests.chunk("turn-old", "A made-up first part", last: false))
+        link.wipeReplies()
+        link.sendFixedLine(.late(care: nil), id: "turn-old", sessionId: "watch-s1")
+        let last = try #require(link.delivered.last?.part)
+        link.confirm("turn-old", through: last)
+        // The usual path: the ledger says gone, and the manager tells the Watch so.
+        #expect(link.keeper.ledger.resend(id: "turn-old", after: -1, at: 0) == .gone)
+        // The fixed-line path must stand aside (nil) so that "gone" is sent; [] means silence.
+        #expect(link.keeper.fixedLineAgain(id: "turn-old", after: -1, at: 0) == nil)
+    }
+
+    /// Holds today; kept as a guard. A second Delete All lets the record go: nothing answers for the old turn but "gone".
+    @Test func aSecondDeleteAllLetsTheRecordGo() throws {
+        let folder = Round52KeptReplyTests.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var link = Round52KeptReplyTests.Link(folder: folder, defaults: try Round52KeptReplyTests.defaults())
+        link.began("turn-old")
+        link.wipeReplies()
+        link.sendFixedLine(.busy(care: nil), id: "turn-old", sessionId: "watch-s1")
+        link.wipeReplies()
+        #expect(link.keeper.fixedLineAgain(id: "turn-old", after: -1, at: 0) == nil)
+        #expect(link.keeper.ledger.resend(id: "turn-old", after: -1, at: 0) == .gone)
+        #expect(!Round52KeptReplyTests.everything(in: folder).contains("turn-old"))
+    }
+
+    /// Holds today; kept as a guard. A newer turn in the ledger: the stale record answers for nothing.
+    @Test func aNewerTurnMakesTheRecordAnswerNothing() throws {
+        let folder = Round52KeptReplyTests.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var link = Round52KeptReplyTests.Link(folder: folder, defaults: try Round52KeptReplyTests.defaults())
+        link.began("turn-old")
+        link.wipeReplies()
+        link.sendFixedLine(.late(care: nil), id: "turn-old", sessionId: "watch-s1")
+        link.began("turn-new")
+        link.send(Round52KeptReplyTests.chunk("turn-new", "A made-up newer reply", last: true))
+        #expect(link.keeper.fixedLineAgain(id: "turn-old", after: -1, at: 0) == nil)
+        let whole = Round52KeptReplyTests.chunk("turn-old", DeleteAll.Busy.lateLine, last: true)
+        #expect(!link.keeper.isFixedLine(whole))
+    }
+}
