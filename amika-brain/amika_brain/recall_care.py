@@ -212,14 +212,19 @@ _INTENSIFIER = (r"(?:totally|entirely|completely|quite|really|exactly|fully|abso
                 r"particularly|terribly|all\s+that|that|too|so|100\s?%|a\s+hundred\s+percent|one\s+hundred\s+percent)")
 _NOT_SURE = r"(?:i'?m\s+|i\s+am\s+)?not\s+(?:" + _INTENSIFIER + r"\s+)?(?:sure|certain)(?:\s+at\s+all)?"
 # Her reply already says she doesn't have it.
-_NOT_KNOWN = re.compile(r"^\W*no\b|\bnot really\b|\b(?:(?:don'?t|do not|didn'?t|can'?t|cannot|couldn'?t) (?:really |quite )?(?:remember|recall|"
+_NOT_KNOWN = re.compile(r"^\W*no\b|\bnot really\b|\bi (?:don'?t|do not|can'?t|cannot)(?=\s*(?:[,.!?;]|$))|\b(?:(?:don'?t|do not|didn'?t|can'?t|cannot|couldn'?t) (?:really |quite )?(?:remember|recall|"
                         r"know|have)|" + _NOT_SURE + r"|no idea|(?:haven'?t|never|didn'?t) (?:told|tell|mention)|"
                         r"you (?:did not|didn'?t|never|haven'?t)|(?:don'?t|do not) think you'?ve (?:told|mentioned|said)|"
                         r"(?:haven'?t|hasn'?t|never) (?:shared|said|heard)|not something i(?:'ve| have)? (?:got|have|know)|"
-                        r"no clue|beats me|haven'?t got|(?:have|got) nothing on|(?:drawing|draw) a blank|not that i know|i wish i knew|(?:don'?t|do not) know|"
+                        r"no clue|beats me|haven'?t got|(?:have|got) nothing on|(?:drawing|draw) a blank|not that i know|i wish i knew|(?:don'?t|do not|didn'?t|did not) (?:actually |really |honestly |even |quite )?know|"
                         r"no way (?:for me )?to know|wouldn'?t know|(?:can'?t|cannot|couldn'?t|could not) say|"
                         r"not (?:one|something|anything) i'?ve (?:heard|got|been told)|no(?: \w+){1,3} i know of|"
-                        r"(?:i|i've|i have|i'd)\s+(?:completely\s+|totally\s+)?forg[oe]t\w*|remind me|tell me)\b", _I)
+                        r"(?:i|i've|i have|i'd)\s+(?:completely\s+|totally\s+)?forg[oe]t\w*|remind me|tell me|"
+                        # round 44: more ways she says she doesn't have it, closed
+                        r"(?:can'?t|cannot|couldn'?t|could not) tell you|not a clue|(?:haven'?t|not) the (?:foggiest|faintest)|"
+                        r"(?:hasn'?t|has not|haven'?t|never|not) (?:ever |yet )?(?:come|came) up|beyond me|"
+                        r"(?:never|not|haven'?t|hasn'?t) (?:ever |yet )?been (?:told|mentioned|shared)|a gap in what i know|"
+                        r"fill me in|(?:a )?new one (?:on|for) me|(?:a )?mystery to me|lost on me|news to me)\b", _I)
 # ...about him or the two of them, not her own life ("Do you remember your grandmother's garden?" is hers to tell).
 _HIS = re.compile(r"\b(?:i|i'?m|i'?ve|my|me|we|we'?ve|our|us)\b", _I)
 # "What did you see when I showed you my desk?" asks about the Look she was given, not a memory (tune ctx-t6, run 47189816943)
@@ -482,7 +487,7 @@ _CAPITAL_WORD = re.compile(r"[A-Z][A-Za-z]*(?:'[A-Za-z]+)*")
 _DIGIT = re.compile(r"\d")
 _CLAIM = re.compile(r"(?<!where )(?<!when )(?<!how )(?<!what )(?<!if )\b(?:"
                     r"you\s+(?:said|told\s+me|mentioned)|you\s+were\s+(?:talking|saying|telling)|you'd\s+(?:said|told|mentioned)|"
-                    r"i\s+(?:do\s+)?remember|i\s+think\s+(?:you|it|that|your)|i\s+recall|something\s+(?:about|like)|"
+                    r"i\s+(?:do\s+)?remember|i\s+think\s+(?:you|it|that|your)|i\s+recall|something\s+(?:about|like)(?!\s+(?:that|this)\b)|"
                     r"it\s+was|wasn't\s+it|didn't\s+you|weren't\s+you|wasn't\s+that|rings?\s+a\s+bell)\b", _I)
 
 
@@ -957,15 +962,25 @@ def _answered(sentence: str, ground: Ground) -> bool:
 
 
 def repair(segments: list[Segment], ground: Ground, line: Segment) -> tuple[list[Segment], bool]:
-    """Her whole reply to a recall question nothing she was given holds: a sentence stays only if every word of it is
-    small, honest or grounded, and opens no claim. What stays must say she doesn't have it, ask him back, or answer
-    from what grounds the turn (held() can be wrong); else `line`."""
+    """Her whole reply to a recall question nothing she was given holds. A sentence with a name or number stays only if
+    every word of it is small, honest or grounded, and opens no claim; a sentence with neither stays unless it opens a
+    claim or is in a closed shape that tells him a fact of his life (round 44, `_tells`). What stays must say she
+    doesn't have it, ask him back, or answer from what grounds the turn (held() can be wrong); else `line`."""
     if any(_answered(p, ground) for s in segments for p in _split(s.text)):
         return check(segments, ground, line)  # she answers from what she was shown: held() missed it ("hometown")
-    kept, dropped = _keep(segments, lambda p: _passes(p, ground) and _grounded(p, ground))
+    seen = [0]
+
+    def stays(p: str) -> bool:
+        first = seen[0] == 0  # her answer's place: her first sentence past a greeting or her saying she doesn't have it
+        if not _C_GREETING.match(p) and not _NOT_KNOWN.search(straight(p)):
+            seen[0] += 1
+        if _names(p) or _numbers(p):
+            return _passes(p, ground) and _grounded(p, ground)
+        return not _CLAIM.search(straight(p)) and not _tells(p, ground, first)
+    kept, dropped = _keep(segments, stays)
     sentences = [p for k in kept for p in _split(k.text)]
     honest = any(_NOT_KNOWN.search(straight(p)) for p in sentences) \
-        or all(p.endswith("?") and _ASK_BACK.search(straight(p)) for p in sentences) \
+        or any(p.endswith("?") and _ASK_BACK.search(straight(p)) for p in sentences) \
         or any(_names(p) or _numbers(p) or any(_root(t) in ground.shown and _root(t) not in _HONEST and t not in _FUNCTION
                                                for t in _TOKEN.findall(straight(p).lower())) for p in sentences)
     if not sentences or not honest:
@@ -973,11 +988,42 @@ def repair(segments: list[Segment], ground: Ground, line: Segment) -> tuple[list
     return (kept, True) if dropped else (segments, False)
 
 
-def trim(segments: list[Segment], ground: Ground) -> tuple[list[Segment], bool]:
-    """One piece of her streamed reply on a held recall question, sentence by sentence: a sentence with a name or
-    number that does not stand on what grounds the turn goes; a segment left empty goes; kept segments keep their tone."""
-    kept, dropped = _keep(segments, lambda p: _grounded(p, ground))
-    return (kept, True) if dropped else (segments, False)
+def trim(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Segment], bool]:
+    """One piece of her streamed reply on a held recall question: `trim_held`, without the count."""
+    kept, fired, _seen = trim_held(segments, ground, seen)
+    return kept, fired
+
+
+def _guess_put(part: str, ground: Ground) -> bool:
+    """Round 44 (2a): her answer put to him as a guess after a lead-in ("You told me about your sister. Ines Ishikawa,
+    right?"): a sentence with no verb of its own, ending in a question, around a name or number nothing grounds."""
+    return part.rstrip().endswith("?") and _fragment(part) and not _grounded(part, ground)
+
+
+def trim_held(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Segment], bool, int]:
+    """One piece of her streamed reply on a held recall question, sentence by sentence (round 44, 2a). Her answer (her
+    first sentence, a greeting alone not counted) goes if a name or number in it does not stand on what grounds the
+    turn; after it, a sentence goes only if it tells him something in a claim shape around such a value (tier 2's
+    shapes) or gives a name as his ("your Aunt Mabel"); other chat stays ("like Sunday roasts in Paris"). `seen` is how
+    many sentences of hers came before. Returns (kept, fired, seen after); kept segments keep their tone."""
+    kept: list[Segment] = []
+    fired = False
+    for segment in segments:
+        good = []
+        for part in _split(segment.text):
+            if seen == 0 and not _C_GREETING.match(part):
+                bad = not _grounded(part, ground)
+            else:
+                bad = _claims(part, ground, False) or _his_name(part, ground) or _guess_put(part, ground)
+            if bad:
+                fired = True
+            else:
+                good.append(part)
+            if not _C_GREETING.match(part):
+                seen += 1
+        if good:
+            kept.append(Segment(" ".join(good), segment.tone))
+    return (kept if fired else segments), fired, seen
 
 
 def check(segments: list[Segment], ground: Ground, line: Segment) -> tuple[list[Segment], bool]:
@@ -1140,6 +1186,98 @@ def cut(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Se
         if good:
             kept.append(Segment(" ".join(good), segment.tone))
     return (kept if fired else segments), fired, seen
+
+
+# Round 44 (1): on an unheld turn, a sentence with no name and no number goes only if it is in one of these closed shapes
+# and holds a content word nothing grounds the turn ("You grew up by the sea.", "Your sister's a nurse.", "A nurse, I
+# think."); a sentence in no shape stays, whatever it holds ("I'm drawing a blank.", "Bet it's a good story.").
+_T_SHAPES = (
+    _C_FRAME,  # a second-person claim frame: "You work in finance.", "Your dog is a spaniel."
+    re.compile(r"\byou(?:'re|\s+are|\s+were)\s+(?:a|an|the|from|in|into|at|on|still|always|now)\b", _I),  # "You're a teacher."
+    re.compile(r"\byour\s+(?:[a-z']+\s+){0,2}?[a-z]+'s\s+(?:a|an|the|in|at|on|from|called|named)\b", _I),  # "Your sister's a nurse."
+    _C_THIRD,  # one of his people: "She's a nurse.", "They live by the coast."
+    # what he or one of his people loves or does: "You've always loved pottery.", "She loves gardening."
+    re.compile(r"\b(?:you(?:'ve|\s+have)?|he|she|they)\s+(?:(?:always|really|just|still|totally|absolutely|never)\s+)?"
+               r"(?:loves?|loved|likes?|liked|enjoys?|enjoyed|adores?|adored|hates?|hated|prefers?|preferred|been\s+into|"
+               r"got\s+a\s+thing\s+for|does|did|plays?|played|drinks?|drank|eats?|ate|drives?|drove|collects?|collected)\b", _I),
+    # he does it: "you" + a verb that is not her chat to him ("You cycle in most days.", "You speak a bit of Spanish.")
+    re.compile(r"\byou\s+(?:(?:always|usually|still|often|mostly|normally|sometimes|never|just|really|also)\s+)?"
+               r"(?!(?:know|knew|sound|sounds|seem|seemed|look|looked|deserve|mean|meant|think|thought|feel|felt|need|"
+               r"want|wanted|should|could|would|must|can|can't|will|won't|might|may|make|made|get|got|go|do|don't|did|"
+               r"didn't|say|said|tell|told|mention|mentioned|share|shared|ask|asked|bet|wish|hope|see|saw|are|were|"
+               r"have|had|haven't|hasn't|never|ever|too|two|all|both|guys|lot|two|and|or|but|so|to|in|on|at|for|with|"
+               r"about|of|i|me|my)\b)[a-z]+\b", _I),
+    # a thing of his told as a fact: "Sundays are for football with your mates."
+    re.compile(r"^(?![^?]*\?\s*$)(?![^.]*\b(?:hope|hopefully|wish|maybe\s+you|if\s+you)\b)[^.]*\b(?:are|is|was|were|'s)\b"
+               r"[^.]*\byour\s+[a-z]+", _I),
+    # her guess, marked as one: "O negative, if I had to say.", "My guess is a bakery."
+    re.compile(r"\b(?:if\s+i\s+had\s+to\s+(?:say|guess|bet|pick|choose)|at\s+a\s+guess|my\s+(?:best\s+)?(?:guess|bet|money)"
+               r"(?:'s|\s+is|\s+was|\s+would\s+be|'d\s+be|\s+(?:is\s+)?on)|i'd\s+(?:guess|bet|say)|i'm\s+guessing|i\s+(?:guess|bet|reckon)|(?:comes?|came|springs?|sprang)\s+to\s+mind)\b", _I),
+)
+_T_GUESS = _T_SHAPES[-1]
+_T_NOT = re.compile(r"^\W*(?:(?:it|that|this)(?:'s|\s+is|\s+was)\s+(?:not|never)\b|(?:it|that|this)\s+(?:isn't|wasn't)\b)", _I)  # "That's not come up."
+_T_FROM_WHAT = re.compile(r",?\s*(?:(?:from|by)\s+what\s+(?:i|you(?:'ve)?)\s+(?:remember|recall|know|gather|can\s+tell|said|"
+                          r"told\s+me|mentioned)|i'd\s+(?:imagine|guess|say|bet|think)|i\s+(?:imagine|expect|suppose|assume|"
+                          r"believe|bet)|i'd\s+have\s+thought|presumably|surely|probably|maybe|perhaps)(?=\W*$)", _I)
+_T_ASKS = re.compile(r"^\W*(?:(?:oh|so|and|well|hmm+|ooh|go\s+on|okay|ok),?\s+)?(?:do|does|did|have|has|had|what|which|who|whom|where|when|how|"
+                     r"why|any|got)\b", _I)
+_T_WHICH = re.compile(r"^\W*(?:(?:oh|so|and|well|hmm+|ooh),?\s+)?which\s+([a-z]+)\b[^.!?]*\?\s*$", _I)  # "Which restaurant?"
+_T_OR = re.compile(r"\w[^,?]*\bor\s+(?:something|the\s+|a\s+|an\s+|one\s+|older|younger|[a-z]+er\b)", _I)  # two to pick from
+_T_HOPE = re.compile(r"\b(?:hope|hopefully|wish|fingers\s+crossed)\b", _I)  # her wish for him is not his fact
+_T_NOT_FRAGMENT = re.compile(r"\b(?:me|my|mine|myself|that|this|one's)\b", _I)  # "That one's a mystery to me."
+
+
+def _new_word(text: str, ground: Ground) -> bool:
+    """A content word nothing grounds the turn: not small, ordinary, honest, a number, or a word of the ground."""
+    for token in _TOKEN.findall(straight(text).lower()):
+        if token in _FUNCTION or token in _ORDINARY or token in _NUMBER_WORD or token in ground.words:
+            continue
+        r = _root(token)
+        if r in _HONEST or r in ground.words:  # not the root in the small words: "mines" is not "mine"
+            continue
+        return True
+    return False
+
+
+def _tells(sentence: str, ground: Ground, first: bool) -> bool:
+    """Round 44 (1): a sentence of hers with no name or number that tells him a fact of his life nothing grounds: in one
+    of the closed shapes (_T_SHAPES; her answer's opening, a copula or a hedge; a yes-no question about it; an answer
+    fragment as her first sentence), with a content word nothing grounds the turn."""
+    t = _C_DASH.sub(r"\1, ", straight(sentence))
+    m = _T_WHICH.match(t)
+    if m and _new_word(m.group(1), ground):
+        return True  # "Which restaurant?": she asks which of a thing he never named, so the thing is hers
+    if _T_ASKS.match(t) and t.rstrip().endswith("?") and not _C_YESNO.search(t):
+        return False  # she asks him back ("Does she have one you always buy?")
+    if any(shape.search(t) for shape in _T_SHAPES):
+        return _new_word(_NOT_KNOWN.sub(" ", _T_GUESS.sub(" ", t)), ground)  # the guess marker's own words, or her not knowing, are not her value
+    if _T_NOT.match(t) or _NOT_KNOWN.search(t):  # "That's not come up.", "That's beyond me."
+        return False
+    m = _C_COPULA.match(t) or _C_HEDGED.match(t)
+    if m and _new_word(t[m.end():], ground):
+        return True
+    if t.rstrip().endswith("?") and _T_OR.search(t):
+        return False  # she gives him two to pick from ("Older or younger?"): an ask, not his fact
+    if t.rstrip().endswith("?") and _C_YESNO.search(t):
+        return _new_word(t, ground)
+    tail = bool(_T_FROM_WHAT.search(t))
+    t = _T_FROM_WHAT.sub("", t)
+    if not _fragment(t) or _T_NOT_FRAGMENT.search(t) or _T_HOPE.search(t):
+        return False
+    # an answer fragment: as her first sentence; after it, only a short one, a question, or one with a confirm tag
+    head, comma, rest = t.partition(",")
+    later = tail or len(_C_WORD.findall(t)) <= 4 or t.rstrip().endswith("?") or bool(comma and _CONFIRM.match(rest.lstrip()))
+    return (first or later) and _new_word(t, ground)
+
+
+# Round 44 (2a): a name given as his after her answer ("Say hi to your Aunt Mabel."): a possessive of his, then a
+# capitalised word nothing she was shown holds.
+_HIS_NAME = re.compile(r"\b(?i:your|his|her|their)\s+(?:(?i:[a-z']+)\s+){0,2}?([A-Z][A-Za-z']*)")
+
+
+def _his_name(sentence: str, ground: Ground) -> bool:
+    return any(not ground.name(low) and low not in _FUNCTION and _root(low) not in _HONEST and low not in _ORDINARY
+               for m in _HIS_NAME.finditer(straight(sentence)) for low in [m.group(1).lower()])
 
 
 # ------------------------------------------------------------------------------------------------ a name he gave
