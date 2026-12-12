@@ -56,7 +56,7 @@ import Testing
         "AmikaPhone/Services/Notifications.swift": 2,
         // watch-real (ReplyParts.swift): the manager numbers a reply (send), resends kept parts (reply_resume) and
         // sends the whole text by transferUserInfo; each passes `replies.allows` first (checked below).
-        "AmikaPhone/Services/PhoneServices.swift": 5,
+        "AmikaPhone/Services/PhoneServices.swift": 6,  // + sendFixedLine (49-3: only refuseDuringWipe calls it)
     ]
 
     /// The manager's own reply lines (watch-real), each behind the gate.

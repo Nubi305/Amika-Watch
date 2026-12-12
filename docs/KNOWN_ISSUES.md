@@ -281,7 +281,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   turn asked during a wipe is refused and answered with a fixed line ("I'm deleting everything right now. Ask me again
   in a moment."); typed words are read by the phrase backstop and a flag adds the crisis card. Spoken crisis words
   (the Talk button, a Watch Talk) get the fixed line and no card: nothing is transcribed mid-wipe (lead's ruling on
-  48-6). How long the window is: the idea relay waits at most 20 s, lite uploads at most 20 s, the Mac's delete up to
+  48-6). A line refused or dropped during Delete All is read by the phrase backstop only, not by the model screen
+  (reviewer 49-2). How long the window is: the idea relay waits at most 20 s, lite uploads at most 20 s, the Mac's delete up to
   its 130 s idle timeout when paired; the local wipes have no timer (their length is not measured). A launch that
   finishes a wipe the app was killed in refuses turns until it ends. A crisis card on the Watch's refusal reply lasts
   only until the Watch's own wipe lands (reviewer 48-4): the iPhone sends delete_all to the Watch at the end of its own

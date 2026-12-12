@@ -71,6 +71,13 @@ final class PhoneConnectivityManager: NSObject {
         WCSession.default.activate()
     }
 
+    /// Round 49-3: Delete All's fixed line to a Watch Talk begun before the wipe (its id is fenced, so `send` would
+    /// drop it). Only this line goes: the fence is not reopened, so no part of the old turn's reply can follow it.
+    func sendFixedLine(_ chunk: TalkReplyChunk) {
+        deliver(.talkReply(ledger.stamp(chunk).chunk))
+        keepLedger()
+    }
+
     /// Immediate (talk_reply, look_reply, chunk_missing, talk_timeout). Always with an error handler (spec 22.5).
     /// A talk_reply is numbered here as its turn's next part (watch-real); a resend of a voice chunk keeps its number.
     func send(_ message: WCMessage) {
