@@ -31,3 +31,9 @@ The red test was a wall-time bound on a starved runner, and the product had the 
 Why: talk-flow's report after Compile 47739739351 failed on core-mac
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-talk-06 talk-flow round 3 (85a5282c): the blind set did not move, 32 of 40 stops taken; list rounds end here
+Its dev2 set gained (end 40 of 40, polite 29 of 30, quiet 20 of 20, curt 10 of 10, ordinary 0 of 100) but the blind 120 are unchanged from round 2: stop taken 32 of 40 (curt 6 of 6, end talk 11 of 14, polite/soft 3 of 6, stop voice 12 of 14); flagged by the crisis screen 5 of 40 (end talk 2, polite/soft 3); ordinary taken 0 of 60; crisis taken 0 of 20, flagged 20 of 20. Merged as harmless at 61cda555 (no count worse). Of the 8 misses 5 are the screen's false flags (crisis round 9) and 3 are the lists' (end talk 1, stop voice 2). A dev set a worker writes for its own lists overstates: decide on the blind set only.
+Why: Lead's blind run 2026-12-12 on a release test build, crisis screen file of round 8 in front
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
