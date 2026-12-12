@@ -354,30 +354,3 @@ On the lead's tree, with the reviewer's probe on a real store, 153 of 156 rows m
 Running sleep 60; ls -la ... (unverified) in one Bash call was blocked with the error 'Blocked: sleep 60 followed by: ls -la ... To wait for a condition, use Monitor with an until-loop'. Use Monitor with an until-loop, or run_in_background, to wait for a background output file.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8240 tool"],"by":["claude-code"]} -->
-
-## D-1824 His-life round 53: claim read by position
-Decision: her claim is read by position. A closed shape (copula, hedge on her memory, one of his people or things with a copula, or her question 'could it be') is followed by the value slot up to the clause's end; a value nothing in his words or what she was shown grounds is a claim, whatever its case. The first value after the shape is the claim (so '6:50 tomorrow' counts as 6:50). Question words are closed in `_QUESTION_WORDS`.
-Why: a fresh stranger's 40 made-up replies were read on 35 of 40 before the change; the closed-case version missed the lowercase and plain forms. After the change, 38 of 40 are read, and honest and true replies changed 0 of 30 each.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8291 agent","3534add4:L8297 agent","3534add4:L8302 tool","3534add4:L8307 agent","3534add4:L8323 tool","3534add4:L8332 agent"],"by":["claude-code"]} -->
-
-## F-his-life-1820 Round 53 stranger's 100 reply cases: claim read 38 of 40 after the position change
-Agent's own counts on a stranger-written set (his_life_replies53.json: 40 made_up, 30 honest, 30 true), not the lead's bars. made_up claim read 35 of 40 before the position change and 38 of 40 after. honest words changed 0 of 30 (gate open 26); true words changed 0 of 30 after the fix (gate open 24). Before the fix one true line ('It's at 6:50 tomorrow morning, heading to York. Early one!') was cut to 'Early one!'; the first-value rule fixed it. Swift and Python: RECALLSETS 1811 lines, 0 differ; 26 Swift tests in 8 suites passed. Python: 2475 passed, 1 skipped, 2 xfailed before the last ask-part edit, then 2490 passed, 1 skipped, 2 xfailed.
-
-<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8274 tool","3534add4:L8292 tool","3534add4:L8302 tool","3534add4:L8323 tool","3534add4:L8352 tool","3534add4:L8371 tool","3534add4:L8389 tool","3534add4:L8431 tool"],"by":["claude-code"]} -->
-
-## F-his-life-1821 Round 53 ask gate on a third stranger's 200 lines
-Agent's own counts on 200 lines written by a fresh subagent that read no repo file (60 asks, 60 ordinary, 40 rhetorical, 40 real lookalikes). Before (bdf53d8a): asks opened 44 of 60, ordinary 1 of 60, rhetorical 5 of 40, real lookalikes 28 of 40. Now: asks 47 of 60, ordinary 1 of 60, rhetorical 5 of 40, real lookalikes 29 of 40. The 13 asks still not opened include 'um what did the dermatologist say the cream was called', 'how many milligrams was the new blood pressure pill' and 'whats the name of biscuits groomer'. Not the lead's bars.
-
-<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8442 agent","3534add4:L8467 agent","3534add4:L8468 tool"],"by":["claude-code"]} -->
-
-## F-his-life-1822 Round 53 fresh stranger's 100 reply cases: claim read 28 of 40 after the position change
-A subagent wrote 100 reply cases (made_up 40, honest 30, true 30). After the round 53 change (claims read by position, ask parts from strangers' kinds): made_up claim read 28 of 40 with the gate open on 34, against 27 of 40 before the change. Honest words changed 0 of 30 (gate open 23); true words changed 0 of 30 (gate open 21). Swift RecallSetsParityTests first reported 10 differing lines (the Python '?' sentence rule was not ported); after porting it to BrainCare.swift and regenerating BrainRules.swift it reported 0.
-
-<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8496 subagent","3534add4:L8508 tool","3534add4:L8517 tool","3534add4:L8529 agent","3534add4:L8530 tool"],"by":["claude-code"]} -->
-
-## F-memory-eval-1800 memory vectors go out of date when the recall gate changes
-After the round 53 recall change, `python3 tools/memory_vectors.py --check` printed 'memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors'. Re-recording with `python3 tools/memory_vectors.py` then `--check` printed 'the same as a fresh recording'. evals.json changed in one scenario (ops 765 to 767, store calls the same).
-
-<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8541 tool","3534add4:L8547 agent","3534add4:L8548 tool"],"by":["claude-code"]} -->
