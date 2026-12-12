@@ -171,3 +171,16 @@ On this Linux PC, AmikaCore `swift test` on claude/v15-memory-see after merging 
 memory-see round 3 pushed at d4803660 on base e57f47fa: MemoryForms + forms.py (234-row shared fixture), two-heading Forget/Fix sheets with ticks, nearest 12 + Show N more, Removed N., other-words sentence on sheets and screen. Gate exit 0 (Swift 2871 tests in 527 suites, amika-brain 3702, vectors same). Dev bars all met. ONE Compile 49017989965 dispatched; the lead got the report, the PRIVACY line, and a note that the card veto seam is planned after merge.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2311 Memory-see round 4 (D-450): heading 2 scores by attribute, not value
+Decision: heading 2 scores each later line by attribute: anchor content stems minus value tokens, plus the person field, IDF overlap, top 8 plus Show N more, and a floor. Items 1-6: closed value forms for heading 1; typo, short name and converted unit go to heading 2 only; heading 1 matches exact whole tokens; lines like facts; Fix works the same way; the plan is built off the main actor so the sheet appears within 100 ms at 2,000 rows, and a tap uses the plan that was shown. Then stranger #2 is reported on those only; gate, ONE sha, ONE Compile.
+Why: Lead, 2026-12-12 20:11 (D-450): the reviewer's third set on d4803660 fails MS-1 and MS-2 (unlisted 23 of 30, all-ticked still states the value 19 of 30, Fix 15 of 20).
+Rejected: not stated.
+Why: the lead's reading is that heading 2 must score by attribute, not value. This is the reason for the attribute-based scoring, separate from the reviewer's failing numbers.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-memory-2306 memory-see round 3 (d4803660) not merged: the reviewer's third set fails
+Reviewer's third set on d4803660 fails MS-1 and MS-2: unlisted 23 of 30 (MS-1), all-ticked still states the value 19 of 30 (MS-2), Fix 15 of 20. Not merged. The lead's reading: heading 2 must score by attribute, not by value.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

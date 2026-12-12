@@ -1,0 +1,67 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// D-450: a stranger's stores, written by someone who saw neither this code nor the reviewer's classes, read from the
+/// JSON file AMIKA_STRANGER names (not kept in the repository: a set is reported once and never tuned on). Each store:
+/// an anchor fact (tapped), two rows that state the same value in the writer's own ways, fifteen unrelated rows. Facts
+/// are filed as worked out (no turn), lines as turns. Every row in such a file is made up by its writer.
+@Suite("Forget on a stranger's stores (AMIKA_STRANGER)")
+struct StrangerSetTests {
+    typealias T = MemoryStoreForgetTests
+
+    struct Row: Decodable { let kind: String; let text: String }
+    struct Store: Decodable { let id: Int; let value: String; let anchor: String; let states: [Row]; let unrelated: [Row] }
+
+    @Test("Unlisted stating rows, and unrelated rows offered, per store")
+    func strangerSet() throws {
+        guard let path = ProcessInfo.processInfo.environment["AMIKA_STRANGER"] else { return }
+        let stores = try JSONDecoder().decode([Store].self, from: Data(contentsOf: URL(fileURLWithPath: path)))
+        var unlisted = 0, firstWrong = 0, allTickedLeft = 0
+        var offered: [Int] = [], offeredShown: [Int] = []
+        var notes: [String] = []
+        for s in stores {
+            let clock = T.Clock(T.noon)
+            let store = try T.store(clock)
+            var at = T.noon - 90_000
+            var stating = Set<String>()
+            func file(_ r: Row, _ id: String) throws -> String? {
+                at += 600
+                if r.kind == "line" {
+                    try store.addTurn(turnId: id, userText: r.text, replyText: "Mm.", replyRaw: "Mm.", at: at)
+                    return "turn:" + id
+                }
+                let before = Set(try store.facts().map(\.key))
+                _ = try store.learnInferred([.string(r.text)], at: at)
+                return try store.facts().map(\.key).first { !before.contains($0) }.map { "fact:" + $0 }
+            }
+            for (j, r) in s.unrelated.enumerated() where j < 8 { _ = try file(r, "u\(j)") }
+            guard let anchor = try file(Row(kind: "fact", text: s.anchor), "anchor") else {
+                notes.append("\(s.id): anchor not filed"); continue
+            }
+            for (j, r) in s.states.enumerated() {
+                if let id = try file(r, "s\(j)") { stating.insert(id) } else { notes.append("\(s.id): state \(j) not filed") }
+            }
+            for (j, r) in s.unrelated.enumerated() where j >= 8 { _ = try file(r, "u\(j)") }
+            clock.set(T.noon)
+            let key = String(anchor.dropFirst(5))
+            let plan = try #require(try store.forgetPlan(key: key))
+            let (first, second) = try FormsBarsTests.listed(plan, store, key)
+            let left = stating.subtracting(first).subtracting(second)
+            if !left.isEmpty { unlisted += 1; notes.append("\(s.id) [\(s.value)] unlisted \(left.sorted())") }
+            let wrong = first.subtracting(stating).subtracting([anchor])
+            if !wrong.isEmpty { firstWrong += 1; notes.append("\(s.id) heading 1 wrong \(wrong.sorted())") }
+            let order = plan.maybe.map(\.id)
+            offered.append(Set(order).subtracting(stating).count)
+            offeredShown.append(Set(order.prefix(MemoryStore.nearShown)).subtracting(stating).count)
+            guard case .forgotten = try store.forget(key: key, shown: plan, also: Set(order)) else { notes.append("\(s.id) changed"); continue }
+            let ids = Set(try store.read("SELECT turn_id FROM turns").compactMap { $0[0].text }.map { "turn:" + $0 })
+                .union(try store.facts().map { "fact:" + $0.key })
+            if !stating.isDisjoint(with: ids) { allTickedLeft += 1 }
+        }
+        print("stranger: \(stores.count) stores; unlisted \(unlisted); heading 1 wrong \(firstWrong); all ticked leaves it \(allTickedLeft); "
+              + "heading 2 unrelated offered median \(FormsBarsTests.median(offered)) max \(offered.max() ?? 0); "
+              + "before Show more median \(FormsBarsTests.median(offeredShown)) max \(offeredShown.max() ?? 0)")
+        for n in notes { print("stranger note: \(n)") }
+    }
+}
