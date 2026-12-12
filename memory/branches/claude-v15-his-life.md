@@ -164,3 +164,114 @@ Starting a second check_all.sh while the first was still running wrote both to t
 Reading the stranger subagent's .output task file with python failed: Bash error: Exit code 1 'not found', then json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0). The .output path is a symlink to a jsonl under /root/.claude/projects/. What worked: walk the subagent's jsonl and take the string that contains the json block.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2488 tool","3534add4:L2491 tool","3534add4:L2494 tool","3534add4:L2495 agent"],"by":["claude-code"]} -->
+
+## D-1812 A lone first word before a comma is a name only in a closed confirm-or-hedge frame; titles are not names
+Decision: a word standing alone before a comma counts as a name only when a closed confirm-or-hedge phrase follows (for example 'Leeds, right?' or 'Dana, I think.'). Titles (Mr, Mrs, Dr, Ms and similar) are never names.
+Why: 'Himself, most likely.' was read as a name in round 6, and the splitter fix made 'Mr' count as a name in 'That's Mr. Delacroix next door.'.
+Rejected: keeping the bare lone-word rule, which read a first word before any comma as a name.
+Why a closed title list is skipped in both ports: after the splitter fix, "That's Mr. Delacroix next door." stayed one sentence and "Mr" counted as a name of its own, and honorifics shouldn't be names, so a closed title list is added and skipped in both the Python and the other port.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["3534add4:L3662 agent","3534add4:L3703","3534add4:L3709 agent","3534add4:L3799 agent","3534add4:L3758 agent","3534add4:L3757 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1807 Number words joined across a dash or comma; the splitter broke at a.m./Dr.; a lone first word counted as a name
+In round 6/6b (both ports) _numbers joined number words across a dash or comma, so "You've got three — two brothers and a sister." showed no number and its made-up 'three' went through the keep-list. Fixed in 6c (3553945): a run of number words breaks at , ; : . ! ? ( ) em/en dash and ' - '. The sentence splitter also broke at 'a.m.', 'p.m.', 'Dr.', 'Mr.', 'Mrs.', 'Ms.', 'St.' (leaving 'm.' as a sentence); fixed in 6c. A lone first word before a comma was read as a name ('Himself, most likely.'); fixed in 6c by a closed confirm frame.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L3573 agent","3534add4:L3662 agent","3534add4:L3799 agent","3534add4:L3703"],"by":["claude-code"]} -->
+
+## F-his-life-1808 Fresh stranger set: the shape-4 keep-list changed 64 of 109 ordinary replies
+On a second stranger's 109 value-naming replies (fresh109), the frozen keep-list changed 64 of 109 (place 30, time 17, number 17). On the first stranger's 109 it changed 3. The bar was 5 per set. The keep-list was dropped (D-1805); tier 2 cuts only closed positive claim shapes.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L3489 tool","3534add4:L3560 tool","3534add4:L3853 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1809 A greeting alone counted as her first sentence and let a made-up fragment through
+Day care replaces a sentence it leaves out with a greeting such as 'Morning.'. cut() counted that greeting as her first sentence, so the made-up 'Three times, I think.' after it was kept ('Morning. Three times, I think.'). Found by phone-turn's test ask. Fixed in af5fd04: a sentence that is only a greeting or an interjection no longer advances seen, in both ports. No recorded line changed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L4311 tool","3534add4:L4319 tool","3534add4:L4370 agent","3534add4:L4377 agent"],"by":["claude-code"]} -->
+
+## D-1813 His-life 6d and tier 2 frozen as one sha 104f199 on claude/v15-his-life
+Decision: pushed 104f199 on claude/v15-his-life with [skip ci] as one commit: round 6d, tier 2 (aeb5b41, af5fd04) and the widened lead-in, after 0177b30 (6d alone) had tier 2 taken out.
+Why: the lead's 21:55 message asked for one commit holding 6d, tier 2 and the wider lead-in, read blind twice before merging.
+Rejected: waiting for the reviewer's result on 0177b30 first. The lead's 22:46 message saying so reached the agent at 23:03, after the push; the push was not undone and nothing was force-pushed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L4922 tool","3534add4:L5287 agent","3534add4:L5328 agent"],"by":["claude-code"]} -->
+
+## D-1814 31-d, the everyday-words check and point 5 are not built now
+Decision: 31-d (accept a shorter form she says; a longer one only through the short-form table), the everyday-words check on held answers, and point 5 (keep an honest answer whole when it holds no unshown name, number or claim) are reported, not built. 31-d goes after 6d merges, as its own round with its own blind lines.
+Why: the lead agreed to this split: the near-form name rule comes after 6d merges, and the everyday-words check is not now.
+Rejected: the everyday-words check, which costs 1 of 60 held true answers ('a grey day') on made-up sets.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L4917 agent","3534add4:L5334 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1810 held() misses her paraphrase; _answered keeps her grounded answer
+held() matches only the words of his question, so a reply that answers from what she was shown was cut to a fallback: for 'Where did I grow up?' with 'My hometown is Greywater, up on the coast.', her 'In Greywater, up on the coast.' was dropped. Fix in recall_care.py (_answered, used by check): a sentence that is grounded, opens no claim (_CLAIM) and holds a word of what she was shown is kept. The first version matched 'talking' in 'You were talking about the shifting seals.' and failed test_asked_to_remember_what_nothing_holds_she_never_makes_it_up; the claim-opener check fixed it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L5041 agent","3534add4:L5113 agent","3534add4:L5184 tool","3534add4:L5188 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1811 Numbers were read from joined texts, so a year could run into the next message
+Ground built its numbers from the joined texts, so a year ending one text could join with the number starting the next. Fix: numbers are read per text (recall_care.py Ground; Swift Ground.numbersIn in BrainCare.swift). Before the fix, a generated set of year-in-words frames joining two years failed 1,357 of 35,204 cases. After it, tests/test_recall_years.py (14 tests) and the Swift RecallYearsTests (4 tests) pass, and the parity run gives 1109 lines, 452 repairs, 116 numbers, differ 0.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L5383 tool","3534add4:L5431 agent","3534add4:L5456 tool","3534add4:L5468 tool","3534add4:L5496 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1812 Interjections like Duh. and Respect. were read as names
+_names took a capitalised first word of her reply as a name, so 'Duh.' and 'Respect.' were names, and 'A paper round. Respect.' was cut. Fixed by adding duh, respect, legend, props, kudos and bravo to the interjection list (_ORDINARY in recall_care.py; recallOrdinary in BrainRules.swift, generated). test_a_one_word_aside_is_not_a_name covers it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L5131 tool","3534add4:L5140 tool","3534add4:L5147 agent","3534add4:L5251 agent"],"by":["claude-code"]} -->
+
+## D-1815 his-life round 35 fix 1: a number word that stands for people is not a count
+Decision: recall_care._PEOPLE (Swift BrainRules recallPeople) reads only closed forms as people: you/we/us + a number word before a verb, comma or end; "the <n> of you/us/them"; those/these + a number word before a comma or verb. The number word is blanked before numbers are read. "I owe you two pounds" and "she has two kids" still count.
+Why: the reviewer's held row "You two met in 2009" lost its held 2009 because "two" was read as the number 2, which nothing she was told holds.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L5691 tool","3534add4:L5704 agent","3534add4:L5757 agent"],"by":["claude-code"]} -->
+
+## D-1816 his-life round 35 fix 2: a capitalised verb opening her sentence is not a name
+Decision: recall_care._names leaves out verbs that open her sentence (for example "Give"); verbs that double as first names ("Rob") stay names, so "Rob Hale." reads as two names. A made-up name after the verb is still cut ("Give Pepper a cuddle").
+Why: "Give Biscuit a cuddle from me." was cut even though Biscuit was held; that was the one deny the reviewer counted.
+Why: "Give" at the start of the sentence was read as a name, while "Tell" was not, because "tell" is already an honest word, so the verb list leaves out words like "Give" but not words that are already honest.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["3534add4:L5609 agent","3534add4:L5696 tool","3534add4:L5721 tool","3534add4:L5757 agent"],"by":["claude-code"]} -->
+
+## D-1817 Deed care runs on tier 2 turns after tier 2's cut, given his ground; held tier 1 turns stay deed-checked
+Decision: in brain.py and BrainTurn.swift, `wide` is not in `taken`, so deed care runs on a tier 2 turn after tier 2's cut, and on a wide turn its context includes his given words. Unheld tier 1 turns skip deed care (recall's). A held tier 1 turn is deed-checked as on the lead.
+Why: the lead's ruling on finding 43-1: a tier 2 turn skipped deed care, so a deed claim went out 7 of 10 where the lead lets none out (F-his-life-03). The earlier switch-off for every recall turn was narrowed because it also removed the deed check on held recall answers ("I've set a reminder").
+Why `wide` stays out of `taken`: with `wide` put back in `taken`, both new pins fail, so the pins tell the two orders apart.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["3534add4:L6341 agent","3534add4:L6426 agent","3534add4:L6443 agent","3534add4:L6476 agent","3534add4:L6282 agent","3534add4:L6425 agent"],"by":["claude-code"]} -->
+
+## F-deed-1800 A price he told her, asked back, is replaced by a live-price line
+deed_care's live check removes a sentence with a number on a live topic before it reads what he gave her. With "I pay 900 a month in rent." then "Well, look, honestly, how much rent do I pay?", her reply becomes "I can't see prices. How much is it?" or "Prices don't reach me. Let me know what it costs?" instead of "You pay 900 a month." The lead's branch does the same. Pinned as an xfail in tests/test_brain_protocol.py. Fixing it needs a change inside amika-brain/amika_brain/deed_care.py.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L6373 tool","3534add4:L6392 tool","3534add4:L6400 tool","3534add4:L6438 agent"],"by":["claude-code"]} -->
+
+## F-deed-1801 Recall repair keeps the ask-back half of 17 deed lines
+With recall's repair in front, 51 of 213 checks (71 deed lines found in deed_care.py x 3 unheld questions) keep the deed line's ask-back half, for example "I can't see prices. How much is it?" leaves "How much is it?" as the whole reply to "What's my sister's name?". 17 distinct deed lines do this for every question tried. Correction sent to the lead: the earlier count "51 of 66" had the wrong denominator.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L5940 tool","3534add4:L6003 tool","3534add4:L6005 agent"],"by":["claude-code"]} -->
+
+## F-tests-1800 FableRound12Tests crisis-screen timing test failed once under gate load
+The full gate run failed once with "Test "A screen that ends after Delete All keeps nothing of the turn" ... with 1 issue" (FableRound12Tests.swift:32, 116 s under load). The test uses 300/600 ms sleeps. Run alone it passed 3 of 3; the full re-run (check_all20) passed ALL PASSED. Not touched by recall or deed code; reported to the lead, not fixed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L6251 tool","3534add4:L6253 tool","3534add4:L6255 agent","3534add4:L6262 tool","3534add4:L6273 tool","3534add4:L6282 agent"],"by":["claude-code"]} -->
+
+## F-deed-care-1800 Deed rule must also run on wider recall questions, after the recall check
+Seen on 2026-12-07: a false 'I did it' claim got out when the wider recall check took the question first, so the deed rule (she must not claim a deed nothing did) never ran. Example: he says 'I take vitamin D and iron', later asks 'You wouldn't know what vitamins I take, would you?', and she answered with the vitamins plus 'I've set a reminder to take them.' The reviewer's 10 test lines let the claim out 7 times on the agent's branch against 1 on the lead's branch. The fix runs the deed rule on those wider recall questions after the recall check, in both Python and Swift, and also gives it what he told her earlier. On the agent's own 12-line test in that style no false claim got out on either branch, and all 12 replies matched. Recorded as seen in the transcript; the reviewer's 10-line numbers are not re-run here.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L6478 agent","3534add4:L6007 agent"],"by":["claude-code"]} -->
+
+## D-1818 his-life round 44: unheld turns cut only by closed claim shapes; held trim keeps her other chat
+Decision: On a recall question nothing she was given holds, a sentence of her reply is cut only if it matches a closed list of claim shapes (recall_care _tells and _T_SHAPES); a made-up name or number is still cut. On a question she was given an answer to, only her answer sentence and later claims about him are trimmed (trim_held); her other chat stays. Shipped as 9d713f65 on claude/v15-his-life.
+Why: The first version (the lead's every-word-grounded rule) changed 17 of 30 honest replies (lead 8 of 30) and 8 of 40 normal replies (lead 3 of 40) on the outside set. The lead approved (1) and (2a) together in one sha.
+Rejected: the every-word-grounded repair rule on unheld turns.
+Why: the rule passed the reviewer's check. On the 14 reviewer test lines, 3 got through on both branches (the same three, none from this change). On 12 fresh lines, none got through on either branch, and the fact he'd told her stayed whole in 11 on both. The deed rule never fired on a line where it doesn't on the lead's branch. Swift and Python agree on 322 of 323 turns; the one difference is a sentence-splitting bug already in the lead's Python.
+Why: trim_held keeps her side chat on recall questions she was given an answer to. The every-word rule drops a joke or warm line when a sentence has any unsafe word, so for normal questions only sentences that answer or talk about him are trimmed; a remark like "Paris sounds lovely" stays.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["3534add4:L6523 agent","3534add4:L6549 agent","3534add4:L6504 agent","3534add4:L7155 agent","3534add4:L7233 agent"],"by":["claude-code"]} -->
+
+## F-tests-1801 amika-brain test_genie_voice does_not_start can fail once under full-suite load
+In a full amika-brain pytest run under load, tests/test_genie_voice.py::test_a_genie_voice_that_does_not_start_leaves_her_the_next_voice failed with an AssertionError on the READY line (a GenieError logged as no Genie voice). It passed 3 of 3 alone, and the full amika-brain suite reran with 2125 passed, 1 skipped, 2 xfailed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7140 tool","3534add4:L7142 tool","3534add4:L7151 tool"],"by":["claude-code"]} -->
+
+## F-tools-1803 A foreground check_all run with a 590 s timeout wrapper is killed at exit=124; run it in the background
+A foreground check_all.sh run wrapped in a 590 s timeout printed test counts of about 575, 2228 and 405 tests and then ended with exit=124, with no ALL PASSED line. Run it in the background with output to a log, and poll the log for the exit= line. The background rerun ended with ALL PASSED and exit=0, with 2789 Swift tests passed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7205 agent","3534add4:L7206 tool","3534add4:L7210 agent","3534add4:L7223 tool"],"by":["claude-code"]} -->
