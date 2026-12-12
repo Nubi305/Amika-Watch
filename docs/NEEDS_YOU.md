@@ -91,8 +91,11 @@ since answers it (`NeedsYouAnswered.answered`, closed, no model). Two parts must
 | stranger 4 (blind) | `held` + answer shapes | 4 / 10 | 9 / 10 |
 
 `held` alone drops the item on any line about the same person ("My sister is moving to Leeds"), so the shapes were added,
-precision first: a row kept a little longer is a smaller harm than a row dropped while it still waits. The misses are
-answers in shapes the closed list does not hold.
+precision first: a row kept a little longer is a smaller harm than a row dropped while it still waits.
+
+Known limit: on the blind set, 4 of 10 answers given in talk drop the row; the other 6 are answers in shapes the closed
+list does not hold, and those rows stay until dismissed or their 7 days pass. The slot list stays closed; parity-guard's
+owner parts and phone-meaning's ranker plug in here when they are on the lead.
 
 ## Lock screen
 
