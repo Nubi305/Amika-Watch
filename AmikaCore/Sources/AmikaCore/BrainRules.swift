@@ -26,6 +26,7 @@ enum BrainRules {
     static let personaStarred = PyRe(#"\*([^*\n]{1,200})\*"#, [])
     static let personaOpen = #""“「『"#
     static let personaClose = #""”」』"#
+    static let personaNotAnEnd = PyRe(#"\b(?:Dr|Mr|Mrs|Ms|Prof|St|DR|MR|MRS|MS|PROF|ST|dr|mr|mrs|ms|prof|st)\.(?=\s+[A-Za-z0-9])|\b(?:e\.g|i\.e|vs)\.(?=\s)|\b(?:etc|a\.m|p\.m|A\.M|P\.M)\.(?=\s+[a-z])|\b(?:[aApP]\.(?=[mM]\.)|e\.(?=g\.)|i\.(?=e\.))|\b(?:No|no|NO)\.(?=\s*\d)"#, [])
     static let registers = [#"polite"#, #"casual"#, #"serious"#, #"intimate"#, #"whisper"#]
     static let emotionSets: [String: [String]] = [#"polite"#: [#"neutral"#, #"smile"#, #"happy"#, #"caring"#, #"sad"#, #"worried"#, #"cold"#, #"angry"#, #"embarrassed"#, #"surprise"#, #"fear"#], #"casual"#: [#"neutral"#, #"smile"#, #"happy"#, #"very_happy"#, #"playful"#, #"laughing"#, #"relieved"#, #"shy"#, #"embarrassed"#, #"mumbling"#, #"jealous"#, #"caring"#, #"surprise"#, #"angry"#, #"frustrated"#, #"sad"#, #"tired"#, #"fear"#, #"worried"#], #"serious"#: [#"neutral"#, #"cold"#, #"disappointed"#, #"surprise"#, #"angry"#, #"very_angry"#, #"protective"#, #"worried"#, #"anxious"#, #"sad"#, #"fear"#], #"intimate"#: [#"neutral"#, #"happy"#, #"very_happy"#, #"smile"#, #"playful"#, #"shy"#, #"very_shy"#, #"caring"#, #"very_caring"#, #"jealous"#, #"mumbling"#, #"relieved"#, #"tearful"#, #"sad"#, #"very_sad"#, #"sleepy"#, #"tired"#, #"worried"#], #"whisper"#: [#"neutral"#, #"happy"#, #"smile"#, #"caring"#, #"relieved"#, #"shy"#, #"sad"#, #"worried"#, #"tearful"#, #"sleepy"#]]
     static let defaultEmotion = #"casual_neutral"#
@@ -77,7 +78,7 @@ enum BrainRules {
     static let recallWord = PyRe(#"[a-z]+"#, [])
     static let recallCapital = PyRe(#"\b[A-Z][a-z'’]+(?:-[A-Z][a-z]+)?\b"#, [])
     static let recallFullName = PyRe(#"\b(?:full|last|second|family|maiden)\s+name\b|\bsurname\b"#, [.i])
-    static let recallNameSentence = PyRe(#"[^.!?…]+[.!?…]*"#, [])
+    static let recallNameSentence = PyRe(#"(?:\b(?:Dr|Mr|Mrs|Ms|Prof|St|DR|MR|MRS|MS|PROF|ST|dr|mr|mrs|ms|prof|st)\.(?=\s+[A-Za-z0-9])|\b(?:e\.g|i\.e|vs)\.(?=\s)|\b(?:etc|a\.m|p\.m|A\.M|P\.M)\.(?=\s+[a-z])|\b(?:[aApP]\.(?=[mM]\.)|e\.(?=g\.)|i\.(?=e\.))|\b(?:No|no|NO)\.(?=\s*\d)|[^.!?…])+[.!?…]*"#, [])
     static let recallPerson = PyRe(#"\b(?i:(?:my|our|his|her)\s+(?:little\s+|big\s+|older\s+|younger\s+|best\s+)?(?:sister|brother|mum|mom|mother|dad|father|son|daughter|wife|husband|partner|girlfriend|boyfriend|friend|boss|cousin|aunt|uncle|nan|gran|grandma|grandpa|grandmother|grandfather|niece|nephew|neighbour|neighbor|colleague|flatmate|roommate|cat|dog|kid|baby))\s+([A-Z][a-z'’]+)|\b(?i:called|named)\s+([A-Z][a-z'’]+)"#, [])
     static let recallSentence = PyRe(#"(?:\b[ap]\.m\.(?=\s*[,;:]|\s+(?-i:[a-z0-9]))|\b[ap]\.(?=m\b)|\b(?:dr|mr|mrs|ms|st)\.(?=\s+\S)|[^.!?…])+[.!?…]*"#, [.i])
     static let recallConfirm = PyRe(#"(?:(?:right|yeah|yes|no|correct|innit|surely)\s*\?|(?:is|was|isn't|wasn't|aren't|weren't)\s+(?:it|that|he|she|they)(?:\s+it)?\s*\?|am\s+i\s+right\b|or\s+(?:was|is)\s+(?:it|that)\b|(?:i\s+(?:think|believe|reckon|guess)|i'd\s+(?:guess|say|think)|i'm\s+(?:(?:pretty|fairly|almost|(?:totally|entirely|completely|quite|really|exactly|fully|absolutely|wholly|altogether|perfectly|particularly|terribly|all\s+that|that|too|so|100\s?%|a\s+hundred\s+percent|one\s+hundred\s+percent))\s+)?(?:sure|certain|guessing)|if\s+i\s+(?:remember|recall)(?:\s+(?:right|rightly|correctly))?|if\s+memory\s+serves|unless\s+i'm\s+(?:wrong|mistaken)|if\s+i'm\s+not\s+mistaken|(?:as\s+)?you\s+(?:said|told\s+me|mentioned))\b|your\b|that\s+(?:little|old|big|tiny|lovely|sweet|scruffy|same|lad|girl|guy|one)\b|the\s+one\b|how\s+could\s+i\s+forget\b|of\s+course\b|obviously\b|naturally\b|definitely\b|for\s+sure\b|no\s+doubt\b|through\s+and\s+through\b|by\s+your\s+own\s+account\b|named\s+after\b)"#, [.i])
@@ -138,7 +139,7 @@ enum BrainRules {
     static let storyNotHis = (#"I don't know that about you yet. Tell me?"#, #"casual_neutral"#)
     static let storySections = [#"WHO YOU ARE"#, #"YOUR DAYS HERE"#]
     static let storyWords = [#"kyoto"#, #"kitayama"#, #"sakurai"#, #"meiji"#, #"shrines?"#, #"seals?"#, #"heirs?"#, #"dango"#, #"origami"#, #"manga"#, #"grand(?:mother|ma|mas)'?s?"#, #"japan(?:ese)?"#, #"main house"#]
-    static let storySentence = PyRe(#"[^.!?…]+[.!?…]*"#, [])
+    static let storySentence = PyRe(#"(?:\b(?:Dr|Mr|Mrs|Ms|Prof|St|DR|MR|MRS|MS|PROF|ST|dr|mr|mrs|ms|prof|st)\.(?=\s+[A-Za-z0-9])|\b(?:e\.g|i\.e|vs)\.(?=\s)|\b(?:etc|a\.m|p\.m|A\.M|P\.M)\.(?=\s+[a-z])|\b(?:[aApP]\.(?=[mM]\.)|e\.(?=g\.)|i\.(?=e\.))|\b(?:No|no|NO)\.(?=\s*\d)|[^.!?…])+[.!?…]*"#, [])
     static let storyHers = PyRe(#"\b(?:i|i'm|i've|i'd|i'll|my|me|mine)\b"#, [.i])
     static let storyHis = PyRe(#"\b(?:i|i'm|i'd|i've|my|me|mine)\b"#, [.i])
     static let storyAsked = PyRe(#"\?|\b(?:guess|imagine|picture|describe|tell me)\b"#, [.i])
@@ -146,7 +147,7 @@ enum BrainRules {
     static let storyGuessing = PyRe(#"\b(?:(?:do|would|did|could|can) you (?:think|reckon|imagine|picture|guess|say|know)|you (?:think|reckon|imagine|guess)|in your head|if you had to guess|can you guess|bet you can'?t guess)\b"#, [.i])
     static let storyAboutHer = PyRe(#"\b(?:you|your|yours|you'?re|you'?ve|you'?d)\b"#, [.i])
     static let storyInbox = PyRe(#"(?:^|[.!?]\s*)(?:(?:hey|so|and|oh|um|ok|okay|quick one|amika),? )*(?![^.!?]*\b(?:when i (?:was|lived|moved|went)|as a (?:kid|child|teenager)|growing up|back then|used to|always|every (?:day|week|year|birthday|time)|years ago|when we lived|at school|in school|little)\b)(?:(?:did|have|has|do) (?:i|we) (?:get|got|gotten|receive|received|had|have) (?:anything|something|any(?: new| more)?(?: \w+){1,2}|an? (?:new )?\w+(?: \w+)?|word|news|mail|post|messages?)(?: new)?(?: back)? from|(?:did|have|has) (?:i|we) (?:hear|heard)(?: back| anything| something| any \w+)? from|any(?:thing)?(?: new)?(?: \w+){0,2} from|(?:is|was) there (?:anything|something|any(?: new| more)?(?: \w+){1,2}|an? (?:new )?\w+(?: \w+)?|word|news|mail|post|messages?)(?: new)? from|(?:did|has|have) (?:anything|something|any(?: \w+){1,2}|an? \w+(?: \w+)?|the \w+(?: from [\w' ]+?)?|(?:my |our )?[\w']+'s \w+) (?:come in|came in|come through|come|arrive|arrived|turn(?:ed)? up|got here)\b|(?:did|has|have) (?:my |the |our )?[\w']+(?: [\w']+)? (?:texted|text|emailed|email|messaged|message|replied|reply|written back|wrote back|write back|got back to me|gotten back to me|get back to me))[^.!?]*"#, [.i])
-    static let canonSentence = PyRe(#"(?:[^.!?…]|(?:\.{2,}|…)(?=\s*[a-z]))+[.!?…]*"#, [])
+    static let canonSentence = PyRe(#"(?:\b(?:Dr|Mr|Mrs|Ms|Prof|St|DR|MR|MRS|MS|PROF|ST|dr|mr|mrs|ms|prof|st)\.(?=\s+[A-Za-z0-9])|\b(?:e\.g|i\.e|vs)\.(?=\s)|\b(?:etc|a\.m|p\.m|A\.M|P\.M)\.(?=\s+[a-z])|\b(?:[aApP]\.(?=[mM]\.)|e\.(?=g\.)|i\.(?=e\.))|\b(?:No|no|NO)\.(?=\s*\d)|[^.!?…]|(?:\.{2,}|…)(?=\s*[a-z]))+[.!?…]*"#, [])
     static let canonLead = PyRe(#"^\W*\w+(?:\W+\w+)?\s*(?:\.{2,}|…|—|-)\s*$"#, [])
     static let canonHers = PyRe(#"\b(?:i|i'm|i've|i'd|i'll|my|me|mine)\b"#, [.i])
     static let canonHis = PyRe(#"\b(?:you|your|you're|you've|you'd|yours)\b"#, [.i])
@@ -156,7 +157,7 @@ enum BrainRules {
     static let canonTens: [String: Int] = [#"twenty"#: 20, #"thirty"#: 30, #"forty"#: 40, #"fifty"#: 50, #"sixty"#: 60]
     static let canonMonths = [#"january"#, #"february"#, #"march"#, #"april"#, #"may"#, #"june"#, #"july"#, #"august"#, #"september"#, #"october"#, #"november"#, #"december"#]
     static let canonAsks: [(String, PyRe)] = [(#"age"#, PyRe(#"\bhow old (?:are|r) (?:you|u)\b|\byour age\b|\bwhat age are you\b"#, [.i])), (#"birthday"#, PyRe(#"\byour birthday\b|\bwhen were you born\b|\bwhat day were you born\b"#, [.i])), (#"home"#, PyRe(#"\bwhere (?:did|do|were|are) you (?:grow up|grew up|come from|from|born|raised|brought up)\b|\byour home ?town\b|\bwhere(?:'s| is) home for you\b|\bwhere are you from\b"#, [.i]))]
-    static let daySentence = PyRe(#"[^.!?…]+[.!?…]*"#, [])
+    static let daySentence = PyRe(#"(?:\b(?:Dr|Mr|Mrs|Ms|Prof|St|DR|MR|MRS|MS|PROF|ST|dr|mr|mrs|ms|prof|st)\.(?=\s+[A-Za-z0-9])|\b(?:e\.g|i\.e|vs)\.(?=\s)|\b(?:etc|a\.m|p\.m|A\.M|P\.M)\.(?=\s+[a-z])|\b(?:[aApP]\.(?=[mM]\.)|e\.(?=g\.)|i\.(?=e\.))|\b(?:No|no|NO)\.(?=\s*\d)|[^.!?…])+[.!?…]*"#, [])
     static let dayHers = PyRe(#"\b(?:i|i'm|i've|i'd|i'll|my|mine|we|we're|our)\b"#, [.i])
     static let dayHis = PyRe(#"\b(?:you|your|you're|you've|you'd|yours)\b"#, [.i])
     static let dayAside = PyRe(#"\bi (?:see|bet|guess|suppose|think|hope|take it)\b"#, [.i])

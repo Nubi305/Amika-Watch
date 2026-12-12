@@ -20,7 +20,7 @@ import re
 from typing import Iterable
 
 from .memory import SYNONYMS, stem, straight
-from .persona import Segment
+from .persona import NOT_AN_END, Segment
 
 _I = re.IGNORECASE
 # He asks her to recall something of his or of theirs.
@@ -437,7 +437,7 @@ def held(question: str, said: Iterable[str], context: str = "") -> bool:
     return bool(_keys(question, widen=True) & set().union(_keys(context), *(_keys(s) for s in said)))
 
 
-_NAME_SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
+_NAME_SENTENCE = re.compile(rf"(?:{NOT_AN_END}|[^.!?…])+[.!?…]*")
 
 
 # Her reply, once his question has asked her for a particular of his life (D-435, round 5). The gate is his (asks());

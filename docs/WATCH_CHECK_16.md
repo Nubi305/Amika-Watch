@@ -9,9 +9,9 @@ runs this on a real Watch, every line stays **not measured**.
 - The iPhone is unlocked and next to you, with the Amika app open.
 - The Watch is on your wrist and the Amika app is installed on it.
 - You are somewhere quiet enough to talk.
-- You can start at any time. Step 10 is done at the next :00, whenever that comes; steps 1 to 9 do not wait for it.
+- You can start at any time. Step 11 is done at the next :00, whenever that comes; steps 1 to 10 do not wait for it.
 - On the Watch, in Amika's Settings (the gear), open **Amika at :00** and start it, so she speaks at the hour. On
-  the iPhone, Always Listening must be allowed. You turn Always Listening on yourself in step 8, not before.
+  the iPhone, Always Listening must be allowed. You turn Always Listening on yourself in step 9, not before.
 
 **Where the numbers are.** On the Watch: open Amika, tap the gear (**Settings**), scroll to the bottom, tap **Lab**.
 Near the top there is a small heading **Watch audio** with a few lines under it. This guide calls that "the Watch
@@ -80,7 +80,18 @@ Watch the Watch for 30 seconds. Then open Amika on the iPhone again and ask the 
   *Fail:* the screen goes blank, a line repeats, it still says she is thinking after 30 seconds, or the last question
   gets no answer. Write down what the Watch showed.
 
-**8. Waking her after Siri (1.5 minutes).** In Settings > **Always Listening**, tap **Start listening**. The line
+**8. "That's all" with the link cut (1 minute).** On the iPhone, open the Settings app so the **Airplane Mode**
+switch is on screen, and keep the iPhone in your hand. On the Watch, tap **Tap to Talk** and say "That's all". The
+moment you stop talking, turn Airplane Mode **on** on the iPhone. Watch the Watch for up to 60 seconds, then turn
+Airplane Mode **off** and wait until the Watch no longer says the iPhone is not connected.
+- *Pass:* within 60 seconds the Watch leaves "thinking" (it goes quiet and ready, or says "Amika is taking too long" or
+  that the iPhone is not connected), and after Airplane Mode is off, **Tap to Talk** works again. *Fail:* it still
+  says she is thinking after 60 seconds, or Talk does not work again. Write down what it showed and about how long it
+  took.
+- This step cannot tell whether the iPhone heard "That's all" before the link went; either way the Watch must not
+  stay stuck.
+
+**9. Waking her after Siri (1 minute).** In Settings > **Always Listening**, tap **Start listening**. The line
 under it should say *Listening for "Hey Amika"*. Keep the Amika screen in front. Press and hold the **Digital Crown**
 until Siri is listening, and ask Siri "What's the weather?" (Apple's way: [Use Siri on Apple Watch](
 https://support.apple.com/guide/watch/how-to-use-siri-apd02f71f945/watchos); holding the side button shows the power
@@ -89,14 +100,14 @@ screen and wait 10 seconds.
   - *Write down which you see:* *Listening for "Hey Amika"* (she came back by herself), or "Paused - tap to resume"
     (she needs a tap; tapping it should bring her back).
   - Then say "Hey Amika". *Pass:* she wakes, with or without the tap.
-- Leave Always Listening on for step 10.
+- Leave Always Listening on for step 11.
 
-**9. Quiet minute (1 minute).** Open the Watch audio lines and read **Session**, for example "Session: 5 on, 4 off,
+**10. Quiet minute (1 minute).** Open the Watch audio lines and read **Session**, for example "Session: 5 on, 4 off,
 6 turns ended". Write down the "off" number. Leave the Watch alone for 60 seconds, with Amika open and no talking.
 Read **Session** again.
 - *Pass:* the "off" number did not change.
 
-**10. At the next hour (1 minute, whenever :00 comes).** Always Listening is still on from step 8. At :00 her hour
+**11. At the next hour (1 minute, whenever :00 comes).** Always Listening is still on from step 9. At :00 her hour
 line plays. (If it comes as a notification instead, tap it to hear it.) When her line has finished, say "Hey Amika".
 - *Pass:* she wakes. *Fail:* nothing happens, or a notification says "Amika stopped listening".
 - When you are done, tap **Stop listening** if you don't want Always Listening left on.
@@ -107,7 +118,8 @@ Fill this in and send it as one message (copy it, change only what is in bracket
 
 > Watch check 16 on watchOS [version], Amika version [number]: mic [tap / tap silent: cause], first activation [ms],
 > tap to live mic [ms], first buffer [ms], faults [none / word], level [dBFS]; wrist-down speak [pass/fail], think
-> [pass/fail], speaks [pass/fail], relaunch [pass/fail]; iPhone closed mid-answer [pass/fail: what showed]; after Siri
+> [pass/fail], speaks [pass/fail], relaunch [pass/fail]; iPhone closed mid-answer [pass/fail: what showed];
+> that's all with link cut [pass/fail: seconds]; after Siri
 > [came back / tap to resume] and wake [pass/fail]; quiet minute off [before]→[after]; hour wake [pass/fail].
 
 The watchOS version is in the Watch app on the iPhone: General > About. The Amika version is the **Version** line
@@ -119,7 +131,7 @@ near the bottom of the Watch's Amika Settings.
   it is switched **off** (it would write the turn's voice to a file, which PRIVACY.md does not allow until the person
   says yes). Trying it needs a build with the switch on.
 - **First activation** is the one-time warm-up of the Talk screen. It interrupts any other audio once.
-- Step 8 is the only place anyone checks whether watchOS lets the wake mic come back by itself after an interruption.
+- Step 9 is the only place anyone checks whether watchOS lets the wake mic come back by itself after an interruption.
   The app only asks. This guide checks it with the app in front; with the app in the background it stays **not
   measured**.
 - What CI and the tests already show is in docs/briefs/watch-real.md. The developer's version of these steps is
@@ -132,6 +144,9 @@ script does not try them:
 - **The crisis card after a fault.** The card that comes with a worrying message, when that message's reply is cut by a
   lost part, the iPhone going away or closing mid-reply, or both apps relaunching. Nobody should have to say worrying
   words to test an app, so no step here does; step 7 shows the same fault with an ordinary story only.
+- **A stop lost while both apps stay reachable.** When "That's all" ends a turn, the iPhone answers with one short
+  message. If that one send fails while the Watch stays connected, the Watch has nothing to ask for, and it waits for
+  the copy the iPhone sends in the background (docs/KNOWN_ISSUES.md). Step 8 shows the nearest case a person can make.
 - **A lost or late part of a reply** while both apps stay open (the 30 drop cases and the reviewer's 44). A person
   cannot make the link drop one part on purpose.
 - **An idle hour.** Whether the Watch's audio stays off and the battery holds over an hour or a day of Always
