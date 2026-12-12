@@ -202,7 +202,9 @@ Decision: WaysInUITests opens amika://crisis through the system with the app lef
 Why: the lead's round 54 asked for a pid check. The agent's reason (L2999): if only the harness way starts a new process, the harness is the cause, not a crash.
 Rejected: opening the link only through the test harness.
 
-<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2994 agent","8bf8fdb8:L2999 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-12:** Compile 49037406572 measured that XCUIApplication.open starts a new app process at every link (MEASURE ways-in crisis-pr
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8bf8fdb8:L2994 agent","8bf8fdb8:L2999 agent"],"by":["claude-code"]} -->
 
 ## F-ci-2406 Python exact-text replace on compile.yml fails: its steps block appears in two jobs
 The steps block of compile.yml (checkout, then the Toolchain step) is the same in the apple and core-mac jobs. A Python rep() on that text failed with `AssertionError` (the anchor count was 2; the agent noted 'core-mac has the same steps'). What worked: anchor the replace on `timeout-minutes: 60` followed by the apple job's steps, then re-run the YAML parse and the pytest checks.
@@ -220,3 +222,10 @@ Replaces F-door-11.
 Compile 49037406572 on ways-in ac4aa3f5 printed the app's pid before and after each link. Every link opened with XCUIApplication.open(URL) gave a new pid: over a sheet already up, over the keyboard, the app closing the sheet under the card, a sheet coming in, one going, and from the background. There was no AmikaPhone crash report since the job's start, and no termination line in the simulator's log. The same link opened with XCUIDevice.shared.system.open, the app left running, kept the pid: the card over a sheet already up, then Done, the sheet still there, the keyboard back, a character typed, all passed. So round 51's and 54's 'Done takes the sheet' and 'the card goes when the app closes the sheet' were a fresh process with no sheet, not the card. F-door-11 read Compile 49023911059 (the presented card) the same way; that run had no pid check, so whether the presented card really took the sheet is NOT MEASURED. ways-in's WaysInUITests now open every link through the system (link(_:)). Other UI tests that use XCUIApplication.open over a state they built (KeepMemoryUITests' Open in Amika with the export sheet up) may be testing a relaunch too: not checked.
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-2417 WaysInUITests opens every crisis link through the system, the app left running, and checks the same process at each link
+Decision: WaysInUITests opens every crisis link through XCUIDevice.shared.system.open (the link(_:) helper), with the app left running, and checks the app's pid is the same before and after each link.
+Why: Compile 49037406572 on ac4aa3f5 printed the pid for each link: XCUIApplication.open gave a new pid each time (for example before=27810 now=28143 same=false), while the system open kept the process.
+Rejected: opening links with XCUIApplication.open, which started a new process at each link.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L3099 tool","8bf8fdb8:L3124 agent","8bf8fdb8:L3125 tool","8bf8fdb8:L3173 agent"],"by":["claude-code"]} -->
