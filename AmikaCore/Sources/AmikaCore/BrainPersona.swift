@@ -12,6 +12,8 @@ public final class BrainPersona: @unchecked Sendable {
     let mood: String
     let today: [String: [String]]
     let scene: [String: String]
+    /// What her day holds as things, by slot (scenes.json `things`, round H): the day rule's closed list.
+    let things: [String: [String]]
     /// The scenes file as read (the day rule and the recall of names read its words: `scenesText`).
     let scenesText: String
     /// His name in her prompt ("" when none is set); a name he states fills it (`BrainSession.userName`).
@@ -47,6 +49,7 @@ public final class BrainPersona: @unchecked Sendable {
         periods = periodMap.compactMap { name, range in range.count == 2 ? (name, range[0], range[1]) : nil }
             .sorted { (order[$0.0] ?? Int.max, $0.0) < (order[$1.0] ?? Int.max, $1.0) }
         (self.mood, self.today, self.scene, scenesText) = (mood, today, scene, scenesRaw)
+        things = scenes["things"] as? [String: [String]] ?? [:]
         if let raw = optional("examples.json") {
             guard let rows = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [[String]],
                   rows.allSatisfy({ $0.count == 2 && $0.allSatisfy { !$0.pyStrip().isEmpty } }) else {
@@ -176,6 +179,11 @@ public final class BrainPersona: @unchecked Sendable {
     }
 
     /// The scenes' words for one slot (day_care `day_words` reads every option of the slot and its scene).
+    /// Her day's things for `now` (scenes.json `things`, round H); nil when the scene has none.
+    func slotThings(_ now: BrainClock) -> [String]? {
+        things["\(now.weekday >= 5 ? "weekend" : "weekday")/\(periodOrEmpty(now))"]
+    }
+
     func slotTexts(_ now: BrainClock) -> [String] {
         let key = "\(now.weekday >= 5 ? "weekend" : "weekday")/\(periodOrEmpty(now))"
         return (today[key] ?? []) + [scene[key] ?? ""]

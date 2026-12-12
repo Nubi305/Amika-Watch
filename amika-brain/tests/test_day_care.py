@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
+import re
+
 import pytest
 
 from amika_brain import day_care
@@ -159,3 +161,39 @@ def test_a_care_word_does_not_hide_another_of_her_days_words():
     assert not day_care.given("Did you eat yet?", curry, frozenset())
     kettle = day_care.day_words(SCENES, MONDAY_EARLY)
     assert "tea" in kettle and day_care.given("You're making tea.", kettle, frozenset())
+
+
+NIGHT = datetime(2026, 12, 3, 21, 15)    # weekday night: her dinner, bath, cup of water
+EVENING = datetime(2026, 12, 3, 18, 30)  # weekday evening: the gym, the river, a glass of water
+
+
+@pytest.mark.parametrize("text", ["Have you had dinner?", "Did you have dinner?", "Have you had your dinner yet?",
+                                  "Did you have lunch?", "Have you eaten breakfast?"])
+def test_asking_whether_he_had_a_meal_is_his_care(text):
+    day = day_care.day_words(SCENES, NIGHT) | {"lunch", "breakfast"}
+    assert not day_care.given(text, day, frozenset())
+
+
+def test_her_meal_told_as_his_still_goes():
+    day = day_care.day_words(SCENES, NIGHT)
+    assert day_care.given("You had dinner and a bath, didn't you?", day, frozenset())
+    assert day_care.given("How was the dinner?", day, frozenset())
+
+
+@pytest.mark.parametrize("text", ["Could you sit for five minutes with some water?", "Why don't you take a bath?",
+                                  "Maybe a bath would help you?", "Can you put the lamp on for a bit?",
+                                  "Try a bath, would you?", "Would you open the window for some air?"])
+def test_a_suggestion_of_one_thing_is_his_to_do(text):
+    day = day_care.day_words(SCENES, NIGHT)
+    assert len(day_care.stems(text) & day) == 1
+    assert not day_care.given(text, day, frozenset())
+
+
+@pytest.mark.parametrize("text", ["Could you take a bath and have dinner by the window?",
+                                  "Would you sit by the window with the lamp on?",
+                                  "Maybe you're still in the bath?", "Maybe you're in the bath?"])
+def test_a_suggestion_of_two_things_or_about_him_is_still_her_day(text):
+    day = day_care.day_words(SCENES, NIGHT)
+    if len(day_care.stems(text) & day) == 1:
+        assert re.search(r"\byou're\b", text)  # about him as he is now
+    assert day_care.given(text, day, frozenset())

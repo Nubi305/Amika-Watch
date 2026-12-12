@@ -917,6 +917,10 @@ public enum BrainCanonCare {
 public enum BrainDayCare {
     /// The words of her day and her scene for `now`.
     public static func dayWords(_ persona: BrainPersona, _ now: BrainClock) -> Set<String> {
+        if let things = persona.slotThings(now), !things.isEmpty {  // round H: the scene's closed `things` list
+            let brewing = BrainRules.dayBrewing.found(persona.slotTexts(now).joined(separator: " "))
+            return things.reduce(into: Set<String>()) { $0.formUnion(BrainWords.stems($1)) }.union(brewing ? ["tea", "coffee"] : [])
+        }
         let text = persona.slotTexts(now).joined(separator: " ")
         var short = Set<String>()
         for word in PyRe("[a-zA-Z]+").findall(text) {
@@ -941,15 +945,19 @@ public enum BrainDayCare {
         let sentence = sentenceIn.replacingOccurrences(of: "’", with: "'", options: .literal)
         if BrainRules.dayHers.found(BrainRules.dayAside.sub(sentence, " ")) { return false }
         let shared = BrainWords.stems(sentence).intersection(day).subtracting(his).subtracting(BrainRules.dayCare)
+            .subtracting(BrainRules.dayMealAsk.found(sentence) ? BrainRules.dayMeals : [])
         if shared.isEmpty { return false }
         if BrainRules.dayOffer.found(sentence) && !BrainRules.dayAboutHim.found(sentence) { return false }
+        if shared.count == 1 && BrainRules.daySuggest.found(sentence) && !BrainRules.dayAboutHim.found(sentence)
+            && !BrainRules.dayAboutHim.found(BrainRules.daySuggest.sub(sentence, " ")) { return false }
         if isShort(sentence) && !BrainRules.dayHis.found(sentence) {
             let words = BrainRules.dayWord.findall(sentence).map(\.pyLower).filter { !BrainRules.dayFiller.contains($0) }
             return echo(sentence) && !own && !(words.count == 1 && BrainRules.dayDrinks.contains(words[0]))
         }
         if BrainRules.dayAsksHim.found(sentence) && !own { return true }
         if !BrainRules.dayHis.found(sentence) { return false }
-        return shared.count >= 2 || (shared.count == 1 && (sentence.unicodeScalars.contains("?") || BrainRules.dayAboutHim.found(sentence)))
+        return shared.count >= 2 || (shared.count == 1 && (sentence.unicodeScalars.contains("?") || BrainRules.dayAboutHim.found(sentence)
+            || BrainRules.dayToldHim.found(sentence)))
     }
 
     static func ownDay(_ sentenceIn: String, day: Set<String>) -> Bool {

@@ -11,7 +11,16 @@ nothing of his ("Dango?", "Hello. Sunburnt?", "Sunburnt, I see."), and a "You're
 word with her day ("You're making tea.", "You're still in bed."). An offer stays: "Want some dango?", "Tea?", "Do you
 want me to dim the lamp?", or a word she has just made hers ("I made dango. Dango?").
 
-What her day holds is read from her persona's scenes for this moment (`day_words`), so the rule follows the persona.
+What her day holds is read from her persona's scenes for this moment (`day_words`), so the rule follows the persona:
+the scene's `things` (round H: what her day holds as things, written by hand from that scene's own text, so a verb,
+number or time word of her prose, "asked", "ten minutes", is never her day's word); a persona whose scenes have no
+`things` falls back to the stems of the scene's prose.
+
+Round H also: one of her things told as his deed in a closed past form is enough ("You had udon at noon."); his own
+meal asked after is his care, not her day ("Have you had dinner?", as "Did you eat yet?"); and a suggestion of one
+thing he might do, opening in a closed form (could you, can you, why don't you, how about, maybe, try, would you,
+want to), is his ("Could you sit for five minutes with some water?"), while two of her things or a line about him
+as he is still go ("Maybe you're still in the bath?").
 """
 from __future__ import annotations
 
@@ -52,6 +61,19 @@ morn even night week weekend day yet""".split())
 # words as stems() reads them, every form ("ate", "eaten" and "slept" are "eat" and "sleep").
 _CARE = frozenset().union(*(stems(w) for w in """eat eats ate eaten eating sleep sleeps slept sleeping asleep sleepy
 rest rests rested resting drink drinks drinking drank drunk""".split()))
+# round H: her thing told to him as a deed of his, in a closed past form: "You had udon at noon.", "You bought two new
+# volumes today." (one of her things in it is enough, as in a question)
+_TOLD_HIM = re.compile(r"^\W*(?:(?:and|so|oh|ah|hey|look)\W+)*you\s+(?:\w+ed|had|made|bought|ate|got|went|took|saw|did|"
+                       r"found|read|wrote|drank|sat|ran|woke|slept)\b", _I)
+# round H: everyday care asked of him is never her day: "Have you had dinner?", "Did you have lunch?", "Have you eaten
+# breakfast?" beside "Did you eat yet?"; the meal is his own, so its word is dropped from what the line shares with her day
+_MEAL_ASK = re.compile(r"\b(?:have|did|had)\s+you\s+(?:had|have|eaten|eat|got|get)\s+(?:(?:your|any|some)\s+)?"
+                       r"(?:dinner|lunch|breakfast|supper|a meal)\b", _I)
+_MEALS = frozenset().union(*(stems(w) for w in "dinner lunch breakfast supper meal".split()))
+# round H: a suggestion of what he might do, in a closed opening form; one of her day's words in it is his to do
+# ("Could you sit for five minutes with some water?"), two of them, or a line about him as he is, still say her day
+_SUGGEST = re.compile(r"^\W*(?:(?:and|so|oh|hey|well)\W+)?(?:could you|can you|why don't you|how about|maybe|try|"
+                      r"would you|want to)\b", _I)
 
 
 _BREWING = re.compile(r"\b(?:kettle|boil(?:s|ed|ing)? (?:the )?water)\b", _I)
@@ -62,6 +84,10 @@ def day_words(scenes: dict, now: datetime) -> frozenset[str]:
     period = next((name for name, (start, end) in scenes["periods"].items()
                    if start <= now.hour < end or start <= now.hour + 24 < end), "")
     key = f"{'weekend' if now.weekday() >= 5 else 'weekday'}/{period}"
+    things = scenes.get("things", {}).get(key)
+    if things:  # round H: the scene's own `things`, a closed list written from its text (D-431), not its prose's stems
+        prose = " ".join([*scenes["today"].get(key, []), scenes["scene"].get(key, "")])
+        return frozenset().union(*(stems(thing) for thing in things)) | ({"tea", "coffee"} if _BREWING.search(prose) else set())
     text = " ".join([*scenes["today"].get(key, []), scenes["scene"].get(key, "")])
     # a three-letter word counts ("bed", "tea") and one inflected from it ("running", "cats", "ran" aside), not the
     # three-letter stem of a longer word ("ear" of "early")
@@ -95,11 +121,14 @@ def given(sentence: str, day: frozenset[str], his: frozenset[str], own: bool = F
     sentence = sentence.replace("’", "'")
     if _HERS.search(_ASIDE.sub(" ", sentence)):
         return False
-    shared = (stems(sentence) & day) - his - _CARE
+    shared = (stems(sentence) & day) - his - _CARE - (_MEALS if _MEAL_ASK.search(sentence) else frozenset())
     if not shared:
         return False
     if _OFFER.search(sentence) and not _ABOUT_HIM.search(sentence):
         return False  # "Want some dango?", "Do you want me to dim the lamp?"
+    if len(shared) == 1 and _SUGGEST.search(sentence) and not _ABOUT_HIM.search(sentence) \
+            and not _ABOUT_HIM.search(_SUGGEST.sub(" ", sentence)):
+        return False  # "Could you sit for five minutes with some water?"; not "Maybe you're still in the bath?"
     if _short(sentence) and not _HIS.search(sentence):
         # a short echo of her day, said as if it were his news ("Dango?", "Sunburnt, I see."), not an offer ("Tea?")
         words = [w.lower() for w in _WORD.findall(sentence) if w.lower() not in _FILLER]
@@ -110,7 +139,8 @@ def given(sentence: str, day: frozenset[str], his: frozenset[str], own: bool = F
         return False
     # two of her day's words, or one in a question ("Did you see the kite?") or in a line about him as he is now
     # ("You're making tea."): "Drink some water, you look pale." shares only "water" with her kitchen and is his advice
-    return len(shared) >= 2 or (len(shared) == 1 and ("?" in sentence or bool(_ABOUT_HIM.search(sentence))))
+    return len(shared) >= 2 or (len(shared) == 1 and ("?" in sentence or bool(_ABOUT_HIM.search(sentence))
+                                                     or bool(_TOLD_HIM.search(sentence))))
 
 
 def _own(sentence: str, day: frozenset[str]) -> bool:
