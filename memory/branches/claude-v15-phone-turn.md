@@ -1091,3 +1091,8 @@ Why: the lead's round 52 ask, after round 51, with no change of behaviour: a Lin
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17719 agent","722d2df1:L17725 agent","722d2df1:L17739 agent"],"by":["claude-code"]} -->
+
+## F-merge-17703 Merging the lead's branch into claude/v15-phone-turn can hit an add/add conflict in memory/REPORT.md
+Merging origin/claude/epic-brown-wgr4lg (lead b3734078) into claude/v15-phone-turn gave `CONFLICT (add/add): Merge conflict in memory/REPORT.md`, with `Automatic merge failed`. Resolved with `git checkout --theirs memory/REPORT.md` (the lead's copy), then `git add` and git commit --no-edit (unverified); the merge is 7297fe9d.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17881 tool","722d2df1:L17885 agent","722d2df1:L17887 tool"],"by":["claude-code"]} -->
