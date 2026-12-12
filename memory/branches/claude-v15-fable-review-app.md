@@ -173,3 +173,18 @@ On the eighth set (round 53-A), Python, a960feab: tier 1's asks is false on all 
 Unsure (self-check): The claim says 4 of the 7 claim-side misses are lower-case values, but the transcript's follow-up breakdown gives 3 lower-case rows, not 4. The transcript: "3 have a lower-case value that is not counted as a value." (L7331).
 
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["dc57bcd2:L7318 agent","dc57bcd2:L7296 tool","dc57bcd2:L7300 tool","dc57bcd2:L7304 tool","dc57bcd2:L7326 agent","dc57bcd2:L7331 agent"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1208 Round 53-A follow-up 2: Swift probe with a real MemoryStore vs Python
+With a real MemoryStore per row in place of ReplayMemory(restored: []), the Swift whole-turn probe matches Python on 153 of 156 rows on both the lead and a960feab. Three rows still differ on both trees (on the lead): one true answer where Python cuts a closing question and Swift keeps it, and two rhetorical rows where Swift cuts a sentence with a digit and Python does not. Recorded in docs/reviews/fable-app.md at e95f404b.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7346 agent","dc57bcd2:L7347 tool","dc57bcd2:L7350 agent"],"by":["claude-code"]} -->
+
+## F-tools-1205 git grep: options must come before the pattern
+A git grep with -A12 placed after the pattern and before the revision failed with `fatal: unable to resolve revision: -A12`: git reads it as a revision. Put every option (-n, -A<n>) before the pattern and the revision after it, then -- and the path.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7403 tool"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1209 Round 54 reply-keeper review: tests pushed, one expected to fail
+Pushed bf925b19 to claude/v15-fable-review-app with [skip ci]: round 54 tests for phone-turn's reply keeper, with notes under docs/reviews/. By reading only: the move into the keeper is behaviour-free, and no leak path was found for a pre-wipe turn's text, voice, card or id through the fixed-line resend. Expected nit: once the Watch has confirmed the fixed line, a later resume for that turn gets silence instead of 'gone'; one of the three tests is written to fail on this. Not run yet. Round 54-B is owed until the Linux run of phone-turn b5bc7485's core tests plus these three tests completes.
+
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7449 agent","dc57bcd2:L7450 tool","dc57bcd2:L7453 agent"],"by":["claude-code"]} -->

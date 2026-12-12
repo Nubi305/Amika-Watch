@@ -3640,3 +3640,39 @@ Three rows still differ, the same three on both trees, so they are on the lead:
 
 The probe counts in rounds 50 and 51 ("Swift = Python 89 of 90", "125 of 126") were taken with the storeless probe;
 their one differing row each was of class 47-1/51-5 and is not re-run here.
+
+## Round 54-B: phone-turn b5bc7485 (c295180c the keeper move, b5bc7485 the fixed line again)
+
+Reproduced on Linux (AmikaCore at b5bc7485: its Round52KeptReply, Round53FixedLineAgain, Round51Wipe and
+WatchReplyFence suites with three tests of mine, `docs/reviews/tests-on-lead/fable_round54_fixed_line_gone.swift.txt`:
+21 tests, 20 pass, 1 of mine fails as written). The manager itself (AmikaPhone) is read only.
+
+**No MUST. No SHOULD. One NIT.**
+
+1. **The move is behaviour-free, by reading.** `PhoneServices.swift` against d0ca7f20: the same file
+   (`PhonePrivateFiles.file(replyKept)`), the same migration key and defaults, the same folder helper
+   (`PhoneProtectedFolders` keeps no state, so one instance for the process is the same as one per write), the same
+   order in every call site (stamp, deliver, keep; wipe = fence, empty ledger, remove file), all still on the main
+   actor with no new await. One change of order, harmless: `sendFixedLine` now stamps all of the line's parts and
+   then delivers them, where it stamped and delivered one at a time.
+2. **Nothing of a pre-wipe turn gets out through `isFixedLine` or `fixedLineAgain`, on the interleavings tried.**
+   Both need the record's id, the ledger on that same turn, the turn memory-only, no voice, and the part's text
+   equal to the line's own. The wipe that fences a turn also empties the ledger, and `send` asks the fence before
+   it stamps, so a fenced turn's ledger can only ever hold the fixed line. The card that rides along is the
+   refused turn's own (from its typed words), not an older reply's. Tried: a newer turn after the fixed line (the
+   stale record answers nothing: guard test passes); a second Delete All (record gone, "gone" by the usual path,
+   no id on disk: guard test passes); a relaunch between the send and the resend (the record and the ledger are
+   memory only and the file is removed, so the restored ledger is empty and the answer is "gone"; by reading); a
+   real reply chunk stamped into the fixed turn (stays memory-only; `fixedLineAgain` filters it out; such a turn
+   is not fenced, and a refused turn gets no reply: by reading).
+3. **The record is bounded and let go.** One optional pair (turn id, which line with its care categories; no
+   words of his). `wipe()` clears it at the start of every Delete All. A record made by a refusal during the wipe
+   stays in memory after Delete All returns, by design (it is what answers the resend), until the next fixed line,
+   the next Delete All or a relaunch; a newer turn in the ledger makes it answer nothing.
+
+- **54-1 (nit; reproduced, failing test)** `AmikaCore/Sources/AmikaCore/ReplyParts.swift:740-745` with
+  `PhoneServices.swift` replyLink: once the Watch has confirmed the fixed line, a later reply_resume for that turn
+  gets nothing. `fixedLineAgain` answers `[]` where the ledger says `.gone`, and the manager breaks out before the
+  usual path that sends `ReplyLinkMessage.gone`. Before this sha a turn begun during the wipe got "gone" there.
+  Returning nil when the ledger says gone restores it.
+- 53-5 stands (only the last of several late lines can be resent; the others now get "gone", which ends them).
