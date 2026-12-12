@@ -233,3 +233,17 @@ Rejected: not stated.
 SpeaksFirstRound3Tests.swift:53 expected nil for "My exam's on Friday" and got "exam's"; SpeaksFirstOpening.thing(row, dated: true) returned "wisdom teeth out" where "wisdom teeth" was expected. Fix: the my/his frame takes an optional 's before the day word (Sources/AmikaCore/SpeaksFirstOpening.swift). After it, `swift test --filter SpeaksFirst` passed 112 tests in 28 suites.
 
 <!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4691 tool","e16b16d4:L4695 agent","e16b16d4:L4696 tool"],"by":["claude-code"]} -->
+
+## D-2218 Speaks-first round 4 item 7: shapes A and B open a line; shape C opens nothing
+Decision: an owner-less row of the form '<thing> <day word>' opens a line, with 'again' allowed before the day or an aside after it (shapes A and B). A row that is only a day and part of a day (shape C, the second turn of a two-turn tell) opens nothing, because its thing sits in the previous row. A row whose first word is a capital letter and is on the given-names list gives no line, since it may be a name.
+Why: phone-eval's row-shape table, relayed by the lead in a cross-session message: shape C has no thing of its own, so it can never be opened alone.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4840 agent","e16b16d4:L4848 agent","e16b16d4:L4854 agent","e16b16d4:L4870 tool"],"by":["claude-code"]} -->
+
+## D-2219 Round 5 cut test uses rows from a subagent that never sees the code
+Decision: the round 5 cut test's 60 made-up event rows (with their things) are written by a background subagent that does not see the app's code.
+Why: so the cut test is not anchored on the agent's own rules.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4884 agent","e16b16d4:L4885 agent"],"by":["claude-code"]} -->

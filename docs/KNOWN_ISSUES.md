@@ -361,7 +361,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   drew alone; a row with no owner word gets a line that names none, "How did the interview go?"; rows that disagree
   about its day keep her silent about it): "my <relation>'s …" with a relation from her memory's closed
   list ("How did your mum's operation go?"); names, grief and distress stay out. A thing is a noun phrase: a verb
-  inside it ("the plumber comes to …") or an ordinal with no noun ("my first of …" with nothing after) gives no line.
+  inside it ("the plumber comes to …") gives no line. Round 5: a thing is named only when whole, by a closed test (it
+  does not end in an ordinal, a count or number, "of", a determiner or a bare adjective; the words after it were not
+  "of …", "before …", "after …" or "up"; it was not cut short); otherwise only its day is named ("Good morning. Thinking
+  of you today.", "How did Saturday go?"), and an undated part opens nothing. A stranger's 60 made-up dated rows:
+  53 named whole, 5 by their day, 2 silent, none cut (a check over made-up rows, not the person's).
   A dated thing within 7 days books its own mornings, its day and the morning after, days ahead (round 4); an event
   today whose morning has passed gets only the evening. At most 8 of her lines are pending at any time, soonest first
   (iOS keeps 64 pending notifications per app, shared with the person's own reminders). An undated thing (her memory's ongoing kind, like a court
@@ -370,7 +374,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   evening asks how it went today only when it gave no time or its time was at least 2 h before. A thing he has told
   (one of its words on or after its day, or an outcome like "it went great" first after it) or moved or called off
   (with a word of it, or "it's off", "they cancelled it", "it got moved" in his first turn after it or up to its day,
-  or a fact her memory holds) is not asked, in either slot; a thing her memory holds twice (a thread and a fact) is
+  or a fact her memory holds) is not asked, in either slot (round 5: his later words, his talk turns and the "said"
+  rows of his own words under other keys, settle it: a wish goes when any of them names it with a called-off form; an
+  ask goes when any of them names it on or after its day, or holds a called-off form at all, and so does a pending
+  line, so a called-off word about something else can cost her a line); a thing her memory holds twice (a thread and a fact) is
   asked once; and a pending line about it goes when he says so. What can still make a line wrong: her memory's own fact
   (a mis-dated day, a fact drawn from her reply), another person's event her rules read as his, a name he wrote in lower
   case inside the thing (a known person's name is dropped in any case; an unknown one is not caught), a move he made in

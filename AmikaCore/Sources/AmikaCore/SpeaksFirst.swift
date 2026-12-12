@@ -789,6 +789,7 @@ public enum SpeaksFirstGate {
                 let own = BrainWords.stems(opener.text)
                 let behind = opener.eventOn.map { on in ringDay.map { on < $0 } ?? false } ?? true
                 if !behind && (found(past, text) || found(howsThe, text)) { return .drop("memory in a morning line") }
+                if SpeaksFirstOpening.noThingLine(text) { break }  // round 5: a whole no-thing form, its day for the thing
                 let range = NSRange(text.startIndex..., in: text)
                 for m in yourThing.matches(in: text, range: range) {
                     guard let r = Range(m.range(at: 1), in: text) else { continue }
@@ -807,6 +808,9 @@ public enum SpeaksFirstGate {
             // It names the thing he told her: one of its content words (stemmed) is in her line.
             let theirs = BrainWords.stems(thread.text)
             let his = theirs.subtracting(MemoryRules.saidWords).subtracting(plainWords)
+            // Round 5: her closed no-thing forms ("How did today go?", "How did Saturday go?") name his thing by its
+            // day: they pass as whole lines, nothing added.
+            if SpeaksFirstOpening.noThingLine(text) { break }
             if said.isDisjoint(with: his) { return .drop("not his thing") }
             // Closed and positive (D-431): every other content word is an ask word or a known name, or the line is
             // dropped; a detail her memory did not give ("the Tuesday one", "with your boss") never passes.
@@ -902,7 +906,7 @@ public enum SpeaksFirstWriter {
 
     /// The facts her memory holds, as notes for the called-off read (a fact that says it moved or is off).
     static func notes(_ store: MemoryStore) -> [SpeaksFirstHeard] {
-        ((try? store.facts()) ?? []).map { SpeaksFirstHeard(text: $0.text, at: $0.at) }
+        ((try? store.facts()) ?? []).map { SpeaksFirstHeard(text: $0.text, at: $0.at, key: $0.key, said: $0.kind == "said") }
     }
 
     /// Round 4: the days within `SpeaksFirstPlan.eventDays` from `now` that hold a dated thing of his the code can
@@ -916,9 +920,9 @@ public enum SpeaksFirstWriter {
         let people = ((try? store.people()) ?? []).map(\.name)
         let days = found.filter { s in
             guard !s.learned, let on = s.eventOn, on >= today, on <= last else { return false }
-            return SpeaksFirstOpening.thing(s.text, people: people, dated: true) != nil
+            return SpeaksFirstOpening.reading(s.text, people: people, dated: true) != nil
                 && !SpeaksFirstOpening.calledOff(s, heard: heard, notes: notes, calendar: calendar)
-                && !SpeaksFirstOpening.told(s, heard: heard, calendar: calendar)
+                && !SpeaksFirstOpening.told(s, heard: heard, notes: notes, calendar: calendar)
         }.compactMap(\.eventOn)
         return Array(Set(days)).sorted()
     }

@@ -31,12 +31,17 @@ public struct SpeaksFirstSource: Sendable, Equatable {
     }
 }
 
-/// One talk turn of his (his words and when).
+/// One talk turn of his (his words and when), or a fact her memory holds (`key`; `said`: a row of his own words,
+/// not one the learn call drew).
 public struct SpeaksFirstHeard: Sendable, Equatable {
     public var text: String
     public var at: Double
+    public var key: String?
+    public var said: Bool
 
-    public init(text: String, at: Double) { (self.text, self.at) = (text, at) }
+    public init(text: String, at: Double, key: String? = nil, said: Bool = false) {
+        (self.text, self.at, self.key, self.said) = (text, at, key, said)
+    }
 }
 
 /// What the code chose: the thing, how it stands, and the line.
@@ -69,10 +74,12 @@ public enum SpeaksFirstOpening {
         lead + #"(?:i'm |im |i am )?(?:having|doing|taking|sitting|starting|attending) (?:(?:a|an|my|the) )?(.+)$"#,
         lead + #"my (.+?)(?:'s)? (?:on|today|tomorrow|tonight|this|next|coming)\b.*$"#,
         lead + #"his (.+?)(?:'s)? (?:on|today|tomorrow|tonight|this|next|coming)\b.*$"#,
+        // Round 5: "going to the county fair sunday" (a verb after it stays silent: "going to see …" cuts nothing).
+        lead + #"(?:i'm |im |i am )?going to (?:a|an|the|my) (.+)$"#,
     ].map { SpeaksFirstGate.re($0) }
     /// A dated row with no owner word at all ("interview on tuesday", "dentist appointment tomorrow"): the thing is its
     /// first words, up to the day. Only for a row her memory dated (round 4); a pronoun, a name or a verb first: none.
-    static let bare = SpeaksFirstGate.re(#"^(?:(?:a|an|the)\s+)?([a-z][a-z' -]*?)\s+(?:(?:is|'s)\s+)?(?:again\s+)?(?:on|at|this|next|today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|in)\b.*$"#)
+    static let bare = SpeaksFirstGate.re(#"^(?:(my)\s+|(?:a|an|the)\s+)?([a-z0-9][a-z0-9' -]*?)\s+(?:(?:is|'s)\s+)?(?:again\s+)?(?:on|at|this|next|today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|in)\b.*$"#)
 
     /// Round 4: the one frame for another's thing, "my <relation>'s THING" (and the mirror "his <relation>'s"), the
     /// relation from her memory's closed list (MemoryRules.relation). Names stay out (D-431). Group 1: the relation,
@@ -81,8 +88,8 @@ public enum SpeaksFirstOpening {
 
     /// THING ends at the first of these (a day, a preposition, a plan verb, a joining word, a pronoun or verb).
     static let stopAt: Set<String> = Set("""
-        today tomorrow tonight yesterday morning afternoon evening night weekend week month year monday tuesday wednesday \
-        thursday friday saturday sunday this next last on at in with for to from by about after before during of planned \
+        today tomorrow tonight yesterday monday tuesday wednesday \
+        thursday friday saturday sunday this next last on at in with for to from by about after before during of as starts planned \
         coming booked scheduled lined arranged set and but or so that which who because if when where i he she it you we \
         they is are was were will be been being soon later then there here my his her their our your up
         """.split(separator: " ").map(String.init))
@@ -90,6 +97,8 @@ public enum SpeaksFirstOpening {
     /// Another person in it, or "we": not his own thing alone (v1 opens with none of these).
     static let others = SpeaksFirstGate.re(#"\b(?:we|we're|we've|we'll|our|us|she|she's|her|hers|they|they're|their|them)\b"#)
     static let possessive = SpeaksFirstGate.re(#"\b(?!(?:it|that|he|she|there|what|let|here|who|where|how|i|one)'s\b)[a-z]+'s\b(?!\s+(?:on|today|tomorrow|tonight|this|next|coming)\b)"#)
+    /// Round 5: a relation word inside a closed compound names no one ("parent teacher meeting").
+    static let compounds = SpeaksFirstGate.re(#"\bparents?'? teachers?\b"#)
     static let relations = SpeaksFirstGate.re(#"\b(?:"# + MemoryRules.relation + #")s?\b"#)
     /// Grief and loss: code never opens these (her care rules leave them to him).
     static let grief = SpeaksFirstGate.re(#"\b(?:funeral|memorial|burial|wake|vigil|cremation|passed away|died|death|loss|grave)\b"#)
@@ -98,10 +107,11 @@ public enum SpeaksFirstOpening {
     /// in the whole text of another person (a name memory holds, a relation word, "<x>'s", she/they/we) or of grief or
     /// distress.
     public static func thing(_ text: String, people: [String] = [], dated: Bool = false) -> String? {
-        reading(text, people: people, dated: dated)?.thing
+        reading(text, people: people, dated: dated).flatMap { $0.thing.isEmpty ? nil : $0.thing }
     }
 
-    /// The thing, and whether its owner was clear (round 4: a bare row names none).
+    /// The thing, and whether its owner was clear (round 4: a bare row names none). Round 5: thing "" when only a part
+    /// of it could be cut: she then names its day, not it.
     public static func reading(_ text: String, people: [String] = [], dated: Bool = false) -> (thing: String, owned: Bool)? {
         let clean = text.replacingOccurrences(of: "’", with: "'")
         if SpeaksFirstGate.found(others, clean) || SpeaksFirstGate.found(grief, clean) || MemoryRules.distress.test(clean) { return nil }
@@ -120,16 +130,20 @@ public enum SpeaksFirstOpening {
             let rest = String(s[r2])
             let tail = rest.replacingOccurrences(of: #"\s+(?:is|'s)\s+(?:on|today|tomorrow|tonight|this|next|coming)\b.*$"#, with: "",
                                                  options: [.regularExpression, .caseInsensitive])
-            guard !SpeaksFirstGate.found(relations, tail), let cut = cut(tail) else { return nil }
+            // Another's thing is named whole or not at all (round 5).
+            guard !SpeaksFirstGate.found(relations, tail), case .whole(let cut)? = cut(tail) else { return nil }
             return (relation + "'s " + cut, true)
         }
-        if SpeaksFirstGate.found(possessive, clean) || SpeaksFirstGate.found(relations, clean) { return nil }
+        if SpeaksFirstGate.found(possessive, clean)
+            || SpeaksFirstGate.found(relations, clean.replacingOccurrences(of: compounds.pattern, with: "", options: [.regularExpression, .caseInsensitive])) {
+            return nil
+        }
         for sentence in sentences {
             let s = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
             let range = NSRange(s.startIndex..., in: s)
             for frame in frames {
                 guard let m = frame.firstMatch(in: s, range: range), let r = Range(m.range(at: 1), in: s) else { continue }
-                return cut(String(s[r])).map { ($0, true) }
+                return cut(String(s[r])).map { ($0.named, true) }
             }
         }
         // The bare row: one sentence, dated by her memory, lowercase from its first word.
@@ -141,8 +155,9 @@ public enum SpeaksFirstOpening {
            firstWord.first?.isLowercase == true || !MemoryRules.givenNames.contains(MemoryRules.folded(firstWord.lowercased())) {
             let lowered = s.prefix(1).lowercased() + s.dropFirst()
             let range = NSRange(lowered.startIndex..., in: lowered)
-            if let m = bare.firstMatch(in: lowered, range: range), let r = Range(m.range(at: 1), in: lowered) {
-                return cut(String(lowered[r])).map { ($0, false) }
+            if let m = bare.firstMatch(in: lowered, range: range), let r = Range(m.range(at: 2), in: lowered) {
+                // Round 5: "my first shift at the cafe friday": "my" says whose it is.
+                return cut(String(lowered[r])).map { ($0.named, m.range(at: 1).location != NSNotFound) }
             }
         }
         return nil
@@ -157,39 +172,73 @@ public enum SpeaksFirstOpening {
         """.split(separator: " ").map(String.init))
     /// An ordinal keeps its head noun: "first exam", or "first of four exams" (the count is kept with it).
     static let ordinals: Set<String> = ["first", "second", "third", "fourth", "fifth", "sixth", "final", "last"]
-    static let counts: Set<String> = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "several", "many"]
+    static let counts: Set<String> = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "several", "many"]
+    /// Round 5 (the lead): a thing may not end in these either (a determiner, a bare adjective): it is not whole.
+    static let determiners: Set<String> = ["a", "an", "the", "some", "any", "each", "every", "no", "another", "other"]
+    static let adjectives: Set<String> = Set("""
+        big small little new old proper annual early late huge important special usual regular quick long short real \
+        whole main good bad full half proper first-ever only same overnight
+        """.split(separator: " ").map(String.init)).subtracting(["overnight"])
 
-    /// A noun phrase of 1–5 words up to a stop word or punctuation; a capitalised word or a digit in them, a verb
-    /// inside, or an ordinal with no head noun: none (a name, a time, a clause: she stays silent).
-    static func cut(_ rest: String) -> String? {
+    static let upNouns: Set<String> = ["follow", "check", "catch", "warm", "make", "clean", "sign", "line", "set", "build", "pick"]
+
+    /// What the cut gives: the whole thing, a part of it (named only by its day, round 5), or nothing to say.
+    enum Cut: Equatable {
+        case whole(String), partial
+        /// The thing's words, or "" for a part (her no-thing forms).
+        var named: String { if case .whole(let t) = self { return t } else { return "" } }
+    }
+
+    /// A number in a thing ("year 11 prom", "10k run", "30th birthday party"); a time ("3pm", "7:30") is not one.
+    static let number = SpeaksFirstGate.re(#"^\d{1,3}(?:k|st|nd|rd|th)?$"#)
+
+    /// A noun phrase of 1–4 words (5 with "of") up to a stop word or punctuation. A capitalised word, a time, a verb
+    /// inside: none (a name, a clause: she stays silent). Round 5 (the lead), by a closed test, the thing is whole only
+    /// when it does not end in an ordinal, a count or number, "of", a determiner or a bare adjective, the words after
+    /// it were not "of …", and it was not cut short: otherwise it is a part, and she names only its day.
+    static func cut(_ rest: String) -> Cut? {
         var words: [String] = []
         var tokens = rest.split(whereSeparator: { $0 == " " }).map(String.init)[...]
         var ofTaken = false
+        var short = false
+        var next: String?
         while let token = tokens.popFirst() {
             var word = token
             var ends = false
-            while let last = word.last, !(last.isLetter || last == "'" || last == "-") { word.removeLast(); ends = true }
+            while let last = word.last, !(last.isLetter || last.isNumber || last == "'" || last == "-") { word.removeLast(); ends = true }
             if word.isEmpty { break }
             let lower = word.lowercased()
-            // "first of four exams": "of" after an ordinal goes on to the count and its noun.
-            if lower == "of", !ofTaken, let last = words.last?.lowercased(), ordinals.contains(last) {
+            // "first of four exams", "last day of school": "of" after a word goes on to what it is of (once).
+            if lower == "of", !ofTaken, !words.isEmpty {
                 ofTaken = true
-                words.append(word)
+                words.append(lower)
                 if ends { break }
                 continue
             }
-            if stopAt.contains(lower) { break }
+            // "follow up", "check up": a closed list of nouns that take "up".
+            let takesUp = lower == "up" && words.last.map { upNouns.contains($0.lowercased()) } == true
+            if stopAt.contains(lower) && !takesUp && !(words.isEmpty && ordinals.contains(lower)) { next = lower; break }
             if verbs.contains(lower) { return nil }
-            if word.first?.isUppercase == true || word.contains(where: \.isNumber) { return nil }
-            guard word.allSatisfy({ $0.isLetter || $0 == "-" || $0 == "'" }) else { return nil }
+            if word.first?.isUppercase == true { return nil }
+            if word.contains(where: \.isNumber) {
+                guard SpeaksFirstGate.found(number, lower) else { return nil }
+            } else {
+                guard word.allSatisfy({ $0.isLetter || $0 == "-" || $0 == "'" }) else { return nil }
+            }
+            if words.count == (ofTaken ? 5 : 4) { short = true; break }
             words.append(word)
-            if ends || words.count == 5 { break }
+            if ends { break }
         }
-        // An ordinal (or "of", or a count) cannot end a thing: it has no head noun.
-        if let last = words.last?.lowercased(), last == "of" || ordinals.contains(last) || counts.contains(last) { return nil }
+        // The stop word met right after "of" ("start of my new job"): the "of" phrase is cut short.
+        if let last = words.last, last == "of", next != nil { short = true }
+        guard !words.isEmpty, !MemoryRules.topic(words.joined(separator: " ")).isEmpty
+                || words.contains(where: { ordinals.contains($0.lowercased()) }) else { return nil }
+        let last = words.last!.lowercased()
+        let whole = !short && next != "of" && next != "up" && next != "before" && next != "after" && last != "of" && !ordinals.contains(last) && !counts.contains(last)
+            && !SpeaksFirstGate.found(number, last) && !determiners.contains(last) && !adjectives.contains(last)
         let thing = words.joined(separator: " ")
-        guard !words.isEmpty, words.count <= (ofTaken ? 5 : 4), !MemoryRules.topic(thing).isEmpty else { return nil }
-        return thing
+        guard whole, !MemoryRules.topic(thing).isEmpty else { return .partial }
+        return .whole(thing)
     }
 
     // MARK: forms (closed, tone-neutral)
@@ -221,11 +270,51 @@ public enum SpeaksFirstOpening {
         ],
     ]
 
+    /// Round 5 (the lead): the forms for a thing only a part of which could be cut: its day, never a part of it. An
+    /// undated thing has no day to name: none.
+    static let noThing: [SpeaksFirstKind: [SpeaksFirstRelation: [String]]] = [
+        .morning: [
+            .onTheDay: ["Good morning. Thinking of you today.", "Morning. Thinking of you today."],
+            .dayAfter: ["Good morning. How did DAY go?", "Good morning. How was DAY?"],
+        ],
+        .followUp: [
+            .onTheDay: ["How did today go?", "How was today?"],
+            .dayAfter: ["How did DAY go?", "How was DAY?"],
+        ],
+    ]
+
+    /// The line: a fixed form with the thing's words, or (thing "") a no-thing form with its weekday (`day`, an
+    /// ISO date) in English.
     public static func line(_ kind: SpeaksFirstKind, _ relation: SpeaksFirstRelation, thing: String, seed: Int,
-                            owned: Bool = true) -> String? {
-        guard let options = (owned ? forms : unowned)[kind]?[relation], !options.isEmpty else { return nil }
+                            owned: Bool = true, day: String? = nil) -> String? {
+        let table = thing.isEmpty ? noThing : (owned ? forms : unowned)
+        guard let options = table[kind]?[relation], !options.isEmpty else { return nil }
         let form = options[((seed % options.count) + options.count) % options.count]
+        if thing.isEmpty {
+            guard !form.contains("DAY") else {
+                guard let day, let name = weekday(day) else { return nil }
+                return form.replacingOccurrences(of: "DAY", with: name)
+            }
+            return form
+        }
         return form.replacingOccurrences(of: "THING", with: thing)
+    }
+
+    /// One of her no-thing forms, whole, with a weekday for DAY (the gate's check, round 5).
+    public static func noThingLine(_ text: String) -> Bool {
+        let days = "(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
+        let forms = noThing.values.flatMap { $0.values.flatMap { $0 } }
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return forms.contains { form in
+            let pattern = "^" + NSRegularExpression.escapedPattern(for: form).replacingOccurrences(of: "DAY", with: days) + "$"
+            return t.range(of: pattern, options: .regularExpression) != nil
+        }
+    }
+
+    /// The English weekday of an ISO date (ordinal 1, 0001-01-01, was a Monday: never the phone's settings).
+    static func weekday(_ iso: String) -> String? {
+        guard let d = MemoryDay.fromISO(iso) else { return nil }
+        return ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][(d.ordinal - 1) % 7]
     }
 
     /// Things that happen once on a day: never asked "how's it going" (round 4: the open relation).
@@ -255,24 +344,36 @@ public enum SpeaksFirstOpening {
         return MemoryDay.fromISO(iso(source.at, calendar)).map { $0.adding(days: 1).iso } ?? iso(source.at, calendar)
     }
 
-    /// He told it: a talk turn of his on or after its start with one of its topic stems, or the first talk turn on or
+    /// Round 5 (the lead): his later words, which settle it: his talk turns after it, and the "said" rows of his own
+    /// words her memory holds under other keys (never the learned ones), oldest first.
+    static func later(_ source: SpeaksFirstSource, heard: [SpeaksFirstHeard], notes: [SpeaksFirstHeard]) -> [SpeaksFirstHeard] {
+        (heard + notes.filter { $0.said && $0.key != source.key })
+            .filter { $0.at > source.at && !$0.text.isEmpty }.sorted { $0.at < $1.at }
+    }
+
+    /// A closed called-off form, with or without a word of the thing.
+    static func off(_ text: String) -> Bool { SpeaksFirstGate.found(moved, text) || SpeaksFirstGate.found(movedBare, text) }
+
+    /// He told it: a later word of his on or after its start with one of its topic stems, or the first one on or
     /// after its start with a closed outcome form. A false "told" only costs an ask: this leans that way.
-    public static func told(_ source: SpeaksFirstSource, heard: [SpeaksFirstHeard], calendar: Calendar) -> Bool {
+    public static func told(_ source: SpeaksFirstSource, heard: [SpeaksFirstHeard], notes: [SpeaksFirstHeard] = [],
+                            calendar: Calendar) -> Bool {
         let from = start(source, calendar)
-        let after = heard.filter { $0.at > source.at && iso($0.at, calendar) >= from && !$0.text.isEmpty }.sorted { $0.at < $1.at }
+        let after = later(source, heard: heard, notes: notes).filter { iso($0.at, calendar) >= from }
         if after.contains(where: { shares($0.text, source.text) }) { return true }
         return after.first.map { SpeaksFirstGate.found(outcome, $0.text) } ?? false
     }
 
-    /// He moved or called it off since he said it: its own words say so; a turn of his (or a fact her memory holds,
-    /// in `notes`) with a move word and one of its topic stems; or a closed form whose subject is the thing itself in
-    /// his first talk turn after it, or in a turn of his up to its day (round 4: both slots read this).
+    /// He moved or called it off since he said it: its own words say so; a later word of his (or any fact her memory
+    /// holds, in `notes`) with a move word and one of its topic stems; a closed form whose subject is the thing itself
+    /// in his first later word, or in one up to its day. Round 5 (the lead): any later word of his that names it and
+    /// holds a called-off form; and for an ask (`asks`), any later word of his with a called-off form at all.
     public static func calledOff(_ source: SpeaksFirstSource, heard: [SpeaksFirstHeard], notes: [SpeaksFirstHeard] = [],
-                                 calendar: Calendar? = nil) -> Bool {
-        if SpeaksFirstGate.found(moved, source.text) || SpeaksFirstGate.found(movedBare, source.text) { return true }
-        let later = heard.filter { $0.at > source.at && !$0.text.isEmpty }.sorted { $0.at < $1.at }
-        if later.contains(where: { SpeaksFirstGate.found(moved, $0.text) && shares($0.text, source.text) }) { return true }
-        if notes.contains(where: { $0.at >= source.at && SpeaksFirstGate.found(moved, $0.text) && shares($0.text, source.text) }) { return true }
+                                 calendar: Calendar? = nil, asks: Bool = false) -> Bool {
+        if off(source.text) { return true }
+        let later = later(source, heard: heard, notes: notes)
+        if later.contains(where: { off($0.text) && (asks || shares($0.text, source.text)) }) { return true }
+        if notes.contains(where: { $0.at >= source.at && $0.key != source.key && SpeaksFirstGate.found(moved, $0.text) && shares($0.text, source.text) }) { return true }
         if let first = later.first, SpeaksFirstGate.found(movedBare, first.text) { return true }
         if let on = source.eventOn, !on.isEmpty, let calendar {
             return later.contains { iso($0.at, calendar) <= on && SpeaksFirstGate.found(movedBare, $0.text) }
@@ -348,9 +449,10 @@ public enum SpeaksFirstOpening {
             let asks = !(kind == .morning && relation == .onTheDay)
             if asks && (asked.contains(source.key) || askedThings.contains(where: { same($0, source) })) { continue }
             if kind == .followUp && relation == .onTheDay && !doneBy(source.text, slotHour: slotHour) { continue }
-            if calledOff(source, heard: heard, notes: notes, calendar: calendar) || told(source, heard: heard, calendar: calendar) { continue }
+            if calledOff(source, heard: heard, notes: notes, calendar: calendar, asks: asks)
+                || told(source, heard: heard, notes: notes, calendar: calendar) { continue }
             guard let read = reading(source.text, people: people, dated: !(source.eventOn ?? "").isEmpty),
-                  let line = line(kind, relation, thing: read.thing, seed: seed, owned: read.owned) else { continue }
+                  let line = line(kind, relation, thing: read.thing, seed: seed, owned: read.owned, day: source.eventOn) else { continue }
             return SpeaksFirstPick(source: source, thing: read.thing, relation: relation, line: line, asks: asks, owned: read.owned)
         }
         return nil
@@ -358,7 +460,8 @@ public enum SpeaksFirstOpening {
 
     /// A pending line about `about` (said on `aboutOn`, if dated) goes when his new words tell it or call it off.
     public static func undone(about: String, aboutOn: String?, by words: String, at: Date, calendar: Calendar) -> Bool {
-        if SpeaksFirstGate.found(moved, words) && shares(words, about) || SpeaksFirstGate.found(movedBare, words) { return true }
+        // Round 5: any called-off form takes a pending line back (for a wish a false read only costs a line).
+        if off(words) { return true }
         if let on = aboutOn, !on.isEmpty, iso(at.timeIntervalSince1970, calendar) < on { return false }
         return shares(words, about) || SpeaksFirstGate.found(outcome, words)
     }
