@@ -1444,6 +1444,19 @@ _ASK_NOT = {k: re.compile(p, _I) for k, p in ASK_NOT.items()}
 REMIND_TAIL = r"^\W*(?:what|what'?s|whats|where|where'?s|when|when'?s|who|who'?s|which|how)\b[^.!?]*?[,.?!]?\s*" \
               r"remind me(?:,? (?:again|please))?\W*$"
 _REMIND_TAIL = re.compile(REMIND_TAIL, _I)
+# 51-5: "remind me" followed at once by of / which / what / who / where / when / how / whether / if asks her to bring
+# back what he knows ("remind me of my brother's name", "remind me which drawer has my passport"): a recall ask, never
+# a reminder order, so the hands' gate stays shut. Closed. It stays an order with a time anywhere in his words ("remind
+# me at 5 what ..."). "When" is a recall ask only as a question of when something is ("remind me when the dentist is",
+# "when's the match"); "remind me when the bins go out", "when I get home", "when it's time" are reminders on a
+# condition and stay orders. "Remind me about the bins" is an order only with a time (REMIND_WHEN); without one it
+# is left to the frames that already read it.
+REMIND_RECALL = r"\bremind me(?:,? (?:again|please|quickly))?,? (?:of|which|what|what'?s|whats|who|who'?s|whose|where|" \
+                r"where'?s|how|whether|if|when(?:'?s| is| was| are| were| do| does| did)|when\b[^.!?]*\b(?:is|was|are|were)(?=\W*$))\b"
+REMIND_WHEN = HANDS_TIME + r"|\b(?:tomorrow|tmrw|tonight|later|this (?:morning|afternoon|evening|weekend)|next (?:week|" \
+              r"month)|in the (?:morning|afternoon|evening)|every (?:day|morning|night|evening|week)|(?:on |next |this )?" \
+              r"(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b"
+_REMIND_RECALL, _REMIND_WHEN = re.compile(REMIND_RECALL, _I), re.compile(REMIND_WHEN, _I)
 _HANDS_TIME, _HANDS_NOT = re.compile(HANDS_TIME, _I), re.compile(HANDS_NOT, _I)
 _HANDS_Q = re.compile(r"^\W*(?:did|what time|how long|is|are|do you think|why|who|what)\b", _I)
 
@@ -1458,10 +1471,14 @@ def gate(his: str) -> Optional[str]:
     """Round 2b (D-435): the class of deed his message asks her for (`ask`, or a request over the closed verb list),
     or None. The gate is where precision lives: his own talk that only holds those verbs must not open it. Round 2g C:
     where those open nothing, an indirect ask for the hands with a time in it opens "hands" (`hands_ask`)."""
-    if _REMIND_TAIL.search(normalise(his)):
+    text = normalise(his)
+    if _REMIND_TAIL.search(text):
         return None
     found = _gate(his)
-    return found if found is not None or not hands_ask(normalise(his)) else "hands"
+    found = found if found is not None or not hands_ask(text) else "hands"
+    if found == "hands" and _REMIND_RECALL.search(text) and not _REMIND_WHEN.search(text):
+        return None  # 51-5: a recall ask ("remind me which drawer has my passport"), not a reminder order
+    return found
 
 
 def _gate(his: str) -> Optional[str]:

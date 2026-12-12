@@ -167,6 +167,8 @@ def render() -> str:
     let("handsTime", pat(d._HANDS_TIME))
     let("handsNot", pat(d._HANDS_NOT))
     let("remindTail", pat(d._REMIND_TAIL))
+    let("remindRecall", pat(d._REMIND_RECALL))
+    let("remindWhen", pat(d._REMIND_WHEN))
     let("askNot", "[" + ", ".join(f"{literal(k)}: {pat(p)}" for k, p in d._ASK_NOT.items()) + "]")
     let("handsQ", pat(d._HANDS_Q))
     return HEADER + "\n".join(lines) + "\n}\n"

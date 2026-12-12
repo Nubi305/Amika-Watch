@@ -290,3 +290,27 @@ Probe on the deed assent list: 'Set!' False, 'Scheduled!' False, while 'Done!' T
 Extracting a HEAD copy with git archive HEAD amika-brain | tar -x -C ... (unverified) run from amika-brain/ failed with 'tar: This does not look like a tar archive'. git -C .. archive HEAD amika-brain | tar -x -C ... (unverified) worked and gave a usable HEAD copy for the parity check.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L7871 agent","1636f301:L7876 tool"],"by":["claude-code"]} -->
+
+## D-1921 Deed care's sentence splitter uses the lead's NOT_AN_END
+Decision: deed care's sentence splitter (SENTENCE in amika-brain/amika_brain/deed_care.py) reads persona NOT_AN_END, so "Dr." and "a.m." do not end her sentence; the Swift copy follows it.
+Why: the lead asked for it in one line (commit message: "One line, as the lead asked"). 0 of 5710 set-line verdicts change; 5 vectors split differently.
+Rejected: not stated.
+Why: the change was tried before committing. It fit as a one-line pattern change plus its import, and the verdict diff was measured across all set lines, showing only 5 vectors split differently.
+Why: the splitter change was committed only after the bar checks passed: 51 kinds and 40862 vectors with 0 differing, 7211 whole turns with 0 differing, and memory mismatches []. The tool files were restored first.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1636f301:L8061 agent","1636f301:L8062 agent","1636f301:L8072 agent","1636f301:L8073 agent","1636f301:L8078 agent","1636f301:L8198 agent","1636f301:L8197 agent"],"by":["claude-code"]} -->
+
+## F-parity-1900 tools/parity-fuzz does not run on the current recall_care.repair
+tools/parity-fuzz/rules/gen_vectors.py still calls recall_care.repair(s) with one argument; the function now takes (segments, ground, line). The Python side fails with: TypeError: repair() missing 2 required positional arguments: 'ground' and 'line'. The Swift side calls BrainRecallCare.repair(S(a[0])) in tools/parity-fuzz/swift/ParityVectorsTests.swift line 62, which is also stale. For one run the recall_repair kind was left out by a temporary patch, then both files were restored with git checkout; the lead must fix them.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8119 tool","1636f301:L8123 agent","1636f301:L8129 tool","1636f301:L8151 agent","1636f301:L8162 tool","1636f301:L8192 agent"],"by":["claude-code"]} -->
+
+## F-tools-1905 git merge refuses while memory/ has uncommitted changes
+Merging the lead's branch with memory/ files modified failed: "Please commit your changes or stash them before you merge." with "Aborting" and "Merge with strategy ort failed." Committing memory/ first (notes commit) let the merge of e57f47fa go through cleanly.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8053 tool","1636f301:L8056 agent"],"by":["claude-code"]} -->
+
+## F-tools-1906 Full amika-brain pytest takes about 170 s
+Full amika-brain pytest run from amika-brain/ with /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests/ -p no:cacheprovider: 2096 passed, 1 skipped, 1 xfailed, 1 warning in 168.20s. Run it in the background and read its output file.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8048 tool"],"by":["claude-code"]} -->

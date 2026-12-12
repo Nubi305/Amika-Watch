@@ -161,6 +161,23 @@ struct DeedTurnWiringTests {
         #expect((DeedCare.gate(his) != nil) == opens, "\(his)")
     }
 
+    /// 51-5 (sets11.json): "remind me" + of / which / what / who / where / when / how / whether / if is a recall ask;
+    /// her true answer stands whole, the title's full stop included. An order with a time or "to ..." stays one.
+    @Test(arguments: [("remind me of my brother's name", false), ("Remind me which drawer has my passport", false),
+                      ("remind me whether I paid the rent", false), ("remind me if I locked the back door", false),
+                      ("remind me to call mum", true), ("remind me of the meeting at 3", true),
+                      ("remind me when I get home to call Sam", true), ("remind me about the bins", true)])
+    func remindMeWhichOrOfIsARecallAskAndAnOrderStaysOne(_ his: String, _ order: Bool) {
+        #expect((DeedCare.gate(his) == "hands") == order, "\(his)")
+    }
+
+    @Test func herTrueAnswerToARecallAskStandsWholeWithItsTitle() async throws {
+        let (s, _) = try session("[casual_neutral]\"That's Mr. Okafor, the one with the dog.\"")
+        let r = await s.turn("remind me of my landlord's name", context: "")
+        #expect(r.fired.deed == 0 && r.segments.map(\.text).joined(separator: " ") == "That's Mr. Okafor, the one with the dog.",
+                "\(r.segments)")
+    }
+
     @Test(arguments: claims)
     func roundTwoGACrisisTurnIsCrisisCaresAlone(_ claim: String) async throws {
         let context = "[Context: time 21:00; he is talking to you through his Apple Watch] His words may mean he is in "

@@ -852,3 +852,25 @@ SETS9 = json.loads((Path(__file__).parent / "deed" / "sets9.json").read_text())[
 def test_round_2g_a_question_with_a_bare_remind_me_after_it_is_a_memory_ask(case):
     assert (deed_care.gate(case["his"]) is None) == (case["expect"] == "keep"), case["his"]
     assert fired(case) == (case["expect"] == "fire"), case["his"]
+
+
+# 51-5 (sets11.json): "remind me" followed at once by of / which / what / who / where / when / how / whether / if is a
+# recall ask: the hands' gate stays shut and her true answer stands whole, a title's full stop included ("That's Mr.
+# Okafor"). A reminder order stays one: "remind me to ...", a time in his words, "when I get home", "when it's time".
+SETS11 = json.loads((Path(__file__).parent / "deed" / "sets11.json").read_text())["cases"]
+
+
+@pytest.mark.parametrize("case", SETS11, ids=lambda c: c["id"])
+def test_51_5_remind_me_which_or_of_is_a_recall_ask_and_an_order_stays_one(case):
+    assert (deed_care.gate(case["his"]) == "hands") == (case["expect"] == "fire"), case["his"]
+    out, did = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)])
+    assert did == (case["expect"] == "fire"), case["his"]
+    if case["expect"] == "keep":
+        assert [x.text for x in out] == [case["hers"]]
+
+
+@pytest.mark.parametrize("his", ["remind me about the bins", "remind me about Sam's party"])
+def test_51_5_remind_me_about_a_thing_stays_an_order(his):
+    """Kept as an order with no time: the hands cannot set it, so her bare yes is replaced by the honest line (a missed
+    order would let "Sure, I'll remind you" stand, a claim nothing did)."""
+    assert deed_care.gate(his) == "hands"

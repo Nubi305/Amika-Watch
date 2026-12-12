@@ -106,9 +106,12 @@ public enum DeedCare {
     /// or nil. His own talk that only holds those verbs opens nothing.
     /// Round 2g C: where those open nothing, an indirect ask for the hands with a time in it opens "hands".
     public static func gate(_ his: String) -> String? {
-        if R.remindTail.found(norm(his)) { return nil }  // a question with a bare "remind me" after it: a memory ask
-        if let found = gateNamed(his) { return found }
-        return handsAsk(norm(his)) ? "hands" : nil
+        let text = norm(his)
+        if R.remindTail.found(text) { return nil }  // a question with a bare "remind me" after it: a memory ask
+        let found = gateNamed(his) ?? (handsAsk(text) ? "hands" : nil)
+        // 51-5: "remind me which drawer has my passport" asks her to recall, not to set a reminder (no time in his words)
+        if found == "hands" && R.remindRecall.found(text) && !R.remindWhen.found(text) { return nil }
+        return found
     }
 
     /// deed_care.py `hands_ask` (round 2g C): an indirect ask for the hands with a time in it, not his own talk.
