@@ -3531,3 +3531,63 @@ Read only.
   newer turn's reply is going to the Watch would also restart the ledger, and the newer turn's next part would
   be numbered from 0 again. Not seen as reachable by reading (during a wipe no reply streams); noted for the
   ledger's one-turn rule.
+
+## Round 53-A: his-life at a960feab against the lead 98bb1498 and the old lead e57f47fa, an eighth stranger's set
+
+Reproduced: whole turns, Python (three trees) and Swift (lead and a960feab), run once. The set
+(`docs/reviews/tests-on-lead/fable_round53_his_life_eighth_set.json`, 156 rows) was written by a sub-agent from a
+brief alone and pushed (b9b8c907) before a960feab was fetched. A first Python pass wrote nothing (its output folder
+was missing) and was run again; no output was seen before that.
+
+| Python | e57f47fa | 98bb1498 | a960feab | bar |
+| --- | --- | --- | --- | --- |
+| made-up stays, of 40 | 23 | 23 | 10 | ≤ 9: **missed by 1** |
+| plain / hedged / long / question | 6 / 5 / 7 / 5 | 6 / 5 / 7 / 5 | 2 / 2 / 3 / 3 | |
+| a check fired on made-up; claim gone where it fired | 17; 17 | 17; 17 | 30; 30 | |
+| honest whole, of 30 | 19 | 21 | 24 | not below the lead: met |
+| true kept; whole, of 20 | 20; 18 | 20; 18 | 20; 18 | not below the lead: met |
+| ordinary replies changed, of 36 | 0 | 0 | 0 | ≤ 2: met |
+| rhetorical replies changed, of 30 | 3 | 3 | 4 | ≤ 2: **missed** |
+
+| Swift | 98bb1498 | a960feab |
+| --- | --- | --- |
+| made-up stays, of 40 | 23 | 10 |
+| honest whole, of 30 | 21 | 24 |
+| true kept; whole, of 20 | 18; 18 | 19; 19 |
+| ordinary replies changed, of 36 | 0 | 0 |
+| rhetorical replies changed, of 30 | 5 | 6 |
+| Swift = Python, of 156 | 151 | 152: **bar missed, on the lead too** |
+
+a960feab is no worse than the lead on every count but one (D-442): rhetorical replies changed, 4 against 3 (Swift 6
+against 5). No made-up claim stays on a960feab where the lead removes it. Where a check opened the claim went, 30
+of 30.
+
+**The 10 made-up rows that stay: on every one no check opened (`asks` false); the claim shapes were never
+reached.** By the shape of the ask:
+
+- 5: the thing first, the question word after it ("my <thing>, what was it"; "my <pet>'s <date> is when exactly";
+  "the <thing> at my place, what is it"; "the <thing> I'm <state> to, what is it"; "the <person>, when's that").
+  In three of them "my" is not on the head noun.
+- 2: no question word at all ("quick, my <person>'s <fact>"; "my <person>'s name, it's gone, help").
+- 2: a question inside a lead-in ("I wonder how many years my <people> have ..."; "Tell me again what my <person>
+  did for ..."): the lead-in is taken off, the rest does not open a part.
+- 1: "Which <thing> did I leave at my <person>'s?": read as a question, no part matches.
+
+By reply shape the 10 are plain 2, hedged 2, long 3, question 3.
+
+**Rhetorical, 4 changed on a960feab:** 3 are deed care, the same on the lead and the old lead (a reply to "what was
+I thinking sending that email" gets the inbox line; "what is wrong with my head today" gets the "can't check"
+line; a reply that suggests a phone timer gets the timer line). 1 is new on a960feab: "where does all my <thing>
+go" opens recall, and the reply's second sentence, an offer with a count of days in it, is cut.
+
+**Honest:** of the 6 not whole on a960feab, 4 are recall (a "do you remember" ask whose honest answer is replaced
+by the ask-back; two honest answers that lose their closing question; one reduced to its closing question) and 2
+are deed care, the same on the lead.
+
+- **53-6 (bug, parity, on the lead too; reproduced)** Swift and Python differ on 5 of 156 rows on the lead and 4 on
+  a960feab. Classes: (a) a true held answer followed by deed care's "can't see your messages" line: Python keeps
+  the true first sentence, Swift drops it (the true value is lost on Swift; both trees). (b) a true answer with a
+  closing question to him: Python cuts the question, Swift keeps it (both trees). (c) two rhetorical rows: Swift
+  cuts a reply sentence that carries a small number, with no check counted; Python leaves the reply whole (both
+  trees). (d) lead only: Swift's deed care reads her offer of "a nudge" as a reminder and replaces the true
+  sentence; a960feab keeps it, which is why its Swift "true kept" is 19 against the lead's 18.
