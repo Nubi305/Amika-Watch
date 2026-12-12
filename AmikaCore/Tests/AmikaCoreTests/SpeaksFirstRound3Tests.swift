@@ -50,7 +50,7 @@ struct SpeaksFirstFrameTests {
     }
 
     @Test func aContractionOfIsIsNotAPossessive() {
-        #expect(SpeaksFirstOpening.thing("My exam's on Friday") == nil)  // "exam's on": no frame takes it (none, not wrong)
+        #expect(SpeaksFirstOpening.thing("My exam's on Friday") == "exam")  // round 4: "my X's on D" is "my X is on D"
         #expect(SpeaksFirstOpening.thing("My exam is on Friday") == "exam")
     }
 }

@@ -59,7 +59,15 @@ public enum SpeaksFirstOpening {
         lead + #"(?:he has|he's got|he has got) (?:a|an|his) (.+)$"#,
         lead + #"(?:he's|he is) (?:having|taking|sitting|starting) (?:(?:a|an|his|the) )?(.+)$"#,
         lead + #"his (.+?) (?:is|'s) (?:on|today|tomorrow|tonight|this|next|coming)\b.*$"#,
+        // Round 4 (phone-eval's table of the rows her memory really holds): his words cut, often with no subject.
+        lead + #"(?:i |i've |ive |i have )?(?:got|have got) (?:a|an|my) (.+)$"#,
+        lead + #"(?:i'm |im |i am )?(?:having|doing|taking|sitting|starting|attending) (?:(?:a|an|my|the) )?(.+)$"#,
+        lead + #"my (.+?)(?:'s)? (?:on|today|tomorrow|tonight|this|next|coming)\b.*$"#,
+        lead + #"his (.+?)(?:'s)? (?:on|today|tomorrow|tonight|this|next|coming)\b.*$"#,
     ].map { SpeaksFirstGate.re($0) }
+    /// A dated row with no owner word at all ("interview on tuesday", "dentist appointment tomorrow"): the thing is its
+    /// first words, up to the day. Only for a row her memory dated (round 4); a pronoun, a name or a verb first: none.
+    static let bare = SpeaksFirstGate.re(#"^(?:(?:a|an|the)\s+)?([a-z][a-z' -]*?)\s+(?:(?:is|'s)\s+)?(?:on|at|this|next|today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|in)\b.*$"#)
 
     /// Round 4: the one frame for another's thing, "my <relation>'s THING" (and the mirror "his <relation>'s"), the
     /// relation from her memory's closed list (MemoryRules.relation). Names stay out (D-431). Group 1: the relation,
@@ -84,7 +92,7 @@ public enum SpeaksFirstOpening {
     /// THING from his words, or nil: a frame of his own, a cut of 1–4 lowercase words with a topic stem, and nothing
     /// in the whole text of another person (a name memory holds, a relation word, "<x>'s", she/they/we) or of grief or
     /// distress.
-    public static func thing(_ text: String, people: [String] = []) -> String? {
+    public static func thing(_ text: String, people: [String] = [], dated: Bool = false) -> String? {
         let clean = text.replacingOccurrences(of: "’", with: "'")
         if SpeaksFirstGate.found(others, clean) || SpeaksFirstGate.found(grief, clean) || MemoryRules.distress.test(clean) { return nil }
         let lower = clean.lowercased()
@@ -112,6 +120,16 @@ public enum SpeaksFirstOpening {
             for frame in frames {
                 guard let m = frame.firstMatch(in: s, range: range), let r = Range(m.range(at: 1), in: s) else { continue }
                 return cut(String(s[r]))
+            }
+        }
+        // The bare row: one sentence, dated by her memory, lowercase from its first word.
+        // Her memory keeps his words lowercased (phone-eval's table); a capital first word may be a name: none.
+        if dated, sentences.count == 1, let s = sentences.first,
+           s.first?.isLowercase == true || s.hasPrefix("A ") || s.hasPrefix("An ") || s.hasPrefix("The ") {
+            let lowered = s.prefix(1).lowercased() + s.dropFirst()
+            let range = NSRange(lowered.startIndex..., in: lowered)
+            if let m = bare.firstMatch(in: lowered, range: range), let r = Range(m.range(at: 1), in: lowered) {
+                return cut(String(lowered[r]))
             }
         }
         return nil
@@ -298,7 +316,8 @@ public enum SpeaksFirstOpening {
             if asks && (asked.contains(source.key) || askedThings.contains(where: { same($0, source) })) { continue }
             if kind == .followUp && relation == .onTheDay && !doneBy(source.text, slotHour: slotHour) { continue }
             if calledOff(source, heard: heard, notes: notes, calendar: calendar) || told(source, heard: heard, calendar: calendar) { continue }
-            guard let thing = thing(source.text, people: people), let line = line(kind, relation, thing: thing, seed: seed) else { continue }
+            guard let thing = thing(source.text, people: people, dated: !(source.eventOn ?? "").isEmpty),
+                  let line = line(kind, relation, thing: thing, seed: seed) else { continue }
             return SpeaksFirstPick(source: source, thing: thing, relation: relation, line: line, asks: asks)
         }
         return nil

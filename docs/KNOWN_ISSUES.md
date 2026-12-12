@@ -354,7 +354,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   after; "How's your pottery class going?" for an undated thing still going on). The thing comes only from his own
   positive frames ("I have a/an/my …", "I'm having/taking/sitting/starting …", "my … is on …", and the third-person
   mirror her memory stores); another person's event or trouble, "we", a name, a capitalised word, grief or distress
-  open nothing, but one frame for another's thing does: "my <relation>'s …" with a relation from her memory's closed
+  open nothing (round 4: also the shapes her memory really keeps, his words cut and lowercased: "got my … on …",
+  "my … on …", "his … on …", and a dated row with no owner word, "interview on tuesday"; a bare row that starts with
+  a capital, may be a name, opens nothing; a "structured" row class phone-eval counted is not read yet), but one
+  frame for another's thing does: "my <relation>'s …" with a relation from her memory's closed
   list ("How did your mum's operation go?"); names, grief and distress stay out. A thing is a noun phrase: a verb
   inside it ("the plumber comes to …") or an ordinal with no noun ("my first of …" with nothing after) gives no line.
   A dated thing within 7 days books its own mornings, its day and the morning after, days ahead (round 4); an event

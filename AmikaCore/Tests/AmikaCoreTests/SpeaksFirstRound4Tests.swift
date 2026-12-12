@@ -287,3 +287,41 @@ struct SpeaksFirstOpenTests {
         #expect(open("I have a court case")?.line == "Good morning. How's your court case going?")
     }
 }
+
+/// Round 4, item 7: the shapes phone-eval's table shows her memory really holds (classes only; these rows are made
+/// up): his words cut and lowercased, often with no subject; "my X is on D" is rare.
+@Suite("speaks-first round 4: the rows her memory really holds")
+struct SpeaksFirstRowShapeTests {
+    @Test func theShapesOpen() {
+        let rows: [(String, String)] = [
+            ("interview on tuesday", "interview"),                       // bare
+            ("job interview tuesday", "job interview"),
+            ("dentist appointment tomorrow", "dentist appointment"),
+            ("the driving test is on friday", "driving test"),
+            ("A piano recital on saturday", "piano recital"),
+            ("got my driving test on friday", "driving test"),          // a verb phrase with "my"
+            ("i've got my history exam next monday", "history exam"),
+            ("having my mri scan on thursday", "mri scan"),
+            ("my exam on friday", "exam"),                               // first person, no "is"
+            ("his job interview on tuesday", "job interview"),           // third person, no "is"
+            ("He has a hospital appointment on Monday", "hospital appointment"),
+            ("my sister's wedding saturday", "sister's wedding"),        // a relation's, owner kept
+        ]
+        for (row, thing) in rows { #expect(SpeaksFirstOpening.thing(row, dated: true) == thing, "\(row)") }
+    }
+
+    @Test func whatStillOpensNothing() {
+        let none = ["sam's party on friday",            // a possessive name (D-431)
+                    "Interview on tuesday",             // a capital first word may be a name (rows are lowercased)
+                    "went to the dentist on friday",    // a verb first
+                    "we have dinner on saturday",       // "we"
+                    "funeral on friday",                // grief
+                    "meeting with her on monday",       // another person in it
+                    "plumber comes on monday",          // a clause
+                    "interview on tuesday. nervous",    // two sentences: no bare row
+                    "i have court on monday"]           // no frame, and "i" first
+        for row in none { #expect(SpeaksFirstOpening.thing(row, dated: true) == nil, "\(row)") }
+        // undated, a bare row is never opened
+        #expect(SpeaksFirstOpening.thing("interview on tuesday") == nil)
+    }
+}
