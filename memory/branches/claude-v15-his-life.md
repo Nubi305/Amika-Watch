@@ -275,3 +275,15 @@ In a full amika-brain pytest run under load, tests/test_genie_voice.py::test_a_g
 A foreground check_all.sh run wrapped in a 590 s timeout printed test counts of about 575, 2228 and 405 tests and then ended with exit=124, with no ALL PASSED line. Run it in the background with output to a log, and poll the log for the exit= line. The background rerun ended with ALL PASSED and exit=0, with 2789 Swift tests passed.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7205 agent","3534add4:L7206 tool","3534add4:L7210 agent","3534add4:L7223 tool"],"by":["claude-code"]} -->
+
+## D-1819 his-life round 51: closed ask frames open tier 1 for the 15 missed classes
+Decision: the ask gate in recall_care (Python) and BrainCare.swift (Swift) opens on 14 closed frames (`_ASK_FRAMES`) of an ask about his life that the earlier forms missed. Each frame is a closed person or fact noun of his, then a closed ask, and opening one opens tier 1 so the stronger repair runs. A question that helps him find the answer ("Can you text him?") is kept, and so is "I don't think you told me." and a one-word question such as "Spicy?" (chat, not a guess).
+Why: the lead's reviewer on round 50 found 16 of 40 made-up claims stayed on questions where no check opened at all; the check did not recognise 15 ways of asking. Traps first: 60 ordinary turns near those shapes open a check on 0 of 60.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7307 agent","3534add4:L7453 agent","3534add4:L7299 agent","3534add4:L7448 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1813 his-life round 51 own rows are not blind and do not stand in for the lead's bars
+Own 31 rows (written by the agent, not blind): the gate opens on 31 of 31 (lead 6), made-up stays 0 of 31 (lead 25), honest whole 30 of 31, true kept 31 of 31. Swift = Python on every recorded line (0 differ). These numbers are the agent's own check; the bars are judged on the reviewer's seventh blind set (T-190).
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7310 tool","3534add4:L7380 tool","3534add4:L7425 tool","3534add4:L7453 agent"],"by":["claude-code"]} -->
