@@ -298,7 +298,17 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   presented full screen from the screen in front (CrisisCardCover). WaysInUITests measures in the simulator: over a
   sheet, over the keyboard (the keyboard goes down first), and Apple's accessibility audit of the card. Not measured:
   a system alert on screen when the card comes (iOS draws it above any app), and VoiceOver speaking the card and moving
-  to it. The device steps are LAB 17 line L. Not measured on a real iPhone.
+  to it. The device steps are LAB 17 line L. Round 51-1: the card is owed until it is seen on screen and comes back
+  when the app closes the sheet under it; WaysInUITests measures a link while a sheet comes in, while one goes, and
+  the sheet under the card closed by the app (MEASURE lines say whether each moment really happened). Not measured: a
+  cold launch by amika://crisis with the crash prompt coming up (a UI test cannot launch the app by a link with its
+  test arguments).
+- **Ways in: a flagged turn dropped after its tell gets no cover** (reviewer round 51-2, by reading). The cover
+  (CrisisSheetRule) shows the card for a flagged turn the door drops at its entry: Send's queue full, or a turn that
+  enters while Delete All already runs. A flagged turn told while it waits its place, or while it sits in Send's queue,
+  is open at its tell (its card shows over the queue in the status bar, or the intent says the crisis reply); when
+  Delete All or its time drops it later, no tell comes and the cover does not show the card again. Typed words
+  refused during Delete All make no tell: their card is Delete All's notice, drawn in Chat's composer only. Not measured on a real iPhone.
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
 - **Someone else's fact can hold the user's question:** "My brother studied law." earlier in the conversation makes "What did I study?" read as held, so Amika answers instead of saying she doesn't have it (recall_care.held is a shared-word test with no subject). It errs towards holding, the safer side; a subject check was not added because recall lines ("He said: ...") and "my brother and I" make it easy to get wrong (his-life, fable round 16-b).

@@ -1,11 +1,17 @@
 import Foundation
 
-/// When the app puts the crisis card on screen by itself, over everything (ways-in, reviewer round 42-3),
-/// from the door's global hook (PhoneModel.onScreened, every person's turn). A flagged turn normally shows its card
-/// where its words went: beside her line in Chat, or over Send's queue in the status bar while it is queued. A flagged
-/// turn the door drops before that (Send's queue full, Delete All while it waited, a turn that gave up its place) would
-/// show its card nowhere, or only in Chat's composer (Delete All's notice); the cover is for that turn. An intent's flagged turn is left out: its own path sets
-/// the sheet (AppNavigator.open with its verdict), and the same card twice would only replace itself.
+/// When the app puts the crisis card on screen by itself, over everything (ways-in, reviewer round 42-3), from the
+/// door's global hook (PhoneModel.onScreened, every person's turn). A flagged turn normally shows its card where its
+/// words went: beside her line in Chat, or over Send's queue in the status bar while it is queued.
+///
+/// What the code covers (round 51-2): a flagged tell for a turn the door no longer holds one step later, with no card
+/// beside a line of it in Chat. That is a turn dropped at its entry: Send's queue full (its tell comes with no turn
+/// opened), and a turn that enters the door (PhoneModel.turn) while Delete All already runs (told, then closed at
+/// once; today only intents, left to their own path, and Wake, whose recording is not read before the queue, enter it).
+/// Not covered: a turn told while it waits its place or sits in Send's queue is open at its tell; when Delete All or its
+/// time drops it later, no tell comes, so no cover (docs/KNOWN_ISSUES.md). Typed words refused during Delete All make
+/// no tell: their card is the notice's, in Chat's composer. An intent's flagged turn is left out: its own path sets the
+/// card (AppNavigator.open with its verdict), and the same card twice would only replace itself.
 public enum CrisisSheetRule {
     /// The care to show in the sheet, or nil. Read just after the tell (one step later on the main actor), when a
     /// dropped turn is already closed. `turnOpen`: the door still holds the turn (running, waiting its place or queued);

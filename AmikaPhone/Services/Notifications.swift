@@ -322,7 +322,7 @@ final class AppNavigator {
     }
 
     /// amika://crisis on screen (reviewer round 38-3a): the card at once, by itself, not waiting for her line in Chat.
-    var crisisCard: ShownCrisisCard?
+    private(set) var crisisCard: ShownCrisisCard?  // set through showCrisis only
 
     /// The one link type (AmikaCore AmikaLink, ways-in), as AmikaLink.action says: the tab, and for amika://crisis the
     /// card. A link never starts the microphone (D-447): amika://talk opens the Amika tab, where the Talk button is.
@@ -335,8 +335,16 @@ final class AppNavigator {
         // The card the app shows for a crisis verdict, with the person's settings (country, card on or off).
         if action.showsCrisisCard, let settings = PhoneIntentDoor.model?.settings,
            let card = CrisisCard.forReply(care ?? CareNotice(categories: [.selfHarm]), settings: settings) {
-            crisisCard = ShownCrisisCard(card: card)
+            showCrisis(ShownCrisisCard(card: card))
         }
+    }
+
+    /// Sets the card owed and tells the cover at once (round 51): the view that follows `crisisCard` is under the card
+    /// while it is up and is not updated there, so Done's clear never reached the cover through it (Compile
+    /// 49018503882: the card still on screen after Done). nil takes the card away.
+    func showCrisis(_ shown: ShownCrisisCard?) {
+        crisisCard = shown
+        CrisisCardCover.shared.show(shown)
     }
 }
 

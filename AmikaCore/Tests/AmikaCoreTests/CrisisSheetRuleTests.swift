@@ -75,8 +75,36 @@ struct CrisisCoverWiringTests {
     @Test func theCardIsPresentedFromTheScreenInFront() throws {
         let cover = try Self.source("AmikaPhone/Intents/CrisisCardCover.swift")
         #expect(cover.contains("while let next = top.presentedViewController, !next.isBeingDismissed { top = next }"))
-        #expect(cover.contains("host.modalPresentationStyle = .fullScreen"))
+        #expect(cover.contains("card.modalPresentationStyle = .fullScreen"))
         #expect(cover.contains("#selector(UIResponder.resignFirstResponder)"))
         #expect(!cover.contains("UIWindow(windowScene:"))
+    }
+
+    /// 51-1: the card is owed until it is seen on screen: shown only once the host is in a window and not coming in,
+    /// tried again at the front's transition end or after a short wait that never gives up, and back when anything but
+    /// Done took it away.
+    @Test func theCardIsOwedUntilItIsSeenOnScreen() throws {
+        let cover = try Self.source("AmikaPhone/Intents/CrisisCardCover.swift")
+        let confirm = try #require(cover.range(of: "guard !host.isBeingPresented, host.viewIfLoaded?.window != nil else { return retry(after: host) }"))
+        let shown = try #require(cover.range(of: "shownId = wanted.id  // confirmed on screen"))
+        #expect(confirm.lowerBound < shown.lowerBound)
+        #expect(cover.components(separatedBy: "shownId = wanted.id").count == 2)  // nowhere else, not on present
+        #expect(cover.contains("front.transitionCoordinator == nil else { return retry(after: front) }"))
+        #expect(cover.contains("front.present(card, animated: true) { [weak self] in self?.reconcile() }"))
+        #expect(cover.contains("if card.presentingViewController == nil { retry(after: nil) }"))
+        #expect(cover.contains("coordinator.animate(alongsideTransition: nil)"))
+        #expect(cover.contains("retryDelay = min(retryDelay == .zero ? .milliseconds(20) : retryDelay * 2, .milliseconds(500))"))
+        #expect(cover.contains("guard left === host, wanted != nil else { return }"))
+        #expect(cover.contains("CrisisCardCover.shared.hostLeft(self)"))
+        // Done clears the card first, so a dismissal by Done is never taken for one by something else.
+        #expect(cover.contains("CrisisLinkSheet(card: shown.card) { AppNavigator.shared.showCrisis(nil) }"))
+        // Compile 49018503882: Done's clear went only through a view under the card, which is not updated there.
+        let navigator = try Self.source("AmikaPhone/Services/Notifications.swift")
+        #expect(navigator.contains("crisisCard = shown\n        CrisisCardCover.shared.show(shown)"))
+        for file in ["AmikaPhone/Intents/CrisisCardCover.swift", "AmikaPhone/Services/Notifications.swift",
+                     "AmikaPhone/Intents/PhoneIntentDoor.swift", "AmikaPhone/AmikaPhoneApp.swift"] {
+            let text = try Self.source(file)
+            #expect(!text.contains("crisisCard = ShownCrisisCard") && !text.contains("crisisCard = nil"), "\(file)")
+        }
     }
 }

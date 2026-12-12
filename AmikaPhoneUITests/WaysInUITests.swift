@@ -43,6 +43,8 @@ final class WaysInUITests: XCTestCase {
         app.open(URL(string: "amika://crisis")!)
         let done = cardShown(app, "ways-in-crisis-over-a-sheet")
         done.tap()
+        let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
+        XCTAssertTrue(card.waitForNonExistence(timeout: 10), "Done did not take the card away")
         let stayed = importField(app).waitForExistence(timeout: 10)
         shot(app, "ways-in-crisis-closed-sheet-under")
         if !stayed { tree(app, "after-done") }
@@ -63,6 +65,8 @@ final class WaysInUITests: XCTestCase {
         print("MEASURE ways-in crisis-over-keyboard keyboard-before=\(keyboardUp) keyboard-hittable-under-card=\(keyHit) done-hittable=\(done.isHittable)")
         XCTAssertFalse(keyHit, "the keyboard is still over the card")
         done.tap()
+        let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
+        XCTAssertTrue(card.waitForNonExistence(timeout: 10), "Done did not take the card away")
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the sheet under the card did not stay")
     }
 
@@ -77,7 +81,60 @@ final class WaysInUITests: XCTestCase {
         try AuditRules.steadyAudit(app, prefix: "AUDIT-WAYSIN", screen: "crisis-card", tabBar: .zero, in: self)
     }
 
+    /// Round 51-1 (a): the link while a sheet is still coming in. amika://memory-file and amika://crisis right after it,
+    /// with no wait between; the card is on screen at the end. MEASURE says whether the sheet was already up when the
+    /// second link went (if it was, the moment was not produced).
+    func testTheCrisisLinkWhileASheetComesIn() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaUITestMemoryLink"]
+        app.launch()
+        app.open(URL(string: "amika://memory-file")!)
+        let sheetAlreadyUp = importField(app).exists
+        app.open(URL(string: "amika://crisis")!)
+        print("MEASURE ways-in crisis-while-sheet-comes-in sheet-already-up=\(sheetAlreadyUp)")
+        _ = cardShown(app, "ways-in-crisis-while-a-sheet-comes-in")
+        settled(app, "ways-in-crisis-while-a-sheet-comes-in-end")
+    }
+
+    /// Round 51-1 (b): the link while a sheet is on its way out. The import sheet's Done, then amika://crisis at once;
+    /// the card is on screen at the end. MEASURE says whether the sheet was still there when the link went.
+    func testTheCrisisLinkWhileASheetGoes() {
+        let app = sheetUp()
+        app.buttons["keepMemoryDone"].firstMatch.tap()
+        let sheetStillThere = importField(app).exists
+        app.open(URL(string: "amika://crisis")!)
+        print("MEASURE ways-in crisis-while-sheet-goes sheet-still-there=\(sheetStillThere)")
+        _ = cardShown(app, "ways-in-crisis-while-a-sheet-goes")
+        settled(app, "ways-in-crisis-while-a-sheet-goes-end")
+    }
+
+    /// Round 51-1 (c): the card is up over a sheet and the app closes that sheet by itself (a second file opened in
+    /// Amika replaces the import sheet, so the first goes, and UIKit takes everything above it). The card comes back
+    /// with Done never tapped. MEASURE says whether the card was seen gone in between.
+    func testTheCardComesBackWhenTheAppClosesTheSheetUnderIt() {
+        let app = sheetUp()
+        app.open(URL(string: "amika://crisis")!)
+        let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
+        _ = cardShown(app, "ways-in-crisis-before-the-sheet-goes")
+        app.open(URL(string: "amika://memory-file")!)
+        let left = card.waitForNonExistence(timeout: 3)
+        print("MEASURE ways-in crisis-sheet-under-closed card-seen-gone=\(left)")
+        _ = cardShown(app, "ways-in-crisis-after-the-sheet-went")
+        settled(app, "ways-in-crisis-after-the-sheet-went-end")
+    }
+
     // MARK: - Helpers
+
+    /// Two seconds on, the card is still on screen with Done in reach (nothing undid it after it came).
+    private func settled(_ app: XCUIApplication, _ name: String) {
+        sleep(2)
+        let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
+        let done = app.buttons["crisisLinkDone"].firstMatch
+        let still = card.exists && done.exists && done.isHittable
+        shot(app, name)
+        if !still { tree(app, name) }
+        XCTAssertTrue(still, "the card did not stay on screen")
+    }
 
     /// The app with the import sheet up (amika://memory-file, a made-up file).
     private func sheetUp() -> XCUIApplication {
