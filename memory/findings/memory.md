@@ -85,3 +85,21 @@ Lead's probe (amika-watch-bridge/tools/meaning_probe.py, set tests/data/meaning_
 An unchanged rewrite of a fact (same text) moves only its time, with no fact_history row (memory.py's rule). takeBack(writtenAt:) then deleted a fact he had said earlier. Fixed in MemoryStore.swift: the refreshed list records the earlier time, and deleteAll clears it.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L6146 agent","722d2df1:L6470 tool"],"by":["claude-code"]} -->
+
+## F-memory-14 A wide digit in their words crashed recall on the Swift side; fixed on the lead
+A full-width or Arabic-Indic digit passed the digit test and then Int() or Double() returned nil where Python's int() reads it by value. String.asciiDigits in BrainText.swift is applied before Int and Double in BrainCare's times() and numbers(); RecallWideDigitsTests pins it; the fuzz run now shows crashes as crashes.
+Why: Found by parity-guard's fuzz (7d065557), taken on the lead as a patch (477c4fa8).
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-memory-15 Forget by word rules leaves the value somewhere in 12 of 20 stranger stores; the sheet must not say more than it does
+Heading-1 wrong 1 (a capitalised run at a sentence start read as the name); all ticked still leaves the value 12 of 20; heading-2 unrelated offered median 1, max 6. The rows missed share no word with the fact (a named day for a date, initials, a team name, feet for cm, a number said in pairs, a code with its space moved): that is MeaningRank's job, through the seam MemoryNearRanking.near (MemoryStore.nearRanker). Merge conditions: Compile green, heading-1 wrong 0 on a third fresh set, and fixed words after Forget and Fix that say what was removed by count and that she may still know it from other things they said. Plan 2.1 s and tap 1.6 s at 2,000 rows on Linux, off the main actor; the phone is not measured.
+Why: memory-see round 4 (bdeca62b), its second stranger's 20 stores, run once.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-memory-16 Blind round on parity-guard 42140b19: the veto drops paraphrased right facts; F settles on someone else's thing; nothing
+A (written proposals): not-theirs filed 31 | 11 of 45 (made up 13 | 1 of 25; someone else's 9 | 9 of 10; a guess 9 | 1 of 10); right proposals lost 3 | 25 of 60 (same words 0 of 17; other words 11 of 14; slang 6 of 10; a feeling as its effect 7 of 10; split over two sentences 1 of 9). parity-guard's own run through the real learn model lost 2 of 366, so the lead's bar on written proposals measured the mechanism, not the frequency: the deciding judge is end to end on blind tells in indirect speech (phone-eval; bars: not-theirs rows filed halved against the lead, gold facts lost to the veto at most 5 percent of those the model proposed). B: 0 of 40 rows change; taken-back like still filed 10 of 20, a lookalike's like dropped 6 of 20, both trees. F: settled when told 6 | 19 of 30 (bar 24; plain done report 1 of 6); settled when not told 2 | 3 of 30 (bar 1): someone else's same-named thing settles their own thread 3 of 3 where it had opened; a moved interview leaves two open threads; on both trees the bare My thing is on day kind opens no thread on 7 of 60. Lesson: a bar on a class-balanced written set says what a rule can do, not how often it will; set frequency bars on the real path.
+Why: fable-review-core, one stranger, 205 cases written from class descriptions before any result; a real store per case and
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

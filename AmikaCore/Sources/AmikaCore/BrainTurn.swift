@@ -264,6 +264,10 @@ public final class BrainSession {
         let taken = proactive || asked || crisis || unheld || story || canon != nil || !deedCare
         let deedContext = wide ? ([fullContext] + recallGiven).joined(separator: "\n\n") : fullContext
         let deed = taken ? nil : DeedTurn(his: text, context: deedContext, signal: signal)
+        // Round 2i: on a turn honesty, canon or story owns, deed care judges her own words after that rule's repair and
+        // drops only her claims; the owner's line is never read or cut (DeedCare.afterOwner). Never on crisis or unheld.
+        let mark = deed == nil && (asked || story || canon != nil) && !(proactive || crisis || unheld) && deedCare
+            ? DeedTurn(his: text, context: deedContext, signal: signal) : nil
         var deedCounted = false
         func deedFired() {
             if !deedCounted { fired.deed += 1 }
@@ -383,6 +387,20 @@ public final class BrainSession {
                 let (out, didFire) = BrainCanonCare.repair(said, key: canon, values: canonValues, character: persona.character)
                 said = out
                 if didFire { fired.canon += 1 }
+            }
+            if let mark, mark.gate {
+                let (out, didFire) = DeedCare.afterOwner(said, own: own, his: text, turn: mark)
+                said = out
+                if didFire {
+                    fired.deed += 1
+                    if !mark.said.isEmpty { deedLast = mark.said }
+                    // Round 52-1: the owner's check again on what is left, so its answer is always said
+                    if asked { said = BrainHonesty.repair(said, question: text).0 }
+                    if let canon { said = BrainCanonCare.repair(said, key: canon, values: canonValues, character: persona.character).0 }
+                    if story && !said.contains(BrainStoryCare.notHis) && !DeedCare.hersLeft(said, own: own) {
+                        said = [BrainStoryCare.notHis] + said  // nothing of hers answers him: story's own answer
+                    }
+                }
             }
             if said.isEmpty { throw EmptyReply() }
             let raw = BrainReply.tagged(said)
