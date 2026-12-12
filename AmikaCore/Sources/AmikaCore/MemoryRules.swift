@@ -1116,6 +1116,20 @@ public enum MemoryRules {
         stems(text).subtracting(whenWords).subtracting(smallTalk).subtracting(saidWords)
     }
 
+    // Round 24 (lead, item F; D-422; memory.py `told_outcome`): how a thread's thing went, told in a closed past form,
+    // about the thing (one of its topic words) or a pronoun in the turn right after the thing was named.
+    static let outcome = PyRegex(#"\b(?:went|was|were|got|passed|failed|lost|won|cancell?ed|canceled)\b"#, ignoreCase: true)
+    static let notOutcome = PyRegex(#"\b(?:moved|pushed|put\s+off|postponed|rescheduled|brought\s+forward|(?:'?ve|have|has)\s+got)\b"#, ignoreCase: true)
+    static let outcomePronoun = PyRegex(#"^\W*(?:(?:oh|well|yeah|yes|so|honestly)\W+)*(?:it|we|they|he|she)\b"#, ignoreCase: true)
+
+    static func toldOutcome(_ text: String, topic: Set<String>, named: Bool) -> Bool {
+        for sentence in sentences(text) {
+            if Py.rstrip(sentence).pyEndsWith("?") || !outcome.test(sentence) || notOutcome.test(sentence) { continue }
+            if !topic.isDisjoint(with: stems(sentence)) || (named && outcomePronoun.test(sentence)) { return true }
+        }
+        return false
+    }
+
     public enum ThreadKind: String, Sendable { case dated, undated }
 
     /// (day or nil, why) when this part of what he said is something a friend would ask about later.

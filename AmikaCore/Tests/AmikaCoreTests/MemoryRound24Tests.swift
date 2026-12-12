@@ -1,0 +1,69 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// Round 24 (lead, item F): every case of Fixtures/round24.json gives in Swift the thread state Python gave ("got",
+/// recorded by tools/round24_sets.py; the bars are held by amika-brain/tests/test_round24.py). A thread settles when he
+/// tells how its thing went in a closed past form (MemoryRules.toldOutcome), and stays open when he only mentions it.
+/// Times are UTC noon to 1 pm. Made-up text only.
+@Suite(.serialized)
+struct MemoryRound24Tests {
+    final class Clock: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: Double
+        init(_ value: Double) { self.value = value }
+        var now: Double { lock.lock(); defer { lock.unlock() }; return value }
+        func set(_ v: Double) { lock.lock(); value = v; lock.unlock() }
+    }
+
+    static func sets() throws -> [String: [String: [[String: Any]]]] {
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/round24", withExtension: "json"))
+        return try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: [String: [[String: Any]]]])
+    }
+
+    static func got(_ item: [String: Any]) throws -> String {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("amika-round24-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let clock = Clock(item["open_at"] as! Double)
+        let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { clock.now },
+                                    zone: TimeZone(identifier: "UTC")!)
+        var turns: [(Double, String, String)] = [(item["open_at"] as! Double, item["open"] as! String, "Mm.")]
+        if let prev = item["prev"] as? [String] { turns.append((item["prev_at"] as! Double, prev[0], prev[1])) }
+        turns.append((item["said_at"] as! Double, item["said"] as! String, "Mm."))
+        for (i, (at, his, hers)) in turns.enumerated() {
+            clock.set(at)
+            try store.addTurn(turnId: String(i), userText: his, replyText: hers, replyRaw: hers)
+            _ = try store.learnFrom(his)
+        }
+        return try store.threads().first?.state ?? "no-thread"
+    }
+
+    @Test func eachCaseGivesWhatPythonGave() throws {
+        let sides = try Self.sets()
+        var count = 0
+        for (side, classes) in sides {
+            for (cls, items) in classes {
+                for item in items {
+                    count += 1
+                    let mine = try Self.got(item)
+                    #expect(mine == item["got"] as? String, "\(side)/\(cls): \(item["said"]!) gave \(mine), Python \(item["got"]!)")
+                }
+            }
+        }
+        #expect(count == 60)
+    }
+
+    @Test(arguments: [
+        ("The interview was fine.", "interview bakery", false, true),
+        ("It went great, I got it!", "interview", true, true),
+        ("It went great, I got it!", "interview", false, false),
+        ("Still nervous about the interview.", "interview", false, false),
+        ("The interview got moved to next Tuesday.", "interview", false, false),
+        ("Was the interview okay, do you think?", "interview", false, false),
+        ("I've got the interview at ten.", "interview", false, false),
+    ])
+    func toldOutcome(_ text: String, _ topic: String, _ named: Bool, _ told: Bool) {
+        #expect(MemoryRules.toldOutcome(text, topic: MemoryRules.stems(topic), named: named) == told)
+    }
+}

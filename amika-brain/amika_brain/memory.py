@@ -824,6 +824,28 @@ def _topic(text: str) -> frozenset[str]:
     return stems(text) - _WHEN_WORDS - _SMALL_TALK - _SAID_WORDS
 
 
+# Round 24 (lead, item F; D-422): how a thread's thing went, told in a closed past form. A sentence of his tells it
+# when it has one of these forms, is no question and moves nothing to another day, and its subject is the thing (one of
+# the thread's topic words: "The interview was fine", "the wedding was beautiful") or a pronoun in the turn right after
+# the thing was named, by him or by her ("Was today the interview?" "It went great, I got it!"). Never "any turn after
+# the day": a word of the thread on its day without one of these forms ("still nervous about the interview") is not how
+# it went.
+_OUTCOME = _Rule(r"\b(?:went|was|were|got|passed|failed|lost|won|cancell?ed|canceled)\b", re.I)
+_NOT_OUTCOME = _Rule(r"\b(?:moved|pushed|put\s+off|postponed|rescheduled|brought\s+forward|(?:'?ve|have|has)\s+got)\b", re.I)
+_OUTCOME_PRONOUN = _Rule(r"^\W*(?:(?:oh|well|yeah|yes|so|honestly)\W+)*(?:it|we|they|he|she)\b", re.I)
+
+
+def told_outcome(text: str, topic: frozenset[str], named: bool) -> bool:
+    """True when a sentence of `text` tells how the thread whose topic words are `topic` went (round 24); `named`: the
+    turn right before this one named the thread's thing."""
+    for sentence in _sentences(text):
+        if sentence.rstrip().endswith("?") or not _OUTCOME.search(sentence) or _NOT_OUTCOME.search(sentence):
+            continue
+        if topic & stems(sentence) or (named and _OUTCOME_PRONOUN.search(sentence)):
+            return True
+    return False
+
+
 def thread_of(chunk: str, said_on: date) -> Optional[tuple[Optional[date], str]]:
     """(day or None, why) when this part of what he said is something a friend would ask about later: an event to come
     ("my interview is on Thursday"; not one already over, "I had the dentist today") or something going on ("my mum's
@@ -1569,7 +1591,12 @@ class MemoryStore:
         """His words settle a thread: the first thing he says after she asked about it (his answer), or, before she
         asked, his own words on it once its time has come ("the interview went well"). Returns what they settled."""
         today = date.fromtimestamp(at)
-        said = _topic(user_text)
+        with self.lock:
+            assert self.db is not None
+            before = self.db.execute("SELECT user_text, reply_text FROM turns WHERE kind = 'talk' AND id < (SELECT MAX(id) "
+                                     "FROM turns WHERE kind = 'talk' AND user_text = ? AND at <= ?) ORDER BY id DESC LIMIT 1",
+                                     (user_text[:4000], at)).fetchone()
+        named = _topic(" ".join(before)) if before else frozenset()  # what the turn right before this one named
         settled = []
         for thread in self.threads():
             if thread.said_at >= at or thread.state == "settled":
@@ -1579,7 +1606,7 @@ class MemoryStore:
             elif thread.state == "open":
                 started = date.fromisoformat(thread.event_on) if thread.event_on else date.fromtimestamp(thread.said_at) + timedelta(days=1)
                 topic = _topic(thread.text)
-                if today >= started and topic and len(topic & said) >= min(2, len(topic)):
+                if today >= started and topic and told_outcome(user_text, topic, bool(topic & named)):
                     settled.append(thread)
         for thread in settled:
             self._settle(thread.key, at)

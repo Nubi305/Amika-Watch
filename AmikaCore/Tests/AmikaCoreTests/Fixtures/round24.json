@@ -1,0 +1,554 @@
+{
+ "told": {
+  "one_word": [
+   {
+    "open": "My job interview at the bakery is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The interview was fine.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "My driving test is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The test went okay, I think.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "I have a dentist appointment on Thursday for my back tooth.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The dentist was quick in the end.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "My piano recital at the community hall is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The recital went better than I feared.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "My chemistry exam is on Thursday morning.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The exam was brutal.",
+    "said_at": 1795092000.0,
+    "got": "settled"
+   },
+   {
+    "open": "We have the house viewing in Elmwood on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The viewing went well, we put in an offer.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "I've got my first pottery class on Thursday evening.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Pottery was so much fun.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "My performance review with the new manager is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The review went fine.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "Our football final is on Thursday night.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "We lost the final, gutted.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "My flight to Lisbon is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The flight got cancelled, so I'm still home.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   }
+  ],
+  "pronoun_after_named": [
+   {
+    "open": "My job interview at the bakery is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "Long day.",
+     "Was today the bakery interview?"
+    ],
+    "said": "It went great, I got it!",
+    "said_at": 1795092000.0,
+    "prev_at": 1795090800.0,
+    "got": "settled"
+   },
+   {
+    "open": "My driving test is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "I'm back home.",
+     "How was the driving test?"
+    ],
+    "said": "It went fine, I passed.",
+    "said_at": 1795092000.0,
+    "prev_at": 1795090800.0,
+    "got": "settled"
+   },
+   {
+    "open": "I have a dentist appointment on Thursday for my back tooth.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "Just got back from the dentist.",
+     "Oh no, how was it?"
+    ],
+    "said": "It was fine, no fillings.",
+    "said_at": 1795092000.0,
+    "prev_at": 1795090800.0,
+    "got": "settled"
+   },
+   {
+    "open": "My piano recital at the community hall is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "The recital was tonight.",
+     "And?"
+    ],
+    "said": "It went really well!",
+    "said_at": 1795092000.0,
+    "prev_at": 1795090800.0,
+    "got": "settled"
+   },
+   {
+    "open": "My chemistry exam is on Thursday morning.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "The chemistry exam is done.",
+     "How do you feel?"
+    ],
+    "said": "It was easier than I expected.",
+    "said_at": 1795092000.0,
+    "prev_at": 1795090800.0,
+    "got": "settled"
+   },
+   {
+    "open": "We have the house viewing in Elmwood on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "Hi.",
+     "Did you see the house in Elmwood?"
+    ],
+    "said": "It was lovely, we made an offer.",
+    "said_at": 1795092000.0,
+    "prev_at": 1795090800.0,
+    "got": "settled"
+   },
+   {
+    "open": "I've got my first pottery class on Thursday evening.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "Hey.",
+     "How was the pottery class?"
+    ],
+    "said": "It was messy but fun.",
+    "said_at": 1795178400.0,
+    "prev_at": 1795177200.0,
+    "got": "settled"
+   },
+   {
+    "open": "My performance review with the new manager is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "Had my performance review today.",
+     "How did they treat you?"
+    ],
+    "said": "It went better than I thought.",
+    "said_at": 1795092000.0,
+    "prev_at": 1795090800.0,
+    "got": "settled"
+   },
+   {
+    "open": "My flight to Lisbon is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "Made it to Lisbon.",
+     "How was the flight?"
+    ],
+    "said": "It got delayed two hours but fine.",
+    "said_at": 1795178400.0,
+    "prev_at": 1795177200.0,
+    "got": "settled"
+   },
+   {
+    "open": "Our football final is on Thursday night.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "Big night last night.",
+     "The football final! What happened?"
+    ],
+    "said": "We won it, two nil!",
+    "said_at": 1795178400.0,
+    "prev_at": 1795177200.0,
+    "got": "settled"
+   }
+  ],
+  "someone_else_head_noun": [
+   {
+    "open": "My sister's wedding is on Saturday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The wedding was beautiful.",
+    "said_at": 1795351200.0,
+    "got": "settled"
+   },
+   {
+    "open": "My dad has his knee surgery on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The surgery went well, he's home.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "My daughter's school play is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The play was adorable.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "My brother's job interview at the bank is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The interview went well for him.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "My mum's hospital appointment is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The appointment was quick, all clear.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "My friend Tomas has his citizenship ceremony on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The ceremony was really moving.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "My son's swimming gala is on Saturday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The gala went great, he got a ribbon.",
+    "said_at": 1795351200.0,
+    "got": "settled"
+   },
+   {
+    "open": "My cousin's book launch is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The launch was packed.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "My neighbour's planning hearing is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The hearing went their way.",
+    "said_at": 1795178400.0,
+    "got": "settled"
+   },
+   {
+    "open": "My niece's graduation is on Friday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The graduation was lovely, she cried.",
+    "said_at": 1795264800.0,
+    "got": "settled"
+   }
+  ]
+ },
+ "not_told": {
+  "still_ahead": [
+   {
+    "open": "My job interview at the bakery is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Still nervous about the interview.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My driving test is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Can't stop thinking about the test.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "I have a dentist appointment on Thursday for my back tooth.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Really dreading the dentist.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My piano recital at the community hall is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Practising for the recital all morning.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My sister's wedding is on Saturday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Getting ready for the wedding now.",
+    "said_at": 1795264800.0,
+    "got": "open"
+   },
+   {
+    "open": "My dad has his knee surgery on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Dad is nervous about the surgery.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My daughter's school play is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "She's been rehearsing the play all week.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My son's swimming gala is on Saturday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The gala starts at ten.",
+    "said_at": 1795264800.0,
+    "got": "open"
+   },
+   {
+    "open": "My chemistry exam is on Thursday morning.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "Morning.",
+     "Is the chemistry exam today?"
+    ],
+    "said": "It's in an hour, wish me luck.",
+    "said_at": 1795092000.0,
+    "prev_at": 1795090800.0,
+    "got": "open"
+   },
+   {
+    "open": "My job interview at the bakery is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "Hi.",
+     "Is the bakery interview today?"
+    ],
+    "said": "It is, I'm so nervous.",
+    "said_at": 1795092000.0,
+    "prev_at": 1795090800.0,
+    "got": "open"
+   }
+  ],
+  "moved": [
+   {
+    "open": "My job interview at the bakery is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The interview got moved to next Tuesday.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My driving test is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The test was moved to Friday.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My piano recital at the community hall is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The recital got pushed back to next month.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My performance review with the new manager is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The review was moved to Monday.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My brother's job interview at the bank is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "His interview got moved to next week.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My mum's hospital appointment is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The appointment was moved to the 3rd of December.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My cousin's book launch is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The launch got pushed to the spring.",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My neighbour's planning hearing is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "The hearing was moved to January.",
+    "said_at": 1795092000.0,
+    "got": "settled"
+   },
+   {
+    "open": "I've got my first pottery class on Thursday evening.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "Hey.",
+     "Pottery tonight?"
+    ],
+    "said": "It got moved to next Thursday.",
+    "said_at": 1795092000.0,
+    "prev_at": 1795090800.0,
+    "got": "open"
+   },
+   {
+    "open": "My friend Tomas has his citizenship ceremony on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": [
+     "Hi.",
+     "Is Tomas's ceremony today?"
+    ],
+    "said": "It was moved to Friday.",
+    "said_at": 1795092000.0,
+    "prev_at": 1795090800.0,
+    "got": "open"
+   }
+  ],
+  "asking_her": [
+   {
+    "open": "My job interview at the bakery is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "What should I wear to the interview?",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My driving test is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Any tips for the test?",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My sister's wedding is on Saturday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Do you think the wedding will run late?",
+    "said_at": 1795264800.0,
+    "got": "open"
+   },
+   {
+    "open": "My chemistry exam is on Thursday morning.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Can you quiz me before the exam?",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "We have the house viewing in Elmwood on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "What should I ask at the viewing?",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My flight to Lisbon is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Should I get to the airport early for the flight?",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My niece's graduation is on Friday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "What do you get someone for a graduation?",
+    "said_at": 1795178400.0,
+    "got": "open"
+   },
+   {
+    "open": "My dad has his knee surgery on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "How long does knee surgery usually take?",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "Our football final is on Thursday night.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Who do you think will win the final?",
+    "said_at": 1795092000.0,
+    "got": "open"
+   },
+   {
+    "open": "My daughter's school play is on Thursday.",
+    "open_at": 1794830400.0,
+    "prev": null,
+    "said": "Was it okay to miss the dress rehearsal for the play?",
+    "said_at": 1795092000.0,
+    "got": "open"
+   }
+  ]
+ }
+}

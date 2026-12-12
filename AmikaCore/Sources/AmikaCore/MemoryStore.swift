@@ -840,7 +840,11 @@ public final class MemoryStore: @unchecked Sendable {
     /// His words settle a thread: his answer after she asked, or his own words on it once its time has come.
     private func settleFrom(_ userText: String, at: Double) throws -> [MemoryThread] {
         let today = day(at)
-        let said = MemoryRules.topic(userText)
+        // what the turn right before this one named (round 24)
+        let before = try read("SELECT user_text, reply_text FROM turns WHERE kind = 'talk' AND id < (SELECT MAX(id) FROM turns "
+                              + "WHERE kind = 'talk' AND user_text = ? AND at <= ?) ORDER BY id DESC LIMIT 1",
+                              [.text(Py.prefix(userText, 4000)), .real(at)]).first
+        let named = before.map { MemoryRules.topic(($0[0].text ?? "") + " " + ($0[1].text ?? "")) } ?? []
         var settled: [MemoryThread] = []
         for thread in try threads() {
             if thread.saidAt >= at || thread.state == "settled" { continue }
@@ -855,7 +859,7 @@ public final class MemoryStore: @unchecked Sendable {
                     started = day(thread.saidAt).adding(days: 1)
                 }
                 let topic = MemoryRules.topic(thread.text)
-                if today >= started && !topic.isEmpty && topic.intersection(said).count >= min(2, topic.count) {
+                if today >= started && !topic.isEmpty && MemoryRules.toldOutcome(userText, topic: topic, named: !topic.isDisjoint(with: named)) {
                     settled.append(thread)
                 }
             }
