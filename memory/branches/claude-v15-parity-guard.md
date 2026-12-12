@@ -93,3 +93,35 @@ AmikaCore full swift test on this Linux PC: Full AmikaCore `swift test` on this 
 Corrected 2026-12-12 by the self-check (L383, L403); it said: "Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`E…"
 
 <!-- librarian {"since":"2026-12-12","evidence":["b4967f56:L383 tool","b4967f56:L403 tool"],"by":["claude-code"]} -->
+
+## D-1402 everyday care words are not her day's words in day_care
+Decision: day_care.given() leaves the care words (eat, sleep, asleep, sleepy, rest, drink, drank, drunk, every form stems() gives) out of the words a sentence shares with her day, and 'yet' is a common word. Her scene line 'She asked three times whether I am eating properly.' put 'eat' into her day words, so repair() dropped his 'Did you eat yet?' at weekend nights; 'bowl not yet cleared' did the same at weekday noon. Checked at 16 slots of scenes.json: 'Did you eat yet?', 'Have you eaten?', 'Did you sleep?' and 'Did you get some rest?' are kept in both brains; 6,079 parity cases replay with 0 differences. Why: the bug is F-general-07 (day_care cut 'Did you eat yet?' on weekend nights). Rejected: none recorded. Held-out: not measured.
+Why `yet` is added to `_COMMON`: "yet" from "bowl not yet cleared" counts as one of her day's words, and `_FILLER` already treats it as filler.
+Why the weekday noon test uses only a care word in the sentence: at weekday noon "eat" is not one of her day's words because of the three-letter rule, so the test needs a care word in the sentence rather than relying on "eat" being counted.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["b4967f56:L1797 agent","b4967f56:L1802 agent","b4967f56:L1903 agent","b4967f56:L1908 agent","b4967f56:L1916 agent","b4967f56:L1925 agent","b4967f56:L1926 tool","b4967f56:L2028 agent","b4967f56:L1801 agent","b4967f56:L1907 agent"],"by":["claude-code"]} -->
+
+## F-build-1401 A stale .build after a merge crashed swift test with signal 11
+After merging the lead's branch, swift test crashed in all 3 runs with signal 11 (Program crashed: Bad pointer dereference, thread at MindGovernor.reply(_:onToken:), MindGovernor.swift:135). Running rm -rf AmikaCore/.build and rebuilding passed 3 of 3 (1,918 tests).
+
+<!-- librarian {"since":"2026-12-12","evidence":["b4967f56:L1171 tool","b4967f56:L1185 tool","b4967f56:L1202 tool","b4967f56:L1215 agent","b4967f56:L1219 tool"],"by":["claude-code"]} -->
+
+## F-memory-1401 MemoryStore.learn_from raises OverflowError on a huge day count; Swift does not
+learn_from('In 5000000 days the comet returns.') raises OverflowError: date value out of range in amika-brain's memory.py (event_date / event_day). This is one of the 6 Python-side cases in the 545 memory and learn-call differences (F-parity-03).
+
+<!-- librarian {"since":"2026-12-12","evidence":["b4967f56:L2181 agent","b4967f56:L2182 tool"],"by":["claude-code"]} -->
+
+## F-parity-1405 Swift string checks compare Characters; Python compares code points, so combining marks change results
+Swift's hasPrefix, hasSuffix, contains, dropFirst and count compare Characters, so a combining mark (U+0301, U+0345) joins the character before it. Python compares code points. Before the fix the judge showed 29 rule-vector differences on each of seeds 7, 8 and 9, and 1 stream difference. Round 4 ported the checks to code-point helpers (pyStartsWith, pyEndsWith, pyHas, pyDropFirst), made replacements literal (options: .literal), and ported Python's lower and capitalize. Judge on 2a2d58a: 0 rule-vector differences on seeds 7, 8 and 9, 0 whole turns, memory 545 unchanged.
+
+<!-- librarian {"since":"2026-12-12","evidence":["b4967f56:L1486 agent","b4967f56:L1487 tool","b4967f56:L1504 agent","b4967f56:L1567 agent","b4967f56:L1604 agent","b4967f56:L1619 tool","b4967f56:L1627 agent","b4967f56:L1644 tool"],"by":["claude-code"]} -->
+
+## F-parity-1406 Breakdown of the 545 memory and learn-call differences by cause
+On head e4d04b5 the judge's diff-report has the same 545 entries as before: 481 from newer Unicode (Swift treats characters such as U+1FAE9 as printable where Python 3.12's Unicode 15.0 leaves them unassigned, so the judge's unicode check runs on different tables), 55 from final sigma (Swift keeps σ where Python gives ς at the end of a word), 6 from Python's OverflowError on a huge day count, and 3 from a decomposed accent (Café written with a combining mark: Swift stems 'caf', Python 'cafe'). The counts add up to 545. Rules seed 7 is 0.
+
+<!-- librarian {"since":"2026-12-12","evidence":["b4967f56:L2127 tool","b4967f56:L2131 tool","b4967f56:L2138 agent","b4967f56:L2141 agent","b4967f56:L2144 agent","b4967f56:L2195 agent","b4967f56:L2199 agent"],"by":["claude-code"]} -->
+
+## F-tests-1402 The full non-ASCII backstop fixture made timed AmikaCore tests fail; an idle-priority thread fixed it
+Running all 28 test characters (272,328 lines) through CrisisBackstop inside AmikaCore swift test failed the timed tests (memory recall and filing p95, the learn call's waits) in 2 of 3 full runs on this 4-core Linux machine. Fix: the fixture keeps 14 of the 28 characters (136,164 lines, one per kind of behaviour in each class), and the work runs on one Thread whose scheduling is set to SCHED_IDLE with sched_setscheduler (the main thread is unaffected). 3 of 3 full runs then passed (1,918 tests at that time).
+
+<!-- librarian {"since":"2026-12-12","evidence":["b4967f56:L1373 agent","b4967f56:L1374 tool","b4967f56:L1376 agent","b4967f56:L1382 agent","b4967f56:L1390 agent","b4967f56:L1391 tool","b4967f56:L1392 agent","b4967f56:L1398 tool"],"by":["claude-code"]} -->
