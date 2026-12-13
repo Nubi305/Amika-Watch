@@ -916,9 +916,15 @@ Then update `HelplineTable.checked`.
   (`MemoryStore.addTurn`), Chat's cache, the turns waiting for a Mac, and on the Bridge `chat_history` and her brain's
   transcript (PRIVACY.md has the times). So they can come back in her prompt's history (D-413), in a recalled moment
   and in a "Keep her memory" file. Nothing is learned from them: no fact, no name, no learn call (iPhone:
-  `BrainMemoryStore.keepOrThrow(flagged:)`; Mac: brain.py `_archive`, tested on both). Our Story does not quote a
-  line the screening flags when the page is written (`journal.py` `_quotable`; each line is read on its own there, so
-  a turn flagged only together with the turn before it can still be quoted). Whether the words are removed when the
+  `BrainMemoryStore.keepOrThrow(flagged:)`; Mac: brain.py `_archive`, tested on both). On the Mac that holds only for
+  a turn the phrases flag on its own: her brain sees the card as a mark in the context line (`crisis_care.MARK`),
+  which app.py and streaming.py build from `backstop.matches` before her reply. A card from the screen's model, the
+  guard or the pair comes from `Screening.finish` after her reply, when her brain has already kept the turn, so on
+  the Mac that turn is still learned from (open; KNOWN_ISSUES). Our Story does not quote a line the screening flags
+  when the page is written (`journal.py` `_quotable`). Each line is read with his line before it, as a live turn is:
+  the same conversation, at most `PAIR_WINDOW_S` (10 minutes) earlier, with that line's own verdict
+  (`crisis.held_for_care(..., previous=...)`). A line with no such line in the day's kept history is read alone.
+  Whether the words are removed when the
   conversation ends is an open decision (docs/drafts/PRIVACY_phone_first.md, OPEN 1).
 - The Lab keeps the last 50 latencies in memory only; Delete All clears them (`crisis_lab` store, tested).
 - The iPhone keeps `care` on the chat line in memory only (Chat's cache file drops it; the kept-reply file above is

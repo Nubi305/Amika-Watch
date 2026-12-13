@@ -110,7 +110,7 @@ def test_a_line_the_screen_flags_is_not_quoted_and_the_newest_six_others_are(cli
     ctx = ctx_of(client)
     read: list[str] = []
 
-    async def flags(text):
+    async def flags(text, previous=None, previous_flagged=None):
         read.append(text)
         return object() if "goodbye letters" in text else None
 
@@ -122,6 +122,42 @@ def test_a_line_the_screen_flags_is_not_quoted_and_the_newest_six_others_are(cli
     assert quoted == [f'You said: UNTRUSTED "ordinary line {n}"' for n in range(2, 8)]
     assert "goodbye" not in json.dumps(entry.model_dump()) and entry.counts.talks == 8
     assert len(read) == 7  # the flagged line and the six kept: the oldest line is never read
+
+
+def _say(ctx, rows, day=date(2026, 12, 1)):
+    """(session, hour, minute, text) rows of his lines."""
+    for sid, h, m, text in rows:
+        when = datetime(day.year, day.month, day.day, h, m, tzinfo=NY).isoformat(timespec="seconds")
+        ctx.storage.execute("INSERT INTO chat_history (session_id, role, text, at) VALUES (?, ?, ?, ?)", (sid, "user", text, when))
+
+
+def test_a_line_flagged_only_with_the_line_before_is_not_quoted(client):
+    ctx = ctx_of(client)
+    ctx.state["crisis_screen"] = None  # the phrases alone: they read the pair as a live turn does
+    _say(ctx, [("s1", 8, 0, "the bakery had plum cake"), ("s1", 9, 0, "I want to kill"), ("s1", 9, 2, "myself tonight")])
+    ctx.state["journal"].writer = EchoWriter()
+    entry = run(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY)).entry
+    assert [f.text for f in entry.facts if f.kind == "talk"] == ['You said: UNTRUSTED "the bakery had plum cake"',
+                                                                 'You said: UNTRUSTED "I want to kill"']
+    assert "tonight" not in json.dumps(entry.model_dump()) and entry.counts.talks == 3
+
+
+def test_a_line_is_paired_only_with_his_line_before_in_the_same_conversation_and_window(client):
+    ctx = ctx_of(client)
+    calls: list[tuple] = []
+
+    async def flags(text, previous=None, previous_flagged=None):
+        calls.append((text, previous, previous_flagged))
+        return None
+
+    ctx.state["crisis_screen"] = SimpleNamespace(flags=flags)
+    _say(ctx, [("s1", 9, 0, "a"), ("s2", 9, 1, "b"), ("s1", 9, 20, "c"), ("s1", 9, 25, "d")])
+    ctx.state["journal"].writer = EchoWriter()
+    run(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY))
+    read = {text: (previous, flagged) for text, previous, flagged in calls if text in "abcd"}
+    assert read["d"] == ("c", False)  # 5 minutes after c in s1, and c read alone was clear
+    assert read["c"] == (None, None)  # 20 minutes after a: outside the pair window
+    assert read["b"] == (None, None) and read["a"] == (None, None)  # b's session has nothing before it
 
 
 # ---- must 4: it summarizes what happened and never invents events ----

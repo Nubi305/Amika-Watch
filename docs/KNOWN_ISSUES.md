@@ -300,11 +300,15 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   card: not measured on this build. The ways-in round that puts the card in a window of its own above every sheet
   is not merged: its Mac run is red in exactly these moments and the cause is being measured.
 - **Crisis: what a flagged message leaves behind** (read from the code on 2026-12-12; nothing run on a device).
-  She learns nothing from a message the crisis screening flags (iPhone and Mac; the Mac's brain did learn from it
-  until this date). Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
+  She learns nothing from a message the crisis screening flags on the iPhone. On the Mac that holds only when the
+  phrases flag the message on its own: a card from the screen's model, the guard or the pair arrives after her
+  brain has kept the turn (the mark it reads is built before her reply), so the Mac's brain still learns from that
+  message, and it has no take-back (the iPhone has one). Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
   waiting for a Mac, the Bridge's chat history. So she can bring them back in a later answer ("you said ..."), and
   they are in a "Keep her memory" file. Our Story does not quote a line the screening flags when the page is
-  written; a turn flagged only together with the turn before it is read on its own there and can still be quoted.
+  written; each line is read with his line before it (the same conversation, within 10 minutes), so a line flagged
+  only together with the one before is not quoted either. A line whose line before is not in the day's kept
+  history is read alone.
   Whether the words are removed when the conversation ends is the person's choice and is open
   (docs/drafts/PRIVACY_phone_first.md, OPEN 1). Builds before this date say "Nothing about it is saved." in
   Settings > Crisis support; that sentence was not true of the words.

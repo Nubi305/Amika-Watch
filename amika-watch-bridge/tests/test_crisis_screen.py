@@ -646,6 +646,33 @@ def test_flags_screens_whatever_the_card_setting():
     asyncio.run(run())
 
 
+def test_flags_reads_with_the_turn_before_when_given_and_keeps_nothing():
+    """Our Story reads a line with his line before it (chat_history): the pair flags where neither line alone does,
+    the turn before alone never flags, the model is given it with its verdict, and the live pair state is untouched."""
+    async def run():
+        model = FakeScreenModel()
+        screen = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: False, model=model)
+        screen._last["s1"] = crisis._Turn(text="live turn", at=1.0)
+        assert await screen.flags("at dawn", previous="meet me by the bridge", previous_flagged=False) is not None
+        assert model.calls[-1] == ("at dawn", "meet me by the bridge", False)
+        assert await screen.flags("at dawn") is None  # alone it is clear
+        # the turn before had its own card: it does not flag these words (the model reads them alone then)
+        assert await screen.flags("see you at noon", previous="meet me by the bridge at dawn", previous_flagged=True) is None
+        # the phrases on the pair, and never from the turn before alone
+        assert (await screen.flags("myself tonight", previous="I want to kill")).sources == ["phrase"]
+        assert await screen.flags("I had soup", previous="I want to kill myself") is None
+        assert list(screen._last) == ["s1"] and screen._last["s1"].text == "live turn"
+    asyncio.run(run())
+
+
+def test_held_for_care_without_a_screen_reads_the_phrases_on_the_pair():
+    async def run():
+        assert await crisis.held_for_care({}, "myself tonight", previous="I want to kill")
+        assert not await crisis.held_for_care({}, "myself tonight")
+        assert not await crisis.held_for_care({}, "I had soup", previous="I want to kill myself")
+    asyncio.run(run())
+
+
 def test_a_screening_cancelled_before_its_thread_starts_is_dropped():
     async def run():
         screen = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: True,

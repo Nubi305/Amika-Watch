@@ -260,20 +260,40 @@ def workout_word(text: str) -> str:
     return " ".join(_WORD.sub(" ", text or "").split())[:40]
 
 
-async def _quotable(ctx: AppContext, rows: list, limit: int) -> list:
+async def _quotable(ctx: AppContext, rows: list, limit: int, paired: bool = False) -> list:
     """The newest `limit` of the user's lines that may be quoted into a page, oldest first. A line the crisis screening
     flags (the phrases, the screen's model, any guard: crisis.held_for_care, read now and nothing about it stored) is
     counted with the day's talks and never quoted: what was said in a hard moment does not come back as a line of
-    the day. The lines are read newest first and the reading stops at `limit` kept, so a day costs at most that many
-    readings plus one per flagged line."""
-    from .crisis import held_for_care  # here, not at the top: crisis.py loads the screen's model files on import paths
+    the day. The lines are read newest first and the reading stops at `limit` kept.
+
+    `paired` (talk lines, which carry session_id and at): each line is read with his line before it, as the live turn
+    was (the same session, at most crisis.PAIR_WINDOW_S earlier), and that line's own verdict, so a line flagged only
+    with the one before is not quoted either. A day then costs at most two readings a quoted line plus two a flagged
+    one. Lines older than the day, or no longer kept in chat_history, are not there to pair with: such a line is
+    read alone."""
+    from .crisis import PAIR_WINDOW_S, held_for_care  # here, not at the top: crisis.py loads the screen's model files on import paths
+
+    def before(i: int):
+        if not paired:
+            return None
+        row, at = rows[i], _parse(rows[i]["at"])
+        for j in range(i - 1, -1, -1):
+            if rows[j]["session_id"] != row["session_id"]:
+                continue
+            prev_at = _parse(rows[j]["at"])
+            if at is None or prev_at is None or (at - prev_at).total_seconds() > PAIR_WINDOW_S:
+                return None
+            return rows[j]["text"]
+        return None
 
     kept: list = []
-    for row in reversed(rows):
+    for i in range(len(rows) - 1, -1, -1):
         if len(kept) == limit:
             break
-        if not await held_for_care(ctx.state, row["text"]):
-            kept.append(row)
+        previous = before(i)
+        previous_flagged = await held_for_care(ctx.state, previous) if previous else None
+        if not await held_for_care(ctx.state, rows[i]["text"], previous, previous_flagged):
+            kept.append(rows[i])
     return kept[::-1]
 
 
@@ -293,7 +313,7 @@ async def collect_facts(ctx: AppContext, start: datetime, end: datetime) -> DayF
         day.counts.talks = len(said)
         day.add("talk_count", f"You talked with Amika {_plural(len(said), 'time', 'times')} in "
                               f"{_plural(len(sessions), 'conversation', 'conversations')}.")
-        for row in await _quotable(ctx, said, MAX_QUOTED_TALK):
+        for row in await _quotable(ctx, said, MAX_QUOTED_TALK, paired=True):
             quote = clean_untrusted(row["text"], 120).replace('"', "'")
             if quote:
                 day.add("talk", f'You said: UNTRUSTED "{quote}"')

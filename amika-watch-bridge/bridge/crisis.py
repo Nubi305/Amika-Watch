@@ -518,33 +518,43 @@ class CrisisScreen:
         screening = self.start(user_text)
         return await screening.finish() if screening else None
 
-    async def flags(self, text: str) -> Optional[Care]:
+    async def flags(self, text: str, previous: Optional[str] = None,
+                    previous_flagged: Optional[bool] = None) -> Optional[Care]:
         """Before an action on his words (a mail reply sent, a note kept, a parked tool call approved): the whole
         screening (phrases, the screen's model, any guard within its wait), whether or not the card is on in
-        Settings. The Care when it flags, else None. Never raises."""
+        Settings. The Care when it flags, else None. Never raises.
+
+        `previous`: his turn before these words when the caller has it (Our Story's lines, from chat_history: the same
+        session, within PAIR_WINDOW_S), read as a live turn reads it: the phrases on the two together, the screen's
+        model with it and `previous_flagged` (its own verdict when known), the guard on the pair only when that turn
+        was clear (`previous_flagged` False). The turn before alone never flags these words. Nothing is kept: the
+        pair state of live turns (`_last`) is not read or changed."""
         if not (text or "").strip():
             return None
+        before = _Turn(text=previous, at=0.0, flagged=previous_flagged) if (previous or "").strip() else None
         try:
-            care = await Screening(self, text, crisis=True).finish()
+            care = await Screening(self, text, crisis=True, previous=before).finish()
         except Exception as exc:  # the phrases alone, then
             log_event(self.logger, "crisis screen failed", logging.WARNING, event="crisis_screen", status="error",
                       error_kind=type(exc).__name__)
-            return Care(categories=["self_harm"], sources=["phrase"]) if backstop.matches(text) else None
+            return Care(categories=["self_harm"], sources=["phrase"]) if phrase_flag(text, previous) else None
         return care if care is not None and care.kind == "crisis" and care.sources else None
 
 
 HELD_FOR_CARE = "held_for_care"  # the error word when an action on his words is not done because they flagged
 
 
-async def held_for_care(state: dict, text: str) -> bool:
-    """True when `text` must not be acted on (sent, saved, approved): the crisis screening flags it. A Bridge without
-    this feature's screen still has the phrase backstop. Nothing about it is stored or logged here."""
+async def held_for_care(state: dict, text: str, previous: Optional[str] = None,
+                        previous_flagged: Optional[bool] = None) -> bool:
+    """True when `text` must not be acted on (sent, saved, approved, quoted): the crisis screening flags it, read with
+    `previous` (his turn before, when the caller has it: CrisisScreen.flags). A Bridge without this feature's screen
+    still has the phrase backstop, on the pair as well. Nothing about it is stored or logged here."""
     if not (text or "").strip():
         return False
     screen = state.get("crisis_screen")
     if screen is None:
-        return backstop.matches(text)
-    return await screen.flags(text) is not None
+        return phrase_flag(text, previous)
+    return await screen.flags(text, previous, previous_flagged) is not None
 
 
 class Screening:
