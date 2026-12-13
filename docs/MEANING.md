@@ -106,6 +106,19 @@ crisis-reach read a3b46b60 and asked for these before the one Compile. How each 
 | The fill's priority | Each batch is computed in a child task at `.utility`. | Read from the code; not measured on a phone. |
 | Device day | The report's `crisis_screen_with_meaning_fill` line: crisis reads' p95 with a fill beside them and alone. | `tools/test_device_day_report.py::test_crisis_reads_with_a_meaning_fill` |
 
+**The crisis card's hook and the gate (ways-in's `PhoneModel.onScreened` → `CrisisCardHook`, read on the lead at
+9fda6f61): neither can wait on the other.**
+- `onScreened` is called on the main actor after the turn's screen has answered, so `care(for:)` has already returned
+  and left `gate.screen`.
+- The hook takes no lock and touches neither the gate nor `MeaningNear`; it posts the card one step later.
+- `gate.screen` is one atomic add on the way in and one on the way out. It waits for nothing, so a screening never
+  waits on the hook, the gate or meaning.
+- Meaning work never runs on the main actor: the fill's batches are `.utility` tasks.
+- One cost for a later caller: `MeaningNear.near` reads its query through `encoder.query`, which sleeps in 2 ms steps
+  for at most 200 ms while a screening or turn runs. Called on the main actor, it could hold main, and so a card's
+  delivery, for at most about 245 ms (200 ms plus one row). It never holds a screening. Nothing calls `near` yet; its
+  caller should call it off the main actor.
+
 crisis-reach's own timing (Linux release, 300 crisis reads) was p95 97.6 ms alone and 98.7 ms with a fill on the
 shared gate. The phone is not measured.
 
