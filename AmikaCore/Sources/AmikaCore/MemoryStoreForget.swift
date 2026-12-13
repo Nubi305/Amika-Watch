@@ -87,6 +87,8 @@ public struct ForgetNeedles: Sendable, Equatable {
         var anchorWhole = false
         /// A value that is a code or a plate ("KV19 TRL"), letters and digits run together: it matches whole only.
         var code: String? = nil
+        /// The fact's verb when its subject is the person ("He works at…": "work"); blind round 69.
+        var personVerb: String? = nil
     }
     /// How surely a line says the fact: it says it (the sheet's first list, ticked), it may (the second, unticked).
     public enum Strength: Int, Sendable, Comparable {
@@ -158,7 +160,32 @@ public struct ForgetNeedles: Sendable, Equatable {
             let said = MemoryStore.terms(sentence)
             let valueAt = said.firstIndex { group.value.contains($0.term) } ?? said.endIndex
             if said[..<valueAt].contains(where: { MemoryStore.roleWords.contains($0.term) && !group.words.contains($0.term) }) { continue }
+            // blind round 69: the fact's verb is the person's ("He works at…"); here it is someone else's ("my old
+            // man worked at…", "my godmother works at…"): whoever it is, no list of who
+            if let verb = group.personVerb, verbDoneByOther(verb, sentence, own: Set(group.words)) { continue }
             return true
+        }
+        return false
+    }
+
+    /// The words a fact's subject is the person by: then its first content word is the person's verb.
+    static let personalSubjectWords: Set<String> = ["he", "she", "they", "i", "we"]
+
+    /// Whether `verb` is done in `sentence` by someone a possessive names ("my old man worked", "her lodger swims"):
+    /// "my", "his", "her", "their" or "our", then one to three words, one of them a content word the fact does not
+    /// hold, then the verb.
+    static func verbDoneByOther(_ verb: String, _ sentence: String, own: Set<String>) -> Bool {
+        let words = MemoryRules.straight(sentence).lowercased().split(whereSeparator: { !$0.isLetter && $0 != "'" }).map(String.init)
+        let owners: Set<String> = ["my", "his", "her", "their", "our"]
+        for (i, w) in words.enumerated() where MemoryStore.terms(w).first(where: \.content)?.term == verb {
+            for j in stride(from: i - 1, through: max(0, i - 4), by: -1) where owners.contains(words[j]) {
+                let between = words[(j + 1)..<i]
+                if !between.isEmpty, between.count <= 3,
+                   between.contains(where: { b in MemoryStore.terms(b).contains { $0.content && !own.contains($0.term) } }) {
+                    return true
+                }
+                break
+            }
         }
         return false
     }
@@ -758,6 +785,11 @@ extension MemoryStore {
         g.value = Set(valueTerms.map(\.term))
         g.anchor = (before ?? Set(content)).subtracting(g.value)
         g.anchorWhole = before != nil
+        // the fact's verb, when its subject is the person: a personal pronoun, then the first content word
+        let said = MemoryRules.straight(text).lowercased().split(whereSeparator: { !$0.isLetter && $0 != "'" }).map(String.init)
+        if let first = said.first, ForgetNeedles.personalSubjectWords.contains(first), let verb = said.dropFirst().lazy.compactMap({ terms($0).first(where: \.content)?.term }).first {
+            g.personVerb = verb
+        }
         if before == nil, quantity {
             // Blind round 64-1: with no "is" and a value that is a quantity ("The bakery opens at 7 am", "The pass
             // costs £42": a time, date, number or price, which says nothing of what it is of) the rest is the thing.

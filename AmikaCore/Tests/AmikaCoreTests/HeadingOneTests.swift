@@ -96,3 +96,20 @@ extension HeadingOneTests {
         #expect(strength(gift, "The birthday present for my sister costs £45.") == .says)
     }
 }
+
+/// Blind round 69 (the rerun of 64-1): a fact with no "is" whose value is words (a firm), and a line of his about
+/// someone else doing the fact's verb there, that someone named by an everyday word no list holds. When the fact's
+/// verb is the person's ("He works at…"), a sentence where that verb is someone else's ("my <someone> worked at…")
+/// is that person's thing: offered, never ticked.
+extension HeadingOneTests {
+    @Test func theFactsVerbDoneBySomeoneElse() {
+        let firm = "He works at Pellow and Strade."
+        #expect(strength(firm, "My old man worked at Pellow and Strade for thirty years.") < .says)
+        #expect(strength(firm, "My godmother works at Pellow and Strade too.") < .says)
+        #expect(strength(firm, "I work at Pellow and Strade, in the post room.") == .says)
+        #expect(strength(firm, "I've worked at Pellow and Strade since the spring.") == .says)
+        let swim = "She swims at Tollard Lido."
+        #expect(strength(swim, "My lodger swims at Tollard Lido every morning.") < .says)
+        #expect(strength(swim, "I swim at Tollard Lido on Sundays.") == .says)
+    }
+}

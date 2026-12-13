@@ -182,7 +182,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   "is" ("The bakery opens at 7 am") ticked every other row giving the same value. Now, by structure: with no "is"
   and a quantity value, no piece of the value is taken for the thing it is of, and the whole thing is needed (its
   verb too); and a relation the fact does not name, said before the value as its owner ("Her brother pays…", "Her
-  husband's locker number is…"), makes it someone else's thing, under heading 2 (`HeadingOneTests`). On a fresh
+  husband's locker number is…"), makes it someone else's thing, under heading 2 (`HeadingOneTests`). The reviewer's
+  rerun (round 69, 24 fresh stores) left 1 of 24: a value of words (a firm) and his line about a relation, named
+  by an everyday word, doing the fact's verb there. So when the fact's verb is the person's ("He works at…"), a
+  sentence where a possessive names someone else doing it ("my old man worked at…") is offered, not ticked, with
+  no list of who (`theFactsVerbDoneBySomeoneElse`). On a fresh
   set written blind for it (12 stores, each with two or three rows giving the same value about another thing):
   heading 1 wrong in 12 of 12 stores before, 0 of 12 after, nothing unlisted. Its cost on that set: of 24 rows
   restating the fact, 12 were ticked before and none after; all 24 are offered under heading 2. On the four older
