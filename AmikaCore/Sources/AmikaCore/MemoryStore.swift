@@ -41,6 +41,13 @@ public struct MemoryThread: Equatable, Sendable {
     public var settledAt: Double?
 }
 
+/// A row meaning proposes for recall (docs/MEANING.md, the wiring): its fact key and its closeness to the ask.
+public struct MemoryProposal: Equatable, Sendable {
+    public let key: String
+    public let closeness: Float
+    public init(key: String, closeness: Float) { (self.key, self.closeness) = (key, closeness) }
+}
+
 /// What recall gives her context for one message (memory.py `Recall`).
 public struct MemoryRecall: Equatable, Sendable {
     public var facts: [String]
@@ -1306,7 +1313,8 @@ public final class MemoryStore: @unchecked Sendable {
     /// in her history. `note`: she speaks first (a note): a thread comes up only through its follow-up line. `mark`:
     /// false looks without marking the thread asked.
     public func recall(_ message: String, skipRecent: Int = 12, maxFacts: Int = 12, maxMoments: Int = 2,
-                       budgetTokens: Int? = nil, note: Bool = false, mark: Bool = true) throws -> MemoryRecall {
+                       budgetTokens: Int? = nil, note: Bool = false, mark: Bool = true,
+                       proposed: [MemoryProposal] = []) throws -> MemoryRecall {
         lock.lock(); defer { lock.unlock() }
         let budget = budgetTokens ?? self.budgetTokens
         let now = clockFunction()
@@ -1489,6 +1497,13 @@ public final class MemoryStore: @unchecked Sendable {
                 used += MemoryRules.tokens(moment) + 1
             }
         }
+        // Meaning's proposals (docs/MEANING.md): only from the budget the word ranking and the moments leave, never in
+        // a word row's place (a proposed line that holds a chosen one is left out); none, the default, is today's recall.
+        for p in proposed.sorted(by: { $0.closeness != $1.closeness ? $0.closeness > $1.closeness : $0.key < $1.key }) {
+            guard let id = index.byKey[p.key], !out.contains(id), !index.core.contains(id), let f = entries[id]?.fact,
+                  !chosen.contains(where: { Py.contains(bare(f.text), $0.bare) }) else { continue }
+            _ = take(f)
+        }
         // Asked about food, what he can't eat comes first, then what he only dislikes
         let ordered = chosen.map(\.fact).enumerated().sorted { a, b in
             let fa = a.element, fb = b.element
@@ -1507,6 +1522,28 @@ public final class MemoryStore: @unchecked Sendable {
             if mark { try markAsked(key: thread.key, at: now) }  // once: it is not raised again
         }
         return MemoryRecall(facts: ordered.map { lines[$0.key]! }, moments: moments, followUp: followUp)
+    }
+
+    /// Meaning's vectors kept with their facts (docs/MEANING.md): text to vector, for MeaningNear.seed at launch.
+    public func factVectors() throws -> [String: [Float]] {
+        lock.lock(); defer { lock.unlock() }
+        var out: [String: [Float]] = [:]
+        for row in try read("SELECT text, vec FROM facts WHERE vec IS NOT NULL") {
+            guard let text = row[0].text, case .blob(let bytes) = row[1], bytes.count % 4 == 0 else { continue }
+            // read unaligned: an array of bytes promises no Float alignment
+            out[text] = bytes.withUnsafeBytes { raw in (0..<raw.count / 4).map { raw.loadUnaligned(fromByteOffset: $0 * 4, as: Float.self) } }
+        }
+        return out
+    }
+
+    /// Writes each vector to the facts whose text is still the one it was read from (a fact changed since keeps NULL).
+    /// Never into a "Keep her memory" file: exportMemory blanks `vec` in its copy and an import takes none in
+    /// (MeaningKeepMemoryTests). A row's vector goes with the row (Forget, Delete All, the caps).
+    public func saveVectors(_ pairs: [(text: String, vector: [Float])]) throws {
+        lock.lock(); defer { lock.unlock() }
+        for p in pairs {
+            _ = try write("UPDATE facts SET vec = ? WHERE text = ?", [.blob(p.vector.withUnsafeBytes { [UInt8]($0) }), .text(p.text)])
+        }
     }
 
     // MARK: counts, wipe, Delete All, import
