@@ -185,6 +185,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   described and "all" selections were not changed: no closed form was found for the misses without the reviewer's
   lines. (33-10) a cold "undo that" with nothing done in the last 10 s, but something done within 600 s, gets the
   too-late line; this is as meant.
+- Hands round 38 (ask-back, read only; speaks-first books it): HandsReminder.askBack / reminders.ask_back read an
+  order to ask him later from five order words, with a time at either end of what follows or before it. Not read:
+  "after <something>" with no day or clock ("ask me after my appointment"), and a time said only in an earlier
+  clause that is not only a time ("my interview is tomorrow, ask me how it went"). The shared time grammar gives a
+  clock with a day and no am/pm its morning hour ("at 5 tomorrow" is 5am, "on Friday at 2" is 2am), as it does for
+  reminders. The Bridge reads ask-backs but nothing on it answers or books them (its /talk is unchanged).
 - **"that's all" on the answer turn (round 29, measured for talk-flow):** it used to cancel every one she listed (read
   as "all"); it, "that's it" and a bare "cancel" now cancel nothing.
 - **Plain orders the hands never read (as classes, round 26):** these go to her mind, on any turn and on the answer

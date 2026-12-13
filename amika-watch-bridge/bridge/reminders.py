@@ -73,10 +73,32 @@ class Reminder(BaseModel):
     text: str
 
 
+class AskBack(BaseModel):
+    """Round 38: an order to her to ask him later ("ask me tomorrow how the interview went"), as he stated it. The
+    thing is his words exactly as typed (None: a plain check-in). `at` is set only for a clock time or "in 2 hours";
+    a day alone, "tonight" (`tonight`) or a day with a part of it (`part`) leave the hour to speaks-first, which also
+    adds its 2 hours when `after` ("after my appointment on Friday") is set (HandsAskBack in AmikaCore)."""
+    thing: Optional[str] = None
+    day: str  # "2026-12-02", his local date
+    at: Optional[str] = None  # "17:00", his local clock
+    tonight: bool = False
+    after: bool = False
+    part: Optional[str] = None  # morning | afternoon | evening | night
+
+
+class AskBackTakenBack(BaseModel):
+    """Round 38: a later turn taking a booked ask-back back ("don't ask me about the interview", "never mind the
+    check-in"): his thing as typed, or None for all of them. speaks-first matches it to what it booked."""
+    thing: Optional[str] = None
+
+
 class ReminderAnswer(BaseModel):
-    """What the Bridge says to a reminder request: the line, and the reminder when it could read a time."""
+    """What the Bridge says to a reminder request: the line, and the reminder when it could read a time. Round 38:
+    `kind` "ask_back" for an order to ask him later (ask_back()), with `ask_back` when its time could be read."""
     text: str
     reminder: Optional[Reminder] = None
+    kind: str = "reminder"
+    ask_back: Optional[AskBack] = None
 
 
 # Who does the verb (D-421; the same rule as AmikaCore's Hands.intent and HandsReminder.asks, judged on one set:
@@ -533,3 +555,203 @@ async def vet(asked: Optional[ReminderAnswer], text: str, screening) -> tuple[Op
         notes = list(care.notes) if care is not None else []
         care = Care(categories=["self_harm"], sources=["phrase"], notes=notes)
     return None, care
+
+
+# Round 38 (the lead): a second kind, an order to her to ask him later. Read only here; speaks-first books it (its
+# slot, its frame, its cancel). A closed grammar: the order opens its clause (after fillers, "can you", "I want you
+# to" or a time), is one of five order words, and carries a time at either end of what follows it, or before it. No
+# subject, no negation, no question about the past; with no time it stays talk. HandsReminder.askBack ports this.
+ASK_BACK_CANNOT = "I can't set that check-in yet. Tell me when this week, like tomorrow, Friday at 5 or in 2 hours."
+_HOUR_WORD = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+_NUM_NC = r"(?:\d{1,3}|" + _NUMBER_WORD + r"|a|an|half an)"
+_CLOCK_TEXT = (r"(?:\d{1,2}(?:[:.][0-5]\d)?|" + _HOUR_WORD + r"(?:[\s-](?:oh[\s-])?" + _NUMBER_WORD + r")?"
+               r"|(?:half|quarter)\s+past\s+(?:\d{1,2}|" + _HOUR_WORD + r")|quarter\s+to\s+(?:\d{1,2}|" + _HOUR_WORD + r"))")
+_PART_WORD = r"(?:morning|afternoon|evening|night)"
+_ASK_CLOCK = (r"(?:at|by|around|after)\s+(?:" + _CLOCK_TEXT + r"(?:\s*(?:a\.?m\.?|p\.?m\.?|o'?clock))?|noon|midday|midnight)"
+              r"|\d{1,2}(?:[:.][0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)"
+              r"|in\s+" + _NUM_NC + r"\s*(?:minutes?|mins?|hours?|hrs?)")
+_ASK_DAY = (r"(?:tomorrow|today|tonight|this\s+(?:evening|afternoon|morning))(?:\s+" + _PART_WORD + r")?"
+            r"|(?:(?:on|this|next)\s+)?(?:" + "|".join(_DAYS) + r")(?:\s+" + _PART_WORD + r")?"
+            r"|in\s+the\s+(?:morning|afternoon|evening)")
+# A when she cannot keep this week: she says so ("couldn't set") rather than leave it to talk.
+_ASK_UNSET = (r"next\s+(?:week|month)|in\s+(?:\d{1,3}|" + _NUMBER_WORD + r"|a|a\s+few|a\s+couple\s+of)\s+(?:days?|weeks?|months?)")
+_ASK_CHUNK = r"(?:" + _ASK_CLOCK + r"|" + _ASK_DAY + r"|" + _ASK_UNSET + r")"
+_ASK_ORDER = re.compile(r"\b(ask me|check in with me|check on me|follow up with me|ask(?=\s+how\b))(?![\w'])", re.I)
+_ASK_OPENER = r"(?:hey|hi|ok|okay|so|and|then|also|just|amika|um|uh|oh|well|now|alright|right|please)"
+_ASK_POLITE = r"(?:can you|could you|would you|will you|i want you to|i'd like you to|i would like you to|i need you to)"
+_ASK_AFTER = r"(after\s+(?:[\w']+\s+){0,3}?[\w']+)\s+(?=" + _ASK_CHUNK + r"(?![\w']))"
+_ASK_LEAD = re.compile(r"^\W*(?:" + _ASK_OPENER + r"\b\W*)*(?:" + _ASK_AFTER + r")?(?:" + _ASK_CHUNK + r"(?![\w'])\W*)*"
+                       r"(?:" + _ASK_OPENER + r"\b\W*)*(?:" + _ASK_POLITE + r"\b\W*)?(?:(?:please|just)\b\W*)?$", re.I)
+_ASK_TIME_ONLY = re.compile(r"^\W*(?:" + _ASK_OPENER + r"\b\W*)*(?:" + _ASK_AFTER + r")?(?:" + _ASK_CHUNK + r"(?![\w'])\W*)+$",
+                            re.I)
+_ASK_BOUNDARY = re.compile(r"[.!?;,]+(?:\s+|$)|\s[-–—]+\s|\s+(?:and|so|but|then)\s+", re.I)
+_ASK_STOP = re.compile(r"(?<![ap]\.m)[.!?;](?=\s|$)|\s[-–—]+\s"
+                       r"|,\s*(?=(?:i|i'm|i've|i'll|i'd|it|it's|that|that's|because|cause|cos|since|but)\b)", re.I)
+_ASK_TAIL_WORD = r"(?:please|thanks|thank you|okay|ok|for me|amika|then|too|anymore|any more|after all)"
+_ASK_EDGE_LEAD = re.compile(r"^[\s,]*(?:(?:(?:and|or)\s+)?(" + _ASK_CHUNK + r")|please)(?![\w'])", re.I)
+_ASK_EDGE_TRAIL = re.compile(r"(?<![\w'])(?:(" + _ASK_CHUNK + r")|" + _ASK_TAIL_WORD + r")[\s,.!?]*$", re.I)
+_ASK_CLOCK_ONLY = re.compile(r"^(?:" + _ASK_CLOCK + r")$", re.I)
+_ASK_UNSET_ONLY = re.compile(r"^(?:" + _ASK_UNSET + r")$", re.I)
+_ASK_PART = re.compile(r"\b(morning|afternoon|evening|night)\b", re.I)
+_ASK_THING_AFTER = re.compile(r"(?:^|\s)after\s+(?:[\w']+\s+){0,3}[\w']+$", re.I)
+# "at 10 9", "at 7 oh 15": minutes she cannot read (HandsReminder.unreadable, which the iPhone's reminders also ask on).
+_ASK_UNREADABLE = re.compile(r"\b(?:at|for|by)\s+\d{1,2}\s+(?:\d|[6-9]\d)\b(?!\s*(?:[:.]\d|minutes?|mins?|hours?|hrs?|seconds?|secs?|days?|weeks?|times?))|\b(?:at|for|by)\s+(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+oh\s+(?:[1-9]\d|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty)\b", re.I)
+_ASK_VERB = {"ask me": "ask you", "ask": "ask you", "check in with me": "check in with you",
+             "check on me": "check on you", "follow up with me": "follow up with you"}
+
+
+def _ask_edges(rest: str, before: tuple[str, ...] = ()) -> tuple[str, list[str], list[str]]:
+    """What follows the order, its times taken off either end: (thing, times before it, times after it). A time at the
+    end of a kind already said (a clock, or a day) is part of the thing: "ask me tomorrow how I did today"."""
+    lead: list[str] = []
+    trail: list[str] = []
+    while True:
+        m = _ASK_EDGE_LEAD.search(rest)
+        if not m:
+            break
+        if m.group(1):
+            lead.append(m.group(1))
+        rest = rest[m.end():]
+    said = {bool(_ASK_CLOCK_ONLY.match(t)) for t in (*before, *lead)}
+    while True:
+        m = _ASK_EDGE_TRAIL.search(rest)
+        if not m:
+            break
+        if m.group(1):
+            kind = bool(_ASK_CLOCK_ONLY.match(m.group(1)))
+            if kind in said:
+                break
+            said.add(kind)
+            trail.insert(0, m.group(1))
+        rest = rest[:m.start()]
+    return rest.strip(" ,.!?\t"), lead, trail
+
+
+def _ask_order(flat: str):
+    """The order to her and the times said before it in its clause or the clause before: (match, times, after phrase)."""
+    for m in _ASK_ORDER.finditer(flat):
+        parts = _ASK_BOUNDARY.split(flat[:m.start()])
+        last = parts[-1]
+        lead = _ASK_LEAD.match(last)
+        if not lead:
+            continue
+        after = lead.group(1)
+        times = [c for c in re.findall(r"(?<![\w'])" + _ASK_CHUNK + r"(?![\w'])", last[lead.end(1):] if after else last, re.I)]
+        if not times and len(parts) > 1:
+            pre = _ASK_TIME_ONLY.match(parts[-2])
+            if pre:
+                after = pre.group(1)
+                times = re.findall(r"(?<![\w'])" + _ASK_CHUNK + r"(?![\w'])", parts[-2][pre.end(1):] if after else parts[-2], re.I)
+        return m, times, after
+    return None
+
+
+def ask_back(text: str, context_time: Optional[str] = None, zone: Optional[str] = None,
+             now: Optional[datetime] = None) -> Optional[ReminderAnswer]:
+    """None when the turn is not an order to ask him later (talk, or a reminder). Otherwise her line, and `ask_back`
+    when its time could be read; with a time she cannot keep this week, her "can't set" line of its own kind."""
+    flat = (text or "").replace("’", "'")
+    if _TAKEN_BACK.search(flat) or asks_for_reminder(flat):
+        return None
+    found = _ask_order(flat)
+    if found is None:
+        return None
+    m, before, after_phrase = found
+    rest = flat[m.end():]
+    stop = _ASK_STOP.search(rest)
+    if stop:
+        rest = rest[:stop.start()]
+    if m.group(1).lower() == "ask":  # "ask how ...": the thing starts at "how"
+        rest = " " + rest.lstrip()
+    thing, lead, trail = _ask_edges(rest, tuple(before))
+    times = before + lead + trail
+    if not times:
+        return None
+    local_now = _now(context_time, zone, now or datetime.now(dt_timezone.utc))
+    cannot = ReminderAnswer(text=ASK_BACK_CANNOT, kind="ask_back")
+    if _ASK_UNREADABLE.search(clock_words(flat[m.end():].lower())):
+        return cannot
+    if any(_ASK_UNSET_ONLY.match(t) for t in times):
+        return cannot
+    clocks = [t for t in times if _ASK_CLOCK_ONLY.match(t)]
+    days = [t for t in times if not _ASK_CLOCK_ONLY.match(t)]
+    if len(clocks) > 1 or len(days) > 1:
+        return cannot
+    after = bool(after_phrase) or bool(thing and (thing.lower().startswith("after ") or _ASK_THING_AFTER.search(thing)))
+    if clocks and re.match(r"after\b", clocks[0], re.I):
+        after = True
+    said = " ".join(re.sub(r"^(?:around|after)\b", "at", t, flags=re.I) for t in times)
+    cw = clock_words(said)
+    lower = cw.lower()
+    tonight = bool(_TONIGHT.search(lower)) and not re.search(r"\b(?:tomorrow|today|this\s+(?:morning|afternoon))\b", lower)
+    part_m = None if tonight else _ASK_PART.search(lower)
+    part = part_m.group(1).lower() if part_m else None
+    if re.search(r"\btonight\b", lower):
+        part = None
+    if _TOMORROW.search(lower):
+        offset: Optional[int] = 1
+    elif _WEEKDAY.search(lower):
+        offset = _weekday(_WEEKDAY.search(lower), local_now)
+    elif re.search(r"\b(?:today|tonight|this)\b", lower):
+        offset = 0
+    else:
+        offset = None
+    if clocks:
+        moment, _ = _when(cw, local_now)
+        if moment is None or _utc(moment) <= _utc(local_now) or _utc(moment) - _utc(local_now) > MAX_AHEAD:
+            return cannot
+        day, at = moment.strftime("%Y-%m-%d"), moment.strftime("%H:%M")
+        ahead = (moment.date() - local_now.date()).days
+    else:
+        if offset is None:  # "in the morning": this one, or tomorrow's once it has gone
+            ends = {"morning": 12, "afternoon": 17, "evening": 21}
+            offset = 0 if local_now.hour < ends.get(part or "", 24) else 1
+        ahead = offset
+        day, at = (local_now.date() + timedelta(days=offset)).strftime("%Y-%m-%d"), None
+        moment = None
+    if not thing:
+        thing = after_phrase
+    verb = _ASK_VERB[m.group(1).lower()]
+    if at is not None:
+        when = f"at {_spoken_time(moment)}"
+        when = when if ahead == 0 else (f"tomorrow {when}" if ahead == 1 else f"on {moment.strftime('%A')} {when}")
+    elif tonight:
+        when = "tonight"
+    else:
+        name = (local_now.date() + timedelta(days=ahead)).strftime("%A")
+        if ahead == 0:
+            when = "today" if part is None else ("tonight" if part == "night" else f"this {part}")
+        else:
+            when = ("tomorrow" if ahead == 1 else f"on {name}") + (f" {part}" if part else "")
+    if not thing:
+        line = f"Okay. I'll {verb} {when}."
+    elif thing.lower().startswith("after "):
+        line = f"Okay. I'll {verb} {_you(thing)} {when}."
+    else:
+        line = f"Okay. I'll {verb} {when} {_you(thing)}."
+    return ReminderAnswer(text=line, kind="ask_back",
+                          ask_back=AskBack(thing=thing or None, day=day, at=at, tonight=tonight, after=after, part=part))
+
+
+_ASK_TAKE_ORDER = re.compile(r"^\W*(?:(?:" + _ASK_OPENER + r"|actually|no|oh)\b\W*)*(?:don't|do not|no need to|you don't need to"
+                             r"|you do not need to|you don't have to|you do not have to)\s+(?:ask me|check in with me|check on me"
+                             r"|follow up with me)(?![\w'])", re.I)
+_ASK_TAKE_NOUN = re.compile(r"^\W*(?:(?:" + _ASK_OPENER + r"|actually|no|oh)\b\W*)*(?:never ?mind|forget(?: about)?|cancel|skip|scrap"
+                            r"|drop)\s+(?:the|my|that|this|tomorrow's|tonight's|today's)\s+(?:check-?ins?|check ins?|follow-?ups?"
+                            r"|follow ups?|ask-?backs?)(?![\w'])", re.I)
+
+
+def ask_back_taken_back(text: str) -> Optional[AskBackTakenBack]:
+    """A later order taking a booked ask-back back, read whole (D-434): "don't ask me about the interview" (its thing as
+    typed), "never mind the check-in", "don't check in with me tomorrow" (no thing). None for anything else."""
+    flat = (text or "").replace("’", "'").strip()
+    stop = _ASK_STOP.search(flat)
+    if stop and flat[stop.end():].strip():
+        return None  # more than one sentence: not this closed form
+    m = _ASK_TAKE_ORDER.match(flat) or _ASK_TAKE_NOUN.match(flat)
+    if not m:
+        return None
+    thing, _, _ = _ask_edges(flat[m.end():])
+    if m.re is _ASK_TAKE_NOUN and thing:
+        return None
+    return AskBackTakenBack(thing=thing or None)

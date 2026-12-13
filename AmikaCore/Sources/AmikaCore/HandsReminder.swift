@@ -6,13 +6,19 @@ import Foundation
 // Both read "in 20 minutes" as 20 real minutes (also the night the clocks change) and "on Friday at 7" as Friday.
 
 /// What she says to a reminder request, and the reminder when she could read a time (bridge/reminders.py ReminderAnswer).
+/// Round 38: `kind` .askBack for an order to ask him later (HandsReminder.askBack), with `askBack` when its time could
+/// be read; every reminder answer is .reminder, as before.
 public struct HandsReminderAnswer: Sendable, Equatable {
     public var text: String
     public var reminder: TalkReminder?
+    public var kind: HandsAnswerKind
+    public var askBack: HandsAskBack?
 
-    public init(text: String, reminder: TalkReminder? = nil) {
+    public init(text: String, reminder: TalkReminder? = nil, kind: HandsAnswerKind = .reminder, askBack: HandsAskBack? = nil) {
         self.text = text
         self.reminder = reminder
+        self.kind = kind
+        self.askBack = askBack
     }
 }
 
@@ -151,7 +157,7 @@ public enum HandsReminder {
     static let timeAfter = HandsPattern(patterns[11])
     static let timeBefore = HandsPattern(patterns[12])
 
-    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil && partOfDay.regex != nil && unreadable.regex != nil && timeThenDayPart.regex != nil && dayPartThenTime.regex != nil && twelveAtNight.regex != nil }
+    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil && partOfDay.regex != nil && unreadable.regex != nil && timeThenDayPart.regex != nil && dayPartThenTime.regex != nil && twelveAtNight.regex != nil && askBackPatternsCompile }
 
     /// Who does the verb (D-421) and something to book (D-422, round 4): "remind me" asks for a reminder only in an
     /// order to her (Hands.orderClause: it may follow fillers, not a subject, not a negation), and only with a time AND

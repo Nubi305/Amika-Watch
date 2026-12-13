@@ -76,11 +76,32 @@ struct HandsParityTests {
             var all_day: Bool
             var when: String
         }
+        struct AskBack: Decodable {
+            var text: String
+            var now: String
+            var zone: String?
+            var kind: String
+            var line: String?
+            var thing: String?
+            var day: String?
+            var at: String?
+            var tonight: Bool?
+            var after: Bool?
+            var part: String?
+        }
+        struct AskTaken: Decodable {
+            var text: String
+            var taken: Bool
+            var thing: String?
+        }
         var cannot_set: String
         var default_text: String
         var reminders: [Reminder]
         var words: [Words]
         var calendar: [Calendar]
+        var ask_back_cannot: String
+        var ask_backs: [AskBack]
+        var ask_back_taken: [AskTaken]
     }
 
     static func vectors() throws -> Vectors {
@@ -127,6 +148,32 @@ struct HandsParityTests {
             if same { matched += 1 }
         }
         #expect(matched == v.reminders.count, "parity \(matched) of \(v.reminders.count)")
+    }
+
+    /// Round 38: every ask-back vector, the same answer, line, thing and stated time as reminders.py's ask_back.
+    @Test func everyAskBackVectorMatchesThePython() throws {
+        let v = try Self.vectors()
+        #expect(v.ask_back_cannot == HandsReminder.askBackCannot)
+        #expect(v.ask_backs.count >= 400)
+        #expect(Set(v.ask_backs.map(\.kind)) == ["none", "cannot", "set"])
+        var matched = 0
+        for vec in v.ask_backs {
+            let got = HandsReminder.askBack(vec.text, clock: clock(vec.now, vec.zone))
+            let want: HandsReminderAnswer? = switch vec.kind {
+            case "none": nil
+            case "cannot": HandsReminderAnswer(text: v.ask_back_cannot, kind: .askBack)
+            default: HandsReminderAnswer(text: vec.line ?? "", kind: .askBack,
+                                         askBack: HandsAskBack(thing: vec.thing, day: vec.day ?? "", at: vec.at, tonight: vec.tonight ?? false,
+                                                               after: vec.after ?? false, part: vec.part))
+            }
+            #expect(got == want, "\(vec.text) @ \(vec.now) \(vec.zone ?? "-")")
+            if got == want { matched += 1 }
+        }
+        #expect(matched == v.ask_backs.count, "parity \(matched) of \(v.ask_backs.count)")
+        for t in v.ask_back_taken {
+            let got = HandsReminder.askBackTakenBack(t.text)
+            #expect((got != nil) == t.taken && got?.thing == t.thing, "\(t.text)")
+        }
     }
 
     @Test func whatHeAskedForAndTheBackstopMatchThePython() throws {
