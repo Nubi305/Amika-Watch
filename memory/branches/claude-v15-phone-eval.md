@@ -5047,9 +5047,10 @@ learnshape_classify.py labels any row that has event_on, at most 6 words and no 
 <!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13180 tool","8072da25:L13183 agent","8072da25:L13184 agent"],"by":["claude-code"]} -->
 
 ## F-memory-48001 Built in /tmp/claude-0/s/718606403280/scratchpad/gv/tells.json by a writing subagent (gen script…
-Built in /tmp/claude-0/s/718606403280/scratchpad/gv/tells.json by a writing subagent (gen script gen_tells.py): 80 tells, 60 durable and 20 traps, 76 gold facts in total. Trap classes carry a trap_ prefix (trap_other_person, trap_hedge, trap_joke, trap_hypothetical, trap_small_talk). Every tell has a not_theirs field, empty for durable tells and small-talk traps. Five traps carry a true gold fact; trap_other_person's gold 'His father was a coal miner' is about the father but is his. Names checked against the allowed list; other capitalised words are places, months, languages or sentence starts. Measurement is in progress: subagent aa90b0fb136b26b2f runs the lead's 6e529ec2 vs parity-guard's 42140b19, and the first step is checking which brain path the filter changes (Python or Swift). Blind data stays in scratch.
+Built in /tmp/claude-0/s/718606403280/scratchpad/gv/tells.json by a writing subagent (gen script gen_tells.py): 80 tells, 60 durable and 20 traps, 76 gold facts in total. Trap classes carry a trap_ prefix (trap_other_person, trap_hedge, trap_joke, trap_hypothetical, trap_small_talk). Every tell has a not_theirs field, empty for durable tells and small-talk traps. Five traps carry a true gold fact; trap_other_person's gold 'His father was a coal miner' is about the father but is his. Names checked against the allowed list; other capitalised words are places, months, languages or sentence starts. The measurement of the lead's 6e529ec2 against parity-guard's 42140b19 is finished; its results are in F-memory-48002. Blind data stays in scratch.
+Corrected 2026-12-13 by the self-check (L13622, L13679, L13723); it said: "Built in /tmp/claude-0/s/718606403280/scratchpad/gv/tells.json by a writing subagent (gen script gen_tells.py): 80 tells, 60 durable and 20 traps, 76 gold facts in total. Trap classes carry a trap_ prefix (trap_other_person, trap_hedge, tr…"
 
-<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13246 subagent","8072da25:L13250 agent","8072da25:L13255 tool","8072da25:L13260 agent","8072da25:L13317 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["8072da25:L13246 subagent","8072da25:L13250 agent","8072da25:L13255 tool","8072da25:L13260 agent","8072da25:L13317 agent","8072da25:L13622 agent","8072da25:L13679 subagent","8072da25:L13723 agent"],"by":["claude-code"]} -->
 
 ## F-speaks-first-48005 Round 4 is d5b5e666 (code 171a0ed5); round 3 is 13df3882 (blind3 only)
 Round 4 is d5b5e666 (code 171a0ed5); round 3 is 13df3882 (blind3 only). The lead at 6e529ec2 and 6536b733 has no speaks_first op: `git grep '"speaks_first"'` gives 0 matches, so the lead column is silent and was not run. R4 and R3 never call the model in speaks_first: each 90-180-call run took 1-3 s, and seeds 1-3 gave identical single-slot results, so counts come in multiples of 3.
@@ -5093,3 +5094,34 @@ The lead's third job is a week-long run of parity-guard's newer version (96ef28b
 As of 2026-12-13 (L13617): the day-care week run waits for the lead to confirm 96ef28b1 passed its checks. Before it runs, check that neither branch has moved past the version the lead named (the workflow runs a branch's latest commit), and if the week log lacks her scene text, rebuild it from the scenes file and say so.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13617 agent"],"by":["claude-code"]} -->
+
+## D-48047 Phone-eval recommends the groundedness veto is not merged as is
+Decision: recommend to the lead that cde2bfa1 is not merged as is. Put it behind a switch, and add a filter that copes with reworded facts (check against all of his messages in the exchange, allow an inferred job or relation, expand short forms like BP or GP, keep the made-up check), plus a separate owner check for other-person facts.
+Why: the lead's targets were wrong facts at least halved (met) and true facts lost at most 5% (missed: 36% on Swift, 27% on Python).
+Rejected: not stated. Status: sent to the lead; the lead decides.
+Why: about half of the true facts the filter drops are ones the model put in other words; the rest are facts spread over two messages, or work mentioned sideways. This is why the filter needs to cope with rewording before it can be merged.
+Why keep the made-up check: most of what the filter removes correctly are made-up names, places and pets that he never mentioned.
+Why a separate owner check: someone else's facts filed as his barely drop with the current filter, because those lines reuse his own words.
+Why rewording matters: about 28% of the true facts the model proposes are in other words.
+Rejected: merging the groundedness veto as is, because the true-facts-lost target (at most 5%) is missed by far, at 36% on the Swift brain and 27% on the Python brain.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8072da25:L13704 agent","8072da25:L13723 agent"],"by":["claude-code"]} -->
+
+## D-48048 Day-care week run uses each branch's latest commit at start and records the version
+Decision: run each branch's latest commit at the time the run starts and record the version. Before counting, check the day-care rule and scenes file are unchanged from the versions the lead named; if they changed, tell the lead and run anyway. Scene text may be rebuilt from persona/scenes.json at the turn's clock if the run says so.
+Why: the lead answered the two questions the agent asked about which version to run and how to handle scene text.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13634 agent","8072da25:L13637 agent"],"by":["claude-code"]} -->
+
+## D-48049 Speaks-first round 5 runs five casual-wording sets; the agent judges every line
+Decision: speaks-first round 5 runs all five blind sets with casual wording only, on R5 claude/v15-speaks-first at 0cc09875, R4 d5b5e666, and the lead's head (record the sha; if there is no speaks_first op, the lead column is silent). The runner counts only; the agent judges each line.
+Why: the agent's instruction to the runner: "Don't judge the lines; I do that."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13714 agent"],"by":["claude-code"]} -->
+
+## F-memory-48002 Groundedness veto cde2bfa1 cuts wrong facts filed by half but drops true facts
+Veto cde2bfa1 on parity-guard 42140b19 changes both brain paths. Python: `ungrounded()` in memory.py, called inside learn_inferred when said is set; LEARN_EMPTY gains 'mentioned' and 'no pets'. Swift: MemoryStore.learnInferred calls `MemoryRules.ungrounded`; `MemoryLearnCall.emptyPhrases` gains the same two phrases. Measured on 80 blind made-up tells (60 durable, 20 traps; 76 gold facts), gemma-3-4b Q4_K_M on CPU, greedy, one seed, lead 6e529ec2 against 42140b19. Swift / Python: gold filed as learned rows 59 to 35 / 58 to 40; not-theirs rows 54 to 27 / 63 to 29; made-up rows 26 to 7 / 26 to 10; other-person rows 6 to 6 / 7 to 5. True facts lost out of the 66 proposed: 24 (36%) on Swift, 10 of them paraphrased; 18 (27%) on Python, 9 paraphrased. The veto never adds a gold. Learn call time is unchanged (about 13 s per tell on Swift, 11 s on Python). Thirty of the runner's judgements were checked by eye and agreed. Raw data is in the scratchpad gv folder.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13679 subagent","8072da25:L13687 agent","8072da25:L13696 agent","8072da25:L13704 agent","8072da25:L13723 agent"],"by":["claude-code"]} -->
