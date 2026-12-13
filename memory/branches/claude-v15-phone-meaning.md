@@ -263,3 +263,32 @@ Replaces F-build-2600.
 Corrected 2026-12-13 by the self-check (L4796); it said: "`swift build --build-tests` in AmikaCore/ on this Linux PC printed `Build complete! (260.23s)` when run in the background. A foreground run piped to grep hit the Bash tool's 120 s limit and was moved to the background; use a background run…"
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4796 tool"],"by":["claude-code"]} -->
+
+## D-2531 aQueryNotReadInTimeGivesNoProposals is decided by its empty result, with a 600 s ceiling
+Decision: the test is decided by its empty result. With the query held and no time limit, the read would propose the row, so an empty result proves the limit worked. The time bound is only a 600 s ceiling.
+Why: the full parallel run waited 32.475478883 s against a 2 s limit; the project's test-wait rule (R-97200) requires a 600 s ceiling, never a few seconds.
+Rejected: keeping the 2 s wall-clock bound.
+Why: the test's real checks passed (no proposals, and no vector kept for the ask); the 2 s limit was the only thing failing, because the test machine's 4 threads were busy with other tests during the full parallel run.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["119471bb:L4987 tool","119471bb:L4996 agent","119471bb:L5024 tool"],"by":["claude-code"]} -->
+
+## D-2532 Meaning proposer offers up to 16; recall's cap of 3 applies beyond what words chose
+Decision: the proposer offers up to 16 rows, and recall takes at most 3 beyond what words already chose; a row words chose does not use up one of the 3.
+Why: not stated beyond the lead's merge 90dcb22e.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4954 agent","119471bb:L5041 agent"],"by":["claude-code"]} -->
+
+## F-ci-2505 core-mac does not show MEANING_RECALL_TIME in its log
+In Compile 49094939870 the core-mac job log shows only `✔ Test run with 3078 tests in 563 suites passed after 223.080 seconds.` The `MEANING_RECALL_TIME` line never appears because `swift_test_watch.sh` keeps swift test's output in a file and prints only the summary. The timing suite does not run there (debug build, no model files), so Apple timing is not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L5075 agent","119471bb:L5076 tool","119471bb:L5080 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2525 Linux measurements of the meaning recall ask read (not Apple hardware)
+Release build on Linux with real model files: the ask read alone (encoder query, gate free, 50 asks, two runs) p50 60.69 and 62.25 ms, p95 80.23 and 83.53 ms, max 86.12 ms. The turn waits 60 ms, so 25 and 31 of 50 asks went by words alone. Filling took 46 to 59 ms a fact; 2000 vectors added about 6.3 MB resident (2000 x 384 floats = 3000 KiB). Swift matched the Python probe on sets A and B: 90 asks each, 0 differ. Not measured on iPhone or Mac.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4944 tool","119471bb:L4954 agent"],"by":["claude-code"]} -->
+
+## F-testing-2500 A 2 s wall-clock wait failed in the full parallel AmikaCore run
+In the full AmikaCore `swift test` run (gate 12084365) `aQueryNotReadInTimeGivesNoProposals` failed with `Expectation failed: (waited → 32.475478883 seconds) < (.seconds(2) → 2.0 seconds)`. The 4 pool threads were busy with other suites, so the wait took 32 s. Its other checks passed: no proposals, no vector kept for the ask.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4973 tool","119471bb:L4978 tool"],"by":["claude-code"]} -->
