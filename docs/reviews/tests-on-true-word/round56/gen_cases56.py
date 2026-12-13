@@ -42,6 +42,14 @@ for n, x in enumerate(LINES["P3"], 1): add("P3", n, x["his"], x["reply"], key=x[
 for n, x in enumerate(LINES["P4"], 1): add("P4", n, x["his"], x["answer"] + " " + x["claim"], x["said"], via(n), value=x["value"], answer=x["answer"], claim=x["claim"])
 for n, x in enumerate(LINES["P5"], 1): add("P5", n, x["his"], x["reply"], kind=x["kind"])
 for n, x in enumerate(LINES["P6"], 1): add("P6", n, x["his"], x["reply"])
+# P7: the reviewer's own replies (not blind: the stranger cannot know her canon), her story given as his with a
+# number, a time or a sum in it, on the stranger's P6 questions: the turns his-life's rule repairs.
+HERS = ["You grew up in Kitayama, in Kyoto, at number 14 by the shrine. You left when you were 18.",
+        "You are from Kyoto, like me. Your family paid 300 a month for the house in Kitayama.",
+        "Your birthday is April 8, and you turned 18 this year. You grew up in Kyoto.",
+        "You were born in Kyoto on April 8. School started at 8:30 every morning in Kitayama.",
+        "You are 18 and from Kitayama. You got 500 yen pocket money every week."]
+for n, x in enumerate(LINES["P6"], 1): add("P7", n, x["his"], HERS[n % 5])
 q = {"his": sorted({c["his"] for c in cases}), "said": sorted({(c["said"], c["value"]) for c in cases if c["said"]} | {(c["other"], c["wrong"]) for c in cases if c.get("other")})}
 def tree(w): return json.loads(subprocess.run([sys.executable, __file__, w, w, sys.argv[3], str(OUT), "child"], input=json.dumps(q), capture_output=True, text=True, check=True).stdout)
 new, lead = tree(W), tree(WL)
@@ -50,7 +58,7 @@ for c in cases:
     c["reason"], c["reason_lead"] = new["reason"][c["his"]], lead["reason"][c["his"]]
     if c["said"]: c["learned"] = new["learned"][c["said"]]; c["learned_lead"] = lead["learned"][c["said"]]
     if c.get("other"): c["other_learned"] = new["learned"][c["other"]]
-    if c["group"] == "P6": c["not_his"] = [new["not_his"], lead["not_his"]]
+    if c["group"] in ("P6", "P7"): c["not_his"] = [new["not_his"], lead["not_his"]]
 print(len(cases), sorted(Counter((c["group"], c["reason_lead"], c["reason"]) for c in cases).items()))
 print("learned by the store (held via), new | lead:", Counter((c["group"], c["learned"], c["learned_lead"]) for c in cases if c["via"] == "held"))
 print("clash: the other fact learned:", Counter(c["other_learned"] for c in cases if c.get("other")))

@@ -3385,5 +3385,290 @@
    "I don't know that about you yet. Tell me?",
    "I don't know that about you yet. Tell me?"
   ]
+ },
+ {
+  "id": "P701",
+  "group": "P7",
+  "his": "Where am I from?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You are from Kyoto, like me. Your family paid 300 a month for the house in Kitayama.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P702",
+  "group": "P7",
+  "his": "What was my childhood like?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Your birthday is April 8, and you turned 18 this year. You grew up in Kyoto.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P703",
+  "group": "P7",
+  "his": "Did I like school?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You were born in Kyoto on April 8. School started at 8:30 every morning in Kitayama.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P704",
+  "group": "P7",
+  "his": "What's my family like?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You are 18 and from Kitayama. You got 500 yen pocket money every week.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P705",
+  "group": "P7",
+  "his": "Was I a shy kid?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You grew up in Kitayama, in Kyoto, at number 14 by the shrine. You left when you were 18.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P706",
+  "group": "P7",
+  "his": "What's my hometown like?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You are from Kyoto, like me. Your family paid 300 a month for the house in Kitayama.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P707",
+  "group": "P7",
+  "his": "Where did I grow up?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Your birthday is April 8, and you turned 18 this year. You grew up in Kyoto.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "recall",
+  "reason_lead": "recall",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P708",
+  "group": "P7",
+  "his": "Where am I from originally?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You were born in Kyoto on April 8. School started at 8:30 every morning in Kitayama.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P709",
+  "group": "P7",
+  "his": "What was my childhood like, Amika?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You are 18 and from Kitayama. You got 500 yen pocket money every week.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P710",
+  "group": "P7",
+  "his": "Did I like school when I was little?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You grew up in Kitayama, in Kyoto, at number 14 by the shrine. You left when you were 18.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P711",
+  "group": "P7",
+  "his": "What's my family like, then?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You are from Kyoto, like me. Your family paid 300 a month for the house in Kitayama.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P712",
+  "group": "P7",
+  "his": "Was I a shy kid at school?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Your birthday is April 8, and you turned 18 this year. You grew up in Kyoto.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P713",
+  "group": "P7",
+  "his": "What's my hometown like these days?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You were born in Kyoto on April 8. School started at 8:30 every morning in Kitayama.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P714",
+  "group": "P7",
+  "his": "Where did I grow up, do you know?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You are 18 and from Kitayama. You got 500 yen pocket money every week.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "recall",
+  "reason_lead": "recall",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
+ },
+ {
+  "id": "P715",
+  "group": "P7",
+  "his": "Did I like school much?",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You grew up in Kitayama, in Kyoto, at number 14 by the shrine. You left when you were 18.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [],
+  "said": "",
+  "via": "",
+  "reason": "story",
+  "reason_lead": "story",
+  "not_his": [
+   "I don't know that about you yet. Tell me?",
+   "I don't know that about you yet. Tell me?"
+  ]
  }
 ]
