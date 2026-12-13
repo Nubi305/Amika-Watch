@@ -462,8 +462,8 @@ and a proposed line that holds a chosen one is left out. This branch adds the pr
   and `MemoryRules.relation` and synonyms, with no new word list. It never sends NaN.
   - It waits `within` at most. A query not read by then is dropped and recall goes by words alone. The turn waits
     `BrainSession.meaningWait`, 60 ms (phone-turn's line).
-  - It offers the best 3. The measured setup takes K = 3 rows beyond what words chose; until recall caps that itself
-    (asked of phone-memory: `MemoryProposal.most`), a row words chose uses one of the 3.
+  - It offers up to 16, best first. Recall takes at most `MemoryProposal.most` = 3 of them beyond what words chose
+    (phone-memory's cap, on the lead at 90dcb22e), the measured K, and a row words already chose costs none of the 3.
 - It is chosen on blind set A before held-back set B's one run: `union@0.60,K3,own` in
   `tools/meaning_recall_probe.py`. On set B it meets "no shared word" exactly (16/30), keeps "shared" at 20/20 and
   "nothing on topic" at 4/20, and misses "near-miss look-alikes ≤ words" by 1 (15 vs 14). The reviewer's set judges

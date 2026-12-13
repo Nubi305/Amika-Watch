@@ -104,7 +104,7 @@ struct MeaningRecallTests {
         #expect(read.map(\.key) == ["said:1"])  // with the gate free the same ask proposes it
     }
 
-    @Test func recallGetsAtMostThreeProposalsAndKeepsEveryWordRow() async throws {
+    @Test func recallTakesThreeProposalsBeyondWordsAndKeepsEveryWordRow() async throws {
         let (encoder, _) = try tinyMeaning()
         let d = encoder.dimension
         let store = try Self.store()
@@ -117,12 +117,18 @@ struct MeaningRecallTests {
         for (i, t) in texts.enumerated() { seeds[t] = Self.at(0.9 - Float(i) / 100, i + 2, d) }
         near.seed(seeds)
         let proposed = await MeaningRecall.proposals(for: ask, near: near, store: store, within: .milliseconds(60))
-        #expect(proposed.map(\.key) == ["said:0", "said:1", "said:2"])
+        // Every near row is offered, best first (the list is bounded by MeaningRecall.offered, not by K)
+        #expect(proposed.map(\.key) == ["said:0", "said:1", "said:2", "said:3", "said:4", "said:5"])
+        #expect(MeaningRecall.offered > MemoryProposal.most)
         let words = try store.recall(ask, mark: false)
         let with = try store.recall(ask, mark: false, proposed: proposed)
         #expect(words.facts.allSatisfy(with.facts.contains))  // nothing words chose is lost
-        #expect(with.facts.count - words.facts.count <= MeaningRecall.offered)
-        #expect(with.facts.contains { $0.contains("bus to work") } && with.facts.contains { $0.contains("chess") })
+        // Recall takes exactly K = 3 beyond what words chose: a row words chose ("bakes", the ask's word) costs none
+        let added = with.facts.filter { !words.facts.contains($0) }
+        #expect(added.count == MemoryProposal.most)
+        let wordsTookBaking = words.facts.contains { $0.contains("bakes on Sundays") }
+        let expected = wordsTookBaking ? ["bus to work", "chess", "likes tea"] : ["bakes on Sundays", "bus to work", "chess"]
+        #expect(expected.allSatisfy { e in added.contains { $0.contains(e) } }, "added \(added), words \(words.facts)")
     }
 }
 
