@@ -915,8 +915,11 @@ Then update `HelplineTable.checked`.
 - The words of a flagged turn are kept like any other turn's: her memory's transcript on the iPhone
   (`MemoryStore.addTurn`), Chat's cache, the turns waiting for a Mac, and on the Bridge `chat_history` and her brain's
   transcript (PRIVACY.md has the times). So they can come back in her prompt's history (D-413), in a recalled moment
-  and in a "Keep her memory" file. Nothing is learned from them: no fact, no name, no learn call (iPhone:
-  `BrainMemoryStore.keepOrThrow(flagged:)`; Mac: brain.py `_archive`, tested on both). Our Story does not quote a
+  and in a "Keep her memory" file. Nothing is learned from them on the iPhone: no fact, no name, no learn call
+  (`BrainMemoryStore.keepOrThrow(flagged:)`, tested). On the Mac, brain.py `_archive` learns nothing from a turn that
+  carries the Bridge's mark (tested), but only the phrase list on the turn alone sets that mark before her brain files
+  the turn: a turn flagged by the model, the guard or the pair gets its card in `Screening.finish()`, after `_archive`
+  has run, and is still learned from (docs/KNOWN_ISSUES.md; the fix defers learning until the verdict). Our Story does not quote a
   line the screening flags when the page is written (`journal.py` `_quotable`; each line is read on its own there, so
   a turn flagged only together with the turn before it can still be quoted). Whether the words are removed when the
   conversation ends is an open decision (docs/drafts/PRIVACY_phone_first.md, OPEN 1).

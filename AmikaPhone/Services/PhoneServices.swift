@@ -34,19 +34,18 @@ final class PhoneConnectivityManager: NSObject {
     /// ends the Watch's turn with "text whole"); let go on the Watch's confirm and on Delete All.
     /// Round 34-6: her text is kept in the app's private files (out of backups, protected like the other stores,
     /// removed with the folder by Delete All), no longer in UserDefaults; what an older build left there is moved once.
-    private var ledger = PhoneConnectivityManager.restoredLedger()
+    /// After round 51 the ledger and its file are AmikaCore's ReplyKeeper (moved, no change of behaviour), so a Linux
+    /// test runs a whole Delete All against them (Round52KeptReplyTests).
+    private var keeper = PhoneConnectivityManager.restoredKeeper()
     nonisolated private static let keptKey = "amika.replyKept"
 
-    nonisolated private static func restoredLedger() -> ReplyLedger {
-        guard let data = PhonePrivateFiles.read(PrivateFiles.replyKept, migrating: keptKey),
-              let kept = try? JSONDecoder().decode(ReplyLedger.Kept.self, from: data) else { return ReplyLedger() }
-        return ReplyLedger(restoring: kept)
+    nonisolated private static func restoredKeeper() -> ReplyKeeper {
+        ReplyKeeper(file: PhonePrivateFiles.file(PrivateFiles.replyKept), files: PhoneProtectedFolders(),
+                    migrating: .standard, key: keptKey)
     }
 
     /// The ledger's text, saved after every change (nothing once the turn is let go).
-    private func keepLedger() {
-        PhonePrivateFiles.write(PrivateFiles.replyKept, ledger.kept.flatMap { try? JSONEncoder().encode($0) })
-    }
+    private func keepLedger() { keeper.keep() }
 
     /// The iPhone starts a turn of its own (one whose replies may go to the Watch).
     func began(_ id: String) { replies.began(id) }
@@ -57,8 +56,7 @@ final class PhoneConnectivityManager: NSObject {
     /// Delete All: no reply of a turn begun before now goes to the Watch, by any path.
     func wipeReplies() {
         replies.wipe()
-        ledger = ReplyLedger()  // watch-real: no kept part of her reply survives Delete All
-        keepLedger()
+        keeper.wipe()  // watch-real: no kept part of her reply survives Delete All
     }
 
     func activate() {
@@ -75,10 +73,11 @@ final class PhoneConnectivityManager: NSObject {
     /// id is fenced, so `send` would drop it). Only this line goes: the fence is not reopened, so no part of the old
     /// turn's reply can follow it. 51-3: it takes which fixed line, never a chunk, so it can carry nothing else.
     /// 51-4: stamped memory-only, so the kept-reply file is removed, never written: Delete All ends with nothing of
-    /// the old conversation on disk, its turn ids included (the Watch can still ask for the line again).
+    /// the old conversation on disk, its turn ids included. The Watch can ask for the line again only for a turn begun
+    /// during the wipe: a resend passes the fence, which a turn begun before the wipe does not (Round52KeptReplyTests).
     func sendFixedLine(_ line: DeleteAll.FixedLine, id: String, sessionId: String) {
-        for chunk in line.messages(id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970) {
-            deliver(.talkReply(ledger.stamp(chunk, onDisk: false).chunk))
+        for part in keeper.stampFixedLine(line, id: id, sessionId: sessionId) {
+            deliver(.talkReply(part))
         }
         keepLedger()
     }
@@ -90,7 +89,7 @@ final class PhoneConnectivityManager: NSObject {
             return AmikaLog.link.debug("not sent (a turn from before Delete All)")
         }
         guard case .talkReply(let chunk) = message else { return deliver(message) }
-        deliver(.talkReply(ledger.stamp(chunk).chunk))
+        deliver(.talkReply(keeper.ledger.stamp(chunk).chunk))
         keepLedger()
     }
 
@@ -99,8 +98,13 @@ final class PhoneConnectivityManager: NSObject {
     func replyLink(_ link: ReplyLinkMessage) {
         switch link {
         case .resume(let id, let after, let voiceAfter, _):
+            // 53-C: the turn that got Delete All's fixed line gets that line again, and only it, fenced or not.
+            if let again = keeper.fixedLineAgain(id: id, after: after) {
+                for part in again { deliver(.talkReply(part)) }
+                break
+            }
             // Voice the Watch has played, or too old to play (over 50 s), comes back numbered and silent.
-            switch ledger.resend(id: id, after: after, voiceAfter: voiceAfter) {
+            switch keeper.ledger.resend(id: id, after: after, voiceAfter: voiceAfter) {
             case .parts(let parts):
                 for part in parts where replies.allows(.talkReply(part)) {
                     deliver(.talkReply(part))
@@ -110,7 +114,7 @@ final class PhoneConnectivityManager: NSObject {
                 deliver(.replyLink(.gone(id: id, timestamp: Date().timeIntervalSince1970)))
             }
         case .confirm(let id, let through, _):
-            ledger.confirm(id: id, through: through)
+            keeper.ledger.confirm(id: id, through: through)
         case .gone:
             break  // the Watch never sends it
         }
@@ -144,8 +148,8 @@ final class PhoneConnectivityManager: NSObject {
     /// it was the turn's last part (34-3): no later part would show the Watch the gap, so the whole text goes.
     private func sendWholeTextIfDue(after message: WCMessage, activated: Bool) {
         guard case .talkReply(let chunk) = message, activated,
-              let whole = ledger.dropped(id: chunk.id, lastPart: chunk.lastPart, reachable: WCSession.default.isReachable),
-              replies.allows(.talkReply(whole)) else { return }
+              let whole = keeper.ledger.dropped(id: chunk.id, lastPart: chunk.lastPart, reachable: WCSession.default.isReachable),
+              replies.allows(.talkReply(whole)) || keeper.isFixedLine(whole) else { return }  // 53-C
         WCSession.default.transferUserInfo(WCMessage.talkReply(whole).dictionary())
         keepLedger()
     }

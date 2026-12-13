@@ -1,8 +1,7 @@
 # Privacy (phone-first draft)
 
-> **Draft, not in force.** `PRIVACY.md` describes the Mac-first app and stays until the person answers the two
-> **OPEN** points below; then the lead swaps this file in. Written from the code on the lead branch (head 06c417fc);
-> each row names the file it was read from. Rows marked "as PRIVACY.md today" were not re-read for this draft.
+> **Superseded.** Since 2026-12-13, `PRIVACY.md` is the phone-first text and describes what is true today. This file
+> keeps the two **OPEN** choices below, the owner's to make; when one is made, PRIVACY.md changes with it.
 
 Amika is a personal app with no server of its own and no company behind it. She lives on your iPhone: her mind (a
 language model), her memory of you, her voice and her crisis screen all run there. Your Apple Watch talks to your

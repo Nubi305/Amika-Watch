@@ -9,6 +9,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-memory-19 Day care round H (parity-guard 473cada0): fresh judge missed; ordinary cut 54 -> 24 of 960 (bar 8), projections cut 302 (finding, memory, 2026-12-13)
+- F-crisis-35 On the Mac only the phrase list sets the mark before her brain files the turn: a model-, guard- or pair-flagged turn is (finding, crisis, 2026-12-13)
+- F-ci-133 DeleteAllUITests.testTheWrongWordDeletesNothing was stale, not slow: the footer is one Text of two sentences since Keep (finding, ci, 2026-12-13)
+- F-build-111 Hand-over build: IPA 49044961323 on 35a8ad6e (batch 19): 183.5 MB of 200; batch 20 (phone-turn WatchTurnDoor) pushed at (finding, build, 2026-12-13)
 - F-watch-2100 Talk mode is picked on the iPhone, not the Watch (finding, watch, 2026-12-12)
 - F-voice-17700 The iPhone's speech-to-text: which paths write sentence ends (finding, voice, 2026-12-12)
 - F-tools-17704 send_message rejects a made-up session id (finding, tools, 2026-12-12)
@@ -20,9 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-2100 Notes tool stopped filing notes over its weekly budget (finding, tools, 2026-12-12)
 - F-tools-1907 context-librarian checkpoint needs a summary argument (finding, tools, 2026-12-12)
 - F-tools-1906 Full amika-brain pytest takes about 170 s (finding, tools, 2026-12-12)
-- F-tools-1905 git merge refuses while memory/ has uncommitted changes (finding, tools, 2026-12-12)
-- F-tools-1904 From amika-brain/, git archive HEAD amika-brain piped to tar fails; use git -C .. (finding, tools, 2026-12-12)
-- F-tools-1903 A chained sleep longer than the Bash limit is blocked (again) (finding, tools, 2026-12-12)
 
 ## Every entry
 
@@ -699,7 +699,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 133 findings
+- `findings/build.md`: 135 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -833,6 +833,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-1903 Swift String != uses canonical equivalence; parity needs unicodeScalars compare
   - F-build-1904 gen_deed_swift.py refreshes only the patterns it already lets; new 2b patterns need new let lines
   - F-build-110 Hand-over build: IPA 49039414259 on ccedc0ad (batch 18): 183.5 MB of 200
+  - F-build-111 Hand-over build: IPA 49044961323 on 35a8ad6e (batch 19): 183.5 MB of 200; batch 20 (phone-turn WatchTurnDoor) pushed at
+  - F-build-1603 Hand-over build IPA 49039414259 measured at 183.5 MB
 - `findings/character.md`: 81 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -915,7 +917,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
   - F-character-1900 Honesty denial patterns must anchor at a sentence start, and Python heredoc escapes can break them
   - F-character-1901 Round 52-6: more denials of being an AI are caught after the fixed line
-- `findings/ci.md`: 163 findings
+- `findings/ci.md`: 164 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1079,7 +1081,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-130 The nightly setup-mac on Intel was red from 2026-12-05 because the status check ran one second after a Bridge restart
   - F-ci-131 setup-mac on Intel is green again: run 49034374314 on 9ca1e979 proves the Bridge wait (F-ci-130)
   - F-ci-132 XCUIApplication.open(URL) starts a new process: a UI test that opens a link over a state it built must go through XCUIDe
-- `findings/crisis.md`: 36 findings
+  - F-ci-133 DeleteAllUITests.testTheWrongWordDeletesNothing was stale, not slow: the footer is one Text of two sentences since Keep
+- `findings/crisis.md`: 37 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1116,6 +1119,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-1600 The crisis screen file grew with round 8's closer route
   - F-crisis-33 Crisis round 9 closed with nothing shipped: r8-dual stays the screen
   - F-crisis-34 What a crisis-flagged message leaves behind (read from the code 2026-12-12; nothing run on a device)
+  - F-crisis-35 On the Mac only the phrase list sets the mark before her brain files the turn: a model-, guard- or pair-flagged turn is
 - `findings/deed.md`: 35 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
