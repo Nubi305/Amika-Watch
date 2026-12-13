@@ -21,3 +21,29 @@ Running `swift test` in AmikaCore/ inside check_all failed with `Exited with une
 `NeedsYou.swift` writes no couldn't-set or didn't-know item for a crisis-flagged turn or the hour after one (`lastFlagged`). A reminder that fires in that hour is still listed. The PRIVACY row must say this, not 'nothing for the hour after a crisis'.
 
 <!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7181 tool","5e21f526:L7200 tool","5e21f526:L7237 agent"],"by":["claude-code"]} -->
+
+## D-1617 Install docs stay on IPA run 49056610660 until the lead sends a new IPA run
+Decision: QUICKSTART and TESTFLIGHT_DAY do not change for a newer build yet; the installable build stays run 49056610660 (183.6 MB, artifact 16652401645).
+Why: the lead's order, after the Watch 32-bit build failure and the his-life trap: the next IPA waits for the fix and the Mac rebuild.
+Rejected: updating the install docs to a build not yet run.
+Why: the failing build is the lead's latest Mac build run, which failed on the Watch device build because a number in `BrainCare.swift` is too large for the Watch's 32-bit integer type. The current IPA (run 49056610660, 183.6 MB) does not contain the code that breaks the Watch build, so it stays the hand-over build. The next IPA waits for the lead's fix, the lead's full checks, and a new Mac build run.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["5e21f526:L7327 tool","5e21f526:L7339 agent","5e21f526:L7357 agent"],"by":["claude-code"]} -->
+
+## D-1618 Meaning-vectors PRIVACY row is reworded only after the export code is read
+Decision: the Meaning-vectors row is reworded only after reading the memory export code on the lead's batch 30 commit.
+Why: R-002 (claim only what was checked); the export code that leaves the vectors out (bca18f58) had not yet reached the lead branch.
+Rejected: rewording the row from the lead's description alone.
+Why: the lead's own preference was to wait until the lead branch holds the export change, so the agent can read the export code before describing it.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["5e21f526:L7357 agent","5e21f526:L7361 agent","5e21f526:L7372 agent"],"by":["claude-code"]} -->
+
+## F-ci-1603 Watch device build fails on a number too large for 32-bit Int
+The lead's Mac build run failed on the Watch device build: a number in BrainCare.swift is too large for the Watch's 32-bit integer type (lead's note F-ci-147). The lead is adding lint_int32_literals.py so the Linux gate catches this class. Not measured on this session's branch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7327 tool","5e21f526:L7339 agent","5e21f526:L7390 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1600 Installable build traps on a very long number before k or grand
+On the installable build a6356f0a (IPA run 49056610660), BrainCare.swift multiplies a number written before k or grand by 1000 and rounds it to Int. A 17-plus-digit number, or a 16-digit number above about 9.2 quadrillion, right before k or grand traps the app. Read in the code at a6356f0a, not run; real iPhone not measured. The lead reports the newer build also traps later turns while the text stays in the window or memory (F-his-life-18), not measured on a6356f0a. Ordinary numbers, phone numbers and card-length numbers without k are not affected on that build.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7395 tool","5e21f526:L7404 tool","5e21f526:L7408 agent","5e21f526:L7414 agent","5e21f526:L7390 tool"],"by":["claude-code"]} -->
