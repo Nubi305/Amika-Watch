@@ -707,3 +707,63 @@ The phone-ship hand-over build is IPA 49039414259, 183.5 MB (F-build-110). Compa
 Finding: compile 47709390415 on claude/v15-ways-in at 12b6622 failed the apple job with the error 'extensions must not contain stored properties' at AmikaPhone/Models/PhoneModel.swift lines 1359 and 1368 (`var onScreened` and `@ObservationIgnored private var door`, from phone-turn's a39f7ff). Fixed by phone-turn in 2cc8e9b5, which moves both into the PhoneModel class body and adds a Linux test for it. core-mac passed on that run.
 
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L874 tool","8bf8fdb8:L885 agent","8bf8fdb8:L891 agent","8bf8fdb8:L907 agent"],"by":["claude-code"]} -->
+
+## F-build-1801 Swift: a Ground property named numbers shadows the static numbers() function in BrainCare.swift
+Calling `numbers(sentence)` inside BrainRecallCare.Ground failed with `error: cannot call value of non-function type 'Set<Int>'` (BrainCare.swift:573) because the stored property `numbers` shadows the static function. Fix: qualify the call as `BrainRecallCare.numbers(sentence)`.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9704 tool","3534add4:L9707 agent","3534add4:L9708 agent"],"by":["claude-code"]} -->
+
+## F-build-1905 Swift DeedTurn: a second `let dropped` in the 53-1 loop fails to compile
+In AmikaCore/Sources/AmikaCore/BrainDeedCare.swift, adding the 53-1 tail loop after let dropped = Set(...) (unverified) failed with `error: invalid redeclaration of 'dropped'`. Fix: make the first declaration var dropped = Set(...) (unverified) and delete the second declaration. Then `swift test --filter "Deed|Story|Honesty|Parity"` passed 136 tests in 32 suites.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10146 tool","1636f301:L10150 agent","1636f301:L10156 tool"],"by":["claude-code"]} -->
+
+## F-build-1906 Stale amika-phone-turn binary fails check_all
+After a code generator touched AmikaCore/Sources/AmikaCore/BrainRules.swift without changing its content, check_all failed test_the_swift_brain_answers_the_harness_on_every_flow (testkit/evals/tests/test_brains.py:246) with `AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainRules.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)`. Fix: `export PATH=/opt/swift/usr/bin:$PATH`, then `rm -f AmikaCore/.build/debug/amika-phone-turn`, then `swift build --product amika-phone-turn` in AmikaCore/, then re-run check_all. A plain `swift build` is not enough: it printed `Build of product 'amika-phone-turn' complete! (2.18s)` and the check still failed. It is not a code fault.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L11191 tool","1636f301:L11194 tool","1636f301:L11198 agent","1636f301:L11238 tool","1636f301:L11276 tool","1636f301:L11289 tool","1636f301:L11295 agent"],"by":["claude-code"]} -->
+
+## F-build-1907 Honesty.swift line 244: NSString is not implicitly String
+Swift compile error in AmikaCore/Sources/AmikaCore/Honesty.swift:244: `'NSString' is not implicitly convertible to 'String'; did you mean to use 'as' to explicitly convert?` It came from `let text = normalise(stretch) as NSString` with `NSMutableString(string: text)`. Worked: `NSMutableString(string: text as String)`. Swift tests then ran.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12171 tool","1636f301:L12178 agent"],"by":["claude-code"]} -->
+
+## F-build-1908 BrainDeedCare.swift: normalise is not in scope; use norm
+`swift test` failed at AmikaCore/Sources/AmikaCore/BrainDeedCare.swift:414 with `error: cannot find 'normalise' in scope`. The Swift function is DeedCare.norm(_:) (unverified) (apostrophes to ', then Honesty.normalise). Fix: `let s = norm(sentence)`. The DeedCare|DeedTurnWiring|BrainParity|SeamHonesty filter then passed (65 tests).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12489 tool","1636f301:L12499 tool","1636f301:L12502 agent","1636f301:L12503 tool"],"by":["claude-code"]} -->
+
+## F-build-1909 BrainCare.split is not in scope from BrainDeedCare.swift
+Swift compile error: `cannot find 'BrainCare' in scope` at AmikaCore/Sources/AmikaCore/BrainDeedCare.swift:407 when the split was written as BrainCare.split. `static func split(_ s: String, _ pattern: PyRe)` is on `public enum BrainRecallCare` (BrainCare.swift:264). Fix: call BrainRecallCare.split(text, R.parts).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12819 tool","1636f301:L12827 tool","1636f301:L12829 agent","1636f301:L12830 tool"],"by":["claude-code"]} -->
+
+## F-build-1910 A fresh scratchpad worktree has no Bridge venv, which check_all needs
+check_all.sh runs the Bridge through amika-watch-bridge/.venv/bin/python (its line 11). A worktree made under the scratchpad has no such venv. The agent made amika-watch-bridge/.venv a symlink to /home/user/Amika-Watch/amika-watch-bridge/.venv before starting check_all.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12883 agent","1636f301:L12891 agent","1636f301:L12898 agent"],"by":["claude-code"]} -->
+
+## F-build-1604 IPA run 49056610660 on a6356f0a: size per part (measured from the run log, not on a phone)
+IPA run 49056610660 on a6356f0a (artifact 16652401645), success. .ipa 183.6 MB of the 200 MB limit. iPhone app without Watch: 167.9 MB compressed, 212.2 MB installed. Her voice and VAD (bundled models): 81.5 / 95.9 MB. Crisis screen: 70.9 / 77.3 MB. llama.framework: 4.2 / 14.0 MB. Rest of iPhone app: 11.3 / 25.0 MB. Watch app: 15.7 / 35.1 MB. Her mind's download is separate (about 2.5 GB, inside the app). Not measured on a real iPhone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7013 tool","5e21f526:L7017 tool"],"by":["claude-code"]} -->
+
+## F-build-48000 BrainLearnTests failed once in the full swift test, passed alone
+In the full check_all swift test (AmikaCore), BrainLearnTests.swift:330 failed once: "✘ Test run with 1842 tests in 307 suites failed after 81.264 seconds with 2 issues." Run alone with swift test --filter "BrainLearnTests" it passed three times (14 tests in 2 suites, about 0.56 s each). Cause not found; a rerun of check_all was started (bjtmqvmrp).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L4725 agent","8072da25:L4726 tool","8072da25:L4730 tool"],"by":["claude-code"]} -->
+
+## F-build-48001 Stale AmikaCore/.build made swift test crash with Signal 11 in ICU after a merge
+After merging the lead's 136f0f03, a full swift test crashed twice with Signal 11 (Bad pointer dereference). The crashing thread was icu::UnicodeSet::applyIntPropertyValue under NSRegularExpression.init, reached from PyRe.init (BrainText.swift:24). Removing AmikaCore/.build and rebuilding passed check_all and 1916 Swift tests in 322 suites. Cause: stale build products, not the code.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L4969 tool","8072da25:L4981 agent","8072da25:L5193 agent","8072da25:L5194 tool","8072da25:L5198 agent"],"by":["claude-code"]} -->
+
+## F-build-48002 After a comment-only Swift edit, checkall's evals pytest failed with "1 failed, 399 passed, 12…
+After a comment-only Swift edit, check_all's evals pytest failed with "1 failed, 399 passed, 12 warnings in 78.49s (0:01:18)" because the built amika-phone-turn binary was older than its source. SwiftPM did not relink for a comment change. Fix: touch AmikaCore/.build/debug/amika-phone-turn, then rerun check_all.sh (exit 0).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L9476 agent","8072da25:L9541 agent","8072da25:L9545 agent","8072da25:L9546 agent","8072da25:L9609 tool"],"by":["claude-code"]} -->
+
+## F-build-48003 Harness-side swift test in the background needs PATH set
+Running `swift test --filter TW2DOfflineTests` in a background shell without `export PATH=/opt/swift/usr/bin:$PATH` failed with '/bin/bash: line 71: swift: command not found'. Fixed by prefixing PATH=/opt/swift/usr/bin:$PATH on the command.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11085 agent","8072da25:L11100 tool","8072da25:L11109 agent"],"by":["claude-code"]} -->

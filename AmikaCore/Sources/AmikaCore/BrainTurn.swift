@@ -244,7 +244,7 @@ public final class BrainSession {
         // take()). Nothing left: a FALLBACK line.
         let wide = !proactive && !asked && !crisis && !recalled && BrainRecallCare.asksWide(text)
         // what she was shown this turn: his earlier turns in her prompt, her recall block, her context
-        let ground = recalled || wide ? BrainRecallCare.Ground([text] + recallGiven + [fullContext]) : nil
+        let ground = recalled || wide ? BrainRecallCare.Ground([text] + recallGiven + [fullContext], derive: recallGiven) : nil
         var trimmed = false
         var seen = 0  // her sentences tier 2 has read so far (an answer fragment is only her first)
         let story = !proactive && !asked && !crisis && !unheld && BrainStoryCare.asksHisLife(text)
@@ -302,8 +302,17 @@ public final class BrainSession {
             let first = said.first ?? BrainSegment("", BrainRules.defaultEmotion)
             emit(.surface(mode: mode, reply: first.text, tone: first.tone))
         }
+        var backstopped = false  // round 54 item 3: a sentence of hers said she is human, or not a machine
+        // (56) a game he set up stands the backstop down, never on a crisis turn, never when he asks in earnest, and
+        // only while the game lasts; only his own messages are read, so a game she started does not count
+        let playing = !proactive && !asked && !crisis && Honesty.plays(text, earlier: history.filter { $0.kind == "talk" }.map(\.text))
         func take(_ freshIn: [BrainSegment], more: Bool) {
             var fresh = freshIn
+            if !playing {  // false whatever he asked: on every turn, first; a game he set up is the game's
+                let (out, stopped) = BrainHonesty.backstop(fresh)
+                fresh = out
+                backstopped = backstopped || stopped
+            }
             if !day.isEmpty && !crisis {
                 let (out, didFire) = BrainDayCare.repair(fresh, day: day, hisWords: hisWords, greeting: greeting, asked: dayAsked, earlier: said)
                 fresh = out
@@ -358,6 +367,10 @@ public final class BrainSession {
                     deedLast = deedLastBefore
                     fired.story += 1
                 }
+            }
+            if backstopped && !asked {  // a read ask: honesty's own repair below answers it and counts
+                fired.honesty += 1
+                if said.isEmpty { said = [BrainSegment(Honesty.honestPlainLine, "casual_neutral")] }  // the honest line stands in
             }
             if deedEnds, let deed, deed.gate {  // her reply ended: a bare "Sure!" still waiting is her line, or nothing
                 let (tail, didFire) = DeedCare.finish(deed)

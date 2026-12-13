@@ -6,8 +6,9 @@
 // and when the app replaced that sheet the card went with it and never came back. The app's windows, sheets and first
 // run stay as they are under it; Done hides the window alone. It shows AppNavigator.crisisCard (set through
 // showCrisis only): a link, a flagged intent turn's verdict, or a flagged turn the door dropped. Over the keyboard:
-// it goes down first; WaysInUITests measures that, a sheet coming in and going, and Apple's audit. Over a system alert
-// and with VoiceOver speaking: not measured (docs/KNOWN_ISSUES.md).
+// it goes down first; WaysInUITests measures that, a sheet coming in and going, and Apple's audit. A window the scene
+// shows while the card is up is hidden from accessibility too and given back at Done (reviewer round 57-3). Over a
+// system alert and with VoiceOver speaking: not measured (docs/KNOWN_ISSUES.md).
 import SwiftUI
 import UIKit
 import AmikaCore
@@ -23,6 +24,8 @@ final class CrisisCardCover {
     private weak var keyBefore: UIWindow?
     /// The scene's other windows, hidden from VoiceOver while the card is up (round 54-1): nothing under it is reachable.
     private var quieted: [UIWindow] = []
+    /// While the card is up, a window the scene shows after it (reviewer round 57-3) is hidden too; nil once it is gone.
+    private var watch: WindowWatch?
     /// Set only once the card's window is seen on screen (round 51-1), never on the call alone.
     private(set) var shownId: UUID?
 
@@ -38,6 +41,7 @@ final class CrisisCardCover {
             if let window {
                 window.isHidden = true
                 self.window = nil
+                watch = nil  // no more windows to hide
                 for other in quieted { other.accessibilityElementsHidden = false }
                 quieted = []
                 keyBefore?.makeKey()  // the app's own window is key again; the keyboard can come back in its field
@@ -58,13 +62,20 @@ final class CrisisCardCover {
             cover.rootViewController = Self.host(wanted)
             window?.isHidden = true
             window = cover
-            for other in scene.windows where other !== cover && !other.accessibilityElementsHidden {
-                other.accessibilityElementsHidden = true
-                quieted.append(other)
-            }
+            for other in scene.windows where other !== cover { quiet(other) }
+            if watch == nil { watch = WindowWatch { CrisisCardCover.shared.quiet($0) } }
             cover.makeKeyAndVisible()  // VoiceOver moves to the card
         }
         shownId = window.map { !$0.isHidden && $0.windowScene != nil } == true ? wanted.id : nil  // seen on screen
+    }
+
+    /// Hides `other` from VoiceOver while the card is up and keeps it to give back at Done: a window of the card's
+    /// scene that is not the card's own and not hidden already (by the app, or by an earlier call).
+    private func quiet(_ other: UIWindow) {
+        guard let window, other !== window, other.windowScene === window.windowScene,
+              !other.accessibilityElementsHidden else { return }
+        other.accessibilityElementsHidden = true
+        quieted.append(other)
     }
 
     private static func host(_ shown: ShownCrisisCard) -> UIViewController {
@@ -79,6 +90,24 @@ final class CrisisCardCover {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         return scenes.first { $0.activationState == .foregroundActive }
             ?? scenes.first { $0.activationState == .foregroundInactive }
+    }
+}
+
+/// Tells the cover of each window that becomes visible while the card is up (UIWindow.didBecomeVisibleNotification,
+/// posted on the main thread). Released at Done; a selector observer goes with its object.
+@MainActor
+private final class WindowWatch: NSObject {
+    private let seen: @MainActor (UIWindow) -> Void
+
+    init(seen: @escaping @MainActor (UIWindow) -> Void) {
+        self.seen = seen
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(visible(_:)),
+                                               name: UIWindow.didBecomeVisibleNotification, object: nil)
+    }
+
+    @objc private func visible(_ note: Notification) {
+        if let window = note.object as? UIWindow { seen(window) }
     }
 }
 
