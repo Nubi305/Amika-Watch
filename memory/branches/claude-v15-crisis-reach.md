@@ -5,7 +5,7 @@ branch: claude/v15-crisis-reach
 ---
 # Notes from branch `claude/v15-crisis-reach`
 
-New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## D-73500 Eval's Swift brain runs her turn through MindGovernor and BrainMindModel, as the app does
 Decision: the character eval's Swift brain (amika-phone-turn) reads her mind through MindGovernor and her turn through BrainMindModel, with her persona's whole fixed prefix (system and example exchanges) saved and restored, the same as the app. The bare engine path (EngineMind, system-only prefix) is not used for the re-run.
@@ -684,3 +684,30 @@ Tried K = 10 (the turn-before cut at 10 pieces; the timing script sets ALONE_PAS
 The branch claude/v15-crisis-reach carries phone-meaning's rounds 1 and 1b (gate hook 6615ff5e, journal commit 23875d5e). Per the lead's message, a merge of the branch head would bring 35 non-notes files of phone-meaning's unreviewed work into the lead, with conflicts in docs/CRISIS.md and docs/KNOWN_ISSUES.md. The journal sha merges right after phone-meaning's merge; do not rebase.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12412 tool"],"by":["claude-code"]} -->
+
+## D-73501 The crisis screen's loader reads the pinned file mapped in place
+Decision: CrisisScreenModel.load reads the file with Data(contentsOf:options:.alwaysMapped) (unverified) inside an autoreleasepool and converts each weight straight into its final buffer; there is no whole-file copy.
+Why: the lead's round 4 item 2 asked for the load peak to be at most resident plus 30 MB with parity unchanged. The Linux run after the change gave a peak of 227.5 MB, +63.2 MB over the 164.2 MB held, so the copy was judged the cause to remove and the change is still being measured on arm64.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2978 agent","169e526f:L2979 tool","169e526f:L3086 tool"],"by":["claude-code"]} -->
+
+## F-build-73503 swift test -c release needs -Xswiftc -enable-testing (AmikaPhoneTurnTests uses @testable)
+Since phone-turn round 3 added Tests/AmikaPhoneTurnTests (it imports AmikaPhoneTurnKit with @testable), a plain 'swift test -c release' in AmikaCore fails to build: "module 'AmikaPhoneTurnKit' was not compiled for testing". With -Xswiftc -enable-testing the release build and tests run (crisis screen parity on Linux, 2026-12-05). intel-mac.yml's crisis-screen-arm job now passes the flag; any other release-mode swift test (a perf measurement) needs it too. Also: testkit's swift-brain eval prefers AmikaCore/.build/release/amika-phone-turn over debug, so a stale release binary from an older tree fails test_the_swift_brain_answers_the_harness_on_every_flow (pieces 'stub'); rebuild it with swift build -c release --product amika-phone-turn.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-73504 Release swift test needs -enable-testing for @testable imports of AmikaCore
+A release-mode `swift test -c release` with a test target that uses @testable import (unverified) of AmikaCore fails with `error: module 'AmikaPhoneTurnKit' was not compiled for testing`. Fix: add `-Xswiftc -enable-testing` to the release test command (the arm64 job in .github/workflows/intel-mac.yml does this).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L3004 tool","169e526f:L3008 agent","169e526f:L3016 tool"],"by":["claude-code"]} -->
+
+## F-build-73505 The testkit Swift-brain eval runs a stale release binary and fails on the stub name
+testkit/evals/amika_evals/character/brains.py takes DEFAULT_SWIFT = AmikaCore/.build/release/amika-phone-turn first. A stale build fails `test_the_swift_brain_answers_the_harness_on_every_flow` with assert ('swift' == 'swift' ... swift and 'BrainSession' in 'persona + recall, no gates (stub)') (unverified). Fix: `swift build -c release --product amika-phone-turn`; then all 12 testkit brain tests pass.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L3134 agent","169e526f:L3171 tool","169e526f:L3178 tool","169e526f:L3182 agent","169e526f:L3184 tool"],"by":["claude-code"]} -->
+
+## R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
+Lead's instruction for round 4: 'If nothing does, propose the smallest change ... and send it to me; don't edit phone-turn's or phone-mind's files.' Send the lead the change; the lead decides and merges it.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2944 tool","169e526f:L3191 agent"],"by":["claude-code"]} -->
