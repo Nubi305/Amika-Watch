@@ -198,6 +198,7 @@ enum BrainRules {
     static let dayWord = PyRe(#"[a-z']+"#, [.i])
     static let dayReady = PyRe(#"\b\w+(?:'s|’s| is) (?:ready|hot|on)\b"#, [.i])
     static let dayBrewing = PyRe(#"\b(?:kettle|boil(?:s|ed|ing)? (?:the )?water)\b"#, [.i])
+    static let dayPlaceholder = PyRe(#"\{[^{}]*\}"#, [])
     static let dayDrinks = Set([#"cocoa"#, #"coffee"#, #"juice"#, #"milk"#, #"tea"#, #"water"#])
     static let dayFiller = Set([#"a"#, #"again"#, #"ah"#, #"an"#, #"eh"#, #"huh"#, #"oh"#, #"right"#, #"so"#, #"the"#, #"then"#, #"yet"#])
     static let dayCommon = Set([#"about"#, #"after"#, #"again"#, #"also"#, #"around"#, #"away"#, #"back"#, #"before"#, #"come"#, #"could"#, #"day"#, #"didn't"#, #"don't"#, #"done"#, #"even"#, #"ever"#, #"find"#, #"found"#, #"from"#, #"good"#, #"great"#, #"have"#, #"help"#, #"here"#, #"into"#, #"isn't"#, #"just"#, #"keep"#, #"know"#, #"like"#, #"little"#, #"look"#, #"made"#, #"make"#, #"more"#, #"morn"#, #"most"#, #"much"#, #"need"#, #"nice"#, #"night"#, #"okay"#, #"only"#, #"over"#, #"really"#, #"right"#, #"should"#, #"some"#, #"someth"#, #"still"#, #"sure"#, #"take"#, #"than"#, #"that"#, #"them"#, #"then"#, #"there"#, #"these"#, #"they"#, #"thing"#, #"think"#, #"this"#, #"those"#, #"time"#, #"today"#, #"very"#, #"want"#, #"wasn't"#, #"week"#, #"weekend"#, #"well"#, #"what"#, #"when"#, #"where"#, #"which"#, #"while"#, #"will"#, #"with"#, #"work"#, #"would"#, #"yet"#, #"you'd"#, #"you're"#, #"you've"#, #"your"#, #"yours"#])

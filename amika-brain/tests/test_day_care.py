@@ -159,3 +159,15 @@ def test_a_care_word_does_not_hide_another_of_her_days_words():
     assert not day_care.given("Did you eat yet?", curry, frozenset())
     kettle = day_care.day_words(SCENES, MONDAY_EARLY)
     assert "tea" in kettle and day_care.given("You're making tea.", kettle, frozenset())
+
+
+def test_a_placeholder_in_her_scenes_is_never_a_word_of_her_day():
+    """Her scenes hold "{city}" and "{user_name}" unfilled; neither, nor "city", is a word of her day (an advice line "If
+    you live outside the city" was left out at three afternoon hours before)."""
+    scenes = {"periods": {"morning": [0, 24]}, "mood": {},
+              "today": {"weekday/morning": ["I walked along the river in {city} and waved at {user_name}."]},
+              "scene": {"weekday/morning": "I am in the {city} library."}}
+    day = day_care.day_words(scenes, datetime(2026, 12, 14, 10))
+    assert not any("{" in w or "}" in w or w.startswith("city") or w.startswith("user") for w in day)
+    assert {"walk", "river", "library"} <= day
+    assert not day_care.given("If you live outside the city, almost certainly.", day | {"live"}, frozenset())
