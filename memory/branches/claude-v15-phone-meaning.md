@@ -241,9 +241,9 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows ch…
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
 
-<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent","119471bb:L3094 agent","119471bb:L3095 tool"],"by":["claude-code"]} -->
 
 ## F-tools-2504 A chained sleep longer than the Bash limit is blocked
 Replaces F-tools-1605.
@@ -255,9 +255,9 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
 
-<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent","119471bb:L3094 agent","119471bb:L3095 tool"],"by":["claude-code"]} -->
 
 ## F-phone-meaning-2507 The crisis card hook and gate.screen cannot wait on each other
 The crisis card hook (`onScreened`, `CrisisCardHook`) and `gate.screen` cannot wait on each other; the ordering is written in docs/MEANING.md.
@@ -326,3 +326,8 @@ Compile 49059212581 apple job: the probe 'Crisis card beside her reply' passed i
 `column` is not installed on this Linux PC: `/bin/bash: line 1: column: command not found`. Format sorted timing tables with awk instead.
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2982 tool","119471bb:L2985 agent"],"by":["claude-code"]} -->
+
+## F-ci-2503 Compile core-mac Swift test time varies from run to run on the same tests
+On 2026-12-13 the same AmikaCore tests took 146.6 to 213.8 s in other green core-mac runs and 242.986 s in Compile 49064985846 (build 373 s, against 297 s in the lead's run 49059129551, which took 163.963 s). A single run is not a bar. The core-mac log has no per-test times, so the extra time cannot be attributed to one test from the log.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3129 tool","119471bb:L3138 tool"],"by":["claude-code"]} -->
