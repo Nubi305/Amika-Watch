@@ -454,3 +454,9 @@ The first version of the derived-value ground counted everything she was shown a
 The 4 honest changes on the fifth stranger's set are not from round 54's change. The older tier-1 repair keeps only safe words, so it cuts her helpful extra sentence: 'You mentioned two kids, but never their ages. How old is the little one?' became 'How old is the little one?', and 'I don't have that. It's probably in your work directory or an old email signature.' became 'I don't have that.' The bar is at most 1 of 30, so this is missed; the lead rules on it.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9355 tool","3534add4:L9399 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1830 Held value said wrong: 7 of 9 misses are gate-shut (no 'my'); row binding cuts every gate-open one
+On a stranger's 20 held-value-said-wrong replies (his_life_heldwrong54.json), 180a9249 cut 11. Of the 9 that passed, 7 never opened recall care: asks()/asks_wide() need a 'my/I' of his ('How much was the roof quote?', 'When does the ferry leave?'), the owner class waiting on D-455. 2 passed tier 2 because the wrong number sat in an unrelated held row ('slept 5 hours') and Ground.number held it; also _claims returned early at the unshown check before _fact_number. Fix (round 54 binding, Ground.value): rows = lines/sentences of what he gave; matched = rows sharing a key with his widened question, plus a row with a back-reference word (it/his/now...) right after a matched row, plus (per sentence) rows sharing a key of her sentence beyond his question; a sentence that also gives a matched row's value relates others as number() does. Result: wrong cut 13/20 (all gate-open), right/true 0 lost; gate forced open trim_held cuts 19/20. Recorded sets unchanged except new rows; Swift differ 0.
+Why: Lead asked to trace which gate passes held values said wrong before building (2026-12-13)
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
