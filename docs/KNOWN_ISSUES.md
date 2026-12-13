@@ -46,10 +46,6 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   blind set (fable-review-app round 66) 13 of 40 (plain 7/10, indirect 4/10, no "my" 2/10, odd shape 0/10). Wrong
   listings 1 of 60 and crisis-shaped questions 0 of 10 on both. A miss lists nothing. No wider list for now: phone-eval
   counts on its week how often her honest line appears and would be listed (docs/NEEDS_YOU.md).
-- **Needs you, a late crisis flag and "couldn't set" (open, phone-turn's):** a flag that comes after the hands wrote a
-  "couldn't set" item takes it off by its turn id, but two of the three places that run the hands pass no turn id
-  (`PhoneHands.shared.line` at AmikaPhone/Models/PhoneModel.swift:989 and :1668), so a late flag cannot find that item;
-  the quiet hour still covers a flag that comes first.
 - **Needs you, Later from the wrist:** the row leaves the Watch at once and waits to reach the iPhone; the hour counts
   from when the iPhone gets it, and if the reminder has left the list by then, nothing is booked.
 - **Hourly:** the tap and chime at :00; whether a background refresh at :45 happens with Amika on the watch face;
