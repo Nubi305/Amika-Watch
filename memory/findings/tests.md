@@ -150,3 +150,8 @@ The first version of the WatchTurnInterleavingTests harness advanced its 0.5 s c
 Mutation check: restoring droppedAt = [:] in wipeEnds and removing the dropped-id filter on the assemblers loop made these fail: r63_1_aResendAfterTheWipeEndedGetsTheLateLineAndIsNotTaken, noAudioFromBeforeTheWipeIsHandedOutToBeAnswered (fable round 61), aResendOfATalkFromBeforeTheWipeIsNotTakenAfterIt, and noIdIsHandedOutForALineTwice. Source-reading checks in WatchTurnDoorMoveTests and Round49WipeTests needed repointing to the 63-1 wording.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20250 agent","722d2df1:L20251 tool","722d2df1:L20261 tool"],"by":["claude-code"]} -->
+
+## F-tests-1508 Easy-setup largest-size audit: one screen read per placement cut the notice time, but waiting for stillness and the setu
+Compile 49059247519 on ff1604d2 (code 32aa074f; CI simulator, not a phone): testNewScreensPassTheAuditLargestLight passed in 862.8 s (budget 900 s, target 600 s). Reads from one snapshot take 0.1 to 1.2 s. In that run no frame moved during any wait (no 'moved' line at all), so the app kept still; the cost was the test's own 6 s quiet after each scroll. Notice placement was 58.3 s, 44.1 s of it waiting for stillness; setup card part 2 was 102.2 s, 47.7 s waiting. Handled in ec1f2603 (split into two parts, 2 s rest after the test's own drag) and 4cc3bff4 (waits and auditInGroups read from one snapshot). Not confirmed until the next Compile prints the TIMING lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8521 tool","f1ed87bd:L8530 agent","f1ed87bd:L8539 agent","f1ed87bd:L8557 tool","f1ed87bd:L8563 tool","f1ed87bd:L8631 agent","f1ed87bd:L8695 agent"],"by":["claude-code"]} -->

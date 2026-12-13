@@ -5119,14 +5119,15 @@ Why: Dark already passed on the placeIfMoved code (787 s), so only LargestLight 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8322 agent","f1ed87bd:L8323 agent","f1ed87bd:L8332 agent"],"by":["claude-code"]} -->
 
 ## D-1528 Easy-setup largest-size placement: snapshot reads, waits only after a move, 900 s budget, Light alone in the probe
-Decision: EasySetupUITests places the notice from one frame snapshot, waits only after it has moved, prints TIMING lines, and fails a test past 900 s. The compile probe names only testNewScreensPassTheAuditLargestLight.
+Decision: EasySetupUITests places the notice from one frame snapshot, waits only after it has moved, prints TIMING lines, and the largest-size Light audit is split into two parts (notice and setup), each failing past 600 s with a 500 s target. The compile probe names both Light parts: testNewScreensPassTheAuditLargestLightNotice and testNewScreensPassTheAuditLargestLightSetup.
 Why: Lead's read of cancelled Compile 49050320424: LargestDark passed in 787 s, and both Largest tests cannot fit the 31-minute probe stop together. The lead said to split the test if Light still needs more than 15 minutes after the fix.
 Rejected: asking for a longer probe step (the lead's line was a split, not a longer stop).
 Why: The lead's read of the 150 s per placement was the cause to find. The likely cause is the edge check querying each text's and button's position separately, about 50 queries per round while the notice was up; this is a best explanation, not yet confirmed on a Mac. The fix reads every position from one snapshot of the screen.
 Why placement waits only after it has scrolled: each "wait until the page stops moving" costs at least 6 s, so a notice that didn't move costs one wait instead of three.
-Why TIMING lines are printed: they show how each placement's time splits between waiting, reading the screen and scrolling, against the lead's 20 s target per placement, and will confirm whether the suspected cause was right.
+Why TIMING lines are printed: they show how each placement's time splits between waiting, reading the screen and scrolling, against the lead's 20 s target per placement.
+Corrected 2026-12-13 by the self-check (L8685, L8631); it said: "Decision: EasySetupUITests places the notice from one…
 
-<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8344 agent","f1ed87bd:L8435 agent","f1ed87bd:L8355 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8344 agent","f1ed87bd:L8435 agent","f1ed87bd:L8355 agent"],"by":["claude-code"]} -->
 
 ## D-470 54c: frozen draft 2 goes to a blind round as 54c2 and merges under no-worse; no draft 3; class b starts with shown work
 Changes D-468 point 3. (1) The decimal-point splitter fix 119c8d14 merges as its own sha (gate exit 0, no app file). (2) recall_care._sentences gets the same splitter fix as its own sha. (3) Draft 2 is committed frozen as sha 54c2 and goes to the app reviewer's blind round on lines of its own; cost bars there: general-knowledge changed at most 2 of 20, right values lost at most 1 of 15, ordinary 0. If met it merges under the no-worse rule with the gain bar recorded as missed (10 of 20). No draft 3. (4) Class b (derived values): build part A (shown work) alone first; part C only if more than 8 of 30 are still lost after A; part B last. Product and rate derivations are counted, not built. (5) The third fresh set is committed as his_life_nomy54c3.json and is spent.
@@ -5435,3 +5436,12 @@ Decision: the recall figures (33 of 40 on stranger set 5; 13 of 40 on fable-revi
 Why: the lead's decision: phone-eval will count on its week how often her honest line appears and is listed, and that decides whether a wider part is worth a new closed list and a new blind set.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2708 tool","1417de36:L2749 agent"],"by":["claude-code"]} -->
+
+## D-1529 Easy-setup largest Light audit: split into two parts, 2 s rest after the test's own drag, one-snapshot frame reads
+Decision: AmikaPhoneUITests/EasySetupUITests.swift runs the largest-size Light audit as two tests, testNewScreensPassTheAuditLargestLightNotice (first-run screens, Home and the notice) and testNewScreensPassTheAuditLargestLightSetup (Home's setup card and Settings > Setup, which taps through first run and closes the notice unaudited). Each fails past 600 s with a 500 s target. After the test's own drag, waitStill rests 2 s; the first wait after a page appears keeps 6 s. waitStill and auditInGroups read frames from one snapshot, with a printed fallback to per-element reads when positions disagree. The audit rules and their tolerances are unchanged.
+Why: Compile 49059247519 passed in 862.8 s against a 900 s budget, 37 s of margin, and no frame moved during any wait; the lead said to split the test rather than widen the budget.
+Rejected: an ignore rule or a wider tolerance (the lead's terms: 'No ignore rule and no wider tolerance to get there').
+Why the 2 s rest is safe to try: if a late 25 to 32 pt shift gets through, the rule is to go back to 6 s for that placement, not widen a tolerance.
+Why the wait is shortened to 2 s: the log line for a moving watched element never appeared in the green run, so the app stood still the whole time. The 6 s stillness demand was after every scroll the test made, and a placement made 3 to 7 scrolls; for the notice, that waiting was 44 s of its 58 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8547 agent","f1ed87bd:L8579 tool","f1ed87bd:L8631 agent","f1ed87bd:L8695 agent"],"by":["claude-code"]} -->
