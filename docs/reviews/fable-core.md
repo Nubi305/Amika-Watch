@@ -3017,3 +3017,53 @@ Python before and after, Swift after.
 - The backstop fires on the same turns as before (56 of 56 with a false denial, 0 of 28 without).
 
 Verdict: FIX FIRST by the lead's bars. Not checked: the author's 5,636 recorded replies, macOS.
+
+## Blind rerun: parity-guard's merged F2 head 024f3c05 (F2 code e7f9e3ff + the lead's daef3245)
+
+Run on 2026-12-13. Columns: before 6a02b7c5 | after 024f3c05, Python, a real store with the clock pinned (UTC).
+Swift on a clean build folder of 024f3c05: Swift = Python on 170 of 170 kept rows, 90 of 90 of the second slice and
+72 of 72 of a third slice. The third slice (`docs/reviews/tests-on-parity-guard/round-f3/`, 72 store cases of my
+own) was written before the F2 code was read and pushed before any run (3494944a). The second slice's lines were
+never shown to the author (counts by class only), so both are blind to it.
+
+| Bar (as the lead sent it) | Second slice (90) | Third slice (72) | Met |
+|---|---|---|---|
+| a delay opens 0 threads | two-way: 2 \| 2 of 12; one-way: 1 \| 1 of 8 | two-way: 2 \| 2 of 12; one-way: 1 \| 1 of 10 | no: 6 of 42, no row changed |
+| a delay settles 0 | two-way: 2 \| 2 of 12 (1 alone, 1 with a second thread) | two-way: 3 \| 3 of 12 (1 alone, 2 with a second thread) | no: 5 of 24, no row changed |
+| a two-way delay sets no guessed day on the moved thread | 0 \| 0 of 12 | 0 \| 0 of 12 | yes (the second threads carry the nearer weekday, as at F2-1) |
+| a day said one way: wrong day 0 | 0 \| 0 of 8 | 1 \| 0 of 10 | yes |
+| a call-off with no word of the thing retires the thread, at least 6 of 7 | 0 \| 3 of 3 (all call-offs after an open thread: 9 \| 12 of 12) | 1 \| 7 of 10 | second yes; third no (10 of 13 together) |
+| another person's thing, unasked, settles his, at most 1 of 7 | 0 \| 0 of 10 | 0 \| 0 of 10 (his own noun in her line) | yes |
+
+Other counts: a day said one way, the right day: 6 | 5 of 8 and 6 | 7 of 10. Weekday-then-date (3 in the third
+slice): right 1 | 2. A line that says it is NOT off: retired 0 | 1 of 8. A line that says it has NOT moved: one
+thread on the same day 5 | 6 of 6. A call-off as his first word opens a thread 1 | 1 of 12 and 2 | 2 of 8 (all
+"fell through" forms). After she asked, another person's thing settles his 3 | 3 of 10; he tells how his went 9 | 9
+of 10. Ordinary lines open 0 of 10 and 0 of 8. Kept rows: 2 of 170 changed (one delay with a new day went from two
+threads to one thread on the old day; one ordinary line no longer opens a thread).
+
+### Findings
+
+**F3-1 (MUST by the lead's bar; F2-1 and F2-2 as they stood): a delay line still opens a second thread or settles
+the first.** 6 of 24 two-way delays (3 per slice) and 2 of 18 one-way; not one of these rows differs from before
+the fix. In 3 the first thread is settled and a new one carries the nearer weekday; in 2 it is settled with nothing
+else live. The class in my lines: the delay is said without a move verb next to the thing (a person "coming",
+"meeting", "on for" a new day; "put back to"; "changed ... to"; "it's tomorrow now").
+
+**F3-2 (SHOULD, new at the fix): a day said one way goes from right to the old day kept, 2 of 18** (one
+weekday-then-date where the weekday said is another day than the thing's; one "tomorrow"). Two other
+weekday-then-date lines went to right (from cleared, from wrong).
+
+**F3-3 (SHOULD, new at the fix): a line that says it was NOT called off retires the thread, 1 of 8** (0 before).
+
+**F3-4 (SHOULD): the bare call-off rule misses 3 of 10 in the third slice**: a person as the one who cancelled
+(2), a bare participle with a tail (1).
+
+**F3-5 (NIT, as F2-5): "fell through" as his first word opens a thread, 3 of 20.**
+
+Verdict against the bars as sent: not met (delays; the bare call-off on the third slice). Against before: better
+on the bare call-off (1 to 10 of 13) and the wrong day (1 to 0); worse on 3 rows (F3-2, F3-3).
+
+### Not checked
+
+macOS. The whole turn. The author's gate and fixtures (not rerun). Why the delay rows did not change (not traced).
