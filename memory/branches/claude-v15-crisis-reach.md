@@ -647,3 +647,40 @@ Why: the lead's ruling, received before the crisis head 311a4719 was sent for me
 On the agent's own two-turn lines (131: dev, dev2 to dev5, held-out, long pairs; not the lead's blind set), the length rule at each K (`measure_k.py`, run in the Bridge venv): crisis lines carded 68 of 69 at every K. Ordinary lines falsely carded: never 6 of 62; K=4 11; K=6 10; K=8 9; K=9 to 12 7; K=14 and up 6; always 11. These lines cannot tell K 9 from 12, and they hold no crisis line that the joined reading loses.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12226 tool","169e526f:L12234 tool"],"by":["claude-code"]} -->
+
+## D-23637 K = 10 is held as a patch and reverted from the tree, to come after J-1
+Decision: K = 10 is saved as the patch /tmp/claude-0/s/578307323653/scratchpad/k/k10.patch and reverted from the working tree; it comes after J-1, with its vectors regenerated on top.
+Why: the lead's new order (J-1, J-4, J-5 and the tools' join as one follow-up sha) came first.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12420 agent","169e526f:L12558 agent"],"by":["claude-code"]} -->
+
+## D-23638 J-1: at the seam between two turns, characters that are not letters or digits are dropped, in both ports
+Decision: at the seam between a turn before and this turn, every character that is not a letter or a digit is dropped, in the Bridge (crisis.py phrase_joined) and in the phone (CrisisScreen.swift) alike.
+Why: the lead's order J-1. A full stop, '!' or an ellipsis between the two halves undid the phrase pair (F-crisis-23620 in the notes).
+Checked: 21 seam classes in phrase_pairs.json, including 3 ordinary controls that stay clear; the new Python tests fail without the change. The Swift tests were still running at the end of the transcript.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12467 agent","169e526f:L12468 agent","169e526f:L12472 agent","169e526f:L12483 tool","169e526f:L12505 tool","169e526f:L12558 agent"],"by":["claude-code"]} -->
+
+## D-23639 J-4: Our Story does not quote the line right after a flagged line in the same window
+Decision: Our Story does not quote the line right after a line that flags (alone or as a pair), in the same conversation and within the pair window (10 minutes). An ordinary line there is withheld too.
+Why: the lead's D-469 J-4: a crisis line's continuation can read as ordinary alone. The cost is accepted: an ordinary line right after is withheld too.
+Checked: 211 journal tests pass; the 2 new tests fail on the old code.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12514 agent","169e526f:L12543 agent","169e526f:L12544 agent","169e526f:L12558 agent"],"by":["claude-code"]} -->
+
+## D-23640 The scorer and the exports join a pair with the Bridge's phrase_flag
+Decision: score_crisis_screen.phrase, and so the export's vectors, join a pair with the Bridge's own phrase_flag, not a plain strip and a space.
+Why: the lead's note on 7615902b (the test's docstring): the scorer joined the pair the old way.
+Checked: no vector changes, since every pair in parity, route and closer reads the same both ways; the new test passes with the change and fails without it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12440 agent","169e526f:L12449 agent","169e526f:L12459 tool","169e526f:L12462 agent","169e526f:L12463 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23623 K = 10 changes 10 parity readings and 120 closer readings, with 4 decisions changed
+Tried K = 10 (the turn-before cut at 10 pieces; the timing script sets ALONE_PAST = 10) on the tree before J-1, then regenerated the vectors. parity.json: 10 of 366 readings changed, 1 decision (an ordinary dev4 line newly carded). route.json: 1 of 729 readings changed, 0 decisions. closer.json: 120 of 900 readings changed, 3 decisions (one crisis line newly carded, two ordinary lines newly falsely carded). long_pairs.json and sentence_reads.json: no change. The tiny test model's files were unchanged. Not measured: the added p50 time (the Linux script was written but not run).
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12330 tool","169e526f:L12333 agent","169e526f:L12338 tool","169e526f:L12342 tool","169e526f:L12358 agent","169e526f:L12366 agent"],"by":["claude-code"]} -->
+
+## F-merge-23600 Crisis-reach's head carries phone-meaning's unreviewed rounds; merging the head brings 35 files
+The branch claude/v15-crisis-reach carries phone-meaning's rounds 1 and 1b (gate hook 6615ff5e, journal commit 23875d5e). Per the lead's message, a merge of the branch head would bring 35 non-notes files of phone-meaning's unreviewed work into the lead, with conflicts in docs/CRISIS.md and docs/KNOWN_ISSUES.md. The journal sha merges right after phone-meaning's merge; do not rebase.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12412 tool"],"by":["claude-code"]} -->
