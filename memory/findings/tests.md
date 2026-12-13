@@ -95,3 +95,58 @@ The full gate run failed once with "Test "A screen that ends after Delete All ke
 In a full amika-brain pytest run under load, tests/test_genie_voice.py::test_a_genie_voice_that_does_not_start_leaves_her_the_next_voice failed with an AssertionError on the READY line (a GenieError logged as no Genie voice). It passed 3 of 3 alone, and the full amika-brain suite reran with 2125 passed, 1 skipped, 2 xfailed.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7140 tool","3534add4:L7142 tool","3534add4:L7151 tool"],"by":["claude-code"]} -->
+
+## F-tests-2400 Script tests fail to collect with the bare interpreter: httpx is missing
+Tried: `python3 -m pytest -q -p no:cacheprovider .github/scripts` for the lint tests. It stopped with 'Interrupted: 1 error during collection' and 'ModuleNotFoundError: No module named 'httpx'' while importing test_watch_reply.py. Worked: run the script tests in check_all.sh's venv, or run the single new test file, test_lint_ui_links.py, which passes (5 passed).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L3247 agent","8bf8fdb8:L3257 tool","8bf8fdb8:L3261 tool"],"by":["claude-code"]} -->
+
+## F-tests-2401 lint_ui_links.py reports 0 direct link opens on the merged tree (ff427106)
+After merging the lead's 8b45e99c into claude/v15-ways-in, `python3 .github/scripts/lint_ui_links.py` printed `lint_ui_links: ok`, and `grep` for `app.open(URL` or `.open(URL` in AmikaPhoneUITests (excluding AppLinks.swift) found 0. No UI test needed refit.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3378 tool","8bf8fdb8:L3383 agent"],"by":["claude-code"]} -->
+
+## F-tests-1900 Whole-turn brain checks need a fresh store per row
+A whole-turn check of the Python brain over several rows must use a clean store per row. With one shared store the held-wrong count read 6 of 20 wrong (L11504 run); with a clean store per row it read 4 of 20 and the held-right baseline changed too (L11541, L11542). Otherwise earlier rows' facts leak into later rows.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11504 tool","1636f301:L11541 agent","1636f301:L11542 tool"],"by":["claude-code"]} -->
+
+## F-tests-1901 pytest -n auto is not available in amika-brain
+Tried: PYTHONPATH=.:tests ... python -m pytest -q -x -n auto tests (unverified) failed with `python -m pytest: error: unrecognized arguments: -n`. Worked: run the suite without -n: `PYTHONPATH=.:tests /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests` (about 170 s; 3547 passed, 1 skipped, 1 xfailed).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12138 tool","1636f301:L12141 agent","1636f301:L12489 tool"],"by":["claude-code"]} -->
+
+## F-tests-97200 BrainLearnTests 'Cut reaches the engine's abort only while the learn call is in the governor' flakes under load
+In the full AmikaCore swift test run on the merged tree (1842 tests, 2 issues) the test failed with engine.cancels 0, expected 1, at BrainLearnTests.swift:330 and :334. Run alone with the BrainLearnTests filter it passed 3 of 3, and a later full run passed (1885 tests). Re-run the full check before calling it a regression.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L4544 tool","01e77706:L4564 tool","01e77706:L4569 agent","01e77706:L4645 tool"],"by":["claude-code"]} -->
+
+## F-tests-48000 test_turn_vectors_are_current fails on the lead's head and re-recording changes turns
+amika-brain tests/test_brain_swift.py::test_turn_vectors_are_current fails with 'brain_turns.json is behind the Python brain: run amika-brain/tools/record_turns.py'. It also fails on the lead's 078dd8f1 and dcfef11a in a clean worktree, so it is not from the phone-eval branch. Re-recording with amika-brain/tools/record_turns.py changes the recorded turns (for example a tone field becomes a mode field, and reply strings change), so the file was not committed here; the lead owns it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L5686 agent","8072da25:L5690 tool","8072da25:L5693 tool","8072da25:L5709 tool","8072da25:L5712 tool","8072da25:L5728 tool","8072da25:L5742 agent"],"by":["claude-code"]} -->
+
+## F-tests-1507 Easy-setup notice placement at XXXL: about 150 s per place or restore (suspected per-element frame queries)
+In Compile 49050320424 (4dc869a8) the lead read each place or restore of Home's notice at accessibilityXXXL as taking about 150 s. Suspected cause: clearTheEdges read each text's and button's frame with a separate query, about 50 per round. Fix in 32aa074f: frames come from one snapshot, waits run only after a move, TIMING lines print per step. Not confirmed until a Mac run prints the TIMING lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8361 tool","f1ed87bd:L8371 tool","f1ed87bd:L8426 agent"],"by":["claude-code"]} -->
+
+## F-tests-2402 FableReviewLearnStopTests.testLearnStopDoesNotAbortThePromptRead failed once under full-suite load
+In the full check_all run on claude/v15-ways-in (after merging the lead's a0925e31), AmikaCore swift test failed with: error: FableReviewLearnStopTests.testLearnStopDoesNotAbortThePromptRead : XCTAssertGreaterThan failed: ("0") is not greater than ("0") - the engine was never told to stop. The test passed 6 of 6 runs when run alone with --filter FableReviewLearnStopTests, and a full rerun of AmikaCore swift test passed (2904 tests in 525 suites). The test reads a cancel count after a 1 s prefill engine, so it looks timing-sensitive under load. It came in with the lead's merge; the lead was told.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4307 tool","8bf8fdb8:L4312 agent","8bf8fdb8:L4326 tool","8bf8fdb8:L4331 agent","8bf8fdb8:L4332 tool","8bf8fdb8:L4336 tool"],"by":["claude-code"]} -->
+
+## F-tests-17705 Moving code out of PhoneModel breaks source-reading tests; repoint them to the new home
+Moving the Watch turn door state from PhoneModel.swift into AmikaCore's WatchTurnDoor made 18 source-reading tests fail (full AmikaCore run: 2837 tests in 516 suites, 18 issues). They read PhoneModel's text (for example `refusesTurns` and `assemblers = [:]`). Fixed by pointing each check at the door's new code and at the PhoneModel call, and by pinning both in WatchTurnDoorMoveTests.door().
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L18241 tool","722d2df1:L18264 agent","722d2df1:L18277 agent"],"by":["claude-code"]} -->
+
+## F-tests-17706 WatchTurnInterleaving harness clock ticked only on tick steps
+The first version of the WatchTurnInterleavingTests harness advanced its 0.5 s checks only on tick steps, so timeouts looked later than they were and seed failures (j) and (f) were false. Fixed by stepping the 0.5 s checks through every advance (lastTick and now = Double(lastTick) * 0.5). After the fix all 2,000 seeds pass; 10,000 seeds pass in about 41 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19339 tool","722d2df1:L19356 tool","722d2df1:L19359 agent","722d2df1:L19384 agent","722d2df1:L19386 tool"],"by":["claude-code"]} -->
+
+## F-tests-17707 63-1 tests catch the old wipe-end clearing
+Mutation check: restoring droppedAt = [:] in wipeEnds and removing the dropped-id filter on the assemblers loop made these fail: r63_1_aResendAfterTheWipeEndedGetsTheLateLineAndIsNotTaken, noAudioFromBeforeTheWipeIsHandedOutToBeAnswered (fable round 61), aResendOfATalkFromBeforeTheWipeIsNotTakenAfterIt, and noIdIsHandedOutForALineTwice. Source-reading checks in WatchTurnDoorMoveTests and Round49WipeTests needed repointing to the 63-1 wording.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20250 agent","722d2df1:L20251 tool","722d2df1:L20261 tool"],"by":["claude-code"]} -->

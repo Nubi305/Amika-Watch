@@ -308,3 +308,13 @@ Read: one fixed note line doesn't stop gemma-3-4b Q4 from inventing or saying "G
 Tried: wipeThisPhone called streaming.stop() in AmikaPhone/Models/PhoneModel.swift. StreamingRelay in AmikaPhone/Services/StreamingRelay.swift has no stop(); its func stop() at line 105 belongs to PhoneStreamVoice. Worked: streaming.stopForDeleteAll() ends the running stream, her voice and the queue (review 13-1, fixed in f51b292, not compiled on the iPhone here; only swiftc -parse ran).
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L10020 agent","722d2df1:L10023 tool","722d2df1:L10076 agent","722d2df1:L10080 agent"],"by":["claude-code"]} -->
+
+## F-phone-48009 Week eval records first-token time for the Swift brain only
+week's per-reply line carries ms, first_token_ms, prompt_read and prompt_cached. The Swift brain records first_token_ms; python's is null in week (no first-token count for python: 0 turns with a value), so the Python brain's first-token time is not in the eval. Medians are over turns 2 to 13 of each day.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L4254 tool","8072da25:L4067 agent","8072da25:L4077 agent"],"by":["claude-code"]} -->
+
+## F-phone-48010 phone-eval ad6c0d48: LEARN RAW line and about_him shared-predicate fix
+phone-eval ad6c0d48 is pushed (check_all exit 0; it merges the lead's 4ec81a40). It holds the Python LEARN RAW eval line (79b93b83) and the shared-predicate fix in about_him on both sides (31273f6e). The fix's replay changed 0 facts across A, B, C, Z, the control and the filter run. The own-words check for home and spouse is still only proposed (F-phone-48005) and waits on the lead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

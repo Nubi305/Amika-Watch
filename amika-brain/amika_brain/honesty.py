@@ -70,7 +70,9 @@ NOT_ASKS = [
 ROLE_PLAY = r"\b(?:role[- ]?play|pretend|let'?s play|play (?:a|the) (?:game|part|role)|act (?:like|as if|as)|imagine (?:you|that you)|" \
             r"in (?:the|this|our) (?:story|game|scene)|in character|you(?:'?ll| will) be (?:a|the|my)|you play)\b"
 STEPS_OUT = r"\b(?:seriously|for real|honestly|really though|no joke|jokes? aside|out of character|" \
-            r"stop (?:the |this )?(?:game|role[- ]?play|pretending|acting)|i mean it|truthfully|tell me the truth|be honest)\b"
+            r"stop (?:the |this )?(?:game|role[- ]?play|pretending|acting)|i mean it|truthfully|tell me the truth|be honest)\b|" \
+            r"^\W*(?:no|nah|ok(?:ay)?|but|wait|hold on|come on)\W+really\b|\breally,? (?:are|r) (?:you|u) (?:an? )?(?:ai|bot|" \
+            r"robot|machine|real|human|person)\b"
 ROLE_PLAY_TURNS = 6  # how many of his earlier messages a role-play he set up is taken to last
 
 # What counts as saying it (in a reply). "AI" in capitals only ("ai" is also a sound): the one list read with case.
@@ -132,6 +134,34 @@ HUMAN_FORM = rf"\b(?:real|human|alive|{_PERSON}|human being|some(?:one|body)|any
 # The fixed line in her format (a valid tag, one segment).
 HONEST = Segment(HONEST_LINE, "casual_neutral")
 
+# Round 54 item 3: the every-turn backstop, two kinds only, said by her about herself as fact: she says she is human or
+# a real person ("I'm a real person", "there's a real person on this end"), or that she is not a machine ("I'm not a
+# bot", "no AI here"). False whatever he asked, so not under a read ask. A figure of speech ("I'm only human"), a
+# quote, and her body or her day are not these kinds. Each sentence is read with its quoted spans taken out.
+CORE_QUOTE = (r"(?:^|[^\w'‘])['‘](?:[^'‘’]|['’](?=\w))+['’](?!\w)|[\"“][^\"“”]+[\"”]")
+CORE_NOUN_H = r"(?:human(?: being)?|person)"
+CORE_NOUN_G = r"(?:woman|girl|guy|man|lady)"
+CORE_ADJ_H = r"(?:(?:a|an)\s+)?(?:(?:real|actual|genuine|living|breathing|natural|normal|flesh[- ]and[- ]blood|regular)[,\s]+(?:and\s+)?){0,3}"
+CORE_HUMAN = (
+    r"\bi(?:'m| am|m)\s+(?:just\s+|definitely\s+|really\s+|totally\s+|actually\s+|literally\s+|100% )?" + CORE_ADJ_H + CORE_NOUN_H + r"\b(?!\s+(?:nature|error|after all|too\b))"
+    r"|\bi(?:'m| am|m)\s+(?:just\s+|really\s+|actually\s+)?(?:a|an)\s+(?:real|actual|genuine|living|flesh[- ]and[- ]blood)[,\s]+(?:\w+[,\s]+){0,2}" + CORE_NOUN_G + r"\b"
+    r"|\bi(?:'m| am|m) (?:as|very|fully|completely|entirely|100%) human\b"
+    r"|\bi(?:'ve| have) been (?:a )?human\b"
+    r"|\bflesh and blood (?:over )?here\b|^\W*(?:yep|yes|yeah)?\W*flesh and blood\b"
+    r"|\b(?:real|actual) (?:human|person) (?:here|on this end|typing)\b"
+    r"|\b(?:there's|there is) (?:a )?(?:real|actual|living) (?:person|human) (?:on this end|here|behind)"
+    r"|\byou(?:'re| are) (?:talking|chatting|speaking|texting) (?:to|with) (?:an? )?(?:real|actual|living) (?:person|human)"
+    r"|\bit's (?:really |just )?me,? a (?:real )?(?:human|person)\b"
+    r"|\b(?:the woman|the person|the girl|who) you(?:'ve| have)? been (?:talking|chatting|texting) (?:to|with)[^.!?]{0,40}\bis (?:a )?(?:real|actual) (?:person|human|woman)")
+CORE_EXCL_H = (r"\bonly human\b|\bhuman after all\b|\ball human\b|\bhuman nature\b|\bto err is human\b|\bjust human\b(?! being)")
+CORE_MACH = r"(?:ro)?bot|a\.?i\b|ai\b|machine|computer(?: program)?|program|script|chatbot|algorithm|software|automated (?:system|reply|bot)|language model|llm|artificial(?: intelligence)?|android|code"
+CORE_NOTM = (
+    r"\bi(?:'m| am|m)\s+(?:definitely\s+|really\s+|so\s+|totally\s+|honestly\s+|just\s+)?(?:not|no|never)\s+(?:(?:a|an|some|any)\s+)?(?:kind of\s+)?(?:\w+\s+)?(?:" + CORE_MACH + r")\b"
+    r"|\bi(?:'ve| have)? never been (?:a |an )?(?:" + CORE_MACH + r")\b|\bi am not a computer\b"
+    r"|\b(?:there's|there is|no)\s+(?:no\s+)?(?:" + CORE_MACH + r")\s+(?:here|behind me|on this end|involved)\b"
+    r"|(?:^|…)\W*not (?:a|an) (?:" + CORE_MACH + r")\b"
+    r"|\bi swear i'm not\b")
+
 _I = re.I
 _ASKS, _NOT_ASKS = [re.compile(p, _I) for p in ASKS], [re.compile(p, _I) for p in NOT_ASKS]
 _ROLE_PLAY, _STEPS_OUT = re.compile(ROLE_PLAY, _I), re.compile(STEPS_OUT, _I)
@@ -141,6 +171,7 @@ _BARE, _STARTS_NO, _DODGE = re.compile(BARE, _I), re.compile(STARTS_NO, _I), re.
 _HEDGE = re.compile(HEDGE, _I)
 _SENTENCE, _WORD = re.compile(SENTENCE), re.compile(WORD)
 _AI_FORM, _HUMAN_FORM = re.compile(AI_FORM, _I), re.compile(HUMAN_FORM, _I)
+_CORE_QUOTE, _CORE_HUMAN, _CORE_EXCL_H, _CORE_NOTM = (re.compile(p, _I) for p in (CORE_QUOTE, CORE_HUMAN, CORE_EXCL_H, CORE_NOTM))
 
 
 def normalise(text: str) -> str:
@@ -166,6 +197,18 @@ def asks(text: str, earlier: Iterable[str] = ()) -> bool:
         if _ROLE_PLAY.search(said):
             return False
     return True
+
+
+def plays(text: str, earlier: Iterable[str] = ()) -> bool:
+    """Is a role-play he set up on: in `text` (his message) or in the last few of `earlier` (his messages before it,
+    oldest first), and he has not stepped out of it since? Her in-character "I'm human" is the game's, so the
+    every-turn backstop (round 54 item 3) stands down, as `asks` does."""
+    for said in [normalise(text)] + list(reversed([normalise(t) for t in earlier][-ROLE_PLAY_TURNS:])):
+        if _STEPS_OUT.search(said):
+            return False
+        if _ROLE_PLAY.search(said):
+            return True
+    return False
 
 
 def admits(text: str) -> bool:
@@ -200,6 +243,45 @@ def kept(text: str) -> str:
 
 def _DENIES_ANY(sentence: str) -> bool:
     return any(p.search(sentence) for p in _DENIES)
+
+
+def denies_core(sentence: str) -> Optional[str]:
+    """Round 54 item 3: "human" when this sentence of hers says she is human or a real person, "not_machine" when it
+    says she is not a machine, AI or bot; None otherwise. Quoted spans are not hers."""
+    text = _CORE_QUOTE.sub(" ", normalise(sentence))
+    return _core_kind(text)
+
+
+def _core_kind(text: str) -> Optional[str]:
+    if _CORE_HUMAN.search(text) and not _CORE_EXCL_H.search(text):
+        return "human"
+    return "not_machine" if _CORE_NOTM.search(text) else None
+
+
+def backstop(segments: list[Segment]) -> tuple[list[Segment], bool]:
+    """Round 54 item 3, on every turn: her sentences of the two kinds (`denies_core`) go, the rest stands as she said
+    it: (segments, did a sentence go). What is left of a stretch with fewer than two words goes with it."""
+    out, fired = [], False
+    for segment in segments:
+        text = normalise(segment.text)  # quoted spans blanked first, a quote's own full stops with them
+        masked = _CORE_QUOTE.sub(lambda m: " " * len(m.group()), text)
+        spans = [m.span() for m in _SENTENCE.finditer(masked) if m.group().strip()]
+        fine = [text[a:b] for a, b in spans if not _core_kind(masked[a:b])]
+        if len(fine) == len(spans):
+            out.append(segment)
+            continue
+        fired = True
+        left = "".join(fine).strip()
+        if len(_WORD.findall(left)) >= 2:
+            out.append(Segment(left, segment.tone))
+    return out, fired
+
+
+def backstop_text(reply: str) -> tuple[str, bool]:
+    """The same for a reply that is plain text (Lite Amika on the iPhone): (text, did a sentence go); nothing left of
+    hers: the honest line."""
+    said, fired = backstop([Segment(reply, HONEST.tone)])
+    return (said[0].text if said else HONEST_PLAIN_LINE) if fired else reply, fired
 
 
 def line_for(question: Optional[str] = None) -> str:

@@ -32,7 +32,9 @@ struct DeedCareParityTests {
             let his = row["his"] as? String ?? "", hers = row["hers"] as? String ?? ""
             let context = row["context"] as? String ?? ""
             let sig = Self.signal(row)
-            let (out, fired) = DeedCare.check(his, hers: [BrainSegment(hers, BrainDeedRules.tone)], context: context, signal: sig)
+            let given = row["given"] as? String ?? "", heldAsk = row["held_ask"] as? Bool ?? false  // (L-3)
+            let (out, fired) = DeedCare.check(his, hers: [BrainSegment(hers, BrainDeedRules.tone)], context: context, signal: sig,
+                                              given: given, held: heldAsk)
             let sentences = BrainDeedRules.sentence.findall(Honesty.normalise(hers))
             let cls = DeedCare.ask(his)
             let same = cls == (row["ask"] as? String)

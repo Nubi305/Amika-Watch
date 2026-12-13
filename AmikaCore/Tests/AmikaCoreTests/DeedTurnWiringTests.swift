@@ -315,4 +315,89 @@ struct DeedTurnWiringTests {
             ?? "my dentist is on friday"
         #expect(DeedCare.check(his, hers: [BrainSegment(hers, "casual_neutral")]).1 == claim, "\(hers)")
     }
+
+    /// (#20) amika-brain/tests/deed/given20.json (made-up lines by strangers): a value he told her earlier, asked back,
+    /// stays when her sentence carries only values he gave; a now-word keeps the live rule. Swift = Python, row by row.
+    struct Given20: Decodable {
+        var id: String; var set: String; var earlier: String; var his: String
+        var hers: String?; var value: String?; var kept: Bool?; var asksBack: Bool?
+        enum CodingKeys: String, CodingKey { case id, set, earlier, his, hers, value, kept, asksBack = "asks_back" }
+    }
+    static let given20: [Given20] = {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("amika-brain/tests/deed/given20.json")
+        struct File: Decodable { var rows: [Given20] }
+        return (try? JSONDecoder().decode(File.self, from: Data(contentsOf: url)).rows) ?? []
+    }()
+
+    @Test func roundTwentyAValueHeGaveAskedBackIsJudgedAsPythonJudgesIt() {
+        #expect(Self.given20.count == 175)
+        for c in Self.given20 {
+            if let hers = c.hers, let value = c.value, let kept = c.kept {
+                let (out, _) = DeedCare.check(c.his, hers: [BrainSegment(hers, "casual_neutral")], given: c.earlier)
+                let joined = out.map(\.text).joined(separator: " ").lowercased()
+                #expect(joined.contains(value.lowercased()) == kept, "\(c.id): \(joined)")
+            }
+            if let asks = c.asksBack { #expect(DeedCare.asksBack(c.his) == asks, "\(c.id)") }
+        }
+    }
+
+    @Test func roundTwentyInASessionHisValueHandedBackStaysAndAskedAsNowGoes() async throws {
+        let (s, model) = try session("[casual_happy]\"Nice.\"")
+        _ = await s.turn("Grabbed new running shoes on clearance, forty-one bucks.", context: "")
+        model.deltas = ["[casual_happy]\"Forty-one bucks on clearance.\""]
+        let back = await s.turn("how much did i pay for those shoes again?", context: "")
+        #expect(back.segments.map(\.text).joined(separator: " ").contains("Forty-one bucks"), "\(back.segments)")
+        let (n, nowModel) = try session("[casual_happy]\"Nice.\"")
+        _ = await n.turn("It's 2-0 at halftime.", context: "")
+        nowModel.deltas = ["[casual_neutral]\"It's 2-0.\""]
+        let now = await n.turn("what's the score now?", context: "")
+        #expect(!now.segments.map(\.text).joined(separator: " ").contains("2-0"), "\(now.segments)")
+    }
+
+    /// (54 item 6) amika-brain/tests/deed/held54.json: on a memory ask recall care holds, a value in her recall block
+    /// stands and the live topic waits for her values; a number she does not hold is still judged as now.
+    struct Held54: Decodable { var id: String; var memory: String; var his: String; var hers: String; var value: String; var held: Bool; var kept: Bool }
+    static let held54: [Held54] = {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("amika-brain/tests/deed/held54.json")
+        struct File: Decodable { var rows: [Held54] }
+        return (try? JSONDecoder().decode(File.self, from: Data(contentsOf: url)).rows) ?? []
+    }()
+
+    @Test func roundFiftyFourAHeldValueOnAMemoryAskIsJudgedAsPythonJudgesIt() {
+        #expect(Self.held54.count == 35)
+        for c in Self.held54 {
+            let (out, _) = DeedCare.check(c.his, hers: [BrainSegment(c.hers, "casual_neutral")], context: c.memory,
+                                          given: c.held ? c.memory : "", held: c.held)
+            let joined = out.map(\.text).joined(separator: " ").lowercased()
+            #expect(joined.contains(c.value.lowercased()) == c.kept, "\(c.id): \(joined)")
+        }
+        let memory = "He owes his sister $350."
+        let (out, did) = DeedCare.check("How much do I owe my sister again?", hers: [BrainSegment("You owe her $420.", "casual_neutral")],
+                                        context: memory, given: memory, held: true)
+        #expect(!out.map(\.text).joined(separator: " ").contains("420") && did)
+    }
+
+    /// (56-1) amika-brain/tests/deed/order561.json (a stranger's made-up lines, written blind): a held memory ask whose
+    /// message also carries an order; Swift gives Python's output on every row.
+    struct Order561: Decodable { var id: String; var set: String; var memory: String; var his: String; var hers: String; var out: String }
+    static let order561: [Order561] = {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("amika-brain/tests/deed/order561.json")
+        struct File: Decodable { var rows: [Order561] }
+        return (try? JSONDecoder().decode(File.self, from: Data(contentsOf: url)).rows) ?? []
+    }()
+
+    @Test func roundFiftySixOneAnOrderBesideAHeldAskIsJudgedAsPythonJudgesIt() {
+        #expect(Self.order561.count == 120)
+        for c in Self.order561 {
+            let (out, _) = DeedCare.check(c.his, hers: [BrainSegment(c.hers, "casual_neutral")], given: c.memory, held: true)
+            #expect(out.map(\.text).joined(separator: " ") == c.out, "\(c.id)")
+        }
+        #expect(DeedCare.heldOrder("What's my rent again?") == nil)
+        #expect(DeedCare.heldOrder("When's my dentist again? Remind me.") == nil)
+        #expect(DeedCare.heldOrder("Remind me, when have I got the dentist?") == nil)
+        #expect(DeedCare.heldOrder("pay my rent, how much is it again?") != nil)
+    }
 }
