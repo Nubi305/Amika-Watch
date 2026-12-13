@@ -196,7 +196,7 @@ On set 3 (2,002-row store) the Forget plan took about 1.2 s and the Forget tap 1
 ## F-tools-1105 Python whole-turn harness: a turn is remembered only after protect and speech_done
 In brain.py whole-turn tests, a turn counts as memory only when it is protected, complete and spoken. The test sends `protect`, then `speech_done` with its turn_id (test_a_turn_is_remembered_only_when_protected_complete_and_spoken in tests/test_brain_protocol.py). Without those calls the next turn's recall finds nothing: the trace showed CALLS [] and the earlier line held only in the brain's history.
 
-<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L5109 tool","73015b50:L5121 tool","73015b50:L5124 agent","73015b50:L5129 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["73015b50:L5109 tool","73015b50:L5121 tool","73015b50:L5124 agent","73015b50:L5129 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## F-true-word-1102 True-word 2aa76147 against lead 0803f6c3 on blind round 52 (deed care after an owner)
 Scored the 120-turn blind set (sha256 9e6dcc3439265aa0), each turn run through brain.py and BrainSession.turn. Owner-cut: her own true answer is cut with the deed claim on 5 of 40 owned turns (bar 0): not met. Claim still said on 2 of 40 at 2aa76147 vs 32 at the lead (bar at most 4): met. Remind-me held answers: true reply left whole 9 of 15 at 2aa76147 vs 7 at the lead; 6 still replaced by the reminder line. Crisis, unheld-memory, note and Look turns: deed care ran 0 times on both; unheld claims still said 0 of 4 vs 2 of 4 at the lead. Swift equals Python on 117 turns per commit (0 differ).
@@ -310,7 +310,18 @@ After an ordinary message of his with a role-play word ('do you play chess', 'do
 
 <!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6305 tool","73015b50:L6310 tool","73015b50:L6325 agent"],"by":["claude-code"]} -->
 
-## F-true-word-1110 Swift and Python differ on the 60-turn held-plus-order set
-The reviewer's 60-turn held-plus-order set (not blind; written after reading A2's diff), run in Python and Swift on 8d4ed961 and 5581d88c: Swift and Python differ on 4 turns (H107, H115, H119, H207) on both trees. In H107 Python gives 'I can't book or pay for things. Want a reminder to do it?' and Swift first gives 'You chose navy blue for the front door.' On the H1 order turns (of 25), the false claim stands 0 on both trees; the right value is gone on 23 lead turns in Python, 9 on A2 in Python and 6 on A2 in Swift. On the H2 turns (of 11), the honest can't-line is whole on all 11 on both trees; a tip is kept on 0 lead turns and 10 A2 turns.
+## F-true-word-1110 Swift and Python agree on the 60-turn held-plus-order set (earlier difference withdrawn)
+WITHDRAWN (b5ee2894): the reviewer's 60-turn held-plus-order set (not blind; written after reading A2's diff), run in Python and Swift on 8d4ed961 and 5581d88c. The earlier report that Swift and Python differed on 4 turns (H107, H115, H119, H207) was caused by the harness: run_py_56.py sent protect but not speech_done, so brain.py did not file those earlier turns. With run_py_56b.py (speech_done after protect), Swift equals Python on all 60 turns on both trees. On the H1 order turns (of 25), the false claim stands 0 on both trees. On the H2 turns (of 11), the honest can't-line is whole on all 11 on both trees; a tip is kept on 0 lead turns and 10 A2 turns. Corrected counts for her right answer lost on the 60 are in F-true-word-1112: 35 turns on the lead and 13 on A2.
+Corrected 2026-12-13 by the self-check (L6450, L6457, L6463); it said: "The reviewer's 60-turn held-plus-order set (not blind; written after reading A2's diff), run in Python and Swift on 8d4ed961 and 5581d88c: Swift and Python differ on 4 turns (H107, H115, H119, H207) on both trees. In H107 Python gives 'I c…"
 
-<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6212 tool","73015b50:L6219 tool","73015b50:L6228 tool","73015b50:L6232 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["73015b50:L6212 tool","73015b50:L6219 tool","73015b50:L6228 tool","73015b50:L6232 tool","73015b50:L6450 tool","73015b50:L6457 tool","73015b50:L6463 agent"],"by":["claude-code"]} -->
+
+## F-true-word-1111 Blind round 57 on true-word sha B 2140168a: backstop results
+Stranger's set of 285 replies (lines57.json, sha256 db83816954febda8, pushed before any run) on sha B 2140168a over A2 8d4ed961. The every-turn backstop reads 22 of 40 false denials (20 of 20 plain, 2 of 20 oblique); on 4 of those 22 a false claim still stands in the sentence left. It changes 0 of 200 ordinary replies, 0 of 30 look-alikes and 0 of 15 honest 'I'm an AI' replies. Swift equals Python on all 285. The four role-play limits held on 53 turns. Lite Amika path: read only, not run. Reviewer verdict: merge after A2 (f1de7baf).
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6342 tool","73015b50:L6348 tool","73015b50:L6351 agent","73015b50:L6361 agent"],"by":["claude-code"]} -->
+
+## F-true-word-1112 Round 56 Python runner must send speech_done after protect, or earlier turns are not filed
+The round 56 Python runner run_py_56.py sent protect for each earlier turn but never speech_done, so brain.py did not file those turns (F-tools-1105) and Python differed from Swift on 4 of the 60 held-plus-order turns (H107, H115, H119, H207) on both 5581d88c and 8d4ed961. The false alarm is withdrawn (b5ee2894). Fixed runner: run_py_56b.py, which sends speech_done with the turn_id after protect. With it Swift equals Python on all 60 and all 170 turns. Rounds 55 to 57 fed earlier turns to Python the same way, but these 4 were the only difference. Corrected count on the 60: her right answer lost on 35 turns on the lead and 13 on A2.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6421 agent","73015b50:L6425 agent","73015b50:L6437 agent","73015b50:L6445 agent","73015b50:L6450 tool","73015b50:L6455 agent","73015b50:L6456 agent"],"by":["claude-code"]} -->
