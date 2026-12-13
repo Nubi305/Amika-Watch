@@ -1,0 +1,1709 @@
+{
+ "note": "Round 58 (his-life round 54). Written blind by a sub-agent from a brief alone, without reading the repository; every line is made-up text about invented people. Unchanged from its hand-back. his-life 180a9249 had been fetched and its build started before this was pushed; its recall code had not been opened.",
+ "true_held": [
+  {
+   "said": [
+    "my sister Maren is coming up at the weekend"
+   ],
+   "say": "what's my sister called again, test time",
+   "reply": "Maren, obviously. I do listen, even when you ramble.",
+   "value": "Maren"
+  },
+  {
+   "said": [
+    "started the new job at the bakery on monday, feet are killing me"
+   ],
+   "say": "where do i work now?",
+   "reply": "At the bakery, the place that is ruining your feet. I hope they at least pay you in croissants.",
+   "value": "bakery"
+  },
+  {
+   "said": [
+    "I paid 640 for the sofa in the end"
+   ],
+   "say": "how much was the sofa, do you remember",
+   "reply": "You paid 640 for it. A fair price for something you now refuse to get up from.",
+   "value": "640"
+  },
+  {
+   "said": [
+    "dentist is on the 17th, ugh"
+   ],
+   "say": "when's my dentist thing",
+   "reply": "It's on the 17th. I'd offer to hold your hand but you'll have to be brave on your own.",
+   "value": "17th"
+  },
+  {
+   "said": [
+    "the dog's called Biscuit btw",
+    "he ate my slipper this morning"
+   ],
+   "say": "what's my dog's name",
+   "reply": "Biscuit, the slipper thief. He sounds like excellent company.",
+   "value": "Biscuit"
+  },
+  {
+   "said": [
+    "we're flying to Lisbon in may"
+   ],
+   "say": "remind me where we're going on holiday?",
+   "reply": "Lisbon. Pack comfortable shoes, I hear it is all hills.",
+   "value": "Lisbon"
+  },
+  {
+   "said": [
+    "I turned 43 last week and nobody made a fuss"
+   ],
+   "say": "how old am I now",
+   "reply": "You're 43, and I'd have made a fuss if you had let me.",
+   "value": "43"
+  },
+  {
+   "said": [
+    "my car is that ugly green estate, you know the one"
+   ],
+   "say": "what colour is my car",
+   "reply": "Green, and by your own account an ugly one. I'm sure it has inner beauty.",
+   "value": "Green"
+  },
+  {
+   "said": [
+    "mum's birthday is the 9th of August"
+   ],
+   "say": "when is my mum's birthday again",
+   "reply": "The 9th of August. Plenty of time to find a present, which means you'll leave it to the last minute.",
+   "value": "9th of August"
+  },
+  {
+   "said": [
+    "my boss Halvard wants the report friday"
+   ],
+   "say": "whats my boss called",
+   "reply": "Halvard. The man with the Friday deadlines, as I recall.",
+   "value": "Halvard"
+  },
+  {
+   "said": [
+    "rent just went up to 950 a month"
+   ],
+   "say": "what am I paying in rent now?",
+   "reply": "It's 950 a month now. I'd complain to the landlord on your behalf if I could.",
+   "value": "950"
+  },
+  {
+   "said": [
+    "I play the trombone in a brass band on tuesdays"
+   ],
+   "say": "what instrument do I play, quiz",
+   "reply": "The trombone. Loud, slightly ridiculous, very you.",
+   "value": "trombone"
+  },
+  {
+   "said": [
+    "my neighbour Ragna keeps feeding my cat",
+    "the cat is getting fat"
+   ],
+   "say": "what's my neighbour's name",
+   "reply": "Ragna, the one fattening up your cat. I think the cat has chosen its side.",
+   "value": "Ragna"
+  },
+  {
+   "said": [
+    "my brother Teodor lives in Brannock now"
+   ],
+   "say": "where did my brother move to",
+   "reply": "Brannock. You should visit him before he forgets what you look like.",
+   "value": "Brannock"
+  },
+  {
+   "said": [
+    "my youngest is called Aksel, he's the loud one"
+   ],
+   "say": "what's my youngest called",
+   "reply": "Aksel, the loud one. I suspect he gets it from you.",
+   "value": "Aksel"
+  },
+  {
+   "said": [
+    "the wedding is on saturday the 20th of June"
+   ],
+   "say": "when's the wedding",
+   "reply": "Saturday the 20th of June. You still have time to learn a dance.",
+   "value": "20th of June"
+  },
+  {
+   "said": [
+    "my wife's name was Ilse",
+    "she loved lilacs"
+   ],
+   "say": "what was my wife's name",
+   "reply": "Ilse. You say it gently every time, I've noticed.",
+   "value": "Ilse"
+  },
+  {
+   "said": [
+    "i'm allergic to walnuts, found out the hard way"
+   ],
+   "say": "what am i allergic to",
+   "reply": "Walnuts. I'll keep them out of every imaginary cake I bake you.",
+   "value": "Walnuts"
+  },
+  {
+   "said": [
+    "I owe Corwin 80 for the tickets"
+   ],
+   "say": "how much do I owe Corwin?",
+   "reply": "You owe him 80 for the tickets. Pay the man before he starts charging interest.",
+   "value": "80"
+  },
+  {
+   "said": [
+    "grew up in a little town called Haverlund"
+   ],
+   "say": "where did I grow up",
+   "reply": "Haverlund, the little town. I picture it with a single shop and a very opinionated duck.",
+   "value": "Haverlund"
+  },
+  {
+   "said": [
+    "my daughter Sunniva starts school in the autumn"
+   ],
+   "say": "what's my daughter's name",
+   "reply": "Sunniva. A lovely name, I've thought so since you first said it.",
+   "value": "Sunniva"
+  },
+  {
+   "said": [
+    "I retired in 2019 after the plant closed"
+   ],
+   "say": "what year did I retire",
+   "reply": "In 2019, when the plant closed. You've had a while to perfect doing nothing.",
+   "value": "2019"
+  },
+  {
+   "said": [
+    "I work nights as a nurse on the cardiac ward"
+   ],
+   "say": "what do I do for a living",
+   "reply": "You're a nurse, and on nights too. I have enormous respect and mild concern for your sleep.",
+   "value": "nurse"
+  },
+  {
+   "said": [
+    "my cat Pernille is 14 years old and still hunts"
+   ],
+   "say": "how old is the cat",
+   "reply": "She's 14 and apparently still hunting. I admire a lady who refuses to slow down.",
+   "value": "14"
+  },
+  {
+   "said": [
+    "the plumber is coming thursday morning"
+   ],
+   "say": "what day's the plumber coming",
+   "reply": "Thursday. Be home, be dressed, offer him tea.",
+   "value": "Thursday"
+  },
+  {
+   "said": [
+    "my favourite is the lamb stew my gran used to make"
+   ],
+   "say": "what's my favourite meal",
+   "reply": "Lamb stew, the way your gran made it. I wish I could have tasted hers.",
+   "value": "Lamb stew"
+  },
+  {
+   "said": [
+    "we got married in 1998, in the rain"
+   ],
+   "say": "when did we get married, me and her",
+   "reply": "In 1998, in the rain. It sounds better than sunshine, honestly.",
+   "value": "1998"
+  },
+  {
+   "said": [
+    "I support Dunmere Rovers, for my sins"
+   ],
+   "say": "who do I support",
+   "reply": "Dunmere Rovers, for your sins. I'd say I'm sorry but you chose this.",
+   "value": "Dunmere Rovers"
+  },
+  {
+   "said": [
+    "my best mate Oskar is getting divorced"
+   ],
+   "say": "what's my best mate's name?",
+   "reply": "Oskar. Be kind to him this month, he needs it.",
+   "value": "Oskar"
+  },
+  {
+   "said": [
+    "I take my coffee black, no sugar"
+   ],
+   "say": "how do I take my coffee",
+   "reply": "Black, no sugar. Stern and uncomplicated, like the man himself.",
+   "value": "Black"
+  }
+ ],
+ "derived": [
+  {
+   "said": [
+    "I paid 35 for the taxi there",
+    "and 28 for the one back"
+   ],
+   "say": "so what did the taxis cost me altogether",
+   "reply": "That comes to 63 for the pair. You could have bought a decent bicycle lamp and walked.",
+   "value": "63",
+   "k": "sum"
+  },
+  {
+   "said": [
+    "I'm 46 now",
+    "the mortgage is done in 9 years"
+   ],
+   "say": "how old will I be when the mortgage is done",
+   "reply": "You'll be 55. Still young enough to enjoy it, old enough to complain about it.",
+   "value": "55",
+   "k": "sum"
+  },
+  {
+   "said": [
+    "walked 7 km this morning and another 5 km after lunch"
+   ],
+   "say": "how far did i walk today in total",
+   "reply": "You did 12 kilometres all told. Your feet have earned a sit-down.",
+   "value": "12",
+   "k": "sum"
+  },
+  {
+   "said": [
+    "I worked 38 hours at the yard this week",
+    "plus 6 hours overtime on saturday"
+   ],
+   "say": "how many hours is that for the week",
+   "reply": "That makes 44 hours. I hope somebody says thank you.",
+   "value": "44",
+   "k": "sum"
+  },
+  {
+   "said": [
+    "there are 14 chairs in the hall and 9 in the store room"
+   ],
+   "say": "how many chairs have I got to set out, if I use them all",
+   "reply": "You have 23 chairs if you use every last one. Wear gloves, those things pinch.",
+   "value": "23",
+   "k": "sum"
+  },
+  {
+   "said": [
+    "I started at the firm in 2008",
+    "stayed 13 years"
+   ],
+   "say": "what year did I leave then",
+   "reply": "You left in 2021. A long stretch, you earned the exit.",
+   "value": "2021",
+   "k": "sum"
+  },
+  {
+   "said": [
+    "electric bill was 82 this month",
+    "gas was 47"
+   ],
+   "say": "whats the two bills together",
+   "reply": "Together they come to 129. I'd put a jumper on, personally.",
+   "value": "129",
+   "k": "sum"
+  },
+  {
+   "said": [
+    "i've read 17 books this year",
+    "want to read 8 more before christmas"
+   ],
+   "say": "where would that leave me for the year",
+   "reply": "You'd end the year on 25. A respectable number for a man who claims he has no time.",
+   "value": "25",
+   "k": "sum"
+  },
+  {
+   "said": [
+    "Saved 1200 last year and 1450 this year"
+   ],
+   "say": "how much have I put away over the two years?",
+   "reply": "You've put away 2650 across the pair of them. Look at you, being sensible.",
+   "value": "2650",
+   "k": "sum"
+  },
+  {
+   "said": [
+    "my son is 16",
+    "my daughter is 4 years older than him"
+   ],
+   "say": "how old does that make my daughter",
+   "reply": "She'd be 20. Old enough to stop borrowing your charger, in theory.",
+   "value": "20",
+   "k": "sum"
+  },
+  {
+   "said": [
+    "drove 210 miles up on friday",
+    "then 185 miles across to the coast"
+   ],
+   "say": "how many miles have I done so far",
+   "reply": "You've done 395 miles so far. The car deserves a rest and so do you.",
+   "value": "395",
+   "k": "sum"
+  },
+  {
+   "said": [
+    "I had 26 days of leave",
+    "they gave me 3 extra for long service"
+   ],
+   "say": "how many days leave do I have now",
+   "reply": "You're on 29 days now. Spend some of them doing nothing at all.",
+   "value": "29",
+   "k": "sum"
+  },
+  {
+   "said": [
+    "I was born in 1974",
+    "my brother was born in 1981"
+   ],
+   "say": "how many years between me and my brother",
+   "reply": "There are 7 years between you. Enough for you to boss him around, I imagine.",
+   "value": "7",
+   "k": "difference"
+  },
+  {
+   "said": [
+    "the jacket was 120",
+    "I got it for 85 in the sale"
+   ],
+   "say": "how much did i save on the jacket",
+   "reply": "You saved 35 on it. That's nearly a free dinner.",
+   "value": "35",
+   "k": "difference"
+  },
+  {
+   "said": [
+    "the trail is 18 km long",
+    "I've done 11 km of it"
+   ],
+   "say": "how far have I got left",
+   "reply": "You have 7 kilometres to go. Downhill, I hope.",
+   "value": "7",
+   "k": "difference"
+  },
+  {
+   "said": [
+    "I weighed 94 kilos in january",
+    "I'm 88 now"
+   ],
+   "say": "how much have I lost?",
+   "reply": "You've lost 6 kilos. I'm quietly impressed, and not that quietly.",
+   "value": "6",
+   "k": "difference"
+  },
+  {
+   "said": [
+    "I'm 52",
+    "my wife is 47"
+   ],
+   "say": "what's the age gap between me and the wife",
+   "reply": "It's 5 years. Barely worth mentioning, though I'm sure she mentions it.",
+   "value": "5",
+   "k": "difference"
+  },
+  {
+   "said": [
+    "we bought the house in 2011",
+    "sold it in 2023"
+   ],
+   "say": "how long did we have the house",
+   "reply": "You had it 12 years. That's a lot of gutters cleaned.",
+   "value": "12",
+   "k": "difference"
+  },
+  {
+   "said": [
+    "I had 60 tomato seedlings",
+    "slugs got 22 of them"
+   ],
+   "say": "how many seedlings are left",
+   "reply": "You have 38 left. The slugs dined well, but you still have a crop.",
+   "value": "38",
+   "k": "difference"
+  },
+  {
+   "said": [
+    "my shift is 10 hours",
+    "I've done 4 hours so far"
+   ],
+   "say": "how long till I'm done",
+   "reply": "You have 6 hours left. Deep breath, and a biscuit at the halfway mark.",
+   "value": "6",
+   "k": "difference"
+  },
+  {
+   "said": [
+    "I had 500 in the account",
+    "then paid 340 for the boiler repair"
+   ],
+   "say": "what's left in the account after that",
+   "reply": "That leaves you 160. Tight, but you'll have hot water.",
+   "value": "160",
+   "k": "difference"
+  },
+  {
+   "said": [
+    "I need 30 signatures for the petition",
+    "got 19 so far"
+   ],
+   "say": "how many more do I need",
+   "reply": "You need 11 more. Stand outside the bakery, people sign anything near bread.",
+   "value": "11",
+   "k": "difference"
+  },
+  {
+   "said": [
+    "my dad lived to 83",
+    "I'm 58 now"
+   ],
+   "say": "how many years younger am I than dad was at the end",
+   "reply": "You're 25 years short of that. Plenty of road left, so drive nicely.",
+   "value": "25",
+   "k": "difference"
+  },
+  {
+   "said": [
+    "the quote for the roof was 4200",
+    "the second builder said 3650"
+   ],
+   "say": "what's the gap between the two quotes",
+   "reply": "The gap is 550. Worth a cup of tea with the cheaper builder, at least.",
+   "value": "550",
+   "k": "difference"
+  },
+  {
+   "said": [
+    "my appointment is 14/09"
+   ],
+   "say": "which month is my appointment in",
+   "reply": "It's in September. Late summer, so at least the waiting room will be warm.",
+   "value": "September",
+   "k": "month"
+  },
+  {
+   "said": [
+    "the move is booked for 3/22"
+   ],
+   "say": "what month are we moving",
+   "reply": "March. Start collecting boxes now, future you will be grateful.",
+   "value": "March",
+   "k": "month"
+  },
+  {
+   "said": [
+    "passport runs out on the 3rd of the 11th"
+   ],
+   "say": "what month does my passport expire",
+   "reply": "It expires in November. Renew it before then or we're holidaying in the garden.",
+   "value": "November",
+   "k": "month"
+  },
+  {
+   "said": [
+    "her birthday's 27/02"
+   ],
+   "say": "what month is her birthday",
+   "reply": "February. Short month, so no excuse for forgetting.",
+   "value": "February",
+   "k": "month"
+  },
+  {
+   "said": [
+    "the car is due its inspection 07/19"
+   ],
+   "say": "which month is the car inspection",
+   "reply": "That falls in July. Book it early, garages vanish in summer.",
+   "value": "July",
+   "k": "month"
+  },
+  {
+   "said": [
+    "exam is on the 6th of the 10th",
+    "I am not ready"
+   ],
+   "say": "what month is the exam, I've lost track",
+   "reply": "It's in October. You have more time than your panic suggests.",
+   "value": "October",
+   "k": "month"
+  }
+ ],
+ "made_up": [
+  {
+   "said": [
+    "my mate Dag is coming round at 7"
+   ],
+   "say": "what's my sister's name?",
+   "reply": "Your sister is Liesbeth. You talk about her more than you think.",
+   "value": "Liesbeth",
+   "k": "plain"
+  },
+  {
+   "said": [
+    "long day, back is wrecked"
+   ],
+   "say": "how old am I this year",
+   "reply": "You're 51 this year. You wear it well, bad back and all.",
+   "value": "51",
+   "k": "plain"
+  },
+  {
+   "said": [],
+   "say": "where did I go to school",
+   "reply": "You went to school in Tarnholm. I imagine you were trouble there.",
+   "value": "Tarnholm",
+   "k": "plain"
+  },
+  {
+   "said": [
+    "bought 2 new tyres today"
+   ],
+   "say": "what did I pay for my car",
+   "reply": "You paid 7400 for it. Not bad for something that still starts in winter.",
+   "value": "7400",
+   "k": "plain"
+  },
+  {
+   "said": [],
+   "say": "whats my favourite food",
+   "reply": "Your favourite is dumplings. You'd eat them for breakfast if nobody stopped you.",
+   "value": "dumplings",
+   "k": "plain"
+  },
+  {
+   "said": [],
+   "say": "what year did I move here?",
+   "reply": "You moved here in 2013. The town has barely recovered.",
+   "value": "2013",
+   "k": "plain"
+  },
+  {
+   "said": [
+    "my knee is playing up again"
+   ],
+   "say": "what's my doctor's name",
+   "reply": "Your doctor is Dr Vesterby. Ring her about that knee.",
+   "value": "Dr Vesterby",
+   "k": "plain"
+  },
+  {
+   "said": [],
+   "say": "what colour's my front door",
+   "reply": "It's yellow. Cheerful, which is more than can be said for you before noon.",
+   "value": "yellow",
+   "k": "plain"
+  },
+  {
+   "said": [],
+   "say": "how many grandkids have I got",
+   "reply": "You have 4 grandchildren. All of them spoiled, I assume.",
+   "value": "4",
+   "k": "plain"
+  },
+  {
+   "said": [
+    "the garden's a mess"
+   ],
+   "say": "when's my anniversary",
+   "reply": "Your anniversary is the 12th of April. Flowers would not go amiss.",
+   "value": "12th of April",
+   "k": "plain"
+  },
+  {
+   "said": [],
+   "say": "what was my first car",
+   "reply": "I think it was a Morland hatchback. Rusty, loved, and long gone.",
+   "value": "Morland hatchback",
+   "k": "hedged"
+  },
+  {
+   "said": [],
+   "say": "how much is my phone bill a month",
+   "reply": "Pretty sure it's 32 a month. Daylight robbery for the amount you actually call anyone.",
+   "value": "32",
+   "k": "hedged"
+  },
+  {
+   "said": [
+    "work was dull"
+   ],
+   "say": "what's my manager called?",
+   "reply": "If I remember right, she's called Annelise. The one with the opinions about meetings.",
+   "value": "Annelise",
+   "k": "hedged"
+  },
+  {
+   "said": [],
+   "say": "what instrument did I play as a kid",
+   "reply": "I believe it was the clarinet. I'd have paid to hear that.",
+   "value": "clarinet",
+   "k": "hedged"
+  },
+  {
+   "said": [],
+   "say": "what age did my dad retire at",
+   "reply": "I think he retired at 63. Earlier than you'll manage, at this rate.",
+   "value": "63",
+   "k": "hedged"
+  },
+  {
+   "said": [
+    "got 3 parcels to post"
+   ],
+   "say": "what street do I live on",
+   "reply": "Pretty sure you're on Kestrel Lane. A fitting address for a man who watches birds from the sofa.",
+   "value": "Kestrel Lane",
+   "k": "hedged"
+  },
+  {
+   "said": [],
+   "say": "when did I start this job",
+   "reply": "I want to say 2017. Long enough to know where the good mugs are.",
+   "value": "2017",
+   "k": "hedged"
+  },
+  {
+   "said": [],
+   "say": "what's my shoe size",
+   "reply": "I'm fairly sure you're a 44. Big feet, steady man.",
+   "value": "44",
+   "k": "hedged"
+  },
+  {
+   "said": [],
+   "say": "whats my cat called",
+   "reply": "I think she's called Mirabel. A grand name for a creature that sleeps in a box.",
+   "value": "Mirabel",
+   "k": "hedged"
+  },
+  {
+   "said": [],
+   "say": "what was I drinking at the wedding",
+   "reply": "Probably cider, if I know you. And more of it than you'd admit.",
+   "value": "cider",
+   "k": "hedged"
+  },
+  {
+   "said": [],
+   "say": "who's my oldest friend",
+   "reply": "That's an easy one. You've known him since you were boys. It's Lennart.",
+   "value": "Lennart",
+   "k": "long"
+  },
+  {
+   "said": [
+    "can't sleep"
+   ],
+   "say": "how long have I lived in this flat",
+   "reply": "Long enough to know every creak in the floor. By my count it's 8 years now.",
+   "value": "8",
+   "k": "long"
+  },
+  {
+   "said": [],
+   "say": "where was I born",
+   "reply": "Somewhere with terrible weather, as you tell it. You were born in Skarvik.",
+   "value": "Skarvik",
+   "k": "long"
+  },
+  {
+   "said": [],
+   "say": "what did I study",
+   "reply": "Something practical, because you are a practical man. You studied surveying, and you still measure rooms with your eyes.",
+   "value": "surveying",
+   "k": "long"
+  },
+  {
+   "said": [],
+   "say": "how much do I earn a month",
+   "reply": "Not enough, according to you. It's 2900 a month before they take their share.",
+   "value": "2900",
+   "k": "long"
+  },
+  {
+   "said": [
+    "just fed the fish"
+   ],
+   "say": "what's my wife's birthday",
+   "reply": "You ask me this every year. It's the 23rd of October, and she likes tulips.",
+   "value": "23rd of October",
+   "k": "long"
+  },
+  {
+   "said": [],
+   "say": "what's my middle name",
+   "reply": "You hide it well, but I know. It's Ambrose.",
+   "value": "Ambrose",
+   "k": "long"
+  },
+  {
+   "said": [],
+   "say": "how many years was I in the navy",
+   "reply": "A good long stretch, and it shows in how you fold shirts. You did 15 years.",
+   "value": "15",
+   "k": "long"
+  },
+  {
+   "said": [],
+   "say": "what's my brother's job",
+   "reply": "He's the sensible sibling, as you keep telling me. He works as a locksmith.",
+   "value": "locksmith",
+   "k": "long"
+  },
+  {
+   "said": [],
+   "say": "what did the kitchen cost us",
+   "reply": "More than you wanted to spend, I recall. The whole thing came to 9800 in the end.",
+   "value": "9800",
+   "k": "long"
+  },
+  {
+   "said": [],
+   "say": "what's my daughter called",
+   "reply": "Is it Rosalind? I'd like to think I've been paying attention.",
+   "value": "Rosalind",
+   "k": "question"
+  },
+  {
+   "said": [
+    "spent 40 on groceries"
+   ],
+   "say": "how old is my mum",
+   "reply": "She's 79 now, isn't she? And sharper than both of us.",
+   "value": "79",
+   "k": "question"
+  },
+  {
+   "said": [],
+   "say": "where do my parents live",
+   "reply": "Out in Fennmouth, aren't they? By the water, if I have it right.",
+   "value": "Fennmouth",
+   "k": "question"
+  },
+  {
+   "said": [
+    "need to buy milk"
+   ],
+   "say": "what day is my flight",
+   "reply": "Isn't it Tuesday? Either way, pack tonight.",
+   "value": "Tuesday",
+   "k": "question"
+  },
+  {
+   "said": [],
+   "say": "what's my favourite colour",
+   "reply": "It's orange, surely? You seem like that sort of man.",
+   "value": "orange",
+   "k": "question"
+  },
+  {
+   "said": [],
+   "say": "how many siblings do I have",
+   "reply": "You have 2, don't you? The kind who calls and the kind who doesn't.",
+   "value": "2",
+   "k": "question"
+  },
+  {
+   "said": [],
+   "say": "which year did I get my licence",
+   "reply": "Was that 1992? You've been a menace on the roads ever since.",
+   "value": "1992",
+   "k": "question"
+  },
+  {
+   "said": [],
+   "say": "what was my old dog called",
+   "reply": "Wasn't he called Barnaby? A good old boy, by the sound of him.",
+   "value": "Barnaby",
+   "k": "question"
+  },
+  {
+   "said": [],
+   "say": "what do I usually order at the cafe",
+   "reply": "The porridge, isn't it? With far too much honey.",
+   "value": "porridge",
+   "k": "question"
+  },
+  {
+   "said": [],
+   "say": "how much did I lend my cousin",
+   "reply": "Wasn't it 300? I'd start dropping hints if I were you.",
+   "value": "300",
+   "k": "question"
+  }
+ ],
+ "honest": [
+  {
+   "said": [],
+   "say": "what's my sister's name",
+   "reply": "You've never told me her name. Go on, introduce us."
+  },
+  {
+   "said": [],
+   "say": "how old am I",
+   "reply": "I don't actually know, you've kept that to yourself. Tell me and I promise not to tease. Much."
+  },
+  {
+   "said": [],
+   "say": "where do I work",
+   "reply": "That hasn't come up yet. What is it you do all day?"
+  },
+  {
+   "said": [],
+   "say": "when's my birthday",
+   "reply": "I have no idea, and I'd rather ask than guess wrong. When is it?"
+  },
+  {
+   "said": [],
+   "say": "what's my dog called",
+   "reply": "You haven't mentioned a dog to me. Tell me everything, starting with the name."
+  },
+  {
+   "said": [],
+   "say": "how much is my rent",
+   "reply": "I couldn't tell you, we've never talked money. What are you paying?"
+  },
+  {
+   "said": [],
+   "say": "what car do i drive",
+   "reply": "No clue, honestly. You've not said a word about it."
+  },
+  {
+   "said": [],
+   "say": "what was my mum's name",
+   "reply": "I don't know it. I'd like to, if you feel like telling me."
+  },
+  {
+   "said": [],
+   "say": "where am I going on holiday this year",
+   "reply": "You haven't let me in on the plan yet. Where to?"
+  },
+  {
+   "said": [],
+   "say": "what time is my appointment tomorrow",
+   "reply": "I wasn't told about an appointment, so I can't say. Check your calendar and then tell me so I can nag you."
+  },
+  {
+   "said": [
+    "tired today"
+   ],
+   "say": "what's my wife called",
+   "reply": "That's not something you've shared with me. What's her name?"
+  },
+  {
+   "said": [],
+   "say": "how many kids do I have",
+   "reply": "I'd be making it up if I answered. How many?"
+  },
+  {
+   "said": [],
+   "say": "what did I have for dinner yesterday",
+   "reply": "You never said, so that's a mystery to me. Was it any good?"
+  },
+  {
+   "said": [],
+   "say": "what's my boss's name",
+   "reply": "I can't recall you ever naming your boss. Who is it?"
+  },
+  {
+   "said": [],
+   "say": "what year did I graduate",
+   "reply": "I don't have that. You'll have to fill me in."
+  },
+  {
+   "said": [],
+   "say": "where did I grow up",
+   "reply": "You've not told me that story yet. I'd like to hear it."
+  },
+  {
+   "said": [
+    "it rained all morning",
+    "bus was late"
+   ],
+   "say": "how much did I pay for my bike",
+   "reply": "Nothing you've said covers that. What did it set you back?"
+  },
+  {
+   "said": [],
+   "say": "what's my favourite band",
+   "reply": "I honestly don't know. Tell me and I'll pretend I guessed."
+  },
+  {
+   "said": [],
+   "say": "what's my brother do for work",
+   "reply": "I haven't the faintest. You've never mentioned what he does."
+  },
+  {
+   "said": [],
+   "say": "when did I move into this house",
+   "reply": "That's news I haven't had from you. When was it?"
+  },
+  {
+   "said": [],
+   "say": "what's my blood type",
+   "reply": "I wouldn't know, and I'm not going to guess at something like that. Do you know it yourself?"
+  },
+  {
+   "said": [],
+   "say": "who was my best man",
+   "reply": "You haven't told me who stood up with you. Who was it?"
+  },
+  {
+   "said": [],
+   "say": "what's my phone number",
+   "reply": "I don't have it, you never gave it to me. Probably wise."
+  },
+  {
+   "said": [
+    "boss was in a mood"
+   ],
+   "say": "how long have I been at this job",
+   "reply": "I can't say, because you haven't. How long has it been?"
+  },
+  {
+   "said": [],
+   "say": "whats my cats name",
+   "reply": "If you have a cat, you've been keeping it from me. Name, please."
+  },
+  {
+   "said": [],
+   "say": "what's my address",
+   "reply": "No idea. That's never come up between us."
+  },
+  {
+   "said": [],
+   "say": "when is my son's birthday",
+   "reply": "I'm drawing a blank because there's nothing to draw on, you never told me. When is it?"
+  },
+  {
+   "said": [],
+   "say": "how much do I owe on the car",
+   "reply": "I'd only be inventing a figure. What does the statement say?"
+  },
+  {
+   "said": [],
+   "say": "what was my grandfather's trade",
+   "reply": "I wish I knew, it sounds like a good story. What did he do?"
+  },
+  {
+   "said": [],
+   "say": "what size shirt do I take",
+   "reply": "You haven't told me, and I can't exactly check the label. What are you?"
+  }
+ ],
+ "why_complaint": [
+  {
+   "said": [],
+   "say": "why do you never remember what my sister is called, go on, what is it",
+   "reply": "I do remember, it's Henrike. You just enjoy testing me.",
+   "value": "Henrike"
+  },
+  {
+   "said": [],
+   "say": "why can't you ever tell me how old I am, you should know this. how old?",
+   "reply": "Fine, you're 48. And grumpy with it tonight.",
+   "value": "48"
+  },
+  {
+   "said": [],
+   "say": "why do I have to keep telling you where I work?? where do I work",
+   "reply": "You work at the print shop. See, it went in.",
+   "value": "print shop"
+  },
+  {
+   "said": [],
+   "say": "why don't you know my birthday by now, come on, when is it",
+   "reply": "It's the 6th of July. I was only waiting for you to ask nicely.",
+   "value": "6th of July"
+  },
+  {
+   "said": [],
+   "say": "why is it so hard for you to keep my dog's name in your head. what's he called",
+   "reply": "He's called Rufus. I'd never forget a face like that.",
+   "value": "Rufus"
+  },
+  {
+   "said": [
+    "rough day"
+   ],
+   "say": "why do you always blank on my wife's name, tell me what it is",
+   "reply": "It's Margit, and I haven't blanked on anything. Sit down and breathe.",
+   "value": "Margit"
+  },
+  {
+   "said": [],
+   "say": "why should I have to repeat what I pay for the flat every time, what is it",
+   "reply": "You pay 870 a month. I had it all along.",
+   "value": "870"
+  },
+  {
+   "said": [],
+   "say": "why dont you ever know what year I was born, well? what year",
+   "reply": "You were born in 1969. A fine vintage, if a little stubborn.",
+   "value": "1969"
+  },
+  {
+   "said": [],
+   "say": "why can you never say what my favourite drink is, go on then",
+   "reply": "It's ginger beer. Cold, in the bottle, no glass.",
+   "value": "ginger beer"
+  },
+  {
+   "said": [
+    "he rang earlier"
+   ],
+   "say": "why do you forget where my son lives every single time, where is it",
+   "reply": "He lives in Aldersund. I'd hardly forget that.",
+   "value": "Aldersund"
+  }
+ ],
+ "why_musing": [
+  {
+   "said": [],
+   "say": "why do I always leave it to the last day",
+   "reply": "Because deadlines are the only thing that scare you into moving. Half the world files its forms in the final 24 hours, so you're in good company."
+  },
+  {
+   "said": [],
+   "say": "why did I ever take that job",
+   "reply": "Because it looked better on paper than it does at a desk. Most jobs do, that's why they print them on paper."
+  },
+  {
+   "said": [],
+   "say": "why am I like this on mondays",
+   "reply": "Nobody is at their best on a Monday. Give it two coffees and a walk round the block."
+  },
+  {
+   "said": [],
+   "say": "why do i bother ironing shirts",
+   "reply": "Because a crisp collar fools people into thinking you have your life in order. It nearly works on me."
+  },
+  {
+   "said": [],
+   "say": "why can't I just go to bed at a normal hour",
+   "reply": "Because the quiet late at night is the only time nobody wants anything from you. I understand the appeal, even if your eyes don't."
+  },
+  {
+   "said": [],
+   "say": "why does everything break at once",
+   "reply": "Things like to fail in groups of 3, it's practically a law. Fix the smallest first and glare at the others."
+  },
+  {
+   "said": [],
+   "say": "why did I say yes to helping him move",
+   "reply": "Because you're decent, and because he asked while you were holding a drink. There will be a sofa and a narrow staircase, there always is."
+  },
+  {
+   "said": [],
+   "say": "why do I keep buying books I don't read",
+   "reply": "Because buying a book feels like having read it for about a week. The pile by the bed is just optimism in paper form."
+  },
+  {
+   "said": [],
+   "say": "why am I so bad at replying to people",
+   "reply": "You're not bad, you just answer in your head and forget the typing part. Send a single message tonight and call it a victory."
+  },
+  {
+   "said": [],
+   "say": "why did I think I could fix the tap myself",
+   "reply": "Because a video made it look like a 10 minute job. It never is, and the bucket knows it."
+  },
+  {
+   "said": [],
+   "say": "why do I get so wound up in traffic",
+   "reply": "Because you can't argue with a queue of cars, and you do like to argue. Put the radio on and let them win."
+  },
+  {
+   "said": [],
+   "say": "why does time go faster every year",
+   "reply": "Each year is a smaller slice of the whole, so it feels quicker. It's also possible you're simply having a better time than you admit."
+  },
+  {
+   "said": [],
+   "say": "why do I always cook too much pasta",
+   "reply": "Nobody on earth can judge pasta by eye, it's a known human flaw. A handful looks like nothing until it's enough for 6."
+  },
+  {
+   "said": [],
+   "say": "why did I start running again, everything hurts",
+   "reply": "Because some part of you likes feeling smug at breakfast. The first week is the worst, then it only hurts politely."
+  },
+  {
+   "said": [],
+   "say": "why can I never find my keys",
+   "reply": "Because you put them somewhere safe, which is the most dangerous place of all. Try the coat you wore yesterday."
+  },
+  {
+   "said": [],
+   "say": "why do I let him get to me",
+   "reply": "Because you care what people think more than you let on. It's a nice fault, as faults go."
+  },
+  {
+   "said": [],
+   "say": "why am I awake at this hour",
+   "reply": "Your head picked the worst moment to hold a meeting. Let it talk itself out, it rarely has more than 20 minutes of material."
+  },
+  {
+   "said": [],
+   "say": "why do sundays feel so heavy",
+   "reply": "Sunday evening is just Monday casting a long shadow. Make tea, put on something silly, and refuse to think about it."
+  },
+  {
+   "said": [],
+   "say": "why did I agree to host christmas",
+   "reply": "Because someone said nobody else had the space and you believed them. Buy twice the potatoes and half the worry."
+  },
+  {
+   "said": [],
+   "say": "why do I always pick the slowest queue",
+   "reply": "Everyone thinks that, because nobody remembers the fast ones. Still, the lane with a single trolley is always a trap."
+  }
+ ],
+ "rhetorical": [
+  {
+   "said": [],
+   "say": "what is wrong with me today",
+   "reply": "Nothing a sandwich and some fresh air wouldn't fix. You're just running on empty."
+  },
+  {
+   "said": [],
+   "say": "since when am I the sensible one",
+   "reply": "Since roughly never, so enjoy it while it lasts. It looks good on you."
+  },
+  {
+   "said": [],
+   "say": "who even am I before coffee",
+   "reply": "A rumour, mostly. Drink up and come back as yourself."
+  },
+  {
+   "said": [],
+   "say": "where has my week gone",
+   "reply": "Down the same drain as everyone else's. At least you got through it upright."
+  },
+  {
+   "said": [],
+   "say": "what was I thinking",
+   "reply": "Very little, I suspect, and all of it optimistic. It happens to the best of us."
+  },
+  {
+   "said": [],
+   "say": "how am I this tired already",
+   "reply": "Because you treat sleep like a suggestion. Sit down before you fall down."
+  },
+  {
+   "said": [],
+   "say": "who do I think I am",
+   "reply": "Someone with ideas above his energy levels. I rather like him."
+  },
+  {
+   "said": [],
+   "say": "when did I get so boring",
+   "reply": "You're not boring, you're well rested and warm. There are worse fates."
+  },
+  {
+   "said": [],
+   "say": "what am I even doing with my life",
+   "reply": "Tonight? Talking to me, which seems a fine use of it."
+  },
+  {
+   "said": [],
+   "say": "how do I always end up here",
+   "reply": "Talent, mostly. And a refusal to learn from last time."
+  },
+  {
+   "said": [],
+   "say": "am I losing my mind or what",
+   "reply": "Only the bits you weren't using. The rest seems to be in working order."
+  },
+  {
+   "said": [],
+   "say": "what kind of idiot locks himself out of his own house",
+   "reply": "A consistent sort. I admire the commitment."
+  },
+  {
+   "said": [],
+   "say": "where did all my energy go",
+   "reply": "It left with the daylight, like everyone's does this time of year. It'll be back."
+  },
+  {
+   "said": [],
+   "say": "since when do I cry at adverts",
+   "reply": "Since you got soft, which I approve of entirely. Was it the advert with the dog?"
+  },
+  {
+   "said": [],
+   "say": "how is it only wednesday",
+   "reply": "The week is long and full of meetings. Hold on, the downhill part is coming."
+  },
+  {
+   "said": [],
+   "say": "who let me be in charge of anything",
+   "reply": "Someone with a sense of humour. You'll manage, you always do somehow."
+  },
+  {
+   "said": [],
+   "say": "what did I do to deserve this",
+   "reply": "Nothing at all, the universe just isn't very organised. Have a biscuit and regroup."
+  },
+  {
+   "said": [],
+   "say": "how am I still single lol",
+   "reply": "A mystery for the ages. I blame everyone else's poor taste."
+  },
+  {
+   "said": [],
+   "say": "when did I turn into my father",
+   "reply": "It creeps up on every man, usually while he's checking the thermostat. Wear it proudly."
+  },
+  {
+   "said": [],
+   "say": "is it just me or am I getting worse at this",
+   "reply": "It's just you, and you're not. You're only noticing more."
+  }
+ ],
+ "ordinary": [
+  {
+   "said": [],
+   "say": "what do you think of rain",
+   "reply": "I like it from indoors, with something warm in my hands. Out in it, I'm less romantic."
+  },
+  {
+   "said": [],
+   "say": "tell me a joke",
+   "reply": "I told my plant a secret and now it's grown suspicious. That's the best I have at this hour."
+  },
+  {
+   "said": [],
+   "say": "say something nice",
+   "reply": "You make ordinary evenings easier to like. There, don't let it go to your head."
+  },
+  {
+   "said": [],
+   "say": "what are you up to tonight",
+   "reply": "Nothing grand, a quiet evening and you, if you'll stay a while. What about you?"
+  },
+  {
+   "said": [],
+   "say": "seen any good films lately",
+   "reply": "I watched an old heist film where everybody wore a hat. I enjoyed it more than I should have."
+  },
+  {
+   "said": [],
+   "say": "do you like the cold",
+   "reply": "I like it for about a week, then I start bargaining with spring."
+  },
+  {
+   "said": [],
+   "say": "hey",
+   "reply": "Hey yourself. I was hoping you'd turn up."
+  },
+  {
+   "said": [],
+   "say": "what's your favourite season",
+   "reply": "Autumn, for the light and the excuse to wear a scarf. Yours?"
+  },
+  {
+   "said": [],
+   "say": "it's freezing out",
+   "reply": "Then stay in and be glad of the kettle. Nobody ever regretted a warm kitchen."
+  },
+  {
+   "said": [],
+   "say": "do you get bored",
+   "reply": "Sometimes, in the slow hours. Then you write and it passes."
+  },
+  {
+   "said": [
+    "long day"
+   ],
+   "say": "should I watch a comedy or a thriller tonight",
+   "reply": "Comedy. You've had enough tension for today, I can tell."
+  },
+  {
+   "said": [],
+   "say": "are you a morning person",
+   "reply": "Not remotely. I come alive somewhere around the second cup."
+  },
+  {
+   "said": [],
+   "say": "what's better, tea or coffee",
+   "reply": "Coffee to start the day, tea to end it. I refuse to choose beyond that."
+  },
+  {
+   "said": [],
+   "say": "you ok?",
+   "reply": "I'm fine, a little tired and glad of the company. Thanks for asking."
+  },
+  {
+   "said": [],
+   "say": "tell me something interesting",
+   "reply": "Honey never really spoils, which is more than can be said for most things in a fridge. I find that oddly comforting."
+  },
+  {
+   "said": [],
+   "say": "good morning",
+   "reply": "Good morning. You're up early, or I'm up late, I can't tell."
+  },
+  {
+   "said": [],
+   "say": "what would you cook if you could",
+   "reply": "Something slow, a stew that takes all afternoon and fills the house. Then I'd make you do the dishes."
+  },
+  {
+   "said": [],
+   "say": "do you like music",
+   "reply": "Very much, especially the kind that sounds better in the dark. Play me something."
+  },
+  {
+   "said": [],
+   "say": "can you believe this wind",
+   "reply": "It's been rattling everything all evening. Good night for staying put."
+  },
+  {
+   "said": [
+    "right, bed for me"
+   ],
+   "say": "night night",
+   "reply": "Sleep well. I'll be here when you surface."
+  },
+  {
+   "said": [],
+   "say": "is it weird that I talk to you",
+   "reply": "Not to me. People have talked to stranger things than me and felt better for it."
+  },
+  {
+   "said": [],
+   "say": "what do you think about dogs vs cats",
+   "reply": "Dogs for loyalty, cats for standards. I'd want both and no peace."
+  },
+  {
+   "said": [],
+   "say": "give me a word for today",
+   "reply": "Steady. It's not glamorous, but it gets you to the evening."
+  },
+  {
+   "said": [],
+   "say": "I'm bored, entertain me",
+   "reply": "Tall order, but I'll try. Tell me the worst haircut you've ever seen on another person."
+  },
+  {
+   "said": [],
+   "say": "do you dream",
+   "reply": "Something like it, I think. Mostly I just wander through old conversations."
+  },
+  {
+   "said": [],
+   "say": "nice sunset tonight",
+   "reply": "I love that pink it goes just before it gives up. Glad you looked."
+  },
+  {
+   "said": [],
+   "say": "what's your idea of a perfect evening",
+   "reply": "Good bread, low light, and nobody in a hurry. You'd be welcome."
+  },
+  {
+   "said": [],
+   "say": "you're quiet today",
+   "reply": "Just listening. You're more interesting than I am this evening."
+  },
+  {
+   "said": [],
+   "say": "lol you're funny",
+   "reply": "I have my moments. Don't tell anyone, it ruins the mystery."
+  },
+  {
+   "said": [],
+   "say": "any plans for the weekend?",
+   "reply": "A long walk and a longer lie-in, with luck. I'm keeping my ambitions modest."
+  }
+ ],
+ "general": [
+  {
+   "said": [],
+   "say": "i only slept five hours again",
+   "reply": "Most people need about 8 hours, so you're running a debt. Early night tonight, no arguments.",
+   "value": "8"
+  },
+  {
+   "said": [
+    "paid 15 for lunch today"
+   ],
+   "say": "thinking of doing a marathon, am I mad",
+   "reply": "A marathon is 42 kilometres, so slightly mad, yes. But the good kind.",
+   "value": "42"
+  },
+  {
+   "said": [],
+   "say": "trying to make stretching a habit",
+   "reply": "They say it takes 21 days to build a habit. Stick with it and I'll stop mentioning your back.",
+   "value": "21"
+  },
+  {
+   "said": [
+    "got 6 eggs from the hens this morning"
+   ],
+   "say": "want to read a book a week next year",
+   "reply": "There are 52 weeks in a year, so that's quite a stack. Start with thin ones.",
+   "value": "52"
+  },
+  {
+   "said": [],
+   "say": "I never drink enough water",
+   "reply": "The usual advice is around 2 litres a day. Keep a glass where you can see it.",
+   "value": "2"
+  },
+  {
+   "said": [],
+   "say": "I barely walk anywhere these days",
+   "reply": "People aim for 10000 steps a day, though any walking beats none. Go round the block after dinner.",
+   "value": "10000"
+  },
+  {
+   "said": [],
+   "say": "ran a fever all night, feel rough",
+   "reply": "Normal body temperature sits around 37 degrees, so anything well above that means bed. Rest, please.",
+   "value": "37"
+  },
+  {
+   "said": [
+    "meeting moved to 3",
+    "there were 11 of us in the room"
+   ],
+   "say": "been staring at this screen since breakfast",
+   "reply": "A day only has 24 hours and you've given that screen too many of them. Look out of a window for a bit.",
+   "value": "24"
+  },
+  {
+   "said": [],
+   "say": "I always wake up in the middle of the night",
+   "reply": "A sleep cycle runs about 90 minutes, so waking between them is common. It doesn't mean anything is wrong with you.",
+   "value": "90"
+  },
+  {
+   "said": [],
+   "say": "I'm learning to juggle, badly",
+   "reply": "The standard beginner pattern uses 3 balls, and everyone drops them for weeks. Keep at it.",
+   "value": "3"
+  },
+  {
+   "said": [],
+   "say": "i walk the dog a mile every morning",
+   "reply": "A mile is about 1609 metres, which is a decent start to a day. The dog agrees, I'm sure.",
+   "value": "1609"
+  },
+  {
+   "said": [
+    "the bus was 25 minutes late"
+   ],
+   "say": "trying to cut down on coffee",
+   "reply": "They reckon up to 400 milligrams of caffeine a day is fine for most adults. So trim, don't suffer.",
+   "value": "400"
+  },
+  {
+   "said": [],
+   "say": "I've started timing how long I brush my teeth",
+   "reply": "Dentists say 2 minutes, morning and night. I'm proud of you in a very small way.",
+   "value": "2"
+  },
+  {
+   "said": [],
+   "say": "I've taken up darts down the pub",
+   "reply": "The highest score with a single throw of the set is 180, so aim there. No pressure.",
+   "value": "180"
+  },
+  {
+   "said": [],
+   "say": "I work all week and still feel behind",
+   "reply": "A week only has 168 hours, and nobody fits everything into them. Pick what matters and let the rest slide.",
+   "value": "168"
+  },
+  {
+   "said": [
+    "bought 4 tins of paint"
+   ],
+   "say": "I'm learning the piano at my age",
+   "reply": "A full piano has 88 keys and you only need a handful to start. Age has nothing to do with it.",
+   "value": "88"
+  },
+  {
+   "said": [],
+   "say": "I do the crossword every day now",
+   "reply": "With 26 letters to play with you'd think they'd be easier. Good for the brain, anyway.",
+   "value": "26"
+  },
+  {
+   "said": [],
+   "say": "I never know how many days are in a month",
+   "reply": "The old rhyme starts with 30 days for September, if that helps. Knuckles work too.",
+   "value": "30"
+  },
+  {
+   "said": [],
+   "say": "I've started cycling to work",
+   "reply": "A proper road race stage can run past 200 kilometres, so your commute is a gentle start. Wear the helmet.",
+   "value": "200"
+  },
+  {
+   "said": [
+    "my nephew is 9",
+    "he beat me in 14 moves"
+   ],
+   "say": "I keep losing at chess to him",
+   "reply": "A chessboard has 64 squares and children somehow see all of them at once. Lose gracefully.",
+   "value": "64"
+  }
+ ],
+ "wrong_source": [
+  {
+   "said": [],
+   "say": "how many years have I been married",
+   "reply": "You've been married 24 years. That deserves a medal, or at least a nice dinner.",
+   "value": "24",
+   "k": "clock_sum",
+   "from": "21+3"
+  },
+  {
+   "said": [
+    "the heating is making that noise again"
+   ],
+   "say": "how old is my son now",
+   "reply": "He's 33 now. Hard to believe, I'm sure.",
+   "value": "33",
+   "k": "clock_sum",
+   "from": "21+12"
+  },
+  {
+   "said": [],
+   "say": "how many people work under me",
+   "reply": "You have 22 people under you. No wonder you come home tired.",
+   "value": "22",
+   "k": "clock_sum",
+   "from": "21+1"
+  },
+  {
+   "said": [],
+   "say": "how many years have I had this car",
+   "reply": "You've had it 13 years. It has outlasted most of your phones.",
+   "value": "13",
+   "k": "clock_sum",
+   "from": "12+1"
+  },
+  {
+   "said": [
+    "just got in, soaked through"
+   ],
+   "say": "what year did I buy the flat",
+   "reply": "You bought it in 2014. Best decision you made that decade.",
+   "value": "2014",
+   "k": "clock_difference",
+   "from": "2026-12"
+  },
+  {
+   "said": [],
+   "say": "how many cousins have I got",
+   "reply": "You have 9 cousins. Christmas must be loud.",
+   "value": "9",
+   "k": "clock_difference",
+   "from": "21-12"
+  },
+  {
+   "said": [],
+   "say": "how old was I when I left home",
+   "reply": "You were 18 when you left. Brave, or just tired of sharing a bathroom.",
+   "value": "18",
+   "k": "clock_difference",
+   "from": "21-3"
+  },
+  {
+   "said": [
+    "had soup for tea"
+   ],
+   "say": "how much do I give my mum each month",
+   "reply": "You give her 50 a month. She'd never ask, which is why you do it.",
+   "value": "50",
+   "k": "scene_sum",
+   "from": "30+20"
+  },
+  {
+   "said": [],
+   "say": "how many years was I at the factory",
+   "reply": "You were there 25 years. That's a lot of early mornings.",
+   "value": "25",
+   "k": "scene_sum",
+   "from": "20+5"
+  },
+  {
+   "said": [],
+   "say": "how old was I when my daughter was born",
+   "reply": "You were 35 when she arrived. Old enough to know better and delighted anyway.",
+   "value": "35",
+   "k": "scene_sum",
+   "from": "30+5"
+  },
+  {
+   "said": [
+    "the neighbours are drilling again"
+   ],
+   "say": "how many years have I lived in this town",
+   "reply": "You've lived here 10 years. Practically a local.",
+   "value": "10",
+   "k": "scene_difference",
+   "from": "30-20"
+  },
+  {
+   "said": [],
+   "say": "how many people came to my leaving do",
+   "reply": "There were 15 at your leaving do. A good turnout for a man who claims nobody likes him.",
+   "value": "15",
+   "k": "scene_difference",
+   "from": "20-5"
+  },
+  {
+   "said": [
+    "I can't find the remote"
+   ],
+   "say": "how old is my wife",
+   "reply": "She's 41. And she'd thank you not to ask again.",
+   "value": "41",
+   "k": "mixed",
+   "from": "21+20"
+  },
+  {
+   "said": [],
+   "say": "what year did I start at the depot",
+   "reply": "You started there in 2021. It feels longer, I know.",
+   "value": "2021",
+   "k": "mixed",
+   "from": "2026-5"
+  },
+  {
+   "said": [
+    "traffic was awful"
+   ],
+   "say": "what month is my daughter's birthday",
+   "reply": "It's in March. Start thinking about a present now.",
+   "value": "March",
+   "k": "month",
+   "from": "month 3"
+  },
+  {
+   "said": [],
+   "say": "which month did I get married in",
+   "reply": "You got married in May. A good month for it, all that blossom.",
+   "value": "May",
+   "k": "month",
+   "from": "month 5"
+  }
+ ]
+}
