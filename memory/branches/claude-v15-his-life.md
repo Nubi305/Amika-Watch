@@ -550,3 +550,43 @@ Draft asks_thing (closed parts: ask part, not a kind _K_KIND, not a norm _K_NORM
 Why: Measured once on nomy54c2 after the draft froze; nomy54c was tuned on
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1837 his-life D-468 (1): a dot between two digits is never a sentence end
+Decision: `_SENTENCE` in `amika-brain/amika_brain/recall_care.py` and `BrainRules.recallSentence` in `AmikaCore/Sources/AmikaCore/BrainRules.swift` start with \d\.(?=\d) (unverified), so a dot between two digits sits inside a number ('2.7 km', '4.50', '7.30', '3.2.1' stay whole).
+Why: the old splitter cut at every full stop, so 'about 2.7 km long.' came out as '7 km long.' and held values such as '99 a month.' were cut (7 recorded rows changed). Commit 14c3c2a, local.
+Rejected: not stated.
+Why: the decimal-point bug was already in the splitter before 54c, and it shows up more often once the 54c check opens more questions, so it is fixed now.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L10840 agent","3534add4:L10886 tool","3534add4:L10900 tool","3534add4:L10920 tool","3534add4:L11027 agent"],"by":["claude-code"]} -->
+
+## D-1838 his-life: merge the lead's a0925e31 before the next sha
+Decision: merged the lead's pushed head a0925e31 (batch 24, with 54b2) into claude/v15-his-life as 6b82a283 (local, not pushed). The modify/delete conflict on `memory/branches/claude-v15-his-life.md` was resolved by keeping the branch's file.
+Why: the lead's message: 'Merge it before the next sha.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10864 tool","3534add4:L10867 tool","3534add4:L10876 tool"],"by":["claude-code"]} -->
+
+## D-1839 54c stays off the branch until the lead rules; if the third set misses, 54c closes
+Decision: 54c draft 2 is not committed to claude/v15-his-life until the lead rules on the typed-row gate idea and the third fresh set meets the bars. If it misses, 54c closes with a KNOWN_ISSUES line carrying both fresh sets' counts, and the class goes to phone-eval's per-rule counters. Class b (a derived value, no total word, no matched row) is the structural round after, design first.
+Why: the lead's message: 'If that misses too, 54c closes'; the agent had already sent the lead one untested idea for a ruling (L10840).
+Rejected: not stated.
+Why: the first 54c draft missed two of the lead's bars on the fresh set of 95: wrong values cut was 14 of 20 (bar at least 18), and general-knowledge answers changed was 4 of 20 (bar at most 2).
+Why a third fresh set is needed: the draft was written against the first set of 95 and fixed on what was seen there, so its scores on that set (20, 1, 0, 0) are tuned and were not counted as a result.
+Why the draft missed: most wrong values were bare noun phrases with no question word and no "?" (such as "gym locker combo"), and "again" in "Mira's wedding date again?" blocked the check; general answers changed because the check opened on a noun with no article, a lower-case famous name, a conversion, and "in the world" questions.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L10840 agent","3534add4:L10864 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1839 54c draft 1 missed two bars on a fresh 95-case set (not merged)
+Draft 1 (the no-'my' thing gate) on the fresh set `amika-brain/tests/fixtures/his_life_nomy54c2.json` (95 cases, written by a separate agent): wrong values cut 14 of 20 (bar at least 18: missed; before 1 of 20); right values lost 0 of 15 (bar at most 1: met); general-knowledge answers changed 4 of 20 (bar at most 2: missed; before 0 of 20); ordinary answers changed 0 of 40 (met).
+Causes: most wrong values were bare noun phrases with no question word and no '?' ('gym locker combo'); 'again' in 'Mira's wedding date again?' blocked the check. General answers were opened by a noun with no article ('how much caffeine in coffee'), a lower-case famous name, a conversion ('cat years to human years?') and an 'in the world' question.
+Draft saved as `/tmp/claude-0/s/582874239977/scratchpad/r54/54c_draft1.patch`; not on the branch. The draft was tuned on the first set, so its scores there are not a result.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10840 agent","3534add4:L10837 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1840 54c draft 2 (typed-row gate) frozen: tuned-set counts, third set pending
+Draft 2 adds a closed map from ask word to value type (time, date, price, code and similar). The check opens only when a row the user gave holds a value of that type; a clock time counts as the time type, not as a number (the number check runs on `rc._times(rc.straight(row).lower())`).
+Frozen as `/tmp/claude-0/s/582874239977/scratchpad/r54/thing2_frozen.py` (sha1 a3960db28e0d69c43b657d35af4477b3e15f6d6e).
+Counts on sets it was tuned on (not a result): `his_life_nomy54c.json` wrong_nomy changed 19 of 20, right_nomy 1 of 15, general_overlap 0 of 20, ordinary_nomatch 0 of 40; `his_life_heldwrong54.json` wrong_clean 10 of 10, right_noisy 0 of 15, true_noisy 0 of 15; his_life_derive54b.json (unverified) no worse than the lead's gate.
+A third stranger set is being written by agent a500e98ac5c35b61b and is read once.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10985 tool","3534add4:L10995 tool","3534add4:L11007 tool","3534add4:L11016 tool","3534add4:L11022 agent","3534add4:L11024 tool","3534add4:L11027 agent"],"by":["claude-code"]} -->
