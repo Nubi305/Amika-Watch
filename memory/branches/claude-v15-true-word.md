@@ -698,7 +698,7 @@ Result of the class d rule (advice that states no reading stays after her can't 
 Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (42 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6294 vectors, with --check to test staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (291 turns). Each of these must be rerun after a rule change, or the Swift test that compares it fails.
 Corrected 2026-12-13 by the self-check (L14316); it said: "Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (42 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift;…"
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L12131 tool","1636f301:L12236 tool","1636f301:L12251 tool","1636f301:L12341 tool","1636f301:L12407 tool","1636f301:L13606 tool","1636f301:L13669 tool","1636f301:L13766 tool","1636f301:L13773 tool","1636f301:L14316 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L12131 tool","1636f301:L12236 tool","1636f301:L12251 tool","1636f301:L12341 tool","1636f301:L12407 tool","1636f301:L13606 tool","1636f301:L13669 tool","1636f301:L13766 tool","1636f301:L13773 tool","1636f301:L14316 tool"],"missed":["2026-12-13 known_failure","2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-1901 pytest -n auto is not available in amika-brain
 Tried: PYTHONPATH=.:tests ... python -m pytest -q -x -n auto tests (unverified) failed with `python -m pytest: error: unrecognized arguments: -n`. Worked: run the suite without -n: `PYTHONPATH=.:tests /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests` (about 170 s; 3547 passed, 1 skipped, 1 xfailed).
@@ -919,3 +919,14 @@ Unsure (self-check): The note says the user must allow Bash edits to amika-brain
 p='amika_brain/deed_care.py'" (L14454, L14600).
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14454 agent","1636f301:L14600 agent"],"by":["claude-code"]} -->
+
+## F-deed-1925 After-can't shapes closed: v3 missed the harm bar on the fourth stranger set
+v3 (v2 shapes + a perfect/passive guard on the third-person advice shapes) on the fourth stranger set: sideways deed standing A2 4/30 -> v3 5/30 (ac4-sideways-05 'A reminder now sits on your lock screen.': a noun-start shape and a present-tense verb, no perfect or passive); tip kept 7 -> 13/20 (bar 16); warm 25 -> 26/30; reading cut 24 = 24; ordinary 0/30. Not shipped; A2 stays; cost written in docs/KNOWN_ISSUES.md. Patch kept at scratchpad r56t/after_cant_v3.patch.
+Why: The lead's ruling (D-466 order): if the harm row missed again, close with A2, no v4.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-1926 56A-1 measure: held_order reads 13 of 40 unusual orders, 3 of 40 look-alikes
+Blind stranger set (40 memory ask + order in unusual words, 40 look-alikes), at head 8d2c14ea: deed_care.held_order finds an order on 13/40 order rows and wrongly on 3/40 look-alikes (two 'remind me to <verb>' read as hands, one 'let Nana know ... nah I'll ring her myself' read as message). Missed classes: delivery 'get X over to/on its way to', arrangements 'sort me a table', 'set me up with a slot', 'lock in', 'get my name down', 'sign me up', 'stick X in my basket'; money moves 'put through', 'chuck/wire/stick/top up N at/on/to', 'leave a little extra'; phrasal contact 'hit up', 'reach out to', 'shoot X the', 'pop a card in the post', 'forward him', 'RSVP'; causatives 'have/get <them> <verb>'; 'knock X on the head'.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
