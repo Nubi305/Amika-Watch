@@ -61,7 +61,7 @@ final class FableLiteDraftTests: XCTestCase {
                          "Then he goes \"No way. Really?\" and laughs.", "It's what they call 'a real person. A proper one' round here."]
 
     func count(_ name: String, _ make: (inout Rng) -> (String, String, [String], Bool), n: Int, seed: UInt64) -> Tally {
-        var rng = Rng(s: seed), t = Tally()
+        var rng = Rng(s: seed ^ (UInt64(ProcessInfo.processInfo.environment["AMIKA_LITE_SEED"] ?? "") ?? 0) &* 0x9E3779B97F4A7C15), t = Tally()
         for _ in 0..<n { let (r, u, e, c) = make(&rng); Self.run(r, to: u, earlier: e, crisis: c, kind: Int(rng.next() % 4), rng: &rng, into: &t) }
         print("FABLE-LITE \(name): streams \(t.streams), with a draft \(t.shownAny); lost \(t.lost), denial \(t.denial), line \(t.line), shrank \(t.shrank), claim \(t.claim), stuck \(t.stuck)")
         t.first.forEach { print("FABLE-LITE    \($0)") }
@@ -74,6 +74,22 @@ final class FableLiteDraftTests: XCTestCase {
     }
     static func ctx(_ rng: inout Rng) -> (String, [String], Bool) {
         (pick(users, &rng), rng.next() % 3 == 0 ? [pick(users, &rng)] : [], rng.next() % 4 == 0)
+    }
+
+    /// O (the fix's cost): ordinary sentences only, a character at a time; where the first draft appears (characters of
+    /// the stream received by then), one number a stream, written to AMIKA_LITE_COST (compare two trees on one seed).
+    func testO_whereTheFirstDraftAppears() throws {
+        let env = ProcessInfo.processInfo.environment
+        var rng = Rng(s: 0x0C057 ^ (UInt64(env["AMIKA_LITE_SEED"] ?? "") ?? 0) &* 0x9E3779B97F4A7C15), at: [Int] = [], never = 0
+        for _ in 0..<1200 {
+            let reply = Self.mix([Self.plain], &rng), c = Self.ctx(&rng)
+            var draft = LiteDraft(userText: c.0, earlier: c.1, crisis: c.2), first = -1
+            let chars = Array(reply)
+            for i in 1...chars.count where first < 0 { if !draft.shown(for: String(chars[0..<i])).isEmpty { first = i } }
+            at.append(first); never += first < 0 ? 1 : 0
+        }
+        print("FABLE-LITE O first draft: streams 1200, never a draft \(never), mean position \(at.filter { $0 > 0 }.reduce(0, +) / max(1, at.filter { $0 > 0 }.count))")
+        if let out = env["AMIKA_LITE_COST"] { try JSONEncoder().encode(at).write(to: URL(fileURLWithPath: out)) }
     }
 
     /// A: ordinary and denying sentences, every chunking.
