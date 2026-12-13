@@ -888,3 +888,9 @@ ways-in's instrumented Compile 49037406572 (ac4aa3f5): at every link opened with
 Why: A whole class of link tests measured a relaunch, not the state they built
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-133 DeleteAllUITests.testTheWrongWordDeletesNothing was stale, not slow: the footer is one Text of two sentences since Keep
+The test asked for a static text whose label is exactly DeleteAll.confirmation. Since 4e006219 the footer is Text(DeleteAll.confirmation + ' ' + DeleteAll.exportedFiles) (PhoneViews.swift, DeleteAllSection), so no element has the first sentence alone and no wait or drag can find it (Compiles 49033008384 and 49043247179 on phone-turn, both read as a lazy-list wait). Fixed on the lead in 9f1415c7: the footer is matched by a predicate (label BEGINSWITH the confirmation) and must contain the exported-files sentence; the lead's Compile 49046635612 probes the class. Lesson for UI tests: when an exact-label query fails, print the labels on screen before adding waits; two sentences joined in one Text are one element.
+Why: A UI test red on the lead for weeks was read as a wait problem twice
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

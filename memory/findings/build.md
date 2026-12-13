@@ -691,3 +691,14 @@ Run 49039414259, success. .ipa 183.5 MB (limit 200.0). iPhone app 167.8 MB compr
 Why: The build the user installs
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-build-111 Hand-over build: IPA 49044961323 on 35a8ad6e (batch 19): 183.5 MB of 200; batch 20 (phone-turn WatchTurnDoor) pushed at
+IPA 49044961323: success. .ipa 183.5 MB (limit 200.0); iPhone app 167.9 MB compressed / 212.1 MB installed; Watch app 15.6 / 34.9 MB; 'Amika-unsigned.ipa: ok'; App Store offline checks passed (an upload itself: not measured). Artifact 16647506194, 183,459,392 bytes, kept to 2027-01-12. It carries batch 19 (Compile 49042390688 green, both crisis probe tests passed): Settings > Crisis support says 'She learns nothing from that message.', true on the iPhone alone (see the crisis finding on the Mac gap). Batch 20 on the lead at f71a2bfb: phone-turn dc121666 merged as 285b3764 (the app reviewer's read: no MUST, no SHOULD, 2 NIT; the move is a move; a resend after the confirmed fixed line gets reply_gone), gate full66 ALL PASSED (Swift 2875 in 521); phone-turn's own Compile 49043247179 built green and was red only on the stale Delete All test; lead Compile 49046635612 running.
+Why: The build the user installs
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-build-1603 Hand-over build IPA 49039414259 measured at 183.5 MB
+The phone-ship hand-over build is IPA 49039414259, 183.5 MB (F-build-110). Compare the 200 MB bar against this run, not against the older 183.4 MB run 49014852948.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
