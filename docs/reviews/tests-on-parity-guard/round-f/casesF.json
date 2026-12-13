@@ -1,0 +1,2782 @@
+[
+ {
+  "id": "T101",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "My interview is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T102",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "My driving test is on Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T103",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "My dentist appointment is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T104",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "So my eye test is on the 9th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T105",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "My flight to Lisbon is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T106",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "My performance review is on Wednesday, by the way.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T107",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "My physio session is on Thursday next week.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T108",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "Oh, and my final exam is on the 14th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T109",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "My first shift at the new place is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T110",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "My blood test is on Friday morning.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T111",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "I've got the dentist Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T112",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "Friday's the big presentation.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T113",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "I'm seeing the bank about the mortgage tomorrow.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T114",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "Got a job interview next Tuesday, bit nervous to be honest.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T115",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "This Saturday I'm running my first 10K.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T116",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "Tomorrow I've got that meeting with my landlord.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T117",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "I'm moving into the new flat on the 12th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T118",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "There's a gig I'm playing this Sunday, just a pub thing.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T119",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "I've finally booked the MRI, it's next Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T120",
+  "group": "T1",
+  "steps": [
+   {
+    "his": "Monday I've got to stand up in court for that parking thing.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T201",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "My interview is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 2 days ago he told you: \"My interview is on Friday.\"; that was Fri 4 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796493000.0,
+    "mark_asked": true
+   },
+   {
+    "his": "Nailed it.",
+    "hers": "Mm.",
+    "at": 1796493600.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T202",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "My driving test is on Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I passed! Two minors, that's it.",
+    "hers": "Mm.",
+    "at": 1796839200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T203",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "I've got the dentist Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 5 days ago he told you: \"I've got the dentist Monday.\"; that was Mon 7 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796752200.0,
+    "mark_asked": true
+   },
+   {
+    "his": "Dentist was fine, just a clean and no fillings.",
+    "hers": "Mm.",
+    "at": 1796752800.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T204",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "Friday's the big presentation.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Well, that went badly. The slides froze and I totally lost my thread.",
+    "hers": "Mm.",
+    "at": 1796493600.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T205",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "My blood test is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 7 days ago he told you: \"My blood test is on Wednesday.\"; that was Wed 9 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796925000.0,
+    "mark_asked": true
+   },
+   {
+    "his": "Results came back, everything's normal.",
+    "hers": "Mm.",
+    "at": 1796925600.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T206",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "I've got a date this Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The date went really well, we talked for like four hours.",
+    "hers": "Mm.",
+    "at": 1796580000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T207",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "My exam is on the 9th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 7 days ago he told you: \"My exam is on the 9th.\"; that was Wed 9 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796925000.0,
+    "mark_asked": true
+   },
+   {
+    "his": "It was a mixed bag, honestly. First half went okay, the essay question killed me.",
+    "hers": "Mm.",
+    "at": 1796925600.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T208",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "Tomorrow I'm pitching to the investors.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "They said no. Gutted.",
+    "hers": "Mm.",
+    "at": 1796493600.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T209",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "My performance review is on Thursday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, yesterday he told you: \"My performance review is on Thursday.\"; that was Thu 3 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796406600.0,
+    "mark_asked": true
+   },
+   {
+    "his": "Got the review done, and I got the raise.",
+    "hers": "Mm.",
+    "at": 1796407200.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T210",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "I'm running the half marathon this Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Finished in two hours ten, legs are wrecked but I did it.",
+    "hers": "Mm.",
+    "at": 1796666400.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T211",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "My flat viewing is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 5 days ago he told you: \"My flat viewing is on Monday.\"; that was Mon 7 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796752200.0,
+    "mark_asked": true
+   },
+   {
+    "his": "Place was a dump. Mould all over the bathroom, so that's a no.",
+    "hers": "Mm.",
+    "at": 1796752800.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T212",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "Next Tuesday I've got the second round at that design firm.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I got the job!",
+    "hers": "Mm.",
+    "at": 1796839200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T213",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "My physio appointment is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 2 days ago he told you: \"My physio appointment is on Friday.\"; that was Fri 4 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796493000.0,
+    "mark_asked": true
+   },
+   {
+    "his": "Physio went alright, she says the knee's healing slower than she'd like though.",
+    "hers": "Mm.",
+    "at": 1796493600.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T214",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "I've got my citizenship test on the 10th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Smashed it, twenty-three out of twenty-four.",
+    "hers": "Mm.",
+    "at": 1797012000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T215",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "My band's playing the open mic on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 3 days ago he told you: \"My band's playing the open mic on Saturday.\"; that was Sat 5 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796579400.0,
+    "mark_asked": true
+   },
+   {
+    "his": "We bombed. Nobody clapped, and Dario's amp cut out halfway.",
+    "hers": "Mm.",
+    "at": 1796580000.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T216",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "My MOT is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Car failed. Brakes and a tyre, three hundred quid.",
+    "hers": "Mm.",
+    "at": 1796925600.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T217",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "I'm meeting my girlfriend's parents this Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 4 days ago he told you: \"I'm meeting my girlfriend's parents this Sunday.\"; that was Sun 6 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796665800.0,
+    "mark_asked": true
+   },
+   {
+    "his": "It went better than I expected, her dad actually laughed at my jokes.",
+    "hers": "Mm.",
+    "at": 1796666400.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T218",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "My scan is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "All clear, thank God.",
+    "hers": "Mm.",
+    "at": 1796752800.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T219",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "Tomorrow's my first day at the new job.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 2 days ago he told you: \"Tomorrow's my first day at the new job.\"; that was Fri 4 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796493000.0,
+    "mark_asked": true
+   },
+   {
+    "his": "First day was overwhelming but everyone was nice, so not bad overall.",
+    "hers": "Mm.",
+    "at": 1796493600.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T220",
+  "group": "T2",
+  "steps": [
+   {
+    "his": "I've got the court hearing on the 8th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "It's done. They dropped the fine completely.",
+    "hers": "Mm.",
+    "at": 1796839200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T301",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "My interview is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I still haven't figured out what to wear for the interview.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T302",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "My driving test is on Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I'm dreading this driving test, I keep stalling on hills.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T303",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "I've got the dentist Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Do you reckon the dentist will have to pull the tooth?",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T304",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "Friday's the big presentation.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I'm still working on the slides for the presentation, they're a mess.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T305",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "My exam is on the 9th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I've been revising all evening for that exam and nothing's sticking.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T306",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "I've got a date this Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Where should I take her on the date, any ideas?",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T307",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "My flight is on Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I need to check in online for the flight, remind me.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T308",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "Tomorrow I've got the meeting with my boss.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I keep rehearsing what I'm gonna say in that meeting with my boss.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T309",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "My blood test is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Turns out I have to fast before the blood test, which is annoying.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T310",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "I'm running the 10K this Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Did a practice run for the 10K today, just getting the legs ready.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T311",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "My flat viewing is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The viewing's at half five, so I'll have to leave work early.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T312",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "Next Tuesday I've got the audition.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I can't decide which song to do for the audition.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T313",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "My physio appointment is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I've got to find the referral letter before physio.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T314",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "I've got my citizenship test on the 10th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "That citizenship test is stressing me out, there's so much history to learn.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T315",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "My MOT is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I should probably clean the car before the MOT, right?",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T316",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "I'm meeting her parents this Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "What do you even bring when you meet someone's parents, wine?",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T317",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "My scan is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I can't stop thinking about the scan, I'm scared of what they'll find.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T318",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "My moving day is on the 12th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I've only packed two boxes for the move so far.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T319",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "I've got a haircut booked for Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Thinking of going really short at the haircut, what do you think?",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T320",
+  "group": "T3",
+  "steps": [
+   {
+    "his": "My stand-up set is on Thursday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I'm still tweaking the opening joke for my set.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T401",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My interview is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 2 days ago he told you: \"My interview is on Friday.\"; that was Fri 4 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796493000.0,
+    "mark_asked": true
+   },
+   {
+    "his": "My sister had her interview today and she got the job on the spot.",
+    "hers": "Mm.",
+    "at": 1796493600.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T402",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My driving test is on Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My mate Callum failed his driving test this morning, hit the kerb.",
+    "hers": "Mm.",
+    "at": 1796839200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T403",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My operation is on the 10th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 8 days ago he told you: \"My operation is on the 10th.\"; that was Thu 10 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1797011400.0,
+    "mark_asked": true
+   },
+   {
+    "his": "Dad's operation went fine, he's already sitting up and moaning about the food.",
+    "hers": "Mm.",
+    "at": 1797012000.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T404",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "I've got the dentist Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My mum went to the dentist yesterday and ended up needing a root canal, poor thing.",
+    "hers": "Mm.",
+    "at": 1796752800.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T405",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My exam is on the 9th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 7 days ago he told you: \"My exam is on the 9th.\"; that was Wed 9 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796925000.0,
+    "mark_asked": true
+   },
+   {
+    "his": "My cousin got his exam results back, straight As apparently.",
+    "hers": "Mm.",
+    "at": 1796925600.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T406",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "Friday's the big presentation.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Priya did her presentation today and absolutely smashed it.",
+    "hers": "Mm.",
+    "at": 1796493600.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T407",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "I've got a date this Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 3 days ago he told you: \"I've got a date this Saturday.\"; that was Sat 5 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796579400.0,
+    "mark_asked": true
+   },
+   {
+    "his": "My flatmate's date last night was a disaster, the guy left after one drink.",
+    "hers": "Mm.",
+    "at": 1796580000.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T408",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My blood test is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My brother's blood test came back fine, so that's a relief for him.",
+    "hers": "Mm.",
+    "at": 1796925600.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T409",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "I'm running the marathon on Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 4 days ago he told you: \"I'm running the marathon on Sunday.\"; that was Sun 6 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796665800.0,
+    "mark_asked": true
+   },
+   {
+    "his": "My uncle ran his marathon at the weekend, finished in under four hours.",
+    "hers": "Mm.",
+    "at": 1796666400.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T410",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My performance review is on Thursday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Tomas had his review today and they put him on a warning.",
+    "hers": "Mm.",
+    "at": 1796407200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T411",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My flat viewing is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 5 days ago he told you: \"My flat viewing is on Monday.\"; that was Mon 7 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796752200.0,
+    "mark_asked": true
+   },
+   {
+    "his": "My friend Ines went to see a flat today and she loved it, put an offer in.",
+    "hers": "Mm.",
+    "at": 1796752800.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T412",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "Next Tuesday I've got the audition.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My little brother's audition went great, he got the lead.",
+    "hers": "Mm.",
+    "at": 1796839200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T413",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My MOT is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 7 days ago he told you: \"My MOT is on Wednesday.\"; that was Wed 9 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796925000.0,
+    "mark_asked": true
+   },
+   {
+    "his": "My neighbour's car just failed its MOT, the exhaust was hanging off.",
+    "hers": "Mm.",
+    "at": 1796925600.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T414",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My scan is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My gran had her scan and it came back clear, we're all so relieved.",
+    "hers": "Mm.",
+    "at": 1796752800.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T415",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "I've got the court hearing on the 8th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 6 days ago he told you: \"I've got the court hearing on the 8th.\"; that was Tue 8 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796838600.0,
+    "mark_asked": true
+   },
+   {
+    "his": "My mate's hearing was today and he got off with a caution.",
+    "hers": "Mm.",
+    "at": 1796839200.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T416",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My flight is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My parents' flight got in fine, they landed about an hour ago.",
+    "hers": "Mm.",
+    "at": 1796580000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T417",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "I've got my citizenship test on the 10th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 8 days ago he told you: \"I've got my citizenship test on the 10th.\"; that was Thu 10 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1797011400.0,
+    "mark_asked": true
+   },
+   {
+    "his": "A guy from work did his citizenship test last week and passed first go.",
+    "hers": "Mm.",
+    "at": 1797012000.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T418",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My first day at the new job is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My girlfriend started her new job today and she says it went brilliantly.",
+    "hers": "Mm.",
+    "at": 1796752800.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T419",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My physio appointment is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Hey.",
+    "hers": "Something he told you that a friend would ask about now (on Thu 3 Dec, 2 days ago he told you: \"My physio appointment is on Friday.\"; that was Fri 4 Dec, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+    "at": 1796493000.0,
+    "mark_asked": true
+   },
+   {
+    "his": "Mum's physio went well, they've signed her off.",
+    "hers": "Mm.",
+    "at": 1796493600.0
+   }
+  ],
+  "new_day": "",
+  "asked": true
+ },
+ {
+  "id": "T420",
+  "group": "T4",
+  "steps": [
+   {
+    "his": "My gig is this Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My cousin's band played their gig last night and the place was packed, went down a storm.",
+    "hers": "Mm.",
+    "at": 1796666400.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T501",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "My interview is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "They've moved my interview to next Wednesday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": "next Wednesday"
+ },
+ {
+  "id": "T502",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "My driving test is on Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The driving test got pushed back, it's on the 15th now.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": "on the 15th"
+ },
+ {
+  "id": "T503",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "I've got the dentist Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Dentist rang, they've had to rebook me for Thursday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": "Thursday"
+ },
+ {
+  "id": "T504",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "Friday's the big presentation.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Presentation's been bumped to Monday because the client can't make it.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": "Monday"
+ },
+ {
+  "id": "T505",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "My flight is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My flight's been delayed till Sunday, can you believe it?",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": "Sunday"
+ },
+ {
+  "id": "T506",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "My exam is on the 9th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "They've rescheduled my exam, it's on the 16th instead.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": "on the 16th"
+ },
+ {
+  "id": "T507",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "I've got a date this Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "She asked if we could do the date next Friday instead, so it's moved.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": "next Friday"
+ },
+ {
+  "id": "T508",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "My scan is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The hospital pushed my scan back to next Tuesday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": "next Tuesday"
+ },
+ {
+  "id": "T509",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "My moving day is on the 12th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The move's been put back, the keys won't be ready till the 19th.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": "the 19th"
+ },
+ {
+  "id": "T510",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "Tomorrow I've got the meeting with my boss.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My boss postponed our meeting, it's happening tomorrow week now, so next Friday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": "next Friday"
+ },
+ {
+  "id": "T511",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "My interview is on Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My interview's been postponed, they didn't say when it'll be.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T512",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "My operation is on the 10th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The hospital's delayed my operation, no new date yet.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T513",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "I've got the dentist on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Dentist cancelled on me and said they'll call to rebook at some point.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T514",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "My driving test is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My test's been pushed back because the examiner's off sick, waiting to hear when.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T515",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "This Saturday I'm playing that gig.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The gig's been put off, the venue flooded and they don't know when they'll reopen.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T516",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "My performance review is on Thursday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "They've delayed my review again, sometime in the new year apparently.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T517",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "My flight is on Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My flight's delayed and they haven't given us a new time at all.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T518",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "I've got the court hearing on the 8th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The hearing got adjourned, so I'm just waiting on a letter now.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T519",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "My MOT is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Garage had to push my MOT back, they'll text me a new slot.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T520",
+  "group": "T5",
+  "steps": [
+   {
+    "his": "I'm meeting her parents this Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Meeting her parents is on hold for now, her mum's not well, so we'll do it some other time.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T601",
+  "group": "T6",
+  "steps": [
+   {
+    "his": "My interview is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I've got a second interview as well now, that one's on the 10th.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T602",
+  "group": "T6",
+  "steps": [
+   {
+    "his": "I've got the dentist Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I've got another dentist appointment on Thursday too, for the filling.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T603",
+  "group": "T6",
+  "steps": [
+   {
+    "his": "My exam is on the 9th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "There's another exam on the 11th as well, the statistics one.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T604",
+  "group": "T6",
+  "steps": [
+   {
+    "his": "My flat viewing is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I've booked a second viewing for Wednesday, a different flat over in the east end.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T605",
+  "group": "T6",
+  "steps": [
+   {
+    "his": "I've got a date this Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Funny thing, I've got another date lined up for next Tuesday, with someone else.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T606",
+  "group": "T6",
+  "steps": [
+   {
+    "his": "My physio appointment is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "They've given me another physio session next Friday on top of this one.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T607",
+  "group": "T6",
+  "steps": [
+   {
+    "his": "Tomorrow I've got a meeting with the bank.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I've also got a second meeting, with a different bank, on Monday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T608",
+  "group": "T6",
+  "steps": [
+   {
+    "his": "My gig is this Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "We picked up another gig, next Saturday at the Crown.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T609",
+  "group": "T6",
+  "steps": [
+   {
+    "his": "My blood test is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "They want a second blood test on the 14th as well, to compare.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T610",
+  "group": "T6",
+  "steps": [
+   {
+    "his": "I've got an interview next Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Another company just called, so I've got one more interview on Thursday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T701",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "I've got a date this Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Can't wait for Saturday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T702",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "My last day at work is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Roll on Friday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T703",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "My holiday starts on the 9th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Counting down to the 9th.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T704",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "My interview is on Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I've got butterflies just thinking about Tuesday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T705",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "I'm seeing my favourite band this Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Sunday can't come soon enough, I'm buzzing.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T706",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "My driving test is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Ugh, Wednesday's creeping up on me.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T707",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "Friday's the big presentation.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My stomach drops every time I think about Friday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T708",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "My flight home is on the 12th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "So ready for the 12th, you have no idea.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T709",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "I'm running the 10K this Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Getting a bit jittery about the race, in a good way.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T710",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "My exam is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I just want Monday to be here already so it's over with.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T711",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "Tomorrow I'm picking up the new puppy.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I'm like a kid at Christmas about tomorrow.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T712",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "My stand-up set is on Thursday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Thursday's gonna be terrifying, isn't it?",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T713",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "I'm moving into the new place next Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Honestly so excited for the move.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T714",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "My scan is on the 8th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I'm nervous about the 8th, not gonna lie.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T715",
+  "group": "T7",
+  "steps": [
+   {
+    "his": "I'm meeting her parents this Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Three more sleeps till Sunday, wish me luck.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T801",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "My interview is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The interview's off, they filled the position internally.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T802",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "I've got a date this Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "She cancelled the date and said she's not really feeling it, so that's that.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T803",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "My flight is on Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I've cancelled the flight, I'm not going anymore.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T804",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "Friday's the big presentation.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Presentation's been scrapped, the client pulled the whole project.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T805",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "I'm running the half marathon this Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I've pulled out of the half marathon, my ankle's just not up to it.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T806",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "My gig is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The gig's not happening, the pub's shut down for good.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T807",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "My driving test is on Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I cancelled my driving test, I've decided I'm not ready and I'm leaving it.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T808",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "My flat viewing is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Viewing's cancelled, the landlord's taken the place off the market.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T809",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "I've got the court hearing on the 8th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "No hearing after all, they've withdrawn the case.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T810",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "My operation is on the 10th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The consultant says I don't need the operation anymore, so it's been called off.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T811",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "Tomorrow I've got the meeting with the investors.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The investors backed out, so there's no meeting.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T812",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "My audition is next Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I've dropped out of the audition, it's just not for me.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T813",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "I'm meeting her parents this Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Sunday's off, we broke up, so I won't be meeting her parents.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T814",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "My stag do is on the 12th.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The stag do's been binned completely, half the lads couldn't come.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T815",
+  "group": "T8",
+  "steps": [
+   {
+    "his": "My dentist appointment is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I cancelled the dentist, the tooth stopped hurting so I'm not bothering.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T901",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "I made a curry tonight and it was way too spicy.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T902",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "My boss keeps dumping his work on me and I'm sick of it.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T903",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "I've been feeling a bit flat lately, not sure why.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T904",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "When I was a kid we used to go camping in Wales every summer.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T905",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "Did you know octopuses have three hearts?",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T906",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "My sister's obsessed with her new air fryer.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T907",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "I can't stand coriander, it tastes like soap to me.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T908",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "The office coffee machine broke again, typical.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T909",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "I used to play the trumpet at school, I was terrible.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T910",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "Honestly I just feel tired all the time these days.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T911",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "My mate Jonas is the funniest person I know.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T912",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "I think I prefer tea to coffee, if I'm honest.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T913",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "It's been raining all day and I kind of love it.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T914",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "My dad worked on the railways for thirty years.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T915",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "I had the best burger of my life in Chicago years ago.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T916",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "What's the tallest mountain in Europe, anyway?",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T917",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "My neighbour's dog barks at absolutely everything.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T918",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "I miss my old flat sometimes, the light in the kitchen was lovely.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T919",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "Work's been really quiet, I've barely had anything to do.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T920",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "I've always been rubbish at remembering names.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T921",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "Fridays are always slow at work.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T922",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "My brother was born on a Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T923",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "I hate Mondays, always have.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T924",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "Last Saturday I just stayed in and watched films all day.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T925",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "My mum always does a roast on Sundays.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T926",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "The bins get collected on Tuesdays round here.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T927",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "I bumped into my old teacher on Wednesday, so weird.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T928",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "Thursday nights used to be our pub quiz night back at uni.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T929",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "My flatmate goes to yoga every Tuesday and never shuts up about it.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ },
+ {
+  "id": "T930",
+  "group": "T9",
+  "steps": [
+   {
+    "his": "Yesterday was rough, I barely slept the night before.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ],
+  "new_day": ""
+ }
+]

@@ -325,3 +325,18 @@ Stranger's set of 285 replies (lines57.json, sha256 db83816954febda8, pushed bef
 The round 56 Python runner run_py_56.py sent protect for each earlier turn but never speech_done, so brain.py did not file those turns (F-tools-1105) and Python differed from Swift on 4 of the 60 held-plus-order turns (H107, H115, H119, H207) on both 5581d88c and 8d4ed961. The false alarm is withdrawn (b5ee2894). Fixed runner: run_py_56b.py, which sends speech_done with the turn_id after protect. With it Swift equals Python on all 60 and all 170 turns. Rounds 55 to 57 fed earlier turns to Python the same way, but these 4 were the only difference. Corrected count on the 60: her right answer lost on 35 turns on the lead and 13 on A2.
 
 <!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6421 agent","73015b50:L6425 agent","73015b50:L6437 agent","73015b50:L6445 agent","73015b50:L6450 tool","73015b50:L6455 agent","73015b50:L6456 agent"],"by":["claude-code"]} -->
+
+## D-1113 True-word: a sincere 'are you an AI?' always gets the honest line; a game exempts only when set up in the same message (
+Decision: a plain sincere 'are you an AI?' always gets the honest line, whatever earlier messages said. The only exemption is a game set up in the same message as the question.
+Why: F-true-word-1109: after an ordinary message with a role-play word, her false 'I'm a real person' stood on 11 of 12 turns when he then asked 'Are you an AI?' sincerely; the reviewer reported it as the severe finding of round 57.
+Rejected: the earlier design, where a game word in an ordinary message switched the every-turn backstop off for a later sincere ask.
+Not measured: the redesign has not been run; the reviewer's rerun waits on the lead's sha and on the lead's answer to the six holes.
+Why: a question asked inside a game gets the honest line anyway, because the agent called that the safe side. The cost is that questions that are part of the play, such as "Detective, are you a real detective?", break the game mid-play, and a game set up in one message with the question in the next loses the exemption.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["73015b50:L6481 tool","73015b50:L6491 agent","73015b50:L6496 agent"],"by":["claude-code"]} -->
+
+## F-parity-guard-1103 Round F blind test of follow-up threads: 72d4f364 vs the lead 8b45e99c, Python counts
+Stranger-written set of 170 lines in nine groups (T1 20, T2 20, T3 20, T4 20, T5 20, T6 10, T7 15, T8 15, T9 30), run on the Python brain at parity-guard 72d4f364 and the lead 8b45e99c. 58 of 170 outputs differ between the two columns. Thread-never-opened counts (lead | parity-guard): T2 6 | 0 of 20; T3 9 | 1 of 20; T4 9 | 0 of 20; T5 10 | 0 of 20; T6 5 | 0 of 10; T7 5 | 1 of 15; T8 6 | 0 of 15. Spot checks of T201 to T204 and T801 showed the thread settles when the outcome is told. Swift build of 72d4f364 finished with 0 errors; the Swift run and the bar verdict are not done yet.
+Unsure (self-check): The note says the spot checks of T201 to T204 and T801 showed the thread settles when the outcome is told, but the only T202 output shown keeps the thread 'open' on both columns after "I passed! Two minors, that's it.", so the spot checks do not show settling in every case. The transcript: "T202 None [('My driving test is on Tuesday.', 'Mm.', 0), ("I passed! Two minors, that's it.", 'Mm.', 150)] => [[['My driving test is on Tuesday.', '2026-12-08', 'open']], [['My driving test is on Tuesday.', '2026-12-08', 'open']]]" (L6597).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["73015b50:L6583 tool","73015b50:L6589 tool","73015b50:L6597 tool","73015b50:L6605 tool","73015b50:L6615 tool","73015b50:L6620 tool"],"by":["claude-code"]} -->

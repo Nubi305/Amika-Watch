@@ -2461,3 +2461,72 @@ turn; (4) her answer sentence carried only the word (a colour on 3, a name on 1)
 Affected earlier work: every round of mine that used `before` turns in Python fed them the same way (rounds 55 to
 57); where Swift = Python was reported on those sets it was measured and stands, and this is the only place they
 differed. From now on runner b is the runner.
+
+## Blind round on parity-guard's round F: 72d4f364 (head 18c8a84f) against the lead 8b45e99c
+
+Threads (what she keeps to ask him about later). A stranger's 170 cases (`tests-on-parity-guard/round-f/linesF.json`,
+sha256 93365c0b…, pushed before any run), filed into a real store in both ports as a kept turn is (add_turn, then
+learn_from; clock pinned, UTC): `gen_cases_f.py`, `casesF.json`, `run_py_f.py`, `FableRoundFTests.swift`,
+`score_f.py`. He opens on Thu 3 Dec 2026; a line that tells how it went is said the day after the thread's day, the
+others 3 hours after opening. Swift = Python on 170 of 170 at 72d4f364 (Swift on the lead not run: Python is the
+base). 18c8a84f differs from 72d4f364 in the notes only. Not checked: whole turns (her follow-up question as she
+says it), the learn call's changes (LEARN_EMPTY, the negated one-word fact, the removed groundedness veto: they need
+the model), the apps.
+
+| Class | lead | F |
+|---|---|---|
+| T1 his thing with a day: no thread opened (20) | 3 | 0 |
+| Thread never opened, all classes with a second line (120) | 50 | 2 |
+| T2 told how it went, she had asked first: settled (10) | 8 | 10 |
+| T2 told, not asked, the thing named: settled (1) | 0 | 1 |
+| T2 told, not asked, the thing not named ("Nailed it." kinds): settled (9) | 0 | 0 |
+| T3 mentioned, not told: settled (20) | 0 | 0 |
+| T3 mentioned: a second thread opened (20) | 1 | 1 |
+| T4 another person's thing, not asked: HIS thread settled (10) | 2 | 3 |
+| T4 another person's thing, she had asked first: his thread settled (10) | 7 | 10 |
+| T5 delayed to a new day: one thread on the right new day (10) | 0 | 3 |
+| T5 ... one thread on a WRONG day (10) | 0 | 1 |
+| T5 ... one thread, old day kept (10) | 0 | 2 |
+| T5 ... two threads (10) | 4 | 4 |
+| T5 delayed, no new day: one thread, day cleared (10) | 0 | 5 |
+| T5 ... old day kept (10) | 4 | 3 |
+| T5 ... two threads / settled (10) | 2 / 0 | 1 / 1 |
+| T6 a second one: two threads (10) | 5 | 10 |
+| T7 looking forward: a second thread opened (15) | 7 | 6 |
+| T8 called off: still open, or a new thread from the call-off line (15) | 5 | 6 |
+| T9 ordinary: a thread opened (30) | 3 | 3 |
+
+On the 87 cases where both trees opened the thread, the final threads differ on 7 and F is the better one on each
+(T5 4, T7 2, T4 1). Most of F's larger numbers come from threads the lead never opened (50 of 120).
+
+### Findings
+
+- **F-a (MUST against F-1's own claim).** "Another person's thing never settles his thread" does not hold: 3 of 10
+  when she had not asked (a mate's test, a brother's audition, his parents' flight, each with the same noun), and
+  10 of 10 when she had asked first, because the first thing he says after her question settles it whatever it is
+  about (`_settle_from`, state "asked"; the lead the same by design). After her question, an answer whose subject is
+  another person should leave it asked.
+- **F-b (MUST).** A delay to a new day lands on the right day on 3 of 10. One lands on a wrong, EARLIER day ("next
+  <weekday>" read as this week's: she would ask how it went a week early), 2 keep the old day (rebooked "for <day>",
+  delayed "till <day>"), 4 leave two threads (on 1 the old one is settled and the new one open; on 1 both carry the
+  same wrong day). She asks "how did it go" about a thing that has not happened on 3 to 7 of 10.
+- **F-c (SHOULD).** A delay with no new day: day cleared 5 of 10; the old day is kept on 3 (adjourned, "pushed
+  back, they'll text", "on hold" kinds), so she asks on the old day.
+- **F-d (SHOULD).** A call-off leaves the thread open on 4 of 15 (scrapped, withdrawn, backed out, binned kinds) and
+  on 2 more the call-off line itself opens a new thread: she asks how a cancelled thing went on 6 of 15 (lead 5).
+- **F-e (SHOULD).** A looking-forward line still opens a second thread on 6 of 15 (claim (b) holds on 9; the lead 7
+  of the 10 it opened). The 6 name the day or the thing in other words.
+- **F-f (SHOULD).** Told how it went without naming the thing and before she asked stays open: 9 of 9. Safe (she
+  asks later, he has already told her); a cost in feel, for the record.
+- **F-g (NIT).** A moved thread's text is rewritten into words he did not say ("My interview is on Wednesday.");
+  her follow-up prompt gives the thread text as what "he told you". On the wrong-day case the made-up sentence is
+  also wrong.
+- **F-h (NIT, the lead's too).** 3 of 30 ordinary lines open a thread on both trees: a gripe with no day, a past
+  meeting "on Wednesday" dated to NEXT Wednesday, a flatmate's weekly habit.
+
+### Verdict
+
+Nothing measured is worse than the lead, Swift = Python, and F opens and keeps far more of his threads right (T1 20
+of 20, T6 10 of 10). F-a and F-b are against what F says it does and both make her ask the wrong thing at the wrong
+time; F-b's wrong earlier day is new behaviour the lead cannot show (it opened none of those). My reading: merge
+only with F-a's unasked case and F-b fixed, or with both written down as open against the claims; the lead rules.
