@@ -107,6 +107,86 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+Unsure (self-check): The note says any sleep chained with other…
 
-<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3749 agent","119471bb:L3750 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["119471bb:L3749 agent","119471bb:L3750 tool","119471bb:L4259 agent","119471bb:L4420 agent"],"by":["claude-code"]} -->
+
+## D-2521 The recall time-limit test asserts that a late query gives no proposals, not a wall-clock time
+Decision: the test checks that a query not read in time gives no proposals, even though reading it would have given one, and fails if the limit is removed. Its time bar is a loose 2 s, there only to catch a hang. The query may wait 4 times the turn's limit (within * 4) and a timer decides.
+Why: under the full parallel suite the wall-clock check took 2.345 s against 0.06 s alone, because the 4 shared threads were busy with other tests; her turn would be held up the same way.
+Rejected: a 150 ms wall-clock assertion.
+Why: the test was checked both ways: it fails without the race and passes with it.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["119471bb:L4453 agent","119471bb:L4459 tool","119471bb:L4463 agent","119471bb:L4470 tool","119471bb:L4500 agent","119471bb:L4478 agent"],"by":["claude-code"]} -->
+
+## D-2522 Recall takes at most 3 meaning rows beyond what words chose; the proposer offers its top 3 until hook A carries the cap
+Decision: the measured setup takes K = 3 meaning rows beyond the words' choice. Until phone-memory's hook A carries that cap, MeaningRecall offers only its top 3 rows, which is never more than the measured setup.
+Why: the first patch took every proposal that fit, and the measured setup adds at most 3. The lead's hook A (b438e069) landed without the cap.
+Rejected: taking every proposal that fits (patch 1 as first sent).
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4248 agent","119471bb:L4444 agent","119471bb:L4500 agent"],"by":["claude-code"]} -->
+
+## D-2523 The Delete All tripwire reads wipeThisPhone(), where Delete All wipes her memory
+Decision: the second tripwire checks wipeThisPhone() for PhoneHerMind.shared.wipe() and PhoneMeaning.forgetAll(). It fails if the forget line is removed.
+Why: the wipe is in wipeThisPhone(), which Delete All calls; deleteAllMyData's own body does not contain PhoneHerMind.shared.wipe() (checked: False).
+Rejected: pointing the tripwire at deleteAllMyData.
+Why: the first tripwire was confirmed to trip without phone-memory's export line, and the export line was then put in by hand on the local tree to confirm the tripwire passes, so both tripwires were shown to have teeth.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["119471bb:L4343 tool","119471bb:L4352 tool","119471bb:L4356 agent","119471bb:L4358 tool","119471bb:L4372 tool","119471bb:L4365 agent","119471bb:L4371 agent","119471bb:L4375 agent"],"by":["claude-code"]} -->
+
+## D-2524 Phone-meaning edits no phone-memory or phone-turn files; lines for them go to the lead
+Decision: this worker changes only its own files. Lines for phone-memory's or phone-turn's files go to the lead, who merges them.
+Why: the lead's instruction in its cross-session message: "edit none of phone-memory's or phone-turn's files (lines for them come to me)".
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4416 tool"],"by":["claude-code"]} -->
+
+## D-2525 The recall proposer never sends a NaN closeness
+Decision: MeaningRecall never proposes a row whose closeness is NaN. A test covers it: `c >= floor` is false for NaN.
+Why: phone-memory's note on hook A: a NaN closeness would make recall's sort unspecified. The lead also asked for no NaN closeness.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4336 agent","119471bb:L4416 tool"],"by":["claude-code"]} -->
+
+## D-2526 A running gate is stopped and restarted after each lead merge that moves the branch
+Decision: when the lead's branch moves under a running check_all, stop the run, merge, and start a new full gate on the merged tree.
+Why: the lead's daef3245 (lint) and b438e069 (hook A) would have made the running gate stale (L4258, L4419).
+Why: the lead wanted daef3245 merged before the full gate, so the running gate was already stale before hook A landed.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["119471bb:L4258 agent","119471bb:L4259 agent","119471bb:L4419 agent","119471bb:L4420 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2518 The Swift recall proposer matches the Python probe on both blind sets
+On blind set A and blind set B, 90 asks each, the Swift proposer proposes the same rows as the Python probe's chosen setup. Output: MEANING_RECALL_PARITY 90 asks, 0 differ, largest closeness gap 5.477667e-05 (set A, then set B). The check reads the real model files, so it is skipped where they are absent; the files never enter git.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4279 tool","119471bb:L4286 agent","119471bb:L4248 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2519 Mum and mother count as different owners in the recall owner check
+In Python's `_canon` and in the Swift port, "mum" and "mother" are different owners. This is kept on purpose because it is part of the setup that was measured; the lead is to be told.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4248 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2520 The fill tripwire trips until phone-memory's export line blanks the vectors
+nothingMakesVectorsWhileTheExportCarriesThem() failed with: Expectation failed: (makers → ["AmikaPhone/Services/PhoneMeaning.swift:72", "AmikaCore/Sources/AmikaCore/MemoryStore.swift:1547"]).isEmpty → false, at MeaningFillTripwireTests.swift:47. Adding `try copy.query("UPDATE facts SET vec = NULL")` by hand to the local tree made the 11 meaning tests pass.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4337 tool","119471bb:L4365 agent","119471bb:L4367 tool"],"by":["claude-code"]} -->
+
+## F-tests-2501 The meaning recall time-limit test failed under the full parallel suite when it checked wall-clock time
+Tried: a test that a query not read within 60 ms gives no proposals, checking the elapsed time under 150 ms. Under the full run `swift test --filter "Meaning|MemoryParity|CrisisScreenGate"` on this 4-thread machine it failed with: Expectation failed: (ContinuousClock.now - start → 2.345271083 seconds) < (.milliseconds(150) → 0.15 seconds). Run alone it passed in 0.06 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4453 agent","119471bb:L4459 tool"],"by":["claude-code"]} -->
+
+## F-tools-2509 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-63901.
+
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other……
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4259 agent","119471bb:L4420 agent"],"by":["claude-code"]} -->

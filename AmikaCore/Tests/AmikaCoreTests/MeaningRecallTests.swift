@@ -96,6 +96,10 @@ struct MeaningRecallTests {
         hold.end()
         #expect(got.isEmpty)
         #expect(waited < .seconds(2), "her turn waited \(waited)")
+        // The read lost to the timer: it was cancelled (proposals returns only once its child task ended: a task group)
+        // and it kept nothing. The ranker still holds no vector for the ask, also after the read's own wait is over.
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(near.vector(ask) == nil)
         let read = await MeaningRecall.proposals(for: ask, near: near, store: store, within: .seconds(5))
         #expect(read.map(\.key) == ["said:1"])  // with the gate free the same ask proposes it
     }

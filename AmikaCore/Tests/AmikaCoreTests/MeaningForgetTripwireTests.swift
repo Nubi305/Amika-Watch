@@ -31,13 +31,31 @@ struct MeaningForgetTripwireTests {
         return rest[..<end]
     }
 
-    /// Whether Delete All drops the vectors after her memory's files go, and a memory import drops them too.
-    static func deleteAllForgets(_ model: String) -> Bool {
-        guard let all = body(of: "wipeThisPhone", in: model), let wipe = all.range(of: "PhoneHerMind.shared.wipe()"),
-              all[wipe.upperBound...].contains("PhoneMeaning.forgetAll()"),
-              let replaced = body(of: "memoryReplaced", in: model) else { return false }
-        return replaced.contains("PhoneMeaning.forgetAll()")
+    /// What PhoneModel.swift lacks for meaning's vectors to go with Delete All and a memory import, in plain words
+    /// (phone-turn meets this): [] when nothing is missing.
+    static func missingForgets(_ model: String) -> [String] {
+        var missing: [String] = []
+        if let wipe = body(of: "wipeThisPhone", in: model), let at = wipe.range(of: "PhoneHerMind.shared.wipe()") {
+            if !wipe[at.upperBound...].contains("PhoneMeaning.forgetAll()") {
+                missing.append("AmikaPhone/Models/PhoneModel.swift, func wipeThisPhone (Delete All): add `PhoneMeaning.forgetAll()` "
+                               + "on the line after `await PhoneHerMind.shared.wipe()`")
+            }
+        } else {
+            missing.append("AmikaPhone/Models/PhoneModel.swift: no `func wipeThisPhone` calling `PhoneHerMind.shared.wipe()` found; "
+                           + "Delete All must call `PhoneMeaning.forgetAll()` after her memory's files go (update this tripwire if it moved)")
+        }
+        if let replaced = body(of: "memoryReplaced", in: model) {
+            if !replaced.contains("PhoneMeaning.forgetAll()") {
+                missing.append("AmikaPhone/Models/PhoneModel.swift, func memoryReplaced (a memory import): add `PhoneMeaning.forgetAll()` "
+                               + "beside `PhoneCrisisScreen.shared.forget()`")
+            }
+        } else {
+            missing.append("AmikaPhone/Models/PhoneModel.swift: no `func memoryReplaced` found (update this tripwire if it moved)")
+        }
+        return missing
     }
+
+    static func deleteAllForgets(_ model: String) -> Bool { missingForgets(model).isEmpty }
 
     /// Whether PhoneMeaning.forgetAll ends the fill and drops the ranker's vectors.
     static func forgetAllForgets(_ meaning: String) -> Bool {
@@ -54,10 +72,12 @@ struct MeaningForgetTripwireTests {
         let root = MeaningOneGateTests.root
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         let meaning = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneMeaning.swift"), encoding: .utf8)
-        let missing = "meaning work starts at \(starts), but Delete All or memoryReplaced() does not call PhoneMeaning.forgetAll() "
-            + "(after PhoneHerMind.shared.wipe() in Delete All): land phone-turn's PhoneModel lines with the callers"
-        #expect(Self.deleteAllForgets(model), "\(missing)")
-        #expect(Self.forgetAllForgets(meaning), "PhoneMeaning.forgetAll must cancel the fill and call the ranker's forgetAll()")
+        for line in Self.missingForgets(model) {
+            let message = "Meaning's vectors would outlive Delete All: meaning work starts at \(starts.joined(separator: ", ")), but \(line) "
+                + "(docs/meaning-hooks/3-phone-turn-app-lines.md)."
+            Issue.record(Comment(rawValue: message))
+        }
+        #expect(Self.forgetAllForgets(meaning), "AmikaPhone/Services/PhoneMeaning.swift, func forgetAll: it must cancel the fill (`.cancel()`) and call the ranker's `forgetAll()`")
     }
 
     /// The tripwire trips on made-up callers and a Delete All without the line, and passes one with it.
@@ -82,6 +102,9 @@ struct MeaningForgetTripwireTests {
         let before = "    private func wipeThisPhone() async {\n        PhoneMeaning.forgetAll()\n        await PhoneHerMind.shared.wipe()\n    }\n"
             + "    func memoryReplaced() {\n        PhoneMeaning.forgetAll()\n    }"
         #expect(!Self.deleteAllForgets(before))  // before the store's files go, a fill could still save into them
+        let none = "    private func wipeThisPhone() async {\n        await PhoneHerMind.shared.wipe()\n    }\n"
+            + "    func memoryReplaced() {\n        PhoneMeaning.forgetAll()\n    }"
+        #expect(Self.missingForgets(none).count == 1 && Self.missingForgets(none)[0].contains("func wipeThisPhone (Delete All)"))
         #expect(Self.forgetAllForgets("    static func forgetAll() {\n        fill?.cancel()\n        near?.forgetAll()\n    }"))
         #expect(!Self.forgetAllForgets("    static func forgetAll() {\n        near?.forgetAll()\n    }"))
     }
