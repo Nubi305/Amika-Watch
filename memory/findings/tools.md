@@ -512,3 +512,19 @@ Bash until-loops that wait for a check file with timeout 590000 or 600000 were m
 context-librarian has not saved notes since 09:48 UTC because it is over its weekly cost budget. Running `context-librarian doctor` shows why. Until it is resolved, notes can only be committed by hand (memory/ files).
 
 <!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7012 agent"],"by":["claude-code"]} -->
+
+## F-tools-48000 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
+Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." No file was changed. A Bash heredoc edit to amika-brain/amika_brain/ollama.py was refused the same way (L3762). The Edit tool made the edits to amika-brain/amika_brain/ollama.py and AmikaCore/Sources/AmikaCore/MemoryLearnCall.swift without refusal (L4443 to L4453). Later Bash heredoc edits to amika-brain/amika_brain/ollama.py went through (L5235, L5236), so the auto-mode check can refuse a Bash edit at one point and allow similar ones later.
+Corrected 2026-12-12 by the self-check (L5235, L5236); it said: "Replaces F-tools-33. Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Re…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L3761 agent","8072da25:L3762 tool","8072da25:L4443 agent","8072da25:L4452 agent","8072da25:L5235 agent","8072da25:L5236 tool"],"by":["claude-code"]} -->
+
+## F-tools-48001 Librarian sync repeats a branch's merged decisions under new ids
+After the merge of the lead's 3da3deaa into claude/v15-phone-eval, decisions.md had D-368 to D-377 twice (conflict resolved as the union). Each sync then wrote another copy of the same 14 decisions into memory/branches/claude-v15-phone-eval.md under new ids: D-40300 to D-40313, then D-40328 to D-40341, then D-40342 to D-40355. Four copies at L3894; 84 entries, six copies, at L3937. Flagged under R-005, not changed; the lead should keep one copy when renumbering.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L3894 agent","8072da25:L3895 agent","8072da25:L3937 agent"],"by":["claude-code"]} -->
+
+## F-tools-48002 Run artifact zips cannot be downloaded from this session; job logs can
+`gh api repos/nubi305/amika-watch/actions/artifacts/16650453576/zip` failed with 'Forbidden (agent proxy: no rule or network setting allows this host)' for productionresultssa19.blob.core.windows.net (HTTP 403). Job logs work: gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified). The week log has one WEEK-REPLY JSON line per turn with raw, spoken, spliced and invented flags, so use the job log instead of the artifact.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14038 agent","8072da25:L14041 agent","8072da25:L14042 tool","8072da25:L14048 agent","8072da25:L14053 tool"],"by":["claude-code"]} -->

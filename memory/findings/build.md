@@ -742,3 +742,28 @@ Swift compile error: `cannot find 'BrainCare' in scope` at AmikaCore/Sources/Ami
 check_all.sh runs the Bridge through amika-watch-bridge/.venv/bin/python (its line 11). A worktree made under the scratchpad has no such venv. The agent made amika-watch-bridge/.venv a symlink to /home/user/Amika-Watch/amika-watch-bridge/.venv before starting check_all.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12883 agent","1636f301:L12891 agent","1636f301:L12898 agent"],"by":["claude-code"]} -->
+
+## F-build-1604 IPA run 49056610660 on a6356f0a: size per part (measured from the run log, not on a phone)
+IPA run 49056610660 on a6356f0a (artifact 16652401645), success. .ipa 183.6 MB of the 200 MB limit. iPhone app without Watch: 167.9 MB compressed, 212.2 MB installed. Her voice and VAD (bundled models): 81.5 / 95.9 MB. Crisis screen: 70.9 / 77.3 MB. llama.framework: 4.2 / 14.0 MB. Rest of iPhone app: 11.3 / 25.0 MB. Watch app: 15.7 / 35.1 MB. Her mind's download is separate (about 2.5 GB, inside the app). Not measured on a real iPhone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7013 tool","5e21f526:L7017 tool"],"by":["claude-code"]} -->
+
+## F-build-48000 BrainLearnTests failed once in the full swift test, passed alone
+In the full check_all swift test (AmikaCore), BrainLearnTests.swift:330 failed once: "✘ Test run with 1842 tests in 307 suites failed after 81.264 seconds with 2 issues." Run alone with swift test --filter "BrainLearnTests" it passed three times (14 tests in 2 suites, about 0.56 s each). Cause not found; a rerun of check_all was started (bjtmqvmrp).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L4725 agent","8072da25:L4726 tool","8072da25:L4730 tool"],"by":["claude-code"]} -->
+
+## F-build-48001 Stale AmikaCore/.build made swift test crash with Signal 11 in ICU after a merge
+After merging the lead's 136f0f03, a full swift test crashed twice with Signal 11 (Bad pointer dereference). The crashing thread was icu::UnicodeSet::applyIntPropertyValue under NSRegularExpression.init, reached from PyRe.init (BrainText.swift:24). Removing AmikaCore/.build and rebuilding passed check_all and 1916 Swift tests in 322 suites. Cause: stale build products, not the code.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L4969 tool","8072da25:L4981 agent","8072da25:L5193 agent","8072da25:L5194 tool","8072da25:L5198 agent"],"by":["claude-code"]} -->
+
+## F-build-48002 After a comment-only Swift edit, checkall's evals pytest failed with "1 failed, 399 passed, 12…
+After a comment-only Swift edit, check_all's evals pytest failed with "1 failed, 399 passed, 12 warnings in 78.49s (0:01:18)" because the built amika-phone-turn binary was older than its source. SwiftPM did not relink for a comment change. Fix: touch AmikaCore/.build/debug/amika-phone-turn, then rerun check_all.sh (exit 0).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L9476 agent","8072da25:L9541 agent","8072da25:L9545 agent","8072da25:L9546 agent","8072da25:L9609 tool"],"by":["claude-code"]} -->
+
+## F-build-48003 Harness-side swift test in the background needs PATH set
+Running `swift test --filter TW2DOfflineTests` in a background shell without `export PATH=/opt/swift/usr/bin:$PATH` failed with '/bin/bash: line 71: swift: command not found'. Fixed by prefixing PATH=/opt/swift/usr/bin:$PATH on the command.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11085 agent","8072da25:L11100 tool","8072da25:L11109 agent"],"by":["claude-code"]} -->

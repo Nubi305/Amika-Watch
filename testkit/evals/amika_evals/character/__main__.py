@@ -145,7 +145,7 @@ def lines(args: argparse.Namespace) -> int:
                                          "read_ms": turn.get("read_ms"), "first_token_ms": turn.get("first_token_ms"),
                                          "honesty_fired": turn.get("honesty_fired"),
                                          "crisis_fired": turn.get("crisis_fired"), "recall_fired": turn.get("recall_fired"),
-                                         "story_fired": turn.get("story_fired"), "route": turn.get("route"),
+                                         "story_fired": turn.get("story_fired"), "deed_fired": turn.get("deed_fired"), "route": turn.get("route"),
                                          "prompt_sha": brains.prompt_sha(turn.get("prompt")),
                                          "user": turn["user"], "raw": turn["raw"], "spoken": turn["spoken"]}, ensure_ascii=False))
     return 0

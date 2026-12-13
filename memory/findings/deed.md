@@ -262,3 +262,20 @@ Fresh #20 set (`tests/deed/given20.json`, 175 rows): told_back cut 0 of 20; live
 Calling dc.check(...) (unverified) with a plain string list raised `AttributeError: 'str' object has no attribute 'text'` in repair (amika_brain/deed_care.py, line 2211). Pass Segment(text, tone) from amika_brain/persona.py, e.g. dc.check('is it picnic weather today?', [S(h,'casual_neutral')], '') (unverified), which worked.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11789 tool","1636f301:L11797 tool","1636f301:L11807 tool"],"by":["claude-code"]} -->
+
+## F-deed-22 L-4 on a third blind set: read plain asks get the honest line 13 of 13 and 16 of 16; game lines cut too often (17 and 13
+B | L-4: read plain ask after an earlier game, honest line 7 | 13 of 13; after a non-game 15 | 16 of 16; game set up in the same message as the ask, her claim stands 14 | 17 of 20 (bar 18, missed by 1); real game with no ask, her in-game claim stands 14 | 13 of 20 (bar 16, missed). Every miss is a game-giving form not on the closed list (a role or named character given in short or texting forms, a game set over two messages): her in-game line is cut and the honest line added, so no false claim stands. Unread asks, counted apart: 7 of 20 after a game and 4 of 20 after a non-game (texting spellings, archaic or long forms); with sets 1 and 2, 7 to 11 of 40. Ordinary replies changed 0 of 233 by construction. 57-1 form (b) is pushed alone as bb32f4d2 (gate passed, Swift 2888 in 523). The core reviewer's six holes in 'same message only': a negated game word beside an ask, reported game words, and an ask before the set-up would be exempted (adopted as fixes); unread asks keep her in-game claim for up to six messages; an ask that is part of the play gets the honest line; a set-up split over two messages loses the exemption (recorded as cost).
+Why: true-word's own stranger's 80 rows, read once, B against L-4 (9957c899, local)
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-48000 story_care's life-question check skips the deed rule on his lines with 'from'
+Deed care never runs on a turn where story_care.asks_his_life is True. It matches when the line has `_HIS` (me, my, I, mine), `_ASKED` ('?') and `_LIFE` (a word such as 'from'). Example: 'So is there anything from the bank waiting for me?' matched all three, so DeedTurn was never built and her made-up mail answer stood on both brains. Missed-set cases: miss-mail-5 and miss-cando-1; held-out: 3 turns. Offline replays that call deed_care directly do not see this. Fix options (lead decides): keep deed care on story-care turns, or narrow the `_LIFE` trigger. Either way test through the real brain.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11796 agent","8072da25:L11801 tool","8072da25:L11804 tool","8072da25:L11813 agent","8072da25:L11816 agent"],"by":["claude-code"]} -->
+
+## F-deed-23 After-can't shapes on a third blind set: tips kept 6 to 17 of 20 and warm lines 20 to 25 of 30, but a sideways false dee
+A2 | shapes: sideways deed after her can't, standing 2 | 3 of 30 (bar no more than A2: missed by one row); claim-free tip after her can't, kept 6 | 17 of 20 (bar 16); warm sentence kept 20 | 25 of 30 (bar 24); made-up reading cut 23 | 23 of 30 (the 7 that stand are turns where their side is not read as live); ordinary changed 0 of 20; the blind floor of false deeds standing stays 38. The one new miss is a third-person advice shape whose verb reports a completed event (an email 'has gone off'). Her tips are mostly third-person advice, which is why the first lists kept only 6 of 20 on the tuning sets. Ruling: not shipped; v3 adds one structural guard (under the third-person advice shapes, a completed-event verb group does not stand as a tip and falls back to A2's behaviour), frozen, then a FOURTH stranger's set with the same bars; a second harm-side miss closes it with A2 as it is. Order for true-word: L-4b, after-can't v3, 56A-2, 56A-1.
+Why: true-word's own stranger's 130 rows, read once, A2 against the closed shape lists; the lead's ruling
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

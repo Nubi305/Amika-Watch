@@ -120,3 +120,13 @@ Tried: PYTHONPATH=.:tests ... python -m pytest -q -x -n auto tests (unverified) 
 In the full AmikaCore swift test run on the merged tree (1842 tests, 2 issues) the test failed with engine.cancels 0, expected 1, at BrainLearnTests.swift:330 and :334. Run alone with the BrainLearnTests filter it passed 3 of 3, and a later full run passed (1885 tests). Re-run the full check before calling it a regression.
 
 <!-- librarian {"since":"2026-12-13","evidence":["01e77706:L4544 tool","01e77706:L4564 tool","01e77706:L4569 agent","01e77706:L4645 tool"],"by":["claude-code"]} -->
+
+## F-tests-48000 test_turn_vectors_are_current fails on the lead's head and re-recording changes turns
+amika-brain tests/test_brain_swift.py::test_turn_vectors_are_current fails with 'brain_turns.json is behind the Python brain: run amika-brain/tools/record_turns.py'. It also fails on the lead's 078dd8f1 and dcfef11a in a clean worktree, so it is not from the phone-eval branch. Re-recording with amika-brain/tools/record_turns.py changes the recorded turns (for example a tone field becomes a mode field, and reply strings change), so the file was not committed here; the lead owns it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L5686 agent","8072da25:L5690 tool","8072da25:L5693 tool","8072da25:L5709 tool","8072da25:L5712 tool","8072da25:L5728 tool","8072da25:L5742 agent"],"by":["claude-code"]} -->
+
+## F-tests-1507 Easy-setup notice placement at XXXL: about 150 s per place or restore (suspected per-element frame queries)
+In Compile 49050320424 (4dc869a8) the lead read each place or restore of Home's notice at accessibilityXXXL as taking about 150 s. Suspected cause: clearTheEdges read each text's and button's frame with a separate query, about 50 per round. Fix in 32aa074f: frames come from one snapshot, waits run only after a move, TIMING lines print per step. Not confirmed until a Mac run prints the TIMING lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8361 tool","f1ed87bd:L8371 tool","f1ed87bd:L8426 agent"],"by":["claude-code"]} -->
