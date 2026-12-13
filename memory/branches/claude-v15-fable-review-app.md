@@ -317,3 +317,33 @@ Round 62 (his-life 54b2, 210a6c78): meets the lead's bars on all 309 rows of rou
 Round 63 (phone-turn e3f59b79, item 63-1, privacy, SHOULD): a Talk said before Delete All whose chunk is resent after the wipe ends is taken as a new turn, and its audio is handed out to be answered about 5 seconds later. Reproduced on Linux at e3f59b79 with docs/reviews/tests-on-lead/fable_round61_resend_after_wipe.swift.txt: `noAudioFromBeforeTheWipeIsHandedOutToBeAnswered()` fails with `(handed → 320) == 0`, and `aResendOfATalkFromBeforeTheWipeIsNotTakenAfterIt()` fails with `(step → .take) != .take`. The lead's 9fda6f61 does the same by reading (WatchTurnDoor.swift: wipeEnds empties dropped at line 134; line 45 reads the chunk's stamp); the lead's tree was not run. The hand-off to transcription is read only. Phone-turn's description of an assembler that never completes was wrong. Not measured: how often the window opens on a real phone. Review commits: cdce05d5 (round 63), ea6a4800 (lead note), on claude/v15-fable-review-app.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8797 tool","dc57bcd2:L8800 agent","dc57bcd2:L8812 tool","dc57bcd2:L8817 agent","dc57bcd2:L8818 tool","dc57bcd2:L8823 agent"],"by":["claude-code"]} -->
+
+## D-1210 Round 64 merge rule: memory-see's Forget is not merged until 64-1 is closed
+Decision: memory-see 24b99437 does not merge until the default-tap removal of rows about another thing (64-1) is closed by a structural fix; then memory-see measures on a fresh stranger's set and the kept 24 stores are rerun. 64-4 (the spoken rule's misfires) is ruled into memory-see's fix; its owner is parity-guard. 64-2, 64-3 and 64-5 are written down by the lead.
+Why: the lead's ruling after round 64 found 64-1 a data-loss finding by memory-see's own bar.
+Rejected: not stated.
+Why 64-4 is ruled into memory-see's fix: a Forget filed by the old spoken rule will leave the transcript turns in place.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["dc57bcd2:L8969 agent","dc57bcd2:L9006 agent"],"by":["claude-code"]} -->
+
+## F-memory-1200 Spoken Forget rule files on talk that is not a request (round 64)
+The rule that files a spoken Forget (MemoryRules.forget, used by memory-see's spokenForgetOffered) matched 2 of 20 lines that are not requests in the round 64 blind set: "My sister told me to drop it, but I couldn't stop thinking about it" and "Actually forget that, do you think I should call her back?". "Don't you dare forget I said that" also filed. Effect: the latest remembered thread goes silently. Reviewed on memory-see 24b99437 with Swift on Linux, run once; the iPhone sheet and Undo were not checked. Owner: parity-guard (lead ruling 64-4).
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8953 tool","dc57bcd2:L8957 tool","dc57bcd2:L8960 agent","dc57bcd2:L8975 agent"],"by":["claude-code"]} -->
+
+## F-memory-1201 Forget sheet default tap removed rows about another thing (round 64, 64-1)
+On memory-see 24b99437, in 2 of 24 blind-set stores the default tap on the Forget sheet removed rows about a different thing. All three rows share one shape: the fact gives a clock time in a sentence with no "is" (for example "starts at"), and every other row giving that same time is ticked and goes. Undo holds for 10 seconds. Measured on Linux with Swift only, run once; the phone sheet was not checked.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8953 tool","dc57bcd2:L8957 tool","dc57bcd2:L8975 agent"],"by":["claude-code"]} -->
+
+## D-1211 Needs you: one list reads its sources when it is read, not on a timer
+Decision: the needs-you list reads reminders from the hands' ledger and the clock at read time (sync), and approvals only when a Mac is paired; it runs no timer of its own. Kinds are a closed set of four: reminderFired, couldNot, didNotKnow, approval (D-431 as cited in the code).
+Why: the iPhone's service comment: 'no timer of ours, so nothing depends on the app being awake'.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9089 tool","dc57bcd2:L9116 tool"],"by":["claude-code"]} -->
+
+## F-apps-1200 Needs you (claude/v15-needs-you e46f03e6): round 1 is the pure part; screens, hooks and reminder actions are round 2 and
+Branch claude/v15-needs-you at e46f03e6 adds 37 files (+5151 / -27) against origin/claude/epic-brown-wgr4lg: AmikaCore NeedsYou.swift and NeedsYouLink.swift, Alerts.swift, Hands.swift, WCMessage.swift, PhoneNeedsYou.swift on the iPhone, NeedsYouWatchView.swift on the Watch, docs/NEEDS_YOU.md. Per docs/NEEDS_YOU.md, round 1 is the pure part only; the screens, the reminder notification's actions and the hooks at each source come in round 2. The iPhone and Watch code is written on Linux and not compiled here; the one Compile is asked of the lead (docs/compile/REQUEST.md). Not measured: anything on a device, a reminder's actions on a locked iPhone, the mirrored Watch notification, Dynamic Type at AX5, VoiceOver.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9084 tool","dc57bcd2:L9089 tool","dc57bcd2:L9098 tool","dc57bcd2:L9107 tool","dc57bcd2:L9116 tool"],"by":["claude-code"]} -->

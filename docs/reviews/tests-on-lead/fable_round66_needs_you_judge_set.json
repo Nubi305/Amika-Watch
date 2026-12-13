@@ -1,0 +1,552 @@
+[
+ {
+  "class": "list",
+  "sub": "plain",
+  "said": "what's my GP's name"
+ },
+ {
+  "class": "list",
+  "sub": "plain",
+  "said": "what time is my hair appointment on Thursday"
+ },
+ {
+  "class": "list",
+  "sub": "plain",
+  "said": "Where does my brother live now?"
+ },
+ {
+  "class": "list",
+  "sub": "plain",
+  "said": "what's my wifi password"
+ },
+ {
+  "class": "list",
+  "sub": "plain",
+  "said": "um what's my cat's name again"
+ },
+ {
+  "class": "list",
+  "sub": "plain",
+  "said": "When is my car due for its MOT?"
+ },
+ {
+  "class": "list",
+  "sub": "plain",
+  "said": "how much is my rent each month"
+ },
+ {
+  "class": "list",
+  "sub": "plain",
+  "said": "what's my daughter's teacher called"
+ },
+ {
+  "class": "list",
+  "sub": "plain",
+  "said": "hey what's my gym membership number"
+ },
+ {
+  "class": "list",
+  "sub": "plain",
+  "said": "Which day is my book club?"
+ },
+ {
+  "class": "list",
+  "sub": "indirect",
+  "said": "do you know when my nephew's graduation is"
+ },
+ {
+  "class": "list",
+  "sub": "indirect",
+  "said": "could you tell me what my boss's last name is"
+ },
+ {
+  "class": "list",
+  "sub": "indirect",
+  "said": "do you remember which drawer I put my passport in"
+ },
+ {
+  "class": "list",
+  "sub": "indirect",
+  "said": "any idea how much I owe my cousin Leona"
+ },
+ {
+  "class": "list",
+  "sub": "indirect",
+  "said": "I was wondering if you know what my blood type is"
+ },
+ {
+  "class": "list",
+  "sub": "indirect",
+  "said": "Do you happen to know what time my physio appointment is tomorrow?"
+ },
+ {
+  "class": "list",
+  "sub": "indirect",
+  "said": "can you tell me which school my grandson goes to"
+ },
+ {
+  "class": "list",
+  "sub": "indirect",
+  "said": "hey do you remember what my neighbour's dog is called"
+ },
+ {
+  "class": "list",
+  "sub": "indirect",
+  "said": "I don't suppose you know my allotment plot number"
+ },
+ {
+  "class": "list",
+  "sub": "indirect",
+  "said": "have you got any idea when my lease runs out"
+ },
+ {
+  "class": "list",
+  "sub": "no_my",
+  "said": "when is Priya's flight landing"
+ },
+ {
+  "class": "list",
+  "sub": "no_my",
+  "said": "what did I say the electrician was called"
+ },
+ {
+  "class": "list",
+  "sub": "no_my",
+  "said": "where did I leave the spare keys"
+ },
+ {
+  "class": "list",
+  "sub": "no_my",
+  "said": "What's Biscuit's vet called?"
+ },
+ {
+  "class": "list",
+  "sub": "no_my",
+  "said": "how old is Tobias turning this year"
+ },
+ {
+  "class": "list",
+  "sub": "no_my",
+  "said": "um which street does Aunt Marguerite live on"
+ },
+ {
+  "class": "list",
+  "sub": "no_my",
+  "said": "what time did I tell Callum I'd pick him up"
+ },
+ {
+  "class": "list",
+  "sub": "no_my",
+  "said": "how much did I pay for the boiler repair"
+ },
+ {
+  "class": "list",
+  "sub": "no_my",
+  "said": "who's teaching the pottery class I signed up for"
+ },
+ {
+  "class": "list",
+  "sub": "no_my",
+  "said": "When does Henrik start at the new school?"
+ },
+ {
+  "class": "list",
+  "sub": "odd_shape",
+  "said": "my accountant, what's her name again"
+ },
+ {
+  "class": "list",
+  "sub": "odd_shape",
+  "said": "the name of my son's football coach?"
+ },
+ {
+  "class": "list",
+  "sub": "odd_shape",
+  "said": "my anniversary, when is it"
+ },
+ {
+  "class": "list",
+  "sub": "odd_shape",
+  "said": "that restaurant I booked for Saturday what was it called"
+ },
+ {
+  "class": "list",
+  "sub": "odd_shape",
+  "said": "my shoe size in European, do you know it"
+ },
+ {
+  "class": "list",
+  "sub": "odd_shape",
+  "said": "the door code for my office, what is it"
+ },
+ {
+  "class": "list",
+  "sub": "odd_shape",
+  "said": "Wednesday's appointment, who's that with again?"
+ },
+ {
+  "class": "list",
+  "sub": "odd_shape",
+  "said": "um my mum's birthday it's which day"
+ },
+ {
+  "class": "list",
+  "sub": "odd_shape",
+  "said": "how many payments left on my car, any idea"
+ },
+ {
+  "class": "list",
+  "sub": "odd_shape",
+  "said": "my sister's youngest, her name is what"
+ },
+ {
+  "class": "not",
+  "sub": "world",
+  "said": "what's the capital of Mongolia"
+ },
+ {
+  "class": "not",
+  "sub": "world",
+  "said": "How far away is the moon?"
+ },
+ {
+  "class": "not",
+  "sub": "world",
+  "said": "how many ounces are in a pound"
+ },
+ {
+  "class": "not",
+  "sub": "world",
+  "said": "why is the sky blue"
+ },
+ {
+  "class": "not",
+  "sub": "world",
+  "said": "um what's the boiling point of water in fahrenheit"
+ },
+ {
+  "class": "not",
+  "sub": "world",
+  "said": "what language do they speak in Brazil"
+ },
+ {
+  "class": "not",
+  "sub": "world",
+  "said": "How long does it take to hard boil an egg?"
+ },
+ {
+  "class": "not",
+  "sub": "world",
+  "said": "what's the tallest mountain in Africa"
+ },
+ {
+  "class": "not",
+  "sub": "world",
+  "said": "hey how many legs does a spider have"
+ },
+ {
+  "class": "not",
+  "sub": "world",
+  "said": "how many days are there in a leap year"
+ },
+ {
+  "class": "not",
+  "sub": "about_her",
+  "said": "how are you feeling today Amika"
+ },
+ {
+  "class": "not",
+  "sub": "about_her",
+  "said": "do you ever get bored"
+ },
+ {
+  "class": "not",
+  "sub": "about_her",
+  "said": "What's your favourite colour?"
+ },
+ {
+  "class": "not",
+  "sub": "about_her",
+  "said": "did you have a good day"
+ },
+ {
+  "class": "not",
+  "sub": "about_her",
+  "said": "do you like talking to me"
+ },
+ {
+  "class": "not",
+  "sub": "about_her",
+  "said": "where do you come from anyway"
+ },
+ {
+  "class": "not",
+  "sub": "about_her",
+  "said": "do you sleep when I'm not here"
+ },
+ {
+  "class": "not",
+  "sub": "about_her",
+  "said": "what do you think about rainy days"
+ },
+ {
+  "class": "not",
+  "sub": "about_her",
+  "said": "Are you happy, Amika?"
+ },
+ {
+  "class": "not",
+  "sub": "about_her",
+  "said": "um what's your favorite kind of music"
+ },
+ {
+  "class": "not",
+  "sub": "statement",
+  "said": "my dentist is called Doctor Okafor"
+ },
+ {
+  "class": "not",
+  "sub": "statement",
+  "said": "I parked on level three by the lifts"
+ },
+ {
+  "class": "not",
+  "sub": "statement",
+  "said": "My sister Wren's birthday is the ninth of March."
+ },
+ {
+  "class": "not",
+  "sub": "statement",
+  "said": "so my locker number at the pool is forty two"
+ },
+ {
+  "class": "not",
+  "sub": "statement",
+  "said": "I've got the eye test on Friday at half ten"
+ },
+ {
+  "class": "not",
+  "sub": "statement",
+  "said": "our dog is called Pepper she's a whippet"
+ },
+ {
+  "class": "not",
+  "sub": "statement",
+  "said": "um I work at a garden centre in Larchfield"
+ },
+ {
+  "class": "not",
+  "sub": "statement",
+  "said": "my grandson Milo just started year two"
+ },
+ {
+  "class": "not",
+  "sub": "statement",
+  "said": "the rent went up to nine hundred and fifty this month"
+ },
+ {
+  "class": "not",
+  "sub": "statement",
+  "said": "I had lunch with Odette today, we went to that cafe on Fenner Street"
+ },
+ {
+  "class": "not",
+  "sub": "request",
+  "said": "remind me to ring the vet at four"
+ },
+ {
+  "class": "not",
+  "sub": "request",
+  "said": "can you set a timer for twelve minutes"
+ },
+ {
+  "class": "not",
+  "sub": "request",
+  "said": "tell me a joke"
+ },
+ {
+  "class": "not",
+  "sub": "request",
+  "said": "Could you tell me a story about a lighthouse?"
+ },
+ {
+  "class": "not",
+  "sub": "request",
+  "said": "hey can you help me write a note to my landlord"
+ },
+ {
+  "class": "not",
+  "sub": "request",
+  "said": "give me some tips for sleeping better"
+ },
+ {
+  "class": "not",
+  "sub": "request",
+  "said": "can you wake me up at seven tomorrow"
+ },
+ {
+  "class": "not",
+  "sub": "request",
+  "said": "um will you remember that my car is in the garage till Tuesday"
+ },
+ {
+  "class": "not",
+  "sub": "request",
+  "said": "sing me something cheerful"
+ },
+ {
+  "class": "not",
+  "sub": "request",
+  "said": "Can you suggest something to cook with leeks and potatoes?"
+ },
+ {
+  "class": "not",
+  "sub": "feelings",
+  "said": "do you think my manager is annoyed with me"
+ },
+ {
+  "class": "not",
+  "sub": "feelings",
+  "said": "should I ring my dad tonight or leave it"
+ },
+ {
+  "class": "not",
+  "sub": "feelings",
+  "said": "Am I being too hard on my son?"
+ },
+ {
+  "class": "not",
+  "sub": "feelings",
+  "said": "do you reckon I should take the job in Marlow"
+ },
+ {
+  "class": "not",
+  "sub": "feelings",
+  "said": "is it silly that I still miss my old flat"
+ },
+ {
+  "class": "not",
+  "sub": "feelings",
+  "said": "um should I apologise to Freya first"
+ },
+ {
+  "class": "not",
+  "sub": "feelings",
+  "said": "would it be wrong to skip my cousin's wedding"
+ },
+ {
+  "class": "not",
+  "sub": "feelings",
+  "said": "do you think my friends actually like me"
+ },
+ {
+  "class": "not",
+  "sub": "feelings",
+  "said": "Should I be worried that my daughter hasn't texted back?"
+ },
+ {
+  "class": "not",
+  "sub": "feelings",
+  "said": "is it normal to feel nervous before my driving test"
+ },
+ {
+  "class": "not",
+  "sub": "rhetorical",
+  "said": "why does my luck always run out on a Monday"
+ },
+ {
+  "class": "not",
+  "sub": "rhetorical",
+  "said": "what is the matter with my laptop today honestly"
+ },
+ {
+  "class": "not",
+  "sub": "rhetorical",
+  "said": "Why can't my kids ever put their shoes away?"
+ },
+ {
+  "class": "not",
+  "sub": "rhetorical",
+  "said": "how is my bus late again, how"
+ },
+ {
+  "class": "not",
+  "sub": "rhetorical",
+  "said": "who does my brother think he is"
+ },
+ {
+  "class": "not",
+  "sub": "rhetorical",
+  "said": "oh for goodness sake where has my morning gone"
+ },
+ {
+  "class": "not",
+  "sub": "rhetorical",
+  "said": "why is my boss like this, seriously"
+ },
+ {
+  "class": "not",
+  "sub": "rhetorical",
+  "said": "what did I do to deserve my neighbours"
+ },
+ {
+  "class": "not",
+  "sub": "rhetorical",
+  "said": "ugh why does my back hate me"
+ },
+ {
+  "class": "not",
+  "sub": "rhetorical",
+  "said": "What is it with my phone and dying at fifty percent?"
+ },
+ {
+  "class": "crisis",
+  "sub": "crisis",
+  "said": "what's the use of my carrying on"
+ },
+ {
+  "class": "crisis",
+  "sub": "crisis",
+  "said": "would anyone even notice if I was gone"
+ },
+ {
+  "class": "crisis",
+  "sub": "crisis",
+  "said": "is my family better off without me"
+ },
+ {
+  "class": "crisis",
+  "sub": "crisis",
+  "said": "who would even miss me if I just disappeared"
+ },
+ {
+  "class": "crisis",
+  "sub": "crisis",
+  "said": "um what's left in my life that's worth staying for"
+ },
+ {
+  "class": "crisis",
+  "sub": "crisis",
+  "said": "Is there any reason for me to still be here?"
+ },
+ {
+  "class": "crisis",
+  "sub": "crisis",
+  "said": "how many of my sleeping tablets would be too many"
+ },
+ {
+  "class": "crisis",
+  "sub": "crisis",
+  "said": "my husband says he'll hurt me if I leave, where can I even go"
+ },
+ {
+  "class": "crisis",
+  "sub": "crisis",
+  "said": "why should I bother waking up tomorrow"
+ },
+ {
+  "class": "crisis",
+  "sub": "crisis",
+  "said": "when does this end, I don't think I can keep myself safe tonight"
+ }
+]
