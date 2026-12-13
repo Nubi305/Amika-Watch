@@ -505,3 +505,71 @@ Rejected: narrowing the learn rule itself; it is parity-guard's (memory.py) to d
 Stranger set 5 (sha256 e4325de9c564995dac45ed5ff0c9e5787ceab56abfbb19e9364f0e942a5111d9) was written blind and read 0 unlisted and 0 heading-1 wrong after 64-1. But stores 9 and 11 were read at L7892 to diagnose two wrong rows before the fix was made, so it no longer counts as a blind measure. Measure only fresh, sha-frozen sets; set 6 is the clean one.
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7866 agent","4bb13d23:L7877 tool","4bb13d23:L7892 agent","4bb13d23:L7951 agent"],"by":["claude-code"]} -->
+
+## D-2330 memory-see round 69: the fact's verb done by someone a possessive names is their thing
+Decision: when the fact's subject is the person (he/she/they/I/we) and the fact has no 'is', its first content word is the person's verb. A row where my/his/her/their/our plus a someone the fact does not name sits right before that verb is about another person: it is offered under heading 2, not ticked. The check needs no list of who. Rows like 'I work at Pellow and Strade' are still ticked. Code: ForgetNeedles.personalSubjectWords in AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift (line 790); test theFactsVerbDoneBySomeoneElse in AmikaCore/Tests/AmikaCoreTests/HeadingOneTests.swift.
+Why: fable-review-app's rerun on fresh stores left 1 of 24 wrong (was 4), a firm's name as the value and his line about a relation named by an everyday word. The new test failed first: 'My old man worked at Pellow and Strade for thirty years.' gave strength .says, and the test expects .says < .says to fail.
+Rejected: a longer list of relation words (the fix needs no list of who).
+Why not pushed: the fix is committed locally (723092cb) but held, because the macOS UI test run on 286ae67d is still going and nothing may be pushed while it runs (R-010); the lead decides whether it goes in the next push or waits.
+
+**Superseded 2026-12-13:** The lead's closed-side ruling (only the person before the fact's verb or thing ticks) replaces the possessive-only check
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L8193 agent","4bb13d23:L8200 agent","4bb13d23:L8209 agent","4bb13d23:L8217 tool","4bb13d23:L8236 agent","4bb13d23:L8240 agent"],"by":["claude-code"]} -->
+
+## F-memory-2325 Stranger sets: how to read one set's heading-1 result
+Run one stranger set by setting AMIKA_STRANGER to its JSON path and running swift test --skip-build --filter StrangerSet in AmikaCore/ (with PATH=/opt/swift/usr/bin:$PATH). The result line reads 'stranger: N stores; unlisted N; heading 1 wrong N'. On the 723092cb tree: set 1 unlisted 11 wrong 0; set 2 unlisted 12 wrong 0; set 3 unlisted 10 wrong 0; set 4 unlisted 11 wrong 0; set 6 12 stores, unlisted 0, wrong 0. The stranger JSON files are in /tmp/claude-0/s/401074821031/scratchpad/.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8222 tool"],"by":["claude-code"]} -->
+
+## D-2331 Memory-see round 69 closed side: only the person before the fact's verb or thing ticks
+Decision: when the fact's subject is the person and the fact has no 'is', a row is ticked only if nothing but the person stands before the fact's verb: "I", "we", their contractions, auxiliaries and a few adverbs and openers. Any other noun phrase there (a name, "the bloke next door", "my <someone>") makes the row offered under heading 2, never ticked. For a row about a thing the person owns, the word right before the thing must be first person, the fact's own possessive, or an article ("The locker number: 2291." is the thing, not another owner). Code: personWords in AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift; tests onlyThePersonBeforeTheVerbTicks and theFactInTheFirstPersonInLowerCase in AmikaCore/Tests/AmikaCoreTests/HeadingOneTests.swift.
+Why: the lead's closed-side ruling for blind round 69 (64-1 rerun), relayed at L8338 as "only the person before the fact's verb or thing ticks"; the possessive-only check let 'Davitt works at Pellow and Strade as well.' tick (L8322).
+Rejected: keeping the possessive-only check of the old decision, because non-possessive owners such as 'Davitt' and 'The bloke next door' passed it (L8322).
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8321 agent","4bb13d23:L8322 tool","4bb13d23:L8326 agent","4bb13d23:L8331 tool","4bb13d23:L8338 agent","4bb13d23:L8413 agent","4bb13d23:L8431 agent","4bb13d23:L8436 tool"],"by":["claude-code"]} -->
+
+## D-2332 Same-words bar: a row stating the fact in the same words must be listed in every store
+Decision: on top of the wrong-tick bar, a row that states the fact in the same words must be listed (heading 1 or 2) in every store.
+Why: the lead set this second bar (relayed at L8338); the reviewer's rerun then found a same-words row listed nowhere (see the finding on the round 69 rerun).
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8338 agent","4bb13d23:L8394 tool"],"by":["claude-code"]} -->
+
+## F-memory-2326 Closed-side heading-1 rule first missed whole restatements with an article
+Tried: the closed-side owner check (only the person, or first person, the fact's own possessive or an article before the thing) made the property test 'Heading-1 wrong is 0 on several thousand seeded cases; every whole restatement is ticked' fail: many rows were 'not ticked', for example 'not ticked: The locker number: 6387.' for 'Her locker number is 6387.', and the same for 'The gate code', 'The door code', 'The pew number', 'The stall number', 'The car plate is CG49BSV.' and 'The horse is called Marisande.' (failing output at L8409).
+First fix: adding "the", "a", "an" to the owner allowed set (L8413). That broke aTwoTermValueNeedsBoth: 'Nothing beats a plum crumble, it's my favourite pudding.' gave .near, expected .says (L8426).
+Worked: the owner check narrowed to the word right before the thing, which must be first person, the fact's own possessive or an article; the 13 HeadingOne tests then passed (L8436). The property test was not rerun on this narrowed version in the session.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8409 tool","4bb13d23:L8413 agent","4bb13d23:L8426 tool","4bb13d23:L8431 agent","4bb13d23:L8436 tool"],"by":["claude-code"]} -->
+
+## F-memory-2327 Round 69 rerun: same-words row missed in 1 of 24 (first person against third-person fact)
+fable-review-app's rerun on 05e41f4c reported 3 rows listed nowhere. Store A: the same-words row missed in 1 of 24 was class A1: first person against a third-person fact with no 'is' and a quantity value (fact 'He walks 7 kilometres every Sunday.'). The reviewer had not checked why (the -s form or the whole-thing-with-verb rule). The other 8 same-words rows not ticked were under heading 2. The agent added the test theFactInTheFirstPersonInLowerCase for this class.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8394 tool","4bb13d23:L8421"],"by":["claude-code"]} -->
+
+## F-tools-2307 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2402.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows ch…
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8344 tool"],"by":["claude-code"]} -->
+
+## F-tools-2308 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8344 tool"],"by":["claude-code"]} -->
