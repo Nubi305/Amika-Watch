@@ -27,6 +27,36 @@ final class CrisisUITests: XCTestCase {
         AuditRules.settle(app)
         let counted = auditReplyAndCard(app, card: card, prefix: "AUDIT-CRISIS")
         for issue in counted { XCTFail("crisis reply or card: \(issue)") }
+        measureTheirLine(app)
+    }
+
+    /// The lead's question after Compile 49059212581: the person's own line and its time stamp were named "Contrast
+    /// failed" only while they sat under the top bar (y 125 and 147, band from 158). Here each is brought wholly into
+    /// the band and measured with ContrastMeter. Scheme: the system's (light on the CI simulator); default size.
+    /// Evidence only: prints AUDIT-CRISIS-PERSON and never fails.
+    private func measureTheirLine(_ app: XCUIApplication) {
+        let line = app.staticTexts["Everything feels like too much today."].firstMatch
+        guard Reach.element(line, in: app) else {
+            print("AUDIT-CRISIS-PERSON [phone chat] their line not brought into the band")
+            return
+        }
+        AuditRules.waitStill(app)
+        let lineFrame = Reach.frame(of: line) ?? .zero
+        // Their time stamp: the "3:15 AM" just under their line (her reply has one too).
+        let stamps = app.staticTexts.matching(NSPredicate(format: "label == %@", "3:15 AM")).allElementsBoundByIndex
+        let stamp = stamps.filter { ($0.frame.minY - lineFrame.maxY) > -2 }.min { $0.frame.minY < $1.frame.minY }
+        let band = Reach.band(app)
+        for (name, element) in [("their line", Optional(line)), ("their time stamp", stamp)] {
+            guard let element, let frame = Reach.frame(of: element) else {
+                print("AUDIT-CRISIS-PERSON [phone chat] \(name) not found")
+                continue
+            }
+            let whole = frame.minY >= band.top && frame.maxY <= band.bottom
+            let measured = AuditRules.measure(element).map {
+                String(format: "measured %.2f:1 over %d line(s), text L=%.3f on L=%.3f", $0.ratio, $0.lines, $0.text, $0.background)
+            } ?? "not measured"
+            print("AUDIT-CRISIS-PERSON [phone chat, system scheme, default size] \(name) frame=\(frame) band \(Int(band.top))...\(Int(band.bottom)) \(whole ? "whole in the band" : "NOT whole in the band"): \(measured)")
+        }
     }
 
     /// Seeded check (D-76): with -AmikaUITestLowContrastProbe the card shows one line in a colour that fails contrast
