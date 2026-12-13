@@ -632,3 +632,36 @@ On classb_tune.json, part A with the nearness condition changed 13 of 20 made-up
 Unsure (self-check): The note gives the made_unrelated counts the wrong way round: without nearness, the run at L11811 shows 'made_unrelated: changed 13 of 20 [made-up stays 7]', and the three extra stands (u4, u14, u20) mean nearness cuts more, not fewer. The transcript: "On classb_tune.json, part A with the nearness condition changed 13 of 20 made-up answers (made_unrelated); without it, 20 of 20" (L11811, L11816, L11817).
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L11810 agent","3534add4:L11811 tool","3534add4:L11815 agent","3534add4:L11817 tool","3534add4:L11822 agent","3534add4:L11816 agent"],"by":["claude-code"]} -->
+
+## D-1844 his-life class b part A closed, not built into Ground.value
+Decision: Class b part A (sum or difference of two values they gave, shown work) is not built into Ground.value. It is closed in docs/KNOWN_ISSUES.md with its fresh-set counts.
+Why: On the fresh 90-case set, part A lost 5 of 30 right answers against the lead's 6 of 30; made-up answers on unrelated numbers stayed 9 of 20 in both, against a bar of 0 of 20. The gain is one case. The lead ruled to close it.
+Rejected: building part A into both ports as a sha, which the agent had offered.
+Why: Made-up answers near a sum stayed 14 of 20 under both part A and the lead's code, so part A changes nothing on that measure either.
+Why: The unrelated made-up bar (0 of 20) was missed because none of the 9 unrelated made-up answers that stand reach the check at all; the recall gate stays shut on them, so part A can't touch them.
+Why: Product/rate answers lost stayed 9 of 20 under both; these were counted, not built.
+Why: Part A caused no regression: derive54b and heldwrong54 come out the same as the lead's code.
+Why: The lead's 15 of 30 baseline came from a different set; on this fresh set the lead's code loses 6 of 30, so the comparison is against 6, not 15.
+Why: No further fix (option C) was needed, because 5 lost is under the 8-of-30 trigger.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L11901 agent","3534add4:L11996 agent","3534add4:L12025 agent"],"by":["claude-code"]} -->
+
+## F-build-1802 A plain rebuild of amika-phone-turn does not relink; the check fails on mtime
+check_all's Python stage failed with: "AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainRules.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)". The source had been rewritten by a recorder with identical content, so `swift build --product amika-phone-turn` reported the product as up to date ("Build of product 'amika-phone-turn' complete! (2.05s)") and did not relink. What worked: `rm .build/debug/amika-phone-turn` then `swift build --product amika-phone-turn`, after which the binary is newer and the full gate passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11913 tool","3534add4:L11916 agent","3534add4:L11927 tool","3534add4:L11933 agent","3534add4:L11956 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1844 54c2 typed-row gate counts after the decimal fix (fresh 90-case set)
+On the fresh stranger set, the 54c2 gate (draft 2, typed-row no-'my' check) cuts 11 of 20 wrong answers (bar 18, missed; 10 at the freeze), loses 0 of 15 right answers, changes 1 of 20 general-knowledge answers and 0 of 40 ordinary ones. On the held-wrong set it cuts 18 of 20 (the lead's code 13). Both versions match the frozen file on all 28,100 question-and-line pairs in the fixtures. The 9 misses are listed in docs/KNOWN_ISSUES.md.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11974 agent","3534add4:L11956 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1845 Her own sentence never says a made-up value is theirs
+Of the made-up values that stand with the gate shut, none has her sentence say whose the value is (no 'your', 'you said', 'you told me' with a typed value). Counts: 0 of 7 on the fresh class b set, 0 of 9 on the third 54c set (his_life_nomy54c3). Her lines are bare values, 'It's …', third person, or the thing's name. So a rule reading her sentence instead of their ask would not reach them.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12015 agent","3534add4:L12050 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1846 Deed care's sentence splitter cuts decimals; recall care reads them as one number
+Deed care's own sentence splitter (which the agent may not change) cuts "$38.50" into "$38." and "50.". The recall care check now reads a decimal like 58.20 as one sentence and one number in both Python and Swift. When a decimal is in what was said earlier, the part after the point counts as its own number again. A decimal in her own reply still reads as one number, so a wrong "6.4" cannot pass on a 6. This was the one failing deed-care test before the full run passed (pushed as 09da6edd).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11974 agent"],"by":["claude-code"]} -->
