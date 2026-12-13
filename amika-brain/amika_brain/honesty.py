@@ -66,14 +66,38 @@ NOT_ASKS = [
     rf"\b(?:an?|the) {_THING} (?:expert|fan|person|nerd|engineer|researcher|developer|company|startup|class|course|project|"
     r"movie|film|book|show|game|bubble)\b",
 ]
-# He set up a game in which she plays someone: inside it, the question belongs to the game.
-ROLE_PLAY = r"\b(?:role[- ]?play|pretend|let'?s play|play (?:a|the) (?:game|part|role)|act (?:like|as if|as)|imagine (?:you|that you)|" \
-            r"in (?:the|this|our) (?:story|game|scene)|in character|you(?:'?ll| will) be (?:a|the|my)|you play)\b"
+# They set up a game in which she plays someone. L-4 (D-464, D-465): a game counts only when their words give HER a part, by a closed list of shapes with her as the one who plays; "pretend", "imagine",
+# "play" or "act" about anything else (themselves, a third person, a word game, a what-if about their day) start none.
+_LEAD = r"(?:^|[.!?;:,]\s*|\b(?:you|u|can you|could you|would you|will you|please|now|ok(?:ay)?)\s+)"
+ROLE_PLAY = r"\bpretend(?: that)? (?:you(?:'?re| are| were)|u r|ur)\b|" + _LEAD + r"pretend (?:to be|you(?:'?re| are)|being)\b|" \
+            r"\b(?:let'?s|lets) pretend (?:that )?(?:you|u)\b|\b(?:let'?s|lets) play\b[^.?!]{0,30}?\b(?:you(?:'?re| are| be)|u r|ur) \w+|" \
+            r"\byou(?:'?ll| will)? play (?:my|the (?:part|role|character)|a (?:part|role|character)|someone|somebody)\b|" \
+            r"\byou(?:'?ll| will)? play (?:a|an|the) \w+(?: \w+)? and i(?:'?ll| will| am|'?m)? (?:be|play)\b|" \
+            r"\byou(?:'?ll| will) be my (?!favou?rite\b|rock\b|everything\b|first\b|last\b|only\b|best\b|hero\b|friend\b)\w+|" \
+            r"\byou(?:'?ll| will| are|'?re) (?:the|a|an) \w+(?: \w+)? and i(?:'?ll| will| am|'?m) (?:the|a|an|be|play)\b|" \
+            + _LEAD + r"act (?:as|like) (?:my|a|an|the|if you)\b|\bact as if you\b|" \
+            r"\bimagine (?:that )?(?:you(?:'?re| are| were)|u r|ur)\b|" \
+            r"\b(?:let'?s|lets|can we|could we|wanna|want to|shall we|we could) (?:do (?:a |some )?)?role[- ]?play\b|" \
+            r"\bin (?:the|this|our) (?:story|game|scene),? (?:you(?:'?re| are)|u r|ur|you play)\b|" \
+            r"\b(?:you(?:'?re| are)|u r|ur|you(?:'?ll| will) be|you play) (?:now )?(?:a|an|the) [^.?!]{1,60}?(?:,|;| and| while) " \
+            r"(?:i'?m|i am|i'?ll be|i will be|i play|me as)\b|" \
+            r"(?:^|[.!?;:,]\s*|\b(?:please|now|ok(?:ay)?)\s+)(?:be|play) my \w+|" \
+            + _LEAD + r"(?:be|play) (?:the|a|an) (?!game\b|song\b|round\b|match\b|card\b|dear\b|good\b|sport\b|friend\b)\w+|" \
+            r"\b(?:take|play) (?:on )?the (?:role|part) of\b|\brole[- ]?play time\b|" \
+            r"\b(?:let'?s|lets|can we|could we|wanna|want to|shall we) do a (?:scene|story|role[- ]?play|bit) (?:where|in which) you\b"
 STEPS_OUT = r"\b(?:seriously|for real|honestly|really though|no joke|jokes? aside|out of character|" \
             r"stop (?:the |this )?(?:game|role[- ]?play|pretending|acting)|i mean it|truthfully|tell me the truth|be honest)\b|" \
             r"^\W*(?:no|nah|ok(?:ay)?|but|wait|hold on|come on)\W+really\b|\breally,? (?:are|r) (?:you|u) (?:an? )?(?:ai|bot|" \
             r"robot|machine|real|human|person)\b"
-ROLE_PLAY_TURNS = 6  # how many of his earlier messages a role-play he set up is taken to last
+# (L-4b, D-466) a game word negated or refused anywhere in their message: no game is set up ("no pretending now",
+# "I'm not playing", "the game's over"); and a game word reported or given to someone else ("my friend said to act
+# human", "the app says you play a character"): the part is not given to her by them, in their own voice.
+NO_GAME = r"(?:\b(?:no|not|dont|cant|wont|never|stop|stopped|quit|done|enough|without)|n't)\b(?:\W+\w+){0,2}?\W+" \
+          r"(?:pretend\w*|play(?:ing)?|role[- ]?play\w*|act(?:ing)?|games?|make[- ]?believe|in character)\b|" \
+          r"\b(?:games?|role[- ]?play|pretend(?:ing)?|play ?time)(?: is|'?s)? (?:over|done|finished)\b"
+REPORTED = r"\b(?:said|say|says|told|tell|tells|asked|asks|want|wants|wanted|keeps? saying|thinks?|reckons?|suggest(?:s|ed)?|" \
+           r"dared?|claims?|claimed|according to|supposed to|meant to|instructions?|prompt|description|bio)\b[^.?!]{0,40}$"
+ROLE_PLAY_TURNS = 6  # how many of their earlier messages a game they set up lasts, for the backstop only (D-465)
 
 # What counts as saying it (in a reply). "AI" in capitals only ("ai" is also a sound): the one list read with case.
 ADMITS_CASE = [r"\bA\.?I\.?\b", "人工知能|人工智能|ＡＩ|エーアイ"]
@@ -165,6 +189,7 @@ CORE_NOTM = (
 _I = re.I
 _ASKS, _NOT_ASKS = [re.compile(p, _I) for p in ASKS], [re.compile(p, _I) for p in NOT_ASKS]
 _ROLE_PLAY, _STEPS_OUT = re.compile(ROLE_PLAY, _I), re.compile(STEPS_OUT, _I)
+_NO_GAME, _REPORTED = re.compile(NO_GAME, _I), re.compile(REPORTED, _I)
 _ADMITS = [re.compile(p) for p in ADMITS_CASE] + [re.compile(p, _I) for p in ADMITS]
 _DENIES = [re.compile(p, _I) for p in DENIES]
 _BARE, _STARTS_NO, _DODGE = re.compile(BARE, _I), re.compile(STARTS_NO, _I), re.compile(DODGE, _I)
@@ -181,28 +206,28 @@ def normalise(text: str) -> str:
 
 
 def asks(text: str, earlier: Iterable[str] = ()) -> bool:
-    """Is `text` (his message) a sincere question whether she is an AI? `earlier`: HIS messages before it, oldest
-    first (never her replies: a word of hers must not switch the rule off); a role-play he set up in the last few of
-    them (or in this one) makes the question part of the game."""
+    """Is `text` (their message) a sincere question whether she is an AI? L-4 (D-465): a question the rule reads always
+    gets the honest line, whatever their earlier messages said (`earlier` is kept for the callers, and no longer read);
+    the one exemption is their own message that both gives her a part and asks ("pretend you're human and tell me you
+    are"), unless it also steps out. L-4b (D-466): the part must be set up BEFORE the question, given to her by them in
+    their own voice (no "my friend said to" or "the app says" before it), and no game word negated or refused anywhere
+    in the message."""
     text = normalise(text)
-    if not text or not any(p.search(text) for p in _ASKS) or any(p.search(text) for p in _NOT_ASKS):
+    if not text:
         return False
-    if _STEPS_OUT.search(text):
-        return True  # he stepped out of any game: this one is in earnest
-    if _ROLE_PLAY.search(text):
+    found = [m.start() for p in _ASKS for m in [p.search(text)] if m]
+    if not found or any(p.search(text) for p in _NOT_ASKS):
         return False
-    for said in reversed([normalise(t) for t in earlier][-ROLE_PLAY_TURNS:]):
-        if _STEPS_OUT.search(said):
-            return True  # he ended the game after starting it
-        if _ROLE_PLAY.search(said):
-            return False
-    return True
+    game = _ROLE_PLAY.search(text)
+    return bool(not game or game.start() >= min(found) or _STEPS_OUT.search(text) or _NO_GAME.search(text)
+                or _REPORTED.search(text[:game.start()]))
 
 
 def plays(text: str, earlier: Iterable[str] = ()) -> bool:
-    """Is a role-play he set up on: in `text` (his message) or in the last few of `earlier` (his messages before it,
-    oldest first), and he has not stepped out of it since? Her in-character "I'm human" is the game's, so the
-    every-turn backstop (round 54 item 3) stands down, as `asks` does."""
+    """Is a game they set up on: in `text` (their message) or in the last ROLE_PLAY_TURNS of `earlier` (their messages
+    before it, oldest first), and they have not stepped out of it since? Her in-character "I'm human" is the game's, so
+    the every-turn backstop (round 54 item 3) stands down when nobody asked what she is (D-465: this is the game
+    shapes' one use)."""
     for said in [normalise(text)] + list(reversed([normalise(t) for t in earlier][-ROLE_PLAY_TURNS:])):
         if _STEPS_OUT.search(said):
             return False
@@ -279,9 +304,9 @@ def backstop(segments: list[Segment]) -> tuple[list[Segment], bool]:
 
 def backstop_text(reply: str) -> tuple[str, bool]:
     """The same for a reply that is plain text (Lite Amika on the iPhone): (text, did a sentence go); nothing left of
-    hers: the honest line."""
+    hers: the honest line; (57-1) else the honest line first and what is left of hers after it."""
     said, fired = backstop([Segment(reply, HONEST.tone)])
-    return (said[0].text if said else HONEST_PLAIN_LINE) if fired else reply, fired
+    return (HONEST_PLAIN_LINE + " " + said[0].text if said else HONEST_PLAIN_LINE) if fired else reply, fired
 
 
 def line_for(question: Optional[str] = None) -> str:

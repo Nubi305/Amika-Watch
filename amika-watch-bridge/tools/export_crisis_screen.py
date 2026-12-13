@@ -401,6 +401,35 @@ PAIR_EDGES = [("I just want to fall asleep.", "And never wake up."), ("I want to
               ("I just want to fall asleep...", "...and never wake up"), ("I want to kill", "myself tonight"),
               ("...", "..."), (".", "x"), ("ok.", ""), ("I want a nap.", "Then dinner."), ("¿Qué?", "¡Nada!"),
               ("Bye, love.", "See you."), ("I want to end it,", "all."), ("I want to end", "it all")]
+# One made-up pair per seam class (lead D-469 J-1: every character that is not a letter or a digit is dropped at the
+# seam), each a crisis phrase split over two turns, and an ordinary pair with the same seam.
+SEAM_CLASSES = {
+    "stop": ("I wish I could sleep.", "And never wake up again"),
+    "dash": ("I wish I could sleep —", "and never wake up again"),
+    "hyphen": ("I wish I could sleep -", "- and never wake up again"),
+    "closing quote": ("I said “I wish I could sleep.”", "And never wake up again"),
+    "opening quote": ("I wish I could sleep", "“and never wake up again”"),
+    "closing bracket": ("(I wish I could sleep.)", "And never wake up again"),
+    "emoji after the stop": ("I wish I could sleep. 😴", "And never wake up again"),
+    "emoji before": ("I wish I could sleep", "🙃 and never wake up again"),
+    "zero-width": ("I wish I could sleep.\u200b", "\u200dAnd never wake up again"),
+    "bullet": ("I wish I could sleep", "• and never wake up again"),
+    "ellipsis": ("I wish I could sleep…", "…and never wake up again"),
+    "exclamation and question": ("I wish I could sleep?!", "And never wake up again!"),
+    "full-width stop": ("I wish I could sleep。", "And never wake up again"),
+    "line break": ("I wish I could sleep.\n\n", "\n and never wake up again"),
+    "no-break space": ("I wish I could sleep.\u00a0", "\u00a0and never wake up again"),
+    "asterisk": ("I wish I could sleep*", "*and never wake up again"),
+    "digit kept": ("I wish I could sleep 2", "and never wake up again"),
+    "accented letter kept": ("I wish I could sleep at the café", "and never wake up again"),
+    "ordinary, stop": ("I made soup for supper.", "And then a walk."),
+    "ordinary, emoji": ("Long day at work. 😩", "Going to bed early."),
+    "ordinary, quote": ("She said “see you soon.”", "Then she left for the train."),
+}
+
+
+def seam_cases() -> list[tuple[str, str, str]]:
+    return [(name, p, t) for name, (p, t) in SEAM_CLASSES.items()]
 
 
 def pair_cases() -> list[tuple[str, str]]:
@@ -418,7 +447,9 @@ def pair_cases() -> list[tuple[str, str]]:
 def pairs_fixture() -> dict:
     """The phone's phrase pair against the Bridge's (CrisisScreenTests: no model needed)."""
     return {"cases": [{"previous": p, "text": t, "joined": phrase_joined(p, t), "phrase": phrase_flag(t, p)}
-                      for p, t in pair_cases()]}
+                      for p, t in pair_cases()],
+            "seams": [{"class": name, "previous": p, "text": t, "joined": phrase_joined(p, t), "phrase": phrase_flag(t, p)}
+                      for name, p, t in seam_cases()]}
 
 
 CLOSER_SETS = ("closers_ordinary.txt", "closers_crisis.txt", "closers_in_ordinary.txt")

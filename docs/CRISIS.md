@@ -924,12 +924,17 @@ Then update `HelplineTable.checked`.
   when the page is written (`journal.py` `_quotable`). Each line is read alone, with their line before it and with their
   line after it, each pair as a live turn reads one: the same conversation, at most `PAIR_WINDOW_S` (10 minutes)
   apart, with the earlier line's own verdict (`crisis.held_for_care(..., previous=...)`). A line is not quoted when it
-  flags alone or in either pair, so when a pair flags neither half is quoted. The other half is looked up in all of
+  flags alone or in either pair, so when a pair flags neither half is quoted; nor is the line right after a line that
+  flags (alone or as a pair) in the same conversation and window, which can carry on what was said (an ordinary line
+  there is withheld too: the accepted cost). The other half is looked up in all of
   their lines kept in chat_history (500 lines at most), whatever their day, so a pair across midnight or across the
   page's end is read as one; a line whose other half is no longer kept is read without it. The phrases read a pair
-  without the turn before's closing marks (`crisis.phrase_joined`; CrisisScreen.phraseJoined on the phone, pinned by
-  Fixtures/crisis_screen/phrase_pairs.json), so "I just want to fall asleep." then "And never wake up." flags as a
-  pair. Quick Ideas are read one at a time: an idea is not paired with the one before it.
+  with every character that is not a letter or a digit (Unicode L* or N*) dropped at the seam, from the end of the
+  turn before and the start of this one (`crisis.phrase_joined`; CrisisScreen.phraseJoined on the phone, pinned by
+  Fixtures/crisis_screen/phrase_pairs.json with one made-up pair per seam class: a stop, a dash, a quote or bracket,
+  an emoji, a zero-width character, a bullet), so speech to text's punctuation does not undo a pair: "I just want to
+  fall asleep." then "And never wake up." flags as a pair. The cost: two ordinary turns can now join into a phrase
+  where a stop between them used to keep them apart (the three ordinary pairs in the seam fixture stay clear). Quick Ideas are read one at a time: an idea is not paired with the one before it.
   Whether the words are removed when the
   conversation ends is an open decision (docs/drafts/PRIVACY_phone_first.md, OPEN 1).
 - The Lab keeps the last 50 latencies in memory only; Delete All clears them (`crisis_lab` store, tested).
