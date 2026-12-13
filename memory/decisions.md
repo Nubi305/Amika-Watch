@@ -4416,3 +4416,9 @@ Why the lint reads the receiver as the last name before `.open` on its own: once
 Why the lint tests have one row per shape: each of the 19 shapes the reviewer listed gets its own case, plus the allowed forms, so each shape is checked separately.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3519 agent","8bf8fdb8:L3529 agent","8bf8fdb8:L3541 agent","8bf8fdb8:L3581 agent","8bf8fdb8:L3540 agent","8bf8fdb8:L3528 agent"],"by":["claude-code"]} -->
+
+## D-462 A crisis link is an ask: amika://crisis shows the card even with the card switched off in Settings
+The switch governs only the cards the app puts beside her replies by itself. The link path takes the card without the setting through a function of its own (not a flag through forReply's callers). The app's automatic paths keep honouring the switch: a flagged reply, a link carrying a flagged intent turn's verdict, and the cover for a dropped flagged turn (CrisisSheetRule). Tests for all three; a UI test with a launch argument read only with -AmikaUITest. Built by ways-in as its follow-up sha (11e85b56 local) with 57-3 (a window that becomes visible while the card is up is hidden from accessibility and given back on Done); short read by fable-review-app, then its one Compile.
+Why: Lead 2026-12-13 on ways-in round 57: with Settings > Crisis support's card off, amika://crisis opened Chat and showed no
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
