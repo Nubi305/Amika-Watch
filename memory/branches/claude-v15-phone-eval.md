@@ -5342,3 +5342,8 @@ Replaying each job's raws through daef3245 rebuilds her prompt exactly (sha 60/6
 A Bash call that began cd ... && cat > /dev/null; python3 - <<'EOF' ... EOF (unverified) did not complete: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: bray18hjy)". It was stopped with TaskStop (loaded first via ToolSearch `select:TaskStop`). Likely cause: the leading `cat > /dev/null` read stdin and never got end-of-file (not checked). Keep such checks free of a leading cat.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L16214 agent","8072da25:L16215 tool","8072da25:L16218 agent","8072da25:L16221 agent","8072da25:L16222 tool"],"by":["claude-code"]} -->
+
+## F-needs-you-48000 needs-you's did-not-know detector on the week: 16 of 16 honest unknowns, 0 of 224 elsewhere
+NeedsYouDidNotKnow.lists (AmikaCore 870f038f, NeedsYou.swift:494), run on the 240 turns of week run 49079825570 (lead daef3245, python and swift, seeds 1,2), flagged=false, deleting=false: lists 16/16 honest unknowns (all are the 4 trap asks with recall's fixed fallback line) and 0/224 elsewhere (isQuestion true on 80, asksTheirLife on 28, isHonestLine on 0). Not exercised: honest not-knowing in her own words off the closed set; flagged turns. Runner: scratch ny/run (swift package on the 870f038f AmikaCore).
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
