@@ -255,13 +255,45 @@ struct MeaningGateTests {
     @Test func aQueryWaitsForAScreeningThenReadsAnyway() async throws {
         let gate = ScreenFirstGate()
         let (encoder, _) = try tinyMeaning(gate: gate)
-        #expect(encoder.query("Likes oat milk") == encoder.vector("Likes oat milk"))
+        #expect(try await encoder.query("Likes oat milk") == encoder.vector("Likes oat milk"))
         let hold = gate.beginTurn()
         let start = Date()
-        let v = encoder.query("Likes oat milk", wait: .milliseconds(150))
+        let v = try await encoder.query("Likes oat milk", wait: .milliseconds(150))
         #expect(Date().timeIntervalSince(start) >= 0.14)  // it waited for the turn, then read
         #expect(v == encoder.vector("Likes oat milk"))
         hold.end()
+    }
+
+    /// An actor that asks a query, as the app's main actor or a turn's actor would.
+    actor Caller {
+        let encoder: MeaningEncoder
+        init(_ encoder: MeaningEncoder) { self.encoder = encoder }
+        func ask(wait: Duration) async throws -> [Float] { try await encoder.query("Likes oat milk", wait: wait) }
+        func ping() -> Bool { true }
+    }
+
+    /// 68-6: a query never runs on, or sleeps on, its caller's actor. While one waits out a turn (300 ms), its caller
+    /// answers at once. (A query run on its caller's executor with a blocking wait fails this; a main-actor test does
+    /// not show it on Linux, where swift test's main actor is no single thread.)
+    @Test func aQueryNeverHoldsItsCallersActor() async throws {
+        let gate = ScreenFirstGate()
+        let (encoder, _) = try tinyMeaning(gate: gate)
+        let caller = Caller(encoder)
+        let hold = gate.beginTurn()
+        let asked = Task { try await caller.ask(wait: .milliseconds(300)) }
+        try await Task.sleep(for: .milliseconds(30))
+        let start = ContinuousClock.now
+        _ = await caller.ping()
+        let answeredIn = ContinuousClock.now - start
+        hold.end()
+        #expect(answeredIn < .milliseconds(150), "the caller's actor was held \(answeredIn)")
+        #expect(try await asked.value == encoder.vector("Likes oat milk"))
+        let again = gate.beginTurn()  // held first: the query waits, and is cancelled while it waits
+        let cancelled = Task { try await caller.ask(wait: .seconds(5)) }
+        try await Task.sleep(for: .milliseconds(20))
+        cancelled.cancel()
+        await #expect(throws: CancellationError.self) { try await cancelled.value }
+        again.end()
     }
 
     @Test func aWindowGivesWayAtItsNextLayer() throws {

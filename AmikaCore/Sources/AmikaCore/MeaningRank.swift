@@ -70,8 +70,8 @@ extension MeaningRank {
 ///
 /// Once memory-see's seam is on the lead, it stands behind it with no adapter that copies rows:
 ///     extension MeaningNear: MemoryNearRanking {
-///         public func near(_ text: String, among rows: [MemoryNearRow], limit: Int) -> [MemoryNearHit] {
-///             near(text, among: rows, id: \.id, texts: \.texts, limit: limit).map { MemoryNearHit(id: $0.id, closeness: $0.closeness) }
+///         public func near(_ text: String, among rows: [MemoryNearRow], limit: Int) async throws -> [MemoryNearHit] {
+///             try await near(text, among: rows, id: \.id, texts: \.texts, limit: limit).map { MemoryNearHit(id: $0.id, closeness: $0.closeness) }
 ///         }
 ///     }
 public final class MeaningNear: Sendable {
@@ -146,6 +146,12 @@ public final class MeaningNear: Sendable {
         return done
     }
 
+    /// The vector for `text`: the one read before, or the query read now (MeaningEncoder.query, off the caller's actor).
+    public func queryVector(_ text: String, wait: Duration = .milliseconds(200)) async throws -> [Float] {
+        if let known = vector(text) { return known }
+        return try await encoder.query(text, wait: wait)
+    }
+
     /// Drops every vector (Delete All); a fill under way keeps nothing more.
     public func forgetAll() {
         held.withLock { $0 = Held(vectors: [:], generation: $0.generation + 1) }
@@ -153,9 +159,10 @@ public final class MeaningNear: Sendable {
 
     /// The rows nearest `text` (MeaningRank.near), the query read now if it was not read before: through the gate
     /// (`MeaningEncoder.query`: it waits while a screening or turn runs, at most `queryWait`, then reads anyway).
+    /// Async (68-6): the query is read off the caller's actor. Throws CancellationError when cancelled.
     public func near<Rows: Sequence>(_ text: String, among rows: Rows, id: (Rows.Element) -> String,
-                                     texts: (Rows.Element) -> [String], limit: Int) -> [(id: String, closeness: Double)] {
-        let query = vector(text) ?? encoder.query(text)
+                                     texts: (Rows.Element) -> [String], limit: Int) async throws -> [(id: String, closeness: Double)] {
+        let query = try await queryVector(text)
         return MeaningRank.near(to: query, among: rows, id: id, texts: texts, vector: { self.vector($0) },
                                 limit: limit, floor: floor)
     }

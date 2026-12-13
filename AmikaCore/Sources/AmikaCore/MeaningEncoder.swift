@@ -205,19 +205,25 @@ public final class MeaningEncoder: @unchecked Sendable {
         Self.unit(windows(text).map { embed($0) }, dimension)
     }
 
-    /// One text's unit vector for a query read now (MeaningNear.near, a synchronous call): each window through the
+    /// One text's unit vector for a query read now (MeaningNear.near, recall's proposer): each window through the
     /// gate, waiting `pause` while a screening or turn runs, for at most `wait` in all; after that it is read anyway
-    /// (the screen still never waits: the two then share the CPU). A query is one short text: a few ms.
-    func query(_ text: String, wait: Duration = .milliseconds(200), pause: TimeInterval = 0.002) -> [Float] {
+    /// (the screen still never waits: the two then share the CPU). A query is one short text: a few ms. It is
+    /// `@concurrent` and waits with Task.sleep, so it never runs on, or sleeps on, its caller's actor: from the main
+    /// actor it compiles only with `await` and runs off it (review 68-6; there is no synchronous query). Throws
+    /// CancellationError when cancelled.
+    @concurrent
+    public func query(_ text: String, wait: Duration = .milliseconds(200), pause: Duration = .milliseconds(2)) async throws -> [Float] {
         let clock = ContinuousClock()
         let deadline = clock.now + wait
         var read: [[Float]] = []
         for ids in windows(text) {
             while true {
+                try Task.checkCancellation()
                 if let v = gate.step({ giveWay in embed(ids, giveWay: giveWay) }) { read.append(v); break }
                 if clock.now >= deadline { read.append(embed(ids)); break }
-                Thread.sleep(forTimeInterval: pause)
+                try await Task.sleep(for: pause)
             }
+            await Task.yield()  // as `vectors`: never holds a shared pool thread past one window
         }
         return Self.unit(read, dimension)
     }

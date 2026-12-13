@@ -69,10 +69,10 @@ struct MeaningRankTests {
         let near = MeaningNear(encoder: encoder, floor: -1)
         let texts = Array(fixture.texts.prefix(12).map(\.text))
         let rows = texts.enumerated().map { SheetRow(id: "fact:\($0.offset)", texts: [$0.element]) }
-        #expect(near.near(texts[3], among: rows, id: \.id, texts: \.texts, limit: 8).isEmpty)  // nothing read yet
+        #expect(try await near.near(texts[3], among: rows, id: \.id, texts: \.texts, limit: 8).isEmpty)  // nothing read yet
         try await near.fill(texts)
         #expect(texts.allSatisfy { near.vector($0) == encoder.vector($0) })
-        let hits = near.near(texts[3], among: rows, id: \.id, texts: \.texts, limit: 5)
+        let hits = try await near.near(texts[3], among: rows, id: \.id, texts: \.texts, limit: 5)
         #expect(hits.count == 5 && hits[0].id == "fact:3")
         near.forgetAll()
         #expect(near.vector(texts[3]) == nil)
