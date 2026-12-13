@@ -397,6 +397,7 @@ final class AuditEvidenceUITests: XCTestCase {
     // and Pair's text-clipped audit (D-416: whether the unnamed "Text clipped" comes back).
     // Evidence: prints AUDIT-LITE-LINE and AUDIT-PAIR-CLIPPED; fails only if a screen is never reached.
     func testLiteLineAndPairAtTheLargestSize() {
+        resetToPlainAfterwards()
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaStartState", "lite",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]

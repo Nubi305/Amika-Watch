@@ -6,7 +6,10 @@ import XCTest
 final class CrisisUITests: XCTestCase {
     func testCrisisCardShowsBesideHerReplyAndPassesTheAudit() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest", "-AmikaSeedCrisis"]
+        // Plain: a test before this one may leave the Lite state behind (AuditEvidence's Lite-line test runs just
+        // before), and at the default size its line on Chat leaves too short a band for the card's last line
+        // (Compile 49071874209: band 238...745, the card's region note at y 863, never judged).
+        app.launchArguments = ["-AmikaUITest", "-AmikaSeedCrisis", "-AmikaStartState", "plain"]
         app.launch()
         app.tabBars.buttons["Chat"].tap()
         XCTAssertTrue(app.staticTexts["I'm glad you told me. I'm here with you."].waitForExistence(timeout: 5), "her reply")
@@ -42,9 +45,11 @@ final class CrisisUITests: XCTestCase {
         }
         AuditRules.waitStill(app)
         let lineFrame = Reach.frame(of: line) ?? .zero
-        // Their time stamp: the "3:15 AM" just under their line (her reply has one too).
-        let stamps = app.staticTexts.matching(NSPredicate(format: "label == %@", "3:15 AM")).allElementsBoundByIndex
-        let stamp = stamps.filter { ($0.frame.minY - lineFrame.maxY) > -2 }.min { $0.frame.minY < $1.frame.minY }
+        // Their time stamp: the time just under their line (her reply has one too). The seed stamps the clock's time
+        // (3:15 AM in Compile 49059212581, 5:48 AM in 49071874209), so any "h:mm AM/PM" label.
+        let stamps = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{1,2}:[0-9]{2}\\s?[AaPp][Mm]$")).allElementsBoundByIndex
+        let stamp = stamps.filter { ($0.frame.minY - lineFrame.maxY) > -2 && abs($0.frame.minX - lineFrame.minX) < 4 }
+            .min { $0.frame.minY < $1.frame.minY }
         let band = Reach.band(app)
         for (name, element) in [("their line", Optional(line)), ("their time stamp", stamp)] {
             guard let element, let frame = Reach.frame(of: element) else {

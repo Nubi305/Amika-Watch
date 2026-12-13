@@ -11,6 +11,7 @@ final class LiteStateUITests: XCTestCase {
     private static let tabs = ["Amika", "Chat", "Digest", "Camera", "Settings"]
 
     func testEveryTabAndSettingsAreReachableInTheLiteStateAtTheLargestSize() {
+        resetToPlainAfterwards()
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaStartState", "lite",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -76,5 +77,20 @@ final class LiteStateUITests: XCTestCase {
         shot.name = "lite-walk-\(what.replacingOccurrences(of: " ", with: "-"))"
         shot.lifetime = .keepAlways
         add(shot)
+    }
+}
+
+extension XCTestCase {
+    /// A test that starts in the Lite state leaves it saved in the simulator, and the next test that names no state
+    /// meets the Lite line: Crisis, run next, lost the room for its card's last line (Compile 49071874209). After
+    /// such a test the app is launched once more in the plain state and closed.
+    func resetToPlainAfterwards() {
+        addTeardownBlock {
+            let app = XCUIApplication()
+            app.launchArguments = ["-AmikaStartState", "plain"]
+            app.launch()
+            _ = app.tabBars.firstMatch.waitForExistence(timeout: 600)
+            app.terminate()
+        }
     }
 }
