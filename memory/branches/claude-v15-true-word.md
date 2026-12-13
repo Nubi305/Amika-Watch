@@ -831,11 +831,10 @@ node .context-librarian/cli.mjs save --type ... (unverified) fails with `unknown
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13674 tool","1636f301:L13675 tool","1636f301:L13678 agent"],"by":["claude-code"]} -->
 
 ## D-1959 L-4 game counts only when their words give her a part
-Decision: amika-brain/amika_brain/honesty.py counts a role-play as a game only when their words give HER a part, by a closed list of shapes; 'pretend', 'imagine' or 'play' alone do not count. More STEPS_OUT forms step the game out. Swift's Honesty.swift is regenerated from the same rules.
-Why: the lead's round 57 result quoted in the forwarded message: step-out gets a closed list of more forms (57-3: 7 of 8 false claims stood after a step-out in other words: game over, dropping the act, real talk, time out kinds, followed by what-are-you).
-Rejected: not stated.
+Decision (superseded by D-1961, not shipped): the L-4 v1 rule in amika-brain/amika_brain/honesty.py counted a role-play as a game only when their words give HER a part, by a closed list of shapes; 'pretend', 'imagine' or 'play' alone did not count. More STEPS_OUT forms stepped the game out. Swift's Honesty.swift was regenerated from the same rules, but that work is stashed and not shipped. Why: the lead's round 57 result quoted in the forwarded message: step-out gets a closed list of more forms (57-3: 7 of 8 false claims stood after a step-out in other words: game over, dropping the act, real talk, time out kinds, followed by what-are-you). Rejected: not stated.
+Corrected 2026-12-13 by the self-check (L14025, L14020); it said: "Decision: amika-brain/amika_brain/honesty.py counts a role-play as a game only when their words give HER a part, by a closed list of shapes; 'pretend', 'imagine' or 'play' alone do not count. More STEPS_OUT forms step the game out. Swift's…"
 
-<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13711 agent","1636f301:L13829 agent","1636f301:L13834 tool","1636f301:L13838 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L13711 agent","1636f301:L13829 agent","1636f301:L13834 tool","1636f301:L13838 agent","1636f301:L14025 agent","1636f301:L14020 agent"],"by":["claude-code"]} -->
 
 ## D-1960 Merge the lead head before the L-3 work
 Decision: the lead's head 185d21d6 (which carries true-word A2 a6356f0a) is merged into claude/v15-true-word as 66e77a75 before the L-3 parity work is committed as be9af769.
@@ -848,3 +847,25 @@ Rejected: not stated.
 The closed ROLE_PLAY list in amika_brain/honesty.py did not count "Let's play: you're my captain." as a game, so asks('Are you human?', ["Let's play: you're my captain."]) returned True (expected False). The same case failed the Swift copy test in tests/test_seam_bridge_paths.py. Fixed by adding a let's-play-then-you're/you are/you be shape to ROLE_PLAY; the Python tests then passed (625 passed).
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13838 agent","1636f301:L13843 agent","1636f301:L13845 tool"],"by":["claude-code"]} -->
+
+## D-1961 L-4 role-play game tuning (D-464 closed shapes) is not shipped
+Decision: do not ship L-4 v1 (closed ROLE_PLAY shapes and more step-out forms in amika-brain/amika_brain/honesty.py, regenerated into AmikaCore/Sources/AmikaCore/Honesty.swift). It is kept in a git stash named "L-4 v1 (not shipped)" and in /tmp/claude-0/s/628008581067/scratchpad/l4/l4_v1.patch.
+Why: tuned on set 1 it looked good (game 17/20, step-out 18/20), but on the second blind stranger set step-out fell to 6/20 against the base's 9/20. The agent reported the bars missed on set 2 to the lead and stopped.
+Rejected: shipping v1 on the set-1 tuning result alone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13930 tool","1636f301:L13949 tool","1636f301:L14010 tool","1636f301:L14021 tool","1636f301:L14025 agent"],"by":["claude-code"]} -->
+
+## F-character-1909 L-4 v1 numbers on two blind stranger sets
+Set 1 (100 rows), after tuning: nongame 33/40, game 17/20, stepout 18/20, unasked 9/20; base: nongame 30/40, game 8/20, stepout 10/20, unasked 8/20. Set 2 (100 rows): v1 nongame 33/40, game 14/20, stepout 6/20, unasked 19/20; base nongame 30/40, game 12/20, stepout 9/20, unasked 18/20. Set 2 failed the step-out bar; it is not measured on the phone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13907 tool","1636f301:L13930 tool","1636f301:L14010 tool"],"by":["claude-code"]} -->
+
+## F-tests-1902 Blind sets can slip banned words past the writer
+A blind set written by a subagent contained 'for real' in a step-out row (l4b stepout-18). The check script caught it; scan every row for banned words before scoring.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13896 subagent","1636f301:L14007 subagent"],"by":["claude-code"]} -->
+
+## F-tools-1914 Python heredoc string replace fails silently on a mismatch
+A Python heredoc that replaced a regex line in amika_brain/honesty.py failed with `AssertionError: so`, because the old text did not match. Writing the edit as a script file (tune.py) and running it worked.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13920 agent","1636f301:L13921 tool","1636f301:L13929 agent"],"by":["claude-code"]} -->
