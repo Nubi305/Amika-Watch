@@ -1261,3 +1261,21 @@ Replaces F-tools-97200.
 **Retired 2026-12-13:** Duplicate of E170, which carries the same chained-sleep finding.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["claude-code"]} -->
+
+## D-17759 Lite draft shows only whole sentences, each through Honesty.said
+Decision: AmikaCore LiteDraft (LiteDraft.swift) is what Amika Lite's streamed answer shows in Chat while she writes. It holds only whole sentences, each passed through Honesty.said with the turn's crisis flag. A sentence appears once the next has started, only where the 400-character trim cannot cut it from the finished answer; the honest line the rule adds appears only in the finished answer; a held reply shows nothing until whole.
+Why: the draft showed every streamed snapshot as it came, so a sentence the finished answer drops (a false denial that she is an AI) could be read for a moment before it went (Lite honesty follow-up, gap 2).
+Why the draft holds back sentences past the trim point: `clip` only cuts a reply longer than `maxReplyChars`, at a word, then adds "…", so the draft must not show a sentence past where that cut can fall.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["722d2df1:L20620 agent","722d2df1:L20625 agent","722d2df1:L20815 agent"],"by":["claude-code"]} -->
+
+## D-17760 Lite reply passes the turn's crisis verdict into Honesty.said
+Decision: liteText passes crisis = screened?.kind == "crisis" (the turn's own verdict, the same expression BrainPhoneTurn uses) into Honesty.said(..., crisis:). On a flagged turn a role-play game no longer lets a denial through.
+Why: true-word's fb587b50 adds said(crisis:) (backstop on every unasked turn, game or not); the lead ruled the Lite path uses it, with the crisis flag from the turn's own verdict (lead's cross-session message).
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20534 tool","722d2df1:L20591 agent","722d2df1:L20810 agent"],"by":["claude-code"]} -->
+
+## F-build-17702 LiteDraftTests compile errors on Swift 6.2.4: SplitMix init label, Duration as Int, throwing call in #expect
+Build of AmikaCore/Tests/AmikaCoreTests/LiteDraftTests.swift failed with: incorrect argument label in call (have 'seed:', expected 'state:'); cannot convert value of type 'Duration' to expected argument type 'Int'; and call can throw, but it is not marked with 'try' and the error is not handled, inside #expect. Fixed by using SplitMix(state:), reducing with an explicit closure, and reading the throwing value before #expect.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20669 tool","722d2df1:L20678 agent"],"by":["claude-code"]} -->
