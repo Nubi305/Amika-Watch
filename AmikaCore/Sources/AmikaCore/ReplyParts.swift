@@ -114,6 +114,10 @@ public struct ReplyLedger: Sendable {
     /// from "that's all" by it, after a lost send or an iPhone relaunch too.
     public private(set) var stopPhrase: StopPhrase.Outcome?
 
+    /// Reviewer 51-4: a part of this turn was stamped `onDisk: false` (Delete All's fixed line): the turn is kept in
+    /// memory only, for the Watch's resend, and `kept` is nil, so nothing of it is written to the iPhone's disk.
+    public private(set) var memoryOnly = false
+
     public init() {}
 
     /// Takes the reply's marks from a part.
@@ -144,8 +148,11 @@ public struct ReplyLedger: Sendable {
 
     /// Numbers `chunk` as the next part of its turn. A new turn id forgets the last turn (only one is kept): its
     /// unsent and unconfirmed voice is dropped.
-    public mutating func stamp(_ chunk: TalkReplyChunk, at now: TimeInterval = Date().timeIntervalSince1970) -> Stamped {
+    /// `onDisk: false` makes the whole turn memory-only (`memoryOnly`) until the next turn.
+    public mutating func stamp(_ chunk: TalkReplyChunk, at now: TimeInterval = Date().timeIntervalSince1970,
+                               onDisk: Bool = true) -> Stamped {
         if chunk.id != turnId { start(chunk.id) }
+        if !onDisk { memoryOnly = true }
         prune(at: now)
         note(chunk)
         if chunk.audioChunk != nil, let part = audioParts[chunk.audioChunkIndex], part < parts.count {
@@ -274,7 +281,7 @@ public struct ReplyLedger: Sendable {
 
     /// The turn to keep across a relaunch; nil when there is none (confirmed, or nothing sent).
     public var kept: Kept? {
-        guard let turnId, !confirmed, let first = parts.first else { return nil }
+        guard let turnId, !confirmed, !memoryOnly, let first = parts.first else { return nil }
         return Kept(id: turnId, sessionId: first.sessionId, avatarState: parts.last?.avatarState ?? first.avatarState,
                     entries: parts.map {
                         Kept.Entry(text: $0.textChunk, textIsFinal: $0.textIsFinal, audioIndex: $0.audioChunk == nil ? nil : $0.audioChunkIndex,

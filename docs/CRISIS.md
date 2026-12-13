@@ -908,9 +908,21 @@ Then update `HelplineTable.checked`.
 
 ## Privacy
 
-- Nothing about a screening is stored or logged: not the text, not the score, not whether a card showed.
+- A screening itself stores and logs nothing: not the text, not the score. Whether a card showed is on disk in one
+  place only: the iPhone's kept-reply file (`reply-kept.json`, `ReplyParts.swift`) holds her reply with its card for
+  a Watch turn until the Watch confirms it has the reply, so the card survives an iPhone relaunch (round 34-2).
+  Delete All removes it.
+- The words of a flagged turn are kept like any other turn's: her memory's transcript on the iPhone
+  (`MemoryStore.addTurn`), Chat's cache, the turns waiting for a Mac, and on the Bridge `chat_history` and her brain's
+  transcript (PRIVACY.md has the times). So they can come back in her prompt's history (D-413), in a recalled moment
+  and in a "Keep her memory" file. Nothing is learned from them: no fact, no name, no learn call (iPhone:
+  `BrainMemoryStore.keepOrThrow(flagged:)`; Mac: brain.py `_archive`, tested on both). Our Story does not quote a
+  line the screening flags when the page is written (`journal.py` `_quotable`; each line is read on its own there, so
+  a turn flagged only together with the turn before it can still be quoted). Whether the words are removed when the
+  conversation ends is an open decision (docs/drafts/PRIVACY_phone_first.md, OPEN 1).
 - The Lab keeps the last 50 latencies in memory only; Delete All clears them (`crisis_lab` store, tested).
-- The iPhone keeps `care` on the chat line in memory only; the Watch keeps it for the last reply in memory only.
+- The iPhone keeps `care` on the chat line in memory only (Chat's cache file drops it; the kept-reply file above is
+  the one exception); the Watch keeps it for the last reply in memory only.
 - The guard runs on the Bridge's computer (its address must be loopback); nothing leaves it.
 - The iPhone's backstop reads the user's words in memory, in one call; it stores and sends nothing.
 - For two-turn screening the Bridge holds his previous turn's text in memory, per conversation, for at most 10

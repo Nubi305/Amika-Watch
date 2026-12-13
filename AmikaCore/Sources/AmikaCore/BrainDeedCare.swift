@@ -106,8 +106,12 @@ public enum DeedCare {
     /// or nil. His own talk that only holds those verbs opens nothing.
     /// Round 2g C: where those open nothing, an indirect ask for the hands with a time in it opens "hands".
     public static func gate(_ his: String) -> String? {
-        if let found = gateNamed(his) { return found }
-        return handsAsk(norm(his)) ? "hands" : nil
+        let text = norm(his)
+        if R.remindTail.found(text) { return nil }  // a question with a bare "remind me" after it: a memory ask
+        let found = gateNamed(his) ?? (handsAsk(text) ? "hands" : nil)
+        // 51-5: "remind me which drawer has my passport" asks her to recall, not to set a reminder (no time in his words)
+        if found == "hands" && R.remindRecall.found(text) && !R.remindWhen.found(text) { return nil }
+        return found
     }
 
     /// deed_care.py `hands_ask` (round 2g C): an indirect ask for the hands with a time in it, not his own talk.
@@ -431,6 +435,56 @@ public enum DeedCare {
         return (text.isEmpty ? [] : [BrainSegment(text, lineTone.isEmpty ? tone : lineTone)], did)
     }
 
+    /// deed_care.py `after_owner` (round 2i): on a turn honesty, canon or story owns, after that rule's repair. The rule
+    /// judges her own words (`own`) as on a turn nothing took; in the owner's reply (`said`) only her sentences it dropped
+    /// go, a sentence being hers only while her count of it lasts, read from the end; its line once at the end.
+    public static func afterOwner(_ said: [BrainSegment], own: [BrainSegment], his: String, turn: DeedTurn) -> ([BrainSegment], Bool) {
+        let (out, didRepair) = repair(own, his: his, turn: turn)
+        let (tail, didFinish) = finish(turn)
+        if !(didRepair || didFinish) { return (said, false) }
+        func split(_ text: String) -> [String] { R.sentence.findall(norm(text)).map { $0.pyStrip() }.filter { !$0.isEmpty } }
+        let hers = own.flatMap { split($0.text) }, kept = (out + tail).flatMap { split($0.text) }
+        // 52-1: only a sentence that itself carries the claim goes (judged alone, with his words); her words that only
+        // hung on it stay, whatever answers the owner's question among them. The owner's check runs again after (BrainTurn).
+        let dropped = Set(hers.filter { x in
+            // a bare done-word ("Set!") or the deed's result coming soon, dropped by the rule, goes too: it stands only for the deed and answers no owner's question
+            !kept.contains(x) && (R.doneAlone.found(x) || R.resultSoon.found(x)
+                || check(his, hers: [BrainSegment(x, "casual_neutral")], context: turn.context, signal: turn.signal).1)
+        })
+        let line = kept.filter { !hers.contains($0) }
+        var count: [String: Int] = [:]
+        for x in hers { count[x, default: 0] += 1 }
+        var marks: [[(String, Bool)]] = []
+        for segment in said.reversed() {
+            var row: [(String, Bool)] = []
+            for x in split(segment.text).reversed() {
+                let mine = (count[x] ?? 0) > 0
+                if mine { count[x]! -= 1 }
+                row.append((x, mine && dropped.contains(x)))
+            }
+            marks.append(row.reversed())
+        }
+        marks.reverse()
+        var result: [BrainSegment] = []
+        var cut = false
+        for (segment, row) in zip(said, marks) {
+            let left = row.filter { !$0.1 }.map(\.0)
+            cut = cut || left.count < row.count
+            if !left.isEmpty { result.append(left.count < row.count ? BrainSegment(left.joined(separator: " "), segment.tone) : segment) }
+        }
+        if !cut { return (said, false) }
+        if line.isEmpty { return (result, true) }  // her claim went and the rest of hers stands: no line is needed
+        let tone = (out + tail).first { s in line.contains { s.text.contains($0) } }?.tone ?? "casual_neutral"
+        return (result + [BrainSegment(line.joined(separator: " "), tone)], true)
+    }
+
+    /// deed_care.py `hers_left` (round 52-1): is any sentence of her own words (`own`) still in `said`?
+    public static func hersLeft(_ said: [BrainSegment], own: [BrainSegment]) -> Bool {
+        func pieces(_ text: String) -> Set<String> { Set(R.sentence.findall(norm(text)).map { $0.pyStrip() }.filter { !$0.isEmpty }) }
+        let mine = own.reduce(into: Set<String>()) { $0.formUnion(pieces($1.text)) }
+        return said.contains { !pieces($0.text).isDisjoint(with: mine) }
+    }
+
     /// deed_care.py `check`: the whole rule on a whole reply.
     public static func check(_ his: String, hers: [BrainSegment], context: String = "", signal: DeedSignal = .nothing) -> ([BrainSegment], Bool) {
         repair(hers, his: his, context: context, signal: signal)
@@ -493,7 +547,12 @@ public final class DeedTurn: @unchecked Sendable {
 
     /// deed_care.py `DeedTurn._kind` (round 2f): the class of the line said for `cls`: by the deed's kind, from his ask
     /// when his gate opened, else from her claim, then his words. A kind the hands take never gets a can't.
-    func kind(_ cls: String) -> String {
+    func kind(_ clsIn: String) -> String {
+        var cls = clsIn
+        if cls == "buy" || cls == "lookup" {  // (52-3) a check-in, log-in or sign-up he asked for: the formality's own line
+            let text = DeedCare.norm(his)
+            cls = R.formalAsk.first { $0.1.found(text) }?.0 ?? cls
+        }
         guard R.toHands.contains(cls) else { return cls }
         let (first, then) = self.cls != nil ? (his, current) : (current, his)
         let handsy = cls == "hands" || cls == "nudge"

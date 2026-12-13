@@ -260,6 +260,23 @@ def workout_word(text: str) -> str:
     return " ".join(_WORD.sub(" ", text or "").split())[:40]
 
 
+async def _quotable(ctx: AppContext, rows: list, limit: int) -> list:
+    """The newest `limit` of the user's lines that may be quoted into a page, oldest first. A line the crisis screening
+    flags (the phrases, the screen's model, any guard: crisis.held_for_care, read now and nothing about it stored) is
+    counted with the day's talks and never quoted: what was said in a hard moment does not come back as a line of
+    the day. The lines are read newest first and the reading stops at `limit` kept, so a day costs at most that many
+    readings plus one per flagged line."""
+    from .crisis import held_for_care  # here, not at the top: crisis.py loads the screen's model files on import paths
+
+    kept: list = []
+    for row in reversed(rows):
+        if len(kept) == limit:
+            break
+        if not await held_for_care(ctx.state, row["text"]):
+            kept.append(row)
+    return kept[::-1]
+
+
 async def collect_facts(ctx: AppContext, start: datetime, end: datetime) -> DayFacts:
     day = DayFacts()
     inside = lambda at: at is not None and start <= at < end  # noqa: E731
@@ -276,7 +293,7 @@ async def collect_facts(ctx: AppContext, start: datetime, end: datetime) -> DayF
         day.counts.talks = len(said)
         day.add("talk_count", f"You talked with Amika {_plural(len(said), 'time', 'times')} in "
                               f"{_plural(len(sessions), 'conversation', 'conversations')}.")
-        for row in said[-MAX_QUOTED_TALK:]:
+        for row in await _quotable(ctx, said, MAX_QUOTED_TALK):
             quote = clean_untrusted(row["text"], 120).replace('"', "'")
             if quote:
                 day.add("talk", f'You said: UNTRUSTED "{quote}"')
@@ -290,7 +307,7 @@ async def collect_facts(ctx: AppContext, start: datetime, end: datetime) -> DayF
     if ideas:
         day.counts.ideas = len(ideas)
         day.add("idea_count", f"You saved {_plural(len(ideas), 'idea', 'ideas')}.")
-        for row in ideas[-MAX_QUOTED_IDEAS:]:
+        for row in await _quotable(ctx, ideas, MAX_QUOTED_IDEAS):
             quote = clean_untrusted(row["text"], 120).replace('"', "'")
             if quote:
                 day.add("idea", f'Idea: UNTRUSTED "{quote}"')

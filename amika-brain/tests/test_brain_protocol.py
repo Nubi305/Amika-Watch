@@ -3,9 +3,12 @@ restart, and Delete All. A stub mind or the fake Ollama server; no models."""
 from __future__ import annotations
 
 import asyncio
+import json
+import os
 import threading
 import time
 from datetime import datetime
+from pathlib import Path
 
 import httpx
 import pytest
@@ -871,6 +874,28 @@ def test_without_the_bridges_mark_her_reply_is_left_alone(start, clients):
     events = clients(url).say("I wrote goodbye letters to my family today.", "t1", "[Context: time 21:00]")
     assert events[1][1]["reply"] == "That sounds…heavy. Why?" and brain.crisis_fired == 0
 
+
+FLAGGED_WORDS = "My name is Riley. My dog is called Biscuit. I wrote goodbye letters to my family today."
+
+
+def test_a_flagged_turn_is_kept_and_teaches_her_nothing(start, clients, fake_ollama):
+    """D-401, as on the iPhone (BrainMemoryStore.keepOrThrow(flagged:)): the turn the crisis card showed for stays in
+    her history, and nothing is learned from it: no fact from the rules, no name, no learn call."""
+    asked: list[dict] = []
+    fake_ollama.facts = lambda body: asked.append(body) or ["He has a dog called Biscuit."]
+    brain, url, store = start(ollama_mind(fake_ollama), learn_idle_s=0.05)
+    clients(url).say(FLAGGED_WORDS, "t1", CRISIS_LINE)
+    time.sleep(0.6)  # the idle moment in which a learn call would have run
+    assert store.counts() == {"turns": 1, "facts": 0}
+    assert brain.persona.user_name == "Sam" and not asked and not brain._to_learn
+    assert [turn.user_text for turn in store.recent_turns(5)] == [FLAGGED_WORDS]
+
+
+def test_the_same_words_without_the_mark_are_learned_from(start, clients):
+    brain, url, store = start(StubMind('[casual_neutral]"Okay."'))
+    clients(url).say(FLAGGED_WORDS, "t1", "[Context: time 21:00]")
+    assert store.counts()["facts"] > 0 and brain.persona.user_name == "Riley"
+
 def test_with_an_embedding_model_her_idle_time_gives_what_he_said_its_vector_even_without_learning(start, clients):
     brain, url, store = start(StubMind('[casual_happy]"Noted."'), learn=False, learn_idle_s=0.05)
     asked: list[list[str]] = []
@@ -1176,3 +1201,41 @@ def test_waiting_for_the_bridge_to_keep_a_turn_never_holds_his_next_talk(start, 
     assert time.monotonic() - began < PROTECT_WAIT_S / 2 and events[-1][0] == "end"
     said = whole_read(fake_ollama, brain)
     assert {"role": "user", "content": "Hello"} not in conversation(said)  # dropped by his next message, as before
+
+
+# The lead's ask with F: one recorded pair, a crisis-flagged turn that states a name and a fact, then a recall ask; the
+# same pair unflagged beside it. The store's facts, her name for him and the recall block for the ask are written to
+# Fixtures/crisis_recall_pair.json; CrisisRecallPairTests.swift runs the same turns through BrainSession on a
+# MemoryStore and must give the same three. AMIKA_RECORD=1 rewrites the fixture. Made-up text only.
+PAIR_FIXTURE = Path(__file__).resolve().parents[2] / "AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_recall_pair.json"
+PAIR_SAID = "My name is Riley. My dog is called Biscuit. I wrote goodbye letters to my family today."
+PAIR_ASK = "Do you remember what my dog is called?"
+PAIR_AT = 1796572800.0  # 2026-12-06 12:00 UTC
+PAIR_PLAIN = "[Context: time 21:00]"
+
+
+def _pair(start, clients, flagged: bool) -> dict:
+    brain, url, store = start(StubMind('[casual_neutral]"I\'m here."'))
+    store.clock = lambda: PAIR_AT
+    client = clients(url)
+    client.say(PAIR_SAID, "t1", CRISIS_LINE if flagged else PAIR_PLAIN)
+    store.clock = lambda: PAIR_AT + 60
+    client.say(PAIR_ASK, "t2", PAIR_PLAIN)
+    return {"flagged": flagged, "said": PAIR_SAID, "ask": PAIR_ASK, "at": PAIR_AT,
+            "context": CRISIS_LINE if flagged else PAIR_PLAIN, "plain": PAIR_PLAIN,
+            "facts": sorted([f.kind, f.text] for f in store.facts()), "user_name": brain.persona.user_name,
+            "recall": store.recall(PAIR_ASK, brain.max_turns, mark=False).block()}
+
+
+@pytest.mark.parametrize("flagged", [True, False], ids=["flagged", "plain"])
+def test_a_crisis_flagged_pair_gives_what_the_fixture_holds(start, clients, flagged):
+    got = _pair(start, clients, flagged)
+    name = "flagged" if flagged else "plain"
+    if os.environ.get("AMIKA_RECORD") == "1":
+        held = json.loads(PAIR_FIXTURE.read_text()) if PAIR_FIXTURE.exists() else {}
+        PAIR_FIXTURE.write_text(json.dumps({**held, name: got}, indent=1, ensure_ascii=False, sort_keys=True) + "\n")
+    assert got == json.loads(PAIR_FIXTURE.read_text())[name]
+    if flagged:
+        assert got["facts"] == [] and got["user_name"] == "Sam" and "Biscuit" not in got["recall"]
+    else:
+        assert got["facts"] and got["user_name"] == "Riley" and "Biscuit" in got["recall"]

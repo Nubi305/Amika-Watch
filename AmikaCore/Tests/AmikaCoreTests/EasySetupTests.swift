@@ -193,6 +193,14 @@ struct EasySetupFlowTests {
         for text in defaultPath.dropLast(2) {  // digestNote and lookLine are Demo Mode's own (Later, no Mac)
             #expect(!text.contains("Demo"), "\(text)")
         }
+        // The no-Mac walk: the Mac only where it is offered as optional (its own step and the Add button).
+        // Demo Mode's and Look's lines invite a Mac ("Add your Mac in Settings"); they never say one is missing or down.
+        let offersTheMac: Set<String> = [OnboardingText.macTitle, OnboardingText.macWhy, OnboardingText.addMac,
+                                         LookWithMe.needsMac, DemoMode.digestNote, DemoMode.lookLine]
+        for text in defaultPath.dropLast(2) where !offersTheMac.contains(text) && !SetupAction.allCases.map(\.title).contains(text)
+                                                  && !SetupRowID.allCases.map(\.title).contains(text) {
+            #expect(!text.contains("Mac"), "\(text)")
+        }
         #expect(OnboardingText.mindAsk(bytes: 2_500_000_000) == "Her mind is a 2.5 GB download. It needs Wi-Fi unless you allow cellular.")
         #expect(OnboardingText.title(.mind) == "Her mind" && OnboardingText.title(.mac) == "Your Mac (optional)")
         #expect(OnboardingText.title(.watch) == "Your Apple Watch")
@@ -579,6 +587,16 @@ struct EasySetupSourceTests {
         DeleteAllTests.appSources().first { $0.path == path }?.text ?? ""
     }
 
+    /// The UI no-Mac walk copies the demos' Mac offers as text (UI tests can't import AmikaCore); they must match
+    /// (Compile 49017790121: the Digest's demo note was missing from the walk's allowed set).
+    @Test func theNoMacWalkAllowsTheDemosMacOffersWordForWord() throws {
+        let url = DeleteAllTests.repo.appendingPathComponent("AmikaPhoneUITests/EasySetupUITests.swift")
+        let walk = try String(contentsOf: url, encoding: .utf8)
+        for offer in [DemoMode.digestNote, DemoMode.lookLine, LookWithMe.needsMac] {
+            #expect(walk.contains("\"\(offer)\""), "the walk's allowed set has \(offer)")
+        }
+    }
+
     /// Review S1 (D-290): Delete All during her mind's download, files kept, stopped nothing; S3: its failure stayed.
     @Test func deleteAllStopsHerMindsDownloadBeforeItForgetsTheConsent() throws {
         let downloads = Self.source("AmikaPhone/Services/ModelDownloads.swift")
@@ -814,7 +832,9 @@ struct EasySetupReviewTests {
         #expect(tabs.contains("if let error = model.digestError, !model.apiKey.isEmpty {"))
         // The Watch hears no Bridge status while no Mac is paired (its "Bridge offline" banner).
         let model = Self.source("AmikaPhone/Models/PhoneModel.swift")
-        #expect(model.contains("if !apiKey.isEmpty {\n            connectivity.sendOrQueue(.bridgeStatus("))
+        // The decision is BridgeStatusReport's (tested in BridgeStatusReportTests); the app sends only what it returns.
+        #expect(model.contains("if let report = BridgeStatusReport.message(apiKey: apiKey, bridgeUp: bridgeUp, brainUp: brainUp) {\n            connectivity.sendOrQueue(report)"))
+        #expect(!model.contains("sendOrQueue(.bridgeStatus("), "no other way to send it")
         // fable-review-app N1: her mind's sheet names every stopped download, with the card's Try again.
         let sheet = Self.source("AmikaPhone/Views/ModelDownloadViews.swift")
         #expect(sheet.contains("Text(SetupMind.failedLine(failure, shortBy: nil))"))
@@ -1196,5 +1216,23 @@ struct CrisisCountryStepTests {
         var resumed = decoded
         let handled = resumed.handle(.next)
         #expect(handled && resumed.step == .crisisCountry)
+    }
+}
+
+/// The lead's no-Mac walk: the Watch's "Bridge offline" banner comes only from a bridgeStatus message, and the iPhone
+/// sends one only with a Mac paired.
+@Suite("Easy setup: the Bridge's status reaches the Watch only with a Mac")
+struct BridgeStatusReportTests {
+    @Test func noKeyNoMessage() {
+        for key in ["", "  ", "\n"] {
+            for up in [true, false] {
+                #expect(BridgeStatusReport.message(apiKey: key, bridgeUp: up, brainUp: up) == nil, "key '\(key)'")
+            }
+        }
+    }
+
+    @Test func aKeySendsTheStatusAsMeasured() {
+        let sent = BridgeStatusReport.message(apiKey: "made-up-key", bridgeUp: false, brainUp: true, id: "s1", at: 7)
+        #expect(sent == .bridgeStatus(BridgeStatus(id: "s1", timestamp: 7, bridgeConnected: false, openAmikaConnected: true)))
     }
 }

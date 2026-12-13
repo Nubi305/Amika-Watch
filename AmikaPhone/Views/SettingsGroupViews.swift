@@ -247,7 +247,7 @@ struct CrisisSettingsSection: View {
         } header: {
             Text("Crisis support")
         } footer: {
-            Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. Nothing about it is saved.").foregroundStyle(.amikaText)
+            Text("If something you say sounds like you're in crisis, a card with free helplines shows beside her reply. She learns nothing from that message.").foregroundStyle(.amikaText)
         }
     }
 }
