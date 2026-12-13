@@ -607,3 +607,28 @@ Before the decimal fix, _sentences cut at the dot in a decimal, and _numbers rea
 Tuning set /tmp/claude-0/s/582874239977/scratchpad/r54/classb_tune.json (110 cases, written by a subagent). Baseline on today's tree before any change: right_shown changed 5 of 25 (gate open 14); right_bare changed 12 of 25 (gate open 13); made_unrelated changed 16 of 20 (made-up stays 4); made_near changed 9 of 20 (made-up stays 11); product_rate changed 5 of 20 (gate open 7). Part A draft (monkeypatch in partA.py, sum or difference of two held operands, matched to his ask or sharing a content word with her sentence; his-line operands counted as matched): right_shown changed 2 of 25 (gate open 14); every other count unchanged. On his_life_derive54b and his_life_heldwrong54 the part A draft changed nothing from the baseline. Not built into Ground.value.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11306 subagent","3534add4:L11314 agent","3534add4:L11324 tool","3534add4:L11339 tool","3534add4:L11343 agent","3534add4:L11348 tool"],"by":["claude-code"]} -->
+
+## D-1841 his-life D-470 (1) follow-up: the grounding side keeps a decimal's part after the dot as its own number too
+Decision: in recall_care (and BrainCare.swift), a decimal in the grounding side (his words, rows, context) also keeps its part after the dot as its own number, as before; her own decimal in a reply still reads as one number, so a wrong "6.4" never stands on a held 6.
+Why: after the one-number decimal fix, test_round_20_a_value_he_gave_asked_back_stays[fresh-told_back-01] failed on 'I paid $38.50 for the concert parking.' because deed_care's own splitter still cuts "$38.50" into "$38." and "50.", and the "50." piece no longer matched the value, so it was cut.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11413 tool","3534add4:L11417 agent","3534add4:L11438 tool","3534add4:L11447 agent","3534add4:L11448 tool","3534add4:L11458 agent","3534add4:L11467 agent","3534add4:L11510 agent"],"by":["claude-code"]} -->
+
+## D-1842 his-life D-470 (2) / round 54c2: ship the typed-row no-'my' gate (draft 2) as frozen
+Decision: an ask with no 'my' after a thing of theirs opens recall care's tier 1 (asks_thing) when an ask word names a value type (time, code, or number), a thing is named, and one row they gave holds every word of the thing with a value of that type. Shipped as frozen draft 2 (typed-row gate), ported to Swift and recorded in recall_sets.json.
+Why: draft 1 (a word shared with a row) cut 14 of 20 wrong values but changed 4 of 20 general-knowledge answers, which fails the bar of 2; draft 2 cut 10 of 20 with right answers lost 0 of 15 and general answers changed 1 of 20. The gain bar was missed, so KNOWN_ISSUES records it as shipped with the bar missed.
+Rejected: draft 1 (word-share gate, too many general answers changed).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11581 tool","3534add4:L11622 tool","3534add4:L11698 tool","3534add4:L11712 tool","3534add4:L11715 agent","3534add4:L11739 tool","3534add4:L11779 agent"],"by":["claude-code"]} -->
+
+## D-1843 Class b part A is judged once, on a fresh set, after freezing
+Decision: part A (partA_frozen.py, sha1 dc752401) is judged only on a fresh blind set written by a helper, not on the tuning set. Tuning numbers are not a result.
+Why: the agent's own rule stated in the session: the tuning numbers 'don't count as a result: part A is judged only on a second stranger's set after the draft is frozen.'
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11403 agent","3534add4:L11822 agent","3534add4:L11831 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1843 Dropping the nearness condition in class b part A lets three more made-up answers stand
+On classb_tune.json, part A with the nearness condition changed 13 of 20 made-up answers (made_unrelated); without it, 20 of 20, but three more made-up sums stand on the tuning set (u4, u14, u20: sums of unrelated held numbers). Keeping nearness in the frozen draft.
+Unsure (self-check): The note gives the made_unrelated counts the wrong way round: without nearness, the run at L11811 shows 'made_unrelated: changed 13 of 20 [made-up stays 7]', and the three extra stands (u4, u14, u20) mean nearness cuts more, not fewer. The transcript: "On classb_tune.json, part A with the nearness condition changed 13 of 20 made-up answers (made_unrelated); without it, 20 of 20" (L11811, L11816, L11817).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L11810 agent","3534add4:L11811 tool","3534add4:L11815 agent","3534add4:L11817 tool","3534add4:L11822 agent","3534add4:L11816 agent"],"by":["claude-code"]} -->
