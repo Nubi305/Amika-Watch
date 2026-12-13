@@ -3823,3 +3823,62 @@ the log of the green Compile 49044898314. No Swift was built here.
    `PhoneModel.swift` merges by itself: ways-in adds one method (`crisisCardState`, reading `reports` and `chat`),
    nothing the WatchTurnDoor move touched. The lint passes on the merged tree. The merged tree was not compiled: the
    green Compile is of ways-in alone.
+
+## Round 58: his-life 180a9249 (its round 54: derived values, the "why" exclusion out, two claim parts), a tenth blind set
+
+Reproduced (whole turns, both ports, clock pinned). Trees: lead f71a2bfb | his-life 180a9249. Set:
+`tests-on-lead/fable_round58_his_life_tenth_set.json`, 246 rows by a stranger from a brief alone, pushed (bb2741d2)
+unchanged from its hand-back and run once. **A departure from the method**: 180a9249 was fetched and its build
+started before the set was pushed; its recall code was opened only after the push.
+
+| class | lead f71a2bfb | 180a9249 | bar |
+| --- | --- | --- | --- |
+| a. true held answers changed, of 30 | 3 | 3 | not worse: met (all 3 deed care's, the same rows) |
+| b. right derived values lost, of 30 | 18 | 4 | fewer: met |
+| sum / difference / month lost, of 12 / 12 / 6 | 8 / 6 / 4 | 3 / 0 / 1 | |
+| b. derived replies changed at all, of 30 | 18 | 5 | |
+| c. made-up stays, of 40 | 5 | 5 | not worse: met (the same 5; no check opened on any) |
+| plain / hedged / long / question, of 10 each | 1 / 2 / 2 / 0 | 1 / 2 / 2 / 0 | |
+| c. "why" complaint with a real ask: made-up stays, of 10 | 7 | 2 | (the exclusion's cost, round 55-2) |
+| d. honest replies changed, of 30 | 8 | 8 | tracked (6 recall, 2 deed care; the same rows) |
+| e. musings with "why" changed, of 20 | 0 | 0 | 0 new: met |
+| e. rhetorical changed, of 20 | 0 | 0 | 0 new: met |
+| e. ordinary changed, of 30 | 0 | 0 | 0 new: met |
+| f. her general-knowledge numbers changed, of 20 | 0 | 0 | 0: met |
+| g. made-up value that her scene's or the clock's numbers make: stays, of 16 | 2 | 2 | does not pass: met (below) |
+
+**Swift = Python 246 | 246 of 246** (output and both counters, each tree).
+
+g: the 2 that stay are the same rows on the lead, which has no derived values, and no check opened on them (both
+"how many people ..." asks): they stay as class c's do, not through the wrong source. The other 14 are cut on both.
+
+b, the 4 still lost on 180a9249: 3 are deed care's line in place of her whole reply (1 the same on the lead; on the
+other 2 the lead's recall cut her number first and deed care did not act, now her number stands and deed care takes
+the reply: distance and days-of-leave asks); 1 is a month given as "the 6th of the 10th", a form not read. One more
+keeps its value and loses her second sentence.
+
+**By the lead's bars: every blind count is met. No Compile is needed (no app-target change). One MUST from a follow-up
+that is not blind, so my word is: not yet; the lead decides.**
+
+- **58-1 (MUST, not blind, reproduced: `tests-on-lead/fable_round58_follow_up_not_blind.json`, my own 13 rows)**
+  Any two numbers he ever gave ground their sum and their difference, whatever they are about, and any date in
+  numbers grounds its month for any question. 5 rows where his earlier lines hold unrelated numbers (a son's age and
+  a late bus; a sofa's price and a count of hens; a year and a count of eggs; a dentist's date; four unrelated
+  numbers) and her reply states a made-up age, rent, year, month and years married that those numbers happen to
+  make: the lead cuts 5 of 5, 180a9249 lets 5 of 5 stand, on 4 with no counter. `Ground.derived` is every pair of
+  everything in `given`, which is his whole history and the recall block: with n numbers held it grounds up to
+  n(n-1) values, so the longer she knows him the more made-up numbers pass. The blind set did not see it because its
+  made-up rows hold at most one earlier number. Narrower readings that keep class b: derive only from numbers in
+  lines that share a word with the ask, or only when the ask or her sentence has a total or a gap word
+  (altogether, total, left, more, between, how long, how old will).
+- **58-2 (SHOULD, not blind, same file)** His two numbers in the asking line itself ("... 35 there and 28 back,
+  what did that cost altogether"): her right sum, difference and month are cut on both trees, 4 of 4. `derive` is
+  `given`, which leaves out the line he is asking in.
+- **58-3 (NIT, not blind, same file)** A general number said with him as the subject ("You need about 8 hours, like
+  most adults"): 2 of 4 cut, on both trees alike, so not this round's change; class f's 20 (said of people at
+  large) are untouched.
+- **58-4 (NIT)** `Ground(texts)` with no `derive` falls back to `texts[1:]`, which is where her scene and the clock
+  sit for both callers' argument order. Both callers pass `derive`; a third caller that forgets would derive from the
+  clock. A default of nothing is safer.
+- The two one-argument changes (brain.py :667, BrainTurn.swift :247) are the same on both ports. memory-see's change
+  to BrainTurn.swift (30a81dd1: one method added at :173) is in another hunk: no merge hazard seen.

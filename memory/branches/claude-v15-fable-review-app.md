@@ -235,3 +235,8 @@ phone-turn dc121666 changes DeleteAllUITests so the footer check reads the confi
 In round 55's ninth-set probe, one ordinary row lost her first sentence because day care fired (day_fired), which round 55 wrote as 'no counter raised'. The cut shows only when the probe pins the clock to a weekday at 21:00 (mind.clock, default persona, one turn, no history); with the wall clock the row comes back whole. The other changed ordinary row is deed care's (deed_fired 1). Corrected in docs/reviews/fable-app.md at 2ba9e68a (Round 56).
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L7845 agent","dc57bcd2:L7846 tool","dc57bcd2:L7851 agent","dc57bcd2:L7856 agent","dc57bcd2:L7861 tool","dc57bcd2:L7864 agent","dc57bcd2:L7873 agent"],"by":["claude-code"]} -->
+
+## F-ci-1200 lint_ui_links lets most direct XCUIApplication.open calls past it
+The link lint .github/scripts/lint_ui_links.py was tried on 27 made-up Swift snippets in round 57 (ways-in 070c3602). It caught only the plain forms (`app.open(url)` and `XCUIApplication().open(url)` among them) and passed 19 of 27, including a line break before `.open` (`lint_ui_links: ok`), a `let App = XCUIApplication()` alias, and a helper alias. Not fixed; reported to the lead as a SHOULD.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L7964 tool","dc57bcd2:L8037 agent"],"by":["claude-code"]} -->
