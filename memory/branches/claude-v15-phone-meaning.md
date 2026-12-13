@@ -304,3 +304,25 @@ In compile.yml the probe named on the last line of docs/compile/REQUEST.md runs 
 A Monitor call with timeout_ms 7200000 was refused: "timeout_ms must be ≤ 3600000" (InputValidationError). Worked: a Bash call with timeout 7200000 and run_in_background true, which ran and reported its output file.
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2741 tool","119471bb:L2743 agent","119471bb:L2744 tool"],"by":["claude-code"]} -->
+
+## D-2516 Phone-meaning: the screen-beside-meaning check is six lines; the heavy timing is release-only
+Decision: the claim that meaning work leaves the crisis screen as it was is proven on six lines in a serialized suite (MeaningLeavesTheScreenTests in AmikaCore/Tests/AmikaCoreTests/MeaningEncoderTests.swift). The bge-small shape timing (MeaningShapeTimingTests/timeOneRowAnd2000) is release-only. The whole-set and real-file claims stay in MeaningRealFilesTests.
+Why: on Linux, debug, each test alone: MeaningShapeTimingTests/timeOneRowAnd2000 took 24.468 s and MeaningLeavesTheScreenTests/theScreensVerdictsAreTheSameToTheBitWithMeaningRunning took 15.940 s; every other Meaning or CrisisScreenGate test was under 2.5 s. The lead's Compile 49059212581 stalled in core-mac: SWIFT-TEST-STALLED, no output for 150 s, and every finished test took 199 to 241 s.
+Why: after the change, the full Swift suite took 82.2 s on my tree (2,931 tests) and 106.8 s on the lead's (2,886 tests), which is within the lead's 30 s bar.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["119471bb:L2951 tool","119471bb:L2970 tool","119471bb:L2986 tool","119471bb:L3037 agent","119471bb:L3038 agent"],"by":["claude-code"]} -->
+
+## F-build-2506 AmikaCore full swift test time on the phone-meaning tree
+On this Linux PC (Swift 6.2.4, debug) the full AmikaCore suite on 1d4c001 passed: 2931 tests in 534 suites, after 82.203 seconds. The same check on the lead's commit 8ee4d96, run in a git worktree, passed 2886 tests in 523 suites, after 106.806 seconds. Newer than the 1234-test count in F-build-03.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3025 tool","119471bb:L3030 tool","119471bb:L3037 agent"],"by":["claude-code"]} -->
+
+## F-ci-2502 Compile 49059212581 probes passed; apple job crash check printed no report
+Compile 49059212581 apple job: the probe 'Crisis card beside her reply' passed in 192.153 s and 'card over first run' passed in 30.727 s. The crash step printed `CRASH-NONE no AmikaPhone report in /Users/runner/Library/Logs/DiagnosticReports since 1797130812`. compile.yml does not print the .ipa size.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3047 agent","119471bb:L3053 tool","119471bb:L3060 tool"],"by":["claude-code"]} -->
+
+## F-tools-2506 column is not installed on this Linux PC
+`column` is not installed on this Linux PC: `/bin/bash: line 1: column: command not found`. Format sorted timing tables with awk instead.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2982 tool","119471bb:L2985 agent"],"by":["claude-code"]} -->
