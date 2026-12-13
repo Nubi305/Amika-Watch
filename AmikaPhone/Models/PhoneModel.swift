@@ -141,6 +141,7 @@ final class PhoneModel {
     init(connectivity: PhoneConnectivityManager = .shared) {
         self.connectivity = connectivity
         connectivity.onMessage = { [weak self] in self?.handle($0) }
+        PhoneNeedsYou.shared.attach(self)  // needs-you: Chat's lines (what they told her since) and macPaired
         connectivity.onWatchReachability = { [weak self] in self?.watchReachable = $0 }
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkAssemblers() }
@@ -563,6 +564,8 @@ final class PhoneModel {
             case .drop:  // said before Delete All: gone with everything else; the Watch may forget it too
                 connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
             }
+        case .needsYou(let m):  // needs-you's list on the Watch (PhoneNeedsYou.handle)
+            PhoneNeedsYou.shared.handle(m)
         default:
             if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
             if WatchThreadRelay.handle(message, model: self) { return }  // watch-screens: Mark Done, Open on iPhone
@@ -1182,6 +1185,7 @@ extension PhoneModel {
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         await PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
@@ -1593,6 +1597,11 @@ extension PhoneModel {
         }
         let care = TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)?.care
         if let told = reports.end(id, line: care) { deliver(id, told) }
+        // needs-you: her honest line to their question about their own life lists it (never a flagged turn, never
+        // during Delete All); every turn's end reads the list again.
+        PhoneNeedsYou.shared.turnEnded(id, said: TurnDoor.said(chat, turn: id, turnId: \.turnId, hers: \.fromAmika, text: \.text),
+                                       reply: TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)?.text,
+                                       care: care, deleting: refusesTurns || gone(id))
     }
 
     /// The model screen read these words for this turn (round 32-2): it is on (not the phrase screen standing in for a
@@ -1602,6 +1611,7 @@ extension PhoneModel {
     }
 
     private func deliver(_ id: String, _ told: TurnDoor.Reports.Tell) {
+        if case .flagged = told.result { PhoneNeedsYou.shared.flagged(id) }  // needs-you: the quiet hour after a flag
         if told.first, door?.id == id { door?.screened(told.result) }
         onScreened?(id, told.source, told.result)
     }

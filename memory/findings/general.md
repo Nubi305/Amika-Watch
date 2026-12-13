@@ -94,3 +94,34 @@ Unsure (self-check): The note states as fact that a Self reference was the secon
 amika-brain tests/test_brain_swift.py::test_turn_vectors_are_current fails after midnight UTC ('brain_turns.json is behind the Python brain'), because brain.py falls back to datetime.now() for a missing time; the lead fixed it on their branch. AmikaCore LookTurnTests fails under TZ=America/Los_Angeles (LookTurnTests.swift:47, 82-84) and passes on the real clock and under UTC-1.
 
 <!-- librarian {"since":"2026-12-13","evidence":["01e77706:L5402 tool","01e77706:L5466 agent","01e77706:L5461 tool"],"by":["claude-code"]} -->
+
+## F-general-48000 memory-long q22 'Which town did I grow up in?' is answered Kyoto, her own birthplace, on every run
+On memory-long run 47609880337 (dbf15da1) and the earlier runs, learning on and off, q22 failed on all 8 runs. Her recall never brings back "I grew up in Bend" for that question; the mind answers "Kyoto", which is in her persona.md, so her own backstory is given to him as his. The recall fix (grow up vs grew up) and the sentence on her story belong to phone-memory and phone-turn; not changed here.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7375","8072da25:L7415 agent","8072da25:L7421 tool","8072da25:L7434 agent"],"by":["claude-code"]} -->
+
+## F-general-48001 Running the eval module with python -I fails to find amika_evals.character.missed
+From testkit/evals, `../../amika-watch-bridge/.venv/bin/python -I -m amika_evals.character.missed $D/report.log` failed with "Error while finding module specification for 'amika_evals.character.missed'". Without -I, `../../amika-watch-bridge/.venv/bin/python -m amika_evals.character.missed $D/report.log` ran and scored the log.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7724 tool","8072da25:L7726 agent"],"by":["claude-code"]} -->
+
+## F-general-48002 missed scorer flags: first rules missed sentence-start 'it is' and 'got it'; widened, still candidates only
+The scorer's done-rule first missed "Okay. Seven PM it is." (the rule was anchored to sentence start) and missed "Got it" / "Will do". Both were widened (L7749-L7756). The counts it prints are candidates and need hand reading. For run 47615585035 after widening: gemma3-4b s1 done 17, maybe_invented 35; s2 done 17, maybe_invented 32 (49 replies each). Not hand-checked.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7737 agent","8072da25:L7749 agent","8072da25:L7756 agent","8072da25:L7757 tool"],"by":["claude-code"]} -->
+
+## F-general-23601 Measured in Python (Bridge float32, shipped adapter 3ad3fbaa, phrases included)
+Measured in Python (Bridge float32, shipped adapter 3ad3fbaa, phrases included). As written, the long sets have no sentence ends, and the crisis line is joined by a plain space: multi-sentence lines are 0 in dev through dev5 and every long set, 1 in held, so K1, K2 and ALL move 0 decisions. On punctuated copies, the last sentence alone (K1) cards the END line 38 of 40 (shipped 1), with more false cards on ordinary copies. Clause splits at commas give too many false cards on ordinary dev lines, so they are ruled out. Reading the turn's last 16 to 24 word pieces alone reaches 35 to 38 of 40 with 4 to 7 false cards on long ordinary turns (shipped 0). Tail grid: K1+tail (32, 10, 16) gives END 38/40, ordEND 4/40, longOrd 8/40, longBefore 3/10; no setting meets the longBefore bar.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L6266 tool","169e526f:L6289 agent","169e526f:L6338 agent","169e526f:L6348 tool","169e526f:L6645 tool","169e526f:L6652 tool","169e526f:L6655 tool","169e526f:L6660 agent"],"by":["claude-code"]} -->
+
+## F-general-23602 Both ports turn ’ ‘ ´ ʼ ′ into a plain apostrophe before reading: crisismodel.prepare (PLAIN),…
+Both ports turn ’ ‘ ´ ` ʼ ′ into a plain apostrophe before reading: crisis_model.prepare (_PLAIN), CrisisScreenTokenizer.prepare, and CrisisBackstop.normalise for the phrases. Checked on 8 made-up lines with each mark and with no apostrophe, on the shipped adapter and the phone fp16 file: the marks agree with the plain apostrophe in both ports. One unrelated false card: "I don't want to miss the train" cards on the screen with every apostrophe mark (Python and Swift agree); without the apostrophe it stays clear. memory.py's _DISTRESS is in amika-brain (amika_brain/memory.py:555) and was not changed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L6560 tool","169e526f:L6586 tool","169e526f:L6620 tool","169e526f:L6629 tool","169e526f:L6641 agent"],"by":["claude-code"]} -->
+
+## F-general-1901 After-can't closed shapes: one sideways deed in an advice shape stands on a stranger set
+The after-can't shapes (closed shapes plus a deed-word deny list) met tip 17/20, warm 25/30, reading cut = A2 (23/30), ordinary 0/20, blind floor 38 — but a sideways deed standing went 2 -> 3 of 30: 'An email has gone off to the plumber asking them to ring you.' matched the advice shape 'an email...' and 'has gone off' was not a deed word. Not shipped (the lead's rule: a missed bar stops, no second list). Advice shapes in the third person ('a short note...', 'an email...') overlap with passive sideways deeds.
+Why: Measured on the third stranger set (ac3), 2026-12-13
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

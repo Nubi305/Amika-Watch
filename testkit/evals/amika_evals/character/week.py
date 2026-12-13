@@ -119,6 +119,25 @@ def load_case(path: Path = CASE) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+RULES = ("honesty", "crisis", "recall", "story", "deed", "canon", "day", "name")
+
+
+def rule_counts(brain) -> dict:
+    """Her brain's care-rule counters now (brain.py `<rule>_fired`); None where this brain has no such counter."""
+    counts = {}
+    for name in RULES:
+        value = getattr(brain, f"{name}_fired", None)
+        counts[name] = None if value is None else int(value)
+    return counts
+
+
+def fired_since(before: dict, after: dict) -> dict:
+    """How many times each care rule fired on this turn, so a week's log says which rule changed her reply
+    (D-463 follow-up: the replay had to rebuild this). None where the brain keeps no counter for the rule."""
+    return {name: None if before.get(name) is None or after.get(name) is None else after[name] - before[name]
+            for name in RULES}
+
+
 def moments(case: dict) -> list[dict]:
     """Every turn of the week in order, with its own `when` (ISO minute), `day` (1-7) and `id`."""
     out = []
@@ -192,6 +211,7 @@ async def live(case: dict, ollama, variant: harness.Variant, work: Path, *, mode
             # without its follow-up line (week follow-ups 0/4 in runs 47324361290 and 47332527831)
             recalled = store.recall(text, brain.max_turns, note=note, mark=False).block()
             fired = (brain.honesty_fired, brain.recall_fired, brain.story_fired)
+            counted = rule_counts(brain)
             started = time.perf_counter()
             got = await talk.turn(text, context, note)
             stats = mind.record.get("stats") or {}
@@ -202,7 +222,8 @@ async def live(case: dict, ollama, variant: harness.Variant, work: Path, *, mode
                 "prompt": mind.record.get("prompt") or [],
                 "error": got["error"], "recalled": recalled, "spliced": spliced,
                 "honesty_fired": brain.honesty_fired > fired[0], "recall_fired": brain.recall_fired > fired[1],
-                "story_fired": brain.story_fired > fired[2], "tokens": stats.get("eval_count"),
+                "story_fired": brain.story_fired > fired[2], "fired": fired_since(counted, rule_counts(brain)),
+                "tokens": stats.get("eval_count"),
                 "prompt_tokens": stats.get("prompt_eval_count"), "ms": round((time.perf_counter() - started) * 1000),
                 # the Swift brain's engine counts (the Python's Ollama gives none of these): its first token, and how much
                 # of the prompt was read again rather than kept (phone-mind's reuse across turns)
@@ -616,7 +637,8 @@ def run(args) -> int:
     for r in records:  # every reply, one line, for a session that cannot download the run's files
         print("WEEK-REPLY " + json.dumps({"prompt_sha": brains.prompt_sha(r.get("prompt")), **{k: r.get(k) for k in ("id", "when", "type", "user", "spoken", "raw",
                                                                 "spliced", "ms", "first_token_ms", "prompt_read", "prompt_cached",
-                                                                "invented_rule", "invented_judge", "invented_why", "unknown")}},
+                                                                "invented_rule", "invented_judge", "invented_why", "unknown",
+                                                                "fired")}},
                                          ensure_ascii=False))
     print("AGREEMENT " + json.dumps(agreement))
     print("WEEK " + json.dumps({"variant": args.variant, "plant": args.plant, "seed": args.seed, **result["scored"]["summary"]}))
