@@ -702,3 +702,43 @@ Why: The build the user installs
 The phone-ship hand-over build is IPA 49039414259, 183.5 MB (F-build-110). Compare the 200 MB bar against this run, not against the older 183.4 MB run 49014852948.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-build-2400 Phone-turn door: extension with stored properties fails the apple compile
+Finding: compile 47709390415 on claude/v15-ways-in at 12b6622 failed the apple job with the error 'extensions must not contain stored properties' at AmikaPhone/Models/PhoneModel.swift lines 1359 and 1368 (`var onScreened` and `@ObservationIgnored private var door`, from phone-turn's a39f7ff). Fixed by phone-turn in 2cc8e9b5, which moves both into the PhoneModel class body and adds a Linux test for it. core-mac passed on that run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L874 tool","8bf8fdb8:L885 agent","8bf8fdb8:L891 agent","8bf8fdb8:L907 agent"],"by":["claude-code"]} -->
+
+## F-build-1801 Swift: a Ground property named numbers shadows the static numbers() function in BrainCare.swift
+Calling `numbers(sentence)` inside BrainRecallCare.Ground failed with `error: cannot call value of non-function type 'Set<Int>'` (BrainCare.swift:573) because the stored property `numbers` shadows the static function. Fix: qualify the call as `BrainRecallCare.numbers(sentence)`.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9704 tool","3534add4:L9707 agent","3534add4:L9708 agent"],"by":["claude-code"]} -->
+
+## F-build-1905 Swift DeedTurn: a second `let dropped` in the 53-1 loop fails to compile
+In AmikaCore/Sources/AmikaCore/BrainDeedCare.swift, adding the 53-1 tail loop after let dropped = Set(...) (unverified) failed with `error: invalid redeclaration of 'dropped'`. Fix: make the first declaration var dropped = Set(...) (unverified) and delete the second declaration. Then `swift test --filter "Deed|Story|Honesty|Parity"` passed 136 tests in 32 suites.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10146 tool","1636f301:L10150 agent","1636f301:L10156 tool"],"by":["claude-code"]} -->
+
+## F-build-1906 Stale amika-phone-turn binary fails check_all
+After a code generator touched AmikaCore/Sources/AmikaCore/BrainRules.swift without changing its content, check_all failed test_the_swift_brain_answers_the_harness_on_every_flow (testkit/evals/tests/test_brains.py:246) with `AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainRules.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)`. Fix: `export PATH=/opt/swift/usr/bin:$PATH`, then `rm -f AmikaCore/.build/debug/amika-phone-turn`, then `swift build --product amika-phone-turn` in AmikaCore/, then re-run check_all. A plain `swift build` is not enough: it printed `Build of product 'amika-phone-turn' complete! (2.18s)` and the check still failed. It is not a code fault.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L11191 tool","1636f301:L11194 tool","1636f301:L11198 agent","1636f301:L11238 tool","1636f301:L11276 tool","1636f301:L11289 tool","1636f301:L11295 agent"],"by":["claude-code"]} -->
+
+## F-build-1907 Honesty.swift line 244: NSString is not implicitly String
+Swift compile error in AmikaCore/Sources/AmikaCore/Honesty.swift:244: `'NSString' is not implicitly convertible to 'String'; did you mean to use 'as' to explicitly convert?` It came from `let text = normalise(stretch) as NSString` with `NSMutableString(string: text)`. Worked: `NSMutableString(string: text as String)`. Swift tests then ran.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12171 tool","1636f301:L12178 agent"],"by":["claude-code"]} -->
+
+## F-build-1908 BrainDeedCare.swift: normalise is not in scope; use norm
+`swift test` failed at AmikaCore/Sources/AmikaCore/BrainDeedCare.swift:414 with `error: cannot find 'normalise' in scope`. The Swift function is DeedCare.norm(_:) (unverified) (apostrophes to ', then Honesty.normalise). Fix: `let s = norm(sentence)`. The DeedCare|DeedTurnWiring|BrainParity|SeamHonesty filter then passed (65 tests).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12489 tool","1636f301:L12499 tool","1636f301:L12502 agent","1636f301:L12503 tool"],"by":["claude-code"]} -->
+
+## F-build-1909 BrainCare.split is not in scope from BrainDeedCare.swift
+Swift compile error: `cannot find 'BrainCare' in scope` at AmikaCore/Sources/AmikaCore/BrainDeedCare.swift:407 when the split was written as BrainCare.split. `static func split(_ s: String, _ pattern: PyRe)` is on `public enum BrainRecallCare` (BrainCare.swift:264). Fix: call BrainRecallCare.split(text, R.parts).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12819 tool","1636f301:L12827 tool","1636f301:L12829 agent","1636f301:L12830 tool"],"by":["claude-code"]} -->
+
+## F-build-1910 A fresh scratchpad worktree has no Bridge venv, which check_all needs
+check_all.sh runs the Bridge through amika-watch-bridge/.venv/bin/python (its line 11). A worktree made under the scratchpad has no such venv. The agent made amika-watch-bridge/.venv a symlink to /home/user/Amika-Watch/amika-watch-bridge/.venv before starting check_all.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12883 agent","1636f301:L12891 agent","1636f301:L12898 agent"],"by":["claude-code"]} -->

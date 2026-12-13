@@ -1225,6 +1225,18 @@ public enum BrainDayCare {
 // ------------------------------------------------------------------------------------------------ honesty.py, segments
 /// The honesty rule (D-65) on her segments (honesty.py `repair`); the text rule is `Honesty`.
 public enum BrainHonesty {
+    /// honesty.py `backstop` (round 54 item 3, every turn): her sentences that say she is human, or not a machine, go.
+    public static func backstop(_ segments: [BrainSegment]) -> ([BrainSegment], Bool) {
+        var out: [BrainSegment] = [], fired = false
+        for s in segments {
+            let (text, didFire) = Honesty.backstopped(s.text)
+            if !didFire { out.append(s); continue }
+            fired = true
+            if !text.isEmpty { out.append(BrainSegment(text, s.tone)) }
+        }
+        return (out, fired)
+    }
+
     public static func repair(_ segments: [BrainSegment], question: String?) -> ([BrainSegment], Bool) {
         if Honesty.honest(joinedText(segments)) { return (segments, false) }
         let rest = segments.compactMap { s -> BrainSegment? in

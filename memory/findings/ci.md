@@ -912,3 +912,99 @@ Compile 49046635612 on f71a2bfb: apple and core-mac green; BUILD SUCCEEDED and T
 Why: Closes the weeks-old Delete All red (F-ci-133) with a measurement, and is the first compile of the merged WatchTurnDoor
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-2400 Memory-parity tests fail core-mac on the lead's head and on ways-in's hand-over head
+Finding: on compile 47718137110 (a15d7fa) core-mac failed in MemoryRound18Tests (eachLineGivesWhatPythonGave) and MemoryParityTests with the error 'recorded an issue at MemoryParityTests.swift:387:9: Expectation failed: (tally.mismatches.count → 2) == 0'; the run reports 64 issues in 2472 tests. The lead's own compile 47717517358 on 0dd4a52 failed core-mac and apple too. The failing tests are not in ways-in's files. apple passed on 47718137110.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1081 tool","8bf8fdb8:L1089 agent","8bf8fdb8:L1090 tool"],"by":["claude-code"]} -->
+
+## F-ci-2401 The UI probe's printed summary does not reach the CI job log
+The WaysInUITests probe prints WAYS-IN-PROBE, but the line does not reach the apple job log (grep found nothing). The probe's result is read from the screenshots: .github/scripts/screens_from_log.py <job log> <out dir> writes the SCREENSHOT-BEGIN blocks as images.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1350 agent","8bf8fdb8:L1351 agent","8bf8fdb8:L1358 agent","8bf8fdb8:L1371 agent"],"by":["claude-code"]} -->
+
+## F-ci-2402 Compile 49018503882 on claude/v15-ways-in at a6464aaf: core-mac success; apple completed failure…
+Compile 49018503882 on claude/v15-ways-in at a6464aaf: core-mac success; apple completed failure at the Probe step (the iPhone UI tests the request's last line names). Failed test visible in the log: AmikaPhoneUITests.WaysInUITests testTheCrisisCardShowsOverTheKeyboard (46.114 s). The lead's report also names OverASheetAlreadyUp as failing. Five probe tests passed: both Ask tests, the audit (0 failures over 21 labels), and the keyboard MEASURE.
+Why: the ways-in round 51 probe, sent to the lead at L2375.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2346 tool","8bf8fdb8:L2375 agent"],"by":["claude-code"]} -->
+
+## F-ci-2403 Compile 49023911059 on claude/v15-ways-in at 8c198e0c: three crisis-card UI tests failed; the apple Probe step failed
+Compile 49023911059 on claude/v15-ways-in at 8c198e0c: BUILD SUCCEEDED; apple Probe step failed. Failed: testTheCardComesBackWhenTheAppClosesTheSheetUnderIt (63.143 s), testTheCrisisCardShowsOverTheKeyboard (40.649 s), testTheCrisisLinkShowsItsCardOverASheetAlreadyUp (34.521 s). Passed: testTheCrisisCardPassesTheAccessibilityAudit, testTheCrisisLinkWhileASheetComesIn, testTheCrisisLinkWhileASheetGoes. MEASURE ways-in crisis-over-keyboard keyboard-before=true keyboard-hittable-under-card=false done-hittable=true.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2417 tool","8bf8fdb8:L2421 agent","8bf8fdb8:L2427 tool"],"by":["claude-code"]} -->
+
+## F-ci-2404 Compile 49030318585 on claude/v15-ways-in at 028f197d: three crisis-card UI tests failed in the apple Probe s
+Compile 49030318585 on claude/v15-ways-in at 028f197d: core-mac success; apple completed failure at the Probe step. Failed: AmikaPhoneUITests.WaysInUITests testTheCardStaysWhenTheAppClosesTheSheetUnderIt (60.498 s), testTheCrisisCardShowsOverTheKeyboard (49.924 s), testTheCrisisLinkShowsItsCardOverASheetAlreadyUp (35.514 s). The error at WaysInUITests.swift:149 was 'XCTAssertTrue failed - the sheet under the card did not stay'. Passed: 7 tests, including testTheCrisisCardThroughTheBackgroundAndTwoLinks, testTheCrisisLinkWhileASheetComesIn and testTheCrisisLinkWhileASheetGoes. xcodebuild reported BUILD SUCCEEDED. Why: ways-in round 54 compile, reported to the lead as the probe for the crisis card over a sheet.
+Unsure (self-check): The note gives one error for all three failed tests, but the grep shows testTheCardStaysWhenTheAppClosesTheSheetUnderIt failing at lines 203, 205 and 178 ("the crisis card did not show", "the card's Done is not on screen", "the card did not stay on screen"); only testTheCrisisCardShowsOverTheKeyboar The transcript: "The error at WaysInUITests.swift:149 was 'XCTAssertTrue failed - the sheet under the card did not stay'." (L2774).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2579 tool","8bf8fdb8:L2553 tool","8bf8fdb8:L2561 agent","8bf8fdb8:L2774 tool"],"by":["claude-code"]} -->
+
+## F-ci-2405 compile.yml prints the app's crash reports after a probe
+Compile 49030318585 on claude/v15-ways-in at 028f197d: three probe tests ended with the screen on a fresh Home and no card or sheet, and xcodebuild's log showed no crash. compile.yml's apple job now has a `Job start` step (writes JOB_START) and a `Probe crash reports` step that always runs and never fails the job. It prints the AmikaPhone .ips reports newer than JOB_START (crash_reports.py --since) as CRASH-REPORT and CRASH- lines; with none it prints CRASH-NONE and the simulator's errors, faults and app-end lines from the last 40 minutes. Not measured yet: no run has shown a crash report.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2705 agent","8bf8fdb8:L2769 tool","8bf8fdb8:L2792 agent","8bf8fdb8:L2825 agent","8bf8fdb8:L2866 agent","8bf8fdb8:L2935 agent","8bf8fdb8:L2958 agent","8bf8fdb8:L2959 tool","8bf8fdb8:L2994 agent","8bf8fdb8:L3006 agent"],"by":["claude-code"]} -->
+
+## F-ci-2406 Python exact-text replace on compile.yml fails: its steps block appears in two jobs
+The steps block of compile.yml (checkout, then the Toolchain step) is the same in the apple and core-mac jobs. A Python rep() on that text failed with `AssertionError` (the anchor count was 2; the agent noted 'core-mac has the same steps'). What worked: anchor the replace on `timeout-minutes: 60` followed by the apple job's steps, then re-run the YAML parse and the pytest checks.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2947 agent","8bf8fdb8:L2952 tool","8bf8fdb8:L2957 agent","8bf8fdb8:L2958 agent","8bf8fdb8:L2959 tool"],"by":["claude-code"]} -->
+
+## F-ci-2407 Compile 49044898314 on claude/v15-ways-in at d435ea1a: all 12 probe tests passed
+Compile 49044898314 on claude/v15-ways-in at d435ea1a: build succeeded; core-mac AmikaCore swift test passed (2843 tests in 518 suites); apple probe passed 12 of 12 (WaysInUITests, KeepMemoryUITests/testOpenInAmikaWithTheExportSheetUpShowsTheFile). Keep-memory test passed in the same process (pid 28742). CRASH-NONE since the job's start. Not measured: VoiceOver focus and speech, app switcher snapshot, permission alert on screen, a real iPhone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3331 tool","8bf8fdb8:L3339 agent"],"by":["claude-code"]} -->
+
+## F-ci-137 Lead Compile 49053200870 (ways-in merged, 9fda6f61): green; all 14 probe tests passed on a Mac, no crash report
+WaysInUITests whole (13) and KeepMemoryUITests/testOpenInAmikaWithTheExportSheetUpShowsTheFile passed; CRASH-NONE from the new crash-report step. First Mac runs of testTheTalkLinkOpensTheAmikaTabAndDoesNotStartListening (11.9 s) and testTheCrisisCardOverFirstRunAndDoneReturnsToIt (20.5 s): both passed. The 13 WaysIn tests took about 320 s together and the export test 97.5 s, so the whole class fits the 35-minute probe step. Batch 22 (true-word A2, a6356f0a) went on top after gate full68 passed (amika-brain 2952 passed, Bridge 3704, Swift 2886 tests in 523 suites); IPA run 49056610660 on a6356f0a was dispatched for the next hand-over build. On a real iPhone: not measured.
+Why: The job log of run 49053200870, apple job 150886870468, read 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-138 easy-setup Compile 49050320424: not green; the probe step hit its 35 minutes, each place or restore of the setup notice
+No assertion failed. testNewScreensPassTheAuditLargestDark passed in 787 s. testNewScreensPassTheAuditLargestLight was cut at about 1086 s: fast up to Home (298 s), then placing the notice took 155 s, the restore after the measured contrast pass 145 s and the next restore 149 s; Apple's contrast audit returned -56 after 26 s and the measured contrast was 16.99:1 and 6.45:1. So restoring after every audit pass (582373f3) is right in kind but too slow to fit the test's own 1200 s budget or two tests in one probe step. Sent back: TIMING lines around each step, frames from one snapshot and one scroll, 20 s or less per restore, the Light test alone in the probe, split the test rather than lengthen the step. Not merged. The claim stays: the nightly red on the notice's OK is a test fault (Apple's audit scrolls Home); a person reaching OK at that size on a real iPhone: not measured.
+Why: The job log of run 49050320424 on claude/v15-easy-setup 4dc869a8 (code 582373f3), read 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-139 Hand-over build is now IPA run 49056610660 on a6356f0a: 183.6 MB of 200, artifact 16652401645; batch 23 (true-word B) pu
+IPA run 49056610660 on a6356f0a: success; .ipa 183.6 MB (limit 200.0, 16.4 to spare; artifact Amika-unsigned-ipa 16652401645, 183579818 bytes, kept to 2027-01-12); iPhone app without the Watch app 167.9 MB compressed, 212.2 MB installed; Watch app 15.7 MB compressed, 35.1 MB installed; the checker's line ok (no private file names, every bundled model file). It carries ways-in's links and crisis card window, the Settings crisis footer scoped to this iPhone, and true-word A2; it does not carry true-word B. phone-ship moves QUICKSTART, KNOWN_ISSUES and TESTFLIGHT_DAY to this run. Batch 23: true-word B 2140168a merged as e76c4599; gate full69 ALL PASSED (scripts 617, amika-brain 3250, evals 405, art 257, tools 25, memory 299 + 46, Bridge 3704, Swift 2888 tests in 523 suites); pushed. B changes AmikaCore and amika-brain only, so no Compile was run for it; the first Mac build of B is the next Compile or IPA on the lead: not measured yet. On a real iPhone and Watch: not measured.
+Why: The IPA job's log and gate log full69, read 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-140 Green worker Compiles 2026-12-13: phone-amika 49053448595 (Settings rows, 4 probes), memory-see 49053438121 (6 probes),
+phone-amika d22c1a24 on 4c195a48: all four probes passed (mind download ask at the largest size 362 s, voice footer heights 255 s, the listening consent screen 75 s, Settings explains Lite 54 s); no SETTINGS-NAV line printed, so whether the Lite banner was in the way is not shown; D-416's clipped report on the Pair screen predates the banner by a day. memory-see fbf6e0e2: the learned card's test that failed now passes (23 s); the other five pass in 76 to 221 s, most of it outside the audits (its timing lines were filtered from the log and are renamed MEASURE). ways-in 9196cd01 (a crisis link shows the card with the switch off; windows shown while the card is up are hidden and given back): success. easy-setup's new try ff1604d2 was dispatched as 49059247519 (the Light test alone).
+Why: Each worker's report of its run; run states read from the Actions API.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-97200 Runner background-assertion timeout fails UI tests inside app.launch, before any test code runs
+Probe run 47543231632 (395571a): DynamicTypeUITests testKeyTextsAtAccessibilityXXXL and the MindDownload ask test both failed inside app.launch() with 'Failed to get background assertion for target app ... Timed out while acquiring background assertion' on the runner's simulator. The same tree in run 47545200417 ran the tests, so the failure is the runner, not the code. Re-run the probe before reading anything into it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L4025 tool","01e77706:L4036 agent","01e77706:L4046 tool"],"by":["claude-code"]} -->
+
+## F-ci-97201 MindDownload probe at XXXL: per-element audits ran past the 31-minute probe stop
+Probe run 47567043462 (024283d) took 555 s to its first MindDownload audit and was stopped at 31 min with 8 elements still to audit at two sizes. The fix (3e5965f) runs one audit per screen position and prints AUDIT-MIND-TIME lines so the time is visible in the log. Not yet measured on a run.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L4799 tool","01e77706:L4826 agent","01e77706:L4831 agent"],"by":["claude-code"]} -->
+
+## F-ci-97202 xcodebuild runs nothing and prints nothing for an -only-testing name that matches no test class
+Probe 47637934285 named AmikaPhoneUITests/LabUITests/testLabPassesTheAccessibilityAudit. The class in AmikaPhoneUITests/LabUITests.swift is PhoneLabUITests, so the test never started and the log showed no failure for it. compile_probe.py now refuses such names before the run (exit 2), and the compile.yml step 'named but never started' fails the run when a requested test did not start.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6943 tool","01e77706:L6951 tool","01e77706:L6955 tool"],"by":["claude-code"]} -->
+
+## F-ci-97203 Probe 47637934285: steady audit held still on every screen; Crisis Text Line 6.83:1 flagged red under D-416
+Probe 47637934285 (lead, b20ed0ca) at accessibilityXXXL: every screen held still under the steady audit (D-97205). Home's ready notice to Hide measured 1057 pt, down from 2117 pt in run 47627209142. The Crisis screen's 'Crisis Text Line' measured 6.83:1 and is red by design under D-416 (the user's decision is open). Simulator only; not measured on a real iPhone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-97204 Nightly 49032989540: one-way swipeUp in SettingsNav lost Settings rows 3 and 4 at XXXL
+The lead's nightly 49032989540 showed that SettingsNav.open's one-way swipeUp lost rows 3 and 4 at accessibilityXXXL. The fix replaces it with AmikaPhoneUITests/Reach.swift (short held drags both ways, direction from frame, hint or end-of-list). Fixed in the working tree; not yet committed or measured in CI.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-2408 compile_probe.py refuses a probe with more than 6 test names
+Tried: a compile probe listing the 12 crisis tests of AmikaPhoneUITests/WaysInUITests one by one. Error from `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md`: `probe refused: a probe runs at most 6 names, this one has 12`. Worked: the last line of docs/compile/REQUEST.md is `probe: AmikaPhoneUITests/WaysInUITests`, which runs the whole class (14 tests, including the talk and ask ones) as one name.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3847 tool","8bf8fdb8:L3851 agent"],"by":["claude-code"]} -->
