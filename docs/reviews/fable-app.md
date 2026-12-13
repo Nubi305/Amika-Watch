@@ -4208,3 +4208,17 @@ A miss lists nothing: no words kept, nothing wrong shown. By D-422 (precision fi
   the code's change and weaken no check.
 
 Verdict: no MUST. 66-1 before or soon after the merge, the lead's call.
+
+## Round 67: needs-you at 6a75d0bf, the rerun of 66-1 only
+
+Run on Linux: `swift test --filter "NeedsYou|HandsOutcome"`: 48 tests in 12 suites pass, among them
+`aFlagKeepsCouldNotQuietAndTakesWhatWasWritten` and `theAppKeepsTheFlagAndDeleteAllFromCouldNot`. Read: the diff
+e46f03e6..6a75d0bf.
+
+- **66-1 closed.** `NeedsYouList.couldNot` takes `lastFlagged` and writes nothing inside the quiet hour (tested in
+  AmikaCore); `forget(turn:)` removes that turn's couldNot and didNotKnow items with no answered id (tested);
+  `PhoneNeedsYou.flagged` calls it and saves, and `PhoneNeedsYou.couldNot` refuses a turn in `flaggedTurns` (app code:
+  read, and pinned by a source-text test only).
+- **66-2 closed by reading:** a `wipes` count read before `act` and compared in `couldNot` (app code, source pin only).
+- **67-1 NIT (doc).** `docs/KNOWN_ISSUES.md` says `PhoneHands.shared.line` at PhoneModel.swift:989 and :1668 pass no
+  turn id. Both do: `turnId: id` is on the next line (:990, :1669), as at :1868. That open item is not open.
