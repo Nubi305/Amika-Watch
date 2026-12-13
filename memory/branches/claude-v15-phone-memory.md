@@ -5,7 +5,7 @@ branch: claude/v15-phone-memory
 ---
 # Notes from branch `claude/v15-phone-memory`
 
-New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## D-88700 Phone memory files are readable while the phone is locked (iOS and watchOS)
 Decision: each time her memory opens, on iOS and watchOS, MemoryStore sets `MemoryStore.fileProtection` = `.completeUntilFirstUserAuthentication` on the store's folder and on its `.sqlite3`, `-wal` and `-shm` files that exist. Files SQLite creates later take the folder's class. macOS and Linux make no protection call. A test checks the source on every platform and reads each file's attribute on an iOS or watchOS device.
@@ -647,3 +647,15 @@ Decision: the recall hook (phone-meaning's proposal: rows ranked by closeness, a
 Passing Data to a MemoryValue blob fails: `cannot convert value of type 'Data' to expected argument type '[UInt8]'`. Fixed by writing `[.blob([UInt8](vector))]` in MeaningKeepMemoryTests.swift.
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7003 tool","2b5c70e6:L7014 agent"],"by":["claude-code"]} -->
+
+## D-63922 Meaning's proposals fill only the space the word rows leave
+Decision: recall takes meaning's proposals after the word rows and never in their place. With no proposals (or no proposer) recall is exactly today's recall. Suggested facts only fill space left over; they never push out a fact the word matching picked.
+Why: the lead's conditions for phone-meaning's hook-a, as relayed in the cross-session message; checked by the 590-recall test (1,641 lines added, 0 displaced).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7051 tool","2b5c70e6:L7062 tool","2b5c70e6:L7099 agent","2b5c70e6:L7110 tool"],"by":["claude-code"]} -->
+
+## F-build-63907 Watch-compiled Swift: a decimal literal over 2,147,483,647 breaks the real-Watch device build
+The lead's Mac run was red at the real-Watch device build: a decimal literal over the Watch's 32-bit Int in BrainCare.swift. The lead is adding lint_int32_literals.py to check_all: a decimal literal over 2,147,483,647 in Watch-compiled Swift needs a 64-bit type on its line.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7051 tool"],"by":["claude-code"]} -->
