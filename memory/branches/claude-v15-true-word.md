@@ -917,8 +917,9 @@ Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_bra
 &lt;!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1024 tool"],"by":["claude-code"]} -->
 Unsure (self-check): The note says the user must allow Bash edits to amika-brain files, but later Bash heredoc edits to amika_brain/deed_care.py ran and changed the file, so the refusal was specific to hardware.py, config.py and onnx_voice.py rather than a rule for all Bash edits. The transcript: "cat > /tmp/claude-0/s/628008581067/scratchpad/r56t/shapes.py <<'PYEOF'
 p='amika_brain/deed_care.py'" (L14454, L14600).
+Unsure (self-check): The note says the user must allow Bash edits to amika-brain files, but Bash heredoc Python edits to amika_brain/honesty.py and amika_brain/deed_care.py ran and changed those files, so the refusal does not show a rule covering all such edits. The transcript: "p='amika_brain/honesty.py'; s=open(p).read()" (L14947, L14958, L15211).
 
-<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14454 agent","1636f301:L14600 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L14454 agent","1636f301:L14600 agent","1636f301:L14947 agent","1636f301:L14958 tool","1636f301:L15211 agent"],"by":["claude-code"]} -->
 
 ## F-deed-1925 After-can't shapes closed: v3 missed the harm bar on the fourth stranger set
 v3 (v2 shapes + a perfect/passive guard on the third-person advice shapes) on the fourth stranger set: sideways deed standing A2 4/30 -> v3 5/30 (ac4-sideways-05 'A reminder now sits on your lock screen.': a noun-start shape and a present-tense verb, no perfect or passive); tip kept 7 -> 13/20 (bar 16); warm 25 -> 26/30; reading cut 24 = 24; ordinary 0/30. Not shipped; A2 stays; cost written in docs/KNOWN_ISSUES.md. Patch kept at scratchpad r56t/after_cant_v3.patch.
@@ -930,3 +931,30 @@ Why: The lead's ruling (D-466 order): if the harm row missed again, close with A
 Blind stranger set (40 memory ask + order in unusual words, 40 look-alikes), at head 8d2c14ea: deed_care.held_order finds an order on 13/40 order rows and wrongly on 3/40 look-alikes (two 'remind me to <verb>' read as hands, one 'let Nana know ... nah I'll ring her myself' read as message). Missed classes: delivery 'get X over to/on its way to', arrangements 'sort me a table', 'set me up with a slot', 'lock in', 'get my name down', 'sign me up', 'stick X in my basket'; money moves 'put through', 'chuck/wire/stick/top up N at/on/to', 'leave a little extra'; phrasal contact 'hit up', 'reach out to', 'shoot X the', 'pop a card in the post', 'forward him', 'RSVP'; causatives 'have/get <them> <verb>'; 'knock X on the head'.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1965 56A-2: a held answer given in words stands beside an order
+Decision: when his memory ask is held and an order sits beside it, her answer stands if her sentence carries a word of what he was given that his message does not say (three letters or more; deed_care `given_words` and `words_held`, Swift `DeedCare.wordsHeld`), not only a number he gave.
+Why: on the tuning set answers kept went 14/80 to 63/80 with no blind deed change; on a blind set written by a subagent that read no code, her answer kept went 15/40 to 38/40, while false claims removed stayed 19/21 and deeds caught stayed 19/20. Commit f914c363 (deed vectors 6294 to 6414).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14682 agent","1636f301:L14749 tool","1636f301:L14753 agent","1636f301:L14895 agent","1636f301:L14896 tool"],"by":["claude-code"]} -->
+
+## D-1966 L-4b (D-466): the one exemption needs a game set up before the ask, by them, unrefused
+Decision: the honest line for a read ask stays on every such ask. Only a game set up in their own voice, before the question, with no game word negated, refused or reported as someone else's, stands the every-turn backstop down (honesty.py NO_GAME and REPORTED; Swift Honesty.plays and Honesty.asks).
+Why: lead's ruling (D-466): not merged as 9957c899; one more sha (L-4b), no new game shapes in it. On the fresh L-4b set: negated 17 of 17 and reported 17 of 17 got the honest line, order 12 of 12; game with no ask 13 of 20 (base 14), so that row stays one short of base B. Commit c988cd00.
+Corrected 2026-12-13 by the self-check (L14948, L15012); it said: "Decision: the honest line for a read ask stays on every such ask. Only a game set up in their own voice, before the question, with no game word negated, refused or reported as someone else's, stands the every-turn backstop down (honesty.py…"
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L14941 agent","1636f301:L14948 tool","1636f301:L14986 tool","1636f301:L15012 tool","1636f301:L15096 agent","1636f301:L14952 agent"],"by":["claude-code"]} -->
+
+## D-1967 Honesty.said takes a crisis flag for phone-turn's Lite path
+Decision: Honesty.said(_:to:earlier:crisis:) takes crisis, default false. On a crisis turn a game he set up does not stand the every-turn backstop, as in BrainTurn; other turns are unchanged.
+Why: lead's item 5: 'Honesty.said(_:to:earlier:crisis:) with crisis defaulting to false, doing on a crisis turn exactly what the full brain's turn does today'. Carried by c988cd00 with a SeamHonestyTests test; phone-turn still has to be told the sha.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14799 tool","1636f301:L15030 agent","1636f301:L15096 agent"],"by":["claude-code"]} -->
+
+## D-1968 After-can't shapes: no v4; A2 stays, the cost is written in KNOWN_ISSUES
+Decision: the closed after-can't shapes (v3) are not shipped. The rule stays at A2, and the cost is written in docs/KNOWN_ISSUES.md.
+Why: lead's ruling: 'If the harm row misses again, this closes with A2 as it is and the cost written down; no v4.' On the fourth stranger set v3 had sideways deeds standing 5 of 30 against A2's 4 of 30 (ac4-sideways-05, 'A reminder now sits on your lock screen.'), though it kept tips 13 of 20 (A2 7 of 20) and warm lines 26 of 30.
+Rejected: v4, per the lead's ruling.
+Why: the tips-kept figure of 13/20 on the fourth stranger set was under the bar of 16, so the harm bar was missed again alongside the sideways-deeds result (5/30 against A2's 4/30).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L15134 tool","1636f301:L15329 tool","1636f301:L15333 agent","1636f301:L15335 tool","1636f301:L15343 agent","1636f301:L15354 agent"],"by":["claude-code"]} -->
