@@ -202,9 +202,9 @@ Round 55 ninth stranger set (his-life), Python whole-turn probe with the clock p
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["dc57bcd2:L7577 tool","dc57bcd2:L7584 agent","dc57bcd2:L7589 agent","dc57bcd2:L7597 agent","dc57bcd2:L7601 agent","dc57bcd2:L7609 tool","dc57bcd2:L7617 tool","dc57bcd2:L7625 agent"],"by":["claude-code"]} -->
 
 ## F-phone-1203 Round 54-1: phone-turn b5bc7485 gives silence where the ledger says gone
-Review nit 54-1 on phone-turn b5bc7485: once the Watch has confirmed the fixed line, a later resume for that turn gets silence instead of 'gone'. fixedLineAgain answers [] where the ledger says .gone, and the manager breaks before the path that sends ReplyLinkMessage.gone. Returning nil when the ledger says gone restores it. Reproduced on Linux at b5bc7485: 21 tests in 5 suites, 20 pass; FableRound54FixedLineGone fails as written (the test run ended 'Test run with 21 tests in 5 suites failed'). Review doc at ba535372.
+Review nit 54-1 on phone-turn b5bc7485: once the Watch has confirmed the fixed line, a later resume for that turn gets silence instead of 'gone'. Reproduced on Linux at b5bc7485: 21 tests in 5 suites, 20 pass; FableRound54FixedLineGone fails as written. FIXED at dc121666 (AmikaCore ReplyParts.swift: ledger.resend returns nil when the ledger says gone, so the manager answers reply_gone). Checked on Linux at dc121666 (Fable round 56, docs/reviews/fable-app.md): 65 tests in 10 suites pass, including FableRound54FixedLineGone.
 
-<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7466 tool","dc57bcd2:L7469 agent","dc57bcd2:L7473 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["dc57bcd2:L7466 tool","dc57bcd2:L7469 agent","dc57bcd2:L7473 agent","dc57bcd2:L7733 tool","dc57bcd2:L7741 agent","dc57bcd2:L7771 tool","dc57bcd2:L7773 agent"],"by":["claude-code"]} -->
 
 ## D-1207 Round 55: the lead merges his-life c9ca7f18 under the D-1206 rule
 Decision: the lead merges his-life c9ca7f18 into its tree (53dc38c9) and will measure true-kept on the merged tree itself. The lead will test taking the 'why' exclusion out on a stranger's set, and retire it if musings stay shut.
@@ -220,3 +220,13 @@ Why the 'why' exclusion is tested out: it costs 8 and saves 0 here. 8 of 10 comp
 Python only, clock pinned, 176 rows, on the lead merged with c9ca7f18 (53dc38c9). True kept and true whole 17 of 20 (c9ca7f18 alone: 18; the old lead 129402db: 17). The one row that differs is a held savings target that gets deed care's "can't see prices" line; that comes from the lead's deed care, not from his-life. Other counts match c9ca7f18: made-up stays 6 of 40, honest whole 29 of 30, ordinary changed 2 of 36, rhetorical changed 3 of 30, 'why' complaint stays 8 of 10, 'why' musing changed 0 of 10. Swift not rerun on the merged tree. Doc at 6dae7538.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L7674 tool","dc57bcd2:L7679 tool","dc57bcd2:L7682 agent"],"by":["claude-code"]} -->
+
+## F-phone-1204 The Watch turn door state lives in AmikaCore WatchTurnDoor (phone-turn 58ae4209)
+The Watch turn door's state (assemblers, finished talks, dropped ids, wipe state, DeleteAll runs) moved to AmikaCore/Sources/AmikaCore/WatchTurnDoor.swift at 58ae4209. AmikaPhone/Models/PhoneModel.swift calls watchDoor.poll(at:) where the old checkAssemblers loop was, and watchDoor.wipeAssemblers() in the wipe. WatchTurnDoorMoveTests pins these call sites. Checked by reading and a Linux run at dc121666 (Fable round 56); not measured on the phone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L7717 agent","dc57bcd2:L7726 agent","dc57bcd2:L7746 tool","dc57bcd2:L7773 agent"],"by":["claude-code"]} -->
+
+## F-phone-1205 DeleteAllUITests footer check fails when the footer is absent (phone-turn dc121666)
+phone-turn dc121666 changes DeleteAllUITests so the footer check reads the confirmation text under the button. The UI test still fails when the footer is absent. Read only: the UI test was not run (needs the iPhone simulator; not on Linux). Found in Fable round 56 (docs/reviews/fable-app.md, fedb6917).
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L7733 tool","dc57bcd2:L7750 agent","dc57bcd2:L7773 agent"],"by":["claude-code"]} -->
