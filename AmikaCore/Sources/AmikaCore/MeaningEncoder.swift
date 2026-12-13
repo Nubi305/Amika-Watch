@@ -224,7 +224,9 @@ public final class MeaningEncoder: @unchecked Sendable {
 
     /// One unit vector a text, in order. Off the caller's actor; one window at a time, each only when no screening or
     /// turn is running (`gate`), pausing `pause` while one is; a window one starts during is dropped at its next layer
-    /// and read again. Throws CancellationError when cancelled; nothing is kept of a cancelled call.
+    /// and read again. It yields after each window, so a long call never keeps the tasks beside it from a thread (one
+    /// pool thread was all core-mac had left in Compile 49059212581). Throws CancellationError when cancelled; nothing
+    /// is kept of a cancelled call.
     @concurrent
     public func vectors(_ texts: [String], pause: Duration = .milliseconds(2)) async throws -> [[Float]] {
         var out: [[Float]] = []
@@ -236,6 +238,7 @@ public final class MeaningEncoder: @unchecked Sendable {
                     try Task.checkCancellation()
                     if let v = gate.step({ giveWay in embed(ids, giveWay: giveWay) }) {
                         read.append(v)
+                        await Task.yield()  // never holds a shared pool thread past one window (a core-mac stall)
                         break
                     }
                     try await Task.sleep(for: pause)

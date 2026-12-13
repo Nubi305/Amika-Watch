@@ -340,7 +340,7 @@ struct MeaningLeavesTheScreenTests {
         let (encoder, _) = try tinyMeaning(gate: gate)
         let running = Task { () throws -> Int in
             var rounds = 0
-            while !Task.isCancelled { _ = try await encoder.vectors(texts, pause: .milliseconds(1)); rounds += 1 }
+            while !Task.isCancelled { _ = try await encoder.vectors(texts, pause: .milliseconds(1)); rounds += 1; await Task.yield() }
             return rounds
         }
         let model = encoder.model
