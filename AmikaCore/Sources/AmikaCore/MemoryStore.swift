@@ -1589,8 +1589,8 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// "Keep her memory": her whole memory sealed with their passphrase (MemoryExport), for them to keep. In it: turns,
     /// facts, fact_history, threads, meta (her learn state) and sqlite_sequence, as the file holds them. Not in it: the
-    /// take-back record and the owed turns (the crisis screen's bookkeeping for the minutes after a write), and what she
-    /// keeps in RAM to be quick (made again from the rows).
+    /// take-back record and the owed turns (the crisis screen's bookkeeping for the minutes after a write), the facts'
+    /// meaning vectors (`vec`, blanked in the copy), and what she keeps in RAM to be quick (made again from the rows).
     public func exportMemory(passphrase: String, sealer: MemorySealer, iterations: UInt32 = MemoryExport.iterations) throws -> Data {
         guard passphrase.count >= MemoryExport.minimumPassphrase else { throw MemoryExport.Failure.shortPassphrase }
         let snapshot = snapshotFile("export")
@@ -1604,6 +1604,9 @@ public final class MemoryStore: @unchecked Sendable {
             let copy = try MemoryDB(path: snapshot.path)
             try copy.query("DROP TABLE IF EXISTS takeback")
             try copy.query("DROP TABLE IF EXISTS owed")
+            // No meaning vector leaves the phone (docs/MEANING.md): it is made again from the text, belongs to this
+            // app's encoder, and would grow the file he keeps. The copy only; her live store keeps its vectors.
+            try copy.query("UPDATE facts SET vec = NULL")
             try copy.query("VACUUM")
             copy.close()
         }
@@ -1744,6 +1747,9 @@ public final class MemoryStore: @unchecked Sendable {
             // file's, as meta came in above; a re-key that fails takes the import back with it, and nothing has read
             // or written the rows in between (backfill and recall come after).
             try rekeyMarks()
+            // A file's meaning vectors are not taken in (an export blanks them; an older or hand-made file may not):
+            // they belong to the encoder that made them, and the phone makes its own again from the text.
+            try write("UPDATE main.facts SET vec = NULL WHERE vec IS NOT NULL")
             // Her caps, as her next turn and next fact would apply them (fable-review-core 20-2): a file made with
             // other caps does not leave her holding more than hers.
             try write("DELETE FROM turns WHERE id <= (SELECT MAX(id) FROM turns) - ?", [.int(Int64(keepTurns))])
