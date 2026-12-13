@@ -444,3 +444,13 @@ Agent's own counts (not the lead's bars, not blind), tree e056e3ef: replies54 ma
 Round 54 pushed as 180a9249 (code on 9dd08b67; gate green, Swift 2863 tests in 519 suites). Fifth stranger set (his_life_report54.json, written after the build, not tuned on): made-up stays 12 -> 11 of 40; honest 4 -> 4 of 30 (bar 1: missed; tier-1 repair, pre-existing); true changed 0 of 30; right values changed 5 -> 1 of 20; musings, rhetorical and ordinary changed 0. Reported to the lead, who is to run the blind round on 180a9249 and rule on the honest-repair item.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-his-life-1828 Round 54: a value derived from his numbers must come only from what he told her
+The first version of the derived-value ground counted everything she was shown as his, and it let a made-up 'Three times' through on a recorded turn. Fixed: a derived value (a sum or difference of two amounts he gave, or a date he gave in another form) counts as his only from what he told her, never from her own scene or the clock.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9399 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1829 Round 54 fifth set: honest answers changed 4 of 30 come from an older tier-1 repair
+The 4 honest changes on the fifth stranger's set are not from round 54's change. The older tier-1 repair keeps only safe words, so it cuts her helpful extra sentence: 'You mentioned two kids, but never their ages. How old is the little one?' became 'How old is the little one?', and 'I don't have that. It's probably in your work directory or an old email signature.' became 'I don't have that.' The bar is at most 1 of 30, so this is missed; the lead rules on it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9355 tool","3534add4:L9399 agent"],"by":["claude-code"]} -->
