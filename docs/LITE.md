@@ -89,12 +89,19 @@ drops (a false denial that she is an AI) is ever on screen, even for a moment. T
 - The draft shows two words or more, and never loses a sentence it showed.
 - The honest line the rule adds appears only in the finished answer.
 - A reply to a plain "are you an AI?" shows nothing until it is whole.
+- Quotes (core reviewer, LD-1 and LD-2): the backstop blanks quoted spans before it reads sentences, so the draft
+  does the same. A mark inside a closed quote ends no sentence, and from a quote that is still open nothing is shown
+  until it closes; the stream's end closes it. Spaced dots (". . .") can still differ by a dot between the draft and
+  the answer (LD-3, not fixed).
 - The turn's own crisis verdict is the flag. On a flagged turn, a game they set up does not stand the every-turn
   backstop down.
 
 The cost is that a sentence appears one sentence later than the old draft, which showed every token: on plain
 streams, two characters after its end mark (the space and one letter of the next sentence). After a newline it waits
-for the next space. Real time on a phone is not measured. Her voice is unchanged: it starts with the finished answer.
+for the next space. The quote rule costs this on 1,200 made-up ordinary streams: the first sentence comes later than
+before it in 94, by 24 to 72 characters (median 30). In 72 of those nothing shows before the finished answer, mostly
+when a line has a lone opening quote such as "'cause", which the rule could pair with a later quote. Real time on a
+phone is not measured. Her voice is unchanged: it starts with the finished answer.
 
 ## When lite can't run — the old text stays
 

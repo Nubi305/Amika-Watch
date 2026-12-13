@@ -51,7 +51,17 @@ public struct LiteDraft: Sendable {
     private static let wordRule = try? NSRegularExpression(pattern: Honesty.wordPattern)
     private static let marks: Set<Character> = [".", "!", "?", "。", "！", "？"]
 
+    private static let quoteRule = try? NSRegularExpression(pattern: Honesty.coreQuotePattern, options: [.caseInsensitive])
+    /// Where a quote could open (Honesty.coreQuotePattern's openers): a double quote, or a single one after no letter.
+    private static let openerRule = try? NSRegularExpression(pattern: #"(?:^|[^\w'‘])(['‘])|([\"“])"#)
+
     /// The snapshot up to the end of its last sentence that is complete and that the clip keeps; nil if none is.
+    ///
+    /// Judged as the finished text could still be judged (core reviewer, LD-1 and LD-2): the backstop blanks quoted
+    /// spans over the whole text before it reads sentences, so a quote that opened and has not closed can still turn
+    /// what precedes its close into one sentence, and a kept one into a dropped denial. So, closed side: quotes that
+    /// have closed are blanked as the backstop blanks them (a mark inside one ends no sentence), and from a quote that
+    /// is still open nothing is shown until it closes (the stream's end closes it: the finished answer is shown then).
     static func wholeSentences(of partial: String) -> String? {
         guard let sentenceRule else { return nil }
         let body = String(partial.drop { $0.isWhitespace })  // LiteBudget.clip trims too
@@ -61,24 +71,36 @@ public struct LiteDraft: Sendable {
         let reach = String(body.prefix(LiteBudget.maxReplyChars - 1)) as NSString
         let lastSpace = reach.range(of: " ", options: .backwards).location
         guard lastSpace != NSNotFound else { return nil }
+        let whole = NSRange(location: 0, length: ns.length)
+        let masked = NSMutableString(string: body)
+        for match in quoteRule?.matches(in: body, options: [], range: whole) ?? [] {
+            // A span that closes on the snapshot's last character may not be closed (a letter after a single quote
+            // makes it an apostrophe): it stays open.
+            guard match.range.location + match.range.length < ns.length else { continue }
+            masked.replaceCharacters(in: match.range, with: String(repeating: " ", count: match.range.length))
+        }
+        let openAt = openerRule?.firstMatch(in: masked as String, options: [], range: whole).map { match in
+            [match.range(at: 1), match.range(at: 2)].first { $0.location != NSNotFound }?.location ?? match.range.location
+        } ?? ns.length
         var end: Int?
-        for match in sentenceRule.matches(in: body, options: [], range: NSRange(location: 0, length: ns.length)) {
+        for match in sentenceRule.matches(in: masked as String, options: [], range: whole) {
             let after = match.range.location + match.range.length
             guard after < ns.length else { break }  // nothing follows it yet: it may go on
-            let piece = ns.substring(with: match.range)
+            let piece = masked.substring(with: match.range)
             let core = piece.trimmingCharacters(in: .whitespacesAndNewlines)
             guard let last = core.last, marks.contains(last) else { continue }
             // "..." is one mark ("…") in the rule's own reading (Honesty.normalise): not a sentence's end there.
             let run = String(core.reversed().prefix { marks.contains($0) })
             guard !run.contains("...") else { continue }
             let markEnd = match.range.location + (piece as NSString).range(of: core).location + (core as NSString).length
-            guard markEnd <= lastSpace else { break }
+            guard markEnd <= lastSpace, markEnd <= openAt else { break }
             end = markEnd
         }
         return end.map { ns.substring(to: $0) }
     }
 
-    /// Its sentences, as the honesty rule reads them (normalised, trimmed, none empty): what two texts are compared by.
+    /// Its sentences, as the honesty rule reads them (normalised, trimmed, each with a word): what two texts are
+    /// compared by.
     public static func sentences(_ text: String) -> [String] { sentencesKeepingText(text).map(\.key) }
 
     private static func sentencesKeepingText(_ text: String) -> [(key: String, text: String)] {
@@ -87,7 +109,9 @@ public struct LiteDraft: Sendable {
         let normal = Honesty.normalise(text), ns = normal as NSString
         return sentenceRule.matches(in: normal, options: [], range: NSRange(location: 0, length: ns.length)).compactMap { match in
             let piece = ns.substring(with: match.range).trimmingCharacters(in: .whitespacesAndNewlines)
-            return piece.isEmpty ? nil : (piece, piece)
+            // A piece of marks alone (". . ." spaced out) is no sentence: the backstop's output can drop it, and a
+            // draft compared by it would freeze (LD-3: such a dot can still differ between draft and answer).
+            return words(piece) == 0 ? nil : (piece, piece)
         }
     }
 
