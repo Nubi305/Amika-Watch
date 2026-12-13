@@ -779,8 +779,9 @@ class AmikaBrain(Brain):
             if backstopped and not asked:  # a read ask: honesty's own repair below answers it and counts
                 self.honesty_fired += 1
                 log.info("honesty backstop: her sentence said she is human or not a machine; it was left out")
-                if not said:  # nothing of hers left: the honest line stands in
-                    said = [Segment(honesty.HONEST_PLAIN_LINE, honesty.HONEST.tone)]
+                # (57-1) the honest line goes in whenever a sentence went: first, or last once her first sentence was out
+                line = Segment(honesty.HONEST_PLAIN_LINE, honesty.HONEST.tone)
+                said = said + [line] if surfaced else [line] + said[:honesty.MAX_SEGMENTS - 1]
             if deed is not None and deed.gate:  # her reply ended: a bare "Sure!" still waiting is her line, or nothing
                 tail, fired = deed_care.finish(deed)
                 said += tail

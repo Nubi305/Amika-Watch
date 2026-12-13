@@ -372,7 +372,9 @@ public final class BrainSession {
             }
             if backstopped && !asked {  // a read ask: honesty's own repair below answers it and counts
                 fired.honesty += 1
-                if said.isEmpty { said = [BrainSegment(Honesty.honestPlainLine, "casual_neutral")] }  // the honest line stands in
+                // (57-1) the honest line goes in whenever a sentence went: first, or last once her first sentence was out
+                let line = BrainSegment(Honesty.honestPlainLine, "casual_neutral")
+                said = surfaced ? said + [line] : [line] + Array(said.prefix(BrainRules.maxSegments - 1))
             }
             if deedEnds, let deed, deed.gate {  // her reply ended: a bare "Sure!" still waiting is her line, or nothing
                 let (tail, didFire) = DeedCare.finish(deed)

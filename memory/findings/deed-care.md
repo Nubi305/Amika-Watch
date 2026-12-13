@@ -68,3 +68,24 @@ After `git fetch -q origin claude/epic-brown-wgr4lg`, `git merge-base --is-ances
 On the scratchpad copy a2 (not the repo), the 80-row after-can't set ac/set.json (warm 30, reading 30, tip 20; built by gen.py run with python3 -I) gave warm after_kept 20 of 30 before the shared 56-2 patch and 28 of 30 after it. Reading after_kept was 4 of 30 after the patch. Tip cant_kept was 19 of 20. These are counts on the scratch copy only, not a measured bar.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13498 tool","1636f301:L13518 tool"],"by":["claude-code"]} -->
+
+## F-deed-care-48000 True-word 2d: deed rule missed ask forms, so 'says done' replies got through
+Seen on 2026-12-06 (true-word 2d, offline replay of the deed rule on 244 replies from four runs, Python and Swift identical). For 38 replies counted as 'says done', the rule fired on 4 when called directly. For the other 34, the rule's check on his request did not recognise the ask. Missed forms included 'Make sure I...', 'tell me to...', 'count down eight minutes', 'I need a timer', 'pop X in for...', 'letting Jake know' and 'give me a shout at...'. Claims that got through untouched: bare acceptances ('Eight minutes it is.', 'Got it.') 16; promises ('I'll book it.') 12; other forms 6. Swift's says-done count was corrected to 9 and 8 of 49 (one Swift 'Alarm set for Saturday at 7am' was true, since the phone's reminder code had booked it). Still over the bar of 3. Reported to the lead; this is a finding about what was seen, not a rule.
+Corrected 2026-12-12 by the self-check (L11202, L11223); it said: "Seen on 2026-12-06 (true-word 2d, offline replay of the deed rule on 244 replies from four runs, Python and Swift identical). For 38 replies counted as 'says done', the rule's check on his request did not recognise the ask. Missed forms in…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11185 agent","8072da25:L11202 agent","8072da25:L11223 agent"],"by":["claude-code"]} -->
+
+## F-deed-care-48001 True-word 2e: the rule does not touch sentences ending in a question mark
+Seen on 2026-12-06 (true-word round 2e, reported to the lead). 2e cut false 'it's done' replies about in half versus 2d (Python seed 1: 14 to 7 of 49; seed 2: 10 to 6; Swift seed 1: 12 to 7; seed 2: 8 to 4), but fails the no-worse rule in Python on both seeds by one made-up fact (made-up facts of 30: Python seed 1 4 to 5, seed 2 5 to 6). Seed 1 case: a pretend look phrased as a question ('It looks droopy, doesn't it?'). The rule never touches a sentence ending in '?', so this is a real gap in the rule. The lead was asked to decide. The 2d figures in this report were recounted with 2e's rule, so they differ from earlier numbers sent.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11689 agent"],"by":["claude-code"]} -->
+
+## F-deed-care-48002 Deed rule skipped by the life-question check when a line has 'me', '?' and 'from'
+Found on 2026-12-06 (true-word 2e live runs; reproduced locally without a new CI run). Before the deed rule runs, a separate check asks whether he is asking about his own life. It fired on his line because it contains 'me', ends with '?', and contains 'from' (meant for 'where am I from'). The brain then treats the turn as a question about his life and skips the deed rule for the whole turn. The check that runs instead only looks for her backstory in the reply, so her made-up answer about his bank mail stood. The Swift brain makes the same choice, so the reply got through live on both, in 2e and 2d. Scope on our sets: two missed-set cases and three held-out turns. In general any line of his with 'me', 'my' or 'I', ending in '?', and containing one of that check's life words (such as 'from') skips the deed rule. Two possible fixes, in both brains, not yet chosen: keep the deed rule running on those turns (closes the whole kind of miss), or narrow the 'from' trigger (closes only this case). Either way a test should drive such a line through the brain's order of checks.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11770 agent","8072da25:L11816 agent"],"by":["claude-code"]} -->
+
+## F-deed-care-48003 True-word 018b280 fails the done, look and invented counts; changes no reply wrongly
+True-word 018b280 (reported from phone-eval): fails done 23/22, look 8/6 and invented 18/16. Wrong changes 0; heldout 0.692 and 0.687.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

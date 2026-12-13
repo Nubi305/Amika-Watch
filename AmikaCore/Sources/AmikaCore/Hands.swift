@@ -399,7 +399,38 @@ public struct HandsLedger: Codable, Sendable, Equatable {
     public static let maxItems = 64
     public private(set) var items: [HandsBooking] = []
 
+    /// needs-you: reminders whose time passed while still booked (not cancelled), dropped from `items` by `add`, kept
+    /// `firedKept` so NeedsYou can list them at read time (`fired(now:)`). Never read by the hands' own decisions.
+    public private(set) var firedItems: [HandsBooking] = []
+    public static let firedKept: TimeInterval = 7 * 86_400
+
     public init(items: [HandsBooking] = []) { self.items = items }
+
+    enum CodingKeys: String, CodingKey { case items, fired }
+
+    /// A ledger saved before needs-you has no "fired": it reads as none.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        items = try c.decodeIfPresent([HandsBooking].self, forKey: .items) ?? []
+        firedItems = try c.decodeIfPresent([HandsBooking].self, forKey: .fired) ?? []
+    }
+
+    /// "fired" is written only when it holds something, so a ledger without fired reminders encodes as before.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(items, forKey: .items)
+        if !firedItems.isEmpty { try c.encode(firedItems, forKey: .fired) }
+    }
+
+    /// needs-you: the reminders whose time has passed, within `firedKept`, from the ledger and the clock alone.
+    public func fired(now: Date) -> [HandsBooking] {
+        let t = now.timeIntervalSince1970
+        let due = items.filter { $0.kind == .reminder && $0.fireAt <= t }
+        return (firedItems + due).filter { t - $0.fireAt < Self.firedKept }.sorted { $0.fireAt < $1.fireAt }
+    }
+
+    /// Nothing in it at all: no booking pending and no fired reminder kept (the file can go).
+    public var isEmpty: Bool { items.isEmpty && firedItems.isEmpty }
 
     /// What has not rung yet, soonest first.
     public func pending(now: Date) -> [HandsBooking] {
@@ -409,12 +440,20 @@ public struct HandsLedger: Codable, Sendable, Equatable {
     public func pending(_ kind: HandsBooking.Kind, now: Date) -> [HandsBooking] { pending(now: now).filter { $0.kind == kind } }
 
     public mutating func add(_ booking: HandsBooking, now: Date) {
+        keepFired(now: now)
         items = pending(now: now).filter { $0.id != booking.id }
         items.append(booking)
         items = Array(items.sorted { $0.fireAt < $1.fireAt }.prefix(Self.maxItems))
     }
 
     public mutating func remove(ids: Set<String>) { items.removeAll { ids.contains($0.id) } }
+
+    /// Moves reminders whose time passed from `items` to `firedItems` (one per booking and time), dropping old ones.
+    private mutating func keepFired(now: Date) {
+        let all = fired(now: now)
+        var seen = Set<String>()
+        firedItems = Array(all.filter { seen.insert("\($0.id)@\($0.fireAt)").inserted }.suffix(Self.maxItems))
+    }
 }
 
 // MARK: - her reply

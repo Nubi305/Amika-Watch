@@ -70,3 +70,43 @@ def test_the_learn_path_is_read_from_the_folder_asked_for_or_refused(tmp_path):
         assert "already read" in str(e)
     else:
         raise AssertionError("a second amika_brain was not refused")
+
+
+class FakePipe:
+    """The Swift brain's channel, faked: her reply fixed, one learn call answering `answer`, the store filing `filed`."""
+    def __init__(self, answer, filed):
+        self.answer, self.filed, self.ops = answer, filed, []
+
+    def call(self, op, **args):
+        self.ops.append(op)
+        return {"start": {}, "turn": {"segments": [{"text": "Oh nice.", "tone": "casual_neutral"}], "raw": "r", "error": ""},
+                "archive": {"learning": True}, "wait_learning": {"calls": 1, "kept": len(self.filed), "raw": [self.answer]},
+                "facts": {"facts": [{"kind": "learned", "text": t} for t in self.filed] + [{"kind": "said", "text": "x"}]},
+                "close_store": {}}[op]
+
+    def close(self):
+        self.ops.append("closed")
+
+
+def test_the_swift_path_reads_its_own_store_and_marks_where_pythons_steps_differ(monkeypatch):
+    from amika_evals.character import brains
+
+    cases = json.loads(SHAPES.read_text(encoding="utf-8"))[1:3]
+    pipes = [FakePipe(json.dumps({"facts": ["He lives in Leeds."]}), ["He lives in Leeds."]),
+             FakePipe(json.dumps({"facts": ["He comes from New York."]}), [])]
+    opened = []
+
+    def fake_open(choice, ollama, model, variant, num_ctx, store_path, store_clock=None):
+        assert choice.kind == "swift" and not store_path.exists()
+        got = brains.Opened("swift", brains.PipeMind(), None, pipe=pipes[len(opened)])
+        opened.append(got)
+        return got
+
+    monkeypatch.setattr(brains, "open_brain", fake_open)
+    printed = []
+    got = learn_shapes.run_swift(cases, "gemma3:4b", brains.Choice("swift", "x"), out=printed.append)
+    rows = [json.loads(p[len("LEARN "):]) for p in printed if p.startswith("LEARN ")]
+    assert rows[0]["filed"] == ["He lives in Leeds."] and rows[0]["parity"] and rows[0]["reply"] == "Oh nice."
+    assert rows[1]["filed"] == [] and not rows[1]["parity"]  # Python's steps would file what the Swift store did not
+    assert pipes[0].ops == ["start", "turn", "archive", "wait_learning", "facts", "close_store", "closed"]
+    assert got["rule_filed"] == 1 and "Swift brain" in printed[-1]

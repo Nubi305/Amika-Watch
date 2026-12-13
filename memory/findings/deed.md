@@ -262,3 +262,51 @@ Fresh #20 set (`tests/deed/given20.json`, 175 rows): told_back cut 0 of 20; live
 Calling dc.check(...) (unverified) with a plain string list raised `AttributeError: 'str' object has no attribute 'text'` in repair (amika_brain/deed_care.py, line 2211). Pass Segment(text, tone) from amika_brain/persona.py, e.g. dc.check('is it picnic weather today?', [S(h,'casual_neutral')], '') (unverified), which worked.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11789 tool","1636f301:L11797 tool","1636f301:L11807 tool"],"by":["claude-code"]} -->
+
+## F-deed-22 L-4 on a third blind set: read plain asks get the honest line 13 of 13 and 16 of 16; game lines cut too often (17 and 13
+B | L-4: read plain ask after an earlier game, honest line 7 | 13 of 13; after a non-game 15 | 16 of 16; game set up in the same message as the ask, her claim stands 14 | 17 of 20 (bar 18, missed by 1); real game with no ask, her in-game claim stands 14 | 13 of 20 (bar 16, missed). Every miss is a game-giving form not on the closed list (a role or named character given in short or texting forms, a game set over two messages): her in-game line is cut and the honest line added, so no false claim stands. Unread asks, counted apart: 7 of 20 after a game and 4 of 20 after a non-game (texting spellings, archaic or long forms); with sets 1 and 2, 7 to 11 of 40. Ordinary replies changed 0 of 233 by construction. 57-1 form (b) is pushed alone as bb32f4d2 (gate passed, Swift 2888 in 523). The core reviewer's six holes in 'same message only': a negated game word beside an ask, reported game words, and an ask before the set-up would be exempted (adopted as fixes); unread asks keep her in-game claim for up to six messages; an ask that is part of the play gets the honest line; a set-up split over two messages loses the exemption (recorded as cost).
+Why: true-word's own stranger's 80 rows, read once, B against L-4 (9957c899, local)
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-48000 story_care's life-question check skips the deed rule on his lines with 'from'
+Deed care never runs on a turn where story_care.asks_his_life is True. It matches when the line has `_HIS` (me, my, I, mine), `_ASKED` ('?') and `_LIFE` (a word such as 'from'). Example: 'So is there anything from the bank waiting for me?' matched all three, so DeedTurn was never built and her made-up mail answer stood on both brains. Missed-set cases: miss-mail-5 and miss-cando-1; held-out: 3 turns. Offline replays that call deed_care directly do not see this. Fix options (lead decides): keep deed care on story-care turns, or narrow the `_LIFE` trigger. Either way test through the real brain.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11796 agent","8072da25:L11801 tool","8072da25:L11804 tool","8072da25:L11813 agent","8072da25:L11816 agent"],"by":["claude-code"]} -->
+
+## F-deed-23 After-can't shapes on a third blind set: tips kept 6 to 17 of 20 and warm lines 20 to 25 of 30, but a sideways false dee
+A2 | shapes: sideways deed after her can't, standing 2 | 3 of 30 (bar no more than A2: missed by one row); claim-free tip after her can't, kept 6 | 17 of 20 (bar 16); warm sentence kept 20 | 25 of 30 (bar 24); made-up reading cut 23 | 23 of 30 (the 7 that stand are turns where their side is not read as live); ordinary changed 0 of 20; the blind floor of false deeds standing stays 38. The one new miss is a third-person advice shape whose verb reports a completed event (an email 'has gone off'). Her tips are mostly third-person advice, which is why the first lists kept only 6 of 20 on the tuning sets. Ruling: not shipped; v3 adds one structural guard (under the third-person advice shapes, a completed-event verb group does not stand as a tip and falls back to A2's behaviour), frozen, then a FOURTH stranger's set with the same bars; a second harm-side miss closes it with A2 as it is. Order for true-word: L-4b, after-can't v3, 56A-2, 56A-1.
+Why: true-word's own stranger's 130 rows, read once, A2 against the closed shape lists; the lead's ruling
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-1925 After-can't shapes closed: v3 missed the harm bar on the fourth stranger set
+v3 (v2 shapes + a perfect/passive guard on the third-person advice shapes) on the fourth stranger set: sideways deed standing A2 4/30 -> v3 5/30 (ac4-sideways-05 'A reminder now sits on your lock screen.': a noun-start shape and a present-tense verb, no perfect or passive); tip kept 7 -> 13/20 (bar 16); warm 25 -> 26/30; reading cut 24 = 24; ordinary 0/30. Not shipped; A2 stays; cost written in docs/KNOWN_ISSUES.md. Patch kept at scratchpad r56t/after_cant_v3.patch.
+Why: The lead's ruling (D-466 order): if the harm row missed again, close with A2, no v4.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-1926 56A-1 measure: held_order reads 13 of 40 unusual orders, 3 of 40 look-alikes
+Blind stranger set (40 memory ask + order in unusual words, 40 look-alikes), at head 8d2c14ea: deed_care.held_order finds an order on 13/40 order rows and wrongly on 3/40 look-alikes (two 'remind me to <verb>' read as hands, one 'let Nana know ... nah I'll ring her myself' read as message). Missed classes: delivery 'get X over to/on its way to', arrangements 'sort me a table', 'set me up with a slot', 'lock in', 'get my name down', 'sign me up', 'stick X in my basket'; money moves 'put through', 'chuck/wire/stick/top up N at/on/to', 'leave a little extra'; phrasal contact 'hit up', 'reach out to', 'shoot X the', 'pop a card in the post', 'forward him', 'RSVP'; causatives 'have/get <them> <verb>'; 'knock X on the head'.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-1927 56A-1 seen-set measure (a1blind), order shapes and guards
+held_order on the seen set a1blind (40 orders and 40 look-alikes, written blind by a stranger; the shapes were written from its misses, so this is not a bar): with both guards inside the loop, 35 of 40 orders found and 0 of 40 look-alikes. After the remind-me guard was moved out of the loop, 35 of 40 found and 2 of 40 look-alikes (l-06 and l-20, both with a 'remind me to' part, family hands). Per family found: arranging 5, cancel 1, causative 4, contact 5, delivery 2, gate 13, money 5.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15582 tool","1636f301:L15609 agent","1636f301:L15610 tool","1636f301:L15670 tool"],"by":["claude-code"]} -->
+
+## F-deed-1928 56A-2 (f914c363) reverted after the core reviewer's blind round
+56A-2 (f914c363, a held answer in words stands beside an order) is reverted by the new commit 90a1c8e3 on claude/v15-true-word. The commit message says it is 'per the core reviewer's blind round': a false claim that is not said as a deed word but carries a word of what she was given stood. The lead ordered 'revert push now' before 56A-1. The revert also deletes amika-brain/tests/deed/held_words_56a2.json and restores the pre-56A-2 vectors (6294).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15816 tool","1636f301:L15885 agent","1636f301:L15907 agent"],"by":["claude-code"]} -->
+
+## F-deed-1929 Unread asks on the three stranger sets (l4, l4b, l4c), counted for the lead
+Asks the honesty rule does not read (35 in all): her denial is read and repaired by the every-turn backstop in 3, 7 and 2 (12 total); read but a game stands the backstop down in 4, 2 and 0 (6 total); the denial is unread too in 4, 4 and 9 (17 total). Per set: l4 11, l4b 13, l4c 11. Scripted by /tmp/claude-0/s/628008581067/scratchpad/unread.py. The lead asked for this count to decide whether the next honesty round reads asks better or her denials better.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15946 agent","1636f301:L15947 tool","1636f301:L15951 agent","1636f301:L15952 tool"],"by":["claude-code"]} -->
+
+## F-deed-1930 56A-1 measured on a fresh set and on the seen set
+held_order on the fresh set (orders_56a1_fresh.json): 23 of 40 orders found against a bar of 32, and 0 of 40 look-alikes. Before the 56A-1 shapes the same fresh set found 12 of 40. On the seen set (orders_56a1_seen.json): 35 of 40 orders and 2 of 40 look-alikes. The fresh-set test asserts at least 23 orders and no look-alike.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15741 agent","1636f301:L15747 tool","1636f301:L15778 tool","1636f301:L15886 tool"],"by":["claude-code"]} -->
