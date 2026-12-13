@@ -377,8 +377,8 @@ Once the store holds vectors, this is what is kept:
   `CASE WHEN facts.text = excluded.text THEN facts.vec ELSE NULL END`, and the person-line and event rewrites).
   The new text is read again later.
 - **Delete All** removes the store's rows and their vectors, and `MeaningNear.forgetAll()` drops what it holds in
-  memory. The fill is cancelled first. It checks for cancellation before every window, and a write after Delete All
-  finds no row.
+  memory. A fill already under way keeps nothing more: `forgetAll()` moves `MeaningNear`'s generation on, the fill
+  keeps a batch only if the generation is the one it started with, and its write finds no row.
 - **Undo** (take-back) saves and restores `vec` with the row, so the vector always matches its text.
 - **A restore that drops a row** ("Keep her memory" brought back over a memory) replaces the whole store, so
   vectors of rows not in the file are gone.
@@ -392,8 +392,6 @@ MemoryStore's file and not mine: in the snapshot copy, next to `DROP TABLE IF EX
 
 Today the export copies `facts` whole, `vec` included. That is harmless while `vec` is always NULL, but the line
 must land before the first vector is written. A restored file's facts are then read again in the background.
-
-**Keeping vectors and text in step:**
 
 **What a store of 2,000 rows costs once.** On Linux, one thread, release: 104 s of one core, about 3 MB of vectors
 (2,000 × 1,536 bytes), and 5.5 MB of memory while the encoder is loaded. **On the phone: not measured.** It runs
