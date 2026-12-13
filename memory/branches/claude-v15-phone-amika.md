@@ -5,7 +5,7 @@ branch: claude/v15-phone-amika
 ---
 # Notes from branch `claude/v15-phone-amika`
 
-New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## D-95700 Push the lead's merge alone with [skip ci], then the docs-only compile request
 Decision: the crisis-reach branch's push range included the lead's code (27 files changed), so the lead's merge commit was pushed first as 7c4f30d [skip ci], then the docs-only commit c64d606 (docs/compile/REQUEST.md, docs/CRISIS.md, memory) was pushed.
