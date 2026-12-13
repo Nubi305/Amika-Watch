@@ -5,7 +5,7 @@ branch: claude/v15-watch-real
 ---
 # Notes from branch `claude/v15-watch-real`
 
-New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## D-2000 The Watch's audio session has one owner
 Decision: AudioSessionOwner (AmikaCore) counts holds per holder kind; only AudioSessionDriver in AmikaWatch/Services/AudioManager.swift sets the category or activates or deactivates the session. Why: the Watch's 0.5 s idle tick finished Talk and deactivated the session twice a second, and moved the turn's end time each time (docs/COMPANION_NEXT.md problem 1, confirmed in the code). Rejected: not stated.
@@ -95,3 +95,29 @@ A web-fetch agent asked to read support.apple.com/en-us/105093 and support.apple
 Running git merge with a modified memory/.records.jsonl stopped with: error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge. Fix that worked: commit memory/ first (git add memory && git commit), then merge.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2671 tool","3258b9fc:L2673 agent"],"by":["claude-code"]} -->
+
+## D-2008 Watch voice player reads PCM16 unaligned through PCM16.copyFloats
+Decision: AudioManager.swift floatBuffer converts 16-bit PCM with PCM16.copyFloats (AmikaCore/Sources/AmikaCore/PCM16.swift), which reads each sample unaligned.
+Why: a Data slice can start at an odd address, and binding its bytes as Int16 assumes an alignment it does not promise (comment in PCM16.swift); the lead asked for a unit test using a made-up Data slice starting at index 1 with an odd length.
+Rejected: a new top-level enum PCM16 in PCM16.swift, which redeclares the existing WakeWord.swift type.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3258b9fc:L3462 tool","3258b9fc:L3496 agent","3258b9fc:L3498 agent","3258b9fc:L3511 tool","3258b9fc:L3530 tool"],"by":["claude-code"]} -->
+
+## F-build-2001 PCM16 is already an enum in AmikaCore: extend it, do not redeclare
+A new `public enum PCM16` in AmikaCore/Sources/AmikaCore/PCM16.swift failed with `error: invalid redeclaration of 'PCM16'` because AmikaCore/Sources/AmikaCore/WakeWord.swift:424 already declares `public enum PCM16` (data and samples helpers). Fix: write the new helpers as an extension of PCM16 (`extension PCM16` in PCM16.swift); then swift build --build-tests and swift test --filter PCM16 passed (4 tests in 2 suites).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3258b9fc:L3511 tool","3258b9fc:L3515 agent","3258b9fc:L3524 tool","3258b9fc:L3530 tool"],"by":["claude-code"]} -->
+
+## F-voice-2000 VoiceCapture.swift peak reads PCM with bindMemory(to: Int16.self) on possibly sliced Data
+AmikaCore/Sources/AmikaCore/VoiceCapture.swift:87 (VoiceActivity.peak(ofPCM16:)) reads Data with raw.bindMemory(to: Int16.self), the same unaligned-read pattern the Watch player had. The watch-real session did not change it (it is not that session's file) and reported it to the lead, who decides.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3258b9fc:L3544 tool","3258b9fc:L3549 agent"],"by":["claude-code"]} -->
+
+## F-build-2002 AmikaCore swift test crashed the process on merge 2e29eda1
+Replaces F-build-23607.
+
+F-build-23607: AmikaCore swift test crashed the process on merge 2e29eda1
+On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's AmikaCore swift test step crashed the process, not a failing test: `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed: (unsigned long) (size) >= (unsigned long) (nb)` with signal 6. No test was named. Every Python suite passed in the same run. Not yet known whether it repeats; a rerun of swift test alone was started (background task b3ui9hh3z).
+Second occurrence (branch claude/v15-watch-real, commit 88f7bc69 gate): the AmikaCore swift test step again ended with 'Exited with unexpected signal code 6' after a Backtrace, with no failing test named. Cause not yet found.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3258b9fc:L3579 tool"],"by":["claude-code"]} -->
