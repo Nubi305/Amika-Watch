@@ -5388,3 +5388,8 @@ Why: the agent's task #14 said to run it when parity-guard's merged head arrives
 Traced in the rebuilt prompts (sha matched on all). 3 come from a recalled line with no day: d6-04 'told her yesterday' (the line is 4 days old), on py1, sw1 and sw2. 2 come from a recalled line that had a day: d5-05, the dog, from a line tagged [Sat 21 Nov, tomorrow]. 4 are her own day given to him: the 3 morning greets, plus one evening turn (sw1 d7-09) where her call became his. 3 are his own words guessed forward: 'ankle still swollen' twice on d4-01 (recall empty), 'the plant was new' once on d3-05. A recall-line change reaches at most 3 of the 12; the own-day handling would reach 4.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L16903 tool","8072da25:L16911 tool","8072da25:L16915 tool","8072da25:L16924 tool","8072da25:L16942 agent"],"by":["claude-code"]} -->
+
+## F-memory-48005 F2 merged head 024f3c05 passes the 80-tell bars on both ports; negated-line change exercised on Python only
+gv/tells.json (80 tells, 76 gold), shipped GGUF, parity-guard merged F2 head 024f3c05 (tree gv/treeH, classifyH.py, summaryH.json). Python: not-theirs 63 (bar ≤63), gold 58 (≥58); 004282a3 was 64/58. The one row removed is the negated made-up dislike. Swift: not-theirs 54 (≤54), gold 59 (≥59). Filed rows are identical to 004282a3, so the F2 gate is not exercised on Swift. The learn call's raw answers were identical on all trees in 80/80 tells. 0 errors.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
