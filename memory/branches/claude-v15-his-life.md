@@ -544,3 +544,9 @@ Rejected: not stated.
 Why: the agent's pre-build check found that its measurement sets show no change from the month fix, so the fix was built into both versions without changing those measurements.
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L10496 agent","3534add4:L10497 tool","3534add4:L10516 agent","3534add4:L10517 tool","3534add4:L10524 tool","3534add4:L10550 agent","3534add4:L10558 tool","3534add4:L10502 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1838 54c draft 1 (no-my thing gate) misses general and wrong bars on a fresh stranger's set
+Draft asks_thing (closed parts: ask part, not a kind _K_KIND, not a norm _K_NORM, names given, a row shares a key; before tier 2) on nomy54c2: wrong cut 1->14/20 (bar 18), right lost 0/15, general changed 0->4/20 (bar 2), ordinary 0/40. Misses: bare lowercase noun-phrase asks with no ask part; 'again' in _P_CLAUSE blocks the verbless-? test; general opened on a bare mass noun, a lowercase famous name, a conversion 'X to Y?', a superlative 'in the world'. Tier 1 trim splits at a decimal point ('2.7' -> '7 km long.'). Patch kept at scratchpad r54/54c_draft1.patch, not on the branch. Reported to the lead; holding.
+Why: Measured once on nomy54c2 after the draft froze; nomy54c was tuned on
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
