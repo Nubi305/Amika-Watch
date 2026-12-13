@@ -315,3 +315,20 @@ Why: the lead's decision: phone-eval will count on its week how often her honest
 The calls at AmikaPhone/Models/PhoneModel.swift:989 and :1668 pass `turnId: id` on their continuation lines (:990 and :1669), as :1868 does. So a late crisis flag finds the couldn't-set item at all three sites. The earlier KNOWN_ISSUES line that said two sites pass no turn id was wrong (fable round 67, 67-1); it was removed in f1a8af64.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2804 tool","1417de36:L2808 tool","1417de36:L2812 agent","1417de36:L2819 agent"],"by":["claude-code"]} -->
+
+## D-2623 A Watch UI test is run by the apple-watch job, not as a Compile probe
+Decision: the needs-you Watch list test (AmikaWatchUITests/NeedsYouWatchUITests.swift) runs in the lead's apple-watch job in ci.yml, not as a Compile probe.
+Why: compile_probe.py refuses any name that is not an iPhone test (`not an iPhone test name`), and the Compile probes run iPhone UI tests only.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2911 agent","1417de36:L2912 agent","1417de36:L2914 tool"],"by":["claude-code"]} -->
+
+## D-2624 Did-not-know recall judge is not patched with more shapes yet
+Decision: do not build a change to the did-not-know recall judge now. Wait for phone-eval's count on the real week; then the lead decides between reading HER did-not-know sentence by a closed shape and leaving the judge as it is.
+Why: the reviewer's fresh lines put the judge at 13 of 40 should-list (own set 33 of 40), 1 of 60 should-not, 0 of 10 crisis-shaped; the lead: 'That gap is your set being home ground, not a bug to patch with more shapes.'
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2898 tool"],"by":["claude-code"]} -->
+
+## F-needs-you-2612 Compile 49066701559 on 77698ddd: needs-you and Sparks probes green, with wall times
+Compile 49066701559 on 77698ddd succeeded (apple success, core-mac success). Probes: NeedsYouUITests testAnApprovalIsAnsweredInTheListAndAnExpiredOneSendsNothing 58.413 s; testTheHomeRowIsAbsentAtZero 19.145 s; testTheListShowsOneOfEachKindAndPassesTheAudit 25.994 s; SparksUITests testApprovalsInboxApproves 17.422 s; testSparksBoardShowsTheFourColumns 16.889 s. The one AUDIT line was the allowed AUDIT-IGNORED on the list's Done button. Not measured on a real iPhone or Watch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2857 tool","1417de36:L2865 tool"],"by":["claude-code"]} -->
