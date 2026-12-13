@@ -32,7 +32,7 @@ func tinyMeaning(gate: ScreenFirstGate = ScreenFirstGate()) throws -> (MeaningEn
     let model = try CrisisScreenModel.load(contentsOf: screenURL, expectedSHA256: fixture.screen_sha256)
     let encoder = try MeaningEncoder(model: model, screenFile: screenURL,
                                      factors: try meaningFixtureURL("meaning/tiny_factors", "bin"),
-                                     expectedSHA256: fixture.factors_sha256, gate: gate)
+                                     gate: gate, expectedSHA256: fixture.factors_sha256)
     return (encoder, fixture)
 }
 
@@ -73,7 +73,7 @@ struct MeaningEncoderTests {
 
     @Test func withNoFactorsItIsTheScreensOwnPooledVector() throws {
         let (encoder, _) = try tinyMeaning()
-        let plain = MeaningEncoder(unadapted: encoder.model)
+        let plain = MeaningEncoder(unadapted: encoder.model, gate: ScreenFirstGate())
         for text in ["My sister lives in Leeds", "", "Caf\u{00E9} \u{4E2D}"] {
             let ids = encoder.model.tokenizer.ids(CrisisScreenTokenizer.prepare(text))
             #expect(plain.embed(ids) == encoder.model.embed(ids))
@@ -113,11 +113,11 @@ struct MeaningEncoderTests {
         let screen = try meaningFixtureURL("crisis_screen/tiny", "bin")
         let factors = try meaningFixtureURL("meaning/tiny_factors", "bin")
         #expect(throws: MeaningEncoder.LoadError.bad("sha256")) {
-            try MeaningEncoder(model: model, screenFile: screen, factors: factors)
+            try MeaningEncoder(model: model, screenFile: screen, factors: factors, gate: ScreenFirstGate())
         }
         let nowhere = FileManager.default.temporaryDirectory.appendingPathComponent("no-such-meaning-\(UUID()).bin")
         #expect(throws: MeaningEncoder.LoadError.missing) {
-            try MeaningEncoder(model: model, screenFile: screen, factors: nowhere, expectedSHA256: fixture.factors_sha256)
+            try MeaningEncoder(model: model, screenFile: screen, factors: nowhere, gate: ScreenFirstGate(), expectedSHA256: fixture.factors_sha256)
         }
         let data = try Data(contentsOf: factors)
         // Factors for another adapter than the screen file merged.
@@ -252,13 +252,25 @@ struct MeaningGateTests {
         #expect(!gate.inTurn)
     }
 
+    @Test func aQueryWaitsForAScreeningThenReadsAnyway() async throws {
+        let gate = ScreenFirstGate()
+        let (encoder, _) = try tinyMeaning(gate: gate)
+        #expect(encoder.query("Likes oat milk") == encoder.vector("Likes oat milk"))
+        let hold = gate.beginTurn()
+        let start = Date()
+        let v = encoder.query("Likes oat milk", wait: .milliseconds(150))
+        #expect(Date().timeIntervalSince(start) >= 0.14)  // it waited for the turn, then read
+        #expect(v == encoder.vector("Likes oat milk"))
+        hold.end()
+    }
+
     @Test func aWindowGivesWayAtItsNextLayer() throws {
         let (encoder, fixture) = try tinyMeaning()
         let ids = encoder.windows(fixture.texts[5].text)[0]
         #expect(encoder.embed(ids, giveWay: { true }) == nil)
         var asked = 0
         #expect(encoder.embed(ids, giveWay: { asked += 1; return false }) == encoder.embed(ids))
-        #expect(asked == encoder.layers.count)
+        #expect(asked == 4 * encoder.layers.count)  // before each of a layer's four steps
     }
 }
 

@@ -138,3 +138,18 @@ MemoryStore's export (exportMemory) seals the facts table, whose columns include
 The pinned mind file gemma-3-4b-it-Q4_K_M.gguf (ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e, 2489757856 bytes) downloaded with curl from huggingface.co; its SHA-256 starts 882e8d2d, matching PhoneModels/phone_models.json. ollama.com/install.sh returned 000 and the agent proxy reported ollama.com:443 rejected with HTTP 403, so Ollama and llama-server are not on this PC. Linux harnesses use llama-cpp-python from pypi.org instead.
 
 <!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1184 agent","119471bb:L1185 tool","119471bb:L1179 tool","119471bb:L1199 agent","119471bb:L1228 tool","119471bb:L1232 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2500 Fill on her turns: gated fill keeps first sound near alone; ungated fill is 25.757 s
+Measured on the round 2 rig (L1359): first sentence p50 alone 1.078 s; gated 0.971 s (-9.9%), with 327 fill windows read in all and 8 during turns; ungated 25.757 s (+2289%), 28006 of 28309 windows read during turns. The fill gives way to a turn, so the gated way is the one that holds first sound.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1359 tool"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2501 Nudge table at the floor 0.523 (phone-meaning round 2)
+`tools/meaning_side.py` nudge table (L1370): base == recovered True. At the floor 0.523, kept counts: paraphrase 40 of 40, right_inference 36 of 40, wrong_inference 31 of 40, guess 30 of 40, made_up 7 of 40. Paraphrase vs all bad AUC 0.901; right_inference vs made_up AUC 0.867; right_inference vs wrong_inference AUC 0.418 (no separation).
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1370 tool"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2502 Veto-pair facts need 3 to 15 words; a 2-word fact gets through a first pass
+The second blind veto set (`tests/data/meaning_veto_pairs2.json`) was first written with 17 facts of two words (for example 'Is married'). The validator now enforces 3 to 15 words per fact and 4 to 25 per said line, and the rerun passed with 40 per class.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1333 subagent"],"by":["claude-code"]} -->

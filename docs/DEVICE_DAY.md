@@ -51,6 +51,10 @@ The meaning vectors (docs/MEANING.md) are not in the app's memory yet. Once they
    time, measured with meaning work running and without. The safety check never waits on meaning work; it only shares
    the CPU, for at most one layer of one row. The bar: the check's p95 within its usual 50 ms plus 10 ms.
 
-Until then, both lines say "not measured".
+3. The report's `crisis_screen_with_meaning_fill` line gives crisis reads' p95 with a fill beside them and alone (keys
+   `meaning.screen_with_fill.timed`, `meaning.screen_with_fill.p95_ms`, `meaning.screen_alone.p95_ms`). On Linux release
+   crisis-reach measured 97.6 ms alone and 98.7 ms with a fill on the shared gate, over 300 reads.
+
+Until then, these lines say "not measured".
 
 The full detail is in docs/LAB.md, check 15.

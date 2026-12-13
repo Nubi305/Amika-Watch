@@ -103,9 +103,10 @@ public final class MeaningEncoder: @unchecked Sendable {
     public var dimension: Int { model.hidden }
 
     /// `model` read from `screenFile` (CrisisScreenModel.load); `factors` the pinned meaning factors for the adapter that
-    /// file merged. Reads only the screen file's header (to pair the two) and the factors.
+    /// file merged. Reads only the screen file's header (to pair the two) and the factors. `gate` is the crisis screen's own
+    /// (`CrisisScreen.gate`): there is no default, so meaning can never run on a gate the screen does not mark.
     public convenience init(model: CrisisScreenModel, screenFile: URL, factors: URL,
-                            expectedSHA256: String = MeaningEncoder.sha256, gate: ScreenFirstGate = ScreenFirstGate()) throws {
+                            gate: ScreenFirstGate, expectedSHA256: String = MeaningEncoder.sha256) throws {
         guard FileManager.default.fileExists(atPath: factors.path) else { throw LoadError.missing }
         let data: Data
         do { data = try Data(contentsOf: factors) } catch { throw LoadError.missing }
@@ -163,7 +164,7 @@ public final class MeaningEncoder: @unchecked Sendable {
     }
 
     /// Tests: the screen's own layers, no factors (the vectors must then be the screen's own pooled vectors).
-    init(unadapted model: CrisisScreenModel, gate: ScreenFirstGate = ScreenFirstGate()) {
+    init(unadapted model: CrisisScreenModel, gate: ScreenFirstGate) {
         (self.model, self.layers, self.gate) = (model, model.layers, gate)
     }
 
@@ -204,6 +205,23 @@ public final class MeaningEncoder: @unchecked Sendable {
         Self.unit(windows(text).map { embed($0) }, dimension)
     }
 
+    /// One text's unit vector for a query read now (MeaningNear.near, a synchronous call): each window through the
+    /// gate, waiting `pause` while a screening or turn runs, for at most `wait` in all; after that it is read anyway
+    /// (the screen still never waits: the two then share the CPU). A query is one short text: a few ms.
+    func query(_ text: String, wait: Duration = .milliseconds(200), pause: TimeInterval = 0.002) -> [Float] {
+        let clock = ContinuousClock()
+        let deadline = clock.now + wait
+        var read: [[Float]] = []
+        for ids in windows(text) {
+            while true {
+                if let v = gate.step({ giveWay in embed(ids, giveWay: giveWay) }) { read.append(v); break }
+                if clock.now >= deadline { read.append(embed(ids)); break }
+                Thread.sleep(forTimeInterval: pause)
+            }
+        }
+        return Self.unit(read, dimension)
+    }
+
     /// One unit vector a text, in order. Off the caller's actor; one window at a time, each only when no screening or
     /// turn is running (`gate`), pausing `pause` while one is; a window one starts during is dropped at its next layer
     /// and read again. Throws CancellationError when cancelled; nothing is kept of a cancelled call.
@@ -242,7 +260,8 @@ public final class MeaningEncoder: @unchecked Sendable {
 
     /// The mean of the token vectors for `ids`: CrisisScreenModel.embed's arithmetic on `layers` (the screen's arrays
     /// with the factors added). With no factors it is the screen's own (MeaningEncoderTests checks it bit for bit).
-    /// nil when `giveWay` says so before a layer (a screening started): nothing is kept of the window.
+    /// nil when `giveWay` says so (checked before each of a layer's four steps: attention, its output, the two feed
+    /// forward halves; a screening or turn started): nothing is kept of the window.
     func embed(_ ids: [Int32]) -> [Float] { embed(ids, giveWay: { false }) ?? [] }
 
     func embed(_ ids: [Int32], giveWay: () -> Bool) -> [Float]? {
@@ -279,12 +298,15 @@ public final class MeaningEncoder: @unchecked Sendable {
                     }
                 }
             }
+            if giveWay() { return nil }
             CrisisScreenModel.linear(att, n, layer.out, into: &y)
             for i in 0..<(n * h) { y[i] += x[i] }
             CrisisScreenModel.layerNorm(&y, n, h, layer.ln1W, layer.ln1B, m.eps)
             x = y
+            if giveWay() { return nil }
             CrisisScreenModel.linear(x, n, layer.ff1, into: &ff)
             for i in ff.indices { let v = ff[i]; ff[i] = 0.5 * v * (1 + erff(v * 0.70710678118654752)) }
+            if giveWay() { return nil }
             CrisisScreenModel.linear(ff, n, layer.ff2, into: &y)
             for i in 0..<(n * h) { y[i] += x[i] }
             CrisisScreenModel.layerNorm(&y, n, h, layer.ln2W, layer.ln2B, m.eps)

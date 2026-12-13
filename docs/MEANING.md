@@ -38,7 +38,7 @@ crisis-reach's four checks, and how each is met and tested:
 |---|---|---|
 | Shared base arrays changed in place | The encoder keeps its own `layers` array: copies of the screen's `Layer` values with `low` filled in. A Swift array is copied only when it is written. Nothing writes the shared weight arrays, so they stay the screen's buffers, read-only. | `theScreensArraysAndLayersAreUnchangedAndShared` (made-up file): every array of the model, its routed and closer models included, is the same to the bit after 222 texts are read. The encoder's `qkv.w` and `ff2.w` have the screen's own buffer addresses, so nothing was copied. On the real file, `theScreensVerdictsAreTheSameToTheBit` checks the arrays too. |
 | Adapter state left on the shared encoder | The factors live only in the encoder's `layers[*].low`. The screen's `layers[*].low` stays empty. The init refuses a model that already has `low`. | The same test: the screen's `low` is empty before and after, and the encoder's is filled. |
-| A lock or queue a crisis read would share with a ranking | There is none. `ScreenFirstGate` is one `Atomic<Int>` (Synchronization). `screen { }` adds 1, runs on the caller's thread and subtracts 1, so it takes no lock and waits for nothing. Meaning work starts a window only while the count is 0. A window already running checks the count before each of its 12 layers and drops out when a screening starts; it is read again later. `MeaningNear`'s vector cache has its own `Mutex`, which the screen never touches. | `aScreeningNeverWaitsForAStepAlreadyRunning`: a step is blocked mid-way on a semaphore, and the screening still runs to its end. The step is told to give way. `aWindowGivesWayAtItsNextLayer`, `noRowStartsWhileAScreeningRuns`, `aWaitingCallCanBeCancelled`. |
+| A lock or queue a crisis read would share with a ranking | There is none. `ScreenFirstGate` is one `Atomic<Int>` (Synchronization). `screen { }` adds 1, runs on the caller's thread and subtracts 1, so it takes no lock and waits for nothing. Meaning work starts a window only while the count is 0. A window already running checks the count before each of the 4 steps of each of its 12 layers (attention, attention out, feed-forward in, feed-forward out) and drops out when a screening starts; it is read again later. `MeaningNear`'s vector cache has its own `Mutex`, which the screen never touches. | `aScreeningNeverWaitsForAStepAlreadyRunning`: a step is blocked mid-way on a semaphore, and the screening still runs to its end. The step is told to give way. `aWindowGivesWayAtItsNextLayer`, `noRowStartsWhileAScreeningRuns`, `aWaitingCallCanBeCancelled`. |
 | Load order on the phone file | The screen loads first, exactly as now: `CrisisScreen.prepare()`, the whole SHA-checked file. The encoder is built afterwards from that already-loaded model. It reads only the screen file's header (to pair the adapter's SHA) and the 2.7 MB factors file. If the screen's model is not there, there is no encoder and the sheet keeps word ranking (`nearRanker` nil). | The refusal tests (another adapter, a cut file, the wrong SHA). The bits test builds the encoder on a loaded model. |
 | Verdict the same to the bit | It follows from the rows above: same arrays, same arithmetic, no shared mutable state. | `theScreensVerdictsAreTheSameToTheBitWithMeaningRunning` (made-up file) and `MeaningRealFilesTests.theScreensVerdictsAreTheSameToTheBit` (real file): `score` (alone, and with a turn before) and `read` bits on every text, measured with no meaning code built and again while `vectors` runs in a loop beside them, with the gate and without. They must be equal. A `CrisisScreen(model:)` on the shared model gives the same `care` as one on its own. The crisis parity suites (route, closer, parity, sentences) were also run with this code in the tree: 0 decisions differ. |
 
@@ -59,7 +59,7 @@ accessor for the loaded model on `CrisisScreen`, or the app loading the model on
 
 `ScreenFirstGate` has a second count, for her turns: `gate.turn { }` (or `beginTurn()` / `end()` for a turn that
 does not fit one closure), from his message to her last sound. Meaning work gives way to a turn exactly as it does to
-a screening: no window starts while one is marked, and a running window stops at its next layer. A turn waits for
+a screening: no window starts while one is marked, and a running window stops at its next step. A turn waits for
 nothing.
 
 `MeaningNear.fill(_:batch:paused:save:)` works like this:
@@ -94,6 +94,23 @@ process, and Python's lock between threads magnifies the contention. On the phon
 sharing only. That cost is not measured. The phone itself is not measured.
 
 The Python fill gives way per window. The Swift one gives way per layer, which is finer.
+
+### crisis-reach's checks on the shared gate (round 2)
+
+crisis-reach read a3b46b60 and asked for these before the one Compile. How each one stands:
+
+| Check | How it is met | Test |
+|---|---|---|
+| One gate | `MeaningEncoder`'s init has no default gate: it must be handed one, and the app hands it `CrisisScreen.gate`. Outside tests, the only `ScreenFirstGate()` is the screen's own default. | `.github/scripts/test_one_screen_first_gate.py` greps every Swift file outside tests and `CrisisScreen.swift`. The test that `encoder.gate === screen.gate` in the app's wiring needs crisis-reach's hook (`CrisisScreen.gate`, `loadedModel`). It goes in with the cherry-pick, in the same sha. |
+| Rebuilt when the screen or model is replaced | `MeaningFollowsScreen.near(model:gate:)` keeps the `MeaningNear` it built and builds a new one when the model or the gate is not the same object. It is nil when no model is loaded or the encoder cannot be built; a model that failed is not retried. A rebuilt one starts empty, and the app seeds it again from `facts.vec`. | `theRankerIsRebuiltWhenTheScreensModelOrGateIsReplaced`, `aRankerThatCannotBeBuiltIsNilAndNotRetriedForTheSameModel` |
+| Delete All during a fill | `MeaningNear` keeps a generation. `forgetAll()` adds 1 and drops every vector. A fill notes the generation when it starts and keeps a batch only if it is unchanged; otherwise it stops. `save` is called outside the lock. The store's write is `UPDATE facts SET vec = ? WHERE key = ? AND text = ?`, which finds no row after Delete All. | `forgetAllThenAFillThatStartedBeforeItKeepsNothing`: the store is empty after, and the next fill reads every text again. |
+| Long texts | A running window checks the gate before each of the 4 steps in each of the 12 layers, 48 checks a window. **The longest one step holds a core between two checks, Linux release, real files, a full 128-piece window: 20.25 ms (median of 5 windows), worst 23.61 ms.** Shorter texts hold less. The window is not capped: a cap would cut what a long row is read on. | `MeaningRealFilesTests.theLongestStepBetweenChecks` (prints MEANING_STEP); `aWindowGivesWayAtItsNextLayer` counts the 48 checks. |
+| The query | `near` reads its query through `MeaningEncoder.query`: it waits while a screening or a turn runs, checking every 2 ms, for at most 200 ms, then reads anyway. So a search can be up to 200 ms late, plus one row (about 45 ms on Linux release). | `aQueryWaitsForAScreeningThenReadsAnyway` |
+| The fill's priority | Each batch is computed in a child task at `.utility`. | Read from the code; not measured on a phone. |
+| Device day | The report's `crisis_screen_with_meaning_fill` line: crisis reads' p95 with a fill beside them and alone. | `tools/test_device_day_report.py::test_crisis_reads_with_a_meaning_fill` |
+
+crisis-reach's own timing (Linux release, 300 crisis reads) was p95 97.6 ms alone and 98.7 ms with a fill on the
+shared gate. The phone is not measured.
 
 ### The seam for memory-see's sheet
 
@@ -231,6 +248,9 @@ a lactose group, so "other rows" there are not all wrong offers.
 | the factors file | | 2,669,440 bytes (at most 3 MB: met) |
 | the .ipa with the file | | **not measured** (183.4 MB before; the file adds about 2.7 MB) |
 | anything on an iPhone | | **not measured** (see below) |
+
+A second run on round 2's code (the finer checks in), same machine, gave one row 45.2 ms, 2,000 rows 90.6 s, and
+6.0 MB added. The finer checks did not make a row slower; runs differ by about 10%.
 
 Linux uses the plain-Swift matrix loop. Apple platforms use Accelerate. Python (numpy, multi-threaded BLAS) took
 about 15 ms a row on the same Linux machine.

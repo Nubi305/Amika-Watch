@@ -114,4 +114,58 @@ struct MeaningRankTests {
         #expect(MeaningNear.lowPower() == false)
         #endif
     }
+
+    @Test func forgetAllThenAFillThatStartedBeforeItKeepsNothing() async throws {
+        let (encoder, fixture) = try tinyMeaning()
+        let gate = encoder.gate
+        let near = MeaningNear(encoder: encoder)
+        let texts = Array(fixture.texts.prefix(4).map(\.text))
+        let hold = gate.beginTurn()  // the fill waits inside its first batch
+        let fill = Task { try await near.fill(texts, batch: 4, paused: { false }) }
+        try await Task.sleep(for: .milliseconds(100))
+        near.forgetAll()
+        hold.end()
+        #expect(try await fill.value == 0)
+        #expect(texts.allSatisfy { near.vector($0) == nil })
+        let saved = Saved()
+        #expect(try await near.fill(texts, batch: 4, paused: { false }, save: { saved.add($0.map(\.text)) }) == 4)
+        #expect(saved.all.joined().count == 4)  // the next fill starts from nothing
+    }
+
+    @Test func theRankerIsRebuiltWhenTheScreensModelOrGateIsReplaced() throws {
+        let (first, fixture) = try tinyMeaning()
+        let screenURL = try meaningFixtureURL("crisis_screen/tiny", "bin")
+        let factors = try meaningFixtureURL("meaning/tiny_factors", "bin")
+        let builds = Saved()
+        let follows = MeaningFollowsScreen { model, gate in
+            builds.add(["build"])
+            return try MeaningEncoder(model: model, screenFile: screenURL, factors: factors, gate: gate,
+                                      expectedSHA256: fixture.factors_sha256)
+        }
+        let gate = first.gate
+        let one = try #require(follows.near(model: first.model, gate: gate))
+        #expect(one.encoder.model === first.model && one.encoder.gate === gate)
+        #expect(follows.near(model: first.model, gate: gate) === one)  // nothing replaced: the same one
+        #expect(builds.all.count == 1)
+        let reloaded = try CrisisScreenModel.load(contentsOf: screenURL, expectedSHA256: fixture.screen_sha256)
+        let two = try #require(follows.near(model: reloaded, gate: gate))
+        #expect(two !== one && two.encoder.model === reloaded && two.encoder.gate === gate)
+        let newGate = ScreenFirstGate()
+        let three = try #require(follows.near(model: reloaded, gate: newGate))
+        #expect(three !== two && three.encoder.gate === newGate)
+        #expect(follows.near(model: nil, gate: newGate) == nil)  // no model loaded: word ranking
+        #expect(builds.all.count == 3)
+    }
+
+    @Test func aRankerThatCannotBeBuiltIsNilAndNotRetriedForTheSameModel() throws {
+        let (first, _) = try tinyMeaning()
+        let builds = Saved()
+        let follows = MeaningFollowsScreen { _, _ in
+            builds.add(["build"])
+            throw MeaningEncoder.LoadError.missing
+        }
+        #expect(follows.near(model: first.model, gate: first.gate) == nil)
+        #expect(follows.near(model: first.model, gate: first.gate) == nil)
+        #expect(builds.all.count == 1)
+    }
 }
