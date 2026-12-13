@@ -117,7 +117,9 @@ final class DeleteAllUITests: XCTestCase {
         // The footer sits below the button in a lazy list: asked once right after the swipes, it may not be loaded yet
         // (Compile 49033008384). A bounded wait, then up to 3 small drags (a fifth of the screen, so the button stays
         // in view for the tap that follows) with a wait after each.
-        let footer = app.staticTexts[Self.confirmation]
+        // The footer is D-29's text and then the exported-files line (PhoneViews, since 4e006219), so it starts with
+        // D-29 word for word; an exact label never matched (Compile 49043247179 waited and drew, and still failed).
+        let footer = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", Self.confirmation)).firstMatch
         var drags = 0
         while !footer.waitForExistence(timeout: drags == 0 ? 5 : 2) && drags < 3 {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
