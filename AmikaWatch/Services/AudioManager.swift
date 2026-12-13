@@ -695,14 +695,12 @@ final class VoicePlayer: NSObject {
     }
 
     private func floatBuffer(from pcm: Data) -> AVAudioPCMBuffer? {
-        let frames = pcm.count / 2
+        let frames = PCM16.frames(in: pcm)
         guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
               let channel = buffer.floatChannelData?[0] else { return nil }
         buffer.frameLength = AVAudioFrameCount(frames)
-        pcm.withUnsafeBytes { raw in
-            let samples = raw.bindMemory(to: Int16.self)
-            for i in 0..<frames { channel[i] = Float(Int16(littleEndian: samples[i])) / 32_768 }
-        }
+        // read unaligned: a Data slice can start at an odd address (binding it as Int16 was undefined behaviour)
+        PCM16.copyFloats(from: pcm, into: channel, frames: frames)
         return buffer
     }
 }
