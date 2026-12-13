@@ -1237,3 +1237,8 @@ Why: Follow-up to F-ci-148 (the signal-6 test deaths): a race in shared state wa
 Tried: `gh api -X POST repos/nubi305/amika-watch/actions/runs/49078667609/cancel` to stop Compile 49078667609, which carried fdfd29cb and would have failed the Watch device step. It returned `{}` and the run still showed in_progress at once; the run's output later read "completed cancelled". So the cancel took effect, but the status is not updated immediately.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20949 agent","722d2df1:L20950 tool","722d2df1:L20989 tool"],"by":["claude-code"]} -->
+
+## F-ci-1603 Watch device build fails on a number too large for 32-bit Int
+The lead's Mac build run failed on the Watch device build: a number in BrainCare.swift is too large for the Watch's 32-bit integer type (lead's note F-ci-147). The lead is adding lint_int32_literals.py so the Linux gate catches this class. Not measured on this session's branch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7327 tool","5e21f526:L7339 agent","5e21f526:L7390 tool"],"by":["claude-code"]} -->

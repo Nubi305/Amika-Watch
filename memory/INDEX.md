@@ -45,7 +45,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
   - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
   - R-63900 Apple-only files with raw byte loads are not edited by phone-memory
-- `decisions.md`: 908 decisions
+- `decisions.md`: 910 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -954,6 +954,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-17760 Lite reply passes the turn's crisis verdict into Honesty.said
   - D-17761 Lite honesty follow-up: one Compile, requested by a REQUEST.md-only push
   - D-17762 Lite draft judges quotes the way the honesty backstop does
+  - D-1617 Install docs stay on IPA run 49056610660 until the lead sends a new IPA run
+  - D-1618 Meaning-vectors PRIVACY row is reworded only after the export code is read
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1000,7 +1002,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 187 findings
+- `findings/build.md`: 189 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1188,6 +1190,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-63909 Clearing AmikaCore.build before a gate can break the amika-phone-turn build step
   - F-build-113 check_all's clean-build step worked on its first real merge: gate full77 removed the stale folder and passed
   - F-build-17702 LiteDraftTests compile errors on Swift 6.2.4: SplitMix init label, Duration as Int, throwing call in #expect
+  - F-build-1605 AmikaCore swift test can crash with signal 6; a clean .build rebuild fixes it
+  - F-build-1606 The .ipa size limit is 200,000,000 bytes with nothing lower
 - `findings/character.md`: 93 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1282,7 +1286,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1910 L-4 on the third stranger set (l4c): same-message game 17/20 and game with no question 13/20 miss their bars
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
-- `findings/ci.md`: 228 findings
+- `findings/ci.md`: 229 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1511,6 +1515,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-63902 Phone-memory's full check_all takes about 1558 s in a clean worktree
   - F-ci-150 Thread sanitizer on daef3245: 3012 tests in 541 suites, 0 race warnings; three long simulation suites not run under it
   - F-ci-17713 Cancelling a queued Compile run through the GitHub API works
+  - F-ci-1603 Watch device build fails on a number too large for 32-bit Int
 - `findings/crisis.md`: 74 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -1767,7 +1772,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
   - F-hands-48000 HandsCalendar.line reads event titles aloud word for word
   - F-hands-2600 RouteMirrorTests and HandsRound30bTests pin exact lines of PhoneHands.swift
-- `findings/his-life.md`: 69 findings
+- `findings/his-life.md`: 70 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
@@ -1837,6 +1842,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-his-life-1847 54c2 blind round: wrong values cut 10 of 20 with and without 54c2; one new general-knowledge loss
   - F-his-life-1848 Old Swift recall reader trapped on a long digit run in the fraction
   - F-his-life-1849 Digit-run traps in recall care: lead's core reviewer baseline on daef3245
+  - F-his-life-1600 Installable build traps on a very long number before k or grand
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
@@ -2020,7 +2026,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-1000 mind-next held-out on the phone engine: no candidate beats gemma3 Q4_K_M; E2B, E4B, Qwen3.5-4B are 0.020-0.038 lower
   - F-mind-1001 mind-next engine speed (macOS proxy, run 47565789221): Gemma 4 E2B first token 0.22x gemma3's, decode 1.97x; E4B 0.50x,
   - F-mind-1002 mind-next crisis set (D-367): E4B passes; E2B out (minimizes on 2 cases where gemma3 did not)
-- `findings/needs-you.md`: 15 findings
+- `findings/needs-you.md`: 16 findings
   - F-needs-you-01 needs-you's did-not-know judge on a fresh blind set (set 5): listed 33 of 40, false 1 of 60, crisis 0 of 10, composed wi
   - F-needs-you-02 needs-you Compile 49053342535 (6070a890): red, 4 probe tests; the list's saved file carried one test's items into the ne
   - F-needs-you-03 needs-you e46f03e6: second Compile green (5 probes), blind round 66 says merge; the didNotKnow judge lists 13 of 40 on t
@@ -2036,6 +2042,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-needs-you-2609 Needs-you file excluded from backup by code; real backup not measured
   - F-needs-you-2610 Recall should-list judge on the reviewer's blind set: 13 of 40
   - F-needs-you-2611 The three PhoneHands.shared.line call sites in PhoneModel.swift pass the turn id
+  - F-needs-you-1600 Needs you quiet hour covers only couldn't-set and didn't-know items
 - `findings/parity.md`: 9 findings
   - F-parity-01 Non-ASCII parity vectors: amika-brain/tools/record_parity.py and NonASCIIParityTests
   - F-parity-02 CrisisBackstop.swift vs the Bridge's backstop.py on non-ASCII: 4,196 misses, 2,508 extra cards (baseline)

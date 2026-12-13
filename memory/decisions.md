@@ -6324,3 +6324,19 @@ Why: the honesty check pairs quotes across sentences, so a lone opening quote su
 Rejected: fixing the one-dot difference that remains with spaced dots (". . .") between the draft and the final answer, because the fix was not free, and the lead wanted it only if it was free.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20952 agent","722d2df1:L20976 agent","722d2df1:L21049 agent","722d2df1:L21066 agent","722d2df1:L21116 agent"],"by":["claude-code"]} -->
+
+## D-1617 Install docs stay on IPA run 49056610660 until the lead sends a new IPA run
+Decision: QUICKSTART and TESTFLIGHT_DAY do not change for a newer build yet; the installable build stays run 49056610660 (183.6 MB, artifact 16652401645).
+Why: the lead's order, after the Watch 32-bit build failure and the his-life trap: the next IPA waits for the fix and the Mac rebuild.
+Rejected: updating the install docs to a build not yet run.
+Why: the failing build is the lead's latest Mac build run, which failed on the Watch device build because a number in `BrainCare.swift` is too large for the Watch's 32-bit integer type. The current IPA (run 49056610660, 183.6 MB) does not contain the code that breaks the Watch build, so it stays the hand-over build. The next IPA waits for the lead's fix, the lead's full checks, and a new Mac build run.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7327 tool","5e21f526:L7339 agent","5e21f526:L7357 agent"],"by":["claude-code"]} -->
+
+## D-1618 Meaning-vectors PRIVACY row is reworded only after the export code is read
+Decision: the Meaning-vectors row is reworded only after reading the memory export code on the lead's batch 30 commit.
+Why: R-002 (claim only what was checked); the export code that leaves the vectors out (bca18f58) had not yet reached the lead branch.
+Rejected: rewording the row from the lead's description alone.
+Why: the lead's own preference was to wait until the lead branch holds the export change, so the agent can read the export code before describing it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7357 agent","5e21f526:L7361 agent","5e21f526:L7372 agent"],"by":["claude-code"]} -->
