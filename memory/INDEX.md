@@ -972,7 +972,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 180 findings
+- `findings/build.md`: 181 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1153,6 +1153,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-63905 App sizes on feab1aee and the lead's newest build
   - F-build-63906 MemoryValue.blob takes [UInt8], not Data
   - F-build-63907 Watch-compiled Swift: a decimal literal over 2,147,483,647 breaks the real-Watch device build
+  - F-build-112 The swift test death with glibc's malloc assertion is a stale incremental build after a merge: 6 of 15 on a stale folder
 - `findings/character.md`: 93 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1247,7 +1248,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1910 L-4 on the third stranger set (l4c): same-message game 17/20 and game with no question 13/20 miss their bars
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
-- `findings/ci.md`: 216 findings
+- `findings/ci.md`: 217 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1464,6 +1465,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-63900 Bridge timing test test_a_late_or_broken_screen_costs fails under load
   - F-ci-63901 The launch failed with Failed to get launch progress (Compile 47657436579) and Timed out while…
   - F-ci-148 A swift test run that dies on signal 6 after a big merge: the address sanitizer finds no memory error on daef3245; check
+  - F-ci-149 Lead Compile 49079420198 on daef3245 green: the real Watch's device build passes after the 32-bit fix
 - `findings/crisis.md`: 74 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -1639,7 +1641,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-door-17700 WatchTurnDoor interleaving test (sha 2): two finds, a lost last chunk during a wipe and droppedTalks refilled after the
   - F-door-17701 The Watch's Talk, Text and Stop messages are sent with sendMessage and never queued, so they cannot survive an iPhone re
   - F-door-17702 The 2,000-seed interleaving run misses the 59-1 double line once the replay is realistic; 10,000 seeds found a different
-- `findings/eval.md`: 21 findings
+- `findings/eval.md`: 22 findings
   - F-eval-01 Live noise band for the deed rule: held-out cells move up to 0.026 between runs of the same replies
   - F-eval-17700 Route of the eval's sets: 2 of 83 held-out lines leave her mind; week set 0 of 53
   - F-eval-1900 Character eval log has no per-turn deed count
@@ -1661,6 +1663,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-eval-48015 Whole-brain replay of week logs: setup needs the frozen tree's bridge files and brain deps
   - F-eval-48016 Week eval WEEK-REPLY line has no per-rule counters
   - F-eval-48017 Dropped-sentence audit on the two day-care week logs: recall_care.repair cut 18 sentences, day_care.repair cut 1
+  - F-eval-02 Real-week count on daef3245 (240 turns, both ports, the shipped model): cuts 36 right and 1 wrong; made-up values about
 - `findings/features.md`: 12 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts

@@ -1173,3 +1173,9 @@ Three workers each saw swift test die once with 'Fatal glibc error: malloc.c:437
 Why: Three sessions (crisis-reach, speaks-first, phone-ship) each met one death of swift test on 2026-12-13 and the cause was
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-149 Lead Compile 49079420198 on daef3245 green: the real Watch's device build passes after the 32-bit fix
+2026-12-13: apple and core-mac success; steps green in order: iPhone build-for-testing, Watch build-for-testing, 'The Watch app for a real Watch (device build, arm64_32, unsigned)', then the probes (DeleteAllUITests, NeedsYouUITests). Worker Compiles reopened for shas that hold daef3245 or later: phone-amika 49081800565 green (Lite line at the largest size 308 pt = 35% of Home, asserted at 35.5%; Crisis card probe passes once the Lite state no longer leaks between tests; a third run with no element-less clip on Pair), speaks-first 49082249937 and easy-setup 49082925229 (dispatched by the lead) running. Checked in the code the same day: the Watch app uses none of the brain's types, so the number reader runs on the iPhone only and the 32-bit Int was a compile matter there. Also corrected: the installable build a6356f0a already holds the k reader (Int of value times 1000), so a number of 16 or more digits right before k or grand traps there; it lacks the decimal reader; plain digit runs over 15 digits are skipped (read in the code, not run on that build).
+Why: It is the run that proves cf5dccef (F-ci-147) and reopened worker Compiles
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
