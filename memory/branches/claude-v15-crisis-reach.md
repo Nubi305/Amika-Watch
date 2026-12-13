@@ -566,3 +566,19 @@ crisis-reach (d), built 2026-12-13 on `claude/v15-crisis-reach`.
 **Not covered:** /live (OpenAmika's own dialog socket).
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-23630 Crisis-reach (d): the Mac brain learns from a turn only after the Bridge's crisis verdict for that turn
+Decision: amika-brain holds each turn's learning (facts, his name, the learn call) until the Bridge's crisis verdict for that turn arrives. A flagged verdict teaches nothing; so does an unknown verdict, or one that does not arrive within 30 s. With the card switch off the turn is still screened for this, but no card shows.
+Why: before the change, carded turns were learned from every time: screen model 163/163, pair 1/1, guard 168/168 (F-crisis-23619). The Bridge sends the settle only to a client that has `settle` (amika-brain), so the PC OpenAmika gets today's lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11665 agent","169e526f:L11730 agent","169e526f:L11746 agent","169e526f:L11738 agent"],"by":["claude-code"]} -->
+
+## F-ci-23602 Bandit flags a constant whose name contains TOKEN as a hard-coded password
+check_all's bandit step failed on the new crisis constant VERDICT_TOKEN, a false positive: bandit reads the name as a password. Fix: renamed to VERDICT_MARKER everywhere (code, tests, docs). After the rename bandit is clean and check_all exits 0.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11693 tool","169e526f:L11700 agent","169e526f:L11725 tool"],"by":["claude-code"]} -->
+
+## F-tests-23606 A learn measurement waiting on the store's turn count never ends
+The wait in tests/test_crisis_learn_measure.py on store.counts()['turns'] timed out at 600 s: the store keeps only its newest turns (keep_turns), so the count stops growing. Count the add_turn calls instead, which the test now does.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11536 tool","169e526f:L11544 agent","169e526f:L11578 tool"],"by":["claude-code"]} -->
