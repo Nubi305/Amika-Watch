@@ -418,3 +418,8 @@ Round 70 (his-life 54c2 `39f9ed73` against its parent `e1904b65`), a stranger's 
 The lead's run 49073528519 was red at the real-Watch device build only: a decimal literal over the Watch's 32-bit Int in BrainCare.swift. Its 9 probes passed. The fix was said to be on its way on the lead; not verified in this session.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9993 tool"],"by":["claude-code"]} -->
+
+## F-general-1200 Riddle joke 'why did X win Y? because <pun>' opens the live-topic gate and gets a can't line
+A riddle joke of the form "why did <someone> win <something>? because <pun>" opens a live-topic gate: deed_care.topic, live and live_2b all return 'score' for "why did the baker win? because he kneaded it" (a made-up example), while "why did the scarecrow get a medal?" returns None, so the 'win a prize' wording is what opens it. Effect on the whole turn (round 70, his-life 39f9ed73 and lead 54c2): after her laugh and the person says no can't, a can't line she never said replaces her reply, because the topic read takes the question and its own answer as a score ask. Cause: the topic read, not the closed list of what may follow a can't. Reported to true-word and the lead; deed_care not changed by the review.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L10086 tool","dc57bcd2:L10089 agent","dc57bcd2:L10090 tool","dc57bcd2:L10097 agent","dc57bcd2:L10098 agent"],"by":["claude-code"]} -->
