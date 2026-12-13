@@ -3778,3 +3778,48 @@ rerun (a weekend night) the same row comes back whole, 0 counters. The setting: 
 context a time line only, her scene in play through the persona; two sentences, the first (a line about him as he
 is now, sharing a word with her evening scene) went, the second (about herself) stayed. The other row is deed
 care's, as written.
+
+## Round 57: ways-in 070c3602 (round 54c: links in UI tests through AppLinks, the link lint)
+
+Read only, plus: the lint run on 27 made-up snippets, a trial merge into the lead 8b45e99c (not pushed, undone), and
+the log of the green Compile 49044898314. No Swift was built here.
+
+**CAN MERGE. No MUST. Two SHOULD, three NIT.**
+
+1. **D-447 in the app as shipped on this branch.**
+   - *A link never starts the microphone*: holds by reading. `AmikaLink.action` returns a tab and a card flag and
+     nothing else; `AppNavigator.open` acts on those two. `onOpenURL` then calls `PhoneIntentDoor.takeTalk()`, which
+     takes only a request already in `TalkRequestMailbox`; the one writer is `PhoneTalkIntent` (:38), so a link can
+     only bring forward a Talk that Amika's own intent asked for moments before. Pinned by `AmikaLinkTests` (the
+     rule). **57-2a (SHOULD)**: no UI test opens amika://talk and asserts she is not listening; every test passes if
+     the app's `open` were to post a request.
+   - *amika://crisis before first run*: holds by reading (`onOpenURL` is on the first-run gate, the card is the root
+     of its own window, `action(firstRunDone: false)` keeps the card). Pinned by `AmikaLinkTests` :85 (the rule).
+     **57-2b (SHOULD)**: no ways-in UI test has first run on screen under the card, so the app's half is unpinned.
+   - *Nothing under the card reachable*: pinned by two UI tests, measured in the green run (field under found=false,
+     hittable=false, over a sheet and on a cold start; the keyboard not hittable under the card). Each asserts one
+     element (the sheet's field, Chat's field). **57-3 (NIT, read only)**: `reconcile` hides from VoiceOver only the
+     windows the scene has when the cover is made; one the scene adds while the card is up is not hidden.
+   - Not checked: the link with the crisis card switched off in Settings (`CrisisCard.forReply` decides).
+2. **The pid check is real.** The log has 13 lines with the same numeric pid before and after a link, and the
+   cold-start test's 31774 → 32724. **57-4 (NIT)**: `AppLinks.pid` answers "?" when the description has no "pid: "
+   line; "?" equals "?", so `sameProcess` passes, and a number differs from "?", so `newProcess` passes. That is the
+   one way a relaunch could go unseen; it should fail on "?". **57-5 (NIT)**: the two audit tests open the link and
+   never call `sameProcess`; the lint does not ask for it after `AppLinks.open`.
+3. **57-1 (SHOULD) The lint is passed by 19 of 27 tries.** Flagged, 6: `app.open(`, `XCUIApplication().open(`,
+   `self.open(`, after a closed block comment, after a multi-line string, a generic parameter. Not flagged, real
+   calls, 19: the constructor with arguments (`XCUIApplication(bundleIdentifier:)`), a line break before `.open`,
+   an upper-case variable, `?.` and `!.`, a parenthesised receiver, a cast, a subscript, a call's result, two forms
+   of function reference, a bare `open(` in an `XCUIApplication` extension, a variable named `system`, a member
+   named `system`, backticks, inside a string interpolation, a typealias, a block comment between receiver and
+   `.open`, `$0.open`. Two more are no bypass (the sanctioned helper; a launch that opens nothing). The line break
+   and the constructor with arguments are what an honest test would write. An allowlist reads safer than a shape:
+   every `.open(` in the UI-test folders fails unless its receiver is one of the named helper types or
+   `XCUIDevice.shared.system`, with lines joined first.
+4. **App-target code this round**: none (7ce7f788..070c3602 touches nothing under AmikaPhone, AmikaCore/Sources,
+   Shared, AmikaWatch, AmikaWidgets). Against the lead the branch still carries the card as its own window (5 app
+   files, 2 AmikaCore sources), which is a behaviour change and is what the green Compile measured.
+5. **Merge into 8b45e99c (trial)**: conflicts in two docs files only (docs/KNOWN_ISSUES.md, docs/compile/REQUEST.md).
+   `PhoneModel.swift` merges by itself: ways-in adds one method (`crisisCardState`, reading `reports` and `chat`),
+   nothing the WatchTurnDoor move touched. The lint passes on the merged tree. The merged tree was not compiled: the
+   green Compile is of ways-in alone.
