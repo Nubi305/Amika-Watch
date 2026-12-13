@@ -1196,6 +1196,40 @@ struct FirstReplyWithNoMacTests {
         let audited = try #require(body.range(of: "try auditInGroups("))
         #expect(measure.lowerBound < audited.lowerBound, "the measure prints before the audit")
     }
+
+    /// The lead's ruling after Compile 49082925229: one exception, by geometry only. Crossing the navigation bar's lower
+    /// edge sets a contrast failure aside; wholly below it fails; wholly above it is not this rule.
+    @Test func theBarEdgeRuleSetsAsideOnlyAFrameCrossingTheEdge() {
+        let edge = 130.0
+        #expect(AuditBarEdge.crosses(top: 31.3, bottom: 156.7, edge: edge), "Compile 49082925229's 'Apple Watch'")
+        #expect(!AuditBarEdge.crosses(top: 160.7, bottom: 290, edge: edge), "wholly below: the failure stands")
+        #expect(!AuditBarEdge.crosses(top: 130.0, bottom: 200, edge: edge), "starting on the edge: wholly below")
+        #expect(!AuditBarEdge.crosses(top: 129.7, bottom: 200, edge: edge), "within half a point: wholly below")
+        #expect(!AuditBarEdge.crosses(top: 20, bottom: 129.8, edge: edge), "wholly above: not this rule")
+        #expect(!AuditBarEdge.crosses(top: 20, bottom: 130.4, edge: edge), "ending within half a point: not this rule")
+    }
+
+    /// The exception is the Show all test's alone, contrast only, by frame never by label, and printed as AUDIT-IGNORED
+    /// with the measured ratio and the frame.
+    @Test func theBarEdgeExceptionIsShowAllsAloneAndContrastOnly() throws {
+        let url = DeleteAllTests.repo.appendingPathComponent("AmikaPhoneUITests/EasySetupUITests.swift")
+        let ui = try String(contentsOf: url, encoding: .utf8)
+        #expect(ui.components(separatedBy: "barEdge: Double(").count - 1 == 1, "one caller passes a bar edge")
+        let start = try #require(ui.range(of: "    private func auditShowAllsMac("))
+        let caller = try #require(ui.range(of: "barEdge: Double(sheetBar.maxY))"))
+        #expect(start.lowerBound < caller.lowerBound, "the caller is the Show all test")
+        let judgeStart = try #require(ui.range(of: "        func judge(_ screenPass: String, _ tabBar: CGRect)"))
+        let judgeEnd = try #require(ui.range(of: "        for (pass, types) in passes", range: judgeStart.upperBound..<ui.endIndex))
+        let judge = String(ui[judgeStart.upperBound..<judgeEnd.lowerBound])
+        #expect(judge.contains("guard let edge = barEdge else { return nil }"), "no bar edge, no judge: the shared rules")
+        #expect(judge.contains("if issue.auditType == .contrast, let element = issue.element, element.exists {"))
+        #expect(judge.contains("AuditBarEdge.crosses(top: Double(f.minY), bottom: Double(f.maxY), edge: edge)"))
+        #expect(!judge.contains(".label"), "by geometry only, never by label")
+        #expect(judge.contains("print(\"AUDIT-IGNORED (crosses the navigation bar's lower edge"))
+        #expect(judge.contains("measured \\(ratio)"))
+        #expect(judge.contains("frame=\\(f)"))
+        #expect(judge.contains("_ = AuditRules.handle(issue, prefix: \"AUDIT-EASYSETUP\""), "everything else: the shared rules")
+    }
 }
 
 /// The lead's gap check, problem 7 (c): the crisis card's helpline country is asked in first run, one screen, skippable,

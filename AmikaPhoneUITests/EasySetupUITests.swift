@@ -56,8 +56,26 @@ final class EasySetupUITests: XCTestCase {
     /// the notice's OK under the tab bar), so the next pass and the caller's tap start from the placed position.
     private func audit(_ app: XCUIApplication, _ screen: String, contrast: Bool = true,
                        measuredOn56: (why: String, elements: () -> [XCUIElement])? = nil,
-                       restore: (() -> Void)? = nil) throws {
+                       restore: (() -> Void)? = nil, barEdge: Double? = nil) throws {
         let passes: [(String, XCUIAccessibilityAuditType)] = [("contrast", .contrast), ("other", XCUIAccessibilityAuditType.all.subtracting(.contrast))]
+        // `barEdge`: Home's Show all sheet at the largest size only (the lead, after Compile 49082925229). A contrast
+        // failure on an element crossing the navigation bar's lower edge is set aside, by geometry (AuditBarEdge),
+        // with its measured ratio and frame; every other issue goes to the shared rules as before.
+        func judge(_ screenPass: String, _ tabBar: CGRect) -> (@Sendable (XCUIAccessibilityAuditIssue) -> String?)? {
+            guard let edge = barEdge else { return nil }
+            return { issue in
+                if issue.auditType == .contrast, let element = issue.element, element.exists {
+                    let f: CGRect = element.frame
+                    if AuditBarEdge.crosses(top: Double(f.minY), bottom: Double(f.maxY), edge: edge) {
+                        let ratio: String = AuditRules.measure(element).map { String(format: "%.2f:1", $0.ratio) } ?? "not measured"
+                        print("AUDIT-IGNORED (crosses the navigation bar's lower edge at y \(edge): the system bar's fade over its top, the Settings decision (b) limit; measured \(ratio)) AUDIT-EASYSETUP [\(screenPass)] frame=\(f)")
+                        return nil
+                    }
+                }
+                _ = AuditRules.handle(issue, prefix: "AUDIT-EASYSETUP", screen: screenPass, tabBar: tabBar)
+                return nil
+            }
+        }
         for (pass, types) in passes where contrast || pass != "contrast" {
             // Up to two retries when the audit itself runs out of time: "Audit failed to complete in time" (code -56)
             // is the audit not finishing, not an issue on the screen, like PairingUITests' -902 retry. Onboarding's
@@ -71,7 +89,8 @@ final class EasySetupUITests: XCTestCase {
                 let evidence: String = "easy-setup-\(screen)-\(pass)\(suffix)"
                 do {
                     try AuditRules.steadyAudit(app, for: types, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)",
-                                               tabBar: AuditRules.tabBarFrame(app), in: self, evidence: evidence)
+                                               tabBar: AuditRules.tabBarFrame(app), in: self, evidence: evidence,
+                                               judge: judge("\(screen)-\(pass)", AuditRules.tabBarFrame(app)))
                     break
                 } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56
                             && pass == "contrast" && measuredOn56 != nil {
@@ -496,7 +515,7 @@ final class EasySetupUITests: XCTestCase {
 
     private func auditInGroups(_ app: XCUIApplication, _ anchors: [XCUIElement], through end: XCUIElement,
                                _ name: String, measuredContrast: String? = nil,
-                               firstGroupOnly: String? = nil) throws -> [[String]] {
+                               firstGroupOnly: String? = nil, barEdge: Double? = nil) throws -> [[String]] {
         guard !anchors.isEmpty else { XCTFail("\(name): nothing to audit"); return [] }
         waitStill(app, anchors + [end])
         let zone = clearZone(app)
@@ -594,7 +613,7 @@ final class EasySetupUITests: XCTestCase {
             shot(app, screen)
             var measured: (why: String, elements: () -> [XCUIElement])? = nil
             if let why = measuredContrast { measured = (why: why, elements: { self.inZone(app) }) }
-            try audit(app, screen, measuredOn56: measured)
+            try audit(app, screen, measuredOn56: measured, barEdge: barEdge)
             print("AUDIT-EASYSETUP-PLACE [\(screen)] after the audit: first \(anchors[group.from].frame), tab bar \(AuditRules.tabBarFrame(app))")
         }
         return skipped
@@ -998,10 +1017,19 @@ final class EasySetupUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(addMac.frame.height, 44, "Add my Mac at least 44 pt tall: \(addMac.frame)")
         XCTAssertTrue(addMac.isHittable, "Add my Mac can be tapped: \(addMac.frame)")
         try withinBudget("\(tag)-measured")
+        // The sheet's navigation bar (the one holding Done): its lower edge is where the lead's one exception applies.
+        // Compile 49082925229: the Watch row's title 'Apple Watch' at y 31...157 crossed it (about y 130) and failed
+        // contrast on the blurred part, 3.27:1 light, 4.92:1 dark; no placement clears it (decision (b)).
+        let done: CGRect = app.buttons["setupSheetDone"].firstMatch.frame
+        let sheetBar: CGRect? = app.navigationBars.allElementsBoundByIndex.map { $0.frame }
+            .first { $0.contains(CGPoint(x: done.midX, y: done.midY)) }
+        guard let sheetBar else { return XCTFail("the Show all sheet's navigation bar, around Done at \(done)") }
+        print("AUDIT-EASYSETUP-MEASURE [\(tag)] the sheet's navigation bar at \(sheetBar), lower edge y \(sheetBar.maxY)")
         // The same card as Settings > Setup, whose contrast audit did not complete at this size (-56): measured in its
         // place by the existing mechanism, held to 4.5:1, a completed pass used as it is (SetupCardContrastTests).
         _ = try auditInGroups(app, [title], through: addMac, tag,
-                              measuredContrast: "-56 on the Setup card at this size (probe 47693731443); measured below and in SetupCardContrastTests")
+                              measuredContrast: "-56 on the Setup card at this size (probe 47693731443); measured below and in SetupCardContrastTests",
+                              barEdge: Double(sheetBar.maxY))
         try withinBudget("\(tag)-audited")
         placeIfMoved(app, addMac, "\(tag)-add-mac")
         XCTAssertTrue(addMac.isHittable, "Add my Mac can be tapped after the audit: \(addMac.frame)")

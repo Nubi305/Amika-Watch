@@ -478,6 +478,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   385 s). The time is distance: each placement moves the page 120 to 960 pt in drags of at most 300 pt, about 2.6 s a
   drag plus 2 s of rest, and a 6 s first wait after a reveal. If a nightly shows either part over 550 s twice, the
   placement gets one drag of the whole distance (the lead's tripwire).
+- **A title under Show all's top bar is blurred at the largest text size:** at the largest text size, a title passing
+  under the top bar while scrolling Home's Show all sheet is blurred by the bar for that moment (the system bar's fade).
+  Measured on the part under the bar: 3.27:1 light and 4.92:1 dark ('Apple Watch', Compile 49082925229). The audit sets
+  aside only a contrast failure whose frame crosses the bar's lower edge (AuditBarEdge, the Settings decision (b) limit).
 
 ## Not measured
 

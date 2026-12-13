@@ -436,3 +436,15 @@ Rejected: merging fdfd29cb as first asked (merge 617f841e was made, then reset a
 Lead's Mac run 49073528519 on ce1639ba is red at 'The Watch app for a real Watch (device build, arm64_32)': a decimal literal over the Watch's 32-bit Int in ./AmikaCore/Sources/AmikaCore/BrainCare.swift, so any Compile on a tree holding ce1639ba or later fails that step. The lead's fix adds lint_int32_literals.py to check_all: a decimal literal over 2,147,483,647 in Watch-compiled Swift needs a 64-bit type on its line.
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9317 tool"],"by":["claude-code"]} -->
+
+## D-1534 Show all Mac-section test: measure before the audit
+Decision: in the Show all Mac-section test, the measure (place each part, print its frame, height and whether it is clipped) runs before the contrast audit, and Add my Mac is checked hittable before the audit too. AmikaCore EasySetupTests pins that order.
+Why: Compile 49082925229 stopped at the audit and printed no MEASURE line, so the Mac section's position and size were not measured.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9586 agent","f1ed87bd:L9587 tool","f1ed87bd:L9591 agent"],"by":["claude-code"]} -->
+
+## F-ci-1513 Compile 49082925229 on c63634ca: both Show all Mac-section tests failed at the contrast audit on the 'Apple Watch' headi
+Compile 49082925229 (claude/v15-easy-setup at c63634ca) ran core-mac success and apple failed at the Probe step. testShowAllsMacSectionPassesTheAuditAtTheLargestSizeLight failed in 166.974 s and ...Dark in 181.997 s, against a 600 s budget. Both stopped at the audit: 'Contrast failed | label='Apple Watch' id='' frame=(40.66666793823242, 31.33333396911621, 217.6666717529297, 125.33333587646484)'. Measured 3.27:1 in Light and 4.92:1 in Dark. The heading crosses the sheet's top bar. The audit ran before the measure, so no MEASURE line printed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9555 tool","f1ed87bd:L9559 agent","f1ed87bd:L9569 tool","f1ed87bd:L9586 agent"],"by":["claude-code"]} -->
