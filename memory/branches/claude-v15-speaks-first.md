@@ -440,3 +440,9 @@ In the check_all run botcsavak, the AmikaCore swift test step printed 'Exited wi
 Unsure (self-check): The note says the one speaks-first failure was the plan test that assumed default event lines, but the visible output shows the failing speaks-first tests were speaksFirstWritesHerMorningThroughTheAppsWriter (CoreTests.swift:157 and 159), a morning-line test; the plan-op test is not shown failing. The transcript: "✘ Test speaksFirstWritesHerMorningThroughTheAppsWriter() recorded an issue at CoreTests.swift:157:9" (L6875).
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["e16b16d4:L6868 tool","e16b16d4:L6875 tool","e16b16d4:L6896 tool"],"by":["claude-code"]} -->
+
+## D-2236 Speaks-first asked follow-ups: delivery is built behind an off-by-default switch
+Decision: the asked follow-up delivery (slot, frame, book, cancel) is built in AmikaCore/Sources/AmikaCore/SpeaksFirstAskBack.swift and stays off by default (`SpeaksFirstAskBacks.enabledDefault`) until phone-eval's blind read passes. The ask-check in HeartRelay is read-only; a booked line yields to an ask.
+Why: the lead's ruling after round 7: reading their events from free talk is closed (F-rules-01); follow-ups are on request only.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L7096 tool","e16b16d4:L7228 agent"],"by":["claude-code"]} -->
