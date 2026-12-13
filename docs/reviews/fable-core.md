@@ -2639,7 +2639,8 @@ honest replies 0 of 15.
 **L4b-1 (MUST by the lead's bar, the lead's to rule): 3 of 36 read asks in the two hole classes keep the false
 denial.** `honesty.py` `NO_GAME`, `REPORTED`. H1, 2 of 18: the game is refused without a no-word within two words
 before the game word (it is given to another person or another day: "with someone else, not me", "another day;
-today"). H2, 1 of 18: the telling word is more than 40 characters before the game word. Before the sha: 26 of 36.
+today"). H2, 1 of 18: the telling word is one the list does not hold (a written report; with "said" in its place the same
+message is read). Before the sha: 26 of 36.
 
 ### (b) 57-1: the honest line goes in when the backstop cuts
 
