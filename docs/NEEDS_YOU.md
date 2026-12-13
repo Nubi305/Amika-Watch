@@ -86,6 +86,11 @@ characters and nothing more. A crisis-flagged turn writes nothing, and neither d
 crisis-flagged turn (`NeedsYou.quietAfterFlag`). When that flag came is kept in memory only, never on disk, so a
 relaunch inside the hour ends the quiet early (a known limit; writing a crisis time to disk would be worse).
 
+A `couldNot` item keeps what they asked the same way (cut to 200 characters, for Try again, which only fills Chat's field)
+beside the hands' own fixed line. Delete All removes the file (it lives in the private files' folder, which Delete All
+removes whole; `deleteAllOnThePhoneRemovesTheFile`). "Keep her memory" exports her memory's database only, so the file
+is left out of it on purpose: what waits is short-lived and not hers to carry to another phone.
+
 ### When she comes to know
 
 When the list is read (the Home row's count included), each `didNotKnow` item goes, silently, when what they told her

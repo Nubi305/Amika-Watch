@@ -176,7 +176,7 @@ public enum NeedsYou {
     /// Answered ids are remembered this long (longer than any kind lives), so an answered item never returns.
     public static let answeredKept: TimeInterval = 8 * 86_400
     public static let oneLineLimit = 80
-    /// A didNotKnow item keeps their question cut to this many characters.
+    /// A didNotKnow item keeps their question, and a couldNot item what they asked, cut to this many characters.
     public static let questionKept = 200
     /// No didNotKnow item from a turn inside this long after a crisis-flagged turn.
     public static let quietAfterFlag: TimeInterval = 3600
@@ -288,7 +288,9 @@ public struct NeedsYouList: Codable, Sendable, Equatable {
     /// the thing's title; `asked`: what they asked, for Try again (never sent: it fills the field).
     @discardableResult
     public mutating func couldNot(turn: String, title: String, line: String, asked: String, now: Date) -> Bool {
-        add(NeedsYouItem(id: "couldNot:\(turn)", kind: .couldNot, title: title, detail: line + "\n" + asked,
+        // What they asked is kept as a question is: cut to `NeedsYou.questionKept` characters, in the private file only.
+        add(NeedsYouItem(id: "couldNot:\(turn)", kind: .couldNot, title: title,
+                         detail: line + "\n" + NeedsYou.cut(asked, NeedsYou.questionKept),
                          at: now.timeIntervalSince1970, source: turn), now: now)
     }
 

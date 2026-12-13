@@ -207,6 +207,19 @@ struct NeedsYouStoreTests {
         #expect(DeleteAll.knownStoringCalls.values.contains(.privateFiles))
     }
 
+    /// What the file keeps of their words: a couldNot's ask and a didNotKnow's question, each cut to 200 characters.
+    @Test func theirWordsAreKeptCut() {
+        var list = NeedsYouList()
+        let long = "Remind me to " + String(repeating: "water the made-up fern ", count: 20)
+        list.couldNot(turn: "t1", title: long, line: "I couldn't set that reminder.", asked: long, now: day0)
+        list.didNotKnow(turn: "t2", question: "What's " + String(repeating: "my made-up street ", count: 20) + "?", now: day0, lastFlagged: nil)
+        for item in list.visible(now: day0) {
+            let kept = (item.detail ?? "").components(separatedBy: "\n").last ?? ""
+            #expect(kept.count <= NeedsYou.questionKept)
+            #expect(item.title.count <= NeedsYou.questionKept)
+        }
+    }
+
     @Test func theInventoryOfPrivateFilesNamesIt() {
         #expect(PrivateFiles.all.contains(NeedsYouFile.name))
         #expect(PrivateFiles.needsYou == "needs-you.json")
