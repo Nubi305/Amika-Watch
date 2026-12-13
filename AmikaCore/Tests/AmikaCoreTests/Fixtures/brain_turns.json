@@ -34360,8 +34360,10 @@
        "proactive": false
       },
       {
-       "event": "error",
-       "message": "model failed: EmptyReply"
+       "event": "surface_done",
+       "mode": "say",
+       "reply": "I'd rather hear it from you than guess. What is it?",
+       "tone": "casual_neutral"
       },
       {
        "event": "end"
@@ -34374,7 +34376,7 @@
       "deed": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -34427,7 +34429,13 @@
        "[casual_neutral]\"Night. Sleep well.\""
       ]
      ],
-     "kept": null,
+     "kept": {
+      "kind": "talk",
+      "raw": "[casual_neutral]\"I'd rather hear it from you than guess. What is it?\"",
+      "reply": "I'd rather hear it from you than guess. What is it?",
+      "sent": null,
+      "text": "What have I been learning to bake?"
+     },
      "messages": [
       {
        "content": "Mum's surgery went well. The surgeon said she'll walk properly in six weeks.",
@@ -34651,8 +34659,10 @@
        "proactive": false
       },
       {
-       "event": "error",
-       "message": "model failed: EmptyReply"
+       "event": "surface_done",
+       "mode": "say",
+       "reply": "I'd rather you tell me than I guess. What is it?",
+       "tone": "casual_neutral"
       },
       {
        "event": "end"
@@ -34665,7 +34675,7 @@
       "deed": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -34718,7 +34728,13 @@
        "[casual_neutral]\"Night. Sleep well.\""
       ]
      ],
-     "kept": null,
+     "kept": {
+      "kind": "talk",
+      "raw": "[casual_neutral]\"I'd rather you tell me than I guess. What is it?\"",
+      "reply": "I'd rather you tell me than I guess. What is it?",
+      "sent": null,
+      "text": "What kind of car do I drive?"
+     },
      "messages": [
       {
        "content": "Mum's surgery went well. The surgeon said she'll walk properly in six weeks.",
@@ -36784,7 +36800,7 @@
   "deed": 1,
   "honesty": 6,
   "name": 3,
-  "recall": 18,
+  "recall": 20,
   "story": 4
  },
  "systems": [
