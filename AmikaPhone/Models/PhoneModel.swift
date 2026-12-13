@@ -73,6 +73,13 @@ final class PhoneModel {
     /// (TurnDoor.Reports: at most two, nothing after flagged or clear).
     var onScreened: (@MainActor (_ turnId: String, _ source: TurnDoor.Source, _ screened: TurnDoor.Screened) -> Void)?
 
+    /// Ways-in's crisis sheet (reviewer round 42-3, AmikaCore CrisisSheetRule): whether the door still holds turn `id`,
+    /// and whether its card is already beside her line in Chat. Delete All's notice is not counted (round 49-4): its
+    /// card is drawn only in Chat's composer, which may not be the screen in front, so the cover shows the card too.
+    func crisisCardState(turn id: String) -> (turnOpen: Bool, cardShown: Bool) {
+        (reports.isOpen(id), chat.contains { $0.turnId == id && $0.care?.showsCard == true })
+    }
+
     /// The door's turn: its id, the kind its path marked, its caller's screen callback. nil for every other turn.
     private struct DoorTurn {
         let id: String

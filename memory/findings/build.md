@@ -685,3 +685,25 @@ Swift's `!=` on String compares canonical equivalence, while Python compares cod
 After the 2b change, running amika-brain/tools/gen_deed_swift.py only wrote the old patterns; the new ones are missing until the generator has a let for each. Named patterns are needed for the generator to emit them, so inline regexes in the 2b methods were hoisted to named ones (_NUM_WORD added for a fullmatch with no PyRe counterpart).
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3072 tool","1636f301:L3075 agent","1636f301:L3077 tool","1636f301:L3088 agent","1636f301:L3093 agent"],"by":["claude-code"]} -->
+
+## F-build-110 Hand-over build: IPA 49039414259 on ccedc0ad (batch 18): 183.5 MB of 200
+Run 49039414259, success. .ipa 183.5 MB (limit 200.0). iPhone app 167.8 MB compressed / 212.1 MB installed (voice and VAD 81.5 / 95.9; crisis screen 70.9 / 77.3; llama.framework 4.2 / 14.0; the rest 11.2 / 24.9). Watch app 15.6 / 34.8 MB. Notices and the Watch licence inside; 'Amika-unsigned.ipa: ok'; App Store offline checks all passed (an upload itself: not measured). Artifact 16644129644 'Amika-unsigned-ipa', 183,430,169 bytes, kept to 2027-01-11. Compile 49034358153 green on the same code (9ca1e979). setup-mac on Intel 49034374314 green on it too (F-ci-131). It holds batch 18, not batch 19: Settings > Crisis support in this build still says 'Nothing about it is saved.', which is not true of the words (see the crisis finding of 2026-12-12). The next build follows batch 19's Compile.
+Why: The build the user installs
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-build-111 Hand-over build: IPA 49044961323 on 35a8ad6e (batch 19): 183.5 MB of 200; batch 20 (phone-turn WatchTurnDoor) pushed at
+IPA 49044961323: success. .ipa 183.5 MB (limit 200.0); iPhone app 167.9 MB compressed / 212.1 MB installed; Watch app 15.6 / 34.9 MB; 'Amika-unsigned.ipa: ok'; App Store offline checks passed (an upload itself: not measured). Artifact 16647506194, 183,459,392 bytes, kept to 2027-01-12. It carries batch 19 (Compile 49042390688 green, both crisis probe tests passed): Settings > Crisis support says 'She learns nothing from that message.', true on the iPhone alone (see the crisis finding on the Mac gap). Batch 20 on the lead at f71a2bfb: phone-turn dc121666 merged as 285b3764 (the app reviewer's read: no MUST, no SHOULD, 2 NIT; the move is a move; a resend after the confirmed fixed line gets reply_gone), gate full66 ALL PASSED (Swift 2875 in 521); phone-turn's own Compile 49043247179 built green and was red only on the stale Delete All test; lead Compile 49046635612 running.
+Why: The build the user installs
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-build-1603 Hand-over build IPA 49039414259 measured at 183.5 MB
+The phone-ship hand-over build is IPA 49039414259, 183.5 MB (F-build-110). Compare the 200 MB bar against this run, not against the older 183.4 MB run 49014852948.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-build-2400 Phone-turn door: extension with stored properties fails the apple compile
+Finding: compile 47709390415 on claude/v15-ways-in at 12b6622 failed the apple job with the error 'extensions must not contain stored properties' at AmikaPhone/Models/PhoneModel.swift lines 1359 and 1368 (`var onScreened` and `@ObservationIgnored private var door`, from phone-turn's a39f7ff). Fixed by phone-turn in 2cc8e9b5, which moves both into the PhoneModel class body and adds a Linux test for it. core-mac passed on that run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L874 tool","8bf8fdb8:L885 agent","8bf8fdb8:L891 agent","8bf8fdb8:L907 agent"],"by":["claude-code"]} -->
