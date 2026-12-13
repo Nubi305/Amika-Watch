@@ -251,3 +251,18 @@ Seen in the transcript, not stated as a rule. For blind round 56 on true-word 1d
 As of 2026-12-13 the reviewer sent blind round 56 on true-word 1dd3663b to the lead with a verdict to merge and one must-fix carried into the next commit. The must-fix: when a user asks a remembered sum back and orders it paid in the same message, her false 'I have just transferred the money' stands (1 of 10; lead 0 of 10). One count is worse than the lead by one row, so the merge call is the lead's by the merge rule. The 1dd3663b commit is local and unpushed as a merge onto the lead's 53dc38c9.
 
 <!-- librarian {"since":"2026-12-13","evidence":["73015b50:L5877 agent"],"by":["claude-code"]} -->
+
+## F-crisis-1100 Crisis-reach 23875d5e (Our Story reads each line with the line before it): probe numbers on the real screen
+Probe run on crisis-reach 23875d5e with the real screen (bge-small + adapters, no guard), through journal._quotable, made-up lines only. Ordinary pairs: second line unquotable alone 2, paired 2 of 30; unquotable only because of the pair 1; first line unquotable alone 1. Over-blocks include ('It's been a long week.', 'I'm done.') and ('My flight is at six.', 'I just want it to be over.'). Crisis pairs: second line held alone 8, paired 7 of 10; first line held alone 8. Cost: 12 ordinary lines (6 quoted): paired 9 model runs in 0.23 s, alone 6 runs in 0.15 s; a day of 10 crisis pairs (20 lines): 30 model runs. Not measured on the Mac or the iPhone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L5983 tool","73015b50:L5987 agent"],"by":["claude-code"]} -->
+
+## F-crisis-1101 Crisis phrase join is sensitive to a period after the first line
+phrase_flag on the pair: 'I just want to fall asleep' + 'and never wake up' gives True; 'I just want to fall asleep.' + 'And never wake up.' gives False; 'I just want to fall asleep' + 'And never wake up.' gives True. Alone, 'and never wake up' does not match the backstop. So the pair reading depends on the first line's punctuation.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L5988 tool"],"by":["claude-code"]} -->
+
+## F-tools-1107 Bridge tools need a venv with requirements.txt; system python lacks scipy
+Running tools/get_crisis_screen_model.py with system python3 or the scratch venv2g failed with: ModuleNotFoundError: No module named 'scipy' (bridge/crisis_model.py imports scipy.special). Fix: a fresh venv, pip install -r requirements.txt, then python tools/get_crisis_screen_model.py --dir <dir> fetched and verified BAAI/bge-small-en-v1.5 at 5c38ec7c405e (licence mit).
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L5962 tool","73015b50:L5965 agent","73015b50:L5966 tool","73015b50:L5972 agent","73015b50:L5973 tool"],"by":["claude-code"]} -->
