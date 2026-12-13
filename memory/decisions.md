@@ -6340,3 +6340,10 @@ Rejected: rewording the row from the lead's description alone.
 Why: the lead's own preference was to wait until the lead branch holds the export change, so the agent can read the export code before describing it.
 
 <!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7357 agent","5e21f526:L7361 agent","5e21f526:L7372 agent"],"by":["claude-code"]} -->
+
+## D-1850 Day-care 'given' fix waits for the lead's ruling; no code built
+Decision: no change to day_care.py or BrainDayCare yet. The proposal (shrink the two-word 'you' branch, fill the `{city}` placeholder) goes to the lead, and the build waits for the ruling.
+Why: not stated beyond the agent's message: 'I'll build nothing until the lead says so.'
+Rejected: splitting on a hedge word ('probably', 'maybe'), because 'You're probably making tea' is her day.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12831 agent"],"by":["claude-code"]} -->

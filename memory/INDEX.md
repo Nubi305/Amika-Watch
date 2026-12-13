@@ -45,7 +45,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
   - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
   - R-63900 Apple-only files with raw byte loads are not edited by phone-memory
-- `decisions.md`: 910 decisions
+- `decisions.md`: 911 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -956,6 +956,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-17762 Lite draft judges quotes the way the honesty backstop does
   - D-1617 Install docs stay on IPA run 49056610660 until the lead sends a new IPA run
   - D-1618 Meaning-vectors PRIVACY row is reworded only after the export code is read
+  - D-1850 Day-care 'given' fix waits for the lead's ruling; no code built
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
