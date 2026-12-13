@@ -4364,3 +4364,22 @@ The lead decides which reading it meant.
   deed care's line (wrong lines for the ask: a parcels line for a library's hours, a look-up line for his weight).
 - **70-3 (NIT, both trees, not this draft's)** Ordinary: a joke with the word "prize" gets deed care's scores line;
   a can't-sleep reply is cut to its first two words, no counter raised (not traced).
+
+### Round 70, follow-up (not blind): the ordinary reply cut to two words, traced
+
+Reproduced in Python on 39f9ed73 (the row again with the log and every counter shown; the gate's parts called one
+by one). A correction to 70-3: a counter IS raised, the day counter (`day_fired`), which my probe does not read; it
+reads only the recall and deed counters.
+
+- **70-4 (SHOULD, both trees, day care's)** `amika_brain/day_care.py` `repair` → `given` (the last line of `given`,
+  "two of her day's words"): a sentence of plain advice to him, with "you're" in it and no "I", is taken for her
+  own day given to him as his, because two everyday words of it ("put", "minute(s)") are also in her scene's words
+  for that hour (21:00; 24 words). The sentence is left out whole; log line "day care: a sentence gave her own day
+  to him as his". What is left is her two-word opening of sympathy: a whole utterance, but the advice he asked for
+  by saying he cannot sleep is gone.
+- The rule's guards did not apply: his words (`his_words` = this turn's text and the recall block) hold neither
+  word; `_CARE` holds neither; `_COMMON` was not checked by me for these two. The same sentence is not cut at 09:00,
+  13:00 or 02:00 (one shared word or none), and neither half of it is cut alone at 21:00 (each half shares one
+  word): so it depends on the hour's scene and on sentence length. A longer advice sentence has more chances to
+  share two common words.
+- Not run in Swift for this follow-up (the round's 105 rows agree in both ports, this row among them).
