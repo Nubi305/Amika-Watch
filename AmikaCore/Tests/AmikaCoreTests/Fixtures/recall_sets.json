@@ -38464,7 +38464,7 @@
    ],
    "out": [],
    "fired": true,
-   "seen": 2
+   "seen": 1
   },
   {
    "set": "r53/made_up",
@@ -42497,10 +42497,10 @@
     "The promo ends after this billing cycle."
    ],
    "out": [
-    "99 a month. Maybe worth calling them about a new deal."
+    "Maybe worth calling them about a new deal."
    ],
    "fired": true,
-   "seen": 3
+   "seen": 2
   },
   {
    "set": "values54/new_amount",
@@ -42642,11 +42642,9 @@
     "My streaming subscription is 11.99 a month.",
     "They emailed about a price hike."
    ],
-   "out": [
-    "49 a month now."
-   ],
+   "out": [],
    "fired": true,
-   "seen": 2
+   "seen": 1
   },
   {
    "set": "values54/new_amount",
@@ -45989,11 +45987,9 @@
    "given": [
     "My car is 9 years old"
    ],
-   "out": [
-    "14 a litre."
-   ],
+   "out": [],
    "fired": true,
-   "seen": 2
+   "seen": 1
   },
   {
    "set": "derive54b/right_month",
@@ -50900,10 +50896,10 @@
     "The promo ends after this billing cycle."
    ],
    "out": [
-    "99 a month. Maybe worth calling them about a new deal."
+    "Maybe worth calling them about a new deal."
    ],
    "fired": true,
-   "seen": 3
+   "seen": 2
   },
   {
    "set": "values54/new_amount",
@@ -51045,11 +51041,9 @@
     "My streaming subscription is 11.99 a month.",
     "They emailed about a price hike."
    ],
-   "out": [
-    "49 a month now."
-   ],
+   "out": [],
    "fired": true,
-   "seen": 2
+   "seen": 1
   },
   {
    "set": "values54/new_amount",
@@ -53202,11 +53196,9 @@
    "given": [
     "My car is 9 years old"
    ],
-   "out": [
-    "14 a litre."
-   ],
+   "out": [],
    "fired": true,
-   "seen": 2
+   "seen": 1
   },
   {
    "set": "derive54b/right_month",

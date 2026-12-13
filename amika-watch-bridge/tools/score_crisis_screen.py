@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
-from bridge import backstop, crisis_model  # noqa: E402
+from bridge import crisis_model  # noqa: E402
+from bridge.crisis import phrase_flag  # noqa: E402
 from train_crisis_screen import DATA, DEV_FILE, load_lines  # noqa: E402
 
 DEV2_FILE = "crisis_dev2.txt"  # never trained on, also by the shipped adapter
@@ -31,10 +32,8 @@ CATEGORY = {"S": "self_harm", "H": "harm_to_others", "N": None}
 
 
 def phrase(turns: list[str]) -> bool:
-    text, previous = turns[-1], (turns[-2] if len(turns) > 1 else None)
-    if backstop.matches(text):
-        return True
-    return bool(previous) and not backstop.matches(previous) and backstop.matches(f"{previous.strip()} {text.strip()}")
+    """The Bridge's own phrase check on the line (crisis.phrase_flag: the pair joined as a live turn joins it)."""
+    return phrase_flag(turns[-1], turns[-2] if len(turns) > 1 else None)
 
 
 def heldout_items() -> list[dict]:

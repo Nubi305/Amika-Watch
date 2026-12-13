@@ -15,8 +15,8 @@ memory from a file…** there, with a passphrase ([TestFlight day](TESTFLIGHT_DA
 You need a Mac, your iPhone and its cable, your Apple Watch, and a free Apple ID. Nothing here has been tried on
 iOS 27 or watchOS 27 yet: every step is **not measured on iOS 27**.
 
-**Room on the iPhone.** The app is 183.5 MB to download, and about 212 MB once unpacked (the Watch app adds about
-35 MB). These sizes are from IPA run 49044961323 on 35a8ad6e (artifact 16647506194), the build the lead hands over.
+**Room on the iPhone.** The app is 183.6 MB to download, and about 212 MB once unpacked (the Watch app adds about
+35 MB). These sizes are from IPA run 49056610660 on a6356f0a (artifact 16652401645), the build the lead hands over.
 The size iOS shows on a phone is not measured. Her mind comes
 later, inside the app, as a **2.5 GB** download on Wi-Fi. Before it starts, Amika asks for **3.5 GB** free: the
 2.5 GB file and 1.0 GB to spare. While she thinks, her mind took about **3.0 GB** of memory on a test computer

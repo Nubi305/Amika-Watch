@@ -86,3 +86,28 @@ Why: fable-review-app part 2, 2026-12-13, reproduced on Linux with two failing t
 Why: fable-review-app's two failing tests on phone-turn e3f59b79 (docs/reviews/tests-on-lead/fable_round61_resend_after_wipe.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-door-15 Round 65: phone-turn's resend-after-a-wipe fix (afda0c3d) holds; it was a door bug with the fence behind it, not a priva
+On afda0c3d the reviewer's two resend-after-wipe tests pass (both failed at e3f59b79) and 67 tests in 11 suites pass on Linux. The fix: a Talk the wipe dropped stays dropped for giveUpAfter + 20 = 60 s after the last run ends; it gets the late line and never .take, is not moved into finished; poll skips dropped ids and wipeEnds clears their assemblers; answerAudio returns on gone(id) before busyNotice.turnTaken() and reports.begin (held by a source-text test: nothing on Linux runs answerAudio). Correction to round 63: WatchReplyFence.heard begins an id at its first talk_request chunk, so a Talk half arrived before Delete All was already fenced and its words would not have been transcribed or answered; what ran was the door's .take, a new assembler, asks to the Watch for gaps and answerAudio's first two lines. After 60 s a resend of a pre-wipe Talk would be taken as new and the reply fence stops the answer; by reading the Watch code its own wipe clears talkId, so such a resend cannot come; a Watch clock ahead by more than the gap is the not-measured case already in KNOWN_ISSUES. phone-turn's ONE Compile follows (probe DeleteAllUITests).
+Why: fable-review-app's rerun of its two failing tests and its correction of round 63's severity
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-door-17700 WatchTurnDoor interleaving test (sha 2): two finds, a lost last chunk during a wipe and droppedTalks refilled after the
+`WatchTurnInterleavingTests` (draft in the scratchpad, not committed; waiting on the lead's ruling) drives the real `WatchTurnDoor`, `Round52KeptReplyTests.Link` (WatchReplyFence + ReplyKeeper on a file) and `DeleteAll.Notice`, with PhoneModel's glue replayed in app order. 17 scripted runs (13-a, 13-c, 36-1, 42-1, 46-1, 46-2, 48-1/2/3, 49-3, 51-4, 52, 53-C) and the 10,000-step bound pass. Seeded runs: 6 of 4000 seeds fail (from 0x5EED0000, 60 steps each); 2000 seeds in the gate take 10.7 s.
+- Find 1 (a): a Talk begun during Delete All whose LAST chunk is lost is never answered. talk_start during the wipe makes no assembler or clock, so nothing asks for the chunk or times it out. The Watch gives up after `TalkMachine.giveUpAfter` (40 s). Seed 5eed0a1c.
+- Find 2 (e, at rest): late chunks of a pre-wipe Talk put its id back into `dropped` after `wipeEnds` cleared it. The id stays until the next Delete All ends; this is bounded. Seed 5eed04f6.
+Model rules learned: the Watch sends Talk, Text and Stop by `sendMessage` (no queue), so messages in flight at an iPhone kill are lost. The Watch resends a chunk only when the iPhone asks. "Before the wipe" means before the first overlapping run's start (48-2). `FinishedTalks` and `wipeStartedAt` are memory-only across a relaunch. Also: `door` is already PhoneModel's `DoorTurn?`, so the moved property is named `watchDoor`.
+Why: Finds of the lead-approved interleaving test, reported to the lead before any fix
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-door-17701 The Watch's Talk, Text and Stop messages are sent with sendMessage and never queued, so they cannot survive an iPhone re
+WatchConnectivityManager.send(_:onError:) calls session.sendMessage with an errorHandler and no queue. Only sendOrQueue queues (sendToPhone, approvals, health samples). The Watch's talkRequest, talkStart, talkInterrupted (Stop) and textRequest go through send. A Linux interleaving test must not let such a Watch message survive an iPhone relaunch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L18888 tool","722d2df1:L18896 tool","722d2df1:L18900 agent","722d2df1:L18915 agent"],"by":["claude-code"]} -->
+
+## F-door-17702 The 2,000-seed interleaving run misses the 59-1 double line once the replay is realistic; 10,000 seeds found a different
+With the replay following the Watch's talkId rule, the default 2,000 seeds no longer hit the double line; the named tests and the random door test catch it. `AMIKA_INTERLEAVINGS=10000` found a (b) failure, shortest script [.talk(chunks: 1), .wipe, .arrive(5), .again(6), .swap(1)]: a made-up first part from before a wipe reached the Watch after it. Adding `for id in droppedAt.keys { finished.insert(id) }` fixed (b) but broke r49_3_theDroppedTalksGoWhenTheLastRunEnds (texts(0) was []), so that line was removed. The final version passes 10,000 seeds in about 39 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19844 tool","722d2df1:L19888 tool","722d2df1:L19902 agent","722d2df1:L19912 agent","722d2df1:L19948 agent","722d2df1:L19949 tool"],"by":["claude-code"]} -->
