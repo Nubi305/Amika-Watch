@@ -4730,3 +4730,56 @@ Why: on the blind deed sets, false deeds that stand went from 38 to 46 (e.g. 'Th
 Rejected: a claim deny-list (claims_any finds no claim in her sideways sentences, and claims(cls=buy) misses 'placed the order').
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13612 tool","1636f301:L13620 tool","1636f301:L13636 tool","1636f301:L13651 tool","1636f301:L13659 agent"],"by":["claude-code"]} -->
+
+## D-97202 Home at accessibility sizes: Talk and Look stay first; no 1.5-screen target for the Setup card (the lead's call)
+After probe 47637934285 (AUDIT-HOME-SPAN at accessibilityXXXL: notice to Hide 1057 pt, was 2117 in run 47627209142; Home 3190 pt on an 874 pt screen; the card ends about 2.85 screens down), the lead dropped the target of keeping Talk, Look and the Setup card within about 1.5 screens. Rejected: moving the Setup card above Talk and Look at accessibility sizes. Kept: the one-line ready notice at accessibility sizes (b20ed0ca).
+Why: The lead, 2026-12-06: Home is for talking to her, and the Lite banner at the top already says to download her mind when
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-97203 Element-less 'Text clipped' audit issues stay failures until the user decides; no audit rule changed
+Decision: Element-less 'Text clipped' issues are not ignored. The lead's proposed exception (log as ignored when text crosses the band's edge and passes when scrolled whole) is drafted only in stash@{0}, not committed or pushed.
+Why: Wiring the rule was denied as 'Undermining Oversight', and D-210 forbids widening an audit rule. The lead's message is not the user's approval. The evidence probe also did not show a clean rule (crossing text without the warning appeared twice).
+Rejected: committing the exception before the user's decision.
+Rejected: changing Pair Bridge's layout to clear the warning, because the lead had decided not to change Pair's layout and asked for a new test rule instead.
+Why a test rule rather than a fix: the warning names no element, and from three runs a help paragraph starting right under the tab bar seems to trigger it, though Apple does not document that.
+Why the uncommitted files stay out of git: `ClipCoverage.swift`, its 8 tests and the two `AuditRules.swift` helpers are the start of an exception to D-210, and only the user can approve that.
+Why commit 3e5965f is not pushed: its check_all was stopped partway, so it has not passed yet (R-003).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L4930 agent","01e77706:L4936 agent","01e77706:L5339 agent","01e77706:L5569 agent","01e77706:L4932 agent"],"by":["claude-code"]} -->
+
+## D-97204 Probe names are checked before and after the run
+Decision: compile_probe.py refuses a probe name that matches no XCTestCase class or func in AmikaPhoneUITests (exit 2, nothing runs). compile.yml gets a step after the probe that fails with 'named but never started: ...' when a requested test did not start.
+Why: probe 47637934285 named LabUITests, the file, not PhoneLabUITests, the class; that test never started and nothing was reported.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6950 agent","01e77706:L6957 agent","01e77706:L6974 agent"],"by":["claude-code"]} -->
+
+## D-97205 Steady audit: re-run an audit when the content moved, and keep failures by name
+Decision: AuditRules.steadyAudit reads every labelled text and button frame before and after performAccessibilityAudit. If the content moved, it scrolls back to where the audit began and runs it again, up to 3 attempts. Failures are kept and named on the last attempt. Each audit logs whether the content held still, moved and then settled, or kept moving. No audit rule is loosened.
+Why: the lead's request after probe 47632254030, where every element on Home's Setup card was 839 pt lower after the audit than in the screenshot taken before it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6594 agent","01e77706:L6605 agent","01e77706:L6799 agent"],"by":["claude-code"]} -->
+
+## D-97206 Home's 'Her mind is ready' notice is one line at accessibility sizes
+Decision: at accessibility text sizes SetupHomeCard's ready notice shows only its title and OK. The full sentence stays for VoiceOver.
+Why: at the largest size the notice and the Setup card together were 2117 pt tall, almost four screens. After the change the span is 1057 pt (AUDIT-HOME-SPAN), though Home is still about 3190 pt, so the lead dropped the 1.5-screen target (D-97202).
+Rejected: moving the Setup card above Talk and Look (the lead's call, D-97202).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6696 agent","01e77706:L6799 agent","01e77706:L6808 tool"],"by":["claude-code"]} -->
+
+## D-97207 Probe refuses a test name that matches no test; a named test that never starts fails the Compile
+Decision: compile_probe.py refuses an undeclared class or method before the run; compile.yml has a new step "Probe (every named test started)" that fails with 'named but never started' when a requested test never ran (`--started` mode in compile_probe.py).
+Why: last round's probe request named a LabUITests test that does not exist, so the probe silently ran nothing for it.
+Rejected: not stated.
+Why: the checks were tested on last round's inputs. Given last round's request, the pre-run refusal names the misnamed Lab test, and on last round's log the post-run step names only that same test.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7000 agent","01e77706:L7002 agent","01e77706:L7012 agent"],"by":["claude-code"]} -->
+
+## D-97208 Settings group rows are reached with short held drags through Reach, not a swipeUp loop
+Decision: SettingsNav.open brings a group's row in from below the fold with Reach.element (AmikaPhoneUITests/Reach.swift): short, slow, held drags either way, bounded, checking the row is hittable before the tap. The repeated app.swipeUp() loop is removed from SettingsNav.open.
+Why: the nightly run failed at SettingsNav.swift:56 with 'Failed to tap "settingsGroup.voice"' and 'no Her Mind row in Settings' (AuditEvidenceUITests.swift:84, 250). The Reach comment says one swipe at the largest text size can carry a row from below the fold past the top bar, where a lazy list drops it.
+Rejected: the swipeUp loop used before, which failed in that run.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7179 tool","01e77706:L7205 tool","01e77706:L7212 tool","01e77706:L7298 agent","01e77706:L7300 agent"],"by":["claude-code"]} -->

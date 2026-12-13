@@ -235,6 +235,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   accessibilityXXXL, as the other Voice footers do (45 to 316, 171 to 1486, 225 to 1902). Its code has the same form
   as the footers that pass, with no fixed or capped size. Why the audit names it is not known (a guess, not checked:
   the audit changes the size while the app runs; the measurement relaunches at each size). Left as it is.
+- **At the largest text size the Lite line takes half of every tab.** With no Mac and her mind not asked for after a
+  live first run (PhoneSetup.showsLiteBanner), "Lite for now. Download her mind to hear her properly." and its
+  Download button sit side by side above every tab (LiteBanner in AmikaPhone/Views/SetupViews.swift), so at
+  accessibilityXXXL the line wraps in half the width. In nightly 49032989540 (job 150821253557) the Pair screen,
+  which is inside the Settings tab and shares that tab's line, showed it from y 66 to 472 (406 pt). Settings' root is
+  in the same tab, so its seven rows start below it; read from the code, not looked at on a simulator. Proposed, not
+  built: at the accessibility sizes, the line above with Download under it full width, or the line on Home only.
 - **The API key can move to a new phone.** The Keychain item is "after first unlock", not "this device only", so it
   travels in encrypted backups. Rotate the key if a phone is lost (docs/SECURITY.md RT-12).
 - **Plain HTTP at home.** On home Wi-Fi the iPhone may use plain HTTP (with a warning), so anyone on that network can

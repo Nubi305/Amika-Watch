@@ -115,3 +115,8 @@ A whole-turn check of the Python brain over several rows must use a clean store 
 Tried: PYTHONPATH=.:tests ... python -m pytest -q -x -n auto tests (unverified) failed with `python -m pytest: error: unrecognized arguments: -n`. Worked: run the suite without -n: `PYTHONPATH=.:tests /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests` (about 170 s; 3547 passed, 1 skipped, 1 xfailed).
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12138 tool","1636f301:L12141 agent","1636f301:L12489 tool"],"by":["claude-code"]} -->
+
+## F-tests-97200 BrainLearnTests 'Cut reaches the engine's abort only while the learn call is in the governor' flakes under load
+In the full AmikaCore swift test run on the merged tree (1842 tests, 2 issues) the test failed with engine.cancels 0, expected 1, at BrainLearnTests.swift:330 and :334. Run alone with the BrainLearnTests filter it passed 3 of 3, and a later full run passed (1885 tests). Re-run the full check before calling it a regression.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L4544 tool","01e77706:L4564 tool","01e77706:L4569 agent","01e77706:L4645 tool"],"by":["claude-code"]} -->

@@ -8,10 +8,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-97202 context-librarian stopped saving notes over its weekly budget (finding, tools, 2026-12-13)
+- F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat) (finding, tools, 2026-12-13)
+- F-tools-97200 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-1913 context-librarian save takes --kind, not --type (finding, tools, 2026-12-13)
 - F-tools-1912 Git index error when building a tree from a branch with uncommitted memory/ changes (finding, tools, 2026-12-13)
 - F-tools-1911 Re-dump a JSON fixture with the original formatting to keep the git diff small (finding, tools, 2026-12-13)
 - F-tools-1605 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
+- F-tests-97200 BrainLearnTests 'Cut reaches the engine's abort only while the learn call is in the governor' flakes under load (finding, tests, 2026-12-13)
 - F-tests-2401 lint_ui_links.py reports 0 direct link opens on the merged tree (ff427106) (finding, tests, 2026-12-13)
 - F-tests-1901 pytest -n auto is not available in amika-brain (finding, tests, 2026-12-13)
 - F-tests-1900 Whole-turn brain checks need a fresh store per row (finding, tests, 2026-12-13)
@@ -19,15 +23,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-recall-1900 recall_care.asks misses most held memory questions; asks_wide catches them (finding, recall, 2026-12-13)
 - F-privacy-1601 No test reads PRIVACY.md (finding, privacy, 2026-12-13)
 - F-privacy-1600 Delete All gaps found while checking PRIVACY.md against the code (finding, privacy, 2026-12-13)
-- F-parity-1901 Regenerating the Swift parity vectors after rule edits (finding, parity, 2026-12-13)
-- F-needs-you-02 needs-you Compile 49053342535 (6070a890): red, 4 probe tests; the list's saved file carried one test's items into the ne (finding, needs-you, 2026-12-13)
-- F-needs-you-01 needs-you's did-not-know judge on a fresh blind set (set 5): listed 33 of 40, false 1 of 60, crisis 0 of 10, composed wi (finding, needs-you, 2026-12-13)
-- F-merge-1602 Merging the lead when the lead deleted a branch note gives a modify/delete conflict (finding, merge, 2026-12-13)
 
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 12 rules
+- `rules.md`: 13 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -40,7 +40,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
   - R-1900 A check that never ran goes to the system note or known-issues list, not a wider rule
   - R-014 Run the brief at the start of each day's work; open several notes with one show
-- `decisions.md`: 686 decisions
+  - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
+- `decisions.md`: 693 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -727,7 +728,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-1956 Keep building the deed-care work on A2 (8d4ed961) and merge the lead's head once it lands
   - D-1957 The 80 blind colour/name ask-back turns are kept as 160 deed parity cases (each with and without…
   - D-1958 Round 56 item 2: the shared after-can't keep rule is not shipped
-- `findings/apps.md`: 37 findings
+  - D-97202 Home at accessibility sizes: Talk and Look stay first; no 1.5-screen target for the Setup card (the lead's call)
+  - D-97203 Element-less 'Text clipped' audit issues stay failures until the user decides; no audit rule changed
+  - D-97204 Probe names are checked before and after the run
+  - D-97205 Steady audit: re-run an audit when the content moved, and keep failures by name
+  - D-97206 Home's 'Her mind is ready' notice is one line at accessibility sizes
+  - D-97207 Probe refuses a test name that matches no test; a named test that never starts fails the Compile
+  - D-97208 Settings group rows are reached with short held drags through Reach, not a swipeUp loop
+- `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -765,6 +773,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-35 DynamicType audit at accessibilityXXXL can fail with -902 Invalid target app
   - F-apps-1600 Apple developer documentation pages are JavaScript-rendered; read their JSON instead
   - F-apps-1601 Apple help pages need curl -sSL; the DocC JSON form works
+  - F-apps-97200 Lite banner is about 406 pt tall at XXXL on every tab
 - `findings/art.md`: 5 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
@@ -1003,7 +1012,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1905 Honesty denies() reads clock times as denials
   - F-character-1906 A lookbehind in the backstop's quote pattern fails the ICU-portable pattern test
   - F-character-1907 the streamed Lite path does not run the every-turn backstop
-- `findings/ci.md`: 179 findings
+- `findings/ci.md`: 184 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1183,6 +1192,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-138 easy-setup Compile 49050320424: not green; the probe step hit its 35 minutes, each place or restore of the setup notice
   - F-ci-139 Hand-over build is now IPA run 49056610660 on a6356f0a: 183.6 MB of 200, artifact 16652401645; batch 23 (true-word B) pu
   - F-ci-140 Green worker Compiles 2026-12-13: phone-amika 49053448595 (Settings rows, 4 probes), memory-see 49053438121 (6 probes),
+  - F-ci-97200 Runner background-assertion timeout fails UI tests inside app.launch, before any test code runs
+  - F-ci-97201 MindDownload probe at XXXL: per-element audits ran past the 31-minute probe stop
+  - F-ci-97202 xcodebuild runs nothing and prints nothing for an -only-testing name that matches no test class
+  - F-ci-97203 Probe 47637934285: steady audit held still on every screen; Crisis Text Line 6.83:1 flagged red under D-416
+  - F-ci-97204 Nightly 49032989540: one-way swipeUp in SettingsNav lost Settings rows 3 and 4 at XXXL
 - `findings/crisis.md`: 43 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -1326,7 +1340,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template
   - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait
   - F-features-11 Crisis screen runtime and tokenizer parity, measured on this Linux PC (not the Intel Mac)
-- `findings/general.md`: 10 findings
+- `findings/general.md`: 15 findings
   - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in…
   - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it
   - F-general-03 Follow-up replies drift when any earlier prompt in the run differs
@@ -1337,6 +1351,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-general-1600 core-mac Swift names tests fail on macOS before the lead's names-list fix
   - F-general-1601 Measured sizes from IPA run 47736813509 (d1d0f8ab)
   - F-general-1900 A deny-side keep after her can't lets sideways false deeds stand
+  - F-general-97200 Presence footer scales at the largest text size; the audit's Dynamic Type failure on it is wrong
+  - F-general-97201 Contrast failures on named elements vary between runs on the same code
+  - F-general-97202 At the largest text size a fast drag flings the list past elements
+  - F-general-97203 Audit closures in XCTest on the Mac must not capture app or Self (Swift 6 sending error) (unsure)
+  - F-general-97204 Two tests depend on the wall clock or the time zone
 - `findings/hands.md`: 12 findings
   - F-hands-01 Blind round 12 on hands round 3 (8eb0ee3): talk taken 9 of 30, bar not met; round 4 is approved
   - F-hands-02 Blind round 14 on the hands (round 4 + spelled-out numbers, c3ed22e2): talk taken 0 of 30, the bar is met
@@ -1694,7 +1713,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-talk-06 talk-flow round 3 (85a5282c): the blind set did not move, 32 of 40 stops taken; list rounds end here
   - F-talk-2100 Phantom text could not be measured on the macOS runner
   - F-talk-2101 Stop 'in time' check failed on a loaded macOS runner
-- `findings/tests.md`: 22 findings
+- `findings/tests.md`: 23 findings
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
   - F-tests-2100 Full AmikaCore suite under load: a 2 s verdict bound missed
   - F-tests-2101 A new Watch reply needs its tally raised in WatchReplyFenceTests
@@ -1717,7 +1736,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-2401 lint_ui_links.py reports 0 direct link opens on the merged tree (ff427106)
   - F-tests-1900 Whole-turn brain checks need a fresh store per row
   - F-tests-1901 pytest -n auto is not available in amika-brain
-- `findings/tools.md`: 89 findings
+  - F-tests-97200 BrainLearnTests 'Cut reaches the engine's abort only while the learn call is in the governor' flakes under load
+- `findings/tools.md`: 92 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -1807,6 +1827,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-1911 Re-dump a JSON fixture with the original formatting to keep the git diff small
   - F-tools-1912 Git index error when building a tree from a branch with uncommitted memory/ changes
   - F-tools-1913 context-librarian save takes --kind, not --type
+  - F-tools-97200 A chained sleep longer than the Bash limit is blocked (unsure)
+  - F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat)
+  - F-tools-97202 context-librarian stopped saving notes over its weekly budget
 - `findings/voice.md`: 18 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
