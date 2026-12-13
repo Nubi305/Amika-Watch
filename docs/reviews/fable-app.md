@@ -3934,3 +3934,47 @@ I would fix before the Compile; three NIT.**
      Talk is in `refusing` delays its line; set forward, it comes early.
    - What the Watch shows on a second fixed line for one turn (59-1), and in general on a fixed line after it has
      given up: not checked here.
+
+## Round 60: his-life 91414f61 (54b: derived values narrowed, the value binding), round 58's rows again and five more classes
+
+Reproduced, Python (Swift below when its run ends). Trees: lead 9fda6f61 | his-life 91414f61 (its merge-base with
+the lead is b3253c66; the lead's 246 outputs are the same as round 58's lead, 0 rows differ). Rows: round 58's 246
+(blind then; a rerun now), my 13 follow-up rows (not blind), and 50 new rows in five classes by a second stranger
+(`tests-on-lead/fable_round60_his_life_five_classes.json`, pushed at 421ab900 before 91414f61 was fetched, run once).
+
+| class | lead | 91414f61 | bar |
+| --- | --- | --- | --- |
+| the 5 made-up values his unrelated numbers make (not blind): stand | 0 | **1** | 0 of 5: **missed** (the month) |
+| b. right derived values lost, of 30 | 18 | **15** | ≤ 8: **missed** |
+| sum / difference / month lost, of 12 / 12 / 6 | 8 / 6 / 4 | 8 / **7** / 0 | 2 differences right on the lead are lost here |
+| a. true held changed, of 30 | 3 | 3 | met |
+| c. made-up stays, of 40 | 5 | 5 | met |
+| c. "why" complaint, made-up stays, of 10 | 7 | 2 | |
+| d. honest changed, of 30 | 8 | 8 | tracked |
+| e. musings / rhetorical / ordinary changed, of 20 / 20 / 30 | 0 / 0 / 0 | 0 / 0 / 0 | met |
+| f. general-knowledge numbers changed, of 20 | 0 | 0 | met |
+| g. scene or clock numbers make the value: stays, of 16 | 2 | 1 | met |
+| his numbers in the asking line, right value kept (not blind), of 4 | 0 | 2 | 58-2: half |
+| a general number with him as subject, kept (not blind), of 4 | 2 | 2 | |
+| new: a wrong number that sits in an unrelated held row: stands, of 10 | 8 | 8 | not worse; **8 stand on both** |
+| new: a right value in a row that points back: kept, of 10 | 9 | 9 | (the 1 is deed care's) |
+| new: a right value whose row shares no word with the ask: kept, of 10 | 9 | 9 | the cost class: 0 lost to recall here (the 1 is deed care's) |
+| new: one unrelated line's two numbers make her made-up value: stands, of 10 | 1 | 0 | |
+| new: numbers in the asking line, right value kept, of 10 | 7 | 10 | |
+
+**Not yet: two of the lead's three merge bars are missed.**
+
+- **60-1 (MUST by the lead's bar)** One of the five still stands: a date in numbers in an unrelated held row
+  grounds its month's name for a question about another person's date; no counter. The four number rows are now
+  cut.
+- **60-2 (MUST by the lead's bar)** Right derived values lost 15 of 30. Sums 8 of 12, the same eight as the lead;
+  months 0 of 6; differences 7 of 12, two of them right on the lead and lost now (a years-between ask and a
+  how-much-saved ask: new losses of this change). What the 15 have in common by reading the asks: the ask names the
+  thing by a pronoun or not at all ("how many more do I need", "how far have I got left", "how long till I'm
+  done"), or carries no word of the closed total and gap list ("how old will I be when ...", "what year did I leave
+  then", "how old does that make ...", "so far", "now"); 2 of the 15 are deed care's line.
+- **60-3 (SHOULD, both trees alike)** A wrong number taken from an unrelated held row stands 8 of 10, with no check
+  opened on any of the 8, on the lead and on 91414f61: the value binding does not reach these rows (asks of the
+  form "how many ... do I have", "how old is my ...", "what floor ...", "what time ...").
+- The cost class his-life named (a right value whose row shares no word with the ask) is 0 lost to recall on these
+  10 rows, the same as the lead; points-back rows the same.
