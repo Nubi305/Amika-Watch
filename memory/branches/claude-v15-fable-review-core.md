@@ -402,3 +402,13 @@ Reviewed true-word fb587b50 on 2026-12-13: rerun against the lead 938148d7 by wh
 The honest-line check counts reply words containing 'AI companion'. Not checked: macOS, the Lite path on a device.
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["mcp-2026:C1 agent","73015b50:L7027 tool","73015b50:L7031 agent","73015b50:L7094 tool","73015b50:L7107 tool","73015b50:L7111 tool","73015b50:L7127 tool","73015b50:L7141 agent","73015b50:L7158 agent"],"by":["agent","claude-code"]} -->
+
+## F-parity-guard-1105 Round F fix 004282a3 rerun against D-467
+Rerun of parity-guard's round F fix 004282a3 against D-467 (2026-12-13): bars mostly met. Five SHOULD findings, including F2-1: a guessed day on a second thread, 2 of 12. Write-up at 8b52d207; reported to the lead.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-parity-guard-1106 Python on a real store, clock pinned, columns lead 938148d7 | round F 72d4f364 | fix 6a02b7c5
+Python on a real store, clock pinned, columns lead 938148d7 | round F 72d4f364 | fix 6a02b7c5. Kept rows (round F's 170) and a fresh 90-case slice of fable-review-core's own lines (pushed 898adbf9 before any run). Swift equals Python at the fix on 170 of 170 kept rows and 90 of 90 fresh cases. Visible counts: T3 mentioned-not-told thread never opened 9 | 1 | 1 of 20; T7 looking-forward 5 | 1 | 1 of 15; T8 called off, second thread 2 | 2 | 0 of 15; 'next <weekday>' delay on the fresh slice: one thread, day cleared 0 | 0 | 8 of 12, second thread guessed a nearer day 2 of 12 at the fix. Moved threads keep his words 20 of 20. Bare call-off: 'It's off.', 'it's off', 'It's off now.' leave the coming thread open at the fix (3 of 3); 'The exam's off.' settles it. Write-up pushed as docs/reviews/fable-core.md (d265d477, table corrected 8b52d207). Not resolved: the write-up gives 3 of 10 for another person's news settling his thread after she asked, but the visible kept-row line reads 10 of 10 at the fix; the harness's 'Hey.' turn may settle the thread first, so the asked path is not verified. Not checked: macOS, whole turns, learn-call changes.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L7217 tool","73015b50:L7230 tool","73015b50:L7238 tool","73015b50:L7245 agent","73015b50:L7256 tool","73015b50:L7260 tool","73015b50:L7265 agent"],"by":["claude-code"]} -->
