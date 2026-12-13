@@ -292,3 +292,15 @@ Rejected: not stated. Not measured: whether VoiceOver stays on the card.
 Tried: a compile probe listing the 12 crisis tests of AmikaPhoneUITests/WaysInUITests one by one. Error from `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md`: `probe refused: a probe runs at most 6 names, this one has 12`. Worked: the last line of docs/compile/REQUEST.md is `probe: AmikaPhoneUITests/WaysInUITests`, which runs the whole class (14 tests, including the talk and ask ones) as one name.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3847 tool","8bf8fdb8:L3851 agent"],"by":["claude-code"]} -->
+
+## D-2422 Ways-in round 57 follow-up pushed before its own Compile, after the lead's batch 21
+Decision: merge the lead's 9fda6f61 (batch 21) into claude/v15-ways-in, run check_all on the merged tree, push 9196cd01 with `[skip ci]` on the head commit, and start ways-in's one Compile only after the lead's Compile 49053200870 result and fable-review-app's read.
+Why: rule R-003 (tests pass before push), and the lead's order: "Wait for the lead's Compile result before you request yours, so a red there is fixed in the same sha."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3954 tool","8bf8fdb8:L3991 agent","8bf8fdb8:L4020 agent"],"by":["claude-code"]} -->
+
+## F-ci-2409 WaysInUITests whole class (14 tests) fits one probe
+On Compile 49044898314 the 14 WaysInUITests tests took about 281 s in all (longest: the background test 43 s, cold start 36 s), well inside the 31-minute probe stop, so the whole class can be one probe name.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3965 agent","8bf8fdb8:L4020 agent"],"by":["claude-code"]} -->
