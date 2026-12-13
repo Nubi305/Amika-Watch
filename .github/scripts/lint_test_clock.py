@@ -38,6 +38,9 @@ ALLOW = (
      "await #expect(throws: BridgeError.unauthorized) { _ = try await client.exportData() }", "it throws first"),
     ("AmikaCore/Tests/AmikaCoreTests/BridgeOpsV15Tests.swift",
      "await #expect(throws: BridgeError.invalidResponse) { _ = try await client.exportData() }", "it throws first"),
+    ("AmikaCore/Tests/AmikaCoreTests/EasySetupTests.swift",
+     '#expect(BridgeStatusReport.message(apiKey: key, bridgeUp: up, brainUp: up) == nil, "key \'\\(key)\'")',
+     "no key: it returns nil before the time is used (the lead's c35d6931, met on merging 8b45e99c)"),
 )
 CLOCK_DEFAULT = re.compile(r"^\s*(?:(\w+)\s+)?(\w+)\s*:\s*(?:Date|TimeInterval|Double)\s*=\s*"
                            r"(?:Date\(\)(?:\.timeIntervalSince1970)?|Date\.now|\.now)\s*$")

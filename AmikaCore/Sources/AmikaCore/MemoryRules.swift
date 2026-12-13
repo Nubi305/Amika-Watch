@@ -1152,7 +1152,7 @@ public enum MemoryRules {
         let w = straight(word)
         let low = w.lowercased()
         if ownerPronouns.contains(low) { return ("pronoun", low) }
-        if low.hasSuffix("'s") {
+        if low.hasSuffix("'s") {  // straightened above
             let base = String(w.dropLast(2))
             if ownerKin.contains(base.lowercased()) { return ("kin", base.lowercased()) }
             if nameOnly.fullmatch(base) != nil && !notOwner.contains(base) { return ("name", base) }
