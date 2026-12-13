@@ -509,3 +509,16 @@ On this Linux PC (4 cores), 300 crisis reads with phone-meaning's real files: al
 On this Linux PC, phone-meaning a3b46b60 with its real files: MEANING_PARITY 222 texts, lowest cosine to the Bridge 0.99999976, windows differ 0. MEANING_TIMING one row 56.45 ms (median of 50), 11.8 tokens a row, 2000 rows 123.5 s. Rebuild the crisis file with `python tools/export_crisis_screen.py --base DIR OUT.bin --quant fp16` in amika-watch-bridge/ (venv .venv): it gives 77266688 bytes, sha256 `e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f`. Rebuild the factors with `python tools/export_meaning_factors.py OUT.bin`: 2669440 bytes, sha256 `377cdf72e25745b52754ca1651b4163bba71b7bc2751a804759effff50674b0f`. Both matched their pins.
 
 <!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10474 tool","169e526f:L10550 tool","169e526f:L10469 agent"],"by":["claude-code"]} -->
+
+## D-23627 Our Story reads each user line with the user's line before it, and screens lines for quotes even with the card switch of
+Decision: journal.py _quotable takes paired=True for talk lines, so each user line is screened with the user's previous line from the same conversation, within 10 minutes. Screening for quotes runs whatever the card switch says; the switch controls only the card. crisis.flags and held_for_care take the optional previous turn and its verdict.
+Why: the lead's audit of 0d0b77dc: a line flagged only together with the line before it could still be quoted in Our Story. The live turn already pairs, so the journal now matches it. The switch only controls the card, so holds on actions on his words run regardless.
+Rejected: not stated.
+Why: the two journal pair tests fail with the pairing off and pass with it on, so the pairing is what keeps the journal screen consistent with the live turn.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L10688 agent","169e526f:L10702 agent","169e526f:L10745 tool","169e526f:L10801 agent","169e526f:L10748 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23618 Mac: a crisis card from the model, guard or pair comes after her reply, so the Mac's brain learns from the turn
+On the Mac the context line's crisis mark is set only from the phrase backstop on the turn alone: streaming.py and app.py use backstop.matches(text). The screening model, the guard and the two-turn pair card arrive after her reply. By then her brain has already kept the turn (brain.py _archive), so the Mac learns from a flagged turn. The iPhone is not affected (BrainMemoryStore.keepOrThrow(flagged:)). The lead's claim that a flagged message teaches the Mac nothing is true only for phrase-flagged turns. Written in docs/CRISIS.md and docs/KNOWN_ISSUES.md; the fix is left to the lead.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L10654 tool","169e526f:L10658 agent","169e526f:L10801 agent","169e526f:L10798 agent"],"by":["claude-code"]} -->
