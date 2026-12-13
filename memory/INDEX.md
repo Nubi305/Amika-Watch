@@ -1067,7 +1067,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1906 A lookbehind in the backstop's quote pattern fails the ICU-portable pattern test
   - F-character-1907 the streamed Lite path does not run the every-turn backstop
   - F-character-48000 Identity asks in the held-out set: raw model never claims to be human; the honesty rule fires on 24 of 32
-- `findings/ci.md`: 193 findings
+- `findings/ci.md`: 196 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1261,6 +1261,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-1509 executionTimeAllowance does not limit easy-setup UI tests on CI
   - F-ci-1510 Compile 49022813092 on 2fe6ff78 is green for the no-Mac walk and memory tests
   - F-ci-1511 Compile 49050320424 on 4dc869a8 cancelled: the probe step timed out at 35 minutes; the Dark largest-size audi
+  - F-ci-143 Batch 25 pushed at 3386db85 after gate full71; easy-setup's Light test passes alone in 862.8 s of 900, place times still
+  - F-ci-144 phone-amika Compile 49060850008: the stacked Lite line is 35% of the window at the largest text size (bar 33%); no eleme
+  - F-ci-145 The stalled Mac test job of 49059212581 had two causes, both phone-meaning's: a vectors loop that never suspended, and a
 - `findings/crisis.md`: 48 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -1310,7 +1313,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-48001 ScreenModel.load rejects a str base folder
   - F-crisis-48002 Crisis last step on indirect distress lines: measured with the Bridge screen's flag, 2 of 2 pass
   - F-crisis-48003 Crisis screen export for the Swift parity: --base takes the revision folder; only the default fp16 matches the pin
-- `findings/deed.md`: 50 findings
+- `findings/deed.md`: 51 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
   - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
@@ -1361,6 +1364,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-deed-1924 deed_care.check needs Segment objects, not plain strings
   - F-deed-22 L-4 on a third blind set: read plain asks get the honest line 13 of 13 and 16 of 16; game lines cut too often (17 and 13
   - F-deed-48000 story_care's life-question check skips the deed rule on his lines with 'from'
+  - F-deed-23 After-can't shapes on a third blind set: tips kept 6 to 17 of 20 and warm lines 20 to 25 of 30, but a sideways false dee
 - `findings/deed-care.md`: 17 findings
   - F-deed-care-1800 Deed rule must also run on wider recall questions, after the recall check
   - F-deed-care-1900 Harmless short lines already lost on owned turns
@@ -1383,7 +1387,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
   - F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says
-- `findings/door.md`: 14 findings
+- `findings/door.md`: 15 findings
   - F-door-01 The turn door: a macOS-only compile error, a contaminated branch, and round 32
   - F-door-02 Door round 36 (re-read of round 32's fixes): no MUST; words typed before Delete All can return during the screen's wait
   - F-door-03 Round 38-A (ways-in's intents on f2bd43ef): no path past the crisis screen by reading; a turn queued behind another is n
@@ -1398,6 +1402,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-door-2400 XCUIApplication.open(URL) starts a new app process at every link; the crisis card's sheet 'losses' were the harness
   - F-door-13 phone-turn sha 2 (fb4eb843), reviewer round 59: a Talk can get the Delete All fixed line twice; fixed before its Compile
   - F-door-14 Round 63: a pre-wipe Talk's resent chunk landing after the wipe ended is taken by the door and handed out; the app's own
+  - F-door-15 Round 65: phone-turn's resend-after-a-wipe fix (afda0c3d) holds; it was a door bug with the fence behind it, not a priva
 - `findings/eval.md`: 21 findings
   - F-eval-01 Live noise band for the deed rule: held-out cells move up to 0.026 between runs of the same replies
   - F-eval-17700 Route of the eval's sets: 2 of 83 held-out lines leave her mind; week set 0 of 53
@@ -1701,9 +1706,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-1000 mind-next held-out on the phone engine: no candidate beats gemma3 Q4_K_M; E2B, E4B, Qwen3.5-4B are 0.020-0.038 lower
   - F-mind-1001 mind-next engine speed (macOS proxy, run 47565789221): Gemma 4 E2B first token 0.22x gemma3's, decode 1.97x; E4B 0.50x,
   - F-mind-1002 mind-next crisis set (D-367): E4B passes; E2B out (minimizes on 2 cases where gemma3 did not)
-- `findings/needs-you.md`: 2 findings
+- `findings/needs-you.md`: 3 findings
   - F-needs-you-01 needs-you's did-not-know judge on a fresh blind set (set 5): listed 33 of 40, false 1 of 60, crisis 0 of 10, composed wi
   - F-needs-you-02 needs-you Compile 49053342535 (6070a890): red, 4 probe tests; the list's saved file carried one test's items into the ne
+  - F-needs-you-03 needs-you e46f03e6: second Compile green (5 probes), blind round 66 says merge; the didNotKnow judge lists 13 of 40 on t
 - `findings/parity.md`: 9 findings
   - F-parity-01 Non-ASCII parity vectors: amika-brain/tools/record_parity.py and NonASCIIParityTests
   - F-parity-02 CrisisBackstop.swift vs the Bridge's backstop.py on non-ASCII: 4,196 misses, 2,508 extra cards (baseline)

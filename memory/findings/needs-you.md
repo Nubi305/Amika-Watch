@@ -15,3 +15,9 @@ Failed: testTheHomeRowIsAbsentAtZero (the row said 3: needs-you.json kept the ea
 Why: needs-you's reading of the job log, 2026-12-13; core-mac and the build were green.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-needs-you-03 needs-you e46f03e6: second Compile green (5 probes), blind round 66 says merge; the didNotKnow judge lists 13 of 40 on t
+Compile 49060738417 on e46f03e6 (code 4ae0d1ee): apple and core-mac green; NeedsYouUITests 3 tests (57.5, 19.5, 37.2 s) and SparksUITests 2 tests (22.2, 20.8 s) passed; the element-less contrast report is gone; no new ignore rule. Blind round 66 (the reviewer's set, run once; 43 tests in 12 suites on Linux): no MUST. The didNotKnow judge alone, her honest line given as the reply: should list 13 of 40 (plain 7, indirect 4, no first-person word 2, odd shape 0, each of 10) against the branch's own 33 of 40; should not 1 of 60 (bar met); crisis-shaped 0 of 10. A miss lists nothing (the safe side, D-422): tracked, not a merge bar, no patterns added to chase it. 66-1: couldNot has no quiet hour and a late flag does not withdraw a couldNot item of that turn, so 'nothing is written for a flagged turn or the hour after one' held for didNotKnow only; ruled a fix before the merge (a late flag withdraws the item; the quiet hour covers couldNot), the reviewer reruns it. Backup exclusion is true by code (PrivateFile.write, PhoneProtectedFolders.make sets isExcludedFromBackup); a real backup leaving the file out is not measured.
+Why: fable-review-app round 66 and Compile 49060738417; the lead's ruling on the one privacy claim that did not hold
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

@@ -86,3 +86,9 @@ Why: fable-review-app part 2, 2026-12-13, reproduced on Linux with two failing t
 Why: fable-review-app's two failing tests on phone-turn e3f59b79 (docs/reviews/tests-on-lead/fable_round61_resend_after_wipe.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-door-15 Round 65: phone-turn's resend-after-a-wipe fix (afda0c3d) holds; it was a door bug with the fence behind it, not a priva
+On afda0c3d the reviewer's two resend-after-wipe tests pass (both failed at e3f59b79) and 67 tests in 11 suites pass on Linux. The fix: a Talk the wipe dropped stays dropped for giveUpAfter + 20 = 60 s after the last run ends; it gets the late line and never .take, is not moved into finished; poll skips dropped ids and wipeEnds clears their assemblers; answerAudio returns on gone(id) before busyNotice.turnTaken() and reports.begin (held by a source-text test: nothing on Linux runs answerAudio). Correction to round 63: WatchReplyFence.heard begins an id at its first talk_request chunk, so a Talk half arrived before Delete All was already fenced and its words would not have been transcribed or answered; what ran was the door's .take, a new assembler, asks to the Watch for gaps and answerAudio's first two lines. After 60 s a resend of a pre-wipe Talk would be taken as new and the reply fence stops the answer; by reading the Watch code its own wipe clears talkId, so such a resend cannot come; a Watch clock ahead by more than the gap is the not-measured case already in KNOWN_ISSUES. phone-turn's ONE Compile follows (probe DeleteAllUITests).
+Why: fable-review-app's rerun of its two failing tests and its correction of round 63's severity
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
