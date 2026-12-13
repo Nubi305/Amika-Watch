@@ -5,7 +5,7 @@ branch: claude/v15-speaks-first
 ---
 # Notes from branch `claude/v15-speaks-first`
 
-New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## D-2200 Speaks-first: her first words come from the iPhone alone, written while the app is open
 Decision: her morning line and at most one follow-up are written by her mind on the iPhone while Amika is open and idle, at most every 30 minutes, and booked as local notifications with a Reply action. At most 2 a day, never in quiet hours, nothing after a crisis-flagged turn until an unflagged one (which cancels what is pending).
@@ -365,3 +365,10 @@ In Tests/AmikaCoreTests/SpeaksFirstRound7Tests.swift:108, `SpeaksFirstOpening.th
 On claude/v15-speaks-first at 12425bfd (code 990678b8), `bash .github/scripts/check_all.sh` ended ALL PASSED. Swift: 2959 tests in 546 suites passed with 1 known issue (casual 'need some space' ask). Bridge: 3702 passed, 23 skipped. amika-brain: 2170 passed, 1 skipped, 1 xfailed. Evals: 405 passed. No app-target change, so no Compile run was needed.
 
 <!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5923 tool","e16b16d4:L5927 tool"],"by":["claude-code"]} -->
+
+## F-phone-2200 LockScreenWords exists only on origin/claude/v15-speaks-first
+Replaces F-phone-2600.
+
+`LockScreenWords` (the 'Keep her words off the locked screen' setting, key `amika.keepWordsOffLockScreen`, hidden body `Amika has a word for you.`) was defined in AmikaCore/Sources/AmikaCore/SpeaksFirst.swift on origin/claude/v15-speaks-first only. Merged 2026-12-13 into the speaks-first branch as 5861e4af (local, not pushed): `keepOffKey` is declared once in AmikaCore/Sources/AmikaCore/LockScreenWords.swift, and SpeaksFirst.swift's `LockScreenWords` became an extension (hiddenBody, body) that joins it. NeedsYou reads the same key.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6046 agent","e16b16d4:L6051 agent","e16b16d4:L6066 agent"],"by":["claude-code"]} -->
