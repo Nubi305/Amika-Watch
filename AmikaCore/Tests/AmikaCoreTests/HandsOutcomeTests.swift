@@ -47,7 +47,7 @@ import Testing
     @Test func phoneHandsRecordsTheRefusedPathToo() throws {
         let s = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
-        // needs-you: the refusal also lists a couldNot item (PhoneNeedsYou.couldNot) before her line is returned.
+        // needs-you: a refused booking also lists a couldNot item, from a defer before the unchanged line (noteCouldNot).
         #expect(s.contains("if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }"))
         #expect(s.contains("PhoneNeedsYou.shared.couldNot(turn: turn, asked: text, line: line)"))  // needs-you: noteCouldNot
         #expect(s.contains("func outcome(turnId: String) -> HandsOutcome? { outcomes.take(turnId) }"))
