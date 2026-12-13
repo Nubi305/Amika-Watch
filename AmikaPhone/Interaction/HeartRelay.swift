@@ -43,15 +43,11 @@ struct MomentsSettingsSection: View {
     @Bindable var model: PhoneModel
     /// speaks-first: the notification of her first word says only that she has a word for the person (phone-local).
     @AppStorage(LockScreenWords.keepOffKey) private var keepWordsOff = false
-    /// speaks-first: she may ask how a thing the person told her went (phone-local; at most one a day within her 2).
-    @AppStorage(SpeaksFirstPlan.followUpsKey) private var followUps = true
 
     var body: some View {
         Section {
             Toggle("Morning greeting", isOn: $model.settings.momentMorning)
                 .accessibilityIdentifier("momentMorningToggle")
-            Toggle("She asks how things went", isOn: $followUps)
-                .accessibilityIdentifier("speaksFirstFollowUpsToggle")
             Toggle("Keep her words off the locked screen", isOn: $keepWordsOff)
                 .accessibilityIdentifier("keepWordsOffLockScreenToggle")
             Toggle("Heart check-in", isOn: $model.settings.momentStress)
@@ -246,11 +242,10 @@ enum SpeaksFirstPhone {
         writing = true
         defer { writing = false }
         let store = (turn.session.memory as? MemoryStoreBrainMemory)?.store
-        let followUps = UserDefaults.standard.object(forKey: SpeaksFirstPlan.followUpsKey) as? Bool ?? true
         let decision = SpeaksFirstPlan.decide(now: now, calendar: .current, settings: model.settings, ledger: book.ledger,
                                               thread: store.flatMap { SpeaksFirstWriter.eveningThread($0, now: now, calendar: .current,
                                                                                                       asked: book.ledger.askedKeys) },
-                                              macCounts: macCounts(model: model, now: now), followUpsOn: followUps,
+                                              macCounts: macCounts(model: model, now: now),  // her lines about their things: off in AmikaCore (F-rules-01)
                                               afterFlag: .checkIn,  // crisis-reach's rule 3: one fixed check-in an episode
                                               spaceAsked: store.map(SpeaksFirstWriter.askedForSpace) ?? false,
                                               // round 4: each dated thing of theirs within 7 days books its own mornings

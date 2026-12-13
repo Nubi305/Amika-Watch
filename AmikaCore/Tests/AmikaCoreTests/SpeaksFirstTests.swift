@@ -14,7 +14,7 @@ struct SpeaksFirstPlanTests {
     /// Books what the plan says, as the app does, with every line passing (the plan alone is judged here).
     func run(_ ledger: inout SpeaksFirstLedger, now: Date, thread: SpeaksFirstThread?, macCounts: Bool = false) -> SpeaksFirstDecision {
         let decision = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings, ledger: ledger, thread: thread,
-                                              macCounts: macCounts)
+                                              macCounts: macCounts, eventLines: true)
         if decision.cancelPending { ledger.cancelPending(at: now) }
         for slot in decision.slots {
             ledger.book(SpeaksFirstBooking(identifier: slot.identifier, kind: slot.kind, fireDate: slot.fireDate, hers: true,
@@ -147,7 +147,7 @@ struct SpeaksFirstPlanTests {
         var night = settings
         night.quietHours.start = ClockTime(hour: 18, minute: 0)
         let decision = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 12, 0), calendar: cal, settings: night, ledger: ledger,
-                                              thread: interview, macCounts: false)
+                                              thread: interview, macCounts: false, eventLines: true)
         #expect(decision.slots.allSatisfy { $0.kind != .followUp })
         _ = run(&ledger, now: at(2026, 12, 7, 12, 0), thread: nil)
     }
@@ -156,7 +156,7 @@ struct SpeaksFirstPlanTests {
         var off = settings
         off.momentMorning = false
         let decision = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 20, 0), calendar: cal, settings: off, ledger: SpeaksFirstLedger(),
-                                              thread: nil, macCounts: false)
+                                              thread: nil, macCounts: false, eventLines: true)
         #expect(decision.slots.isEmpty)
     }
 

@@ -188,22 +188,22 @@ struct SpeaksFirstEventDayTests {
     @Test func theDayAndTheMorningAfterAreBookedDaysAhead() {
         let now = at(2026, 12, 7, 20, 0)
         let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(), thread: nil,
-                                       macCounts: false, eventDays: ["2026-12-10"])
+                                       macCounts: false, eventLines: true, eventDays: ["2026-12-10"])
         let days = d.slots.filter { $0.kind == .morning }.map { HourlyMute.dayKey($0.fireDate, calendar: cal) }
         #expect(days == ["2026-12-08", "2026-12-10", "2026-12-11"], "\(days)")
         // nothing beyond its window, nothing twice, nothing past
         let far = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(), thread: nil,
-                                         macCounts: false, eventDays: ["2026-12-20", "2026-12-08", "2026-12-07"])
+                                         macCounts: false, eventLines: true, eventDays: ["2026-12-20", "2026-12-08", "2026-12-07"])
         let farDays = far.slots.filter { $0.kind == .morning }.map { HourlyMute.dayKey($0.fireDate, calendar: cal) }
         #expect(farDays == ["2026-12-08", "2026-12-09"], "\(farDays)")
         // space and a care hold still hold every one
         #expect(SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(), thread: nil,
-                                       macCounts: false, spaceAsked: true, eventDays: ["2026-12-10"]).slots.isEmpty)
+                                       macCounts: false, eventLines: true, spaceAsked: true, eventDays: ["2026-12-10"]).slots.isEmpty)
         // morning lines off: none
         var off = AmikaSettings()
         off.momentMorning = false
         #expect(SpeaksFirstPlan.decide(now: now, calendar: cal, settings: off, ledger: SpeaksFirstLedger(), thread: nil,
-                                       macCounts: false, eventDays: ["2026-12-10"]).slots.isEmpty)
+                                       macCounts: false, eventLines: true, eventDays: ["2026-12-10"]).slots.isEmpty)
     }
 
     /// The worst case: a dated thing on each of the next 7 days, and the evening's thread: at most 8 pending, the
@@ -212,7 +212,7 @@ struct SpeaksFirstEventDayTests {
         let now = at(2026, 12, 7, 20, 0)
         let week = (8...14).map { String(format: "2026-12-%02d", $0) }
         let all = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(),
-                                         thread: SpeaksFirstThread(key: "k", text: "I have an exam on Tuesday"), macCounts: false,
+                                         thread: SpeaksFirstThread(key: "k", text: "I have an exam on Tuesday"), macCounts: false, eventLines: true,
                                          eventDays: week)
         #expect(all.slots.count == SpeaksFirstPlan.maxPending && SpeaksFirstPlan.maxPending == 8)
         #expect(all.slots.map(\.fireDate) == all.slots.map(\.fireDate).sorted())
@@ -224,7 +224,7 @@ struct SpeaksFirstEventDayTests {
             ledger.book(SpeaksFirstBooking(identifier: "p\(i)", kind: .morning, fireDate: fire, hers: true, text: "made-up"), now: now)
         }
         let more = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: ledger, thread: nil,
-                                          macCounts: false, eventDays: week)
+                                          macCounts: false, eventLines: true, eventDays: week)
         #expect(more.slots.count == 2)
     }
 
@@ -238,7 +238,7 @@ struct SpeaksFirstEventDayTests {
         #expect(SpeaksFirstWriter.eventDays(store, now: now, calendar: cal) == ["2026-12-10"])
         // the plan, then the writes: Tuesday's morning has nothing of his; Thursday thinks of him; Friday asks
         let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(), thread: nil,
-                                       macCounts: false, eventDays: SpeaksFirstWriter.eventDays(store, now: now, calendar: cal))
+                                       macCounts: false, eventLines: true, eventDays: SpeaksFirstWriter.eventDays(store, now: now, calendar: cal))
         let all = await SpeaksFirstWriter.writeAll(d.slots, turn: turn, now: now, calendar: cal, clock: .twelve, seed: 0)
         #expect(all.map(\.text) == [nil, "Good morning. Thinking of you today, with your job interview.", "Good morning. How did your job interview go?"])
         // called off: no day at all

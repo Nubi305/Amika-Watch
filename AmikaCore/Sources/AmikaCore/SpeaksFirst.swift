@@ -398,12 +398,15 @@ public enum SpeaksFirstPlan {
     /// own out. (Worst case without it: 8 mornings and an evening within the 7 days, under the daily cap.)
     public static let maxPending = 8
     public static let identifierPrefix = "amika-first-"
-    /// The iPhone's phone-local switch for follow-ups (UserDefaults; default on).
-    public static let followUpsKey = "amika.speaksFirst.followUps"
+    /// Her lines about a thing the person told her (her mornings and the evening follow-up) are OFF, with no switch
+    /// on any screen: the lead's ruling after round 7 (F-rules-01). Reading their events from free talk and speaking
+    /// first about them is closed; she stays silent about their events unless asked. What stays: the plumbing (the
+    /// lock-screen switch, the route, the ledger) and the one fixed check-in after a flagged turn (R-2200, D-443).
+    /// Flipping this needs a new ruling: SpeaksFirstOffTests fails if it changes.
+    public static let eventLinesDefault = false
     /// Settings > Moments, after MomentText.limitFooter.
-    public static let footer = "With no Mac, her first words come from this iPhone, about something you told her: at most "
-        + "2 a day, never in quiet hours. After a hard moment, only one short check-in the next morning until you talk to "
-        + "her again. Ask for space and she waits for you. They are written while Amika is open."
+    public static let footer = "With no Mac, after a hard moment she sends one short check-in from this iPhone the next "
+        + "morning, never in quiet hours, until you talk to her again. She doesn't bring up things you told her on her own."
     /// The notification category: Reply (text input, opens a turn with her) and Open.
     public static let categoryIdentifier = "amika.first"
     public static let threadIdentifier = "amika-first"
@@ -429,10 +432,11 @@ public enum SpeaksFirstPlan {
     public static func ours(_ ids: [String]) -> [String] { ids.filter { $0.hasPrefix(identifierPrefix) } }
 
     /// The plan. `macCounts`: a Mac's scheduler holds the proactive count (a Bridge is set up), so the iPhone books
-    /// nothing of hers (the Mac path stays as it is; never two counters). `followUpsOn`: the person's switch.
+    /// nothing of hers (the Mac path stays as it is; never two counters). `eventLines`: her lines about a thing of theirs
+    /// (mornings, the evening follow-up); off by default (`eventLinesDefault`), so only the check-in is ever booked.
     /// `thread`: her memory's due thread, nil when none is due or the person has been low lately (memory's rule).
     public static func decide(now: Date, calendar: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
-                              thread: SpeaksFirstThread?, macCounts: Bool, followUpsOn: Bool = true,
+                              thread: SpeaksFirstThread?, macCounts: Bool, eventLines: Bool = eventLinesDefault,
                               afterFlag: SpeaksFirstAfterFlag = .nothing, spaceAsked: Bool = false,
                               eventDays: [String] = []) -> SpeaksFirstDecision {
         if ledger.careHold {
@@ -450,6 +454,9 @@ public enum SpeaksFirstPlan {
         // They asked for space (a turn of theirs, or a fact her memory holds, `spaceAsked`): nothing of hers until
         // they start a conversation of their own again (SpeaksFirstSpace).
         if ledger.spaceAskedAt != nil || spaceAsked { return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "asked for space") }
+        // Closed (F-rules-01): with her event lines off, nothing but the check-in above is ever booked.
+        // A line an earlier build booked about a thing of theirs is taken back (the check-in is kept by the caller).
+        guard eventLines else { return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "event lines off") }
         var slots: [SpeaksFirstSlot] = []
         var reasons: [String] = []
         var planned = ledger
@@ -483,7 +490,7 @@ public enum SpeaksFirstPlan {
                 take(SpeaksFirstSlot(kind: .morning, fireDate: date, identifier: id, thread: nil))
             }
         }
-        if followUpsOn, let thread, !ledger.askedThreads.contains(thread.key),
+        if let thread, !ledger.askedThreads.contains(thread.key),
            !ledger.bookings.contains(where: { $0.threadKey == thread.key }) {
             if let date = next(followUpAt, after: now, calendar: calendar), !settings.quietHours.contains(date, calendar: calendar) {
                 let id = identifier(.followUp, on: date, calendar: calendar)

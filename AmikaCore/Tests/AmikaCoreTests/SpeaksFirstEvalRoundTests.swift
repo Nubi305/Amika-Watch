@@ -111,13 +111,13 @@ struct SpeaksFirstSpaceTests {
                                        hers: true), now: at(2026, 12, 7, 20, 0))
         ledger.turnEnded(.clear, at: at(2026, 12, 7, 21, 0), asksSpace: true)
         let d = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 21, 5), calendar: cal, settings: AmikaSettings(), ledger: ledger,
-                                       thread: SpeaksFirstThread(key: "k", text: "He has a job interview on Tuesday."), macCounts: false,
+                                       thread: SpeaksFirstThread(key: "k", text: "He has a job interview on Tuesday."), macCounts: false, eventLines: true,
                                        afterFlag: .checkIn)
         #expect(d.cancelPending && d.slots.isEmpty && d.reason == "asked for space")
         // He speaks again (anything that is no ask for space): her words may come again.
         ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 0), asksSpace: false)
         let after = SpeaksFirstPlan.decide(now: at(2026, 12, 8, 9, 5), calendar: cal, settings: AmikaSettings(), ledger: ledger,
-                                           thread: nil, macCounts: false, afterFlag: .checkIn)
+                                           thread: nil, macCounts: false, eventLines: true, afterFlag: .checkIn)
         #expect(!after.slots.isEmpty)
         // A reading with no words (a backup flag) changes nothing of it.
         ledger.turnEnded(.clear, at: at(2026, 12, 8, 10, 0), asksSpace: true)
@@ -138,7 +138,7 @@ struct SpeaksFirstSpaceTests {
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 21, 0), asksSpace: true)
         let d = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 21, 5), calendar: cal, settings: AmikaSettings(), ledger: ledger,
-                                       thread: nil, macCounts: false, afterFlag: .checkIn)
+                                       thread: nil, macCounts: false, eventLines: true, afterFlag: .checkIn)
         #expect(d.slots.map(\.kind) == [.checkIn])
     }
 }
@@ -148,7 +148,7 @@ struct SpeaksFirstSecondFlagTests {
     let cal = newYork()
 
     func plan(_ ledger: inout SpeaksFirstLedger, now: Date) -> SpeaksFirstDecision {
-        let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: ledger, thread: nil, macCounts: false,
+        let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: ledger, thread: nil, macCounts: false, eventLines: true,
                                        afterFlag: .checkIn)
         if d.cancelPending { ledger.cancelPending(at: now, keepingCheckIn: true) }
         for s in d.slots {

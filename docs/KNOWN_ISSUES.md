@@ -508,6 +508,17 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   books nothing and changes nothing: no code reads a quiet window from their words. Her lines keep to the quiet
   hours set in Settings > Hourly: the "Quiet Hours" switch, and "Quiet Hours times" for when they start and end.
   Since round 6 such a sentence is never read as an event of theirs either.
+- **She stays silent about their events unless asked (speaks-first, closed after round 7):** her lines about a thing
+  the person told her (the mornings and the evening follow-up below) are off, with no switch on any screen
+  (SpeaksFirstPlan.eventLinesDefault, pinned by SpeaksFirstOffTests: with the default, a week of states books 0 lines).
+  The lead's ruling (F-rules-01): seven rounds, and each fresh blind set found a new harm class while what stayed safe
+  was silent in 12 of 13 states. Round 7 (de44af14) on phone-eval's fresh blind7, 18 states x 3 seeds, counts as they
+  are: thing cut or wrong 1 state (3 of 3 seeds: a name with a doing-word after it became a possessive stub of the
+  name); called-off asked 1 (3 of 3: they said they had pulled out, in words that are not a call-off word); asked
+  before the thing ended 1 (3 of 3: a thing told with a day range, asked on a middle day); told asked 0, made up 0, a
+  time window read as an event 0; fair lines 1 of 13 deserving states. What stays on: the one fixed check-in after a
+  flagged turn (R-2200, D-443), the lock-screen switch, the Reply route and the ledger. The text below describes the
+  closed path as it was built; phone-eval's plan op still runs it when asked (`event_lines: true`).
 - **Her first words with no Mac (speaks-first):** iOS decides when an app gets time, and her lines are booked as local
   notifications while Amika is open and idle, at most every 30 minutes. If the app is not opened, nothing of hers is
   booked: the hourly's "Good morning" still comes. How often iOS really gives her the chance: not measured. "Keep her

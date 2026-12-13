@@ -14,7 +14,7 @@ struct SpeaksFirstCheckInTests {
 
     func decide(_ ledger: SpeaksFirstLedger, now: Date, settings: AmikaSettings? = nil, macCounts: Bool = false) -> SpeaksFirstDecision {
         SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings ?? self.settings, ledger: ledger, thread: nil,
-                               macCounts: macCounts, afterFlag: .checkIn)
+                               macCounts: macCounts, eventLines: true, afterFlag: .checkIn)
     }
 
     /// As the app: the plan's cancel, then each slot booked.

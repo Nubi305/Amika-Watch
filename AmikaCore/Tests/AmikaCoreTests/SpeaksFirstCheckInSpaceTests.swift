@@ -21,7 +21,7 @@ struct SpeaksFirstCheckInSpaceTests {
     ]
 
     func plan(_ ledger: inout SpeaksFirstLedger, now: Date) -> SpeaksFirstDecision {
-        let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: ledger, thread: nil, macCounts: false,
+        let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: ledger, thread: nil, macCounts: false, eventLines: true,
                                        afterFlag: .checkIn)
         if d.cancelPending { ledger.cancelPending(at: now, keepingCheckIn: true) }
         for s in d.slots {

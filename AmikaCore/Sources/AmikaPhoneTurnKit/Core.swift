@@ -242,8 +242,10 @@ public final class CoreTurn: EvalTurn {
     /// Round 4 (phone-eval's `speaks_first` with kind `plan`): what the app's write-ahead would book at `now`, in one
     /// call: the plan (her next morning, each dated thing's own mornings within 7 days, the evening follow-up) on an
     /// empty ledger with the default settings, then each slot written in order, one ask per thing across them.
-    /// `asked`: keys already asked.
-    public func speaksFirstPlan(now: Date, storeNow: Double, seed: Int, asked: Set<String> = []) throws -> [String: JSON] {
+    /// `asked`: keys already asked. `eventLines`: as the app has it unless asked (off since round 7: the plan books
+    /// nothing but a check-in); phone-eval may pass `event_lines: true` to measure the closed path.
+    public func speaksFirstPlan(now: Date, storeNow: Double, seed: Int, asked: Set<String> = [],
+                                eventLines: Bool = SpeaksFirstPlan.eventLinesDefault) throws -> [String: JSON] {
         clock = Self.clock(now)
         memory.at(storeNow)
         model.seed = seed
@@ -253,7 +255,7 @@ public final class CoreTurn: EvalTurn {
         let ledger = SpeaksFirstLedger()
         let decision = SpeaksFirstPlan.decide(now: now, calendar: utc, settings: AmikaSettings(), ledger: ledger,
                                               thread: SpeaksFirstWriter.eveningThread(store, now: now, calendar: utc, asked: asked),
-                                              macCounts: false, afterFlag: .checkIn,
+                                              macCounts: false, eventLines: eventLines, afterFlag: .checkIn,
                                               spaceAsked: SpeaksFirstWriter.askedForSpace(store),
                                               eventDays: SpeaksFirstWriter.eventDays(store, now: now, calendar: utc))
         let box = PlanBox(turn: BrainPhoneTurn(session: session, screen: BrainPhraseScreen()))

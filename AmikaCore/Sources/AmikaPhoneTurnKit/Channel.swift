@@ -162,7 +162,10 @@ public final class Channel {
             // speaks-first: her first word written ahead as the app writes it (CoreTurn.speaksFirst); her turn only.
             guard let core = try need(brain, op) as? CoreTurn else { throw Refused(description: "speaks_first needs her turn (CoreTurn)") }
             let asked = Set((r["asked"]?.array ?? []).compactMap(\.string))
-            if r["kind"]?.string == "plan" { return try core.speaksFirstPlan(now: now, storeNow: at, seed: seed, asked: asked) }
+            if r["kind"]?.string == "plan" {
+                return try core.speaksFirstPlan(now: now, storeNow: at, seed: seed, asked: asked,
+                                                eventLines: r["event_lines"]?.bool ?? SpeaksFirstPlan.eventLinesDefault)
+            }
             guard let kind = r["kind"]?.string.flatMap(SpeaksFirstKind.init(rawValue:)) else {
                 throw Refused(description: "speaks_first: kind is morning, follow_up, check_in or plan")
             }
