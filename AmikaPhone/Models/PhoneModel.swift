@@ -1950,8 +1950,16 @@ extension PhoneModel {
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
             // NothingDone (off by default): the hands answered nothing on this path, so nothing acted.
-            snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
-                                          extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
+            let hers = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
+                                         extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
+            // memory-see round 4d: "Forget that" gets one closed true line (ForgetSpoken), worked out before it goes:
+            // how many rows may still mention it, never "all gone" when some may. Her turn still runs and files the
+            // Forget; nothing of her own reply is said. A turn the crisis screen flags keeps her own reply.
+            if verdict?.showsCard != true, let offered = (try? PhoneHerMind.shared.memory()?.spokenForgetOffered(heard)) ?? nil {
+                snapshots = ForgetSpoken.instead(ForgetSpoken.line(offered: offered), of: hers)
+            } else {
+                snapshots = hers
+            }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)
             guard !gone(id) else { brain.untimed(id); return true }

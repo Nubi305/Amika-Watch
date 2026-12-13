@@ -157,8 +157,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   stands, not tuned on): 20 stores, heading 1 wrong 0; 11 stores with a stating row not listed under either heading
   (lines or facts that say the value in other words, as "quarter to six" for 5:45);
   ticking everything shown leaves 11; of 40 stating rows 36 are not under heading 1, and heading 2 offers 20 of them
-  on its first screen and 20 after Show more; unrelated rows offered under heading 2 median 2, max 5. Reached, with
-  the test that shows it:
+  on its first screen and 20 after Show more; unrelated rows offered under heading 2 median 2, max 5. Spoken "Forget that" stays strict (links and
+  whole-value rows): on her own mind she says one closed line instead of her reply, "Okay, I've forgotten that.",
+  and when the second heading would have offered rows, how many may still mention it and that Memory on this iPhone
+  can check (`ForgetSpoken`, `ForgetSpokenTests`); a turn the crisis screen flags keeps her own reply. Open: the rows
+  she counted are not yet shown as offered when Memory is next opened for that fact, and her session history keeps
+  the reply she did not say (it is not spoken). Reached, with the test that shows it:
   - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
     `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
   - The learn queue file and a learn call in flight: `MemoryStoreForgetTests` (learner, queue file); spoken
