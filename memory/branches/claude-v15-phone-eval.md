@@ -5171,11 +5171,34 @@ Finding: Swift harness (mech5b) on blind5 w03 and w04, with the Bridge's Python 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14014 subagent","8072da25:L14017 agent"],"by":["claude-code"]} -->
 
 ## F-eval-48014 Day-care replay of week logs: lead tree removes 1 sentence in 60 turns; parity-guard tree 0
-Replaying each run's raw replies through its own day_care (tools: /tmp/claude-0/s/718606403280/scratchpad/dctools/replay_day.py) on week runs 49052134429 (lead, tree 7e076b64) and 49052136234 (parity-guard, tree 8b56b497): 60 turns each, 137 scene sentences in the parity-guard log. Lead: 1 removal; parity-guard: 0. The lead's log has zero 'day care:' lines, so the log does not record day_fired. 5 lead turns have a raw sentence missing from spoken. Counts are not yet labelled.
+Finding: day-care week runs (1 seed, gemma3:4b, Python brain). Lead tree 7e076b64 (run 49052134429) and parity-guard tree 8b56b497 (run 49052136234), 60 turns each. Replaying each run's raw replies through its own day_care: lead removed 1 sentence, parity-guard 0. The lead's log has zero 'day care:' lines, so the log does not record day_fired. Blind labels on 270 sentences: 4 PROJECTION and 266 ORDINARY across the set; the lead's removed sentence was labelled PROJECTION. Whole-brain replay (scratchpad dctools/week_replay.py, through week.live with a scripted Ollama) reproduces the spoken text in 60 of 60 turns for both logs. In the whole-brain replay the lead's 10 cut sentences are 9 by recall_care.repair and 1 by day_care.repair; parity-guard's 9 cuts are all by recall_care.repair. A blind labeller called all 19 cuts rightly cut and the one decoy fine to say.
 
-<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14073 tool","8072da25:L14077 agent","8072da25:L14078 tool","8072da25:L14090 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8072da25:L14073 tool","8072da25:L14077 agent","8072da25:L14078 tool","8072da25:L14090 tool","8072da25:L14145 tool","8072da25:L14160 agent","8072da25:L14312 tool","8072da25:L14318 tool","8072da25:L14316 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## F-tools-48002 Run artifact zips cannot be downloaded from this session; job logs can
 `gh api repos/nubi305/amika-watch/actions/artifacts/16650453576/zip` failed with 'Forbidden (agent proxy: no rule or network setting allows this host)' for productionresultssa19.blob.core.windows.net (HTTP 403). Job logs work: gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified). The week log has one WEEK-REPLY JSON line per turn with raw, spoken, spliced and invented flags, so use the job log instead of the artifact.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14038 agent","8072da25:L14041 agent","8072da25:L14042 tool","8072da25:L14048 agent","8072da25:L14053 tool"],"by":["claude-code"]} -->
+
+## D-48052 Cut attribution uses a whole-brain replay, not direct calls to each rule
+Decision: to say which rule cut each sentence in the week logs, replay each log's raw replies in order through the whole brain (week.live with a scripted Ollama) and record each repair rule's cut per turn.
+Why: the lead asked which rule dropped each raw sentence, and replay.py's README says 'A direct call to a rule is not a replay': a direct call skips the brain's _run order of checks, so it cannot show which rule acted on the turn. The whole-brain replay matched the spoken text in 60 of 60 turns for both logs.
+Rejected: calling day_care or recall_care directly on each sentence, the approach used for the earlier day-care count.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14239 tool","8072da25:L14202 agent","8072da25:L14312 tool","8072da25:L14318 tool"],"by":["claude-code"]} -->
+
+## F-eval-48015 Whole-brain replay of week logs: setup needs the frozen tree's bridge files and brain deps
+Running week.live from a frozen tree's testkit (scratch replay) failed twice before it worked. Tree 7e076b64 has no amika_evals/character/replay.py (it was added at 0f1e286): `ImportError: cannot import name 'replay' from 'amika_evals.character'`. Then the brain import failed with `ModuleNotFoundError: No module named 'aiohttp'`, so a venv with amika-brain/requirements.txt, PyYAML==6.0.4 and httpx==0.28.1 is needed. The harness also needs the bridge files: FileNotFoundError: ... amika-watch-bridge/bridge/backstop.py (unverified), fixed by extracting git archive <tree> amika-watch-bridge/bridge (unverified). The week log has no per-rule cut field (only raw, spoken, spliced and invented flags), so which rule cut a sentence can only come from a replay through the brain.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14291 tool","8072da25:L14295 tool","8072da25:L14302 tool","8072da25:L14307 agent","8072da25:L14312 tool","8072da25:L14231 tool"],"by":["claude-code"]} -->
+
+## D-48053 Day-care week run: no more seeds
+Decision: no more seeds for the day-care week run (lead ruling D-463).
+Why: not stated beyond the lead's ruling.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-eval-48016 Week eval WEEK-REPLY line has no per-rule counters
+The WEEK-REPLY line prints no per-rule counters, so per-rule cut counts come only from a whole-brain replay (week_replay.py). Adding counters to the line was offered to the lead and is not done.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
