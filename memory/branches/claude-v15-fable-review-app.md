@@ -197,11 +197,26 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7509 tool"],"by":["claude-code"]} -->
 
 ## F-his-life-1207 Round 55 ninth stranger set: Python columns for old lead, lead and c9ca7f18
-Round 55 ninth stranger set (his-life), Python whole-turn probe with the clock pinned, 176 rows per tree; each tree gave 286 passed, 1 xfailed. Columns are old lead 98bb1498 | lead 129402db | c9ca7f18. Made-up stays: 10 | 6 | 6 of 40 (bar 6 or fewer). Honest whole: 29 | 29 | 29 of 30. True kept: 18 | 17 | 18 of 20. Ordinary replies changed: 2 | 2 | 2 of 36 (bar 0; the same 2 on all trees). Rhetorical replies changed: 2 | 3 | 3 of 30. 'Why' complaints with made-up stays: 8 | 8 | 8 of 10. 'Why' musings with replies changed: 0 | 0 | 0 of 10. The 'why' exclusion shuts 8 of 10 real complaints; 5 of those would have had the made-up claim read if it were lifted, and it saves nothing on the 10 musings. c9ca7f18 gains nothing over the lead on this set. Swift columns were still building at the end.
+Round 55 ninth stranger set (his-life), Python whole-turn probe with the clock pinned, 176 rows per tree; each tree gave 286 passed, 1 xfailed. Columns are old lead 98bb1498 | lead 129402db | c9ca7f18. Made-up stays: 10 | 6 | 6 of 40 (bar 6 or fewer). Honest whole: 29 | 29 | 29 of 30. True kept: 18 | 17 | 18 of 20. Ordinary replies changed: 2 | 2 | 2 of 36 (bar 0; the same 2 on all trees). Rhetorical replies changed: 2 | 3 | 3 of 30. 'Why' complaints with made-up stays: 8 | 8 | 8 of 10. 'Why' musings with replies changed: 0 | 0 | 0 of 10. The 'why' exclusion shuts 8 of 10 real complaints; 5 of those would have had the made-up claim read if it were lifted, and it saves nothing on the 10 musings. c9ca7f18 gains nothing over the lead on this set. Swift (lead and c9ca7f18) gave the same counts and matched Python on all 176 rows on both trees (doc at 2272b027).
 
-<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7577 tool","dc57bcd2:L7584 agent","dc57bcd2:L7589 agent","dc57bcd2:L7597 agent","dc57bcd2:L7601 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["dc57bcd2:L7577 tool","dc57bcd2:L7584 agent","dc57bcd2:L7589 agent","dc57bcd2:L7597 agent","dc57bcd2:L7601 agent","dc57bcd2:L7609 tool","dc57bcd2:L7617 tool","dc57bcd2:L7625 agent"],"by":["claude-code"]} -->
 
 ## F-phone-1203 Round 54-1: phone-turn b5bc7485 gives silence where the ledger says gone
 Review nit 54-1 on phone-turn b5bc7485: once the Watch has confirmed the fixed line, a later resume for that turn gets silence instead of 'gone'. fixedLineAgain answers [] where the ledger says .gone, and the manager breaks before the path that sends ReplyLinkMessage.gone. Returning nil when the ledger says gone restores it. Reproduced on Linux at b5bc7485: 21 tests in 5 suites, 20 pass; FableRound54FixedLineGone fails as written (the test run ended 'Test run with 21 tests in 5 suites failed'). Review doc at ba535372.
 
 <!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L7466 tool","dc57bcd2:L7469 agent","dc57bcd2:L7473 agent"],"by":["claude-code"]} -->
+
+## D-1207 Round 55: the lead merges his-life c9ca7f18 under the D-1206 rule
+Decision: the lead merges his-life c9ca7f18 into its tree (53dc38c9) and will measure true-kept on the merged tree itself. The lead will test taking the 'why' exclusion out on a stranger's set, and retire it if musings stay shut.
+Why: the round 55 counts met D-1206: no blind count was worse than the lead (129402db); the one true-kept difference was a deed-care row from the lead's side, not his-life's.
+Rejected: not stated.
+Why: round 55 counts on the ninth blind set: made-up stays were 6 on c9ca7f18, 6 on the lead and 10 on the old lead (bar of 6 or fewer met); true kept was 18 on c9ca7f18 against 17 on the lead; rhetorical replies changed were 3 on both (no more than the lead, met); Swift matches Python on all 176 rows on both trees; ordinary replies changed were 2 on all three trees, so the missed 0 bar is not his-life's doing.
+Why the merged tree is measured itself: c9ca7f18 is not built on the lead's head, so the merged true-kept count may be 17 rather than 18, and the merge itself was not measured.
+Why the 'why' exclusion is tested out: it costs 8 and saves 0 here. 8 of 10 complaints with a real ask keep their made-up answer, where the claim reader would take 5 of them with the gate open, and none of the 10 'why' musings would open without the exclusion. The new claim reading also gave no gain: the same 6 made-up rows stay on the lead and on c9ca7f18, with the gate shut on 1 and no claim shape matching on 4.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["dc57bcd2:L7633 tool","dc57bcd2:L7625 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1208 Round 55 ninth set on the merged lead 53dc38c9: true kept 17 of 20, one row differs
+Python only, clock pinned, 176 rows, on the lead merged with c9ca7f18 (53dc38c9). True kept and true whole 17 of 20 (c9ca7f18 alone: 18; the old lead 129402db: 17). The one row that differs is a held savings target that gets deed care's "can't see prices" line; that comes from the lead's deed care, not from his-life. Other counts match c9ca7f18: made-up stays 6 of 40, honest whole 29 of 30, ordinary changed 2 of 36, rhetorical changed 3 of 30, 'why' complaint stays 8 of 10, 'why' musing changed 0 of 10. Swift not rerun on the merged tree. Doc at 6dae7538.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L7674 tool","dc57bcd2:L7679 tool","dc57bcd2:L7682 agent"],"by":["claude-code"]} -->
