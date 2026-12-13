@@ -42,7 +42,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-014 Run the brief at the start of each day's work; open several notes with one show
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
-- `decisions.md`: 784 decisions
+- `decisions.md`: 785 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -827,6 +827,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-2621 A booking waiting on iOS during Delete All writes no needs-you item
   - D-2622 Recall on the reviewer's blind set is recorded as a tracked count, not a merge bar
   - D-1529 Easy-setup largest Light audit: split into two parts, 2 s rest after the test's own drag, one-snapshot frame reads
+  - D-1840 his-life D-470 (1): a decimal is one number in their lines and rows
 - `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1536,7 +1537,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
   - F-hands-48000 HandsCalendar.line reads event titles aloud word for word
   - F-hands-2600 RouteMirrorTests and HandsRound30bTests pin exact lines of PhoneHands.swift
-- `findings/his-life.md`: 59 findings
+- `findings/his-life.md`: 61 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
@@ -1595,7 +1596,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-his-life-48000 his-life 4c (b8472a6e) failed blind; only recall-said and heldout runs kept
   - F-his-life-1838 54c draft 1 (no-my thing gate) misses general and wrong bars on a fresh stranger's set
   - F-his-life-1839 54c draft 1 missed two bars on a fresh 95-case set (not merged)
-  - F-his-life-1840 54c draft 2 (typed-row gate) frozen: tuned-set counts, third set pending
+  - F-his-life-1840 54c draft 2 (typed-row gate): frozen, read on the third stranger set, closed (not merged)
+  - F-his-life-1841 Decimal fix: a decimal's whole part and the clock-time reader both changed recall answers
+  - F-his-life-1842 Class b tuning set: baseline counts and part A draft (agent's own, not blind)
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused

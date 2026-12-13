@@ -5445,3 +5445,11 @@ Why the 2 s rest is safe to try: if a late 25 to 32 pt shift gets through, the r
 Why the wait is shortened to 2 s: the log line for a moving watched element never appeared in the green run, so the app stood still the whole time. The 6 s stillness demand was after every scroll the test made, and a placement made 3 to 7 scrolls; for the notice, that waiting was 44 s of its 58 s.
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8547 agent","f1ed87bd:L8579 tool","f1ed87bd:L8631 agent","f1ed87bd:L8695 agent"],"by":["claude-code"]} -->
+
+## D-1840 his-life D-470 (1): a decimal is one number in their lines and rows
+Decision: a dot between two digits is part of a number in recall_care._sentences and BrainRules.recallSentence, so "Coffee costs 4.20" is one row. In _numbers a decimal such as "4.6" or "$64.99" reads as one value (DECIMAL plus whole times 1000 plus the first three decimals), and versions such as "3.2.1" keep their parts. On the grounding side a decimal also holds its whole part ("10.5" holds "ten and a half" and "about 10"); her own decimal is only itself, so "6.4" never supports a bare 6. The _TIME alternative has a (?<!\d\.) guard so "7.2 this morning" is not a clock time. Both ports changed; the decimal tests fail on the code before the fix.
+Why: "Before: \"about 2.7 km long\" became \"7 km long.\" after a cut" and _numbers read "4.6" as 4 and 6; the lead's bar needed each decimal read as one number.
+Rejected: not stated.
+Rejected: fixing the separate splitter used for their own lines in this change, because it was outside the lead's scope; it was flagged for the lead to rule on.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11119 agent","3534add4:L11163 agent","3534add4:L11170 agent","3534add4:L11203 agent","3534add4:L11233 agent","3534add4:L11261 agent"],"by":["claude-code"]} -->
