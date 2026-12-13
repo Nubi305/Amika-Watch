@@ -201,3 +201,9 @@ fable-review-core round 56 (d4f639d7; 155 turns by a stranger + 15 of the review
 Why: The reviewer's counts and the lead's ruling on them
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-17 true-word A2 (8d4ed961, on the lead without fef0cb93): on a held turn that also carries an order the deed gate stays ope
+A2 = #20 + the held flag + the 56-1 fix: their message is read in parts; a part with no question word that opens the gate by itself is an order (a remind-me part is none); with an order the gate stays open and her side is the closed list. Fresh set, blind: false deed stands 5 of 20 (10 of 20 with the rule off), every one an order in words the deed gate never reads, the same as on an ordinary order turn (KNOWN_ISSUES, no wider rule: R-1900); right held value kept 20 of 20; honest line whole 15 of 20 against the lead's 20 of 20 (a tip after her honest can't is cut); 17 of 20 after a change made having seen the lines (tainted). The other design (cut only closed claim shapes): honest 18 and 20 of 20, false deeds 7 and 6 of 20. Both missed bars (0 of 20; at least 19 of 20) were reported by the author. Not merged: fable-review-core counts lead against A2 blind on held + order turns (false deed by whether the gate reads the order's words; her can't whole; the sentence after it), then the lead rules. B (two-kind backstop, role-play limits each pinned by a test, class d) gets a smaller round; its named gap: PhoneModel.liteText's finished answer has no crisis flag at Honesty.said and the streamed draft is not backstopped.
+Why: true-word's own report 2026-12-13 (two strangers' sets of 60 lines in amika-brain/tests/deed/order561.json; the reviewer
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
