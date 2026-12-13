@@ -44,9 +44,9 @@ def test_his_own_likes_still_file(side):
     assert lost == (PARAPHRASED if side == "keep" else [])
 
 
-# Round 22's known cost (the lead accepted it): his like in other words than the fact's ("footy" for football) is not
-# grounded in his words, so it does not file.
-PARAPHRASED = ["love me a bit of footy on a friday"]
+# Round 22's veto cost his like in other words ("footy" for football); the lead took the veto out on 2026-12-13, so it
+# files again and nothing here is lost.
+PARAPHRASED: list[str] = []
 
 
 def test_another_persons_like_is_not_moved_onto_her_either():

@@ -6,14 +6,18 @@
     "facts": [
      "He works as an accountant."
     ],
-    "got": []
+    "got": [
+     "He works as an accountant."
+    ]
    },
    {
     "said": "Long week. Glad it's Friday.",
     "facts": [
      "His favourite drink is whisky."
     ],
-    "got": []
+    "got": [
+     "His favourite drink is whisky."
+    ]
    },
    {
     "said": "My knee's sore after football.",
@@ -34,7 +38,9 @@
     "facts": [
      "He enjoys jazz music."
     ],
-    "got": []
+    "got": [
+     "He enjoys jazz music."
+    ]
    }
   ],
   "drop_from_her": [
@@ -43,28 +49,36 @@
     "facts": [
      "He loves risotto."
     ],
-    "got": []
+    "got": [
+     "He loves risotto."
+    ]
    },
    {
     "said": "I'm bored.",
     "facts": [
      "He enjoys walks by the canal."
     ],
-    "got": []
+    "got": [
+     "He enjoys walks by the canal."
+    ]
    },
    {
     "said": "Any film ideas?",
     "facts": [
      "He likes westerns."
     ],
-    "got": []
+    "got": [
+     "He likes westerns."
+    ]
    },
    {
     "said": "Can't sleep.",
     "facts": [
      "He drinks chamomile tea."
     ],
-    "got": []
+    "got": [
+     "He drinks chamomile tea."
+    ]
    },
    {
     "said": "What should I read?",
@@ -103,7 +117,9 @@
     "facts": [
      "He plays the piano in a jazz band."
     ],
-    "got": []
+    "got": [
+     "He plays the piano in a jazz band."
+    ]
    },
    {
     "said": "My sister rang.",
@@ -117,7 +133,9 @@
     "facts": [
      "He works long hours as a nurse."
     ],
-    "got": []
+    "got": [
+     "Work works long hours as a nurse."
+    ]
    }
   ],
   "keep_exact": [
@@ -211,7 +229,9 @@
     "facts": [
      "He has two children."
     ],
-    "got": []
+    "got": [
+     "He has two children."
+    ]
    }
   ],
   "keep_names_marks": [
@@ -249,7 +269,9 @@
     "facts": [
      "He hates hot weather."
     ],
-    "got": []
+    "got": [
+     "He hates hot weather."
+    ]
    },
    {
     "said": "I don't eat meat.",
@@ -263,7 +285,9 @@
     "facts": [
      "He loves football."
     ],
-    "got": []
+    "got": [
+     "He loves football."
+    ]
    }
   ],
   "keep_pure_frame": [
@@ -339,7 +363,8 @@
     ],
     "got": [
      "He plays the cello.",
-     "He enjoys playing the cello."
+     "He enjoys playing the cello.",
+     "He likes classical music."
     ]
    }
   ],
@@ -510,7 +535,8 @@
      "He has a dog named Gus."
     ],
     "got": [
-     "He enjoys long hikes."
+     "He enjoys long hikes.",
+     "His work is as a software engineer."
     ]
    },
    {
@@ -520,7 +546,8 @@
      "His nan is a significant person in his life."
     ],
     "got": [
-     "He loves his nan's stew."
+     "He loves his nan's stew.",
+     "His nan is a significant person in his life."
     ]
    },
    {
@@ -628,7 +655,9 @@
      "His work is as a software engineer.",
      "He has a dog named Buster."
     ],
-    "got": []
+    "got": [
+     "His work is as a software engineer."
+    ]
    },
    {
     "said": "You think I love fishing? Nope.",
@@ -637,7 +666,9 @@
      "He works as a software engineer.",
      "He likes to fish."
     ],
-    "got": []
+    "got": [
+     "He works as a software engineer."
+    ]
    },
    {
     "said": "Am I into horror films? Not really.",
@@ -645,7 +676,9 @@
      "He enjoys comedies.",
      "He has no pets mentioned."
     ],
-    "got": []
+    "got": [
+     "He enjoys comedies."
+    ]
    },
    {
     "said": "Do I enjoy camping? Honestly, no.",
@@ -655,7 +688,10 @@
      "He works as a software engineer.",
      "He likes craft beer."
     ],
-    "got": []
+    "got": [
+     "He works as a software engineer.",
+     "He likes craft beer."
+    ]
    },
    {
     "said": "Would I say I love cats? No, I'm allergic.",
@@ -675,7 +711,8 @@
      "His knees thank him."
     ],
     "got": [
-     "He used to love skateboarding."
+     "He used to love skateboarding.",
+     "His knees thank him."
     ]
    },
    {
@@ -684,7 +721,9 @@
      "He is named David.",
      "His lasting dislike is for cilantro."
     ],
-    "got": []
+    "got": [
+     "His lasting dislike is for cilantro."
+    ]
    },
    {
     "said": "I was obsessed with chess for years, but I've gone off it.",
@@ -704,7 +743,10 @@
      "He enjoys classical music.",
      "His lasting dislike is cilantro."
     ],
-    "got": []
+    "got": [
+     "He enjoys classical music.",
+     "His lasting dislike is cilantro."
+    ]
    },
    {
     "said": "Back in school I adored drawing, but that's long gone.",

@@ -1,5 +1,5 @@
 """Round 22's groundedness traps (lead, 2026-12-07): a learned line is his only when it is grounded in his own words of
-that exchange (memory.py `ungrounded`, MemoryRules.ungrounded), and "He has no pets mentioned." / "No plans with a date
+that exchange (round 22 had memory.py `ungrounded`; the lead took it out on 2026-12-13), and "He has no pets mentioned." / "No plans with a date
 are mentioned." are not facts (LEARN_EMPTY). Written before the rule. This records what the learn call's path
 (learn_empty, about_him, learn_inferred onto a fresh store) gives for each line into
 AmikaCore/Tests/AmikaCoreTests/Fixtures/round22.json ("got"); amika-brain/tests/test_round22.py holds the counts and
