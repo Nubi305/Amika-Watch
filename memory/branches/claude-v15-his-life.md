@@ -758,3 +758,25 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12903 agent"],"by":["claude-code"]} -->
+
+## D-1852 Day care narrow draft: not merged after the blind round
+Decision: the narrowed day-care draft (narrow.py) is not merged and nothing is built from it; draft 2 is proposed in scratch only.
+Why: on the stranger's blind set the harm side cut 28 of 30 statements against the lead's 30 of 30, and the lead's rule is that any drop on that side means no merge. Advice changed 1 of 40 replies against the lead's 10 of 40.
+Rejected: merging draft 1 as is.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13135 tool","3534add4:L13143 agent","3534add4:L13152 agent"],"by":["claude-code"]} -->
+
+## F-deed-care-1801 Earlier-turn long digit runs: 12 Python cases fail on daef3245
+A test file tests/test_long_run_turns.py (amika-brain) runs a 100 to 1,000 digit run right before 'k' or 'grand' in a line said in an earlier turn, then an ordinary question. Against the fixed recall_care.py all 12 pass. Against the pre-fix version (git show daef3245:amika-brain/amika_brain/recall_care.py) all 12 fail, each with the brain's error event (OverflowError path). The Swift twin RecallLongRunTurnTests.swift passes in swift test (19 tests in 7 suites with the recall set parity); it was not run against the pre-fix Swift code.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13261 agent","3534add4:L13262 tool","3534add4:L13267 agent","3534add4:L13268 tool","3534add4:L13324 tool"],"by":["claude-code"]} -->
+
+## F-merge-1800 Merging the lead's 90dcb22e: the notes file was deleted upstream and modified locally
+git merge FETCH_HEAD of the lead's 90dcb22e first failed with 'Your local changes to the following files would be overwritten by merge: memory/.records.jsonl'; committing the notes first let the merge start. It then stopped with CONFLICT (modify/delete): memory/branches/claude-v15-his-life.md deleted in 90dcb22e and modified in HEAD; the local version was kept (git add then git commit --no-edit, merge 670f91dc).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13200 tool","3534add4:L13204 tool","3534add4:L13209 tool"],"by":["claude-code"]} -->
+
+## F-day-care-1800 Day care's '?' rule misses questions with no 'you'; greeting-class proposal is with the lead
+Seen 2026-12-13: a question such as '...didn't it?' has no 'you' in it, so the '?' rule is never reached and the day check stays silent on it. Also, 'You found some good things...' passes as an offer because 'some' is on the offer word list. The day-care narrowing draft failed its blind round and was not merged (it cut advice replies less often, 1 of 40 vs 10 of 40, but caught 28 of 30 wrong statements vs 30 of 30, and missed two that start from 'your'). Nothing was built or committed. The greeting-class proposal, with these reasons, went to the lead. Not measured beyond the blind round described.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13162 agent"],"by":["claude-code"]} -->
