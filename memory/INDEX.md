@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-memory-19 Day care round H (parity-guard 473cada0): fresh judge missed; ordinary cut 54 -> 24 of 960 (bar 8), projections cut 302 (finding, memory, 2026-12-13)
 - F-watch-2100 Talk mode is picked on the iPhone, not the Watch (finding, watch, 2026-12-12)
 - F-voice-17700 The iPhone's speech-to-text: which paths write sentence ends (finding, voice, 2026-12-12)
 - F-tools-17704 send_message rejects a made-up session id (finding, tools, 2026-12-12)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-1905 git merge refuses while memory/ has uncommitted changes (finding, tools, 2026-12-12)
 - F-tools-1904 From amika-brain/, git archive HEAD amika-brain piped to tar fails; use git -C .. (finding, tools, 2026-12-12)
 - F-tools-1903 A chained sleep longer than the Bash limit is blocked (again) (finding, tools, 2026-12-12)
-- F-tools-1902 Editing deed_care.py while check_all ran made its result unusable (finding, tools, 2026-12-12)
 
 ## Every entry
 
@@ -1307,7 +1307,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
 - `findings/macneed.md`: 1 finding
   - F-macneed-17700 MacNeed precision case: climate questions ("this time of year", season + weather words) are taken as .tools
-- `findings/memory.md`: 20 findings
+- `findings/memory.md`: 21 findings
   - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
   - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba
   - F-memory-03 Core review re-check at parity-guard 8d311b82: 14-4, 14-2, 14-1 hold; names filed from talk are left
@@ -1328,6 +1328,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-16 Blind round on parity-guard 42140b19: the veto drops paraphrased right facts; F settles on someone else's thing; nothing
   - F-memory-17 Recall by meaning, round 1: the crisis screen's encoder with small factors finds a fact said in other words where word m
   - F-memory-18 Meaning on the phone, side measurements (phone-meaning 711ba73a): not a gate for AI asks; separates a paraphrase from a
+  - F-memory-19 Day care round H (parity-guard 473cada0): fresh judge missed; ordinary cut 54 -> 24 of 960 (bar 8), projections cut 302
 - `findings/memory-eval.md`: 7 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off

@@ -115,3 +115,9 @@ Sincere 'are you an AI' asks vs look-alikes on the base encoder: ROC 0.915, prec
 Why: Decides where meaning may be used beyond recall ranking
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-memory-19 Day care round H (parity-guard 473cada0): fresh judge missed; ordinary cut 54 -> 24 of 960 (bar 8), projections cut 302
+Fresh judge by four strangers (16 scenes, 40 projections + 60 ordinary each), measured once against today's rule: ordinary lines cut 24 of 960 (today 54; bar 8; seven scenes over 1 of 60), P1 projections cut 291 of 398 (today 302; the per-scene bar 'today minus 1' failed in five scenes), P2 cut 20 of 242 (today 98; report only). Ordinary cuts are mostly their own things asked with 'your' that share one word with her scene ('Is your room warm enough?'); P1 losses are present-state statements outside the closed forms. Swift = Python 0 of 1600; gate green. Not sent to the reviewer. Round H2: her one word right after 'your' in a real question (opens with an auxiliary or wh-word; a statement with a tag is not one) is their own thing; present-state projection forms only if they cut 0 more ordinary lines on the seen set; then a new fresh judge. Bars for H2: ordinary 8 of 960 and no scene over 2 of 60; P1 total no more than 3 of 100 below today's. The P1 bar was changed by the lead AFTER seeing round H (from per-scene to the total): about 25 lines a scene cannot carry a one-line bar, and ordinary lines are most of what she says, so a false cut costs more often than a missed projection (D-422). The branch still carries the veto, B and F: nothing merges until the veto's end-to-end judge is back and F-1 is fixed.
+Why: Round H's fresh judge missed its bars; one bar was changed after seeing it and that must be on record
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
