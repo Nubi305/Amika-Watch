@@ -745,3 +745,23 @@ Why the Swift side is changed too: the Swift path wasn't exercised on the mushro
 On the 20-row negative set for the one-word negative rule, 'He doesn't watch TV.' (from 'I don't watch telly really.') does not file. The stem of 'telly' is 'tel' and the stem of 'tv' is 'tv', so the two do not match. A different rule drops the row. Nothing new was lost; the earlier 'telly' row was already a known miss.
 
 <!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17414 tool","b4967f56:L17417 tool","b4967f56:L17420 agent"],"by":["claude-code"]} -->
+
+## D-49247 F2: a negated learned line files only when its words are his own
+Decision: a negated learned line that gets through the negative filter files only when its words are his own (commit e7f9e3ff). Why: the lead's ruling after phone-eval's count on 004282a3 (Python not-theirs 64 against the lead's 63). The learn call adds 'He does not like <a food he never named>' beside the real dislike.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17488 agent","b4967f56:L17466 agent"],"by":["claude-code"]} -->
+
+## D-49248 The lead's final merge goes in only after F2 is pushed frozen
+Decision: the lead's daef3245 is merged into F as 6a8f8f18 only after F2 (e7f9e3ff) is pushed frozen and gated; it is not pushed yet. Why: the lead asked for 'one last merge of the lead, after F2 (with the negated-line fix) is pushed frozen for the reviewer and phone-eval'.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17456 tool","b4967f56:L17540 agent"],"by":["claude-code"]} -->
+
+## D-49249 One gate at a time per worktree
+Decision: start a gate only when the previous one in its worktree has finished; stop an overlapping gate and restart it alone. Why: 'Gate R41's judge stage was still running in the same worktree when I started R42, so two gates overlapped.' R42 was stopped with pkill and restarted alone to keep its result clean.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17505 agent","b4967f56:L17506 agent","b4967f56:L17521 agent"],"by":["claude-code"]} -->
+
+## F-memory-49217 memory.py date patterns must be `_Rule`, not plain re.compile
+A pattern compiled with plain `re.compile` in amika-brain/amika_brain/memory.py fails the lint with `memory.py:348: re.compile outside _Rule: use _Rule(...)`. The memory rules must use `_Rule(...)`, which reads apostrophes straightened. The weekday-date pattern `_WEEKDAY_NTH` was changed to `_Rule`, and then `lint_apostrophes: 0 finding(s)`.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17467 tool","b4967f56:L17470 agent","b4967f56:L17474 agent","b4967f56:L17475 tool"],"by":["claude-code"]} -->
