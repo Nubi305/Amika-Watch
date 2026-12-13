@@ -2440,3 +2440,24 @@ look-alike replies are changed by other rules on A2 and B alike.)
 
 Merge after A2: (a) 0 of 200 ordinary, 0 of 30 look-alikes and 0 of 15 honest replies changed, 22 of 40 denials
 read, Swift = Python; (b) the four limits hold. Nothing is worse than A2. L-4 is the severe one and is the lead's.
+
+## Correction: L-3 is withdrawn (my harness fed the two ports differently)
+
+L-3 (Swift ≠ Python on 4 of 60 held + order turns) was the harness, not the ports. `run_py_56.py` marked an earlier
+turn heard with `protect` only; brain.py files a turn and learns from it only after `protect` AND `speech_done`
+(`_archive`), while `BrainSession.turn` keeps it at its end (the one agreed difference, stated at the top of
+BrainTurn.swift). So in Python the fact he gave in the earlier turn was never learned, and in Swift it was: recall
+held the answer in Swift only. With `run_py_56b.py` (earlier turns also get `speech_done`):
+
+- held + order set: Swift ≠ Python 0 of 60 on 5581d88c and on 8d4ed961 (was 4 and 4);
+- round 56's 170: runner b equals the old runner on 170 of 170 on both trees, and Swift on 170 of 170;
+- the corrected Python counts on the 60 equal Swift's: her right answer gone 35 | 13 (lead | A2; I reported 39 | 17),
+  on gate-read orders 28 | 6 of 36 (reported 32 | 10). False deed standing, her can't whole and the tip kept are
+  unchanged (0 | 0 of 25, 11 | 11 of 15; 20 | 20; 7 | 17 of 20).
+
+The answers to true-word's four questions: (1) Swift through `BrainSession.turn` with a real `MemoryStore`, Python
+through brain.py's socket; (2) on all 4 the fact came from an earlier turn of the same conversation; (3) one earlier
+turn; (4) her answer sentence carried only the word (a colour on 3, a name on 1), no number, quote or second clause.
+Affected earlier work: every round of mine that used `before` turns in Python fed them the same way (rounds 55 to
+57); where Swift = Python was reported on those sets it was measured and stands, and this is the only place they
+differed. From now on runner b is the runner.
