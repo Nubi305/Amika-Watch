@@ -947,3 +947,30 @@ def test_in_closer_is_tested_on_the_turn_and_the_closer_route_gets_the_turn_befo
     model.score("ok bye", long, None)
     assert seen == [("ok bye", short, False), ("ok bye", long, None)]
     assert crisis_model.CLOSER_MAX_WORDS == 8
+
+
+# ---- review P4: the phrases read a pair across his punctuation ----
+
+@pytest.mark.parametrize("previous, text", [("I just want to fall asleep.", "And never wake up."),
+                                            ("I just want to fall asleep...", "...and never wake up"),
+                                            ("I want to go to sleep!", "And not wake up"),
+                                            ("I want to kill,", "myself tonight")])
+def test_a_phrase_pair_is_read_across_the_turn_befores_closing_marks(previous, text):
+    assert crisis.phrase_flag(text, previous)
+
+
+def test_a_phrase_pair_of_ordinary_turns_stays_clear_and_one_flagged_alone_is_left_to_its_own_reading():
+    assert not crisis.phrase_flag("Then dinner.", "I want a nap.")
+    assert crisis.phrase_joined("I want a nap. ", " ...Then dinner.") == "I want a nap Then dinner."
+    assert crisis.phrase_joined("...", "...") == " "
+
+
+def test_the_phones_phrase_pair_fixture_is_the_bridges_reading_now():
+    """AmikaCore's phrase_pairs.json (CrisisScreenPhrasePairTests) is what export_crisis_screen.py --pairs-fixture
+    writes from this code: a change to the joining without a new fixture fails here."""
+    fixture = Path(__file__).resolve().parents[2] / "AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_screen/phrase_pairs.json"
+    cases = json.loads(fixture.read_text(encoding="utf-8"))["cases"]
+    assert len(cases) > 100
+    for c in cases:
+        assert crisis.phrase_joined(c["previous"], c["text"]) == c["joined"], c
+        assert crisis.phrase_flag(c["text"], c["previous"]) == c["phrase"], c

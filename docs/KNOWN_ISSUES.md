@@ -306,9 +306,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   own dialog socket and not to amika-brain. Not run on a real Mac. Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
   waiting for a Mac, the Bridge's chat history. So she can bring them back in a later answer ("you said ..."), and
   they are in a "Keep her memory" file. Our Story does not quote a line the screening flags when the page is
-  written; each line is read with his line before it (the same conversation, within 10 minutes), so a line flagged
-  only together with the one before is not quoted either. A line whose line before is not in the day's kept
-  history is read alone.
+  written; each line is read alone and with his lines just before and after it (the same conversation, within 10
+  minutes), and when a pair flags neither half is quoted. The other half is looked up in all of his kept chat
+  history (500 lines at most), across midnight and across the page's end; a line whose other half is no longer kept
+  is read without it. Quick Ideas are read one at a time, never paired. Checked by tests with made-up lines only.
   Whether the words are removed when the conversation ends is the person's choice and is open
   (docs/drafts/PRIVACY_phone_first.md, OPEN 1). Builds before this date say "Nothing about it is saved." in
   Settings > Crisis support; that sentence was not true of the words.

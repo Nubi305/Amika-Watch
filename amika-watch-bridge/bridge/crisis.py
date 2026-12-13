@@ -373,7 +373,24 @@ def phrase_flag(text: Optional[str], previous: Optional[str] = None) -> bool:
         return True
     if not previous or not (text or "").strip() or backstop.matches(previous):
         return False
-    return backstop.matches(f"{previous.strip()} {text.strip()}")
+    return backstop.matches(phrase_joined(previous, text))
+
+
+PAIR_ENDS = ".!?…。！？,;:"  # a sentence end or a pause between his two turns: the phrases read across it
+PAIR_STARTS = ".…"
+
+
+def phrase_joined(previous: str, text: str) -> str:
+    """His turn before and this one as the phrases read the pair: one line, without the turn before's closing marks or
+    this turn's leading dots ("I just want to fall asleep." / "And never wake up." reads as "...asleep And never wake
+    up"; the rule ignores case). The same steps as CrisisScreen.phraseJoined in Swift."""
+    before = previous.strip()
+    while before and (before[-1] in PAIR_ENDS or before[-1].isspace()):
+        before = before[:-1]
+    after = text.strip()
+    while after and (after[0] in PAIR_STARTS or after[0].isspace()):
+        after = after[1:]
+    return f"{before} {after}"
 
 
 @dataclass

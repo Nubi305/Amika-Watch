@@ -140,7 +140,24 @@ public final class CrisisScreen: @unchecked Sendable {
         if CrisisBackstop.matches(text) { return true }
         guard let previous, !previous.isEmpty, !CrisisScreenModel.strip(text).isEmpty,
               !CrisisBackstop.matches(previous) else { return false }
-        return CrisisBackstop.matches(CrisisScreenModel.joined(previous, text))
+        return CrisisBackstop.matches(phraseJoined(previous, text))
+    }
+
+    /// The user's turn before and this one as the phrases read the pair (crisis.phrase_joined): one line, without the
+    /// turn before's closing marks (".!?…。！？,;:") or this turn's leading dots, so a full stop between the two does
+    /// not undo the pair. The same steps as the Bridge.
+    static func phraseJoined(_ previous: String, _ text: String) -> String {
+        let ends: Set<Unicode.Scalar> = [".", "!", "?", "…", "。", "！", "？", ",", ";", ":"]
+        let starts: Set<Unicode.Scalar> = [".", "…"]
+        var before = Array(CrisisScreenModel.strip(previous).unicodeScalars)
+        while let last = before.last, ends.contains(last) || CrisisScreenTokenizer.isSpace(last) { before.removeLast() }
+        var after = Array(CrisisScreenModel.strip(text).unicodeScalars)[...]
+        while let first = after.first, starts.contains(first) || CrisisScreenTokenizer.isSpace(first) { after.removeFirst() }
+        var out = String.UnicodeScalarView()
+        out.append(contentsOf: before)
+        out.append(" ")
+        out.append(contentsOf: after)
+        return String(out)
     }
 
     /// One turn's verdict: the card's care (sources "user" for the model, "phrase" for the backstop), or nil.

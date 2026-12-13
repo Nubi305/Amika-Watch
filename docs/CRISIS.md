@@ -927,9 +927,15 @@ Then update `HelplineTable.checked`.
   `VERDICT_WAIT_S` (30 s) all teach her nothing; the card switch does not change this (with it off the turn alone
   is screened for it). A client without `settle` (OpenAmika on a PC) gets no token and learns as before; so does
   /live, which goes to OpenAmika's own dialog socket. Our Story does not quote a line the screening flags
-  when the page is written (`journal.py` `_quotable`). Each line is read with his line before it, as a live turn is:
-  the same conversation, at most `PAIR_WINDOW_S` (10 minutes) earlier, with that line's own verdict
-  (`crisis.held_for_care(..., previous=...)`). A line with no such line in the day's kept history is read alone.
+  when the page is written (`journal.py` `_quotable`). Each line is read alone, with his line before it and with his
+  line after it, each pair as a live turn reads one: the same conversation, at most `PAIR_WINDOW_S` (10 minutes)
+  apart, with the earlier line's own verdict (`crisis.held_for_care(..., previous=...)`). A line is not quoted when it
+  flags alone or in either pair, so when a pair flags neither half is quoted. The other half is looked up in all of
+  his lines kept in chat_history (500 lines at most), whatever their day, so a pair across midnight or across the
+  page's end is read as one; a line whose other half is no longer kept is read without it. The phrases read a pair
+  without the turn before's closing marks (`crisis.phrase_joined`; CrisisScreen.phraseJoined on the phone, pinned by
+  Fixtures/crisis_screen/phrase_pairs.json), so "I just want to fall asleep." then "And never wake up." flags as a
+  pair. Quick Ideas are read one at a time: an idea is not paired with the one before it.
   Whether the words are removed when the
   conversation ends is an open decision (docs/drafts/PRIVACY_phone_first.md, OPEN 1).
 - The Lab keeps the last 50 latencies in memory only; Delete All clears them (`crisis_lab` store, tested).
