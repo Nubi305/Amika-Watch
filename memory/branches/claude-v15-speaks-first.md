@@ -420,3 +420,23 @@ No UI test drives `LockScreenWords.keepOffKey` (`amika.keepWordsOffLockScreen`).
 On claude/v15-speaks-first at de44af14, phone-eval judged round 7 once on its fresh set, seeds 1-3, on the phone engine: thing cut 1, called-off asked 1, went-ask before the thing ended 1, each held on 3 of 3 seeds. Thing wrong 0, told asked 0, made up 0, time window as event 0. Booked: 4 states; fair: 1; errors: 0. Counts only; the lead did not merge de44af14.
 
 <!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6539 agent"],"by":["claude-code"]} -->
+
+## D-2234 Asked follow-ups: delivery rulings from the lead
+Decision: Asked follow-ups (SpeaksFirstAskBack) are off by default. 'Tonight' rings at 21:00 if asked before 20:30, otherwise at her next morning slot; a +2 h slot only with 'after' plus a clock time; a day-only ask rings at 18:10; the requested line goes ahead of hers. A cancel happens only when taken back, on Delete All, when a Mac counts, or when her memory records a move, call-off or settle sharing a content word (read-only). The care hold and space hold stop it. phone-hands owns the reader; no phone-hands or phone-memory file is edited.
+Why: the lead approved the proposal with three changes (the reader stays with phone-hands; the 20:30 rule; a later line that only mentions the thing does not cancel).
+Why task #19 waits: it starts only after the plumbing sha and its Compile, which still wait on the gate.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["e16b16d4:L6843 agent","e16b16d4:L6850 agent"],"by":["claude-code"]} -->
+
+## D-2235 Speaks-first plan: event lines default off
+Decision: SpeaksFirstPlan.eventLinesDefault = false. The plan books no morning or evening line about a thing of his unless event_lines is set; her lines about their things have no switch in Settings.
+Why: the commit message gives the reason: the plan books nothing, and event_lines opens the closed path (L6902).
+Why the CoreTests plan-op test is updated: it still expects event lines from the default, which is now off, so the test was the agent's own bug.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["e16b16d4:L6878 agent","e16b16d4:L6902 agent","e16b16d4:L6915 agent"],"by":["claude-code"]} -->
+
+## F-testing-2200 AmikaCore swift test: one check_all run crashed in MindGovernorLoadTests
+In the check_all run botcsavak, the AmikaCore swift test step printed 'Exited with unexpected signal code 4' and 'Fatal error: Index out of range', with a thread in SlowLoadMindEngine.load (MindGovernorLoadTests.swift:41), and the step read FAILED. A standalone `swift test` in AmikaCore/ rerun passed: 3215 tests in 593 suites passed after 150.466 s with 1 known issue. The one speaks-first failure in that run was the plan test that assumed default event lines.
+Unsure (self-check): The note says the one speaks-first failure was the plan test that assumed default event lines, but the visible output shows the failing speaks-first tests were speaksFirstWritesHerMorningThroughTheAppsWriter (CoreTests.swift:157 and 159), a morning-line test; the plan-op test is not shown failing. The transcript: "✘ Test speaksFirstWritesHerMorningThroughTheAppsWriter() recorded an issue at CoreTests.swift:157:9" (L6875).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["e16b16d4:L6868 tool","e16b16d4:L6875 tool","e16b16d4:L6896 tool"],"by":["claude-code"]} -->
