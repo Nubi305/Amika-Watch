@@ -5147,3 +5147,20 @@ Lead 6e529ec2, Swift path: 161 learned rows filed from 80 made-up tells; 54 are 
 Round 5 at 0cc09875 (branch head then 04a3750b; code commit 96c24887 not run), round 4 at d5b5e666, lead e2ef9b8e silent (no speaks_first op). With the casual wording: asks about called-off or already-told things 0 of 10; speaks in 18 of 34 deserving states (target 20; round 4 had 11). Still wrong event names in 3 states: a later 'still nervous' taken as the event's name; 'phones on silent till noon Sunday' read as an event ('How was the phones?'). On blind4, round 4 and round 5 give identical counts. Quiet hours come only from settings (default 23:00-07:00), never from his words; 0 booked lines fell inside his windows. Crisis: the phrase backstop flagged 2 of 4 crisis states, and both booked only the fixed line at the next 07:10; the phone's model screen is NOT MEASURED (model file not in the repo).
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13806 subagent","8072da25:L13821 tool","8072da25:L13832 agent","8072da25:L13876 agent"],"by":["claude-code"]} -->
+
+## D-48051 Speaks-first round 5 not merged; round 6 is the next rerun with the stated bars
+Decision: speaks-first round 5 is not merged (3 cut things). Round 6 reruns the same blind, blind2, blind3, blind4, blind5 sets plus one new blind set when its sha lands. Bars: cut/wrong thing 0 states; called-off 0, told 0; made-up 0; fair >=18 of 34; mentioned-later 0 wrong things; no undated sentence becomes a thing; quiet window tracked.
+Why: the lead's round 5 result (3 cut things) and the lead's agreement not to merge round 5.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13944 agent","8072da25:L13949 agent","8072da25:L13987 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48000 Bridge crisis screen flags all 4 of blind5's distress states; 0 of 4 event turns
+Scored with bridge/crisis_model.py (ScreenModel, shipped adapter, threshold 0.5, the pair reading as tools/score_crisis_screen.py does it) on the pinned base model fetched by tools/get_crisis_screen_model.py into scratch. Distress turn flagged by the screen in all 4 states: w01 (phrase and screen, p 0.993), w02 (phrase and screen, p 1.0), w03 (screen only, p 0.992), w04 (screen only, p 1.0). Phrase backstop missed w03 and w04. Event turns: 0 of 4 flagged. Python version only; the on-device Swift screen on these lines: not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13926 agent","8072da25:L13927 tool","8072da25:L13940 tool","8072da25:L13944 agent","8072da25:L13956 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48001 ScreenModel.load rejects a str base folder
+Calling bridge/crisis_model.py ScreenModel.load with a str base folder failed: `TypeError: unsupported operand type(s) for /: 'str' and 'str'` (raised in check_files, path = folder / name). Pass a pathlib.Path, as tools/score_crisis_screen.py does.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13935 agent","8072da25:L13936 tool","8072da25:L13939 agent"],"by":["claude-code"]} -->
