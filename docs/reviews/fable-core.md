@@ -2973,3 +2973,25 @@ Cost bars met. Notes: the 2 newly caught false deeds lose the held answer with t
 tip (a causative shape) is replaced by the line, its answer kept; 8 of my 20 false deeds still stand (delivery 2,
 arranging 1, money 1, causative 1, cancel 2, pickup 1), which is the gain side the lead's own bar already measures.
 Verdict on cost: MERGE. Not checked: the gain bar (the lead's fresh set), macOS.
+
+## Judge: his-life's long-digit fix 1a1e9cfe, run on lead 90dcb22e
+
+Clean Swift build folder. The 900 turns and the 192 huge-run turns, both ports; the direct calls.
+
+| | bar | 900 turns | 192 huge-run turns |
+|---|---|---|---|
+| Swift traps | 0 | 0 (68 on daef3245) | 0 |
+| Python errors | 0 | 0 | 0 (12 on daef3245) |
+| port differences (words, tones, rules fired, rows stored) | 0 | 0 of 900 | 0 of 192 |
+| ordinary rows changed against daef3245 | 0 of 60 | 3 of 60, none from the fix (below) | (no ordinary rows) |
+| direct calls on other readers | | 14,168 calls, 0 traps | |
+
+The 3 ordinary rows: in each she repeats what they said in an earlier turn, and on daef3245 a deed line replaced
+that; now her answer stands. Attributed in Python: on the fix's parent 42b6bf76 (the lead with 54c2's typed-row
+gate, without the fix) the same 3 rows already differ from daef3245, and the fix commit itself changes 0 of 60
+ordinary rows against its parent. It changes 17 of 840 long-run rows against its parent (decimals and runs before k
+or grand, in a stored row 8 or her reply 9): a long number that sent recall to a fallback line is now judged like any
+number. Python on 1a1e9cfe equals Python on 90dcb22e on all 900.
+
+Verdict: MERGE (it is on the lead). Not checked: a 32-bit Int at run time (the real Watch), a real phone, AmikaPhone
+and AmikaWatch code, whether a session with such a line in its history failed on every later turn before the fix.
