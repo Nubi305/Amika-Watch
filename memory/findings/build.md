@@ -697,3 +697,8 @@ IPA 49044961323: success. .ipa 183.5 MB (limit 200.0); iPhone app 167.9 MB compr
 Why: The build the user installs
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-build-1603 Hand-over build IPA 49039414259 measured at 183.5 MB
+The phone-ship hand-over build is IPA 49039414259, 183.5 MB (F-build-110). Compare the 200 MB bar against this run, not against the older 183.4 MB run 49014852948.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
