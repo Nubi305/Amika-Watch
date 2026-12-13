@@ -20,8 +20,10 @@ struct RecallSetsParityTests {
             let asks = BrainRecallCare.asks(text)
             let held = BrainRecallCare.held(text, said: said, context: context)
             let wide = BrainRecallCare.asksWide(text)  // round 7: tier 2's gate
-            if asks != (line["asks"] as? Bool) || held != (line["held"] as? Bool) || wide != (line["wide"] as? Bool) {
-                differ.append("\(line["set"] ?? "")/\(line["id"] ?? ""): asks \(asks) held \(held) wide \(wide) | \(text)")
+            let thing = BrainRecallCare.asksThing(text, said: said)  // round 54c2: an ask with no "my"
+            if asks != (line["asks"] as? Bool) || held != (line["held"] as? Bool) || wide != (line["wide"] as? Bool)
+                || thing != (line["thing"] as? Bool) {
+                differ.append("\(line["set"] ?? "")/\(line["id"] ?? ""): asks \(asks) held \(held) wide \(wide) thing \(thing) | \(text)")
             }
         }
         let repairs = try #require(root["repairs"] as? [[String: Any]])

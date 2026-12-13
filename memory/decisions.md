@@ -6128,3 +6128,164 @@ Lead ruling 2026-12-13, a default the user can reverse: the spoken forget (forge
 Why: memory-see asked whether the spoken forget should follow the Forget sheet's structural ruling (D-472); with no sheet, no
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1841 his-life D-470 (1) follow-up: the grounding side keeps a decimal's part after the dot as its own number too
+Decision: in recall_care (and BrainCare.swift), a decimal in the grounding side (his words, rows, context) also keeps its part after the dot as its own number, as before; her own decimal in a reply still reads as one number, so a wrong "6.4" never stands on a held 6.
+Why: after the one-number decimal fix, test_round_20_a_value_he_gave_asked_back_stays[fresh-told_back-01] failed on 'I paid $38.50 for the concert parking.' because deed_care's own splitter still cuts "$38.50" into "$38." and "50.", and the "50." piece no longer matched the value, so it was cut.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11413 tool","3534add4:L11417 agent","3534add4:L11438 tool","3534add4:L11447 agent","3534add4:L11448 tool","3534add4:L11458 agent","3534add4:L11467 agent","3534add4:L11510 agent"],"by":["claude-code"]} -->
+
+## D-1842 his-life D-470 (2) / round 54c2: ship the typed-row no-'my' gate (draft 2) as frozen
+Decision: an ask with no 'my' after a thing of theirs opens recall care's tier 1 (asks_thing) when an ask word names a value type (time, code, or number), a thing is named, and one row they gave holds every word of the thing with a value of that type. Shipped as frozen draft 2 (typed-row gate), ported to Swift and recorded in recall_sets.json.
+Why: draft 1 (a word shared with a row) cut 14 of 20 wrong values but changed 4 of 20 general-knowledge answers, which fails the bar of 2; draft 2 cut 10 of 20 with right answers lost 0 of 15 and general answers changed 1 of 20. The gain bar was missed, so KNOWN_ISSUES records it as shipped with the bar missed.
+Rejected: draft 1 (word-share gate, too many general answers changed).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11581 tool","3534add4:L11622 tool","3534add4:L11698 tool","3534add4:L11712 tool","3534add4:L11715 agent","3534add4:L11739 tool","3534add4:L11779 agent"],"by":["claude-code"]} -->
+
+## D-1843 Class b part A is judged once, on a fresh set, after freezing
+Decision: part A (partA_frozen.py, sha1 dc752401) is judged only on a fresh blind set written by a helper, not on the tuning set. Tuning numbers are not a result.
+Why: the agent's own rule stated in the session: the tuning numbers 'don't count as a result: part A is judged only on a second stranger's set after the draft is frozen.'
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11403 agent","3534add4:L11822 agent","3534add4:L11831 agent"],"by":["claude-code"]} -->
+
+## D-1844 his-life class b part A closed, not built into Ground.value
+Decision: Class b part A (sum or difference of two values they gave, shown work) is not built into Ground.value. It is closed in docs/KNOWN_ISSUES.md with its fresh-set counts.
+Why: On the fresh 90-case set, part A lost 5 of 30 right answers against the lead's 6 of 30; made-up answers on unrelated numbers stayed 9 of 20 in both, against a bar of 0 of 20. The gain is one case. The lead ruled to close it.
+Rejected: building part A into both ports as a sha, which the agent had offered.
+Why: Made-up answers near a sum stayed 14 of 20 under both part A and the lead's code, so part A changes nothing on that measure either.
+Why: The unrelated made-up bar (0 of 20) was missed because none of the 9 unrelated made-up answers that stand reach the check at all; the recall gate stays shut on them, so part A can't touch them.
+Why: Product/rate answers lost stayed 9 of 20 under both; these were counted, not built.
+Why: Part A caused no regression: derive54b and heldwrong54 come out the same as the lead's code.
+Why: The lead's 15 of 30 baseline came from a different set; on this fresh set the lead's code loses 6 of 30, so the comparison is against 6, not 15.
+Why: No further fix (option C) was needed, because 5 lost is under the 8-of-30 trigger.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11901 agent","3534add4:L11996 agent","3534add4:L12025 agent"],"by":["claude-code"]} -->
+
+## D-1845 Digit runs are capped at 15 digits in both recall care ports; Python first, Swift after the lead's fix sha
+Decision: a digit run longer than 15 digits is not read as a number, in recall_care.py and the Swift BrainCare.swift. The Python side (decimal whole and fraction, k form, number-word runs) is done and tested first; the Swift side waits for the lead's fix sha, because it edits the same lines.
+Why: the lead's MUST item (no digit run traps in recall care); the audit found four unbounded sites (decimal whole and fraction, k form, number-word hundred multiplication), and the Python long-run tests fail 32 without the cap.
+Rejected: writing the Swift side now, since it would collide with the lead's fix on the same lines (agent's reasoning, L12229).
+Why: the other digit sites are already safe, so only four need the cap. The `BrainCare` times are `\d{1,2}`, the short year (`'98`) is `\d{2}`, plain digits are already filtered at 15 digits, the canon reader (1107) and the month and day reads (554, 1122) return an optional, and the deed `number()` helper is fed only by `\d{1,2}` / `\d{2}`.
+Why: with the cap in place the Python tests pass (840), so the Python side is finished and tested before the Swift side.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12187 agent","3534add4:L12189 agent","3534add4:L12220 tool","3534add4:L12229 agent","3534add4:L12223 agent"],"by":["claude-code"]} -->
+
+## D-1846 54c2 merges on the lead's ruling; no draft 3
+Decision: 54c2 merges, with both blind counts written as they are in KNOWN_ISSUES and 70-1 as the named cost. No draft 3. The real-week count decides the next step (F-rules-01).
+Why: the lead's ruling: "54c2 MERGES, with both blind counts written as they are in KNOWN_ISSUES ... No draft 3." The lead's order: the lead's fix sha first, then merge the lead into 54c2, gate, push, send the sha.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12107 tool","3534add4:L12111 agent"],"by":["claude-code"]} -->
+
+## D-1847 Digit runs over 15 digits are not numbers on both recall care ports (lead's rule, built as 1a1e9cfe)
+Decision: a run over 15 digits is not a number: the whole part, the fraction's own number, k and grand are all handled by one rule on both Python and Swift, 16-digit runs included.
+Why: the reviewer measured Swift traps 79 of 900 (all inside BrainRecallCare.numbers) and Python errors 0 of 900; the lead asked for this rule and a fixture rerun with traps 0 and port differences 0 of 900.
+Why: the core reviewer's crash measure matches the rule this fix already applies to every one of those classes, 16-digit runs included.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12339 agent","3534add4:L12345 tool","3534add4:L12349 agent","3534add4:L12423 agent"],"by":["claude-code"]} -->
+
+## D-1848 1a1e9cfe stays unpushed until a serial full swift test passes and the lead says so
+Decision: the digit-run fix (1a1e9cfe) is not pushed. A serial full `swift test` run on it goes first; the push waits for the lead's word.
+Why: the gate check_all44 died with `error: Exited with unexpected signal code 6` and no failing test, so it did not pass as written; the lead asked for the last 40 lines of the log, not a plain rerun.
+Why the serial full run: the crash is heap corruption in `RouteMirrorTests`, where two tests run in parallel and both call Foundation string-replacement through `RouteMirror` and `MacNeed.requestClauses`; that suite alone crashed in 3 of 5 parallel runs but passed 6 of 6 serial runs, and the commit does not touch that code.
+Rejected: checking whether the crash happens on the lead's tree without the commit, because that needs a second build; it was not tried.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12365 agent","3534add4:L12423 agent","3534add4:L12428 agent","3534add4:L12435 agent"],"by":["claude-code"]} -->
+
+## D-1849 his-life: 1a1e9cfe is pushed only after check_all passes on a clean AmikaCore build, and the lead gives the word
+Decision: run check_all on a clean AmikaCore build, send the lead the sha, and push 1a1e9cfe only on the lead's word.
+Why: the parallel RouteMirror run aborted on the incremental build (L12498), so the gate was rerun clean (L12534) before any push, per R-003 and the lead's push rule.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12534 agent","3534add4:L12541 agent","3534add4:L12498 tool"],"by":["claude-code"]} -->
+
+## D-97209 KeepMemory export sheet is reached with Reach, not swipeUp
+Decision: in AmikaPhoneUITests/KeepMemoryUITests.swift the export sheet's confirm, failure line and cancel are reached with Reach (short drags either way), not a swipeUp loop.
+Why: the commit says it is the same one-way swipeUp fault as SettingsNav (nightly 49032989540), inside the export sheet at the largest size. The lead approved it as a test-only follow-up (L7626).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7564 agent","01e77706:L7621 agent","01e77706:L7626 agent"],"by":["claude-code"]} -->
+
+## D-97210 Lite line stacks at accessibility sizes; LiteLineReport prints its height
+Decision: at accessibility text sizes the Lite line in AmikaPhone/Views/SetupViews.swift stacks: the line takes the full width and Download sits under it. AmikaPhoneUITests/LiteLineReport.swift prints AUDIT-LITE-LINE (the line's height against the window, and the drawn text lines against its frame) in DynamicType's clipped audits and in SettingsNav's miss dump.
+Why: side by side, the line wrapped in half the width and took 406 pt above every tab at accessibilityXXXL (nightly 49032989540, Pair).
+Rejected: not stated.
+Not measured: no run on this code yet.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7631 agent","01e77706:L7632 tool","01e77706:L7635 agent"],"by":["claude-code"]} -->
+
+## D-97211 Lite line shows on Home only at the accessibility text sizes
+Decision: at accessibility sizes the Lite line ("Lite for now. Download her mind to hear her properly." with Download) is shown on Home only, stacked. At the other sizes it stays above every tab.
+Why: Compile 49060850008 measured the stacked line at 308 pt of an 874 pt window (35%) on Home, Settings root and Pair, over the one-third bar (291 pt), and it left Settings' screens a 341 pt band.
+Rejected: the stacked line on every tab at accessibility sizes (KNOWN_ISSUES' earlier proposal). The lead accepted 35% against the 33% bar (L8697); the test asserts at most 0.355 (L8741).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7829 tool","01e77706:L7867 agent","01e77706:L7874 agent","01e77706:L7887 agent","01e77706:L8697 tool","01e77706:L8741 agent"],"by":["claude-code"]} -->
+
+## D-97212 Named UI-test starting states, Debug builds only
+Decision: the iPhone UI tests start from a named state through `-AmikaStartState` (plain, lite, mindReady), read by AmikaPhone/Onboarding/UITestStart.swift inside #if DEBUG, with the state logic in AmikaCore UITestStartState. check_guards' start_state_only_in_debug fails any app-side mention outside Debug.
+Why: a plain launch shows the Lite line only when an earlier test left that state behind, so the Lite-state walk could not reach it reliably; the Release .ipa is archived where DEBUG is not set.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8055 agent","01e77706:L8089 agent","01e77706:L8112 agent","01e77706:L8151 agent","01e77706:L8169 agent"],"by":["claude-code"]} -->
+
+## D-97213 Crisis contrast prints: measure the person's line and stamp, no ignore rule
+Decision: the 'not her reply or the card' contrast prints on the person's own line and the '3:15 AM' time stamp are measured, not ignored. CrisisUITests' measureTheirLine drags each wholly into the open band and prints AuditRules.measure (ratio, text and background, line count) as AUDIT-CRISIS-PERSON. It is evidence only; if under 4.5:1 the bubble colours get a fix in the queue.
+Why: the lead ruled no ignore rule ("your plan (drag both labels into the open band and print the measured ratios, no ignore rule) is right").
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7905 tool","01e77706:L7918 agent","01e77706:L7923 agent","01e77706:L7937 agent","01e77706:L7944 agent"],"by":["claude-code"]} -->
+
+## D-97214 Tests that set a start state reset it afterwards; Crisis starts plain
+Decision: CrisisUITests launches with -AmikaStartState plain, and LiteStateUITests resets to plain after its Lite test (launch plain, wait up to 600 s for the tab bar, terminate).
+Why: the Lite state persisted across tests in the simulator (see the Lite-state finding), so the Crisis test's band was too short for the card's last line on Compile 49071874209.
+Rejected: not stated.
+Not measured: no run on this code yet.
+Unsure (self-check): The decision's reason says the Lite state persisted across tests and caused the Crisis band, but the transcript only calls the leftover Lite state a possibility; it was not confirmed. The transcript: "a test before this one may leave the Lite state behind (AuditEvidence's Lite-line test runs just before)" (L8541).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8541 agent","01e77706:L8582 agent","01e77706:L8589 agent"],"by":["claude-code"]} -->
+
+## D-97215 Crisis UI test starts from the plain state; Lite-state tests reset to plain afterwards
+Decision: CrisisUITests starts from the plain (non-Lite) state, and the Lite-state tests (LiteStateUITests, AuditEvidence's Lite test) reset to plain in teardown. The time stamp in the Crisis test is matched by its form, not by the clock.
+Why: Compile 49071874209's Crisis probe failed because a Lite state left by the test before it leaked into Crisis. The lead's ruling: "Your three fixes (Crisis names its state; the Lite-state tests reset to plain in teardown; the stamp matched by its form under their line) are the right ones."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8608 agent","01e77706:L8697 tool"],"by":["claude-code"]} -->
+
+## D-97216 Largest-size test asserts Home's Lite line at most 35.5% of the window and absent on Settings root and Pair
+Decision: testLiteLineAndPairAtTheLargestSize (AmikaPhoneUITests/AuditEvidenceUITests.swift) fails if the Lite line on Home at accessibilityXXXL takes more than LiteLineReport.homeShareAtXXXL (0.355) of the window, or if the line shows on Settings' root or on Pair at that size. LiteLineReport.log returns the line's share, nil when absent.
+Why: the lead accepted the Home-only Lite line at 35% (bar 33%) in the lead's ruling, and the agent asked the test to enforce that acceptance (2 pt of slack on the measured 308 of 874 pt, 35.2%).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8715 agent","01e77706:L8736 tool","01e77706:L8741 agent"],"by":["claude-code"]} -->
+
+## D-97217 WakeVerifier reads each audio sample unaligned
+Decision: WakeVerifier reads each Int16 sample of the Data buffer unaligned, so a Data slice that starts at an odd address is safe.
+Why: the lead's ask; binding the slice as Int16 was undefined behaviour. Neither sanitizer sees the old read on Linux x86_64, so the fix rests on the language rule, not on a crash.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8962 agent","01e77706:L8983 agent","01e77706:L8997 agent"],"by":["claude-code"]} -->
+
+## D-97218 WakeVerifier test goes in its own Compile
+Decision: the WakeVerifierBufferTests probe runs in its own Compile (REQUEST.md line alone), with nothing riding along.
+Why: the lead's instruction to send one small Compile for the WakeVerifier test, with nothing riding along.
+Rejected: waiting for the agent's next Compile to carry it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8997 agent","01e77706:L9040 agent"],"by":["claude-code"]} -->
+
+## D-63923 VoiceCapture peak reader no longer binds raw bytes to Int16
+Decision: AmikaCore/Sources/AmikaCore/VoiceCapture.swift peak(ofPCM16 data: Data) is rewritten so it does not bind the Data's bytes to Int16 (edit at L7269; exact new body not shown here). Tests pass: 14 in VoiceCaptureTests and PauseSetReplay.
+Why: the lead asked for every raw-byte load read as a wider type to be listed; VoiceCapture.swift:87 was the only one in shared code. The probe on the old code ran without a trap on a misaligned slice, so the change is defensive, not a fixed crash.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7208 agent","2b5c70e6:L7225 agent","2b5c70e6:L7249 agent","2b5c70e6:L7250 agent","2b5c70e6:L7251 tool","2b5c70e6:L7269 agent","2b5c70e6:L7274 tool"],"by":["claude-code"]} -->
+
+## D-63924 Base the next phone-memory push on the lead's newest commit b438e069; the 426d13f2 check run was stopped
+Decision: Merged the lead's b438e069 into claude/v15-phone-memory as 1b5a32ea, and stopped the check_all run on 426d13f2 alone. A new full check_all run now covers 1b5a32ea, in a clean worktree.
+Why: The lead had already merged earlier phone-memory work and asked for the next push to be based on its newest commit, b438e069 (assistant's words, L7438). The stale run on 426d13f2 would not gate the commit that would be pushed.
+Rejected: Pushing 426d13f2 and 53afaec2 without the lead's b438e069 (not stated).
+Why keeping its own copy of the project-notes file in the merge: the one conflict was on a project-notes file that the lead's side had deleted, and the agent kept its copy.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7409 agent","2b5c70e6:L7414 tool","2b5c70e6:L7422 agent","2b5c70e6:L7438 agent"],"by":["claude-code"]} -->
+
+## D-63925 Hook A: at most 3 of meaning's proposed rows beyond the word rows
+Decision: recall takes at most K = 3 of meaning's proposed rows beyond the rows words chose (MemoryProposal.most = 3; recall(..., proposedMost:) defaults to it; MemoryStoreBrainMemory passes nothing for it). Rows are counted only when take() accepts them.
+Why: the lead passed on phone-meaning's change, which measured the cap (docs/MEANING.md). Under the cap lines added went from 1641 to 999, with 0 displaced on the parity run (MEMORY-PROPOSALS 590 recalls).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7485 agent","2b5c70e6:L7498 agent","2b5c70e6:L7493 tool"],"by":["claude-code"]} -->

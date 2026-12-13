@@ -932,3 +932,29 @@ Passing Data to a MemoryValue blob fails: `cannot convert value of type 'Data' t
 The lead's Mac run was red at the real-Watch device build: a decimal literal over the Watch's 32-bit Int in BrainCare.swift. The lead is adding lint_int32_literals.py to check_all: a decimal literal over 2,147,483,647 in Watch-compiled Swift needs a 64-bit type on its line.
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7051 tool"],"by":["claude-code"]} -->
+
+## F-build-112 The swift test death with glibc's malloc assertion is a stale incremental build after a merge: 6 of 15 on a stale folder
+his-life, 2026-12-13: on its incremental AmikaCore/.build after merging the lead (a 279-commit merge, 17 AmikaCore source files changed; it had also relinked one product by hand), swift test --filter RouteMirrorTests in parallel aborted 6 of 15 times (signal 6, 'malloc assertion' or 'free(): invalid pointer'; with --no-parallel the tests passed and the process aborted at teardown). On clean builds: daef3245 0 of 15, daef3245 + 54c2 0 of 12, + its fix 0 of 12, its own tree after rm -rf .build 0 of 12; the lead's clean build of b438e069 0 of 10. The address sanitizer over the whole suite on a clean daef3245 build: 0 memory errors (F-ci-148); the core reviewer ran MeaningSharesAThreadTests 200 times clean: 0 deaths; both the core reviewer and phone-meaning read the new shared state and raw-pointer code and found nothing unlocked. speaks-first saw it twice in a row on one stale folder. So: objects built before the merge stay in use after it and corrupt the heap; no defect in the code is shown. Mechanism not proven (the stale folder was deleted before it could be examined). Fix on the lead: check_all.sh runs swift_build_fresh.py before its first Swift build (a merge since the folder's recorded commit that changed the package's sources or manifest removes .build; 3b69a5b5), and prints the crashed thread when the Swift step dies (a4986565). A swift test by hand after a merge is not covered: remove the folder. The thread sanitizer: a whole-suite run starves (2172 tests started, 0 finished in 11 minutes, the pool's four threads inside three link simulations and a 600,000-round key stretch); a run without those suites is in progress.
+Why: Four sessions met it on 2026-12-13 (crisis-reach, speaks-first, phone-ship, his-life); his-life made it repeat and compa
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-build-1802 A plain rebuild of amika-phone-turn does not relink; the check fails on mtime
+check_all's Python stage failed with: "AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainRules.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)". The source had been rewritten by a recorder with identical content, so `swift build --product amika-phone-turn` reported the product as up to date ("Build of product 'amika-phone-turn' complete! (2.05s)") and did not relink. What worked: `rm .build/debug/amika-phone-turn` then `swift build --product amika-phone-turn`, after which the binary is newer and the full gate passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11913 tool","3534add4:L11916 agent","3534add4:L11927 tool","3534add4:L11933 agent","3534add4:L11956 tool"],"by":["claude-code"]} -->
+
+## F-build-97200 Main-actor isolation error in UITestStart passes Linux parse and fails only on macOS
+Compile 49068910898 (f6987678) failed at build on AmikaPhone/Onboarding/UITestStart.swift:19:52: "main actor-isolated static property 'consentKey' can not be referenced from a nonisolated context". Linux `/opt/swift/usr/bin/swiftc -parse` had passed the file. Fixed by making MindDownload.consentKey `nonisolated static let` and marking enum UITestStart @MainActor. Only the macOS apple job catches this.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8367 tool","01e77706:L8377 agent","01e77706:L8384 tool","01e77706:L8390 tool"],"by":["claude-code"]} -->
+
+## F-build-63908 Linux swiftc rejects -sanitize=undefined; -sanitize=address works
+Tried: swiftc -Onone -sanitize=undefined on the probe for x86_64-unknown-linux-gnu failed with `error: unsupported option '-sanitize=undefined' for target 'x86_64-unknown-linux-gnu'`. Worked instead: swiftc -Onone -sanitize=address builds and runs; it reported only LeakSanitizer leaks in the probe.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7251 tool"],"by":["claude-code"]} -->
+
+## F-build-63909 Clearing AmikaCore.build before a gate can break the amika-phone-turn build step
+In check_all on 4533cab5 the 'amika-phone-turn build' step failed with 'missing inputs: .../debug/AmikaCore.build/DerivedSources/resource_bundle_accessor.swift' after the F-build-103 cleanup (rm -rf .build/debug/AmikaCore*.build) in a worktree whose previous gate had been stopped mid-build. The evals pytest then failed on a stale amika-phone-turn (F-build-89 guard). swift test later regenerated the derived sources; rerunning swift build --product amika-phone-turn and the evals pytest at the same sha passed (411). After the cleanup, run swift build --build-tests (or swift test) before check_all, or rerun those two steps.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

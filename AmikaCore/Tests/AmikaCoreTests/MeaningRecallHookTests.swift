@@ -78,6 +78,62 @@ struct MeaningRecallHookTests {
                 == store.recall("Hi", mark: false))
     }
 
+    /// Her facts with seven made-up things said, none sharing a word with "Hi", each proposed closer than the next.
+    static func sixOrMore(_ store: MemoryStore) throws -> [MemoryProposal] {
+        try say(store)
+        try MemoryExportTests.say(store, "t5", "My made-up cousin Quillon collects brass keys.", "Mm.")
+        try MemoryExportTests.say(store, "t6", "I swim at the made-up Wexmoor lido on Sundays.", "Mm.")
+        let facts = try store.facts()
+        #expect(facts.count >= 6, "the made-up lines gave \(facts.count) facts")
+        return facts.enumerated().map { MemoryProposal(key: $1.key, closeness: 0.9 - Float($0) * 0.05) }
+    }
+
+    @Test("the hook takes at most K = 3 proposed rows beyond what words chose, the closest first")
+    func atMostThreeAdded() throws {
+        let home = try MemoryStoreTests.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try Self.store(home)
+        defer { store.close() }
+        let all = try Self.sixOrMore(store)
+        #expect(MemoryProposal.most == 3)
+        let words = try store.recall("Hi", mark: false)
+        let more = try store.recall("Hi", mark: false, proposed: all)
+        #expect(words.facts.allSatisfy { more.facts.contains($0) }, "a word row lost to a proposal")
+        #expect(more.facts.count - words.facts.count == 3)
+        // the three taken are the three closest that words had not chosen: the same as proposing only those
+        let left = all.filter { p in !(try! store.recall("Hi", mark: false, proposed: [p], proposedMost: 1)
+                                       == words) }
+        let closest = Array(left.prefix(3))
+        #expect(closest.count == 3)
+        #expect(try store.recall("Hi", mark: false, proposed: closest, proposedMost: 99) == more)
+        // shuffled order in, the same rows out: closeness decides, not the order given
+        #expect(try store.recall("Hi", mark: false, proposed: all.reversed()) == more)
+    }
+
+    @Test("proposedMost 0 takes none; a budget with room for one row takes one")
+    func capAndBudget() throws {
+        let home = try MemoryStoreTests.folder()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = try Self.store(home)
+        defer { store.close() }
+        let all = try Self.sixOrMore(store)
+        #expect(try store.recall("Hi", mark: false, proposed: all, proposedMost: 0) == store.recall("Hi", mark: false))
+        // the smallest budget that lets anything proposed in has room for exactly one row
+        var found: Int?
+        for budget in 1...400 {
+            let words = try store.recall("Hi", budgetTokens: budget, mark: false)
+            let more = try store.recall("Hi", budgetTokens: budget, mark: false, proposed: all, proposedMost: 99)
+            let added = more.facts.count - words.facts.count
+            if added > 0 {
+                #expect(added == 1, "budget \(budget) let \(added) rows in at once")
+                #expect(words.facts.allSatisfy { more.facts.contains($0) })
+                found = budget
+                break
+            }
+        }
+        #expect(found != nil, "no budget up to 400 tokens let a proposed row in")
+    }
+
     @Test("a saved vector reads back as written; a fact whose words changed since keeps none")
     func vectorsReadBack() throws {
         let home = try MemoryStoreTests.folder()
