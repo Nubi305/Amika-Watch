@@ -325,7 +325,9 @@ Why: the three tests together take about 35 minutes, the probe step's limit (com
 Rejected: the three-test probe the lead asked for.
 Why the default-size twins are left out of the probe: they run the same code as the two largest-size tests, which together take about 28 minutes in the probe.
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8146 tool","f1ed87bd:L8151 agent","f1ed87bd:L8160 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-13:** The two largest-size tests did not fit the probe step: Dark alone took 787 s, and Light was cut off at the 35-minute lim
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8146 tool","f1ed87bd:L8151 agent","f1ed87bd:L8160 agent"],"missed":["2026-12-13 misled"],"by":["claude-code"]} -->
 
 ## F-ci-1508 Nightly 49032989540: the largest-size easy-setup audit test failed after its second audit pass moved Home
 Nightly run 49032989540 failed testNewScreensPassTheAuditLargestLight after 2157 s with XCTAssertTrue failed - OK closes her mind' at EasySetupUITests.swift:888. The second audit pass scrolled Home about 527 pt, so the notice's OK sat under the tab bar (frame 254.7, 796.3, hittable false) and the test tapped it anyway. In the slow retry every step ran 3 to 5 times slower (first screen 342 s instead of 46 s); no single step hung. Passing runs: 963 s (largest light), 745 s (largest dark). The app was not at fault.
@@ -341,3 +343,25 @@ CI runs with test timeouts off, so Xcode's per-test time limit (executionTimeAll
 Compile run 49022813092 on commit 2fe6ff78 succeeded for the no-Mac walk and the memory tests on the Mac runner. The easy-setup audit fix that followed (a749cf09, code 582373f3) still needs the lead's single probe Compile for testNewScreensPassTheAuditLargestLight and testNewScreensPassTheAuditLargestDark.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1526 The notice's restore and tap re-place it only when it has moved (placeIfMoved)
+Decision: after each audit pass the notice's restore calls placeIfMoved, which waits until the page is still, then places the notice only if it has left the clear zone. The same check runs before the tap; OK must be hittable, or the test fails at once. No audit rule is loosened.
+Why: the Light largest-size run hit the probe's 35-minute limit after full re-placements cost 25 s or more each, and over 2 minutes on the slow runner, even when nothing had moved.
+Rejected: a full place() on every audit pass (582373f3), which made the Light run exceed the probe's 35-minute limit.
+Why: the wait for stillness is so a page still scrolling isn't taken as placed, since the single frame read would otherwise count a moving notice as placed.
+Why: the check is cheap when nothing has moved: it costs one quick check, rather than a full re-placement that took 25 s or more (over 2 minutes on the slow runner).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8306 agent","f1ed87bd:L8312 agent","f1ed87bd:L8327 agent","f1ed87bd:L8332 agent","f1ed87bd:L8311 agent"],"by":["claude-code"]} -->
+
+## D-1527 Easy-setup's compile probe names testNewScreensPassTheAuditLargestLight alone
+Decision: the probe line in docs/compile/REQUEST.md names testNewScreensPassTheAuditLargestLight only; Dark has already passed on the placeIfMoved code.
+Why: Compile 49050320424 hit the probe step's 35-minute limit while the two largest-size tests ran together; Dark took 787 s.
+Rejected: keeping the two-test probe from D-1525 (D-1525).
+Why: Dark already passed on the placeIfMoved code (787 s), so only LargestLight still needs a run, and LargestLight alone fits the 31-minute stop.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8322 agent","f1ed87bd:L8323 agent","f1ed87bd:L8332 agent"],"by":["claude-code"]} -->
+
+## F-ci-1511 Compile 49050320424 on 4dc869a8 cancelled: the probe step timed out at 35 minutes; the Dark largest-size audi
+Compile 49050320424 on 4dc869a8 (claude/v15-easy-setup): build steps and core-mac succeeded. The probe step ran testNewScreensPassTheAuditLargestDark and then testNewScreensPassTheAuditLargestLight. Dark passed in 787.124 s. Light was cut off when the probe step hit its 35-minute limit: "The action 'Probe (the iPhone UI tests the request's last line names, if any)' has timed out after 35 minutes." The run ended cancelled; the job's 60-minute limit then ran out too. Placement calls that re-read every text's frame and wait for rest cost 25 s or more each, and over 2 minutes on the slow runner, even when nothing had moved. Not a proof of the fix. CI simulator only; a real phone: not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8276 tool","f1ed87bd:L8281 tool","f1ed87bd:L8291 tool","f1ed87bd:L8295 agent","f1ed87bd:L8297 tool","f1ed87bd:L8332 agent"],"by":["claude-code"]} -->

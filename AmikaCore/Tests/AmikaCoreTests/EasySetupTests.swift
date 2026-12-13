@@ -611,7 +611,12 @@ struct EasySetupSourceTests {
         let tapped = try #require(ui.range(of: "            ok.tap()"))
         #expect(placed.lowerBound < guarded.lowerBound && guarded.lowerBound < tapped.lowerBound, "placed, then checked, then tapped")
         #expect(ui.contains("restore: { self.placeIfMoved(app, notice,"), "the notice's audit restores its placement")
-        #expect(ui.contains("private static let auditBudget: TimeInterval = 1200"))
+        #expect(ui.contains("private static let auditBudget: TimeInterval = 900"))
+        // Compile 49050320424: a frame query per element cost about 150 s per placement; one snapshot instead.
+        let edges = try #require(ui.range(of: "    private func clearTheEdges("))
+        let edgesBody = String(ui[edges.lowerBound...].prefix(2400))
+        #expect(edgesBody.contains("textAndButtonFrames(app)") && !edgesBody.contains("allElementsBoundByIndex"),
+                "clearTheEdges reads frames from one snapshot")
     }
 
     /// Review S1 (D-290): Delete All during her mind's download, files kept, stopped nothing; S3: its failure stayed.

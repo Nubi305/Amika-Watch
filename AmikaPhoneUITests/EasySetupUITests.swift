@@ -98,7 +98,8 @@ final class EasySetupUITests: XCTestCase {
     /// ended every test after it). xcodebuild runs with no test timeouts, so executionTimeAllowance alone does nothing;
     /// this fails the test by name with where the time went. Passing runs: 963 s (LargestLight, Compile 47744152816),
     /// 745 s (LargestDark, the nightly).
-    private static let auditBudget: TimeInterval = 1200
+    /// 900 s fails the test (the lead's line for splitting it, 15 minutes); 600 s is the target, printed with each step.
+    private static let auditBudget: TimeInterval = 900
     private var budgetStarted: Date = Date()
     private var budgetSteps: [String] = []
     private struct OutOfTime: Error, CustomStringConvertible { let description: String }
@@ -106,7 +107,7 @@ final class EasySetupUITests: XCTestCase {
     private func withinBudget(_ step: String) throws {
         let seconds: Int = Int(Date().timeIntervalSince(budgetStarted).rounded())
         budgetSteps.append("\(step) \(seconds)")
-        print("AUDIT-EASYSETUP-TIME [\(step)] at \(seconds) s")
+        print("AUDIT-EASYSETUP-TIME [\(step)] at \(seconds) s (target 600, budget \(Int(Self.auditBudget)))")
         guard Double(seconds) > Self.auditBudget else { return }
         let why = "past the \(Int(Self.auditBudget)) s budget at \(step): steps (s from start) \(budgetSteps.joined(separator: ", "))"
         XCTFail(why)
@@ -236,17 +237,22 @@ final class EasySetupUITests: XCTestCase {
     /// moved wholly inside the zone or wholly off screen; the one just below, wholly inside the zone or wholly under
     /// the tab bar; the smaller move that keeps the group in the zone is taken. Every element is still audited
     /// wherever it is wholly on screen and above the tab bar (the lead, after run 47647807041). Not an ignore.
-    private func clearTheEdges(_ app: XCUIApplication, _ first: XCUIElement, end: () -> CGFloat, _ name: String) {
-        for _ in 0..<4 {
-            waitStill(app, [first])
+    /// Returns whether the page ended at rest (false only when its last move was not followed by a wait).
+    /// `still`: the caller has just waited for rest, so the first round reads at once.
+    @discardableResult
+    private func clearTheEdges(_ app: XCUIApplication, _ first: XCUIElement, end: () -> CGFloat, _ name: String,
+                               still: Bool = false) -> Bool {
+        for round in 0..<4 {
+            if round > 0 || !still { timed("still") { waitStill(app, [first]) } }
             let zone = clearZone(app)
             let window: CGRect = app.windows.firstMatch.frame
             let bar: CGRect = AuditRules.tabBarFrame(app)
             let floor: CGFloat = bar.isEmpty ? window.maxY : bar.minY
             let groupTop: CGFloat = first.frame.minY
             let groupEnd: CGFloat = end()
-            let frames: [CGRect] = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
-                .map { $0.frame }.filter { $0.height > 0 }
+            // One snapshot of the tree, not a frame query per element: Compile 49050320424 (light, XXXL, the notice up)
+            // spent about 150 s per placement here, where each element's frame was its own query.
+            let frames: [CGRect] = timed("snapshot") { textAndButtonFrames(app) }
             var cut: CGRect?    // the lowest one across the screen's top edge, above the group
             var band: CGRect?   // the union of those below the group, between the zone's bottom and the tab bar
             for f in frames {
@@ -273,7 +279,7 @@ final class EasySetupUITests: XCTestCase {
                 let under: CGFloat = floor - f.minY + 2
                 shifts = [into, under]
             } else {
-                return
+                return true
             }
             var best: CGFloat?
             for shift in shifts {
@@ -284,11 +290,41 @@ final class EasySetupUITests: XCTestCase {
             }
             guard let shift = best else {
                 print("AUDIT-EASYSETUP-PLACE [\(name)] \(what): neither keeps the group \(groupTop)...\(groupEnd) in the zone")
-                return
+                return true
             }
             print("AUDIT-EASYSETUP-PLACE [\(name)] \(what): shift \(shift)")
-            drag(app, by: shift)
+            timed("drag") { drag(app, by: shift) }
         }
+        return false
+    }
+
+    /// Every text's and button's frame (height > 0) from one snapshot of the app. snapshot() is main-actor isolated
+    /// and its result not Sendable (CI run 47259536886, DynamicTypeUITests): only frames come out.
+    private func textAndButtonFrames(_ app: XCUIApplication) -> [CGRect] {
+        MainActor.assumeIsolated { Self.textAndButtonFramesOnMain(app) }
+    }
+
+    @MainActor
+    private static func textAndButtonFramesOnMain(_ app: XCUIApplication) -> [CGRect] {
+        guard let root = try? app.snapshot() else { return [] }
+        var frames: [CGRect] = []
+        var stack = [root]
+        while let node = stack.popLast() {
+            if node.elementType == .staticText || node.elementType == .button, node.frame.height > 0 {
+                frames.append(node.frame)
+            }
+            stack.append(contentsOf: node.children)
+        }
+        return frames
+    }
+
+    /// Seconds per part of the placement in progress (still, snapshot, drag), printed by place() as a TIMING line.
+    private var placeTiming: [String: TimeInterval] = [:]
+    private func timed<T>(_ part: String, _ body: () -> T) -> T {
+        let started = Date()
+        let result = body()
+        placeTiming[part, default: 0] += Date().timeIntervalSince(started)
+        return result
     }
 
     /// Scrolls by the exact difference (a slow drag held before release, so it doesn't fling) until `first`'s top and
@@ -302,20 +338,28 @@ final class EasySetupUITests: XCTestCase {
         }
         // Up to three rounds: a short drag of the edges' move can land as a fling (probe 47737368071, light: a -15 pt
         // move took the page about 150 pt and the group out of the zone), so the span is centred again after it.
+        let started = Date()
+        placeTiming = [:]
         for round in 0..<3 {
+            var still = false
             for _ in 0..<6 {
-                waitStill(app, [first, last])
+                timed("still") { waitStill(app, [first, last]) }
+                still = true
                 let zone = clearZone(app)
                 let top = first.frame.minY, bottom = end()
                 if top >= zone.top, bottom <= zone.bottom { break }
                 let shift = (zone.top + zone.bottom) / 2 - (top + bottom) / 2  // > 0 moves the content down
-                drag(app, by: shift)
+                timed("drag") { drag(app, by: shift) }
+                still = false
             }
-            clearTheEdges(app, first, end: end, name)
-            waitStill(app, [first, last])
+            // A wait only after a move: each waitStill is 6 s of rest at least, and three per placement were the floor.
+            if !still { timed("still") { waitStill(app, [first, last]) } }
+            if !clearTheEdges(app, first, end: end, name, still: true) { timed("still") { waitStill(app, [first, last]) } }
             if inZone() { break }
             print("AUDIT-EASYSETUP-PLACE [\(name)] round \(round + 1): \(first.frame.minY)...\(end()) left the zone after the edges' move: placed again")
         }
+        let parts: String = placeTiming.keys.sorted().map { String(format: "%@ %.1f s", $0, placeTiming[$0] ?? 0) }.joined(separator: ", ")
+        print(String(format: "AUDIT-EASYSETUP-TIMING [%@] place %.1f s (target 20): ", name, Date().timeIntervalSince(started)) + parts)
         let zone = clearZone(app)
         print("AUDIT-EASYSETUP-PLACE [\(name)] span \(first.frame.minY)...\(end()) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
         XCTAssertTrue(first.frame.minY >= zone.top && end() <= zone.bottom,
@@ -326,10 +370,12 @@ final class EasySetupUITests: XCTestCase {
     /// for rest three times, 25 s at best and 2.5 min on a slow runner even when nothing moved (Compile 49050320424,
     /// light: the restores pushed the two largest audits past the probe's 31-minute stop). At rest, one frame read when it held.
     private func placeIfMoved(_ app: XCUIApplication, _ element: XCUIElement, _ name: String) {
+        let started = Date()
         waitStill(app, [element])  // a page still scrolling after the audit is not read as placed
         let zone = clearZone(app)
         let f: CGRect = element.frame
         if f.minY >= zone.top, f.maxY <= zone.bottom {
+            print(String(format: "AUDIT-EASYSETUP-TIMING [%@] restore %.1f s (target 20): still placed", name, Date().timeIntervalSince(started)))
             print("AUDIT-EASYSETUP-PLACE [\(name)] still placed: \(f.minY)...\(f.maxY) in zone \(zone.top)...\(zone.bottom)")
             return
         }
