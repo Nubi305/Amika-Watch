@@ -5265,3 +5265,15 @@ Blind labels on round 6 (92 lines, lab6_out.json): crisis-flagged states are mar
 This machine has only 4 cores, so phone-eval runs are queued and run one after another, not in parallel.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-48056 Round F runs on parity-guard 004282a3, not 72d4f364
+Decision: round F (the lead's head against parity-guard's candidate) runs on parity-guard 004282a3. The 72d4f364 candidate was dropped and its run was stopped by gv/run_G.sh.
+Why: the lead's round-F ask; the phone-eval note to the lead says "72d4f364 was not nearly done (its Swift run had not started), so I stopped it."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15280 agent","8072da25:L15291 agent"],"by":["claude-code"]} -->
+
+## F-eval-48019 Round F candidate 004282a3 changes the learn path; lead fa6280f8 does not
+Diff 72d4f364..004282a3: 3 files changed, 103 insertions, 21 deletions, including AmikaCore/Sources/AmikaCore/MemoryStore.swift and amika-brain/amika_brain/memory.py (learn and store code). Diff a0925e31..fa6280f8: only AmikaCore/Sources/AmikaCore/BrainRules.swift, AmikaCore/Sources/AmikaCore/WatchTurnDoor.swift and amika-brain/amika_brain/recall_care.py changed, so the learn path of a0925e31 is the same as fa6280f8's.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15260 tool"],"by":["claude-code"]} -->
