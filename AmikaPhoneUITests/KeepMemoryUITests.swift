@@ -85,31 +85,20 @@ final class KeepMemoryUITests: XCTestCase {
         let confirm = app.buttons["keepMemoryExportConfirm"].firstMatch
         // Export is the form's last row since d4c61bc1: below the fold at the largest size (Compile 47675538860's shot),
         // where the lazy form has not made it yet.
-        var swipes = 0
-        while !(confirm.exists && confirm.isHittable) && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
-        }
+        // Short drags either way, not swipes up (Reach; nightly 49032989540 lost rows that way in Settings).
+        Reach.element(confirm, in: app)
         if !confirm.waitForExistence(timeout: 5) { describe(app, "export sheet's Export") }
         XCTAssertTrue(confirm.exists, "no Export button on the export sheet")
         XCTAssertTrue(confirm.isEnabled, "Export is never greyed out: a tap says what is missing")
         try AuditRules.steadyAudit(app, prefix: prefix, screen: "export", tabBar: .zero, in: self)
-        if !confirm.isHittable { app.swipeUp() }
+        if !confirm.isHittable { Reach.element(confirm, in: app) }  // the audit may have left the form elsewhere
         confirm.tap()  // no passphrase yet: it says so, and nothing is sealed
         // The line is under Export: below the fold at the largest size (Compile 47687436454).
         let missing = app.staticTexts["keepMemoryExportFailure"].firstMatch
-        swipes = 0
-        while !missing.waitForExistence(timeout: 2) && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
-        }
+        Reach.element(missing, in: app)
         XCTAssertTrue(missing.exists, "Export with no passphrase says what is missing")
         let cancel = app.buttons["keepMemoryExportCancel"].firstMatch  // the form's last row, under Export
-        swipes = 0
-        while !(cancel.exists && cancel.isHittable) && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
-        }
+        Reach.element(cancel, in: app)
         cancel.tap()
         XCTAssertTrue(waitGone(passphrase), "Cancel closes the export sheet")
 
