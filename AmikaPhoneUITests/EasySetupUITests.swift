@@ -98,8 +98,11 @@ final class EasySetupUITests: XCTestCase {
     /// ended every test after it). xcodebuild runs with no test timeouts, so executionTimeAllowance alone does nothing;
     /// this fails the test by name with where the time went. Passing runs: 963 s (LargestLight, Compile 47744152816),
     /// 745 s (LargestDark, the nightly).
-    /// 900 s fails the test (the lead's line for splitting it, 15 minutes); 600 s is the target, printed with each step.
+    /// 900 s fails a whole audit test (the lead's line for splitting it, 15 minutes), 600 s is its target. The largest
+    /// size runs in two parts (the lead, after Compile 49059247519: 863 s for the whole Light test), each failing past
+    /// 600 s with a 500 s target. Printed with each step.
     private static let auditBudget: TimeInterval = 900
+    private var budget: (fail: TimeInterval, target: TimeInterval) = (900, 600)
     private var budgetStarted: Date = Date()
     private var budgetSteps: [String] = []
     private struct OutOfTime: Error, CustomStringConvertible { let description: String }
@@ -107,9 +110,9 @@ final class EasySetupUITests: XCTestCase {
     private func withinBudget(_ step: String) throws {
         let seconds: Int = Int(Date().timeIntervalSince(budgetStarted).rounded())
         budgetSteps.append("\(step) \(seconds)")
-        print("AUDIT-EASYSETUP-TIME [\(step)] at \(seconds) s (target 600, budget \(Int(Self.auditBudget)))")
-        guard Double(seconds) > Self.auditBudget else { return }
-        let why = "past the \(Int(Self.auditBudget)) s budget at \(step): steps (s from start) \(budgetSteps.joined(separator: ", "))"
+        print("AUDIT-EASYSETUP-TIME [\(step)] at \(seconds) s (target \(Int(budget.target)), budget \(Int(budget.fail)))")
+        guard Double(seconds) > budget.fail else { return }
+        let why = "past the \(Int(budget.fail)) s budget at \(step): steps (s from start) \(budgetSteps.joined(separator: ", "))"
         XCTFail(why)
         throw OutOfTime(description: why)
     }
@@ -192,6 +195,12 @@ final class EasySetupUITests: XCTestCase {
     /// (bounded), else a failure with the frames. Run 9697a95 moved every element by 25 pt about 5 s after the page was
     /// shown (32 pt in run 9a41a0d), the greeting far above the card too: the scroll offset, not a row, which a 0.5 s
     /// check cannot see. Suspected: the tab bar (.onScrollDown) growing back after our drags; the bar's frame is printed.
+    /// The rest needed right after this test's own slow drag (released after a 0.3 s hold): 4 identical reads 0.5 s
+    /// apart. Compile 49059247519 (light, XXXL): no frame changed during any 6 s wait (no "moved" line in the whole
+    /// run), and the 6 s quiet per drag was most of each placement (44 s of 58 s for the notice). A first wait, after a
+    /// reveal or an audit, keeps the 6 s quiet (the 25-32 pt shift about 5 s after a page was shown, run 9697a95).
+    private static let quietAfterDrag: TimeInterval = 2
+
     private func waitStill(_ app: XCUIApplication, _ elements: [XCUIElement], quiet: TimeInterval = 6,
                            timeout: TimeInterval = 20) {
         // First run has no tab bar: reading a missing element's frame fails the test (probe 47693731443, the
@@ -243,7 +252,11 @@ final class EasySetupUITests: XCTestCase {
     private func clearTheEdges(_ app: XCUIApplication, _ first: XCUIElement, end: () -> CGFloat, _ name: String,
                                still: Bool = false) -> Bool {
         for round in 0..<4 {
-            if round > 0 || !still { timed("still") { waitStill(app, [first]) } }
+            if round > 0 {
+                timed("still") { waitStill(app, [first], quiet: Self.quietAfterDrag) }
+            } else if !still {
+                timed("still") { waitStill(app, [first]) }
+            }
             let zone = clearZone(app)
             let window: CGRect = app.windows.firstMatch.frame
             let bar: CGRect = AuditRules.tabBarFrame(app)
@@ -340,10 +353,11 @@ final class EasySetupUITests: XCTestCase {
         // move took the page about 150 pt and the group out of the zone), so the span is centred again after it.
         let started = Date()
         placeTiming = [:]
+        var dragged = false  // whether this placement has moved the page yet
         for round in 0..<3 {
             var still = false
             for _ in 0..<6 {
-                timed("still") { waitStill(app, [first, last]) }
+                timed("still") { waitStill(app, [first, last], quiet: dragged ? Self.quietAfterDrag : 6) }
                 still = true
                 let zone = clearZone(app)
                 let top = first.frame.minY, bottom = end()
@@ -351,10 +365,14 @@ final class EasySetupUITests: XCTestCase {
                 let shift = (zone.top + zone.bottom) / 2 - (top + bottom) / 2  // > 0 moves the content down
                 timed("drag") { drag(app, by: shift) }
                 still = false
+                dragged = true
             }
             // A wait only after a move: each waitStill is 6 s of rest at least, and three per placement were the floor.
-            if !still { timed("still") { waitStill(app, [first, last]) } }
-            if !clearTheEdges(app, first, end: end, name, still: true) { timed("still") { waitStill(app, [first, last]) } }
+            if !still { timed("still") { waitStill(app, [first, last], quiet: Self.quietAfterDrag) } }
+            if !clearTheEdges(app, first, end: end, name, still: true) {
+                timed("still") { waitStill(app, [first, last], quiet: Self.quietAfterDrag) }
+            }
+            dragged = true  // the edges' round may have moved it; any later wait follows a drag
             if inZone() { break }
             print("AUDIT-EASYSETUP-PLACE [\(name)] round \(round + 1): \(first.frame.minY)...\(end()) left the zone after the edges' move: placed again")
         }
@@ -868,13 +886,21 @@ final class EasySetupUITests: XCTestCase {
 
     func testNewScreensPassTheAuditLight() throws { try auditNewScreens(scheme: "light", largest: false) }
     func testNewScreensPassTheAuditDark() throws { try auditNewScreens(scheme: "dark", largest: false) }
-    func testNewScreensPassTheAuditLargestLight() throws { try auditNewScreens(scheme: "light", largest: true) }
-    func testNewScreensPassTheAuditLargestDark() throws { try auditNewScreens(scheme: "dark", largest: true) }
+    // The largest size in two parts (the lead, after Compile 49059247519: 863 s for the whole Light test against a
+    // 900 s budget): first run's screens, Home and her mind's ready notice; then Home's Setup card and Settings > Setup,
+    // reached by the same taps with first run not audited and the notice closed as a person would.
+    func testNewScreensPassTheAuditLargestLightNotice() throws { try auditNewScreens(scheme: "light", largest: true, part: .notice) }
+    func testNewScreensPassTheAuditLargestLightSetup() throws { try auditNewScreens(scheme: "light", largest: true, part: .setup) }
+    func testNewScreensPassTheAuditLargestDarkNotice() throws { try auditNewScreens(scheme: "dark", largest: true, part: .notice) }
+    func testNewScreensPassTheAuditLargestDarkSetup() throws { try auditNewScreens(scheme: "dark", largest: true, part: .setup) }
 
-    private func auditNewScreens(scheme: String, largest: Bool) throws {
+    private enum AuditPart { case all, notice, setup }
+
+    private func auditNewScreens(scheme: String, largest: Bool, part: AuditPart = .all) throws {
         budgetStarted = Date()
         budgetSteps = []
-        executionTimeAllowance = Self.auditBudget + 60  // used only where a run enables test timeouts
+        budget = part == .all ? (Self.auditBudget, 600) : (600, 500)
+        executionTimeAllowance = budget.fail + 60  // used only where a run enables test timeouts
         var arguments = ["-AmikaScheme", scheme]
         if largest {
             // Apple's audit scrolls Home to its composer before it samples (F-ci-79; run 47632254030: after every audit
@@ -884,9 +910,11 @@ final class EasySetupUITests: XCTestCase {
             arguments += ["-UIPreferredContentSizeCategoryName", Self.largest, HomeBisect.argument, "composer"]
         }
         let app = launch(arguments)
-        let tag = "\(scheme)\(largest ? "-xxxl" : "")"
+        let tag = "\(scheme)\(largest ? "-xxxl" : "")" + (part == .all ? "" : "-\(part)")
         try withinBudget("\(tag)-launched")
         func check(_ screen: String) throws {
+            // First run and Home's top belong to the notice part; the setup part only taps through them.
+            if part == .setup, !screen.hasPrefix("settings") { return }
             app.swipeDown(); app.swipeDown()  // each screen audited from its top
             shot(app, "\(tag)-\(screen)")
             try audit(app, "\(tag)-\(screen)")
@@ -938,22 +966,25 @@ final class EasySetupUITests: XCTestCase {
         // whatever the scroll, and the audit failed its 'OK' at y -27 (measured 20.30:1).
         let notice = element(app, "mindReadyNoticeHome")
         if notice.exists {
-            place(app, notice, notice, "\(tag)-home-notice")
-            shot(app, "\(tag)-home-notice")
             let noticeTexts: () -> [XCUIElement] = {
                 [app.staticTexts.matching(identifier: "mindReadyNoticeHome").firstMatch,
                  app.buttons.matching(identifier: "mindReadyNoticeHome").firstMatch]
             }
-            // At the largest size Apple's contrast audit did not complete on this notice (-56, 7 of 7 tries over probes
-            // 47680948323 and 47686809951, 0 failures each time): the lead's call is the pixel measure in its place,
-            // only when the pass ends in -56, held to 4.5:1, with its tokens in SetupReadyNoticeContrastTests.
-            var noticeMeasured: (why: String, elements: () -> [XCUIElement])? = nil
-            if largest {
-                noticeMeasured = (why: "-56 on 7 of 7 tries before; measured below and in SetupReadyNoticeContrastTests",
-                                  elements: noticeTexts)
+            // The setup part closes the notice as a person would (placed, OK in reach, tapped) and does not audit it.
+            if part != .setup {
+                place(app, notice, notice, "\(tag)-home-notice")
+                shot(app, "\(tag)-home-notice")
+                // At the largest size Apple's contrast audit did not complete on this notice (-56, 7 of 7 tries over probes
+                // 47680948323 and 47686809951, 0 failures each time): the lead's call is the pixel measure in its place,
+                // only when the pass ends in -56, held to 4.5:1, with its tokens in SetupReadyNoticeContrastTests.
+                var noticeMeasured: (why: String, elements: () -> [XCUIElement])? = nil
+                if largest {
+                    noticeMeasured = (why: "-56 on 7 of 7 tries before; measured below and in SetupReadyNoticeContrastTests",
+                                      elements: noticeTexts)
+                }
+                try audit(app, "\(tag)-home-notice", measuredOn56: noticeMeasured,
+                          restore: { self.placeIfMoved(app, notice, "\(tag)-home-notice-again") })
             }
-            try audit(app, "\(tag)-home-notice", measuredOn56: noticeMeasured,
-                      restore: { self.placeIfMoved(app, notice, "\(tag)-home-notice-again") })
             // The id is on OK itself at accessibility sizes (one line) and on the whole banner otherwise. At the largest
             // size a static text carries the same id, so `notice` (any element) can be that text: OK is the id'd
             // button when there is one (probes 47703472564 and 47712267071, light: the notice stayed up and no OK
@@ -989,6 +1020,10 @@ final class EasySetupUITests: XCTestCase {
             XCTAssertTrue(waitGone(notice, timeout: 10), "OK closes her mind's ready notice")
             try withinBudget("\(tag)-notice-closed")
             XCTAssertTrue(reveal(app, hide), "the Setup card on Home, with Hide, after the notice")
+        }
+        if part == .notice {
+            try withinBudget("\(tag)-done")
+            return
         }
         let anchors: [XCUIElement] = ["Setup", "Her mind", "Apple Watch", "Mac (optional)"]
             .map { app.staticTexts[$0].firstMatch }.filter { $0.exists }

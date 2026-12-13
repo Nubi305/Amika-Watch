@@ -612,6 +612,14 @@ struct EasySetupSourceTests {
         #expect(placed.lowerBound < guarded.lowerBound && guarded.lowerBound < tapped.lowerBound, "placed, then checked, then tapped")
         #expect(ui.contains("restore: { self.placeIfMoved(app, notice,"), "the notice's audit restores its placement")
         #expect(ui.contains("private static let auditBudget: TimeInterval = 900"))
+        // The lead, after Compile 49059247519 (863 s, no frame moved during any wait): the largest size in two parts
+        // with their own 600 s budget, and 2 s of rest after the test's own drag.
+        for name in ["LargestLightNotice", "LargestLightSetup", "LargestDarkNotice", "LargestDarkSetup"] {
+            #expect(ui.contains("func testNewScreensPassTheAudit\(name)() throws"), "the split has \(name)")
+        }
+        #expect(!ui.contains("func testNewScreensPassTheAuditLargestLight() throws"), "the whole Light test is split")
+        #expect(ui.contains("budget = part == .all ? (Self.auditBudget, 600) : (600, 500)"))
+        #expect(ui.contains("private static let quietAfterDrag: TimeInterval = 2"))
         // Compile 49050320424: a frame query per element cost about 150 s per placement; one snapshot instead.
         let edges = try #require(ui.range(of: "    private func clearTheEdges("))
         let edgesBody = String(ui[edges.lowerBound...].prefix(2400))

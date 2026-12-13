@@ -380,3 +380,8 @@ Why TIMING lines are printed: they show how each placement's time splits between
 In Compile 49050320424 (4dc869a8) the lead read each place or restore of Home's notice at accessibilityXXXL as taking about 150 s. Suspected cause: clearTheEdges read each text's and button's frame with a separate query, about 50 per round. Fix in 32aa074f: frames come from one snapshot, waits run only after a move, TIMING lines print per step. Not confirmed until a Mac run prints the TIMING lines.
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8361 tool","f1ed87bd:L8371 tool","f1ed87bd:L8426 agent"],"by":["claude-code"]} -->
+
+## F-tests-1508 Easy-setup largest-size audit: one screen read per placement cut the notice time, but waiting for stillness and the setu
+Compile 49059247519 on ff1604d2 (code 32aa074f; CI simulator, not a phone): testNewScreensPassTheAuditLargestLight passed in 862.8 s (budget 900 s, target 600 s). Reads from one snapshot take 0.1 to 1.2 s; the agent reported the notice part of the test fell from over 400 s to 170 s. Placement steps still over the lead's 20 s bar: notice place 58.3 s (44.1 s waiting for stillness), notice restore 29.6 s, Home setup card part 1 33.5 s, part 2 102.2 s (47.7 s waiting), Settings setup card 13.9 s (12.4 s waiting). The 6 s quiet after each scroll is the main wait; auditInGroups still reads positions one element at a time (about 90 s on Home before its first placement). Proposed, not decided: a 2 s calm from one read, one-snapshot reads in auditInGroups, and a split into two tests if it still runs over 600 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8521 tool","f1ed87bd:L8530 agent","f1ed87bd:L8539 agent"],"by":["claude-code"]} -->
