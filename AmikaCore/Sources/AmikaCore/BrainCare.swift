@@ -830,6 +830,54 @@ public enum BrainRecallCare {
         return (parts.isEmpty ? [t] : parts).contains(where: widePart) || wideParts(t)
     }
 
+    /// Round 54c2 (recall_care.asks_thing, D-470 2): an ask with no "my" for a value of the type its ask word names (a
+    /// time, a code, a number) after a thing a row of what he gave holds whole, with a value of that type in the row.
+    static let kTypes: [(String, PyRe)] = [("time", BrainRules.recallKTime), ("code", BrainRules.recallKCode),
+                                            ("number", BrainRules.recallKNumber)]
+
+    static func kRowType(_ row: String, _ kind: String) -> Bool {
+        if kind == "time" {
+            return !times(MemoryRules.straight(row).pyLower).1.isEmpty || BrainRules.recallKWeekday.found(row)
+                || BrainRules.recallKMonth.found(row) || BrainRules.recallDDate.found(row) || BrainRules.recallKOrdinal.found(row)
+        }
+        if kind == "code" { return BrainRules.recallKDigitToken.found(row) }
+        return !numbers(times(MemoryRules.straight(row).pyLower).0).isEmpty  // a clock time is the time type's
+    }
+
+    static func kAsk(_ text: String) -> Bool {
+        if BrainRules.recallPWh.found(text) || BrainRules.recallPCue.found(text) { return true }
+        return sentences(text).contains {
+            $0.pyRStrip().hasSuffix("?") && !BrainRules.recallPVerb.found($0) && !BrainRules.recallPClause.found($0)
+                && BrainRules.recallPAlone.match($0) == nil
+        }
+    }
+
+    static func kThingWords(_ text: String) -> [String] {
+        var t = text.pyLower
+        for (_, pattern) in kTypes { t = pattern.sub(t, " ") }
+        return BrainRules.recallWord.findall(t).filter { !BrainRules.recallStop.contains($0) && ($0.pyLen >= 3 || more[$0] != nil) }
+    }
+
+    public static func asksThing(_ text: String, said: [String]) -> Bool {
+        let t = norm(text)
+        if asks(t) || BrainRules.recallHis.found(t) || BrainRules.recallCount.found(t) || BrainRules.recallPRhet.found(t)
+            || BrainRules.recallPNot.found(t) || !kAsk(t) { return false }
+        let kinds = kTypes.filter { $0.1.found(t) }.map(\.0)
+        let words = kThingWords(t)
+        guard let kind = kinds.first, !words.isEmpty else { return false }  // no value type, or nothing named
+        for x in said {
+            for line in norm(x).components(separatedBy: "\n") {
+                for r in sentences(line) where !r.pyStrip().isEmpty {
+                    let rowKeys = keys(r)
+                    if words.allSatisfy({ rowKeys.contains(root($0)) || rowKeys.contains($0.pyPrefix(5)) }) && kRowType(r, kind) {
+                        return true  // a row holds the whole asked thing and a value of the type asked
+                    }
+                }
+            }
+        }
+        return false
+    }
+
     /// Round 52: tier 2's gate from closed parts in any order (recall_care._wide_parts): something of his, an ask
     /// part anywhere, and none of D-438's exclusions.
     static func wideParts(_ text: String) -> Bool {

@@ -1296,6 +1296,63 @@ def asks_wide(text: str) -> bool:
             and (any(_wide_part(s) for s in (_sentences(text) or [text])) or _wide_parts(text)))
 
 
+# Round 54c2 (D-470 2): an ask with no "my" after a thing of theirs that a row they gave holds whole ("When's the dentist?"
+# with "The dentist is Thursday at 3." given). The one new closed part: the ask word, and the value type it wants.
+_K_TIME = re.compile(r"\b(?:when|when's|what\s+time|what\s+day|what\s+date|which\s+day|date|time|day|due|deadline)\b", _I)
+_K_CODE = re.compile(r"\b(?:code|password|passcode|combo|combination|pin|order\s+number|tracking\s+number|reference)\b", _I)
+_K_NUMBER = re.compile(r"\b(?:how\s+(?:much|many|far|long|old|big|tall|heavy|high)|cost|price|quote|estimate|fee|bill|paid|weigh|"
+                       r"weight|distance|score|number|size|count|which\s+(?:room|desk|seat|platform|gate|locker|bus|table|floor|"
+                       r"pitch|row))\b", _I)
+_K_TYPE = (("time", _K_TIME), ("code", _K_CODE), ("number", _K_NUMBER))
+_K_WEEKDAY = re.compile(r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow)\b", _I)
+_K_MONTH = re.compile(r"\b(?:" + "|".join(_MONTHS) + r")\b", _I)
+_K_DIGIT_TOKEN = re.compile(r"\b[A-Za-z-]*\d[\w-]*\b")
+_K_ORDINAL = re.compile(r"\b\d{1,2}(?:st|nd|rd|th)\b")
+
+
+def _k_row_type(row: str, kind: str) -> bool:
+    """Does the row carry a value of the type asked? A number that is a clock time is the time type's, not the number
+    type's."""
+    if kind == "time":
+        return bool(_times(straight(row).lower())[1] or _K_WEEKDAY.search(row) or _K_MONTH.search(row)
+                    or _D_DATE.search(row) or _K_ORDINAL.search(row))
+    if kind == "code":
+        return bool(_K_DIGIT_TOKEN.search(row))
+    return bool(_numbers(_times(straight(row).lower())[0]))
+
+
+def _k_ask(text: str) -> bool:
+    return bool(_P_WH.search(text) or _P_CUE.search(text)) or any(
+        s.rstrip().endswith("?") and not _P_VERB.search(s) and not _P_CLAUSE.search(s) and not _P_ALONE.match(s)
+        for s in _sentences(text))
+
+
+def _k_thing_words(text: str) -> list[str]:
+    t = text.lower()
+    for _kind, pattern in _K_TYPE:
+        t = pattern.sub(" ", t)
+    return [w for w in _WORD.findall(t) if w not in _STOP and (len(w) >= 3 or w in _MORE)]
+
+
+def asks_thing(text: str, said: Iterable[str]) -> bool:
+    """Round 54c2: does he ask, with no "my", for a value of a type the ask word names (a time, a code, a number) after
+    a thing a row of what he gave holds whole, with a value of that type in the row?"""
+    text = _norm(text)
+    if asks(text) or _HIS.search(text) or _COUNT.search(text) or _P_RHET.search(text) or _P_NOT.search(text) \
+            or not _k_ask(text):
+        return False
+    kinds = [kind for kind, pattern in _K_TYPE if pattern.search(text)]
+    words = _k_thing_words(text)
+    if not kinds or not words:
+        return False  # an ask after no value type, or after nothing named: not this gate's
+    rows = [r for x in said for line in _norm(x).split("\n") for r in _sentences(line) if r.strip()]
+    for r in rows:
+        keys = _keys(r)
+        if all(_root(w) in keys or w[:5] in keys for w in words) and _k_row_type(r, kinds[0]):
+            return True  # a row holds the whole asked thing and a value of the type asked
+    return False
+
+
 _C_VERB = (r"have|had|were|are|was|turned|turn|turns|paid|pay|pays|owe|owed|spent|spend|ran|run|weigh|weighed|live|lived|"
            r"work|worked|parked|park|grew\s+up|went|go|met|meet|moved|move|studied|study|left|bought|named|called|married|"
            r"started|start|finished|stayed|visited|play|played|drove|drive|take|took|keep|kept|ate|eat|support|supported|"

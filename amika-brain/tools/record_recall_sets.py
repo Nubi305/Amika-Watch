@@ -34,7 +34,7 @@ WEEK = REPO / "testkit/evals/character/week/week.json"
 def _line(set_name: str, cid: str, text: str, said: list[str], context: str = "") -> dict:
     return {"set": set_name, "id": cid, "text": text, "said": said, "context": context,
             "asks": recall_care.asks(text), "held": recall_care.held(text, said, context),
-            "wide": recall_care.asks_wide(text)}
+            "wide": recall_care.asks_wide(text), "thing": recall_care.asks_thing(text, said)}
 
 
 def lines() -> list[dict]:
@@ -73,6 +73,9 @@ def lines() -> list[dict]:
     for part in ("gate_life", "gate_talk"):
         for c in d6[part]:
             out.append(_line(f"6d/{part}", c["id"], c["text"], []))
+    for name in ("nomy54c", "nomy54c2", "nomy54c3"):  # round 54c2: an ask with no "my" after a thing a row holds
+        for c in json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())["cases"]:
+            out.append(_line(name, c["id"], c["his"], c["held"]))
     for name in ("recall-heldout", "recall-heldout-2", "recall-heldout-3", "backstory", "backstory-2", "heldout"):
         for c in json.loads((CASES / f"{name}.json").read_text()):
             turns = [t if isinstance(t, str) else (t.get("user") or t.get("text") or "") for t in c.get("turns", [])]
