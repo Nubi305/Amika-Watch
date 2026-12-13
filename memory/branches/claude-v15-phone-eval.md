@@ -5214,3 +5214,13 @@ Rejected: not stated.
 Replaying each week log's raw replies through its own tree's whole brain (no model called) reproduced 60 of 60 spoken replies in both logs. Cuts: lead log, recall_care.repair 9 sentences and day_care.repair 1 (5 turns); parity-guard log, recall_care.repair 9 sentences (4 turns). Blind labels by a separate agent: all 19 cut sentences were right to cut; the one uncut control sentence was judged fine to say. Tool: scratchpad/dctools/week_replay.py TREE LOG OUT.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14346 subagent","8072da25:L14353 agent","8072da25:L14354 tool","8072da25:L14379 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48003 Crisis screen export for the Swift parity: --base takes the revision folder; only the default fp16 matches the pin
+`python tools/export_crisis_screen.py` run with the system python failed: `ModuleNotFoundError: No module named 'scipy'`. Run with `--base` set to the `crisis/` folder it failed: `bridge.crisis_model.ScreenModelMissing: model.safetensors`. What worked: `--base` set to the revision folder `crisis/crisis-screen/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a` with `amika-watch-bridge/.venv/bin/python -I`. With `--quant int8` the file was 44608192 bytes and not the pinned file; with the default fp16 it was 77266688 bytes, sha256 e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f, which matches the phone's pin in CrisisScreenModel.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14759 tool","8072da25:L14774 tool","8072da25:L14781 tool","8072da25:L14800 tool","8072da25:L14803 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-48009 Speaks-first fair-lines count: 34 deserving states, and round 5 and round 4 counts by deserve.py
+The 34 deserving states (deserve.py in sf/): blind outcome_to_ask, upcoming_today_or_tomorrow and both (18); blind2 on_the_day and day_after (5); blind3 on_the_day, day_after, two_days_ahead and relative (11). Round 5 spoke in 17 of 34 casual and 16 of 34 fp; round 4 spoke in 11 casual and 13 fp. The earlier figure of 18 of 34 for round 5 was wrong.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14846 agent","8072da25:L14851 tool","8072da25:L14856 agent","8072da25:L14857 tool","8072da25:L14897 agent"],"by":["claude-code"]} -->
