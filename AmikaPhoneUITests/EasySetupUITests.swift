@@ -976,12 +976,8 @@ final class EasySetupUITests: XCTestCase {
         let addMac = app.buttons["setupAction-mac"].firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: 10), "the Mac's row in Show all")
         try withinBudget("\(tag)-sheet")
-        // The same card as Settings > Setup, whose contrast audit did not complete at this size (-56): measured in its
-        // place by the existing mechanism, held to 4.5:1, a completed pass used as it is (SetupCardContrastTests).
-        _ = try auditInGroups(app, [title], through: addMac, tag,
-                              measuredContrast: "-56 on the Setup card at this size (probe 47693731443); measured below and in SetupCardContrastTests")
-        try withinBudget("\(tag)-audited")
-        // The measure: the section placed again, each part's frame against the sheet's window and the clear zone.
+        // The measure first, so it prints whatever the audit finds (Compile 49082925229 stopped at the audit and printed
+        // none): the section placed, each part's frame against the sheet's window and the clear zone.
         place(app, title, addMac, "\(tag)-measure")
         let window: CGRect = app.windows.firstMatch.frame
         let zone = clearZone(app)
@@ -1001,6 +997,14 @@ final class EasySetupUITests: XCTestCase {
         XCTAssertLessThanOrEqual(line.frame.maxY, addMac.frame.minY + 0.5, "the line ends above Add my Mac: \(line.frame), \(addMac.frame)")
         XCTAssertGreaterThanOrEqual(addMac.frame.height, 44, "Add my Mac at least 44 pt tall: \(addMac.frame)")
         XCTAssertTrue(addMac.isHittable, "Add my Mac can be tapped: \(addMac.frame)")
+        try withinBudget("\(tag)-measured")
+        // The same card as Settings > Setup, whose contrast audit did not complete at this size (-56): measured in its
+        // place by the existing mechanism, held to 4.5:1, a completed pass used as it is (SetupCardContrastTests).
+        _ = try auditInGroups(app, [title], through: addMac, tag,
+                              measuredContrast: "-56 on the Setup card at this size (probe 47693731443); measured below and in SetupCardContrastTests")
+        try withinBudget("\(tag)-audited")
+        placeIfMoved(app, addMac, "\(tag)-add-mac")
+        XCTAssertTrue(addMac.isHittable, "Add my Mac can be tapped after the audit: \(addMac.frame)")
         addMac.tap()
         XCTAssertTrue(app.staticTexts["macCommand"].firstMatch.waitForExistence(timeout: 10), "the Mac's sheet replaces Show all")
         try withinBudget("\(tag)-done")

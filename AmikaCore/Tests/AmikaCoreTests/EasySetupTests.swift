@@ -1191,6 +1191,10 @@ struct FirstReplyWithNoMacTests {
         #expect(body.contains("AUDIT-EASYSETUP-MEASURE"))
         #expect(body.contains("budget = (600, 500)"))
         #expect(body.contains("addMac.isHittable"))
+        // Compile 49082925229: the audit failed first and no MEASURE line printed. The measure comes before the audit.
+        let measure = try #require(body.range(of: "print(\"AUDIT-EASYSETUP-MEASURE"))
+        let audited = try #require(body.range(of: "try auditInGroups("))
+        #expect(measure.lowerBound < audited.lowerBound, "the measure prints before the audit")
     }
 }
 
