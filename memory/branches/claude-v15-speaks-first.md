@@ -307,3 +307,13 @@ Why the gap was found: writing the D-443 and D-452 named tests turned up that "n
 SpeaksFirstSpace.asks does not read 'need some space' (no 'I' before it) as an ask for space. Found by writing the D-443 / D-452 named tests in both wordings; the test failed with: Expectation failed: SpeaksFirstSpace.asks(ask.casual -> "need some space"). The one check-in after a flag still comes; only the hold on her other lines is missed.
 
 <!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5387 tool","e16b16d4:L5391 agent","e16b16d4:L5392 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-2204 Speaks-first round 6 check_all result on 93735702
+On claude/v15-speaks-first at 93735702 (code f1f6ea81), `bash .github/scripts/check_all.sh` ended ALL PASSED. Swift: 2952 tests in 544 suites passed with 1 known issue (casual 'need some space' ask). Bridge: 3702 passed, 23 skipped. amika-brain: 2170 passed, 1 skipped, 1 xfailed. Evals: 405 passed. No app-target change, so no Compile run was needed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5617 tool","e16b16d4:L5621 tool","e16b16d4:L5624 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-2205 Her lines' quiet hours are set in Settings > Hourly
+Her speaks-first lines keep to settings.quietHours (read in SpeaksFirst.swift). In the app it is set in Settings > Hourly: the 'Quiet Hours' switch (SettingsGroupViews.swift HourlySettingsSection) and 'Quiet Hours times' (QuietHoursLink in SettingsWiringViews.swift, opening QuietHoursScreen). No code reads quiet hours from the words of a person's message.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5660 tool","e16b16d4:L5664 tool","e16b16d4:L5669 tool","e16b16d4:L5673 agent"],"by":["claude-code"]} -->
