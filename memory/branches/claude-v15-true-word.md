@@ -810,3 +810,9 @@ After `git fetch -q origin claude/epic-brown-wgr4lg`, `git merge-base --is-ances
 On the scratchpad copy a2 (not the repo), the 80-row after-can't set ac/set.json (warm 30, reading 30, tip 20; built by gen.py run with python3 -I) gave warm after_kept 20 of 30 before the shared 56-2 patch and 28 of 30 after it. Reading after_kept was 4 of 30 after the patch. Tip cant_kept was 19 of 20. These are counts on the scratch copy only, not a measured bar.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13498 tool","1636f301:L13518 tool"],"by":["claude-code"]} -->
+
+## F-general-1900 A deny-side keep after her can't lets sideways false deeds stand
+Round 56 item 2 (true-word, 2026-12-13): after_cant kept her next sentence when claims_any found no claim in it. On the blind deed sets, false deeds that stand went from 38 to 46: her sideways deeds after a can't ('The oven's heating to 180 as we speak', 'The bill is settled, though', 'I've placed the flower order') are caught only by the closed allow-list. No class's claims() catches them, and claims(cls=buy) misses 'placed the order'. Not shipped. Any keep after a can't must be a closed list of shapes, not a claim deny-list (D-422, D-450). Fresh acf set: warm 17->28/30, reading cut 21->20/30, tip 5->18/20.
+Why: Measured on the blind deed sets: 8 more false deeds stood
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
