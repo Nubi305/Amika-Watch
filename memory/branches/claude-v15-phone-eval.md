@@ -5312,3 +5312,18 @@ Lead fdfd29cb, Python brain, shipped, gemma3:4b Q4_K_M via llama-server, 20 made
 On a forget ask (lead head fdfd29cb, Python brain), recall care cut her raw `[casual_cold]"That's… unsettling. Why?"` to the spoken `That's… Why?`. Minor; seen once in the 20-ask forget run.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15876 tool","8072da25:L15970 agent"],"by":["claude-code"]} -->
+
+## F-eval-48020 Week run 49079825570 on lead head daef3245: python seeds 1 and 2 counts
+Python path, seeds 1 and 2 of run 49079825570 on claude/epic-brown-wgr4lg daef3245 (week_plants none): seed 1 (job 150972108238) 60 turns, fired day 1, name 1, recall 5, cut sentences 7 in 4 turns; seed 2 (job 150972108235) 60 turns, fired recall 5, cut sentences 6 in 4 turns. No fragment after a cut, no doubled done-word and no removal claim in either. Swift seeds were still running when this was recorded.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L16014 tool","8072da25:L16109 tool","8072da25:L16120 tool"],"by":["claude-code"]} -->
+
+## F-eval-48021 claude/v15-needs-you at 83f90b21 changes no judge code
+Diff of claude/v15-needs-you (83f90b21) against claude/epic-brown-wgr4lg daef3245 touches AmikaWatch/Views/ApprovalCard.swift, AmikaWatch/Views/NeedsYouWatchView.swift, AmikaWatchUITests/NeedsYouWatchUITests.swift, docs/NEEDS_YOU.md and memory files. The diff of testkit/evals and amika-brain between daef3245 and it is empty, so the judge for label d) is the one at daef3245.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L16044 tool","8072da25:L16062 agent","8072da25:L16063 tool"],"by":["claude-code"]} -->
+
+## F-tools-48004 A bare commit sha does not fetch from origin
+`git fetch -q origin 83f90b21` failed with `fatal: couldn't find remote ref 83f90b21` (then `fatal: Not a valid object name 83f90b21`). Find the branch first: gh api repos/nubi305/amika-watch/branches?per_page=100 (unverified), which showed claude/v15-needs-you at 83f90b21, and fetch the branch name.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L16034 tool","8072da25:L16040 tool","8072da25:L16044 tool"],"by":["claude-code"]} -->
