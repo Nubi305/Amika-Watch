@@ -1135,3 +1135,29 @@ The Compile run failed on a footer `.exists` check with no wait in DeleteAllUITe
 WatchConnectivityManager.send(_:onError:) calls session.sendMessage with an errorHandler and no queue. Only sendOrQueue queues (sendToPhone, approvals, health samples). The Watch's talkRequest, talkStart, talkInterrupted (Stop) and textRequest go through send. A Linux interleaving test must not let such a Watch message survive an iPhone relaunch.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L18888 tool","722d2df1:L18896 tool","722d2df1:L18900 agent","722d2df1:L18915 agent"],"by":["claude-code"]} -->
+
+## F-ci-17710 PhoneWatchReplyUITests skips outside art-proof; Watch talk reply not probed in the simulator job
+PhoneWatchReplyUITests skips outside the claude/v15-art-proof branch, so the Watch talk reply cannot be probed in the simulator job. Not measured on the Watch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-17750 54-1: a resend after the fixed line is confirmed gets reply_gone, never silence
+Decision: ReplyKeeper.fixedLineAgain returns nil when the ledger says the turn is gone, so the manager answers reply_gone (the Watch ends the turn) and not silence. Test: aResendAfterTheConfirmGetsGoneNotSilence in Round53FixedLineAgainTests; the Round52 Link replica now records gone.
+Why: the lead's reviewer NIT (54-1): "gone", not silence, after the confirm.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19067 agent","722d2df1:L19073 agent","722d2df1:L19079 agent","722d2df1:L19094 agent","722d2df1:L19104 agent"],"by":["claude-code"]} -->
+
+## D-17751 Delete All UI test: footer check waits and drags instead of one check
+Decision: the footer check in DeleteAllUITests waits up to 5 s, then makes up to 3 small drags (press and drag from 0.7 to 0.5 of the height), each followed by a wait, instead of one check after the swipes.
+Why: Compile 49033008384 failed in DeleteAllUITests.testTheWrongWordDeletesNothing; the footer sits below the button in a lazy list.
+Rejected: a full slow swipeUp, because a full swipe could push the Delete All button off screen before the next tap.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19041 agent","722d2df1:L19052 agent","722d2df1:L19058 agent"],"by":["claude-code"]} -->
+
+## D-17752 Find 1 fixed in WatchTurnDoor: a refused Talk's lost last chunk is answered by a clock
+Decision: a Talk first seen during Delete All gets its fixed line once when its last chunk has not come in time. WatchTurnDoor keeps the clock (refusedDue(at:) (unverified)), and PhoneModel.checkAssemblers polls it every 0.5 s and calls refuseDuringWipe. The door's `chunk` and `wipeAssemblers` take an `at:` time. Sha 2's lead ruling is still pending on the two finds.
+Why: find 1 of F-door-17700: a Talk begun during Delete All whose last chunk is lost is never answered, and the Watch gives up only after TalkMachine.giveUpAfter (40 s).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19203 agent","722d2df1:L19206 agent","722d2df1:L19217 agent"],"by":["claude-code"]} -->
