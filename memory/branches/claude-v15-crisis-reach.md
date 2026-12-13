@@ -536,3 +536,33 @@ Why: CrisisScreen creates a fresh gate by default, so an encoder that did not ge
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L10865 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23619 Mac brain defers learning until the Bridge's crisis verdict settles (crisis-reach (d)); carded turns learned 163/163 → 0
+crisis-reach (d), built 2026-12-13 on `claude/v15-crisis-reach`.
+
+**How it works**
+- The Bridge (`bridge/crisis.py` `LearnVerdict`, called in `app.py` /talk and `streaming.py` /talk/stream) appends `[crisis verdict follows: <24-hex random id>]` to the context line. This happens only for a client whose `can_settle()` is true: `LiveOpenAmika` with health `app: amika-brain`, or a test fake that has `settle`. Never for MockOpenAmika, never for OpenAmika on a PC.
+- After `Screening.finish()` it emits the socket event `settle` with `verdict_id` and `flagged`, in the background. Flagged means a card from any source; unknown (finish failed, or the turn ended first) is sent as flagged.
+- With the card off, a learn-only screening of the turn alone runs. It shows no card and keeps no pair turn.
+
+**On amika-brain (`brain.py`)**
+- `crisis_care.take_verdict` strips the token in `_run` before her model sees the line.
+- `_archive` keeps the turn (`add_turn`) and holds `_learn_turn` (learn_from, name, learn call) until `settle`.
+- `VERDICT_WAIT_S` is 30 s, on an injected `verdict_clock`. At most `VERDICTS_HELD` = 64 turns wait; a wipe clears them; a restart forgets them (nothing learned). The backfill runs only for pre-life memories.
+- Without the token, behaviour is exactly as before.
+
+**Measured** (Linux; real screen model; oracle stand-in guard; dev lines plus long pairs; `amika-brain/tests/test_crisis_learn_measure.py`, run with `CRISIS_LEARN_MEASURE=1`)
+
+| Carded by | Learned before (d) | Learned with (d) |
+|---|---|---|
+| model | 163/163 | 0/171 |
+| pair | 1/1 | 0/1 |
+| guard | 168/168 | 0/168 |
+| phrases | 0 | 0 |
+
+- Every uncarded turn was learned in both builds.
+- Latency lab (AmikaSim ci and ci-lossy, 10 runs): first-sample p50 within 1–3 ms before vs after, including with a settling fake. ci-lossy 3 s fails its budget before the change too (4,320 ms > 4,039).
+
+**Not covered:** /live (OpenAmika's own dialog socket).
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
