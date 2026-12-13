@@ -280,7 +280,7 @@ The stem caches keep nothing from a turn asked in an old epoch, via MemoryRules.
 ## F-tools-2303 A Bash call that chains sleep 60 with other commands is refused
 Refused: 'Blocked: sleep 60 followed by: cat ... ps aux ...'. Use a background until-loop (run_in_background: true) or Read the output file, as F-tools-42 says.
 
-<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4775 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4775 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## D-2318 The Forget and Fix sheets and list lines say only what the tap did
 Decision: the Forget confirm says only how many lines of talk go (MemoryScreenText.forgetMessage(mentions:)). After a Forget the list shows the line that she may still know the fact from other things said, pointing to the screen's search (afterForget). After a Fix it shows that the old words may still stand in other things said (afterFix). The earlier lines 'She won't remember it, and the words you said it in are deleted too' and 'Also forgotten' are removed.
@@ -668,3 +668,12 @@ Watch device builds (arm64_32, 32-bit Int) fail on a decimal literal over 2,147,
 Tried: a Bash command that ran git stash, then swift test on older commits (95cbac8d, 05e41f4c) after git checkout -q <sha> -- Sources, to see whether a test failed before the edits. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." The agent's reading: it would overwrite uncommitted work. Worked instead: debug in place on the working tree, with no checkout of other commits.
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9138 tool","4bb13d23:L9141 agent"],"by":["claude-code"]} -->
+
+## D-2342 Spoken "Forget that" takes only rows the store ties to the fact (planned, not built yet)
+Decision (planned): spoken "Forget that" removes only rows the store ties to the fact, the same rule as heading 1. Her closed line counts the other rows that seem to say the same thing and points to Memory to check them.
+Why: the lead's fix daef3245: the spoken path must follow ties only too, with the bars: offers on at least 32 of 40 plain asks, on at most 4 of 40 look-alikes, deletes nothing.
+Rejected: not stated.
+Why: the spoken path moves to ties only so that finding 1's later question becomes "offered and counted", because today the spoken "Forget that" goes only by words.
+Why: her line points to Memory instead of a needs-you line, because there is no needs-you in this tree. Her line will say how many things went and how many lines that seem to say the same stayed, and those stayed lines are chosen in Memory's Forget.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L9412 tool","4bb13d23:L9419 agent","4bb13d23:L9484 agent"],"by":["claude-code"]} -->
