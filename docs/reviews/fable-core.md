@@ -2861,3 +2861,6 @@ parts of MeaningEncoderTests, MeaningTimingTests, MeaningSharesAThreadTests, Cri
 WatchTurnInterleavingTests: none found. One suspicion, read and not run, no defect shown: the hand-made
 TaskExecutor in MeaningSharesAThreadTests (jobs kept as UnownedJob and run later on a dispatch queue beside an
 endless task cancelled at the test's end). Not run under a sanitizer here.
+
+The suspicion, run: MeaningSharesAThreadTests alone, 200 times, on a clean build of daef3245 (Linux, Swift 6.2; my
+own untracked probe tests were in the tree): 200 passed, 0 died, 0 failed. The suspicion is not supported.
