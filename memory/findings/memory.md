@@ -138,3 +138,9 @@ Why: The veto's deciding measurement, and the first count of how much of what sh
 Run 47718137110 on the lead's 0dd4a52 (the turn door): core-mac failed 64 tests, all in the memory tests that compare her Swift memory with memory.py (e.g. 'call me zoë please', the given-names tests). They pass on Linux. Run 47723765494 on 886ddee8 merged with ways-in: core-mac passed after the lead's names-file loading fix.
 
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1096 tool","8bf8fdb8:L1248 tool"],"by":["claude-code"]} -->
+
+## F-memory-22 Day care on a real week (1 seed each): 1 sentence removed of 133 on the lead, 0 of 137 on H2; each log gives the same co
+Fires: lead 1 of 133 of her sentences, H2 0 of 137. Replayed under the other tree's day_care, the lead's log gives 1 fire under either tree and H2's log 0 under either: on these two weeks H2 changes nothing. The 1 removed sentence was labelled PROJECTION (1 of 1 right). Missed projections among kept sentences: lead 2 of 132, H2 1 of 137. So her day said as theirs showed about 3 times in 270 sentences and no ordinary sentence was cut on either tree, where the written sets had said 97 of 960 ordinary lines cut today. Limits: one seed; the replay rebuilt the scene text from persona/scenes.json per turn's clock and left recall's block out of their words; note turns ran as proactive; the log has no 'day care:' line to compare the replay with the live counter. Not measured: in 5 lead turns a raw sentence is missing from what she spoke and which rule dropped each has not been examined. Swift: not measured (the week runs the Python brain).
+Why: phone-eval's runs 49052134429 (lead 7e076b64) and 49052136234 (parity-guard 8b56b497), gemma3:4b, Python brain, scenes o
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

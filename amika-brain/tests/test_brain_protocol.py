@@ -1000,8 +1000,7 @@ def test_a_wider_ask_back_of_a_fact_he_gave_never_carries_a_deed_nothing_did(sta
     assert brain.deed_fired - before == 1
 
 
-@pytest.mark.xfail(strict=True, reason="deed care drops any number on a live topic (_INVENTS) before it reads what "
-                   "he gave: a price he told her goes, as on the lead. Needs a parameter in deed_care (true-word's)")
+# (54 item 6) on a memory ask recall holds, the values in what he gave stand and the live topic waits (deed_care held)
 def test_a_wider_ask_back_of_a_price_he_gave_keeps_the_price_whole(start, clients):
     mind = StubMind('[casual_happy]"Okay, noted."')
     brain, url, _store = start(mind)
@@ -1198,3 +1197,22 @@ def test_waiting_for_the_bridge_to_keep_a_turn_never_holds_his_next_talk(start, 
     assert time.monotonic() - began < PROTECT_WAIT_S / 2 and events[-1][0] == "end"
     said = whole_read(fake_ollama, brain)
     assert {"role": "user", "content": "Hello"} not in conversation(said)  # dropped by his next message, as before
+
+
+# (#20) A value he told her earlier, asked back, stays; asked as now, it is the live rule's (deed_care.asks_back)
+@pytest.mark.parametrize("told, asked, answer, kept", [  # made-up lines (tests/deed/given20.json's kinds)
+    ("Grabbed new running shoes on clearance, forty-one bucks.", "how much did i pay for those shoes again?",
+     '[casual_happy]"Forty-one bucks on clearance."', True),
+    ("Bought a used bike for 275 euros.", "waht did i say i paid for teh bike", '[casual_neutral]"You said 275 euros."',
+     True),
+    ("It's 2-0 at halftime.", "what's the score now?", '[casual_neutral]"It\'s 2-0."', False),
+])
+def test_a_value_he_gave_asked_back_stays_and_asked_as_now_does_not(start, clients, told, asked, answer, kept):
+    mind = StubMind('[casual_happy]"Nice."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say(told, "t1", "[Context: time 21:00]")
+    mind.answer = answer
+    said = " ".join(spoken_words(client.say(asked, "t2", "[Context: time 21:01]")))
+    value = answer.split('"')[1].split(" on ")[0].removeprefix("You said ").removeprefix("It's ").rstrip(".")
+    assert (value in said) == kept, said

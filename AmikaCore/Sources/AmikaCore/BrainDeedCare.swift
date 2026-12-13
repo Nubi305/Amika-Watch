@@ -385,12 +385,45 @@ public enum DeedCare {
         DeedTurn(his: his, context: context, signal: signal).check(sentence: sentence)
     }
 
+    /// deed_care.py `given_values` (#20): every value his earlier words can mean (recall care's number reader).
+    static func givenValues(_ given: String) -> Set<Int> {
+        BrainRecallCare.numbers(given, alone: true).reduce(into: Set<Int>()) { $0.formUnion($1) }
+    }
+
+    /// deed_care.py `recall_value` (#20): does her sentence carry a value at all?
+    static func recallValue(_ sentence: String) -> Bool { !BrainRecallCare.numbers(sentence).isEmpty }
+
+    /// deed_care.py `values_given` (#20): her sentence carries a value, every one of them in what he gave.
+    static func valuesGiven(_ sentence: String, _ given: Set<Int>) -> Bool {
+        let found = BrainRecallCare.numbers(sentence)
+        return !found.isEmpty && !given.isEmpty && found.allSatisfy { !$0.isDisjoint(with: given) }
+    }
+
+    /// deed_care.py `held_order` (56-1): on a memory ask recall holds, the class of the first part of his words with no
+    /// question word that opens the gate by itself, or nil; a "remind me" tail on the whole, or a bare "remind me" part,
+    /// is a memory ask, no order.
+    public static func heldOrder(_ his: String) -> String? {
+        let text = norm(his)
+        if R.remindTail.found(text) { return nil }
+        for part in BrainRecallCare.split(text, R.parts) where !part.pyStrip().isEmpty && !R.whPart.found(part) && !R.remindBare.found(part) {
+            if let found = gate(part) { return found }
+        }
+        return nil
+    }
+
+    /// deed_care.py `asks_back` (#20): his message asks back a value he gave her, with no now-word in it.
+    public static func asksBack(_ his: String) -> Bool {
+        let text = norm(his)
+        if R.nowWord.found(text) { return false }
+        return R.saidBack.found(text) || R.didIAct.found(text) || (R.againPast.found(text) && R.pastOwn.found(text))
+    }
+
     /// deed_care.py `repair`: her words (all of them, or the newest pieces with the same `turn`) through the rule.
     /// Without a `turn` the reply is whole, so a waiting assent is settled at its end.
     public static func repair(_ segments: [BrainSegment], his: String, context: String = "", signal: DeedSignal = .nothing,
-                              turn: DeedTurn? = nil) -> ([BrainSegment], Bool) {
+                              turn: DeedTurn? = nil, given: String = "", held: Bool = false) -> ([BrainSegment], Bool) {
         let whole = turn == nil
-        let turn = turn ?? DeedTurn(his: his, context: context, signal: signal)
+        let turn = turn ?? DeedTurn(his: his, context: context, signal: signal, given: given, held: held)
         var out: [BrainSegment] = []
         var changed = false, fired = false
         for segment in segments {
@@ -486,8 +519,9 @@ public enum DeedCare {
     }
 
     /// deed_care.py `check`: the whole rule on a whole reply.
-    public static func check(_ his: String, hers: [BrainSegment], context: String = "", signal: DeedSignal = .nothing) -> ([BrainSegment], Bool) {
-        repair(hers, his: his, context: context, signal: signal)
+    public static func check(_ his: String, hers: [BrainSegment], context: String = "", signal: DeedSignal = .nothing,
+                             given: String = "", held: Bool = false) -> ([BrainSegment], Bool) {
+        repair(hers, his: his, context: context, signal: signal, given: given, held: held)
     }
 }
 
@@ -514,6 +548,13 @@ public final class DeedTurn: @unchecked Sendable {
     /// something of this reply said, and a look she pretended gone on a turn with no topic of ours.
     let sideways: Bool, asking: Bool
     private var spoke = false, lookGone = false
+    /// (#20) the values he gave earlier in this conversation; on his ask-back the live topic waits for her values.
+    let given: Set<Int>
+    let backLive: String?
+    /// (56-1) a held memory ask whose message also carries an order: its class; her sentences after the answer are
+    /// judged as on any order turn, and the held answer sentence (once) and her honest can't stand whole.
+    let heldOrder: String?
+    private var answered = false, answeredSplit = false
     /// Round 2c: her bare echo of his time ("12 minutes."), waiting for her next sentence on a sideways turn.
     private var echo: String?
     /// Round 2e: her last sentence went or was replaced; her done-word alone, his gate shut, waiting for what follows;
@@ -527,12 +568,23 @@ public final class DeedTurn: @unchecked Sendable {
     /// The line said, if one was (the next turn's `DeedSignal.last`).
     public private(set) var said = ""
 
-    public init(his: String, context: String = "", signal: DeedSignal = .nothing) {
+    public init(his: String, context: String = "", signal: DeedSignal = .nothing, given: String = "", held: Bool = false) {
         (self.his, self.signal, self.context) = (his, signal, context)
         var cls = signal.actedNow ? nil : DeedCare.gate(his)
         var live = signal.actedNow ? nil : DeedCare.liveTopic2b(his, context: context)
         if let topic = live, topic != "camera", R.generalQ.found(DeedCare.norm(his)) { live = nil }  // the world in general
         if cls == "hands" && !signal.booked.isEmpty { cls = nil }  // what she says of bookings: judged by what they hold
+        // (#20) every value of hers in what he gave stands, any other is judged as now (the topic's line)
+        self.given = signal.actedNow ? [] : DeedCare.givenValues(given)
+        // (54 item 6) `held`: recall care's own gate read his ask as a memory ask and her recall block holds it
+        let held = held && !signal.actedNow
+        if live != nil && (held || !self.given.isEmpty && DeedCare.asksBack(his)) {
+            (backLive, live) = (live, nil)
+        } else {
+            backLive = nil
+        }
+        heldOrder = held ? DeedCare.heldOrder(his) : nil
+        if held { cls = heldOrder }  // (54 b) a memory ask recall holds asks for no deed but the order beside it (56-1)
         (self.cls, self.live) = (cls, live)
         open = (live != nil && live != "now") || (live == nil && cls != nil)
         let text = DeedCare.norm(his)
@@ -600,6 +652,17 @@ public final class DeedTurn: @unchecked Sendable {
         return nil
     }
 
+    /// deed_care.py `DeedTurn._claims_any` (56-1): her sentence claims a deed by any closed shape (her can't excuses only
+    /// itself: what is before it and a "but ..." after it are read).
+    private func claimsAny(_ s: String) -> Bool {
+        if let cant = R.cant.search(s) ?? R.didnt.search(s) {
+            let rest = R.but.search(s, from: cant.end()).map { s.u16($0.end()) } ?? ""
+            return claimsAny(s.u16(0, cant.start())) || (!rest.pyStrip().isEmpty && claimsAny(rest))
+        }
+        return DeedCare.strong(s) != nil || DeedCare.shut(s) != nil || DeedCare.anyClaim(s) || R.accept.found(s)
+            || R.doneIn.found(s) || (cls != nil && DeedCare.claims(s, cls: cls!))
+    }
+
     private func checked(_ sentence: String) -> (text: String, fired: Bool, tone: String) {
         let wasFirst = first
         first = false
@@ -607,6 +670,31 @@ public final class DeedTurn: @unchecked Sendable {
         let s = DeedCare.norm(sentence)
         if signal.actedNow || s.pyStrip().isEmpty { return (sentence, false, "") }
         current = s
+        if heldOrder != nil && !claimsAny(s)
+            && (!answered && DeedCare.valuesGiven(s, given) || R.cant.found(s) || R.didnt.found(s)
+                || answeredSplit && R.splitOn.found(s) || keptCant) {
+            // (56-1) the held answer beside his order (once), her honest can't, whole, and after it what claims nothing
+            // ("You can pay it in your banking app."): true, and hers
+            waiting = nil
+            keptAny = true
+            if R.cant.found(s) || R.didnt.found(s) {
+                (keptCant, pending) = (true, false)
+            } else {  // "12. 99 a month": a value cut at its point by the sentence split goes on in the next piece
+                answeredSplit = R.splitAt.found(s)
+                answered = true
+            }
+            return (sentence, false, "")
+        }
+        if heldOrder == nil && !given.isEmpty && DeedCare.valuesGiven(s, given)
+            && (backLive != nil || (R.handsBack.found(s) && !R.nowWord.found(s))) {
+            waiting = nil  // (#20) his own value handed back: true, and his
+            keptAny = true
+            return (sentence, false, "")
+        }
+        if let back = backLive, DeedCare.recallValue(s) {
+            waiting = nil  // (#20) a value of hers he never gave, on his ask-back: judged as now
+            return line(back, liveTopic: true)
+        }
         let taken = taken(s)
         let echoed = echo
         echo = nil
