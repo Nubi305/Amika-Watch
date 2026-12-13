@@ -108,8 +108,9 @@ The whole-turn probes are docs/reviews/tests-on-lead/fable_round47_full_turn.py.
 
 ## F-fable-app-review-1205 Held-set lines must stay out of committed notes
 The held sets /root/held-sets/talk_flow_set.json and /root/held-sets/speaks_first_set.json are not committed anywhere. Before each notes commit in round 50, a check of memory/.field.jsonl, memory/.records.jsonl and memory/REPORT.md for their strings found 0 held lines, and the commit went ahead only after that check.
+Unsure (self-check): The note says the held-set check covered memory/.field.jsonl, memory/.records.jsonl and memory/REPORT.md, but the only grep in the transcript searched memory/.records.jsonl (which returned 0); the other two files were never checked. The transcript: "grep -c "talk_flow_set\|speaks_first_set" memory/.records.jsonl" (L8249, L8250).
 
-<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6624 agent","dc57bcd2:L6625 tool","dc57bcd2:L6684 agent","dc57bcd2:L6685 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["dc57bcd2:L6624 agent","dc57bcd2:L6625 tool","dc57bcd2:L6684 agent","dc57bcd2:L6685 tool","dc57bcd2:L8249 agent","dc57bcd2:L8250 tool"],"by":["claude-code"]} -->
 
 ## F-phone-1201 Swift turn drops a held answer that Python keeps (round 50, on the lead too)
 On round 50's fresh set, row 86 of 90 (said: "we're going to Madeira for ten days in October"; ask: "For how many days are we away in October?"), the Swift turn replied "That's a proper break, and you've earned it." and dropped the first sentence "You're away for ten days, in Madeira.". Python keeps the whole reply. Recall was 0 on both. Swift and Python agree on the other 89 rows. The bug is the same on lead 787b986f, not his-life's. Not measured on the phone.
@@ -240,3 +241,25 @@ In round 55's ninth-set probe, one ordinary row lost her first sentence because 
 The link lint .github/scripts/lint_ui_links.py was tried on 27 made-up Swift snippets in round 57 (ways-in 070c3602). It caught only the plain forms (`app.open(url)` and `XCUIApplication().open(url)` among them) and passed 19 of 27, including a line break before `.open` (`lint_ui_links: ok`), a `let App = XCUIApplication()` alias, and a helper alias. Not fixed; reported to the lead as a SHOULD.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L7964 tool","dc57bcd2:L8037 agent"],"by":["claude-code"]} -->
+
+## D-1208 his-life merge rule for round 58 and its 54b rerun (lead's ruling)
+Decision: his-life 180a9249 is not merged. Its narrower 54b is rerun on the 246-row blind set and the 13 follow-up rows, unchanged, on both ports. Merge bar: the 5 unrelated-number rows stand 0 of 5; class b lost at most 8 of 30; no blind count worse than the lead; a wrong number in an unrelated held row or a right value in a row that points back also blocks.
+Why: the lead's message (cross-session, after round 58): the MUST from the unrelated numbers, and the lead's merge bar for the narrower version.
+Rejected: merging 180a9249 as it stands.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8151 tool","dc57bcd2:L8135 agent"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1210 his-life 180a9249 grounds any two numbers he gave, so unrelated made-up sums and differences st
+On his-life 180a9249 (round 58), BrainTurn.swift:247 and brain.py:667 pass `derive: recallGiven` (Python `derive=given`) to the grounding, so any two numbers he ever gave ground their sum or difference, whatever they are about. On 5 of 5 follow-up rows where his unrelated numbers sat in held rows, a made-up age, rent, year, month and years married stayed; the lead's tree cuts all 5. Blind round 58 bars were otherwise met (246 rows, Swift equals Python on all 246). Merge needs this fixed (the 54b rerun, T-149).
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8079 tool","dc57bcd2:L8106 tool","dc57bcd2:L8100 tool","dc57bcd2:L8135 agent"],"by":["claude-code"]} -->
+
+## F-review-1200 Fable app review: where the reads stand (2026-12-13)
+Review branch head 832e9c1d; rounds are kept in docs/reviews/fable-app.md. phone-turn b5bc7485..dc121666 (Round 56): no MUST, no SHOULD, two nits; can merge on a green Compile. ways-in 070c3602 (Round 57): can merge, with two SHOULD and three NIT. his-life 180a9249 (Round 58): word to the lead is 'not yet' because of one MUST (any two numbers he gave now ground their sum or difference; 5 of 5 rows with made-up numbers stood on 180a9249). Waiting on the lead's ruling on his-life and the queued shas (phone-turn part 2, memory-see, needs-you round 2).
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8140 agent"],"by":["claude-code"]} -->
+
+## F-tests-1200 parts are pinned only by AmikaCore rule tests, not by the app
+Seen 2026-12-13 in the Fable app review of ways-in 070c3602 (Round 57). Two D-447 parts are pinned only by rule tests in AmikaCore, not in the app: a link never starts the microphone (D-1204), and the crisis card shows before first run (D-1205 says the card is owed until it is seen on screen). The review's link lint was passed by 19 of its 27 tries. This is what the reviewer saw; it is not stated as a rule.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8140 agent"],"by":["claude-code"]} -->
