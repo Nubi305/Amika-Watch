@@ -1816,6 +1816,15 @@ _WH_PART = re.compile(r"\b(?:what|what'?s|whats|when|when'?s|whens|where|which|w
 _REMIND_BARE = re.compile(r"^\W*(?:(?:can|could|would|will) (?:you|u) |pls |please |quick(?:ly)? |hey )*remind me"
                           r"(?: again| pls| please| quick(?:ly)?)*\W*$", _I)
 _SPLIT_AT, _SPLIT_ON = re.compile(r"\d\.\s*$"), re.compile(r"^\s*\d")
+# (held read) On a held memory ask the live topic waits for her values (54 item 6) and his gate is shut (54 b), so
+# her "I checked your emails" was read by nothing: she says she looked at what only his phone holds. A closed shape:
+# her looking verb, then within three words a thing of his to read. What he sent her ("the message you sent me") is
+# hers to have read, and is not this.
+_READ_HIS = re.compile(r"\bi(?:'ve| have| had)? (?:just |already |also )?(?:checked|read|saw|seen|looked (?:at|through|over)|"
+                       r"went through|gone through|scanned|opened|had a (?:look|peek) (?:at|through)|peeked at)\b"
+                       r"(?:\W+[\w'-]+){0,3}?\W+(?:e-?mails?|inbox|mail|messages?|texts?|letters?|group chat|chats?|dms?|"
+                       r"voicemails?|photos?|pictures?|calendar|notifications?)\b", _I)
+_SENT_HER = re.compile(r"\byou (?:sent|wrote|texted|messaged|showed|gave) (?:me|it to me)\b|\bto me\b", _I)
 
 
 def held_order(his: str) -> Optional[str]:
@@ -1900,6 +1909,7 @@ class DeedTurn:
         # (56-1) a held memory ask whose message also carries an order: her sentences after the answer are judged as
         # on any order turn (his gate open, her side the closed list); the held answer sentence stands
         self.held_order = held_order(his) if held else None
+        self.held = held
         self.answered: bool | str = False  # (56-1) the held answer sentence stood: a later value is judged as on any order turn
         if held:  # (54 b) a memory ask recall holds asks for no deed: her claim is still read (strong)
             self.cls, self.open = self.held_order, self.held_order is not None
@@ -1962,6 +1972,8 @@ class DeedTurn:
         if self.signal.acted_now or not s.strip():
             return sentence, False, ""
         self.current = s
+        if self.held and _READ_HIS.search(s) and not _SENT_HER.search(s):
+            return self._line(self.back_live or "mail", live_topic=True)  # (held read) she never read his phone
         if self.held_order is None and self.given and values_given(s, self.given) and (
                 self.back_live is not None or (_HANDS_BACK.search(s) and not _NOW_WORD.search(s))):
             self.waiting = None  # (#20) his own value handed back: true, and his

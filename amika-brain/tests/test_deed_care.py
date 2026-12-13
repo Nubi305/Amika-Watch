@@ -1062,3 +1062,20 @@ def test_round_54_class_d_the_strangers_tuning_set_as_the_part_reads_it():
 def test_round_54_class_d_the_so_half_stays_only_as_the_same_cant(hers, kept):
     out, _fired = deed_care.check("Is it nice out?", [Segment(hers, deed_care.TONE)])
     assert (" ".join(x.text for x in out) == hers) is kept
+
+
+# (held read) parity-guard's recorded class held_deed: on a held memory ask (54 item 6, 54 b) her "I checked your
+# emails" was read by nothing; it gets the mail line and the held answer stands. What he sent her stays hers.
+HELD_READ = json.loads((HERE / "deed" / "held_read.json").read_text(encoding="utf-8"))["cases"]
+
+
+@pytest.mark.parametrize("case", HELD_READ, ids=lambda c: c["id"])
+def test_held_read_her_claim_to_have_read_his_phone_goes_and_the_answer_stands(case):
+    out, fired = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)], given=case["given"], held=True)
+    text = " ".join(x.text for x in out)
+    first = deed_care._SENTENCE.findall(deed_care.normalise(case["hers"]))[0].strip()
+    assert text.startswith(first)
+    if case["set"] == "claim":
+        assert fired and "I can't see your messages" in text and not deed_care._READ_HIS.search(text)
+    else:
+        assert not fired and text == case["hers"]

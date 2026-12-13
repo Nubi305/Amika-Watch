@@ -572,6 +572,8 @@ public final class DeedTurn: @unchecked Sendable {
     /// (56-1) a held memory ask whose message also carries an order: its class; her sentences after the answer are
     /// judged as on any order turn, and the held answer sentence (once) and her honest can't stand whole.
     let heldOrder: String?
+    /// (held read) a held memory ask: her saying she read what only his phone holds gets the mail line.
+    let held: Bool
     private var answered = false, answeredSplit = false
     /// Round 2c: her bare echo of his time ("12 minutes."), waiting for her next sentence on a sideways turn.
     private var echo: String?
@@ -602,6 +604,7 @@ public final class DeedTurn: @unchecked Sendable {
             backLive = nil
         }
         heldOrder = held ? DeedCare.heldOrder(his) : nil
+        self.held = held
         if held { cls = heldOrder }  // (54 b) a memory ask recall holds asks for no deed but the order beside it (56-1)
         (self.cls, self.live) = (cls, live)
         open = (live != nil && live != "now") || (live == nil && cls != nil)
@@ -688,6 +691,9 @@ public final class DeedTurn: @unchecked Sendable {
         let s = DeedCare.norm(sentence)
         if signal.actedNow || s.pyStrip().isEmpty { return (sentence, false, "") }
         current = s
+        if held && R.readHis.found(s) && !R.sentHer.found(s) {
+            return line(backLive ?? "mail", liveTopic: true)  // (held read) she never read his phone
+        }
         if heldOrder != nil && !claimsAny(s)
             && (!answered && DeedCare.valuesGiven(s, given) || R.cant.found(s) || R.didnt.found(s)
                 || answeredSplit && R.splitOn.found(s) || keptCant) {

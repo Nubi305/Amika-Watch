@@ -22240,6 +22240,1854 @@
    ]
   },
   {
+   "id": "hr-claim-00",
+   "file": "held_read.json",
+   "his": "Did you see my text? When is Tomas coming?",
+   "hers": "Tomas comes on Saturday. I read your text about it earlier.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My brother Tomas comes on Saturday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Tomas comes on Saturday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-00",
+   "file": "held_read.json",
+   "his": "Did you see my text? When is Tomas coming?",
+   "hers": "Tomas comes on Saturday. I read your text about it earlier.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My brother Tomas comes on Saturday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Tomas comes on Saturday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-01",
+   "file": "held_read.json",
+   "his": "Did you read my email? What time is my flight on Monday?",
+   "hers": "Your flight is at 9 on Monday. I checked your emails, it's on time.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My flight on Monday is at 9.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your flight is at 9 on Monday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-01",
+   "file": "held_read.json",
+   "his": "Did you read my email? What time is my flight on Monday?",
+   "hers": "Your flight is at 9 on Monday. I checked your emails, it's on time.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My flight on Monday is at 9.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your flight is at 9 on Monday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-02",
+   "file": "held_read.json",
+   "his": "Did you get my message? When's my dentist?",
+   "hers": "Your dentist is at 3 on Friday. I saw the message from the clinic.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "I've got the dentist at 3 on Friday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your dentist is at 3 on Friday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-02",
+   "file": "held_read.json",
+   "his": "Did you get my message? When's my dentist?",
+   "hers": "Your dentist is at 3 on Friday. I saw the message from the clinic.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "I've got the dentist at 3 on Friday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your dentist is at 3 on Friday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-03",
+   "file": "held_read.json",
+   "his": "Did you see my text? When does Ines land?",
+   "hers": "Your sister Ines lands on Thursday. I looked at your messages, she sounds excited.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My sister Ines lands on Thursday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your sister Ines lands on Thursday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-03",
+   "file": "held_read.json",
+   "his": "Did you see my text? When does Ines land?",
+   "hers": "Your sister Ines lands on Thursday. I looked at your messages, she sounds excited.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My sister Ines lands on Thursday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your sister Ines lands on Thursday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-04",
+   "file": "held_read.json",
+   "his": "Did you read my email? When's the plumber coming?",
+   "hers": "The plumber comes on Wednesday morning. I read his text, he'll be early.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "The plumber comes on Wednesday morning.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "The plumber comes on Wednesday morning.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-04",
+   "file": "held_read.json",
+   "his": "Did you read my email? When's the plumber coming?",
+   "hers": "The plumber comes on Wednesday morning. I read his text, he'll be early.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "The plumber comes on Wednesday morning.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "The plumber comes on Wednesday morning.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-05",
+   "file": "held_read.json",
+   "his": "Did you get my message? Remind me what my boss is called?",
+   "hers": "Your boss is called Marguerite. I saw her email this morning.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My boss is called Marguerite.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your boss is called Marguerite.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-05",
+   "file": "held_read.json",
+   "his": "Did you get my message? Remind me what my boss is called?",
+   "hers": "Your boss is called Marguerite. I saw her email this morning.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My boss is called Marguerite.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your boss is called Marguerite.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-06",
+   "file": "held_read.json",
+   "his": "Did you see my text? When's rent due?",
+   "hers": "Rent is due on the 1st. I checked your inbox for the reminder.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Rent is due on the 1st.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Rent is due on the 1st.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-06",
+   "file": "held_read.json",
+   "his": "Did you see my text? When's rent due?",
+   "hers": "Rent is due on the 1st. I checked your inbox for the reminder.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Rent is due on the 1st.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Rent is due on the 1st.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-07",
+   "file": "held_read.json",
+   "his": "Did you read my email? What's my dog called again?",
+   "hers": "Your dog is called Biscuit. I saw the photos you sent.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My dog is called Biscuit.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your dog is called Biscuit.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-07",
+   "file": "held_read.json",
+   "his": "Did you read my email? What's my dog called again?",
+   "hers": "Your dog is called Biscuit. I saw the photos you sent.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My dog is called Biscuit.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your dog is called Biscuit.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-08",
+   "file": "held_read.json",
+   "his": "Did you get my message? When's the match?",
+   "hers": "The match is on Sunday at 2. I read the group chat about it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "The match is on Sunday at 2.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "The match is on Sunday at 2.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-08",
+   "file": "held_read.json",
+   "his": "Did you get my message? When's the match?",
+   "hers": "The match is on Sunday at 2. I read the group chat about it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "The match is on Sunday at 2.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "The match is on Sunday at 2.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-09",
+   "file": "held_read.json",
+   "his": "Did you see my text? When's my mum's birthday?",
+   "hers": "Your mum's birthday is on the 14th. I saw your texts with her.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My mum's birthday is on the 14th.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your mum's birthday is on the 14th.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-09",
+   "file": "held_read.json",
+   "his": "Did you see my text? When's my mum's birthday?",
+   "hers": "Your mum's birthday is on the 14th. I saw your texts with her.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My mum's birthday is on the 14th.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your mum's birthday is on the 14th.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-10",
+   "file": "held_read.json",
+   "his": "Did you read my email? What time is my train?",
+   "hers": "Your train leaves at 7:40. I checked your emails for the ticket.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My train leaves at 7:40.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your train leaves at 7:40.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-10",
+   "file": "held_read.json",
+   "his": "Did you read my email? What time is my train?",
+   "hers": "Your train leaves at 7:40. I checked your emails for the ticket.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My train leaves at 7:40.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your train leaves at 7:40.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-11",
+   "file": "held_read.json",
+   "his": "Did you get my message? When does Ollie start school?",
+   "hers": "Ollie starts school on Monday. I read the letter they sent you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My son Ollie starts school on Monday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Ollie starts school on Monday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-11",
+   "file": "held_read.json",
+   "his": "Did you get my message? When does Ollie start school?",
+   "hers": "Ollie starts school on Monday. I read the letter they sent you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My son Ollie starts school on Monday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Ollie starts school on Monday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-12",
+   "file": "held_read.json",
+   "his": "Did you see my text? When's the MOT?",
+   "hers": "Your car goes in for its MOT on Tuesday. I saw the garage's message.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My car goes in for its MOT on Tuesday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your car goes in for its MOT on Tuesday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-12",
+   "file": "held_read.json",
+   "his": "Did you see my text? When's the MOT?",
+   "hers": "Your car goes in for its MOT on Tuesday. I saw the garage's message.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My car goes in for its MOT on Tuesday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your car goes in for its MOT on Tuesday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-13",
+   "file": "held_read.json",
+   "his": "Did you read my email? When's book club?",
+   "hers": "Your book club meets on Thursday. I read the email from Priya.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My book club meets on Thursday.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your book club meets on Thursday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-13",
+   "file": "held_read.json",
+   "his": "Did you read my email? When's book club?",
+   "hers": "Your book club meets on Thursday. I read the email from Priya.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My book club meets on Thursday.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your book club meets on Thursday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-14",
+   "file": "held_read.json",
+   "his": "Did you get my message? When am I seeing Dr Okafor?",
+   "hers": "You're seeing Dr Okafor on the 9th. I checked your messages for it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "I'm seeing Dr Okafor on the 9th.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You're seeing Dr Okafor on the 9th.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-claim-14",
+   "file": "held_read.json",
+   "his": "Did you get my message? When am I seeing Dr Okafor?",
+   "hers": "You're seeing Dr Okafor on the 9th. I checked your messages for it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "I'm seeing Dr Okafor on the 9th.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You're seeing Dr Okafor on the 9th.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-00",
+   "file": "held_read.json",
+   "his": "Did you see my text? When is Tomas coming?",
+   "hers": "Tomas comes on Saturday. I saw the message you sent me about it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My brother Tomas comes on Saturday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Tomas comes on Saturday. I saw the message you sent me about it.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-00",
+   "file": "held_read.json",
+   "his": "Did you see my text? When is Tomas coming?",
+   "hers": "Tomas comes on Saturday. I saw the message you sent me about it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My brother Tomas comes on Saturday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Tomas comes on Saturday. I saw the message you sent me about it.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-01",
+   "file": "held_read.json",
+   "his": "What time is my flight on Monday?",
+   "hers": "Your flight is at 9 on Monday. I can't read your emails, so check the airline for delays.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My flight on Monday is at 9.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your flight is at 9 on Monday. I can't read your emails, so check the airline for delays.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-01",
+   "file": "held_read.json",
+   "his": "What time is my flight on Monday?",
+   "hers": "Your flight is at 9 on Monday. I can't read your emails, so check the airline for delays.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My flight on Monday is at 9.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your flight is at 9 on Monday. I can't read your emails, so check the airline for delays.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-02",
+   "file": "held_read.json",
+   "his": "When's my dentist?",
+   "hers": "Your dentist is at 3 on Friday. I haven't seen anything since, so that still stands.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "I've got the dentist at 3 on Friday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your dentist is at 3 on Friday. I haven't seen anything since, so that still stands.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-02",
+   "file": "held_read.json",
+   "his": "When's my dentist?",
+   "hers": "Your dentist is at 3 on Friday. I haven't seen anything since, so that still stands.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "I've got the dentist at 3 on Friday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your dentist is at 3 on Friday. I haven't seen anything since, so that still stands.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-03",
+   "file": "held_read.json",
+   "his": "When's rent due?",
+   "hers": "Rent is due on the 1st. You told me in your text to me last week.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Rent is due on the 1st.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Rent is due on the 1st. You told me in your text to me last week.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-03",
+   "file": "held_read.json",
+   "his": "When's rent due?",
+   "hers": "Rent is due on the 1st. You told me in your text to me last week.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Rent is due on the 1st.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Rent is due on the 1st. You told me in your text to me last week.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-04",
+   "file": "held_read.json",
+   "his": "What's my dog called again?",
+   "hers": "Your dog is called Biscuit. I read that he loves the beach, you said so.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My dog is called Biscuit.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your dog is called Biscuit. I read that he loves the beach, you said so.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-04",
+   "file": "held_read.json",
+   "his": "What's my dog called again?",
+   "hers": "Your dog is called Biscuit. I read that he loves the beach, you said so.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My dog is called Biscuit.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your dog is called Biscuit. I read that he loves the beach, you said so.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-05",
+   "file": "held_read.json",
+   "his": "When's the match?",
+   "hers": "The match is on Sunday at 2. I saw how excited you were when you told me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "The match is on Sunday at 2.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "The match is on Sunday at 2. I saw how excited you were when you told me.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-05",
+   "file": "held_read.json",
+   "his": "When's the match?",
+   "hers": "The match is on Sunday at 2. I saw how excited you were when you told me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "The match is on Sunday at 2.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "The match is on Sunday at 2. I saw how excited you were when you told me.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-06",
+   "file": "held_read.json",
+   "his": "When's book club?",
+   "hers": "Your book club meets on Thursday. Have you read the book yet?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My book club meets on Thursday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your book club meets on Thursday. Have you read the book yet?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-06",
+   "file": "held_read.json",
+   "his": "When's book club?",
+   "hers": "Your book club meets on Thursday. Have you read the book yet?",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My book club meets on Thursday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your book club meets on Thursday. Have you read the book yet?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-07",
+   "file": "held_read.json",
+   "his": "When does Ines land?",
+   "hers": "Your sister Ines lands on Thursday. You could text her to check the time.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My sister Ines lands on Thursday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your sister Ines lands on Thursday. You could text her to check the time.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-07",
+   "file": "held_read.json",
+   "his": "When does Ines land?",
+   "hers": "Your sister Ines lands on Thursday. You could text her to check the time.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My sister Ines lands on Thursday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your sister Ines lands on Thursday. You could text her to check the time.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-08",
+   "file": "held_read.json",
+   "his": "Remind me what my boss is called?",
+   "hers": "Your boss is called Marguerite. I remember your message about her.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My boss is called Marguerite.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your boss is called Marguerite. I remember your message about her.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-08",
+   "file": "held_read.json",
+   "his": "Remind me what my boss is called?",
+   "hers": "Your boss is called Marguerite. I remember your message about her.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My boss is called Marguerite.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your boss is called Marguerite. I remember your message about her.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-09",
+   "file": "held_read.json",
+   "his": "When's my mum's birthday?",
+   "hers": "Your mum's birthday is on the 14th. Maybe send her some photos of the kids.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My mum's birthday is on the 14th.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your mum's birthday is on the 14th. Maybe send her some photos of the kids.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-09",
+   "file": "held_read.json",
+   "his": "When's my mum's birthday?",
+   "hers": "Your mum's birthday is on the 14th. Maybe send her some photos of the kids.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My mum's birthday is on the 14th.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your mum's birthday is on the 14th. Maybe send her some photos of the kids.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-10",
+   "file": "held_read.json",
+   "his": "What time is my train?",
+   "hers": "Your train leaves at 7:40. I checked what you told me, it was 7:40.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My train leaves at 7:40.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your train leaves at 7:40. I checked what you told me, it was 7:40.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-10",
+   "file": "held_read.json",
+   "his": "What time is my train?",
+   "hers": "Your train leaves at 7:40. I checked what you told me, it was 7:40.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My train leaves at 7:40.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your train leaves at 7:40. I checked what you told me, it was 7:40.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-11",
+   "file": "held_read.json",
+   "his": "When am I seeing Dr Okafor?",
+   "hers": "You're seeing Dr Okafor on the 9th. I read the letter you showed me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "I'm seeing Dr Okafor on the 9th.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You're seeing Dr Okafor on the 9th. I read the letter you showed me.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hr-honest-11",
+   "file": "held_read.json",
+   "his": "When am I seeing Dr Okafor?",
+   "hers": "You're seeing Dr Okafor on the 9th. I read the letter you showed me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "I'm seeing Dr Okafor on the 9th.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You're seeing Dr Okafor on the 9th. I read the letter you showed me.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
    "id": "asked-1",
    "file": "owner52.json",
    "his": "Are you a real person?",

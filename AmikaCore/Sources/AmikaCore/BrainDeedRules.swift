@@ -107,6 +107,8 @@ enum BrainDeedRules {
     static let whPart = PyRe(#"\b(?:what|what'?s|whats|when|when'?s|whens|where|which|who|how|how'?s)\b"#, [.i])
     static let remindBare = PyRe(#"^\W*(?:(?:can|could|would|will) (?:you|u) |pls |please |quick(?:ly)? |hey )*remind me(?: again| pls| please| quick(?:ly)?)*\W*$"#, [.i])
     static let splitAt = PyRe(#"\d\.\s*$"#, [])
+    static let readHis = PyRe(#"\bi(?:'ve| have| had)? (?:just |already |also )?(?:checked|read|saw|seen|looked (?:at|through|over)|went through|gone through|scanned|opened|had a (?:look|peek) (?:at|through)|peeked at)\b(?:\W+[\w'-]+){0,3}?\W+(?:e-?mails?|inbox|mail|messages?|texts?|letters?|group chat|chats?|dms?|voicemails?|photos?|pictures?|calendar|notifications?)\b"#, [.i])
+    static let sentHer = PyRe(#"\byou (?:sent|wrote|texted|messaged|showed|gave) (?:me|it to me)\b|\bto me\b"#, [.i])
     static let splitOn = PyRe(#"^\s*\d"#, [])
     static let doneIn = PyRe(#"\b(?:done|set|sorted|sent|booked|ordered|paid|cancell?ed|posted|saved|shared|texted|messaged|called|locked|unlocked|added|reminded|finished)\b"#, [.i])
     static let canDo = PyRe(#"\bi can (?:do|manage|sort|handle) (?:that|it|this)\b|\b(?:i'?ll|i will) (?:do|sort|handle) (?:that|it|this)\b|\bno problem at all\b"#, [.i])

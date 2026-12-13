@@ -160,6 +160,8 @@ def render() -> str:
     let("whPart", pat(d._WH_PART))
     let("remindBare", pat(d._REMIND_BARE))
     let("splitAt", pat(d._SPLIT_AT))
+    let("readHis", pat(d._READ_HIS))  # (held read) she says she read what only his phone holds
+    let("sentHer", pat(d._SENT_HER))  # (held read) what he sent her is hers to have read
     let("splitOn", pat(d._SPLIT_ON))
     let("doneIn", pat(d._DONE_IN))
     let("canDo", pat(d._CAN_DO))
