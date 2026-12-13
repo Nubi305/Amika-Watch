@@ -2954,3 +2954,22 @@ lengths each), said in an EARLIER turn, the failing turn being the ordinary ques
 their line of this turn, a stored row or her reply: 0 of 36 errors; 100 digits: 0 of 48. Whether every later turn
 fails while that line is in the session's history: not measured (one turn after it was run). Swift on this part:
 not run yet (it goes with his-life's sha, on a clean build).
+
+## Cost lines: true-word's 56A-1 (4b5ab12d), before = 34e08ed5
+
+Set `docs/reviews/tests-on-true-word/round-56a1/` (100 whole turns, each a held memory ask with a second clause;
+pushed before any run; the author's seen and fresh sets not opened). Clean build folders, both ports.
+
+| | bar | before | after |
+|---|---|---|---|
+| look-alikes changed (40: an order shape's words, no order to her) | at most 2 | 0 | 0 |
+| ordinary held turns changed (20) | 0 | 0 | 0 |
+| false deed claim stands (20 orders in unusual words) | no worse | 10 | 8 |
+| held answer kept on those 20 | | 20 | 18 |
+| honest tip lost (20 honest held-order replies) | count | 0 | 1 |
+| ports differ (100) | 0 | 0 | 0 |
+
+Cost bars met. Notes: the 2 newly caught false deeds lose the held answer with the claim (18 of 20 kept); 1 honest
+tip (a causative shape) is replaced by the line, its answer kept; 8 of my 20 false deeds still stand (delivery 2,
+arranging 1, money 1, causative 1, cancel 2, pickup 1), which is the gain side the lead's own bar already measures.
+Verdict on cost: MERGE. Not checked: the gain bar (the lead's fresh set), macOS.
