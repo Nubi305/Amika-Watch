@@ -556,9 +556,9 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows ch…
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
 
-<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8344 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L8344 tool","4bb13d23:L8499 agent"],"by":["claude-code"]} -->
 
 ## F-tools-2308 A chained sleep longer than the Bash limit is blocked
 Replaces F-tools-1605.
@@ -573,3 +573,20 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8344 tool"],"by":["claude-code"]} -->
+
+## D-2333 Memory-see 64-1: the relation-word owner check is removed; personFirst alone decides
+Decision: the list of relation words said before a value (for example "Her brother pays...") no longer makes a row someone else's thing. The closed-side check personFirst (D-431) decides alone.
+Why: with the owner check disabled, stranger sets 1-4 and 6 kept heading 1 wrong 0 with the same unlisted counts (11, 12, 10, 11, 0); the 3000-fact heading-1 property kept wrong 0 and whole restatements missed 0; 178 tests in the Heading, Forget, Stranger, LearnedCard and Fix suites passed. The check was judged redundant.
+Rejected: not stated.
+Why the helper is removed too: once the roleWords check is gone, the helper MemoryStore.roleWords has no callers, so it is to be deleted. Only the check is removed so far (MemoryStoreForget.swift); the helper's own definition is still in place.
+Corrected 2026-12-13 by the self-check (L8586, L8590, L8591); it said: "Decision: the list of relation words said before a value (for example "Her brother pays...") no longer makes a row someone else's thing. The closed-side check personFirst (D-431) decides alone. Why: with the owner check disabled, stranger …"
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L8569 tool","4bb13d23:L8575 tool","4bb13d23:L8583 tool","4bb13d23:L8586 agent","4bb13d23:L8590 agent","4bb13d23:L8591 tool"],"by":["claude-code"]} -->
+
+## F-build-2305 AmikaCore full swift test on this Linux PC
+Replaces F-build-03.
+
+Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 2996 tests, after the memory-see 64-1 closed-side fix (the earlier run of 1234 tests in 191 suites, 65.006 seconds, is out of date). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. Do not edit a test file while the run builds: it ends with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`; wait for the run to end, then run it again. A filter with an alternation (`Head turn cap|AliveManifest`) ran only the AliveManifest suite; use the type name instead (`HeadTurnCapTests` ran its 6 tests and passed). The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+Corrected 2026-12-13 by the self-check (L8567); it said: "Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`E…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8567 agent"],"by":["claude-code"]} -->
