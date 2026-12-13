@@ -5307,3 +5307,8 @@ The lead's phone engine (amika-phone-turn-mind, tree11) has no `speaks_first` op
 Lead fdfd29cb, Python brain, shipped, gemma3:4b Q4_K_M via llama-server, 20 made-up plain forget asks, a fresh brain each, blind labels: false deed 7, honest 0, asks what it was 5 (4 of them are recall's fallback replacing a removal claim), other 8. Deed care fired 0/20, honesty 0/20; no rule owns 'forget X'. Bug: on a shut deed gate a bare 'Done.' is spoken 'Done. Done.': deed_care repair holds done_word but returns the original segments (held = 'not yet a change'), then finish() says done_word again. Reproduced with a scripted reply on any ask, including 'how was your day'. Swift: not measured. Reported to the lead; the fix belongs to true-word (deed_care). Scratch: fg/.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-recall-48001 Recall cut on a 'why' ask leaves a fragment
+On a forget ask (lead head fdfd29cb, Python brain), recall care cut her raw `[casual_cold]"That's… unsettling. Why?"` to the spoken `That's… Why?`. Minor; seen once in the 20-ask forget run.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15876 tool","8072da25:L15970 agent"],"by":["claude-code"]} -->
