@@ -730,3 +730,16 @@ A push of a merge commit with no [skip ci] in its message started four runs on c
 The fact_source table gains a source for a turn that changes a thread: the temp trigger source_threads_update (MemoryStoreForget.swift) adds the turn that changed a thread's text, event_on or state as a source of its key. Forget takes that turn with it. Before this trigger, a later turn that moved or called off a thread was not in fact_source, so a spoken Forget left it behind (probe output: the turn t2 was missing from the sources until the trigger was added).
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9905 tool","4bb13d23:L9928 agent","4bb13d23:L9945 agent","4bb13d23:L9949 agent"],"by":["claude-code"]} -->
+
+## D-2346 Spoken "Forget that": a moving message is tied by the store's stamp, not by words (D-473)
+Decision: a later message that moved or called off a remembered thing is tied to it only when its said-row's `at` equals the thing's `replaced_at` in fact history, or its thread's `settled_at`. Words alone never tie it. Anything else that only shares words stays, is offered and counted.
+Why: the lead's ruling D-473 (the lead's message, received before the agent's second build). The agent's first version used a trigger that tied a turn by its turn id; that needed a turn id and was replaced after the lead's message.
+Rejected: a turn-id trigger that made a turn which updated a thread one of its sources.
+Rejected: the turn-id trigger (the first version), because it left parity with memory.py off and broke the original corrected-thread test; after the switch to the stamp tie, parity is back to 0 mismatches and that test passes again.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L10057 agent","4bb13d23:L10058 agent","4bb13d23:L10100 tool","4bb13d23:L10113 agent","4bb13d23:L10161 agent"],"by":["claude-code"]} -->
+
+## F-memory-2331 Offer-only detector for plain forget asks missed the lead's bars twice
+Tried: an offer-only detector for plain forget asks (it deletes nothing; it offers the sheet when the strict grammar did not fire). Draft 2 was frozen (sha256 dd7704f9…) and run once on a fresh blind set (sha256 7e27b86c…, 40 asks, 40 look-alikes). Result: offers on 28 of 40 asks (bar 32 or more) and on 3 of 40 look-alikes (bar 4 or fewer). Misses: verb-last phrasing ("…, wipe it", "lose that") and "get X out of your memory". Draft 2 scored 40/40 and 0/40 on the spent development set, which is overfit. Worked instead: not built under the lead's rule; KNOWN_ISSUES says a plain ask in other words gets no offer.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L10181 tool","4bb13d23:L10204 tool","4bb13d23:L10211 tool","4bb13d23:L10219 agent"],"by":["claude-code"]} -->
