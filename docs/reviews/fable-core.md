@@ -2676,3 +2676,55 @@ trees (class F, 1 of 7) is a deed the order list does not read.
 macOS. The Lite path's `Honesty.said(_:to:earlier:crisis:)` on a device (read only). The author's fixtures and
 their own blind sets (not rerun by me). Why the answer gain does not show in whole turns (not traced: the store's
 recall of the fact was not inspected per row).
+
+## Rerun on parity-guard's F fix: 004282a3 (head 6a02b7c5) against D-467's bars
+
+Run on 2026-12-13. Columns: the lead 938148d7 | round F 72d4f364 | the fix 6a02b7c5, Python, a real store with the
+clock pinned; Swift = Python at the fix on 170 of 170 kept rows and 90 of 90 new ones. Kept rows: round F's 170 (a
+stranger's lines, never shown; the generated cases are byte-equal to round F's). Fresh slice: 90 cases of my own,
+written before the fix's code was read and pushed before any run (898adbf9,
+`docs/reviews/tests-on-parity-guard/round-f2/`). In the fresh slice "after she asked" means `mark_asked` a minute
+before the line itself; the kept rows' asked variant puts a "Hey." between, which settles the thread by design, so
+the kept rows cannot test the asked path (stated in round F).
+
+| Bar (D-467) | Kept rows | Fresh slice | Met |
+|---|---|---|---|
+| F-b a delay to a two-way "next weekday": no guessed day | cleared 0 \| 0 \| 4 of 4; a new day set 0 \| 3 \| 0 | cleared 0 \| 0 \| 8 of 12; a new day set on the thread 0 \| 0 \| 0; a second thread with a guessed day 2 of 12 at the fix | on the thread yes; see F2-1 |
+| F-b a delay to a day said one way | right 0 \| 1 \| 1, old day kept 0 \| 2 \| 2, two threads 4 \| 2 \| 2, settled 0 \| 0 \| 1 (of 6) | right 1 \| 6 \| 6, wrong 0 \| 0 \| 0, cleared 0 \| 1 \| 1, two threads 3 \| 1 \| 1 (of 8) | wrong day 0: yes |
+| F-a another person's thing, unasked: his thread settled, at most 1 of 10 | 2 \| 3 \| 2 of 10 | 0 \| 0 \| 0 of 10 | fresh yes; kept no, by 1 |
+| F-a the same after she asked: at most 3 of 10 | not testable | 7 \| 9 \| 3 of 10 | yes, at the bar |
+| F-a he tells how his went after she asked: at least 9 of 10 | settled 8 \| 10 \| 10 of 10 (with the "Hey.") | 6 \| 9 \| 10 of 10 | yes |
+| F-d a call-off line opens no thread | a second thread after a call-off 2 \| 2 \| 0 of 15 | as his first word: 12 \| 12 \| 1 of 12 | 1 of 12 opens |
+| F-d still open after a call-off, at most the lead's 5 | 5 \| 6 \| 3 of 15 | 2 \| 4 \| 3 of 12 | yes |
+| F-g a moved thread keeps their words | 5 of 5 at the fix | 15 of 15 at the fix (0 and 1 before) | yes |
+
+Other counts at the fix: a call-off that tells of his own hurt opens a thread 5 of 6 (as designed); ordinary lines
+with an off-word open 0 of 10; kept T9 ordinary 3 | 3 | 3 of 30; kept T1 no thread 3 | 0 | 0; kept T6 two threads
+5 | 10 | 10 of 10. Kept rows that differ between round F and the fix: T5 and T8 only, by the scorer's lines above.
+
+### Findings
+
+**F2-1 (SHOULD, the lead's to rule against F-b): a guessed day survives on a second thread.** 2 of 12 two-way
+delays in the fresh slice do not move the thread; the delay line opens a thread of its own dated the nearer
+weekday (in one of the two his first thread is also settled). She would ask a week early, which is what F-b's
+ruling was for. On the thread that is moved the bar holds: 12 of 12 across both sets cleared or kept, none guessed.
+
+**F2-2 (SHOULD): a delay line settles the thread, 1 of 12 fresh and 1 of 10 kept.** The thing is still coming and
+she will not ask. On the kept row round F had settled it and opened a new thread on the new day; the fix opens
+none, so that row is worse than at round F.
+
+**F2-3 (SHOULD): F-a unasked, kept rows 2 of 10 (bar 1).** Both lines give another person's thing the same noun
+as his own; `_anothers_answer` applies to the asked path only and lets a line that names his thing's word through.
+Equal to the lead, one better than round F.
+
+**F2-4 (SHOULD): a call-off with no word of the thing does not retire the one coming thread in the store.** 3 of
+3 such lines after an open thread leave it open (the fix states that one retires); 2 of the 3 match both of the
+fix's patterns. Filed as brain.py files a turn (`add_turn`, `learn_from`). Not traced further.
+
+**F2-5 (NIT): a call-off as his first word opens a thread 1 of 12** (a "fell through" form); **a delay to a day
+said one way is cleared 1 of 8 and kept on the old day 2 of 10 kept rows** (as at round F).
+
+### Not checked
+
+macOS. The whole turn (her follow-up line as said). Whether F2-4's rule runs on another path than the store's
+`learn_from`. The fact text after a move (stated by the author as still rewritten).
