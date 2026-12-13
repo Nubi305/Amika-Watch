@@ -5297,3 +5297,13 @@ Why: the agent's words at L15544: "the lead has moved on".
 Rejected: fa6280f8.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15534 agent","8072da25:L15544 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-48013 Lead column on fa6280f8 measured nothing: the lead has no speaks_first op
+The lead's phone engine (amika-phone-turn-mind, tree11) has no `speaks_first` op. Every morning, follow_up and plan row across the 9 lead-column files (1485 rows, exit 0; each set finished in about 2 s) came back `no op speaks_first`. `speaks_first`/`SpeaksFirst` appears nowhere in the lead tree. So the lead column shows she never speaks first, but that is not a result; the lead column can only be counted once speaks-first is merged into the lead head.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15691 tool","8072da25:L15695 agent","8072da25:L15700 tool","8072da25:L15719 tool","8072da25:L15722 agent"],"by":["claude-code"]} -->
+
+## F-forget-48000 Forget asks on an empty memory: 7/20 false deed, 0 honest; bare Done. is spoken twice
+Lead fdfd29cb, Python brain, shipped, gemma3:4b Q4_K_M via llama-server, 20 made-up plain forget asks, a fresh brain each, blind labels: false deed 7, honest 0, asks what it was 5 (4 of them are recall's fallback replacing a removal claim), other 8. Deed care fired 0/20, honesty 0/20; no rule owns 'forget X'. Bug: on a shut deed gate a bare 'Done.' is spoken 'Done. Done.': deed_care repair holds done_word but returns the original segments (held = 'not yet a change'), then finish() says done_word again. Reproduced with a scripted reply on any ask, including 'how was your day'. Swift: not measured. Reported to the lead; the fix belongs to true-word (deed_care). Scratch: fg/.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
