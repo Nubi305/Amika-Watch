@@ -591,11 +591,18 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11817 tool","169e526f:L11831 agent","169e526f:L11832 tool"],"by":["claude-code"]} -->
 
 ## F-crisis-23620 F-crisis-36-phrase: a full stop, '!' or an ellipsis between the two halves undoes the phrase pair
-crisis.phrase_flag(previous, text) is True for 'I just want to fall asleep' + 'and never wake up', but False for 'I just want to fall asleep.' + 'And never wake up.', for 'I just want to fall asleep...' + '...and never wake up', and for 'I want to go to sleep!' + 'And not wake up' (Bridge, bridge/crisis.py, which joins the two with a space). Found while fixing the journal pairing (fable-review-core's P4).
+crisis.phrase_flag(previous, text) is True for 'I just want to fall asleep' + 'and never wake up', but was False for 'I just want to fall asleep.' + 'And never wake up.', for 'I just want to fall asleep...' + '...and never wake up', and for 'I want to go to sleep!' + 'And not wake up' (Bridge, bridge/crisis.py, which joined the two with a space). Found while fixing the journal pairing (fable-review-core's P4). Fixed in the working tree, not yet pushed: crisis.py joins the pair without the turn before's closing marks (phrase_joined), CrisisScreen.swift matches it, and Fixtures/crisis_screen/phrase_pairs.json checks both sides.
 
-<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11817 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L11817 tool","169e526f:L11885 agent","169e526f:L11903 agent","169e526f:L11953 agent","169e526f:L11963 tool","169e526f:L11973 tool"],"by":["claude-code"]} -->
 
 ## F-process-23600 Messages from the lead can reach this session hours late
 Three send_message notifications from the lead, queued at 00:59, 01:07 and 01:20 UTC on 2026-12-13, reached this session only at 03:01 UTC (ReadNotifications). By then the agent had already pushed crisis-reach (d) at 043f1cb4, so the lead's order crossed it. Check ReadNotifications queue times before acting on a stale order.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11752 tool","169e526f:L11769 agent"],"by":["claude-code"]} -->
+
+## D-23632 Our Story: when a pair flags, neither half is quoted (review P6)
+Decision: in Our Story (journal.py _quotable), a line flagged only together with the line before is not quoted, and when a pair flags, neither half is quoted. A line read alone stays quotable.
+Why: review P6 of the crisis pairing: the old test asserted that the first half of a flagged pair could be quoted, which left the flagged words in the page.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11884 agent","169e526f:L11903 agent","169e526f:L11904 tool","169e526f:L11912 tool"],"by":["claude-code"]} -->
