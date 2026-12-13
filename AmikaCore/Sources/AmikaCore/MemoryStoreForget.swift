@@ -152,6 +152,12 @@ public struct ForgetNeedles: Sendable, Equatable {
             }
             if group.code == nil, !group.value.allSatisfy({ standsWhole($0, sentence) }) { continue }
             if !names.isEmpty, otherName(names, sentence) || names.contains(where: { shopName($0, sentence) || possessive($0, sentence) }) { continue }
+            // blind round 64-1: a relation the fact does not name, said before the value as its owner ("Her brother
+            // pays £780…", "Her husband's locker number is…"), makes it that person's thing: offered, never ticked.
+            // After the value it is no owner ("My middle name's Leopold, after my grandad").
+            let said = MemoryStore.terms(sentence)
+            let valueAt = said.firstIndex { group.value.contains($0.term) } ?? said.endIndex
+            if said[..<valueAt].contains(where: { MemoryStore.roleWords.contains($0.term) && !group.words.contains($0.term) }) { continue }
             return true
         }
         return false
@@ -734,10 +740,12 @@ extension MemoryStore {
                 before = Set(terms(t.substring(to: m.range.location)).filter(\.content).map(\.term))
             }
         }
+        var quantity = false
         if valueTerms.isEmpty {
             // no "is": its numbers, codes, times, days and units; with none, all but its first term (its verb)
             let all = terms(text).filter(\.content)
             valueTerms = all.filter { $0.term.contains(where: \.isNumber) || ["t:", "t~", "d:", "d~", "u:"].contains(String($0.term.prefix(2))) }
+            quantity = !valueTerms.isEmpty
             // with none, its distinctive terms that are not a role ("cello", "lighthouse", "attic"); else all but its first
             if valueTerms.isEmpty { valueTerms = all.filter { $0.marked && !roleWords.contains($0.term) } }
             if valueTerms.isEmpty, all.count >= 2 { valueTerms = Array(all.dropFirst()) }
@@ -750,6 +758,22 @@ extension MemoryStore {
         g.value = Set(valueTerms.map(\.term))
         g.anchor = (before ?? Set(content)).subtracting(g.value)
         g.anchorWhole = before != nil
+        if before == nil, quantity {
+            // Blind round 64-1: with no "is" and a value that is a quantity ("The bakery opens at 7 am", "The pass
+            // costs £42": a time, date, number or price, which says nothing of what it is of) the rest is the thing.
+            // A value of words ("her cello in the lighthouse attic") names its thing itself and is unchanged. A piece
+            // of the value ("7", "14", "pm" of "6:30 pm") is never the thing, or any line giving the same value would
+            // hold "the thing"; and the whole thing is needed, not one of its words (the verb alone, "opens", is no
+            // thing). The words a time or a day is said in, as tokens: "6:30 pm" is "6", "30" and "pm".
+            let tokens = Set(spans.flatMap { $0.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init) })
+            let parts = Set(terms(text).filter { t in tokens.contains(t.surface.lowercased()) }.map(\.term))
+            let plain = g.value.subtracting(parts)
+            if !plain.isEmpty, plain.count < g.value.count, g.value.contains(where: { $0.contains(":") || $0.contains("~") }) { g.value = plain }
+            g.anchor = g.anchor.filter { a in
+                !a.contains(where: \.isNumber) && !["t:", "t~", "d:", "d~", "u:"].contains(String(a.prefix(2))) && !parts.contains(a)
+            }
+            g.anchorWhole = !g.anchor.isEmpty
+        }
         if g.value.count == 1, let v = g.value.first {
             let bareNumber = v.allSatisfy(\.isNumber) && !saysAlone(v)
             let name = valueTerms.first.map { $0.surface.first?.isUppercase == true && !$0.surface.contains(where: \.isNumber) } ?? false

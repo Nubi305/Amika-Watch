@@ -15,7 +15,9 @@ struct HeadingOneTests {
         #expect(strength("He runs 16 km to the depot each way.", "The depot canteen is on the sixteenth floor, so I take the stairs after running in.") < .says)
         // still: the same ordinal said two ways
         #expect(strength("Her office is on the 14th floor.", "My office is up on the fourteenth floor.") == .says)
-        #expect(strength("He runs 16 km to the depot each way.", "Sixteen kilometres each way to the depot, every day.") == .says)
+        #expect(strength("He runs 16 km to the depot each way.", "I run sixteen kilometres each way to the depot, every day.") == .says)
+        // with no "is" the whole thing is needed, its verb too (blind round 64-1): without "run" it is offered
+        #expect(strength("He runs 16 km to the depot each way.", "Sixteen kilometres each way to the depot, every day.") == .near)
     }
 
     @Test func aTwoTermValueNeedsBoth() {
@@ -51,5 +53,46 @@ extension HeadingOneTests {
         #expect(strength(fact, "Their van registration is QW73 ONE.") < .says)
         #expect(strength(fact, "Their scooter plate is PL73ONEX.") < .says)
         #expect(strength(fact, "Their van registration is PL73 1.") < .says)
+    }
+}
+
+/// Blind round 64-1: a fact giving a time, date, number or price through a verb other than "is" ("opens at",
+/// "starts at", "costs") ticked every other row giving the same value. The thing must match, not the value alone.
+extension HeadingOneTests {
+    @Test func aValueGivenThroughAnotherVerbNeedsItsThing() {
+        let bakery = "The corner bakery opens at 7 am."
+        #expect(strength(bakery, "The swimming pool opens at 7 am on weekdays.") < .says)
+        #expect(strength(bakery, "My alarm goes off at 7 am.") < .says)
+        #expect(strength(bakery, "The corner bakery opens at 7 in the morning.") == .says)
+        let choir = "Choir practice starts at 6:30 pm on Thursdays."
+        #expect(strength(choir, "The film starts at 6:30 pm on Thursdays.") < .says)
+        #expect(strength(choir, "Choir practice starts at 6:30pm on Thursdays.") == .says)
+        let pass = "The bus pass costs £42 a month."
+        #expect(strength(pass, "The gym costs £42 a month.") < .says)
+        #expect(strength(pass, "My bus pass costs £42 a month now.") == .says)
+        let fair = "The craft fair opens on 14 May."
+        #expect(strength(fair, "The garden centre opens on 14 May.") < .says)
+        #expect(strength(fair, "The craft fair opens on the 14th of May.") == .says)
+    }
+}
+
+/// Blind round 64-1, the fresh set's two left over: the same thing and value, but someone else's ("Her brother pays
+/// £780 a month in rent" beside "She pays £780 a month in rent"). A sentence naming a relation the fact does not is
+/// about that person's thing: offered, never ticked.
+extension HeadingOneTests {
+    @Test func someoneElsesThingIsNotTheirs() {
+        let rent = "She pays £780 a month in rent."
+        #expect(strength(rent, "Her brother pays £780 a month in rent.") < .says)
+        #expect(strength(rent, "My flatmate pays £780 a month in rent too.") < .says)
+        #expect(strength(rent, "I pay £780 a month in rent.") == .says)
+        let walk = "His walk to work takes 35 minutes."
+        #expect(strength(walk, "His neighbour's walk to work takes 35 minutes.") < .says)
+        #expect(strength(walk, "My walk to work takes 35 minutes, give or take.") == .says)
+        let locker = "Her locker number is 2291."
+        #expect(strength(locker, "Her husband's locker number is 2291.") < .says)
+        #expect(strength(locker, "My locker number is 2291.") == .says)
+        // a relation the fact names is the fact's own
+        let gift = "Her sister's birthday present costs £45."
+        #expect(strength(gift, "The birthday present for my sister costs £45.") == .says)
     }
 }
