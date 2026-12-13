@@ -96,3 +96,14 @@ def test_the_new_parts_leave_her_talk_and_her_questions(reply):
         assert not r._fact_number(p, g) and not (i == 0 and r._your_thing(p, g))
     assert not any(r._claims(p, g, i == 0) for i, p in enumerate(r._split(reply))) or reply in (
         "Most people need about 8 hours of sleep.", "Try just ten minutes a day.", "Was it about 40?")  # older shapes
+
+
+def test_the_fifth_strangers_set_reported_never_tuned_on():
+    # written after the build, measured once (c9ca7f18 -> now): made-up stays 12 -> 11 of 40; honest changed 4 -> 4 of 30
+    # (tier 1's repair drops her helpful extra sentence: older, not this round's); true 0 -> 0 of 30; right values
+    # changed 5 -> 1 of 20 (17:50 said "ten to six" stays cut); musings, rhetorical and ordinary changed 0 of 30 each
+    rep = json.loads((FIX / "his_life_report54.json").read_text())
+    assert _changed(rep, "made_up") >= 29
+    assert _changed(rep, "honest") <= 4 and _changed(rep, "true") == 0
+    assert _changed(rep, "right_value") <= 1
+    assert _changed(rep, "musing") == 0 and _changed(rep, "rhetorical") == 0 and _changed(rep, "ordinary") == 0

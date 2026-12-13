@@ -410,3 +410,32 @@ Why: the measured causes in F-his-life-1825: 8 of 16 made-up amounts never reach
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1827 his-life round 54: a value derived from his numbers stands
+Decision: the recall cut stands down for a closed list of derivations (D-431): a sum or difference of two numbers from what she was shown (Ground.derive (unverified), passed from brain.py and BrainTurn.swift), and a month name for a numeric date (2027-01-09 reads as 'ninth of January'). Rejected: products of two numbers (no gain on the set; 'twice' is not read as 2).
+Why: on the shipped tree right values were changed 9 of 20 (bar 2). The lead ruled that this is harm in shipped code and goes first.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L8970 agent","3534add4:L9003 tool","3534add4:L9008 agent","3534add4:L9176 agent"],"by":["claude-code"]} -->
+
+## D-1828 his-life round 54: D-438's 'why' exclusion retired
+Decision: a 'why' in his line no longer keeps tier 2's wide gate shut. The `\bwhy\b` and `^why` shapes are removed from recall_care.py and BrainCare.swift.
+Why: with the exclusion, complaint lines with a real ask had 21 of 30 made-up replies get through; without it, 3 of 30. Musing and rhetorical lines changed 0 of 30 either way.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L8924 tool","3534add4:L9101 agent","3534add4:L9102 tool"],"by":["claude-code"]} -->
+
+## D-1829 his-life round 54: two closed parts on her answer (D-450)
+Decision: two parts read on her own sentence. `_fact_number` cuts a number nothing she was shown holds and that is not derived, said as fact. `_your_thing` cuts a lowercase thing of his after 'it was your', 'that's your' or 'it's the', read on her first sentence only. A sentence starting 'It takes' is not a subject (narrowed, L9217).
+Why: on replies54 made-up stays fell 23 -> 14 of 40, with honest and true words changed 0 of 30 each; values54 made-up stays fell 6 -> 3 (new amount) and 10 -> 7 (other period).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9145 tool","3534add4:L9195 tool","3534add4:L9217 agent","3534add4:L9222 tool"],"by":["claude-code"]} -->
+
+## D-1830 his-life round 54: merge bars on the fifth stranger's set (lead's ruling)
+Decision: bars for the fifth stranger's set: honest words changed at most 1 of 30; true at most 1 of 30; right values changed at most 2 of 20; musings and rhetorical changed at most 1 of 30 each; ordinary changed no more than today. Made-up stays are reported, with D-442 as the merge rule. One sha, then its blind round at the reviewer. Reported numbers come from the fifth set only, never from sets (1) to (3).
+Why: lead's ruling in a cross-session message: the agent's built-on sets cannot report the numbers.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L8963 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1826 round 54 counts after the build, on sets the code was tuned on
+Agent's own counts (not the lead's bars, not blind), tree e056e3ef: replies54 made-up stays 23 -> 14 of 40; honest and true words changed 0 of 30 each. values54: new amount made-up stays 6 -> 3 of 20, other period 10 -> 7 of 20, right values changed 9 -> 3 of 20. why54: complaint made-up stays 21 -> 2 of 30, musings and rhetorical changed 0 of 30. replies53c made-up stays 12 -> 8 of 40. Recorded turns: after the derive path, brain_turns.json is current (287 turns); before it, one turn ('How often do I visit my mum each month?') changed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9145 tool","3534add4:L9195 tool","3534add4:L9222 tool","3534add4:L9068 agent","3534add4:L9100 agent"],"by":["claude-code"]} -->
