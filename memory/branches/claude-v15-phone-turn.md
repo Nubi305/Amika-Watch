@@ -786,7 +786,9 @@ A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output fi
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
 
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent","722d2df1:L14762 tool","722d2df1:L14088 agent"],"missed":["2026-12-12 known_failure","2026-12-12 known_failure"],"by":["claude-code"]} -->
+**Retired 2026-12-13:** Duplicate of E170, which carries the same chained-sleep finding.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent","722d2df1:L14762 tool","722d2df1:L14088 agent"],"missed":["2026-12-12 known_failure","2026-12-12 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-17702 git worktree add fails when the path is registered but missing; prune first
 git worktree add -q --detach <path> origin/claude/epic-brown-wgr4lg (unverified) failed with fatal: '<path>' is a missing but already registered worktree; use 'add -f' to override, or 'prune' or 'remove' to clear (unverified) (exit 128). What worked: `git worktree prune`, then the same add.
@@ -1245,3 +1247,17 @@ Rejected: not stated.
 Mutation check: restoring droppedAt = [:] in wipeEnds and removing the dropped-id filter on the assemblers loop made these fail: r63_1_aResendAfterTheWipeEndedGetsTheLateLineAndIsNotTaken, noAudioFromBeforeTheWipeIsHandedOutToBeAnswered (fable round 61), aResendOfATalkFromBeforeTheWipeIsNotTakenAfterIt, and noIdIsHandedOutForALineTwice. Source-reading checks in WatchTurnDoorMoveTests and Round49WipeTests needed repointing to the 63-1 wording.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20250 agent","722d2df1:L20251 tool","722d2df1:L20261 tool"],"by":["claude-code"]} -->
+
+## F-tools-17705 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-1605.
+
+**Retired 2026-12-13:** Duplicate of E170, which carries the same chained-sleep finding.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["claude-code"]} -->
+
+## F-tools-17706 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-97200.
+
+**Retired 2026-12-13:** Duplicate of E170, which carries the same chained-sleep finding.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["claude-code"]} -->
