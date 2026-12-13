@@ -403,3 +403,20 @@ A swift test run on the speaks-first merge (ce1639ba base) ended with a crash on
 Unsure (self-check): The note gives the clean rebuild on the ce1639ba merge as 3184 tests, but the message sent at L6312 reports that clean rebuild as 3181 tests in 587 suites; 3184 is the count from the later daef3245 gate at L6389, so two runs are merged into one figure. The transcript: "the full check_all ALL PASSED: Swift 3181 tests in 587 suites" (L6312, L6389).
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["e16b16d4:L6299 agent","e16b16d4:L6309 agent","e16b16d4:L6312 agent","e16b16d4:L6384 tool","e16b16d4:L6389 tool"],"by":["claude-code"]} -->
+
+## D-2233 Speaks-first: her lines about a thing the person told her are off by default, with no switch
+Decision: `SpeaksFirstPlan.eventLinesDefault` is false. Her morning and evening lines about a thing the person told her are not booked, and no screen has a switch for them. The 'She asks how things went' toggle is removed from Settings. The check-in after a flagged turn still comes. Why: the lead's ruling after round 7 failed phone-eval's fresh set (thing cut 1, called-off asked 1, went-ask before the thing ended 1, each on 3 of 3 seeds). Rejected: keeping the Settings switch for event lines.
+Why: each failing harm bar had a required count of 0, and round 7 at `de44af14` booked 4 states with 1 fair line and no errors, so the lead would not merge `de44af14` while the bars were missed.
+Why: phone-eval keeps only the states and lines, so the agent could not see which rows failed or why; the lead's next ruling was the only route to a fix, and no code changed until it came. The code change followed the merge of the lead branch at `90dcb22e`.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["e16b16d4:L6539 agent","e16b16d4:L6608 agent","e16b16d4:L6660 agent","e16b16d4:L6737 tool","e16b16d4:L6543 agent"],"by":["claude-code"]} -->
+
+## F-phone-2201 The 'Keep her words off the locked screen' switch is checked only by the app building
+No UI test drives `LockScreenWords.keepOffKey` (`amika.keepWordsOffLockScreen`). Compile 49082249937 on 55d7a548 built the app with it, and the 5 probe tests passed, but none of them exercises the switch. On a locked real iPhone: not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6462 tool","e16b16d4:L6469 agent","e16b16d4:L6513 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-2209 Speaks-first round 7 (de44af14) failed phone-eval's fresh blind set
+On claude/v15-speaks-first at de44af14, phone-eval judged round 7 once on its fresh set, seeds 1-3, on the phone engine: thing cut 1, called-off asked 1, went-ask before the thing ended 1, each held on 3 of 3 seeds. Thing wrong 0, told asked 0, made up 0, time window as event 0. Booked: 4 states; fair: 1; errors: 0. Counts only; the lead did not merge de44af14.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6539 agent"],"by":["claude-code"]} -->
