@@ -210,7 +210,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   goes from the said-row, the rest of it (a second thing) stays there, and its transcript line goes, counted. A line
   that only shares words stays; her closed line says what went by count, how many lines that seem to say the same
   stayed, and that they choose in Memory's Forget on the iPhone. Her later question about it in other words now
-  stays (offered, counted). Not measured: whether people choose the offered lines in Memory afterwards. Not changed by this: the She learned card's one-tap Forget
+  stays (offered, counted). Not measured: whether people choose the offered lines in Memory afterwards. A plain ask in other words gets no offer: only
+  the strict closed grammar files a spoken Forget, and an offer-only detector for plain asks was not built. Two drafts
+  were each frozen before a stranger's blind set of 40 asks and 40 look-alikes: the first offered on 22 of 40 asks and
+  5 of 40 look-alikes, the second on 28 of 40 and 3 of 40, against bars of 32 and 4. The second missed asks whose verb
+  comes last ("…, wipe it", "lose that"), "out of your memory" turns and "I'm not comfortable with you keeping it". Not changed by this: the She learned card's one-tap Forget
   asks first whenever the group is not empty, and it says no count after. Also by the review, written down as it stands: their-own-
   way rows listed nowhere in 6 of 44 (digits said one by one, a dd/mm date, a 24-hour time for a pm time, the
   value's word as a verb, a short first-person line); heading 2's first screen offers 86 of 144 near misses,
