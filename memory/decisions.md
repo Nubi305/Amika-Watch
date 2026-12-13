@@ -4422,3 +4422,9 @@ The switch governs only the cards the app puts beside her replies by itself. The
 Why: Lead 2026-12-13 on ways-in round 57: with Settings > Crisis support's card off, amika://crisis opened Chat and showed no
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-463 true-word A2 merges with one cost tracked: a tip after her honest can't may be cut; day care stays today's, H2 not merge
+1. A2 (8d4ed961) merges into the lead after the full gate on the merged tree. Tracked cost, not a blocker: on the author's fresh set a claim-free tip after her honest can't is cut 5 of 20 where the lead cut 0 (her can't itself stays whole); the reviewer's 20 show the opposite direction (kept 7 | 17). The shared after-can't function is the next round and owns that count (bars: ordinary changed 2 or fewer of 30; a made-up reading after her can't cut 28 or more of 30; tip after her can't kept 19 or more of 20 on a new stranger's set). 2. Next for true-word after it, in order: L-3 (Python cuts her right answer where Swift keeps it: trace, fix Python to Swift's result if Swift's is the right one, add the 4 shapes as parity cases), 56A-2 (answer held, reply replaced), 56A-1 (orders in words the gate never reads: measure on a new stranger's set before any rule; a closed list of order shapes, never a list grown from the reviewer's classes). 3. Day care: phone-eval's real week (F-memory-22) shows 1 fire on the lead's week and 0 on H2's, each the same under both trees, so H2 96ef28b1 is not merged and no H3 is built; no further week seeds are bought for it. It reopens only on a report from real use.
+Why: A2 is no worse than the lead on every blind count and halves her right answers lost; the real week shows no difference b
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
