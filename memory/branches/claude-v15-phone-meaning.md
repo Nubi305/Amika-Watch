@@ -212,11 +212,10 @@ Passing `gate:` before `expectedSHA256:` in a MeaningEncoder call fails to compi
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2051 tool","119471bb:L2061 agent","119471bb:L2062 tool","119471bb:L2067 agent","119471bb:L2077 agent","119471bb:L2084 tool"],"by":["claude-code"]} -->
 
 ## D-2511 Export change in MemoryStore.swift waits for the user's approval; not applied by the phone-meaning session
-Decision: the one-line change to MemoryStore's export (UPDATE facts SET vec = NULL) is not applied by the phone-meaning session. The diff is kept in /tmp/claude-0/s/704288981835/scratchpad/r3/ and sent to the lead, and the work waits for the user's approval.
-Why: the permission system refused the edit because the file is not this session's; the go-ahead came from another session.
-Rejected: not stated.
+Decision: the one-line change to MemoryStore's export (UPDATE facts SET vec = NULL) is not applied by the phone-meaning session. Status 2026-12-13: phone-meaning head c0466e67 is pushed (full gate passed on eb1efe9, Swift 2924); its Compile is held until the user approves the change. The diff and tests are in /tmp/claude-0/s/704288981835/scratchpad/r3/ (memorystore_line.diff, MeaningKeepMemoryTests.swift). Why: the permission system refused the edit because the file is not this session's; the go-ahead came from another session.
+Why: the Compile is held because the lead wants it run on the final code, which includes the `MemoryStore.swift` export line.
 
-<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
 ## D-2512 The lead's word column imports her recall's scoring instead of copying it
 Decision: the lead's word-ranking column imports amika_brain/memory.py (stems and SYNONYMS) so it measures the same score her recall uses.
@@ -257,3 +256,8 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2507 The crisis card hook and gate.screen cannot wait on each other
+The crisis card hook (`onScreened`, `CrisisCardHook`) and `gate.screen` cannot wait on each other; the ordering is written in docs/MEANING.md.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
