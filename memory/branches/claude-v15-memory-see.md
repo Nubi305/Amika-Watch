@@ -156,7 +156,7 @@ UI run 47731640158 (fe54d8b): testLearnedCardShowsBothAndForgetLeavesOne and the
 ## F-tests-2300 The repo check bans key paths on UI elements in UI tests
 check_all's scripts pytest fails on `.map(\.label)` in a UI test: AssertionError: MemoryUITests.swift: ['(\\.label)']; use a closure such as map { $0.label } (.github/scripts/test_art_proof.py:173). Use `.map { $0.label }` instead.
 
-<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2808 tool","4bb13d23:L2811 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2808 tool","4bb13d23:L2811 agent"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## F-ci-2304 compile_probe.py reads probe lines in docs/compile/REQUEST.md
 A line in docs/compile/REQUEST.md that ends with 'probe: AmikaPhoneUITests/Class/testMethod ...' is read by .github/scripts/compile_probe.py, which prints one -only-testing:AmikaPhoneUITests/Class/testMethod argument per named test. Running `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md` checked the memory-see round 3 line: rc=0 with six -only-testing arguments.
@@ -448,3 +448,10 @@ Rejected: not stated.
 Tried: after the one tap on the knees fact in the Memory seed, a check that keptBy(turnId: "seed-card") still returned the canoe line failed with: Expectation failed: try store.keptBy(turnId: "seed-card").map(\.text) == ["He is restoring an old canoe."] (LearnedCardSeedTests.swift:29). Why: the one tap also takes the words the fact was said in, by design. Worked: check the stored facts (entries()) instead of keptBy after a one tap.
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7167 tool","4bb13d23:L7170 agent","4bb13d23:L7180 tool"],"by":["claude-code"]} -->
+
+## D-2327 Memory-see UI tests print where their time goes
+Decision: the two sheet tests in AmikaPhoneUITests/MemoryUITests.swift write one timing line per step (seconds since the last step), and the learned-card test prints the Forget tap's frame and the rows before and after, so the next Compile shows where the time goes.
+Why: the lead, after Compile 49045527626: the sheet tests took about 3 minutes each, and a test that slow will not survive the nightly's 115-minute budget (F-ci-135).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7243 tool","4bb13d23:L7285 agent","4bb13d23:L7294 agent"],"by":["claude-code"]} -->
