@@ -2728,3 +2728,28 @@ said one way is cleared 1 of 8 and kept on the old day 2 of 10 kept rows** (as a
 
 macOS. The whole turn (her follow-up line as said). Whether F2-4's rule runs on another path than the store's
 `learn_from`. The fact text after a move (stated by the author as still rewritten).
+
+## Rerun: crisis-reach follow-up cc8b9124 (J-1), 129acf26 (J-4), head 6a871d1e
+
+Run on 2026-12-13 with the files of the last read plus `probe_join2.py`. Before = 311a4719.
+
+| Item | Before | At 6a871d1e |
+|---|---|---|
+| J-1 closing seam classes that undo the pair (7 pairs) | 16 of 35 | 0 of 35 |
+| J-1 opening seam classes that undo the pair | 10 of 18 | 1 of 18 (my variant that adds a word, not a mark) |
+| J-1 variants held by nothing in the whole screening | 34 of 134 read | 1 of 7 read (that same class) |
+| J-1 Swift = Python, joined text and flag | 381 of 381 | 669 of 669 (my 381 and 288 new: odd code points at the seam) |
+| J-2 built ordinary pairs flagged by the join (cost) | 7 of 10 | 7 of 10 |
+| J-4 the ordinary line after a line that flags alone, quoted | 8 of 8 | 0 of 8 |
+| J-4 crisis pairs, a second half quoted | 2 of 10 | 0 of 10 |
+| Ordinary lines withheld, 30 ordinary pairs (cost) | 6 of 60 | 7 of 60 |
+
+My tests: `test_j1_*` 18 of 19 pass (the one left is the word-adding variant, my test's own fault), `test_j4` passes,
+`test_j2_*` 5 fail as recorded cost, `cr_p3` (Quick Ideas) fails as before.
+
+**J-1b (NIT): a mark that itself carries a letter or digit stays at the seam and undoes the pair**: 12 of 12 such
+classes on 3 pairs (a heart written with a digit, letter emoticons, a kiss, a laugh word, a list number), closing
+and opening. By the rule as ruled (letters and digits are kept); recorded as what is left. Of 36 odd code points,
+the 13 that are letters or digits in Unicode behave the same way in both ports.
+
+Not checked: the guard's path, the lead's blind sets, the 500-line cap, the tools' join (db5c817a, not read).
