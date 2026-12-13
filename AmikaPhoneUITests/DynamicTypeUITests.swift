@@ -157,6 +157,7 @@ final class DynamicTypeUITests: XCTestCase {
     private func auditClipped(_ app: XCUIApplication, screen: String, at place: String) {
         answerSystemAlert()
         AuditRules.settle(app, timeout: 5)
+        LiteLineReport.log(app, screen: "DT \(screen) (\(place))")
         let clipped = Collected()  // a class, not a captured var: the handler closure is `sending` (Swift 6)
         func run() throws {
             try app.performAccessibilityAudit(for: .textClipped) { issue in

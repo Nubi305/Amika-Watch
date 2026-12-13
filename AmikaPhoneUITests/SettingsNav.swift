@@ -109,6 +109,7 @@ enum SettingsNav {
                                 ("demoModeBanner", app.descendants(matching: .any)["demoModeBanner"].firstMatch)] {
             print("SETTINGS-NAV \(name) " + (Reach.frame(of: element).map { "frame=\($0)" } ?? "absent"))
         }
+        LiteLineReport.log(app, screen: "Settings root, \(group.identifier) not reached")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "settings-nav-\(group.rawValue)-not-reached"
         shot.lifetime = .keepAlways
