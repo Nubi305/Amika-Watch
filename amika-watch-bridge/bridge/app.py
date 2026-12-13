@@ -146,32 +146,11 @@ def create_app(
         care = None
         if vetted:
             asked, care = await reminders.vet(asked, body.text, screening)
-        # crisis-reach (d): a turn of his words to her brain is learned from there only once the whole screening says
-        # clear (bridge/crisis.py LearnVerdict); her reply waits for nothing more than before.
-        verdict = None
-        if crisis is not None and asked is None:
-            from .crisis import LearnVerdict
-
-            verdict = LearnVerdict.follow(ctx.state, openamika, body.text, screening)
-            if verdict is not None:
-                context_line += " " + verdict.token
 
         async def care_for_turn():
             if vetted:  # already finished by reminders.vet
                 return care
-            if screening is None:
-                if verdict is not None:
-                    verdict.done(None)
-                return None
-            try:
-                found = await screening.finish()
-            except Exception as exc:
-                if verdict is not None:
-                    verdict.failed(exc)
-                raise
-            if verdict is not None:
-                verdict.done(found)
-            return found
+            return await screening.finish() if screening is not None else None
         try:
             try:
                 if asked is not None:
@@ -188,7 +167,7 @@ def create_app(
                 ctx.state["avatar"] = (getattr(answer, "avatar_state", "talking"), now())  # GET /avatar-state (bridge/avatar.py)
                 if isinstance(answer, TalkResponse) and not answer.fallback:  # spec 16.4-h (bridge/reply_rules.py)
                     answer = answer.model_copy(update={"text": with_english_note(answer.text)})
-                if screening is not None or vetted or verdict is not None:
+                if screening is not None or vetted:
                     answer.care = await care_for_turn()
                 return answer
             except asyncio.TimeoutError:
@@ -197,13 +176,11 @@ def create_app(
                 reply, kind = TalkResponse(text=WAKING_TEXT, avatar_state="thinking", fallback=True, error="warming"), "warming"
             except OpenAmikaDown:
                 reply, kind = TalkResponse(text=FALLBACK_TEXT, avatar_state="sad", fallback=True, error="openamika_down"), "down"
-            if screening is not None or vetted or verdict is not None:  # her brain is down; his words are still screened
+            if screening is not None or vetted:  # her brain is down, but the user's words are still screened
                 reply.care = await care_for_turn()
         finally:
             if screening is not None:
                 screening.cancel()
-            if verdict is not None:
-                verdict.close()
         ctx.state["avatar"] = (reply.avatar_state, now())
         log_event(logger, "talk fallback", logging.WARNING, event="talk_fallback", session_id=body.session_id, error_kind=kind)
         return JSONResponse({**reply.model_dump(), "fallbackText": reply.text}, status_code=503)

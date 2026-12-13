@@ -64,7 +64,6 @@ Connect a Socket.IO client to `http://127.0.0.1:5202` (transport `websocket`). T
 | `protect` | `{}` (ack `{ok}`) | Send when her reply **starts playing**; keeps the turn in history. |
 | `speech_done` | `{turn_id}` | Send when her reply **finished playing**; only then does the brain archive the turn into long-term memory. |
 | `inject` | `{text, turn_id?, context?}` | A note that makes her speak first (not needed in v1). |
-| `settle` | `{verdict_id, flagged}` (ack `{ok}`) | amika-brain only (crisis-reach (d), `bridge/crisis.py` `LearnVerdict`): the crisis verdict for a turn whose `context` carried `[crisis verdict follows: <verdict_id>]`. She learns from that turn only on `flagged: false`; a missing `flagged` counts as true; none within 30 s, nothing. OpenAmika has no such event and ignores it; the Bridge sends the token only to a client with `settle`. |
 
 **Brain → client** (all carry `turn_id`): `begin` · `surface_chunk {text}` · `surface_done {mode, reply, tone, recall, raw}`
 · `deep_chunk {text}` · `deep_done {speech, raw}` · `error {message}` · `end`.

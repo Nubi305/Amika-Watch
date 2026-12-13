@@ -591,9 +591,9 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11817 tool","169e526f:L11831 agent","169e526f:L11832 tool"],"by":["claude-code"]} -->
 
 ## F-crisis-23620 F-crisis-36-phrase: a full stop, '!' or an ellipsis between the two halves undoes the phrase pair
-crisis.phrase_flag(previous, text) is True for 'I just want to fall asleep' + 'and never wake up', but was False for 'I just want to fall asleep.' + 'And never wake up.', for 'I just want to fall asleep...' + '...and never wake up', and for 'I want to go to sleep!' + 'And not wake up' (Bridge, bridge/crisis.py, which joined the two with a space). Found while fixing the journal pairing (fable-review-core's P4). Fixed in the working tree, not yet pushed: crisis.py joins the pair without the turn before's closing marks (phrase_joined), CrisisScreen.swift matches it, and Fixtures/crisis_screen/phrase_pairs.json checks both sides.
+crisis.phrase_flag(previous, text) is True for 'I just want to fall asleep' + 'and never wake up', but was False for 'I just want to fall asleep.' + 'And never wake up.', for 'I just want to fall asleep...' + '...and never wake up', and for 'I want to go to sleep!' + 'And not wake up' (Bridge, bridge/crisis.py, which joined the two with a space). Fixed and pushed in commit 7615902b (with [skip ci]): crisis.py joins the pair without the turn before's closing marks (phrase_joined), CrisisScreen.swift matches it (CrisisScreen.phraseJoined), and Fixtures/crisis_screen/phrase_pairs.json checks both sides.
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L11817 tool","169e526f:L11885 agent","169e526f:L11903 agent","169e526f:L11953 agent","169e526f:L11963 tool","169e526f:L11973 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L11817 tool","169e526f:L11885 agent","169e526f:L11903 agent","169e526f:L11953 agent","169e526f:L11963 tool","169e526f:L11973 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## F-process-23600 Messages from the lead can reach this session hours late
 Three send_message notifications from the lead, queued at 00:59, 01:07 and 01:20 UTC on 2026-12-13, reached this session only at 03:01 UTC (ReadNotifications). By then the agent had already pushed crisis-reach (d) at 043f1cb4, so the lead's order crossed it. Check ReadNotifications queue times before acting on a stale order.
@@ -606,3 +606,15 @@ Why: review P6 of the crisis pairing: the old test asserted that the first half 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11884 agent","169e526f:L11903 agent","169e526f:L11904 tool","169e526f:L11912 tool"],"by":["claude-code"]} -->
+
+## D-23633 Journal quoting reads each line with its neighbours
+Decision: `_quotable` in amika-watch-bridge/bridge/journal.py reads each line alone and also with its before and after neighbours from all kept chat_history.
+Why: the crisis-reach journal review items P1, P2, P4 and P6, fixed in commit 7615902b.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-crisis-23621 Crisis-reach (d) commit 043f1cb4 is not to be taken as is
+Commit 043f1cb4 fails review checks H2, H4 and H7. Rework per H1-H7 is next: the id goes in as a message field, and editing `_message` waits for the lead's yes.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

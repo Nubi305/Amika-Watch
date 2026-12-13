@@ -33,22 +33,6 @@ _HELP = re.compile(r"\b(?:crisis (?:line|lifeline|text line)|hotline|helpline|li
                    r"(?:call|text|reach out to|talk to) (?:someone|somebody|a person))\b", _I)
 
 
-# The Bridge's word that this turn's crisis verdict follows (bridge/crisis.py VERDICT_MARKER): present only when a screen
-# is configured. Her brain then keeps the turn at once and learns from it only once a "settle" says the verdict was
-# clear (brain.py `_archive`, `settle`); a flagged verdict, from any source, or none within VERDICT_WAIT_S, teaches her
-# nothing. Without it her brain learns at once as before (no screen, an older Bridge, the recorded fixtures).
-VERDICT = re.compile(r"\s*\[crisis verdict follows: ([A-Za-z0-9_-]{1,64})\]")
-VERDICT_WAIT_S = 30.0
-
-
-def take_verdict(context: str) -> tuple[str, str]:
-    """(the context line without the Bridge's verdict token, its verdict id or ""). The token never reaches her model."""
-    found = VERDICT.search(context or "")
-    if found is None:
-        return context, ""
-    return VERDICT.sub("", context, count=1), found.group(1)
-
-
 def flagged(context: str) -> bool:
     """Did the Bridge mark this turn (its phrase backstop matched his words)?"""
     return MARK in (context or "")
