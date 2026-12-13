@@ -169,9 +169,9 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows chained sleeps running norm…
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows ch…
 
-<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2397 agent","8bf8fdb8:L2531 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["8bf8fdb8:L2397 agent","8bf8fdb8:L2531 agent","8bf8fdb8:L4052 agent","8bf8fdb8:L4053 tool"],"by":["claude-code"]} -->
 
 ## F-ci-2404 Compile 49030318585 on claude/v15-ways-in at 028f197d: three crisis-card UI tests failed in the apple Probe s
 Compile 49030318585 on claude/v15-ways-in at 028f197d: core-mac success; apple completed failure at the Probe step. Failed: AmikaPhoneUITests.WaysInUITests testTheCardStaysWhenTheAppClosesTheSheetUnderIt (60.498 s), testTheCrisisCardShowsOverTheKeyboard (49.924 s), testTheCrisisLinkShowsItsCardOverASheetAlreadyUp (35.514 s). The error at WaysInUITests.swift:149 was 'XCTAssertTrue failed - the sheet under the card did not stay'. Passed: 7 tests, including testTheCrisisCardThroughTheBackgroundAndTwoLinks, testTheCrisisLinkWhileASheetComesIn and testTheCrisisLinkWhileASheetGoes. xcodebuild reported BUILD SUCCEEDED. Why: ways-in round 54 compile, reported to the lead as the probe for the crisis card over a sheet.
@@ -304,3 +304,34 @@ Rejected: not stated.
 On Compile 49044898314 the 14 WaysInUITests tests took about 281 s in all (longest: the background test 43 s, cold start 36 s), well inside the 31-minute probe stop, so the whole class can be one probe name.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3965 agent","8bf8fdb8:L4020 agent"],"by":["claude-code"]} -->
+
+## D-2423 Ways-in follow-up: docs-only merge after the lead's batch 24, no second Compile
+Decision: ways-in does not dispatch a second Compile. After the lead pushes batch 24, ways-in merges that head, adds its KNOWN_ISSUES line, runs check_all, pushes with `[skip ci]` and sends the head to the lead. The lead has read 49055471117 and merged 9196cd01 as a0925e31.
+Why: the lead's message: 'Agreed as you planned: no second Compile.' and 'a docs-only merge, no Compile.'
+Rejected: a second Compile on the merged sha, which the lead had offered to approve first.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4156 tool","8bf8fdb8:L4201 tool"],"by":["claude-code"]} -->
+
+## F-ci-2410 Compile 49055471117 on claude/v15-ways-in at 9196cd01: 14 of 14 WaysIn probe tests passed, switch-off link measured
+Compile 49055471117 on claude/v15-ways-in at 9196cd01: success. All 14 AmikaPhoneUITests.WaysInUITests passed in 277.602 s total (about 8 min for the probe step including the build). Card switch-off test testTheCrisisLinkShowsItsCardWithTheCardSwitchedOff passed in 19.039 s; MEASURE ways-in crisis-card-off link-card-gone-at-done=true. amika://crisis still showed its card in the same app process; Done took it away. No crash report (CRASH-NONE). Swift on the Mac: 'Test run with 2890 tests in 525 suites passed after 204.334 seconds'. Why: ways-in round 57 follow-up, the probe for the card switch-off and the 14 WaysIn tests.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4166 tool","8bf8fdb8:L4171 tool","8bf8fdb8:L4189 agent","8bf8fdb8:L4209 tool"],"by":["claude-code"]} -->
+
+## F-crisis-2402 Round 57-3 (crisis card's hidden windows) has no UI test; only a wiring test reads the source
+The crisis card's cover hides windows the scene adds while the card is up (reviewer round 57-3). No UI test covers this; only a wiring test reads the source text, and fable-review-app's NIT 61-2 says so. Not measured on Mac or simulator. The KNOWN_ISSUES entry stays 'fixed by reading'. Its NIT 61-1 (quieted holds windows strongly until Done) also stays.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4056 agent","8bf8fdb8:L4216 agent"],"by":["claude-code"]} -->
+
+## F-tools-2403 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4052 agent","8bf8fdb8:L4053 tool"],"by":["claude-code"]} -->
