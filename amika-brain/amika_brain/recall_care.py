@@ -686,8 +686,11 @@ def _numbers(text: str, alone: bool = False) -> list[set[int]]:
     def decimal(m: re.Match) -> str:
         whole = int(m.group(1).replace(",", ""))
         # what grounds a turn (`alone`) also holds its whole part: "10.5" holds "ten and a half", "about 10"; her own
-        # decimal is only itself, so "6.4" never stands on a 6 held elsewhere
+        # decimal is only itself, so "6.4" never stands on a 6 held elsewhere. The grounding side keeps the part after
+        # the dot as its own number too, as before: deed care's own splitter still cuts "$38.50" into "$38." and "50."
         out.append({DECIMAL + whole * 1000 + int((m.group(2) + "00")[:3])} | ({whole} if alone else set()))
+        if alone:
+            out.append({int(m.group(2))})
         return " " * len(m.group(0))
     text = _DECIMAL.sub(decimal, text)
     text = _K_WORDS.sub(lambda m: m.group(1) + (" thousand five hundred" if m.group(2) else " thousand"), text)

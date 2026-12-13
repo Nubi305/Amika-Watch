@@ -446,6 +446,8 @@ public enum BrainRecallCare {
             let whole = Int(m.group(1)!.replacingOccurrences(of: ",", with: "").asciiDigits)!
             let frac = Int(String((m.group(2)!.asciiDigits + "00").prefix(3)))!
             out.append(alone ? [1_000_000_000_000 + whole * 1000 + frac, whole] : [1_000_000_000_000 + whole * 1000 + frac])
+            // the grounding side keeps the part after the dot as its own number too (deed care's splitter cuts "$38.50")
+            if alone { out.append([Int(m.group(2)!.asciiDigits)!]) }
             return String(repeating: " ", count: m.group(0)!.utf16.count)
         }
         text = BrainRules.recallKWords.sub(text) { m in m.group(1)! + (m.group(2) != nil ? " thousand five hundred" : " thousand") }

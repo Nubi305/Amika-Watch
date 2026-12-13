@@ -54,7 +54,7 @@ def test_the_values_both_ports_read():
     assert r._numbers("4.6 kg") == [{r.DECIMAL + 4600}]
     assert r._numbers("4.60") == r._numbers("4.6")
     assert r._numbers("1,250.50") == [{r.DECIMAL + 1250500}]
-    assert r._numbers("10.5", alone=True) == [{r.DECIMAL + 10500, 10}]
+    assert r._numbers("10.5", alone=True) == [{r.DECIMAL + 10500, 10}, {5}]  # deed care still cuts at the dot
     assert r._numbers("version 3.2.1") == [{3}, {2}, {1}]  # a version is not a decimal
 
 

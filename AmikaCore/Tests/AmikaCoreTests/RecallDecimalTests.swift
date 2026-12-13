@@ -54,7 +54,7 @@ struct RecallDecimalTests {
         #expect(BrainRecallCare.numbers("4.6 kg") == [[Self.decimal + 4600]])
         #expect(BrainRecallCare.numbers("4.60") == BrainRecallCare.numbers("4.6"))
         #expect(BrainRecallCare.numbers("1,250.50") == [[Self.decimal + 1_250_500]])
-        #expect(BrainRecallCare.numbers("10.5", alone: true) == [[Self.decimal + 10500, 10]])
+        #expect(BrainRecallCare.numbers("10.5", alone: true) == [[Self.decimal + 10500, 10], [5]])
         #expect(BrainRecallCare.numbers("version 3.2.1") == [[3], [2], [1]])
     }
 }

@@ -583,10 +583,27 @@ Draft saved as `/tmp/claude-0/s/582874239977/scratchpad/r54/54c_draft1.patch`; n
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10840 agent","3534add4:L10837 tool"],"by":["claude-code"]} -->
 
-## F-his-life-1840 54c draft 2 (typed-row gate) frozen: tuned-set counts, third set pending
+## F-his-life-1840 54c draft 2 (typed-row gate): frozen, read on the third stranger set, closed (not merged)
 Draft 2 adds a closed map from ask word to value type (time, date, price, code and similar). The check opens only when a row the user gave holds a value of that type; a clock time counts as the time type, not as a number (the number check runs on `rc._times(rc.straight(row).lower())`).
-Frozen as `/tmp/claude-0/s/582874239977/scratchpad/r54/thing2_frozen.py` (sha1 a3960db28e0d69c43b657d35af4477b3e15f6d6e).
-Counts on sets it was tuned on (not a result): `his_life_nomy54c.json` wrong_nomy changed 19 of 20, right_nomy 1 of 15, general_overlap 0 of 20, ordinary_nomatch 0 of 40; `his_life_heldwrong54.json` wrong_clean 10 of 10, right_noisy 0 of 15, true_noisy 0 of 15; his_life_derive54b.json (unverified) no worse than the lead's gate.
-A third stranger set is being written by agent a500e98ac5c35b61b and is read once.
+Frozen as `/tmp/claude-0/s/582874239977/scratchpad/r54/thing2_frozen.py` (sha1 a3960db28e0d).
+Third stranger set (95 cases, committed as amika-brain/tests/fixtures/his_life_nomy54c3.json, ccfba839), read once: wrong_nomy changed 10 of 20 (bar 18: missed); right_nomy 0 of 15 (bar at most 1: met); general_overlap 1 of 20 (bar at most 2: met); ordinary_nomatch 0 of 40 (met). The lead's gate: wrong_nomy 1 of 20. Closed by D-468 3: KNOWN_ISSUES line with both fresh sets' counts; no gate code merged.
 
-<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10985 tool","3534add4:L10995 tool","3534add4:L11007 tool","3534add4:L11016 tool","3534add4:L11022 agent","3534add4:L11024 tool","3534add4:L11027 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L10985 tool","3534add4:L10995 tool","3534add4:L11007 tool","3534add4:L11016 tool","3534add4:L11022 agent","3534add4:L11024 tool","3534add4:L11027 agent","3534add4:L11049 tool","3534add4:L11098 tool","3534add4:L11119 agent"],"by":["claude-code"]} -->
+
+## D-1840 his-life D-470 (1): a decimal is one number in their lines and rows
+Decision: a dot between two digits is part of a number in recall_care._sentences and BrainRules.recallSentence, so "Coffee costs 4.20" is one row. In _numbers a decimal such as "4.6" or "$64.99" reads as one value (DECIMAL plus whole times 1000 plus the first three decimals), and versions such as "3.2.1" keep their parts. On the grounding side a decimal also holds its whole part ("10.5" holds "ten and a half" and "about 10"); her own decimal is only itself, so "6.4" never supports a bare 6. The _TIME alternative has a (?<!\d\.) guard so "7.2 this morning" is not a clock time. Both ports changed; the decimal tests fail on the code before the fix.
+Why: "Before: \"about 2.7 km long\" became \"7 km long.\" after a cut" and _numbers read "4.6" as 4 and 6; the lead's bar needed each decimal read as one number.
+Rejected: not stated.
+Rejected: fixing the separate splitter used for their own lines in this change, because it was outside the lead's scope; it was flagged for the lead to rule on.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L11119 agent","3534add4:L11163 agent","3534add4:L11170 agent","3534add4:L11203 agent","3534add4:L11233 agent","3534add4:L11261 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1841 Decimal fix: a decimal's whole part and the clock-time reader both changed recall answers
+Before the decimal fix, _sentences cut at the dot in a decimal, and _numbers read "4.6" as 4 and 6. After the first fix, report54 t29 ("Do you remember my shoe size?" with held "My shoe size is 10.5.") went from "Ten and a half." to an empty reply: 0 to 1 of 30 true answers changed. The fix was to hold the whole part (10) on the grounding side. The _TIME alternative then read "7.2 this morning" as a clock time; a (?<!\d\.) guard fixed it. After the change all his-life stranger sets are unchanged and the recorders are current. With the fix reverted, the new decimal tests fail: 62 failed in 0.27s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11228 tool","3534add4:L11233 agent","3534add4:L11243 tool","3534add4:L11248 tool","3534add4:L11261 agent","3534add4:L11262 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1842 Class b tuning set: baseline counts and part A draft (agent's own, not blind)
+Tuning set /tmp/claude-0/s/582874239977/scratchpad/r54/classb_tune.json (110 cases, written by a subagent). Baseline on today's tree before any change: right_shown changed 5 of 25 (gate open 14); right_bare changed 12 of 25 (gate open 13); made_unrelated changed 16 of 20 (made-up stays 4); made_near changed 9 of 20 (made-up stays 11); product_rate changed 5 of 20 (gate open 7). Part A draft (monkeypatch in partA.py, sum or difference of two held operands, matched to his ask or sharing a content word with her sentence; his-line operands counted as matched): right_shown changed 2 of 25 (gate open 14); every other count unchanged. On his_life_derive54b and his_life_heldwrong54 the part A draft changed nothing from the baseline. Not built into Ground.value.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11306 subagent","3534add4:L11314 agent","3534add4:L11324 tool","3534add4:L11339 tool","3534add4:L11343 agent","3534add4:L11348 tool"],"by":["claude-code"]} -->
