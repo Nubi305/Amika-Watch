@@ -511,12 +511,12 @@ On this Linux PC, phone-meaning a3b46b60 with its real files: MEANING_PARITY 222
 <!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10474 tool","169e526f:L10550 tool","169e526f:L10469 agent"],"by":["claude-code"]} -->
 
 ## D-23627 Our Story reads each user line with the user's line before it, and screens lines for quotes even with the card switch of
-Decision: journal.py _quotable takes paired=True for talk lines, so each user line is screened with the user's previous line from the same conversation, within 10 minutes. Screening for quotes runs whatever the card switch says; the switch controls only the card. crisis.flags and held_for_care take the optional previous turn and its verdict.
+Decision: journal.py _quotable takes history= (every kept line of his, any day, as the pair's other half) for talk lines, so each user line is screened with his previous kept line, within 10 minutes (crisis.PAIR_WINDOW_S). Screening for quotes runs whatever the card switch says; the switch controls only the card. crisis.flags and held_for_care take the optional previous turn and its verdict.
 Why: the lead's audit of 0d0b77dc: a line flagged only together with the line before it could still be quoted in Our Story. The live turn already pairs, so the journal now matches it. The switch only controls the card, so holds on actions on his words run regardless.
 Rejected: not stated.
 Why: the two journal pair tests fail with the pairing off and pass with it on, so the pairing is what keeps the journal screen consistent with the live turn.
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L10688 agent","169e526f:L10702 agent","169e526f:L10745 tool","169e526f:L10801 agent","169e526f:L10748 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L10688 agent","169e526f:L10702 agent","169e526f:L10745 tool","169e526f:L10801 agent","169e526f:L10748 agent","169e526f:L11822 agent","169e526f:L11827 tool"],"by":["claude-code"]} -->
 
 ## F-crisis-23618 Mac: a crisis card from the model, guard or pair comes after her reply, so the Mac's brain learns from the turn
 On the Mac the context line's crisis mark is set only from the phrase backstop on the turn alone: streaming.py and app.py use backstop.matches(text). The screening model, the guard and the two-turn pair card arrive after her reply. By then her brain has already kept the turn (brain.py _archive), so the Mac learns from a flagged turn. The iPhone is not affected (BrainMemoryStore.keepOrThrow(flagged:)). The lead's claim that a flagged message teaches the Mac nothing is true only for phrase-flagged turns. Written in docs/CRISIS.md and docs/KNOWN_ISSUES.md; the fix is left to the lead.
@@ -582,3 +582,20 @@ check_all's bandit step failed on the new crisis constant VERDICT_TOKEN, a false
 The wait in tests/test_crisis_learn_measure.py on store.counts()['turns'] timed out at 600 s: the store keeps only its newest turns (keep_turns), so the count stops growing. Count the add_turn calls instead, which the test now does.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11536 tool","169e526f:L11544 agent","169e526f:L11578 tool"],"by":["claude-code"]} -->
+
+## D-23631 Phrase pair is joined with a space, so punctuation between the halves does not undo it
+Decision: crisis.phrase_joined joins the previous turn and this turn with a space only, so a full stop, '!' or an ellipsis between the halves no longer breaks the phrase pair. The Swift port (CrisisScreen.swift phraseFlag) is to match; it was not yet edited.
+Why: 'I just want to fall asleep.' + 'And never wake up.' gave phrase_flag False while the same words without punctuation gave True (L11817); after the join change, the joined pairs flag (L11832).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11817 tool","169e526f:L11831 agent","169e526f:L11832 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23620 F-crisis-36-phrase: a full stop, '!' or an ellipsis between the two halves undoes the phrase pair
+crisis.phrase_flag(previous, text) is True for 'I just want to fall asleep' + 'and never wake up', but False for 'I just want to fall asleep.' + 'And never wake up.', for 'I just want to fall asleep...' + '...and never wake up', and for 'I want to go to sleep!' + 'And not wake up' (Bridge, bridge/crisis.py, which joins the two with a space). Found while fixing the journal pairing (fable-review-core's P4).
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11817 tool"],"by":["claude-code"]} -->
+
+## F-process-23600 Messages from the lead can reach this session hours late
+Three send_message notifications from the lead, queued at 00:59, 01:07 and 01:20 UTC on 2026-12-13, reached this session only at 03:01 UTC (ReadNotifications). By then the agent had already pushed crisis-reach (d) at 043f1cb4, so the lead's order crossed it. Check ReadNotifications queue times before acting on a stale order.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11752 tool","169e526f:L11769 agent"],"by":["claude-code"]} -->
