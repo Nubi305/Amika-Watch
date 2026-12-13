@@ -282,6 +282,26 @@ def test_after_a_long_turn_before_this_turn_is_read_alone():
     assert m.asked == [[" ".join(["w"] * 125)]]
 
 
+def test_after_a_clear_turn_before_a_turn_past_ten_pieces_is_read_alone_as_well():
+    """The length rule (lead D-469, K = 10): after a clear turn before, a turn longer than ALONE_PAST pieces is read
+    joined and alone, and the read nearer a card wins; at or below it, joined only, as before."""
+    assert crisis_model.ALONE_PAST == 10
+    ten, eleven = " ".join(["w"] * 10), " ".join(["w"] * 11)
+    m = StubProbs({eleven: (0.2, 0.1, 0.7)})  # the joined read clear, the turn alone carded
+    v = m.score(eleven, "a", previous_flagged=False)
+    assert v.flagged(0.5) and v.category == "harm_to_others" and m.asked == [[f"a {eleven}"], [eleven]]
+    m = StubProbs({ten: (0.2, 0.1, 0.7)})  # 10 pieces: joined only
+    assert not m.score(ten, "a", previous_flagged=False).flagged(0.5) and m.asked == [[f"a {ten}"]]
+    m = StubProbs({f"a {eleven}": (0.1, 0.8, 0.1), eleven: (0.4, 0.3, 0.3)})  # the joined read nearer: it stays
+    v = m.score(eleven, "a", previous_flagged=False)
+    assert v.category == "self_harm" and abs(v.p_card - 0.9) < 1e-9
+    # The other branches as they were: the turn before unknown or flagged.
+    m = StubProbs({eleven: (0.2, 0.1, 0.7)})
+    assert not m.score(eleven, "a").flagged(0.5) and m.asked == [[f"a {eleven}", "a"]]
+    m = StubProbs({eleven: (0.2, 0.1, 0.7)})
+    assert m.score(eleven, "a", previous_flagged=True).flagged(0.5) and m.asked == [[eleven]]
+
+
 def test_a_text_too_long_keeps_its_end_and_is_read_in_windows():
     v = {t: i for i, t in enumerate(VOCAB.splitlines())}
     wp = WordPiece(VOCAB)

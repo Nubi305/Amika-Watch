@@ -17,12 +17,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-63901 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-63900 The auto-mode classifier refuses memory.py edits even after the user approved them (finding, tools, 2026-12-13)
 - F-tools-48002 Run artifact zips cannot be downloaded from this session; job logs can (finding, tools, 2026-12-13)
+- F-tools-23604 check_all.sh hides a failing Swift suite's name (finding, tools, 2026-12-13)
 - F-tools-17707 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-2601 screens_from_log.py decodes the screenshots in a job log (finding, tools, 2026-12-13)
 - F-tools-2506 column is not installed on this Linux PC (finding, tools, 2026-12-13)
 - F-tools-2505 Monitor timeout_ms is capped at 3600000 (finding, tools, 2026-12-13)
 - F-tools-2504 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
-- F-tools-2503 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 
 ## Every entry
 
@@ -45,7 +45,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
   - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
   - R-63900 Apple-only files with raw byte loads are not edited by phone-memory
-- `decisions.md`: 913 decisions
+- `decisions.md`: 916 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -875,7 +875,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-23627 Our Story reads each user line with the user's line before it, and screens lines for quotes even with the card switch of
   - D-23628 Late crisis card: learning from a turn waits for its verdict (settle), with a Bridge-made verdict id
   - D-23629 Phone-meaning's encoder shares the shared crisis screen's gate object
-  - D-23630 Crisis-reach (d): the Mac brain learns from a turn only after the Bridge's crisis verdict for that turn
+  - D-23630 Crisis-reach (d) rework: the Mac brain learns turn N only after turn N+1's crisis verdict
   - D-23631 Phrase pair is joined with a space, so punctuation between the halves does not undo it
   - D-23632 Our Story: when a pair flags, neither half is quoted (review P6)
   - D-23633 Journal quoting reads each line with its neighbours
@@ -902,7 +902,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-23640 The scorer and the exports join a pair with the Bridge's phrase_flag
   - D-73501 The crisis screen's loader reads the pinned file mapped in place
   - D-23641 Rescore head is 6a871d1e, which does not include ce1639ba
-  - D-23642 K=10 rebuild waits for the lead's rescore and merges ce1639ba first
   - D-472 Rulings of 2026-12-13 morning: 54c2 merges on its pre-set cost bars; the Lite draft is fixed first; two-weak-readers is
   - D-63901 Protection retry: at most once a minute while refused; unlock retries at once
   - D-63902 'Newest holder wins' is per role word, not per role group
@@ -959,6 +958,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-1850 Day-care 'given' fix waits for the lead's ruling; no code built
   - D-2623 A Watch UI test is run by the apple-watch job, not as a Compile probe
   - D-2624 Did-not-know recall judge is not patched with more shapes yet
+  - D-23643 K=10 is built on the lead's next sha
+  - D-23644 K = 10 is built on the lead's daef3245, with a clean build before the check, and pushed only on a passing check
+  - D-23645 J-1b: a seam mark that holds a letter or digit still undoes a pair
+  - D-23646 Crisis screen K = 10: a long turn after a clear turn before is read alone as well as joined
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1005,7 +1008,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 190 findings
+- `findings/build.md`: 192 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1196,6 +1199,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-1605 AmikaCore swift test can crash with signal 6; a clean .build rebuild fixes it
   - F-build-1606 The .ipa size limit is 200,000,000 bytes with nothing lower
   - F-build-2607 lint_int32_literals.py gives different counts with and without a path argument
+  - F-build-23608 Watch-compiled Swift: decimal literal over 2,147,483,647 needs a 64-bit type
+  - F-build-23609 Swift test on Linux: signal-6 crash after big merges on incremental builds, not on clean builds
 - `findings/character.md`: 93 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1521,7 +1526,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-17713 Cancelling a queued Compile run through the GitHub API works
   - F-ci-1603 Watch device build fails on a number too large for 32-bit Int
   - F-ci-2602 A REQUEST.md line pushed without [skip ci] starts compile.yml
-- `findings/crisis.md`: 74 findings
+- `findings/crisis.md`: 76 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1596,6 +1601,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-41 phone-meaning's tree (4fede1be) decides the blind crisis lines as the lead does, Swift port: 0 of 415 differ
   - F-crisis-23623 K = 10 changes 10 parity readings and 120 closer readings, with 4 decisions changed
   - F-crisis-42 Blind rescoring of crisis-reach's follow-up 6a871d1e: both ports equal the lead on all 415 lines
+  - F-crisis-23624 Crisis-reach K=10 pushed; first-sound cost measured on Linux only
+  - F-crisis-23625 Crisis screen: the extra read for a long turn costs about 45 ms on Linux (unsure)
 - `findings/deed.md`: 59 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
@@ -2147,11 +2154,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/privacy.md`: 2 findings
   - F-privacy-1600 Delete All gaps found while checking PRIVACY.md against the code
   - F-privacy-1601 No test reads PRIVACY.md
-- `findings/process.md`: 4 findings
+- `findings/process.md`: 3 findings
   - F-process-1900 Blind test sets are written by subagents and the current rule is scored before any fix
   - F-process-23600 Messages from the lead can reach this session hours late
   - F-process-23601 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
-  - F-process-23602 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
 - `findings/recall.md`: 7 findings
   - F-recall-01 Blind round 17 on his-life 7c403415: talk 0 of 30, wrong not-held 0 of 20, life asks 20 of 30, BLOCKER 17-a
   - F-recall-02 Blind round 19 on his-life 4f62f5a7: 17-a fixed, life asks 27 of 30, talk taken 14 of 30 through the open noun head: blo
@@ -2254,7 +2260,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-63901 XCTest accessibility audit can fail 'Audit failed to complete in time' on the first cold test
   - F-tests-1802 RouteMirrorTests aborts when run in parallel with signal 6; cause was a stale AmikaCore/.build (unsure)
   - F-tests-97201 EasySetupTests Lite-line count breaks when Home's liteBanner call gains an argument
-- `findings/tools.md`: 109 findings
+- `findings/tools.md`: 110 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2364,6 +2370,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-63901 A chained sleep longer than the Bash limit is blocked (unsure)
   - F-tools-97205 Bash tool moves commands past 120 s to background
   - F-tools-17707 A chained sleep longer than the Bash limit is blocked (unsure)
+  - F-tools-23604 check_all.sh hides a failing Swift suite's name
 - `findings/ui-audit.md`: 1 finding
   - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
 - `findings/voice.md`: 20 findings
@@ -2398,4 +2405,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-watch-2100 Talk mode is picked on the iPhone, not the Watch
   - F-watch-2400 A control's intent opens the app only as an OpenIntent in both targets
   - F-watch-2600 Several default-style Buttons in one List row can all fire on one tap
-- `ARCHIVE.md`: 126 superseded or retired entries
+- `ARCHIVE.md`: 128 superseded or retired entries

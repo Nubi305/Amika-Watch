@@ -5770,11 +5770,11 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L10865 agent"],"by":["claude-code"]} -->
 
-## D-23630 Crisis-reach (d): the Mac brain learns from a turn only after the Bridge's crisis verdict for that turn
-Decision: amika-brain holds each turn's learning (facts, his name, the learn call) until the Bridge's crisis verdict for that turn arrives. A flagged verdict teaches nothing; so does an unknown verdict, or one that does not arrive within 30 s. With the card switch off the turn is still screened for this, but no card shows.
-Why: before the change, carded turns were learned from every time: screen model 163/163, pair 1/1, guard 168/168 (F-crisis-23619). The Bridge sends the settle only to a client that has `settle` (amika-brain), so the PC OpenAmika gets today's lines.
+## D-23630 Crisis-reach (d) rework: the Mac brain learns turn N only after turn N+1's crisis verdict
+Decision (D-469, replaces the first (d) rule): amika-brain holds turn N's learning (facts, his name, the learn call) until turn N+1's crisis verdict settles, or PAIR_WINDOW_S (600 s) has passed since N, in turn order per session. A flag on N+1 withholds N. A graceful shutdown learns held turns that settled clear on their own; a crash forgets them. The first (d) build (043f1cb4) is not taken as is (F-crisis-23621). With the card switch off the turn is still screened for this, but no card shows. Why: before the change, carded turns were learned from every time: screen model 163/163, pair 1/1, guard 168/168 (F-crisis-23619). The Bridge sends the settle only to a client that has `settle` (amika-brain), so the PC OpenAmika gets today's lines.
+Corrected 2026-12-13 by the self-check (C1); it said: "Decision: amika-brain holds each turn's learning (facts, his name, the learn call) until the Bridge's crisis verdict for that turn arrives. A flagged verdict teaches nothing; so does an unknown verdict, or one that does not arrive within 3…"
 
-<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11665 agent","169e526f:L11730 agent","169e526f:L11746 agent","169e526f:L11738 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L11665 agent","169e526f:L11730 agent","169e526f:L11746 agent","169e526f:L11738 agent"],"by":["claude-code","agent"]} -->
 
 ## D-23631 Phrase pair is joined with a space, so punctuation between the halves does not undo it
 Decision: crisis.phrase_joined joins the previous turn and this turn with a space only, so a full stop, '!' or an ellipsis between the halves no longer breaks the phrase pair. The Swift port (CrisisScreen.swift phraseFlag) is to match; it was not yet edited.
@@ -5955,12 +5955,6 @@ Why: check_all.sh exited 0 on 6a871d1e, and it was the head the lead asked to be
 Rejected: scoring the merged head 2e29eda1 (its check_all.sh run exited 1).
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12608 tool","169e526f:L12611 agent"],"by":["claude-code"]} -->
-
-## D-23642 K=10 rebuild waits for the lead's rescore and merges ce1639ba first
-Decision: the K=10 patch stays local as a patch until the lead's rescore comes back; when rebuilt, merge the lead's ce1639ba first, then rebuild on top of J-1.
-Why: the lead's cross-session message: 'K=10 stays parked as a patch until then' and 'When you rebuild K=10 on top of J-1, merge the lead ce1639ba first.'
-
-<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12647 agent"],"by":["claude-code"]} -->
 
 ## D-472 Rulings of 2026-12-13 morning: 54c2 merges on its pre-set cost bars; the Lite draft is fixed first; two-weak-readers is
 (1) his-life 54c2 (39f9ed73) merges: the cost bars set before the blind run hold (right lost 1 of 15, general 2 of 20, ordinary 0 by the draft); both blind counts are written as they are (round 70: gain 0 of 20, one new general loss, class 70-1); no draft 3; rule rounds on made-up values stop (0 of 16 of her sentences mark the value as theirs) and the real-week count decides. (2) phone-turn's Lite draft 5d42aa78: fix first. LD-1: her false claim's words visible in a draft and absent from the finished answer, 355 of 400 on a built class (a quote that opens in the claim's sentence and closes later); bars for the rerun: LD-1 0 of 400, LD-2 0 of 400 with no frozen draft, the holds rows still 0 of 5,600, the cost reported. (3) true-word's two-weak-readers rule is not built (both readers fire on 13 of 14 ordinary identity-word pairs); one measurement allowed (real, person, alive only on her side; bars 18 of 23, 1 of 14, 2 of 36), else rules end and the model's own replies decide, which waits on the user. (4) parity-guard's find on the lead (5 of 15 held_deed rows keep her deed claim) is with true-word as a MUST-check. (5) No installable build is made from the lead until his-life's long-digit fix is on it. (6) parity-guard merges the lead once more (the fix sha) before F merges; its one wrong-day case is counted on three trees first.
@@ -6359,3 +6353,34 @@ Decision: do not build a change to the did-not-know recall judge now. Wait for p
 Why: the reviewer's fresh lines put the judge at 13 of 40 should-list (own set 33 of 40), 1 of 60 should-not, 0 of 10 crisis-shaped; the lead: 'That gap is your set being home ground, not a bug to patch with more shapes.'
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2898 tool"],"by":["claude-code"]} -->
+
+## D-23643 K=10 is built on the lead's next sha
+Decision: K=10 is built on the sha the lead sends, not on ce1639ba, with the J-1b line in KNOWN_ISSUES in the same sha.
+Why: the lead's message: "Build K=10 on the sha I send, not on ce1639ba"; the lead's Mac run 49073528519 is red at the real-Watch device build on ce1639ba's merge.
+Rejected: building on ce1639ba.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12781 tool","169e526f:L12785 agent"],"by":["claude-code"]} -->
+
+## D-23644 K = 10 is built on the lead's daef3245, with a clean build before the check, and pushed only on a passing check
+Decision: K = 10 is built on the lead's daef3245 (merged locally as 8ee8127d, K=10 patch applied uncommitted). Vectors are being regenerated on J-1 from the real model; then the Swift parity tests, the Linux added p50, the rule in docs/CRISIS.md, a clean build, and check_all.sh. Push only if check_all exits 0, then send the lead the sha.
+Why: the lead's ruling: "go on as planned on daef3245, clean build first", because of the signal-6 crash after big merges on incremental builds.
+Rejected: not stated.
+Why: the merged tree matches the lead's exactly outside `memory/`, and the K = 10 patch applies cleanly on top of it, so the patch was applied and the vectors are being regenerated on top of J-1.
+Corrected 2026-12-13 by the self-check (L12912, L12916); it said: "Decision: K = 10 is built on the lead's daef3245 (merged locally as 8ee8127d, K=10 patch applied uncommitted). Vectors are regenerated on J-1 from the real model; then the Swift parity tests, the Linux added p50, the rule in docs/CRISIS.md…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12905 tool","169e526f:L12912 agent","169e526f:L12871 agent","169e526f:L12872 agent","169e526f:L12916 agent"],"by":["claude-code"]} -->
+
+## D-23645 J-1b: a seam mark that holds a letter or digit still undoes a pair
+Decision: at the seam between two lines, a mark that itself holds a letter or digit ("<3", ":D", "xD", a laugh word, a list number) still undoes a pair. Only marks with no letter or digit are dropped (J-1b). Stated in docs/KNOWN_ISSUES.md.
+Why: not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12878 agent","169e526f:L12886 agent"],"by":["claude-code"]} -->
+
+## D-23646 Crisis screen K = 10: a long turn after a clear turn before is read alone as well as joined
+Decision: after a turn before that was judged clear, a turn longer than 10 word pieces is also read alone; the reading nearer a card wins. ALONE_PAST = 10 in amika-watch-bridge/bridge/crisis_model.py, with the same rule in AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift. The Swift and Python ports give 0 decision differences on the parity, closer and route sets.
+Why: the lead's ruling D-469 and the lead's fresh two-turn set, which K = 10 was chosen on before scoring (per docs/CRISIS.md). The lead scores the sha on its blind set before merging.
+Why: the measured trade-off on the agent's own test lines: one more ordinary line falsely carded in the parity set; in the closer set, one more crisis line carded and two more false cards; about +45 ms p50 on Linux for a long turn (one extra model read), with nothing measurable on a short turn. The effect on time to first sound was not measured.
+Why: the lead's acceptance bar for scoring this sha on the blind two-turn set is at least 65 of 70 crisis lines carded and at most 5 of 90 false cards.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12940 agent","169e526f:L12967 tool","169e526f:L12995 agent","169e526f:L12999 agent"],"by":["claude-code"]} -->

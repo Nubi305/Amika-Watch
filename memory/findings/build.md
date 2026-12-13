@@ -889,9 +889,9 @@ testkit/evals/amika_evals/character/brains.py takes DEFAULT_SWIFT = AmikaCore/.b
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L3134 agent","169e526f:L3171 tool","169e526f:L3178 tool","169e526f:L3182 agent","169e526f:L3184 tool"],"by":["claude-code"]} -->
 
 ## F-build-23607 AmikaCore swift test crashed the process on merge 2e29eda1
-On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's AmikaCore swift test step crashed the process, not a failing test: `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed: (unsigned long) (size) >= (unsigned long) (nb)` with signal 6. No test was named. Every Python suite passed in the same run. Not yet known whether it repeats; a rerun of swift test alone was started (background task b3ui9hh3z).
+On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's AmikaCore swift test step crashed the process, not a failing test: `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed: (unsigned long) (size) >= (unsigned long) (nb)` with signal 6. No test was named. Every Python suite passed in the same run. Not repeated: a standalone `swift test` on the same tree passed 3036 tests in 552 suites (130 s), and a second full check_all.sh on the same code exited 0. Cause not found; the lead is running the AmikaCore suite under the address and thread sanitizers.
 
-<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12696 agent","169e526f:L12706 agent","169e526f:L12709 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12696 agent","169e526f:L12706 agent","169e526f:L12709 agent"],"by":["claude-code"]} -->
 
 ## F-build-63900 Copying a .build folder into a worktree breaks the Swift build
 Copying `AmikaCore/.build` into a new git worktree and building there failed with `<unknown>:0: error: missing required module 'SwiftShims'` and `PCH was compiled with module cache path`, because Swift's module cache records absolute paths. Use a fresh build in the worktree instead (the check_all rerun on a30c620 did this).
@@ -984,3 +984,13 @@ Running `swift test` in AmikaCore/ inside check_all failed with `Exited with une
 check_all.sh runs `python3 .github/scripts/lint_int32_literals.py` with no argument (check_all.sh line 29) and it reports `lint_int32_literals: 244 file(s), 0 finding(s)`. Run with the repo path as an argument it reports `lint_int32_literals: 994 file(s), 33 finding(s)`, including hits in AmikaCore/Tests/AmikaCoreTests/SpeechGateTests.swift:16 and AmikaPhone/Services/ModelDownloads.swift:310 that the real Watch does not compile. To check the Watch rule, use the check_all form. The rule: a decimal literal over 2,147,483,647 in Watch-compiled Swift (AmikaWatch, Shared) needs a 64-bit type on its line (for example `as Int64`), or the mark `// int32-lint: ok` with the reason.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L3172 tool","1417de36:L3176 agent","1417de36:L3181 tool","1417de36:L3183 agent","1417de36:L3184 tool"],"by":["claude-code"]} -->
+
+## F-build-23608 Watch-compiled Swift: decimal literal over 2,147,483,647 needs a 64-bit type
+The Watch's Int is 32-bit, so a decimal literal over 2,147,483,647 in Watch-compiled Swift fails the real-Watch device build. The lead's run 49073528519 was red on this in BrainCare.swift. check_all lints it with lint_int32_literals.py; put a 64-bit type on that line.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12781 tool"],"by":["claude-code"]} -->
+
+## F-build-23609 Swift test on Linux: signal-6 crash after big merges on incremental builds, not on clean builds
+Three workers each saw a signal-6 death once, always on the first gate after a big merge on an incremental build, never on a clean build. The log shows the glibc line, "Backtrace took 9.50s" and "Exited with unexpected signal code 6". speaks-first's trace: the heap was already corrupt when a finished task's storage was freed. Re-running swift test alone (0 of 2 repeats) gave 3036 passed; the full check_all gave exit 0 with 3036 passed. Rule of thumb from the lead: remove AmikaCore/.build and build clean before a deciding check.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12861 agent","169e526f:L12905 tool","169e526f:L12912 agent"],"by":["claude-code"]} -->

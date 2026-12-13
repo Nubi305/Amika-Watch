@@ -468,3 +468,14 @@ Scratch merge of the lead fdfd29cb with 6a871d1e. Python (the Bridge's own phras
 Why: D-429 and the bars set for the follow-up (0 of 90 should-not two-turn lines carded by phrase, cards no fewer, false no m
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23624 Crisis-reach K=10 pushed; first-sound cost measured on Linux only
+crisis-reach K=10 pushed as 27680912 on merge 8ee8127d of the lead's daef3245; lead scoring it (bars: cards >=65/70, false <=5/90). The crisis screen adds about +45 ms before her first sound (Linux measured; phone not measured).
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-crisis-23625 Crisis screen: the extra read for a long turn costs about 45 ms on Linux
+A turn past 10 pieces after a clear turn before costs one more model read: on Linux x86_64 (4 cores, Bridge float32), p50 of 60 reads went 48.7 to 93.8 ms at 18 pieces and 49.6 to 93.5 ms at 21 pieces; a 5-piece turn went 37.5 to 39.0 ms (noise). The phone is not measured. The +45 ms falls before her first sound on those turns.
+Unsure (self-check): The note states as settled fact that the +45 ms falls before her first sound, but the transcript says the effect on first sound was not measured; the placement before first sound was only asserted, not shown. The transcript: "Not measured: how that affects first sound." (L12948).
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12932 tool","169e526f:L13010 agent","169e526f:L12948 agent"],"by":["claude-code"]} -->

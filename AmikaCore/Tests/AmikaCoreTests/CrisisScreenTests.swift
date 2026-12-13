@@ -74,6 +74,21 @@ struct CrisisScreenTests {
                 == model.score("hurt him").pCard)
     }
 
+    /// The length rule (lead D-469, K = 10, crisis_model.ALONE_PAST): after a clear turn before, a turn longer than
+    /// ten pieces is read joined and alone, and the read nearer a card wins; ten or fewer, joined only.
+    @Test func afterAClearTurnBeforeATurnPastTenPiecesIsReadAloneAsWell() throws {
+        let (model, _) = try Self.tiny()
+        #expect(CrisisScreenModel.alonePast == 10)
+        let before = "the cafe"
+        let eleven = "he said go home now and never come back at me", ten = "he said go home now and never come back at"
+        #expect(model.tokenizer.pieceCount(eleven, limit: 128) == 11 && model.tokenizer.pieceCount(ten, limit: 128) == 10)
+        let joined = model.probs(CrisisScreenModel.joined(before, eleven)), alone = model.read(eleven)
+        #expect(model.readTurn(eleven, previous: before, previousFlagged: false) == (alone[0] < joined[0] ? alone : joined))
+        #expect(model.readTurn(ten, previous: before, previousFlagged: false)
+                == model.probs(CrisisScreenModel.joined(before, ten)))
+        #expect(model.readTurn(eleven, previous: before, previousFlagged: true) == alone)
+    }
+
     @Test func aLongPasteIsReadInABoundedNumberOfWindows() throws {
         let (model, _) = try Self.tiny()
         let text = Array(repeating: "the cafe", count: 38_000).joined(separator: " ")  // 76,000 pieces

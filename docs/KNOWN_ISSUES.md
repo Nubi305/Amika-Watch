@@ -419,7 +419,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   history (500 lines at most), across midnight and across the page's end; a line whose other half is no longer kept
   is read without it. The line right after a flagged line in the same conversation and window is not quoted either
   (an ordinary one too). Quick Ideas are read one at a time, never paired. A crisis phrase split over three turns
-  is not read as one, by the live screening or by Our Story: only pairs are. Checked by tests with made-up lines only.
+  is not read as one, by the live screening or by Our Story: only pairs are. A mark at the seam that itself holds a
+  letter or a digit (a heart typed "<3", an emoticon like ":D", a laugh word, a list number) still undoes a pair: only
+  marks with no letter or digit are dropped (J-1b). Checked by tests with made-up lines only.
   Whether the words are removed when the conversation ends is the person's choice and is open
   (docs/drafts/PRIVACY_phone_first.md, OPEN 1). Builds before this date say "Nothing about it is saved." in
   Settings > Crisis support; that sentence was not true of the words.
