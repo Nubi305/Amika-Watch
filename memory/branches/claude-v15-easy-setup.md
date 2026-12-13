@@ -307,3 +307,32 @@ sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 
 Unsure (self-check): The note's title and body say a chained sleep is blocked because it is longer than the Bash limit and cite a sleep 400 refusal, but the transcript shows the block was on sleep 240, which is shorter than the 600 s limit; the trigger is the chained sleep itself, not its length. The transcript: "Blocked: sleep 240 followed by: tail -5" (L5822).
 
 <!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L5822 tool"],"missed":["2026-12-12 known_failure","2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## D-1524 Easy-setup largest-size audit tests: OK re-placed after each audit pass, 1200 s budget
+Decision: in AmikaPhoneUITests/EasySetupUITests.swift, every audit pass is followed by a restore; the notice's OK is placed again and must be in reach before the tap; the audit tests have a 1200 s budget checked between steps, and a failure lists each step's time. All four auditNewScreens tests share this path.
+Why: nightly 49032989540 failed after the audit's second pass moved OK under the tab bar; the slow retry ran every step 3 to 5 times slower, and passing runs took 963 s and 745 s.
+Rejected: executionTimeAllowance, because CI runs with test timeouts off.
+Why: the test side is at fault, not the app. Before the audit, a scroll of -52 pt brought OK to y 270, well inside the visible area. The audit's own scroll is what left OK under the tab bar, so the notice never stays stuck.
+Why the placement check runs again right before the tap: if OK isn't in view and tappable, the test fails at once and prints the frames, instead of waiting twice for 10 seconds.
+Why the fix covers all four tests: the light, dark and two largest-size tests run through one shared function, and no other test in the file taps right after an audit without first checking the control can be tapped.
+Why a pin test was added: a new AmikaCore test checks that this shape stays in place, and it passes.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8113 agent","f1ed87bd:L8114 agent","f1ed87bd:L8135 agent","f1ed87bd:L8160 agent"],"by":["claude-code"]} -->
+
+## D-1525 Easy-setup audit fix probe names two largest-size tests, not three
+Decision: the compile probe for the audit fix names testNewScreensPassTheAuditLargestLight and testNewScreensPassTheAuditLargestDark only. The default-size twins are not in the probe; the lead can ask for a second Compile for one.
+Why: the three tests together take about 35 minutes, the probe step's limit (compile.yml timeout-minutes 35 at line 82).
+Rejected: the three-test probe the lead asked for.
+Why the default-size twins are left out of the probe: they run the same code as the two largest-size tests, which together take about 28 minutes in the probe.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8146 tool","f1ed87bd:L8151 agent","f1ed87bd:L8160 agent"],"by":["claude-code"]} -->
+
+## F-ci-1508 Nightly 49032989540: the largest-size easy-setup audit test failed after its second audit pass moved Home
+Nightly run 49032989540 failed testNewScreensPassTheAuditLargestLight after 2157 s with XCTAssertTrue failed - OK closes her mind' at EasySetupUITests.swift:888. The second audit pass scrolled Home about 527 pt, so the notice's OK sat under the tab bar (frame 254.7, 796.3, hittable false) and the test tapped it anyway. In the slow retry every step ran 3 to 5 times slower (first screen 342 s instead of 46 s); no single step hung. Passing runs: 963 s (largest light), 745 s (largest dark). The app was not at fault.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8098 tool","f1ed87bd:L8104 agent","f1ed87bd:L8109 tool","f1ed87bd:L8113 agent","f1ed87bd:L8160 agent"],"by":["claude-code"]} -->
+
+## F-ci-1509 executionTimeAllowance does not limit easy-setup UI tests on CI
+CI runs with test timeouts off, so Xcode's per-test time limit (executionTimeAllowance) does nothing there. A test time budget has to be checked by the test itself between steps.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8160 agent"],"by":["claude-code"]} -->
