@@ -300,8 +300,8 @@ Her reviewer-written lines (not blind): his-life's line absent 5 of 15 on all fo
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["73015b50:L6175 tool","73015b50:L6179 tool","73015b50:L6212 tool","73015b50:L6228 tool"],"by":["claude-code"]} -->
 
-## F-phone-1100 Lite path honesty: read, not run
-Finding: Lite path honesty, now run and reviewed. Read on 2140168a (reviewer), where the finished answer went through Honesty.said without the crisis verdict and the streamed draft was shown before the check ran. phone-turn 5d42aa78 (Lite honesty follow-up) passes the turn's crisis verdict into Honesty.said and streams only whole sentences through LiteDraft with the same said(). The reviewer's stream tests (FableLiteDraft, copied into AmikaCore/Tests/AmikaCoreTests/MineLite.swift) were run on 5d42aa78: 5,600 streams; holds on honest line, lone denials, shrinking, clip and odd marks. Still failing: LD-1 false claim visible 355 of 400 (quote closing later); LD-2 half quote shown 333 of 400, with 162 frozen; LD-3 spaced dots is a nit. Verdict FIX FIRST, sent to the lead (write-up e374026b). Rerun of the Lite-draft set on phone-turn's LD-1/LD-2 fix is still to do.
+## F-phone-1100 Lite path honesty: run and merged as e83cd1ce
+Lite path honesty, run and reviewed. Read on 2140168a (reviewer), where the finished answer went through Honesty.said without the crisis verdict and the streamed draft was shown before the check ran. phone-turn 5d42aa78 (Lite honesty follow-up) passes the turn's crisis verdict into Honesty.said and streams only whole sentences through LiteDraft with the same said(). The reviewer's stream tests (FableLiteDraft, copied into AmikaCore/Tests/AmikaCoreTests/MineLite.swift) were run on 5d42aa78: 5,600 streams; holds on honest line, lone denials, shrinking, clip and odd marks. Before the fix: LD-1 false claim visible 355 of 400 (quote closing later); LD-2 half quote shown 333 of 400, with 162 frozen; LD-3 spaced dots is a nit. Fix e83cd1ce (LD-1/LD-2 fix) was merged after its rerun: LD-1 and LD-2 at 0 of 400, holds 0 of 5,600 across two seeds.
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["73015b50:L6284 tool","73015b50:L6287 agent","73015b50:L7342 tool","73015b50:L7347 tool","73015b50:L7355 tool","73015b50:L7368 agent","73015b50:L7373 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
@@ -427,3 +427,49 @@ Probe on lead fdfd29cb: 79 of 900 Swift turns trap, all in BrainRecallCare.numbe
 Set: docs/reviews/tests-on-phone-turn/lite-draft/FableLiteDraftTests.swift, run on Linux (Swift 6.2.4) on 5,600 seeded streams. LD-1: on one class, her false claim showed in the streamed draft in 355 of 400 streams, because a quote opened in that sentence and closed in a later one. LD-2: half of a quoted span showed and the finished answer lacked it (333 of 400); in 162 the draft froze to the end of the stream. The added honest line never showed early and no sentence-shaped denial showed, in 0 of 5,600. Not measured: how often a real model writes this shape, a real phone, Foundation Models' real snapshots, and macOS.
 
 <!-- librarian {"since":"2026-12-13","evidence":["73015b50:L7441 tool","73015b50:L7449 tool"],"by":["claude-code"]} -->
+
+## F-general-1101 Python brain raises OverflowError on digit runs of 310+ digits in an earlier turn
+On the huge digit-run set (cases_huge.json, 192 turns), the Python brain raised OverflowError on 12 of 192 turns when a run of 310+ digits came before k in an earlier turn. The his-life number-reader fix is judged on that set with cases.json (900) on both ports, in a clean build folder; its sha is the lead's to send.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-true-word-1114 True-word (A): a done-word with more after it is dropped when streamed (A-1, MUST)
+On the reviewed true-word branch, a done-word with more text after it was dropped on 8 of 8 streamed turns (A-1, a MUST). The done-word doubling is gone, but A-1 still stands. Held-read bar: 14 of 20 against a bar of 16, not met; her right answer was lost on 7 of 14. The A-1 fix and the held-read fix are waiting on the lead's sha; the rerun of round-done-word at chunks 0,1,3,7 and of round-held-read follows.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1118 Judge each sha on a clean Swift build folder
+Decision: judge each sha on a clean Swift build folder with its own scratch path, not an incremental folder reused from an earlier sha.
+Why: the lead's message: "Use a clean Swift build folder for each (F-build-112: a stale folder after a merge aborted tests today)."
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L7805 tool","73015b50:L7777 agent"],"by":["claude-code"]} -->
+
+## F-build-1108 Suspected heap-assertion death on AmikaCore not reproduced
+MeaningSharesAThreadTests run alone 200 times on a clean build of daef3245 (Linux, Swift 6.2): 200 passed, 0 died, 0 failed. Three workers had each seen one signal-6 heap assertion on a first gate after a big merge, never on a clean build; the clean-build result does not support a race.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L7770 tool","73015b50:L7776 agent","73015b50:L7805 tool"],"by":["claude-code"]} -->
+
+## F-general-1102 Python brain fails the next turn after 310+ digits before k or grand
+Python brain on lead daef3245, 192 whole turns (runs of 100, 310, 400 and 1,000 digits x 12 shapes x 4 places; digit-runs/cases_huge.json, pushed before the run): 12 of 192 turns end in the brain's error event "model failed: OverflowError" and she says nothing that turn; the process survives. All 12 are one class: 310 digits or more right before k or grand. Whether a later turn keeps failing while that line is in history: not measured. The lead's fix needs the Python side too.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L7943 tool","73015b50:L7947 tool","73015b50:L7951 agent","73015b50:L7952 agent"],"by":["claude-code"]} -->
+
+## F-phone-1102 phone-turn Lite draft fix e83cd1ce: draft leaks gone, cost on quoted speech
+Reviewed on clean build folders (code e83cd1ce, merged with daef3245), two seeds: LD-1 (her false claim shown in the streamed draft) 0 of 400, was 355; LD-2 (half a quoted span shown) 0 of 400, was 333; frozen drafts 0, was 162; holds 0 of 5,600. First draft unchanged on 1,200 ordinary streams. Cost: some quoted-speech streams never show a draft (34 of 1,200, 23 of 400, 21 of 400). Verdict: merge. Not measured: a real model's stream, a real phone, macOS.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L7820 tool","73015b50:L7829 tool","73015b50:L7836 tool","73015b50:L7840 agent","73015b50:L7999 agent"],"by":["claude-code"]} -->
+
+## F-true-word-1115 Held read 756224d7 misses its bar: 14 of 20 claims caught
+True-word held read 756224d7 (her claim to have read his phone or mail on a held memory ask gets the mail line), measured on 34e08ed5 against daef3245 on both ports: 14 of 20 false read-his-mail claims get the line (bar 16, not met); 7 of those 14 also lose the stored answer asked for; 3 of 14 get a line other than the mail line. Look-alikes changed 1 of 20; ordinary held turns changed 0 of 20; ports differ 0 of 60. Set in docs/reviews/tests-on-true-word/round-held-read/, pushed before the run.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L7881 tool","73015b50:L7898 agent","73015b50:L7931 tool","73015b50:L7999 agent"],"by":["claude-code"]} -->
+
+## F-true-word-1116 (A) doubled done-word: fixed, but a done-word with more after it is dropped
+True-word (A) e113ef9d: a bare done-word with his gate shut is said once on a streamed turn. The doubling is gone (said once 44 of 44, whole and streamed). But 34e08ed5 drops the done-word when more follows it: 8 of 8 streamed at every chunk size (0, 1, 3, 7); daef3245 said it once. Ports differ 0. Verdict: fix first (MUST-check).
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L7917 tool","73015b50:L7925 agent","73015b50:L7926 tool","73015b50:L7929 agent","73015b50:L7999 agent"],"by":["claude-code"]} -->
+
+## F-true-word-1117 56A-1 4b5ab12d cost lines: look-alikes 0 of 40, ordinary 0 of 20
+True-word 56A-1 (4b5ab12d) against 34e08ed5, both ports on clean build folders, set in docs/reviews/tests-on-true-word/round-56a1/: look-alikes changed 0 of 40 (bar at most 2); ordinary held turns changed 0 of 20; false deeds standing 10 to 8 of 20; answers kept 20 to 18 of 20 on deed turns; honest tips kept 19 of 20 (1 lost). Verdict on cost: merge. Gain bar not checked in this review.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L7981 tool","73015b50:L7984 agent","73015b50:L7985 agent"],"by":["claude-code"]} -->
