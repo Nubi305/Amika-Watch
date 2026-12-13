@@ -1226,3 +1226,9 @@ Corrected 2026-12-13 by the self-check (L9019); it said: "Compile job logs: gh a
 check_all.sh on the phone-memory merge 6430327f ran exit 0 after 1558 s in a clean worktree at /tmp/claude-0/s/347212922516/scratchpad/wt-after: `Test run with 3049 tests in 554 suites passed after 135.805 seconds.` and `ALL PASSED`. check_guards reported 17 guards with no problems, lint_test_waits and test_ui_test_shapes exit 0. Run it in the background (it runs past the Bash timeout).
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7372 tool","2b5c70e6:L7377 agent"],"by":["claude-code"]} -->
+
+## F-ci-150 Thread sanitizer on daef3245: 3012 tests in 541 suites, 0 race warnings; three long simulation suites not run under it
+swift test --sanitize=thread on the lead daef3245, Linux x86_64, 4 cores, scratch build. Run 1 starved: 2172 tests started, 0 finished in 11 minutes, all four pool threads inside long synchronous tests (three link simulations and one 600,000-round key stretch), slowed by the sanitizer; stopped by the lead. Run 2 skipped AmikaSimTests, AmikaSealTests and CryptoMemorySealer and ran 3012 tests in 541 suites in 1152 s: 0 ThreadSanitizer warnings. 3 tests failed on time only under the sanitizer (analysisIsFasterThanRealTime 12.7 s against 2.5; the 10,000-fact recall p95 775 ms against 250; aStoreAtTheCapWithALongHistoryOpensQuickly 6.5 s against 4.0). XCTest part: 14 tests, 0 failures. Not measured: the three skipped suites under the thread sanitizer; Apple platforms.
+Why: Follow-up to F-ci-148 (the signal-6 test deaths): a race in shared state was one of two suspected causes; the sanitizer
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

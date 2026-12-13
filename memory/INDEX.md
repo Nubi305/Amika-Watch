@@ -45,7 +45,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
   - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
   - R-63900 Apple-only files with raw byte loads are not edited by phone-memory
-- `decisions.md`: 903 decisions
+- `decisions.md`: 904 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -949,6 +949,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-63923 VoiceCapture peak reader no longer binds raw bytes to Int16
   - D-63924 Base the next phone-memory push on the lead's newest commit b438e069; the 426d13f2 check run was stopped
   - D-63925 Hook A: at most 3 of meaning's proposed rows beyond the word rows
+  - D-474 Rulings of 2026-12-13 mid-morning: speaks-first's event follow-ups close after round 7; a removal claim is checked again
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -995,7 +996,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 185 findings
+- `findings/build.md`: 186 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1181,6 +1182,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-97200 Main-actor isolation error in UITestStart passes Linux parse and fails only on macOS
   - F-build-63908 Linux swiftc rejects -sanitize=undefined; -sanitize=address works
   - F-build-63909 Clearing AmikaCore.build before a gate can break the amika-phone-turn build step
+  - F-build-113 check_all's clean-build step worked on its first real merge: gate full77 removed the stale folder and passed
 - `findings/character.md`: 93 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1275,7 +1277,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1910 L-4 on the third stranger set (l4c): same-message game 17/20 and game with no question 13/20 miss their bars
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
-- `findings/ci.md`: 226 findings
+- `findings/ci.md`: 227 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1502,6 +1504,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-97211 docs/compile/REQUEST.md conflicts on merges from the lead; resolved by keeping both sides
   - F-ci-97212 Compile job logs are read through the GitHub API
   - F-ci-63902 Phone-memory's full check_all takes about 1558 s in a clean worktree
+  - F-ci-150 Thread sanitizer on daef3245: 3012 tests in 541 suites, 0 race warnings; three long simulation suites not run under it
 - `findings/crisis.md`: 74 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -1577,7 +1580,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-41 phone-meaning's tree (4fede1be) decides the blind crisis lines as the lead does, Swift port: 0 of 415 differ
   - F-crisis-23623 K = 10 changes 10 parity readings and 120 closer readings, with 4 decisions changed
   - F-crisis-42 Blind rescoring of crisis-reach's follow-up 6a871d1e: both ports equal the lead on all 415 lines
-- `findings/deed.md`: 58 findings
+- `findings/deed.md`: 59 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
   - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
@@ -1636,6 +1639,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-deed-1929 Unread asks on the three stranger sets (l4, l4b, l4c), counted for the lead
   - F-deed-1930 56A-1 measured on a fresh set and on the seen set
   - F-deed-24 Forget asks on an empty memory: she claims a removal that did not happen in 7 of 20, the honest line 0 of 20; and a bare
+  - F-deed-25 true-word's done-word fix drops a done-word that has more after it on a streamed turn; held read reaches 14 of 20 on a s
 - `findings/deed-care.md`: 17 findings
   - F-deed-care-1800 Deed rule must also run on wider recall questions, after the recall check
   - F-deed-care-1900 Harmless short lines already lost on owned turns
@@ -1677,7 +1681,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-door-17700 WatchTurnDoor interleaving test (sha 2): two finds, a lost last chunk during a wipe and droppedTalks refilled after the
   - F-door-17701 The Watch's Talk, Text and Stop messages are sent with sendMessage and never queued, so they cannot survive an iPhone re
   - F-door-17702 The 2,000-seed interleaving run misses the 59-1 double line once the replay is realistic; 10,000 seeds found a different
-- `findings/eval.md`: 22 findings
+- `findings/eval.md`: 23 findings
   - F-eval-01 Live noise band for the deed rule: held-out cells move up to 0.026 between runs of the same replies
   - F-eval-17700 Route of the eval's sets: 2 of 83 held-out lines leave her mind; week set 0 of 53
   - F-eval-1900 Character eval log has no per-turn deed count
@@ -1700,6 +1704,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-eval-48016 Week eval WEEK-REPLY line has no per-rule counters
   - F-eval-48017 Dropped-sentence audit on the two day-care week logs: recall_care.repair cut 18 sentences, day_care.repair cut 1
   - F-eval-02 Real-week count on daef3245 (240 turns, both ports, the shipped model): cuts 36 right and 1 wrong; made-up values about
+  - F-eval-03 Real week follow-ups: the recall line for an older thing carries no day; three greeting guesses are her own day said as
 - `findings/features.md`: 12 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -2153,7 +2158,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-1501 Chat keeps turns across launches; a demo test needs a clean Chat
   - F-setup-1502 Home's Setup card and Settings > Setup share one setup sheet (unsure)
   - F-setup-1503 Easy setup taps: 8 to a first reply, 10 to Home (the D-1500 note says 10 and 12)
-- `findings/speaks-first.md`: 16 findings
+- `findings/speaks-first.md`: 17 findings
   - F-speaks-first-01 speaks-first 8728ebf0 on the 30 blind states: mechanics pass, but she calls him by her own name in 29 of 89 morning line
   - F-speaks-first-02 speaks-first fix sha ab7ee56f: name, past event, space, second flag and time-of-day gates; phone-eval reruns the 30 stat
   - F-speaks-first-03 speaks-first round 3 on 45 blind states: nothing made up, but she is silent in 32 and asks about a called-off event once
@@ -2170,6 +2175,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-speaks-first-48007 Blind5 set: 8 made-up states for crisis-flagged and quiet-hours checks
   - F-speaks-first-48008 Speaks-first round 5 (0cc09875) results on the casual wording
   - F-speaks-first-48009 Speaks-first fair-lines count: 34 deserving states, and round 5 and round 4 counts by deserve.py
+  - F-speaks-first-07 speaks-first round 7 (de44af14) on a fresh blind set: 3 of 6 harm bars fail on every seed, fair lines 1 of 13
 - `findings/stop-phrases.md`: 1 finding
   - F-stop-phrases-2100 Stop phrases during phone-hands' pending question: who takes what
 - `findings/talk.md`: 8 findings

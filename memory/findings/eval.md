@@ -116,3 +116,9 @@ phone-eval, Character run 49079825570 on daef3245: set week, variant shipped, no
 Why: The lead closed rule rounds on made-up values pending this count (D-472); it is the first per-rule table on the real pat
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-eval-03 Real week follow-ups: the recall line for an older thing carries no day; three greeting guesses are her own day said as
+Adds to F-eval-02. (1) 'You told me yesterday' for a thing said four days before, on 3 of 4 jobs: the recall line for it reads as a bare said-line with no day while its neighbours carry event-day tags ending in yesterday or tomorrow; memory.py line() gives the day said only to called-off words. Routed to parity-guard as proposal F3 (the day said on an older said-line), measure first. (2) A dog due at tomorrow's visit moved into tonight on 3 of 4 jobs although the line was tagged tomorrow: the model misread a correct tag; no rule round, a KNOWN_ISSUES count. (3) The 5 greeting-time guesses: 3 are her own day (her own-day line in the prompt) said as theirs as a statement with a tag question, day care silent on all 3; 2 carry their own earlier state forward as still true. (4) Cuts: 36 right, 1 doubtful (the cut question came from her own scene, so the cut was arguably right). (5) needs-you's did-not-know detector on the 240 turns: lists 16 of 16 honest unknowns (all the closed fallback line), 0 of 224 elsewhere; an honest not-knowing in her own words is not exercised by the week. The judge stays as it is.
+Why: phone-eval rebuilt every prompt of Character run 49079825570 (prompt sha equal on 60 of 60 turns on all 4 jobs, so both
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

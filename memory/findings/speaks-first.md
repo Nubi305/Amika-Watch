@@ -96,3 +96,9 @@ Round 5 at 0cc09875 (branch head then 04a3750b; code commit 96c24887 not run), r
 The 34 deserving states (deserve.py in sf/): blind outcome_to_ask, upcoming_today_or_tomorrow and both (18); blind2 on_the_day and day_after (5); blind3 on_the_day, day_after, two_days_ahead and relative (11). Round 5 spoke in 17 of 34 casual and 16 of 34 fp; round 4 spoke in 11 casual and 13 fp. The earlier figure of 18 of 34 for round 5 was wrong.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14846 agent","8072da25:L14851 tool","8072da25:L14856 agent","8072da25:L14857 tool","8072da25:L14897 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-07 speaks-first round 7 (de44af14) on a fresh blind set: 3 of 6 harm bars fail on every seed, fair lines 1 of 13
+R7 booked 4 states (12 lines). Thing cut or wrong 1 state (a person's name with a doing-word becomes a possessive stub), called-off asked 1 state (they had pulled out in words that are not a call-off word), a went-ask before the thing ended 1 state (a day range, asked on a middle day), each on 3 of 3 seeds; told asked 0, made up 0, time-window as an event 0. Fair lines 1 of 13 deserving states; silent on told 3 of 3, another person's event 3 of 3, not ended 2 of 3, plain 1 of 3. Compile 49082249937 on its REQUEST sha was green (5 of 5 probes).
+Why: Round 7 was two structural rules after six rounds of word rules; phone-eval judged it once on blind7 (18 states, 3 seeds
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

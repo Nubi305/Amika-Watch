@@ -958,3 +958,9 @@ Tried: swiftc -Onone -sanitize=undefined on the probe for x86_64-unknown-linux-g
 In check_all on 4533cab5 the 'amika-phone-turn build' step failed with 'missing inputs: .../debug/AmikaCore.build/DerivedSources/resource_bundle_accessor.swift' after the F-build-103 cleanup (rm -rf .build/debug/AmikaCore*.build) in a worktree whose previous gate had been stopped mid-build. The evals pytest then failed on a stale amika-phone-turn (F-build-89 guard). swift test later regenerated the derived sources; rerunning swift build --product amika-phone-turn and the evals pytest at the same sha passed (411). After the cleanup, run swift build --build-tests (or swift test) before check_all, or rerun those two steps.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-build-113 check_all's clean-build step worked on its first real merge: gate full77 removed the stale folder and passed
+Gate full77 on 90dcb22e (batch 31: his-life's long-digit fix and 54c2, phone-amika, phone-memory's cap): the step printed that it removed AmikaCore/.build because a merge since b438e069 changed the package's sources; the clean build and the whole gate passed (Swift 3063 tests in 557 suites, amika-brain 3825, Bridge 3746 with 23 skipped, evals 411, art 257). phone-memory's own gate the same hour failed after it deleted part of the folder by hand (the derived resource accessor could not be regenerated): the rule is to remove the whole folder or nothing, which the step does.
+Why: First run of swift_build_fresh.py (F-build-112's fix) on a real batch: three worker merges since the stamped commit.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
