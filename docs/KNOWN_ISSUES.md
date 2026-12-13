@@ -298,6 +298,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   last chunk (WatchTurnDoor.droppedFor), then forgotten at the next Watch message or 0.5 s check (find 2). The door's
   FinishedTalks, its 5 s clocks and wipeStartedAt live in memory only: not reachable today (the Watch sends by
   sendMessage, nothing survives a relaunch); becomes reachable if a queued transfer is ever used for a Talk.
+  None of the Watch-turn rules during Delete All is measured on a device or in the simulator job: no iPhone UI test
+  drives a Watch Talk (the simulator job runs no Watch), so they are covered by the Linux tests only
+  (WatchTurnInterleavingTests, WatchTurnDoorMoveTests, Round42/46/48/49WipeTests, Round52KeptReplyTests,
+  Round53FixedLineAgainTests).
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
   flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).
