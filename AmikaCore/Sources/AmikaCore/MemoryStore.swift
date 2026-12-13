@@ -727,11 +727,11 @@ public final class MemoryStore: @unchecked Sendable {
             let today = day(before).iso
             let coming = facts.compactMap { f -> (Int, MemoryFact)? in
                 guard let on = f.eventOn, !on.isEmpty, on >= today else { return nil }
-                return (topic.intersection(MemoryRules.stems(f.text)).count, f)
+                return (topic.intersection(MemoryRules.stems(f.text)).subtracting(MemoryRules.whenWords).count, f)
             }
             let top = coming.map(\.0).max() ?? 0
             let best = coming.filter { $0.0 == top }.map(\.1)
-            if top > 0 && best.count == 1 {
+            if top > 0 && best.count == 1 {  // a day alone is not the thing ("Friday can't come soon enough")
                 try retire(key: best[0].key, at: before)
                 return false
             }

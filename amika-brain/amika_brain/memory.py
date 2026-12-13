@@ -660,7 +660,7 @@ _CHANGE = _Rule(r"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|
 _CANCEL = _Rule(r"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|"
                      r"pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|"
                      r"(?:is|was|'s) off\b|isn'?t happening|not happening|"
-                     r"can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b", re.I)
+                     r"can'?t (?:make it|go|do it|run|race|come(?!\s+(?:soon|quick|fast)\w*\s+enough)|play)|won'?t be (?:going|doing|running|racing|coming|able))\b", re.I)
 _CANCEL_WORDS = frozenset(stem(w) for w in "out pulled pull dropped drop called call off cancelled canceled cancel can't "
                           "cannot won't make able going doing coming happening isn't not".split())
 _CHANGE_WORDS = frozenset(stem(w) for w in "moved move change changed switch switched quit resigned longer anymore instead "
@@ -851,9 +851,9 @@ _NOT_OWNER = _NOT_A_NAME | frozenset("Here What Who Where How Today Tonight Tomo
                                      "Everything Nothing Nobody Something Someone Somebody Let".split())
 _GAP_WORDS = frozenset("the a an this that these those my your our its no some any is was were has had got gets went been "
                        "being going not".split())
-_TOKEN = _Rule(r"[A-Za-z][\w'-]*")
-_CLAUSE_BREAK = _Rule(r"[,;:]|\b(?:and|but|so|because|while|though)\b", re.I)
-_NAMING_KIN = _Rule(rf"\b(?i:my|our)\s+(?i:{_RELATION})\b")
+_TOKEN = _Rule(r"[A-Za-z][\w'-]*|\d[\w.,/%-]*")
+_CLAUSE_BREAK = _Rule(r"[,;]|\b(?:and|but|so|because|while|though)\b", re.I)
+_NAMING_KIN = _Rule(rf"\b(?i:my|our)\s+(?i:{_RELATION})(?:s'?|'s)?(?![\w'])")
 _FIRST_PERSON = _Rule(r"\b(?:i|me|my|mine|we|us|our)\b", re.I)
 _NAME_ONLY = _Rule(_NAME_WORD)
 _MINE = _Rule(r"\b(?:mine|ours)\b", re.I)
@@ -865,13 +865,19 @@ def _owner_of(word: str) -> Optional[tuple[str, str]]:
     w = straight(word)
     if w.lower() in _OWNER_PRONOUNS:
         return "pronoun", w.lower()
-    if not w.lower().endswith("'s"):
+    low = w.lower()
+    if low.endswith("'s"):
+        base = w[:-2]
+        if base.lower() in _OWNER_KIN:
+            return "kin", base.lower()
+        if _NAME_ONLY.fullmatch(base) and base not in _NOT_OWNER:
+            return "name", base
         return None
-    base = w[:-2]
+    base = w[:-2] if low.endswith("s'") else w[:-1] if low.endswith("s") else ""
     if base.lower() in _OWNER_KIN:
-        return "kin", base.lower()
-    if _NAME_ONLY.fullmatch(base) and base not in _NOT_OWNER:
-        return "name", base
+        return "kin", base.lower()  # texting, no apostrophe: "my brothers driving test", "my mums scan"
+    if base and _NAME_ONLY.fullmatch(base) and base not in _NOT_OWNER and _folded(base) in _given_names():
+        return "name", base  # "Toms pitch"
     return None
 
 
@@ -888,14 +894,15 @@ def _has_person(text: str) -> bool:
     return False
 
 
-def anothers_thing(sentence: str, topic: frozenset[str], thread: str = "") -> bool:
-    """F-1: True when each word of the thread (`topic`) in `sentence` is another person's thing by the owner parts, so
-    the sentence tells nothing of his own thread ("Dev's interview went well" against "My interview is on Thursday"). A
-    possessive owner the thread itself names ("Dev's interview" against "Dev's interview is Friday") is the thread's own;
-    a his/her/their is another's only when the thread (`thread`) names nobody but him. His "mine"/"ours" beside it
-    keeps the sentence his."""
-    hits = owned = 0
+def _marked(sentence: str, topic: frozenset[str], thread: str = "") -> list[str]:
+    """Each clause of `sentence` as its words in lower case, one space apart, with each word of the thread (`topic`)
+    as "zzthing", or "zzother" where the owner parts give it to another person (F-1). A possessive owner the thread
+    itself names ("Dev's interview" against "Dev's interview is Friday") is the thread's own; a his/her/their is
+    another's only when the thread (`thread`) names nobody but him; a first-person word of his in the clause keeps it
+    his. His "mine"/"ours" in a sentence that names the thing is the thing ("Dev's went well, and mine went great")."""
     alone = not _has_person(thread)
+    named = bool(topic & stems(sentence))
+    out = []
     for clause in _CLAUSE_BREAK.sub("\n", sentence).split("\n"):
         mine = bool(_FIRST_PERSON.search(_NAMING_KIN.sub(" ", clause)))
         words = [m.group(0) for m in _TOKEN.finditer(clause)]
@@ -908,26 +915,72 @@ def anothers_thing(sentence: str, topic: frozenset[str], thread: str = "") -> bo
                 others.add(i + 1)
                 if i + 2 < len(words) and straight(words[i + 1]).lower() not in _GAP_WORDS:
                     others.add(i + 2)
+        marks = []
         for i, word in enumerate(words):
+            low = straight(word).lower()
             if stems(word) & topic:
-                hits += 1
-                owned += i in others
-    return hits > 0 and owned == hits and not _MINE.search(sentence)  # "Dev's went well, and mine went great too."
+                marks.append("zzother" if i in others else "zzthing")
+            elif named and low in ("mine", "ours"):
+                marks.append("zzthing")
+            else:
+                marks.append(low)
+        out.append(" ".join(marks))
+    return out
+
+
+def anothers_thing(sentence: str, topic: frozenset[str], thread: str = "") -> bool:
+    """F-1: True when each word of the thread (`topic`) in `sentence` is another person's thing by the owner parts
+    (`_marked`), so the sentence tells nothing of his own thread ("Dev's interview went well" against "My interview is
+    on Thursday")."""
+    lines = _marked(sentence, topic, thread)
+    return any("zzother" in line.split() for line in lines) and not any("zzthing" in line.split() for line in lines)
+
+
+# F-2 (lead): how his thing went, read from parts on a clause whose thread words are marked (`_marked`), not from forms
+# anywhere in the sentence. The thing as the subject of an outcome verb, with at most a result word or a short
+# prepositional phrase between ("The interview at the bakery went well"; not "the exam room was freezing"); a plain done
+# report ("chem exam's done", "the hearing wrapped up", "Just finished the half marathon"); a win or loss verb before
+# the thing ("nailed the interview", "lost the darts final"); a result that came back ("biopsy came back fine", "results
+# from the eye check came back"); a score ("Got 82 on the exam", "came 4th in the race", "71% on the midterm").
+_T = r"zzthing(?:\s+zzthing)*"
+_DET = r"(?:(?:the|my|our|that|this|a|an)\s+)?"
+_ADJ = r"(?:(?!(?:for|to|about|before|after|with|of|in|on|at)\b)[a-z][\w'-]*\s+)?"
+_FILL = r"(?:\s+(?:results?|grades?|marks?|scores?|itself|really|finally|actually|all|just|so|honestly|today|yesterday))*"
+_PREP = r"(?:\s+(?:at|with|for|in|on|to|from|of)\s+" + _DET + r"[\w'-]+(?:\s+[\w'-]+)?)?"
+_TOLD_PARTS = _Rule("|".join([
+    r"\b" + _T + _FILL + _PREP + _FILL + r"\s+(?:went|was|were|got|passed|failed|lost|won|cancell?ed|canceled)\b",
+    r"\b" + _T + r"\s+(?:(?:is|was|are|were|s)\s+)?(?:(?:all|finally|now|officially|just)\s+)*(?:done|over|finished|wrapped\s+up|"
+    r"out\s+of\s+the\s+way|behind\s+me|sorted|complete|completed)\b",
+    r"\b(?:finished|did|completed|survived|sat|got\s+through)\s+" + _DET + _ADJ + _T + r"\b",
+    r"\bgot\s+" + _DET + _ADJ + _T + r"\s+(?:out\s+of\s+the\s+way|over\s+with|done)\b",
+    r"\b(?:nailed|smashed|crushed|killed|rocked|aced|owned|won|passed|bossed|breezed\s+through|sailed\s+through|"
+    r"flew\s+through|failed|flunked|bombed|lost|blew|messed\s+up)\s+" + _DET + _ADJ + _T + r"\b",
+    r"\b" + _T + r"(?:\s+[\w'-]+){0,2}?\s+came\s+back\b",
+    r"\b(?:results?|grades?|marks?)\s+(?:from|of|for)\s+" + _DET + r"(?:[\w'-]+\s+){0,3}?" + _T + r"\s+came\s+back\b",
+    r"\b(?:got|scored|shot|bowled|came|finished|placed|ranked)\s+(?:a\s+)?(?:\d[\d.,/%-]*(?:st|nd|rd|th)?|first|second|third|last)"
+    r"(?:\s+(?:out\s+of\s+\d[\d.]*|points|percent|marks))?\s+(?:on|in|at|for)\s+" + _DET + _ADJ + _T + r"\b",
+    r"(?:^|\s)\d[\d.]*%?\s+(?:on|in|for)\s+" + _DET + _ADJ + _T + r"\b",
+]))
 
 
 def told_outcome(text: str, topic: frozenset[str], named: bool, thread: str = "") -> bool:
-    """True when a sentence of `text` tells how the thread whose topic words are `topic` went (round 24); `named`: the
-    turn right before this one named the thread's thing; `thread`: its words, for whose thing a sentence tells (F-1)."""
+    """True when a sentence of `text` tells how the thread whose topic words are `topic` went (round 24; F-2 reads it
+    from parts, `_TOLD_PARTS`, on clauses whose thing is marked his or another's, F-1); `named`: the turn right before
+    this one named the thread's thing; `thread`: its words."""
     for sentence in _sentences(text):
-        if sentence.rstrip().endswith("?") or not _OUTCOME.search(sentence) or _NOT_OUTCOME.search(sentence):
+        if sentence.rstrip().endswith("?") or _NOT_OUTCOME.search(sentence):
             continue
-        if (topic & stems(sentence) and not anothers_thing(sentence, topic, thread)) or (named and _OUTCOME_PRONOUN.search(sentence)):
+        if any(_TOLD_PARTS.search(line) for line in _marked(sentence, topic, thread)) \
+                or (named and _OUTCOME.search(sentence) and _OUTCOME_PRONOUN.search(sentence)):
             return True
     return False
 
 
-# F-4 (lead): his own thing ("my exam", "our gig") is something in a day even as the one word beside it.
-_MY_THING = _Rule(r"\b(?:my|our)\s+([A-Za-z][\w'-]*)", re.I)
+# F-4 (lead): his own thing is something in a day even as the one word beside it: after my/our/a/an/the, with at most
+# one word between ("My exam is on Friday.", "I've got a big interview on Thursday."), or right before "on <day>"
+# ("Big presentation on Wednesday.").
+_MY_THING = _Rule(r"\b(?:my|our|a|an|the)\s+(?:([A-Za-z][\w'-]*)\s+)?([A-Za-z][\w'-]*)", re.I)
+_ON_DAY = _Rule(r"\b(?!(?:speak|talk|see|chat|catch|call|ring|text|bye|night|back|later|then|you|me|us|them|it)\b)([A-Za-z][\w'-]*)\s+(?:is\s+|'s\s+)?on\s+(?:the\s+\d|(?:this\s+|next\s+)?(?:" + "|".join(_WEEKDAYS) + r")\b)", re.I)
 
 
 def thread_of(chunk: str, said_on: date) -> Optional[tuple[Optional[date], str]]:
@@ -942,7 +995,8 @@ def thread_of(chunk: str, said_on: date) -> Optional[tuple[Optional[date], str]]
         if day < said_on or (day == said_on and _PAST.search(chunk)):
             return None
         content = stems(chunk) - _WHEN_WORDS - _SMALL_TALK
-        if len(content) < 2 and not (content & frozenset().union(*(stems(m.group(1)) for m in _MY_THING.finditer(chunk)))):
+        things = [m.group(1) or "" for m in _ON_DAY.finditer(chunk)] + [w or "" for m in _MY_THING.finditer(chunk) for w in (m.group(1), m.group(2))]
+        if len(content) < 2 and not (content & frozenset().union(*(stems(w) for w in things))):
             return None  # "Tomorrow then." names a day and nothing in it; "My exam is on Friday." names his thing (F-4)
         return day, "dated"
     if _ONGOING.search(chunk) and not _LONG_AGO.search(chunk):
@@ -1575,10 +1629,10 @@ class MemoryStore:
         facts = [f for f in self.facts() if f.kind in ("said", "learned", "core") and f.at < before and f.key not in keep]
         if cancel:
             today = date.fromtimestamp(before).isoformat()
-            coming = [(len(topic & stems(f.text)), f) for f in facts if f.event_on and f.event_on >= today]
+            coming = [(len(topic & stems(f.text) - _WHEN_WORDS), f) for f in facts if f.event_on and f.event_on >= today]
             top = max((n for n, _f in coming), default=0)
             best = [f for n, f in coming if n == top]
-            if top and len(best) == 1:
+            if top and len(best) == 1:  # a day alone is not the thing ("Friday can't come soon enough")
                 self.retire(best[0].key, before)
                 return False
             if not _CHANGE.search(text):

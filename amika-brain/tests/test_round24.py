@@ -38,7 +38,7 @@ def test_the_bars():
     assert len(told) == len(not_told) == 30
     assert "no-thread" not in told + not_told  # every opening line opens its thread
     assert told.count("settled") >= 24  # 30 when recorded (2 before the rule)
-    assert not_told.count("settled") <= 1  # 1 when recorded (3 before): "moved to January" retires the fact (_corrects)
+    assert not_told.count("settled") <= 1  # 0 when recorded (3 before round 24; 1 before F-3, "moved to January" retired it)
 
 
 @pytest.mark.parametrize("text, topic, named, told", [
