@@ -124,3 +124,28 @@ Merging the lead's branch (0578bd7) into claude/v15-phone-ship conflicted in mem
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1339 agent","5e21f526:L1358 agent","5e21f526:L1359 agent"],"by":["claude-code"]} -->
 
 <!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L875 tool","5e21f526:L878 tool","5e21f526:L885 agent"],"by":["claude-code"]} -->
+
+## F-merge-17700 Merging lead 807c0e4f and true-word 6fc0ace conflicts in brain.py's import block
+Merging true-word's 6fc0ace into claude/v15-phone-turn gave 'CONFLICT (content): Merge conflict in amika-brain/amika_brain/brain.py' at the from . import line: HEAD had nothing_done, true-word had deed_care. Worked: one import line importing both deed_care and nothing_done (commit 109a0aa8).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L13521 tool","722d2df1:L13524 tool","722d2df1:L13526 agent","722d2df1:L13527 tool"],"by":["claude-code"]} -->
+
+## F-merge-17701 Worker branch merge sequence (lead merges the worker's branch whole) and a 'never merge this branch' rule that the trans
+As of 2026-12-07 the lead had picked the worker's three round-32 commits onto the lead's local branch as one commit, and its gate was running. The lead pushes once its gate passes and the Mac compile 47717857259 is green (still running at that line). The deed rule has passed its blind re-run and the lead merges it in its next gate. The worker then merges the lead into its own branch and reports anything its branch still has that the lead lacks. After that the lead merges the worker's branch whole. The worker's message says the 'never merge this branch' rule ends at that point. The words of that rule, and who set it, are not in this transcript, so nothing here says what the rule required before. Seen in the lines, not confirmed beyond them.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L15441 agent"],"by":["claude-code"]} -->
+
+## F-merge-17702 git merge of the lead branch aborts when memory/ has uncommitted notes changes
+A `git merge --no-edit FETCH_HEAD` on claude/v15-phone-turn failed with "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge." Worked: commit the memory/ notes first (`git add memory && git commit`), then merge; the merge of 0803f6c3 then went through cleanly.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17455 tool","722d2df1:L17458 agent","722d2df1:L17459 tool"],"by":["claude-code"]} -->
+
+## F-merge-1600 A merge is refused while memory/.records.jsonl has local changes
+Tried: git merge --no-edit FETCH_HEAD failed with: error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge. What worked: commit memory (git add memory; git commit -m 'Notes [skip ci]') first, then merge.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4570 tool","5e21f526:L4574 agent"],"by":["claude-code"]} -->
+
+## F-merge-1601 Merging a lead commit can stop with an unmerged memory/REPORT.md; abort, then merge the newer lead head
+Merging the lead's b3734078 into claude/v15-phone-ship stopped with `You have unmerged paths` on memory/REPORT.md. Checks run on that half-merged tree are not valid. What worked: `git merge --abort`, then `git merge --no-edit` of the lead's newer head 3fde9b16, which merged cleanly. Run check_all again after the clean merge.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L6429 tool","5e21f526:L6437 agent","5e21f526:L6438 agent","5e21f526:L6439 tool"],"by":["claude-code"]} -->

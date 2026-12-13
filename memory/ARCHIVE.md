@@ -879,3 +879,80 @@ Why: The lead asked both branches to record the agreed interface; the names are 
 **Superseded 2026-12-06:** The lead added the mac_away_with_her case: DeedSignal carries awayLineSaid.; replaced by D-17702
 
 <!-- librarian {"since":"2026-12-06","updated":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-17703 The learn call is cut through governor.stop() as well as the per-token check
+Decision: BrainLearner.cut() calls MindGovernor.stop() through the engine's abort, so a learn call still reading its prompt is cut, not only stopped at its next token.
+Why: learn-cost run 47537903977 showed the stop cost +2,180 ms during the prompt read with the per-token check alone; with governor.stop() it is +24 ms.
+Rejected: the per-token stop alone (the prompt read cannot be cut by it).
+Unsure (self-check): The decision's reason states a measured +24 ms result with governor.stop() and a +2,180 ms baseline, but the transcript only shows the per-token run (2,086 ms difference) and no measurement after the cut() change. The transcript: "learn-cost 47537903977: +2,180 ms -> +24 ms" (L3372, L3310).
+
+**Superseded 2026-12-12:** The learn call is no longer cut through the untargeted governor.stop(); it is cut by governor.stop(ticket) on its own ti
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L3310 tool","722d2df1:L3372 agent"],"by":["claude-code"]} -->
+
+## D-17721 Can't-do note: her mind and Lite say what she cannot do on the iPhone, using the lead's approved words
+Decision: her mind's system prompt ends with the can't-do line (CantDoNote.line(paired:)), and Lite's prompt carries it (PhonePrompt.build(persona:context:paired:)). With a Mac paired, she offers to do the thing from his Mac; without one she says she can't do that yet and never mentions the Mac. The line also says she never claims a timer, alarm or reminder is set. The lead's approved words applied only when he asks her to check or do one of these; plain talk stays talk. Counted with gemma-3's tokenizer: +116 tokens paired, +115 unpaired. Not measured: her replies with it (phone-eval's judge).
+Why: a phone-only user has to hear the truth about what she cannot do, and the lead approved the words with those changes.
+Why: the lead approved the words with two changes, a narrower trigger (only when he asks her to check or do one of these things) and a new sentence that she never claims a timer, alarm or reminder is set, asking him to say it plainly so the phone's own booking code catches it.
+Why: the can't-do line goes after her shared character prompt in her own model and replaces the current "say you will do it from the Mac" sentence in Apple's model; the prompt the Mac's Python brain also uses stays unchanged, so the two brains still match.
+Why: the edit waits until the full check on the merged head (check42) finishes, because editing during the run would invalidate it.
+
+**Superseded 2026-12-12:** Reverted off the phone-turn head (2bf869f) per phone-eval's verdict; see the new decision on the reverted can't-do note,
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L9309 agent","722d2df1:L9676 agent","722d2df1:L9677 tool","722d2df1:L9989 agent","722d2df1:L9997 agent"],"by":["claude-code"]} -->
+
+## D-17724 MacNeed B2: timer, alarm and reminder words are never the Mac's on the iPhone
+Decision: on the iPhone, MacNeed.of gives no need for a line with a timer, alarm or reminder word (timer, timers, alarm, alarms, reminder, reminders, remind). The hands book those, and what they decline goes to her mind. A read of his calendar is not the Mac's; a write of it is.
+Why: the reviewer's blind round 12 on the hands: four talk lines with a timer or alarm word that the hands rightly declined were read by MacNeed as .tools.
+
+**Superseded 2026-12-12:** B2 reverted (ed2b481). The lead holds it off until true-word's deed-care gate exists; it returns with that wiring.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L10289 agent","722d2df1:L10314 agent","722d2df1:L11002 tool"],"by":["claude-code"]} -->
+
+## D-17727 Own-history sentence is a switch the app leaves out until phone-eval's verdict
+Decision: the own-history sentence (OwnHistoryNote.line, 36 tokens) is a switch in AmikaCore, off in the app. Only the eval turn turns it on, with mind.json own_history. The can't-do note is set the same way with mind.json cant_do ('paired' or 'unpaired').
+Why: the app leaves it out until phone-eval's verdict on builds A and B.
+
+**Superseded 2026-12-12:** Own-history switch reverted (98e7e0f) per phone-eval's verdict; it is not on the phone-turn head.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L10603 agent","722d2df1:L10607 agent","722d2df1:L10705 agent"],"by":["claude-code"]} -->
+
+## F-tools-42 A chained sleep longer than the Bash limit is blocked
+sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
+
+**Superseded 2026-12-12:** replaced by F-tools-17701 (from branch claude/v15-phone-turn)
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-12","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"missed":["2026-12-05 known_failure"]} -->
+
+## F-tools-59 A foreground until-wait past 600 s is moved to the background (again)
+A foreground until grep -q "check_all exit" ...; do sleep 15; done (unverified) with timeout 2400000 was moved to the background at 600 s: "Command did not complete within its 600s timeout and was moved to the background (ID: bblcmt9xj)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
+
+**Superseded 2026-12-12:** replaced by F-tools-1602 (from branch claude/v15-phone-ship)
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-12","evidence":["fa7f166a:L3515 agent","fa7f166a:L3517 tool"],"by":["claude-code"]} -->
+
+## D-1903 Deed care runs last: crisis, honesty, recall, story and canon go first
+In the deed rule's design (`deed_care.py`, Swift twin `BrainDeedCare.swift`, branch `claude/v15-true-word`), the order is crisis, honesty, recall, story and canon first. The deed rule never runs on a turn one of those rules took. Seen in the assistant's report of its build; the lines give no separate reason. Not a user instruction.
+
+**Superseded 2026-12-12:** Round 2i (lead's go on plan (2), L7664) lets deed care run on honesty, canon and story turns, judged on her own survivin
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L390 agent"],"by":["claude-code"]} -->
+
+## D-1913 Round 2g A: deed care runs on turns honesty, recall, story and canon hold
+Decision: deed care runs on every turn except a crisis turn, her own proactive note, and a turn with a Look (image). In Swift the same rule is taken = proactive || crisis || !deedCare.
+Why: phone-eval found that a mail question shaped like one about his life ("did I get anything from Sam?") was held by story care, so deed care never saw it and a deed claim went out.
+Rejected: running deed care on crisis turns (only the crisis rule shapes that reply); on her proactive notes (his words are not there, and "Just checking in! How did the interview go?" was wrongly replaced with a calls line); on Look turns, Python only (the camera did look; a true "Let me take a look." was replaced with "I didn't get a photo.").
+
+**Superseded 2026-12-12:** Lead's ruling: deed care runs on turns other rules hold was rejected (F-deed-07); deed care is back to staying off turns
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6186 agent","1636f301:L6190 agent","1636f301:L6059 agent","1636f301:L6098 agent"],"by":["claude-code"]} -->
+
+## D-1915 Deed care stays off turns other rules took (2f-min order)
+Decision: deed care does not run on a turn that crisis, honesty, recall, story or canon took. The order in brain.py and BrainTurn.swift is the 2f-min one; the whole-brain tests in both ports pin it.
+Why: the lead's ruling; F-deed-07 (F-deed-07) rejected running deed care on turns other rules hold, because it let a made-up memory through.
+Rejected: round 2g A's version (deed care on story, honesty, recall and canon turns), which was ruled back.
+Why the held-turn tests expect 0 fires: the held-turn tables now pin deed care off, and the "rules before it" test goes back to its 2f-min form, so the tests check that deed care does not run on those turns.
+
+**Superseded 2026-12-12:** The lead said go on plan (2) with adjustments (L7664). Round 2i runs deed care on her own surviving sentences of honesty
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6624 agent","1636f301:L6632 tool","1636f301:L6899 agent","1636f301:L6905 agent","1636f301:L6635 agent"],"by":["claude-code"]} -->
