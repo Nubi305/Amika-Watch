@@ -52,8 +52,11 @@ final class EasySetupUITests: XCTestCase {
     /// `measuredOn56`: where Apple's contrast audit has not completed at the largest size (the lead's call): a contrast
     /// pass that ends in -56 is replaced by the pixel measure of these elements (measureInstead), which fails the test
     /// under 4.5:1; a contrast pass that completes is used as it is, and the other pass always runs.
+    /// `restore`: run after every pass (the nightly 49032989540: Home's 'other' pass scrolled the page 527 pt and left
+    /// the notice's OK under the tab bar), so the next pass and the caller's tap start from the placed position.
     private func audit(_ app: XCUIApplication, _ screen: String, contrast: Bool = true,
-                       measuredOn56: (why: String, elements: () -> [XCUIElement])? = nil) throws {
+                       measuredOn56: (why: String, elements: () -> [XCUIElement])? = nil,
+                       restore: (() -> Void)? = nil) throws {
         let passes: [(String, XCUIAccessibilityAuditType)] = [("contrast", .contrast), ("other", XCUIAccessibilityAuditType.all.subtracting(.contrast))]
         for (pass, types) in passes where contrast || pass != "contrast" {
             // Up to two retries when the audit itself runs out of time: "Audit failed to complete in time" (code -56)
@@ -85,7 +88,29 @@ final class EasySetupUITests: XCTestCase {
                     waitStill(app, [])
                 }
             }
+            restore?()
+            try withinBudget("\(screen)-\(pass)")
         }
+    }
+
+    /// A deadline the audit tests check between steps (the nightly 49032989540: one test took 623 s and, on its retry,
+    /// 2157 s, every step 3 to 5 times slower than the first try, no one step hanging; the step's 115-minute limit then
+    /// ended every test after it). xcodebuild runs with no test timeouts, so executionTimeAllowance alone does nothing;
+    /// this fails the test by name with where the time went. Passing runs: 963 s (LargestLight, Compile 47744152816),
+    /// 745 s (LargestDark, the nightly).
+    private static let auditBudget: TimeInterval = 1200
+    private var budgetStarted: Date = Date()
+    private var budgetSteps: [String] = []
+    private struct OutOfTime: Error, CustomStringConvertible { let description: String }
+
+    private func withinBudget(_ step: String) throws {
+        let seconds: Int = Int(Date().timeIntervalSince(budgetStarted).rounded())
+        budgetSteps.append("\(step) \(seconds)")
+        print("AUDIT-EASYSETUP-TIME [\(step)] at \(seconds) s")
+        guard Double(seconds) > Self.auditBudget else { return }
+        let why = "past the \(Int(Self.auditBudget)) s budget at \(step): steps (s from start) \(budgetSteps.joined(separator: ", "))"
+        XCTFail(why)
+        throw OutOfTime(description: why)
     }
 
     /// Scrolls the control into reach, then taps it; `counts`: one of the default path's taps.
@@ -786,6 +811,9 @@ final class EasySetupUITests: XCTestCase {
     func testNewScreensPassTheAuditLargestDark() throws { try auditNewScreens(scheme: "dark", largest: true) }
 
     private func auditNewScreens(scheme: String, largest: Bool) throws {
+        budgetStarted = Date()
+        budgetSteps = []
+        executionTimeAllowance = Self.auditBudget + 60  // used only where a run enables test timeouts
         var arguments = ["-AmikaScheme", scheme]
         if largest {
             // Apple's audit scrolls Home to its composer before it samples (F-ci-79; run 47632254030: after every audit
@@ -796,6 +824,7 @@ final class EasySetupUITests: XCTestCase {
         }
         let app = launch(arguments)
         let tag = "\(scheme)\(largest ? "-xxxl" : "")"
+        try withinBudget("\(tag)-launched")
         func check(_ screen: String) throws {
             app.swipeDown(); app.swipeDown()  // each screen audited from its top
             shot(app, "\(tag)-\(screen)")
@@ -862,7 +891,8 @@ final class EasySetupUITests: XCTestCase {
                 noticeMeasured = (why: "-56 on 7 of 7 tries before; measured below and in SetupReadyNoticeContrastTests",
                                   elements: noticeTexts)
             }
-            try audit(app, "\(tag)-home-notice", measuredOn56: noticeMeasured)
+            try audit(app, "\(tag)-home-notice", measuredOn56: noticeMeasured,
+                      restore: { self.place(app, notice, notice, "\(tag)-home-notice-again") })
             // The id is on OK itself at accessibility sizes (one line) and on the whole banner otherwise. At the largest
             // size a static text carries the same id, so `notice` (any element) can be that text: OK is the id'd
             // button when there is one (probes 47703472564 and 47712267071, light: the notice stayed up and no OK
@@ -870,7 +900,17 @@ final class EasySetupUITests: XCTestCase {
             let idButton = app.buttons.matching(identifier: "mindReadyNoticeHome").firstMatch
             let ok: XCUIElement = idButton.exists ? idButton
                 : (notice.buttons["OK"].firstMatch.exists ? notice.buttons["OK"].firstMatch : app.buttons["OK"].firstMatch)
-            print("AUDIT-EASYSETUP-PLACE [\(tag)-home-notice] OK: type \(ok.elementType.rawValue) '\(ok.label)' at \(ok.frame), hittable \(ok.isHittable)")
+            // Placed again right before the tap, and OK must be in the zone and hittable, or the test fails here with
+            // the frames (the nightly 49032989540 tapped OK at y 796, under the tab bar at 791: hittable false).
+            place(app, notice, notice, "\(tag)-home-notice-tap")
+            let zone = clearZone(app)
+            let okFrame: CGRect = ok.frame
+            let reachable: Bool = ok.exists && ok.isHittable && okFrame.minY >= zone.top && okFrame.maxY <= zone.bottom
+            print("AUDIT-EASYSETUP-PLACE [\(tag)-home-notice] OK: type \(ok.elementType.rawValue) '\(ok.label)' at \(okFrame), hittable \(ok.isHittable), zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
+            guard reachable else {
+                XCTFail("OK on her mind's ready notice is not in reach before the tap: \(okFrame), notice \(notice.frame), zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
+                return
+            }
             ok.tap()
             // Probe 47703472564 (light, a slow runner: 15 s per pixel measure against about 1 s before) left the
             // notice up after one tap. One more tap, said, then the same bounded wait.
@@ -886,6 +926,7 @@ final class EasySetupUITests: XCTestCase {
                 }
             }
             XCTAssertTrue(waitGone(notice, timeout: 10), "OK closes her mind's ready notice")
+            try withinBudget("\(tag)-notice-closed")
             XCTAssertTrue(reveal(app, hide), "the Setup card on Home, with Hide, after the notice")
         }
         let anchors: [XCUIElement] = ["Setup", "Her mind", "Apple Watch", "Mac (optional)"]
@@ -898,6 +939,7 @@ final class EasySetupUITests: XCTestCase {
         _ = try auditInGroups(app, anchors, through: hide, "\(tag)-home-setup",
                           measuredContrast: largest ? "-56 on 3 of 3 tries in probe 47693731443; measured below and in SetupCardContrastTests" : nil)
 
+        try withinBudget("\(tag)-home-setup")
         SettingsNav.root(in: app)
         let row = app.buttons["settingsSetup"].firstMatch
         XCTAssertTrue(reveal(app, row), "Settings has Setup")
