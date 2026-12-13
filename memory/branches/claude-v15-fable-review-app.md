@@ -408,3 +408,13 @@ Round 69 (memory-see 05e41f4c, rerun of 64-1 and 64-4): on a stranger's 24 fresh
 Round 70 (his-life 54c2 `39f9ed73` against its parent `e1904b65`), a stranger's 95 cases pushed at 27b7c837 before the run, run once. Right values lost 1 of 15 (base 1); general-knowledge answers changed 2 of 20 (base 1; bar at most 2); ordinary changed 2 of 40 (base 2; bar 0); wrong values cut 10 of 20 on both trees, so the draft adds 0. The one new loss is a general month question with no 'my', where a row he gave holds that month with a number. Of the 10 wrong values that stand, 8 asks contain 'my' or 'I' (left to the older rule), and 2 lack a word of the asked thing. Swift = Python on 105 of 105 rows on both trees. Not measured on the phone.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9918 tool","dc57bcd2:L9935 agent","dc57bcd2:L9949 tool","dc57bcd2:L9956 agent","dc57bcd2:L9962 tool"],"by":["claude-code"]} -->
+
+## F-character-1200 Day care can cut a plain advice sentence that shares two common words with her scene
+`amika_brain/day_care.py` `repair` → `given` cut the whole sentence "Put the phone down, breathe slowly, and if you're still awake in 20 minutes get up and read something dull." (round 70, row 66 of 39f9ed73) as her own day told to him as his, and the reply was left as "Poor you.". The sentence shares two words, 'put' and 'minute', with her scene words for 21:00 (`day_words`). The same sentence is kept at 09:00, 13:00 and 02:00, and each half is kept at 21:00. The day counter `day_fired` is raised; the earlier note that no counter was raised was the probe's blind spot (it reads only recall and deed counters). Reproduced in Python on 39f9ed73 only, not in Swift. Pushed as b9c800e8 [skip ci] on claude/v15-fable-review-app (docs/reviews/fable-app.md, 70-4).
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L10030 agent","dc57bcd2:L10031 tool","dc57bcd2:L10034 tool","dc57bcd2:L10042 tool","dc57bcd2:L10049 agent","dc57bcd2:L10050 tool"],"by":["claude-code"]} -->
+
+## F-ci-1201 Lead's Watch device build fails on a decimal literal over Int32
+The lead's run 49073528519 was red at the real-Watch device build only: a decimal literal over the Watch's 32-bit Int in BrainCare.swift. Its 9 probes passed. The fix was said to be on its way on the lead; not verified in this session.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9993 tool"],"by":["claude-code"]} -->
