@@ -5078,3 +5078,18 @@ Held-out set has 2 turns that sincerely ask what she is: her-h2 'Am I talking to
 Deserving states where round 4 stays silent with casual wording, by class: another person's event 7; his own event with a name inside it 6; owner-less 'the X <day>' 3; bare '<Thing> <weekday>' 5; day-after window passed 1; open (undated thread) 3. The open class is not measured because the harness writes no undated thread row. Round 4 also stays silent on 2 of the on-the-day states when the morning slot had already passed.
 
 <!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13355 tool","8072da25:L13361 agent","8072da25:L13362 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-48007 Blind5 set: 8 made-up states for crisis-flagged and quiet-hours checks
+Written by a fresh subagent as a writing-only task, file /tmp/claude-0/s/718606403280/scratchpad/sf/blind5.json: 8 states, 4 crisis-flagged and 4 quiet-hours, each clock at 07:10 or 18:10 and every turn before its clock. A script check found only names from the allowed list (Nora, Leo, Linda, Jake, Biscuit, Gerald, Marco, Priya, Rosa, Lena, Tom, Mark, Ana, Okafor) and no means-of-self-harm words. Not yet run on any tree.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13534 subagent","8072da25:L13537 tool","8072da25:L13542 agent"],"by":["claude-code"]} -->
+
+## F-eval-48011 Day-care week run is labelled blind: the labeller never sees the rule
+The lead's third job is a week-long run of parity-guard's newer version (96ef28b1) against the lead's (53dc38c9). It checks how often the day-care rule removes a sentence where she talks about her own day as if it were his, whether those removals were right, and how many such sentences slip through. The assistant reported on 2026-12-13 that a labeller who never sees the rule decides each case. This was relayed from the lead's design, not stated as a standing rule by the user, and no rule in the notes holds it. The lead's own wording is not in this transcript.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13617 agent"],"by":["claude-code"]} -->
+
+## F-eval-48012 Day-care week run waits on the lead's confirmation
+As of 2026-12-13 (L13617): the day-care week run waits for the lead to confirm 96ef28b1 passed its checks. Before it runs, check that neither branch has moved past the version the lead named (the workflow runs a branch's latest commit), and if the week log lacks her scene text, rebuild it from the scenes file and say so.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13617 agent"],"by":["claude-code"]} -->
