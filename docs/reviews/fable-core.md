@@ -2943,3 +2943,14 @@ Before (daef3245), in this harness: doubled 36 of 40 bare and 4 of 4 after-a-sen
 
 Not checked: a real mind's stream (chunk boundaries at tokens), tones on the phone's voice, macOS, the 381 recorded
 turns the author cites.
+
+### Digit set, part two: runs of 100 to 1,000 digits, Python on lead daef3245
+
+`docs/reviews/tests-on-his-life/digit-runs/gen_digits_huge.py`, `cases_huge.json` (192 whole turns: 100, 310, 400
+and 1,000 digits x 12 shapes x the four places; pushed before the run). Python, brain.py by its socket: 12 of 192
+turns end in the brain's error event ("model failed: OverflowError") and she says nothing that turn; the process
+lives. All 12: a run of 310 digits or more right before "k" or "grand" (k, space k, long dot k, grand: 3 of 3
+lengths each), said in an EARLIER turn, the failing turn being the ordinary question after it. The same shapes in
+their line of this turn, a stored row or her reply: 0 of 36 errors; 100 digits: 0 of 48. Whether every later turn
+fails while that line is in the session's history: not measured (one turn after it was run). Swift on this part:
+not run yet (it goes with his-life's sha, on a clean build).
