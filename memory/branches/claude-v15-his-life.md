@@ -686,3 +686,40 @@ Rejected: not stated.
 Reviewer's blind round on his-life 54c2 (95 made-up cases): wrong values cut 10 of 20 with 54c2 and 10 of 20 without it (no gain on this set). General-knowledge answers changed 2 of 20, inside the bar of 2; one of those is new with 54c2 (a question about a month's days, where an earlier line of his holds the month's name next to an unrelated number). Right answers lost 1 of 15 on both versions, inside the bar of 1. Ordinary lines changed 2 of 40 on both versions, over the bar of 0; the reviewer says recall care caused neither.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12069 agent","3534add4:L12107 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1848 Old Swift recall reader trapped on a long digit run in the fraction
+Running RecallLongRunTests against the pre-fix BrainCare.swift (HEAD) crashed with `AmikaCore/BrainCare.swift:454: Fatal error: Unexpectedly found nil while unwrapping an Optional value` (the force-unwrap `Int(m.group(2)!.asciiDigits)!` on a fraction longer than Int can hold). The test was restored afterwards. The fix is the 15-digit cap in both ports (commit 1a1e9cfe).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12312 tool","3534add4:L12317 agent","3534add4:L12323 agent"],"by":["claude-code"]} -->
+
+## D-1847 Digit runs over 15 digits are not numbers on both recall care ports (lead's rule, built as 1a1e9cfe)
+Decision: a run over 15 digits is not a number: the whole part, the fraction's own number, k and grand are all handled by one rule on both Python and Swift, 16-digit runs included.
+Why: the reviewer measured Swift traps 79 of 900 (all inside BrainRecallCare.numbers) and Python errors 0 of 900; the lead asked for this rule and a fixture rerun with traps 0 and port differences 0 of 900.
+Why: the core reviewer's crash measure matches the rule this fix already applies to every one of those classes, 16-digit runs included.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L12339 agent","3534add4:L12345 tool","3534add4:L12349 agent","3534add4:L12423 agent"],"by":["claude-code"]} -->
+
+## D-1848 1a1e9cfe stays unpushed until a serial full swift test passes and the lead says so
+Decision: the digit-run fix (1a1e9cfe) is not pushed. A serial full `swift test` run on it goes first; the push waits for the lead's word.
+Why: the gate check_all44 died with `error: Exited with unexpected signal code 6` and no failing test, so it did not pass as written; the lead asked for the last 40 lines of the log, not a plain rerun.
+Why the serial full run: the crash is heap corruption in `RouteMirrorTests`, where two tests run in parallel and both call Foundation string-replacement through `RouteMirror` and `MacNeed.requestClauses`; that suite alone crashed in 3 of 5 parallel runs but passed 6 of 6 serial runs, and the commit does not touch that code.
+Rejected: checking whether the crash happens on the lead's tree without the commit, because that needs a second build; it was not tried.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L12365 agent","3534add4:L12423 agent","3534add4:L12428 agent","3534add4:L12435 agent"],"by":["claude-code"]} -->
+
+## F-tests-1802 RouteMirrorTests aborts when run in parallel with signal 6; cause was a stale AmikaCore/.build
+On 1a1e9cfe (on the merged daef3245), `swift test` in AmikaCore/ aborted with `error: Exited with unexpected signal code 6`, with malloc_printerr under _swift_release_dealloc in RouteMirrorTests. Parallel RouteMirror runs crashed 6 of 15 on the incremental build; 0 of 15 on a fresh worktree build of daef3245; 0 of 12 after `rm -rf AmikaCore/.build` and a clean `swift build --build-tests` on the same tree. Cause: the 1.1 GB incremental .build held products from before a 279-commit merge. Rule: after a big merge, remove AmikaCore/.build before the gate; serial runs (`--no-parallel`) pass.
+Unsure (self-check): The note says serial runs (--no-parallel) pass, but the serial run's tests passed and then the process still aborted at teardown with signal 6 (free(): invalid pointer), so a serial run is not a clean pass. The transcript: "Swift Testing passed every one of its 3043 tests serially, but the process still aborted afterwards." (L12452, L12461, L12471).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L12407 tool","3534add4:L12424 tool","3534add4:L12435 agent","3534add4:L12498 tool","3534add4:L12529 tool","3534add4:L12541 agent","3534add4:L12545 agent","3534add4:L12452 agent","3534add4:L12461 tool","3534add4:L12471 agent"],"by":["claude-code"]} -->
+
+## D-1849 his-life: 1a1e9cfe is pushed only after check_all passes on a clean AmikaCore build, and the lead gives the word
+Decision: run check_all on a clean AmikaCore build, send the lead the sha, and push 1a1e9cfe only on the lead's word.
+Why: the parallel RouteMirror run aborted on the incremental build (L12498), so the gate was rerun clean (L12534) before any push, per R-003 and the lead's push rule.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12534 agent","3534add4:L12541 agent","3534add4:L12498 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1849 Digit-run traps in recall care: lead's core reviewer baseline on daef3245
+The lead's core reviewer measured the baseline on daef3245: 68 of 900 inputs trap on digit runs in recall care. The lead's fix must bring this to 0 traps, with earlier rows unchanged, judged on a clean build folder.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12559 tool"],"by":["claude-code"]} -->
