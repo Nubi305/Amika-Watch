@@ -192,3 +192,28 @@ extension HeadingOneTests {
         #expect(strength(hens, "Our neighbour keeps three hens.") < .says)
     }
 }
+
+/// Fresh set 8 (written blind after the freeze, then read to fix: spoiled for judging).
+extension HeadingOneTests {
+    /// The fact's own "their" before the thing, but someone named before it in the sentence owns it.
+    @Test func theFactsOwnPossessiveAfterSomeoneElse() {
+        let day = "Their wedding anniversary is on 14 March."
+        #expect(strength(day, "Their friends Odo and Pell celebrate their wedding anniversary on 14 March.") < .says)
+        #expect(strength(day, "Our wedding anniversary is on 14 March.") == .says)
+        #expect(strength(day, "Their wedding anniversary is on 14 March.") == .says)
+    }
+
+    /// A row without the fact's verb is judged by what stands before the thing.
+    @Test func withoutTheVerbTheThingsOwnerDecides() {
+        let piano = "She has piano lessons at half past five on Thursdays."
+        #expect(strength(piano, "Ysolde's piano lessons are at half past five on Thursdays, her teacher said.") < .says)
+        #expect(strength(piano, "I have piano lessons at half past five on Thursdays.") == .says)
+        #expect(strength(piano, "My piano lessons are at half past five on Thursdays.") == .says)
+    }
+
+    @Test func aDistanceFactSaidInTheFirstPerson() {
+        let run = "He runs 8 kilometres before work."
+        #expect(strength(run, "I run 8 kilometres before work.") == .says)
+        #expect(strength(run, "My flatmate runs 8 kilometres before work.") < .says)
+    }
+}

@@ -590,3 +590,20 @@ Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 2996 tests, a
 Corrected 2026-12-13 by the self-check (L8567); it said: "Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`E…"
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8567 agent"],"by":["claude-code"]} -->
+
+## D-2334 Memory-see 64-1: a fact of common words stays matchable only as a number value
+Decision: in AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift, a fact made only of common words is kept as a matchable group only when its value is a number and every other word of it is needed beside it.
+Why: stranger set 7, store 12: the fact "They keep three hens." could not be listed at all, so the first-person line "I keep three hens." was listed nowhere. This breaks the same-words bar (D-2332): a row stating the fact in the same words must be listed in every store.
+Rejected: not stated.
+Why: the matcher needs at least one distinctive word, so the fact "They keep three hens." could never be listed at all. That left the first-person line "I keep three hens." listed nowhere, which breaks the lead's bar that a row in the fact's own words always shows.
+Why the relation-word list was dropped: the new rule covers its cases, so the earlier list from the previous round was removed.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L8694 agent","4bb13d23:L8699 tool","4bb13d23:L8722 agent","4bb13d23:L8734 agent","4bb13d23:L8760 agent"],"by":["claude-code"]} -->
+
+## D-2335 Memory-see 64-1: another person's possessive before the fact's thing is another owner
+Decision: a third-person possessive by someone other than the fact's owner, placed before the fact's thing ("Lorcan said his birthday is on 14 March..."), sends the row to heading 2, not heading 1.
+Why: stranger set 7, store 9: two such rows were ticked against "Her birthday is on 14 March." (heading 1 wrong 1). The owner check skipped "his" because it is a function word, not a content word.
+Rejected: not stated.
+Why it matters: before the fix, set 7 had 1 store out of 12 where the default tap would remove a row about someone else, and the bar is 0.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L8688 agent","4bb13d23:L8693 agent","4bb13d23:L8694 agent","4bb13d23:L8760 agent"],"by":["claude-code"]} -->

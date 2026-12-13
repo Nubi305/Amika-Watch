@@ -204,33 +204,50 @@ public struct ForgetNeedles: Sendable, Equatable {
             let isVerb: (String) -> Bool = verb == "is" ? { beWords.contains($0) }
                 : verb == "have" ? { ["have", "has", "had", "'ve", "'d"].contains($0) } : { term($0) == verb }
             let at = tokens.indices.filter { isVerb(tokens[$0]) }
-            if at.isEmpty { return true }
             let allowed = personWords.union(group.subjectWords)
-            return at.contains { i in tokens[..<i].allSatisfy { allowed.contains($0) } }
+            if at.contains(where: { i in tokens[..<i].allSatisfy { allowed.contains($0) } }) { return true }
+            if !at.isEmpty { return false }
+            // without the verb ("Ysolde's piano lessons are…"), whoever owns the thing decides: the person's own
+            // possessive ("her" of "she") or first person, as for the person's thing below (set 8)
+            let possessive: [String: String] = ["he": "his", "she": "her", "they": "their", "i": "my", "we": "our"]
+            let own = Set(group.subjectWords.compactMap { possessive[$0] })
+            guard let i = tokens.firstIndex(where: { t in term(t).map { group.anchor.contains($0) && $0 != verb } ?? false })
+            else { return true }
+            return ownerIsThePerson(group, tokens, at: i, possessives: own)
         }
         if group.ownedThing {
-            // the thing's owner slot, the word right before it: first person, the fact's own possessive or an article
-            // ("my locker number", "The locker number"); a name or a noun with "'s" there is another owner ("her
-            // stepson's locker number", "Kerrin's"); so is "of <a possessive> <a noun>" right after it
             guard let i = tokens.firstIndex(where: { t in term(t).map { group.anchor.contains($0) } ?? false }) else { return true }
-            let own = Set(group.words)
-            if i > 0 {
-                let slot = tokens[i - 1]
-                if slot == "'s" || slot.hasSuffix("s'") {
-                    if i < 2 || !(term(tokens[i - 2]).map { own.contains($0) } ?? false) { return false }
-                } else if ["his", "her", "their", "your", "its"].contains(slot), !group.subjectWords.contains(slot) {
-                    // another possessive than the fact's own ("Lorcan said his birthday…"): set 7
-                    return false
-                } else if !personWords.union(group.subjectWords).union(["my", "our", "the", "a", "an"]).contains(slot),
-                          let t = term(slot), !own.contains(t), !group.value.contains(t) {
-                    return false
-                }
-            }
-            var k = i
-            while k < tokens.count, term(tokens[k]).map({ group.anchor.contains($0) }) ?? false { k += 1 }
-            if k + 2 < tokens.count, tokens[k] == "of", ["his", "her", "their", "my", "our"].contains(tokens[k + 1]),
-               let t = term(tokens[k + 2]), !own.contains(t), !group.value.contains(t) { return false }
+            return ownerIsThePerson(group, tokens, at: i, possessives: group.subjectWords)
         }
+        return true
+    }
+
+    /// Whether the thing starting at `tokens[i]` is the person's, by its owner slot (the word right before it): first
+    /// person, the fact's own possessive or an article ("my locker number", "The locker number"). A name or a noun
+    /// with "'s" there is another owner ("her stepson's locker number", "Kerrin's"), and so is another possessive
+    /// ("Lorcan said his birthday…", set 7) or "of <a possessive> <a noun>" right after it. A third-person
+    /// possessive or an article there is the person's only with nothing but the person before it ("Their friends
+    /// Odo and Pell celebrate their wedding anniversary…", set 8).
+    static func ownerIsThePerson(_ group: Group, _ tokens: [String], at i: Int, possessives: Set<String>) -> Bool {
+        let term: (String) -> String? = { MemoryStore.terms($0).first(where: \.content)?.term }
+        let own = Set(group.words)
+        let mine = personWords.union(possessives).union(["my", "our", "the", "a", "an"])
+        let plain: (String) -> Bool = { t in mine.contains(t) || (term(t).map { group.value.contains($0) || group.anchor.contains($0) } ?? false) }
+        if i > 0 {
+            let slot = tokens[i - 1]
+            if slot == "'s" || slot.hasSuffix("s'") {
+                if i < 2 || !(term(tokens[i - 2]).map { own.contains($0) } ?? false) { return false }
+            } else if ["his", "her", "their", "your", "its"].contains(slot), !possessives.contains(slot) {
+                return false
+            } else if !mine.contains(slot), let t = term(slot), !own.contains(t), !group.value.contains(t) {
+                return false
+            }
+            if !["my", "our"].contains(slot), !tokens[..<(i - 1)].allSatisfy(plain) { return false }
+        }
+        var k = i
+        while k < tokens.count, term(tokens[k]).map({ group.anchor.contains($0) }) ?? false { k += 1 }
+        if k + 2 < tokens.count, tokens[k] == "of", ["his", "her", "their", "my", "our"].contains(tokens[k + 1]),
+           let t = term(tokens[k + 2]), !own.contains(t), !group.value.contains(t) { return false }
         return true
     }
 
@@ -792,9 +809,11 @@ extension MemoryStore {
         return out
     }
 
-    /// A group of common words whose value is a number, with two or more words beside it, all needed.
+    /// A group of common words whose value is a quantity with a number (with its unit, time or day), with two or more
+    /// words beside it, all needed ("He runs 8 kilometres before work": set 8).
     static func countedWhole(_ g: ForgetNeedles.Group) -> Bool {
-        g.anchorWhole && g.anchor.count >= 2 && !g.value.isEmpty && g.value.allSatisfy { $0.allSatisfy(\.isNumber) }
+        g.anchorWhole && g.anchor.count >= 2 && !g.value.isEmpty && g.value.contains(where: { $0.contains(where: \.isNumber) })
+            && g.value.allSatisfy { v in v.contains(where: \.isNumber) || ["t:", "t~", "d:", "d~", "u:"].contains(String(v.prefix(2))) }
     }
 
     /// One text's content terms (not function words: `functionWords`) and its distinctive ones.
