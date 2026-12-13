@@ -42,7 +42,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-014 Run the brief at the start of each day's work; open several notes with one show
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
-- `decisions.md`: 741 decisions
+- `decisions.md`: 742 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -784,6 +784,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-1526 The notice's restore and tap re-place it only when it has moved (placeIfMoved)
   - D-1527 Easy-setup's compile probe names testNewScreensPassTheAuditLargestLight alone
   - D-1528 Easy-setup largest-size placement: snapshot reads, waits only after a move, 900 s budget, Light alone in the probe
+  - D-470 54c: frozen draft 2 goes to a blind round as 54c2 and merges under no-worse; no draft 3; class b starts with shown work
 - `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1067,7 +1068,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1906 A lookbehind in the backstop's quote pattern fails the ICU-portable pattern test
   - F-character-1907 the streamed Lite path does not run the every-turn backstop
   - F-character-48000 Identity asks in the held-out set: raw model never claims to be human; the honesty rule fires on 24 of 32
-- `findings/ci.md`: 196 findings
+- `findings/ci.md`: 197 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1264,7 +1265,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-143 Batch 25 pushed at 3386db85 after gate full71; easy-setup's Light test passes alone in 862.8 s of 900, place times still
   - F-ci-144 phone-amika Compile 49060850008: the stacked Lite line is 35% of the window at the largest text size (bar 33%); no eleme
   - F-ci-145 The stalled Mac test job of 49059212581 had two causes, both phone-meaning's: a vectors loop that never suspended, and a
-- `findings/crisis.md`: 48 findings
+  - F-ci-146 Lead Compile 49065037968 on 938148d7 (batches 24 + 25): green; core-mac's time moves 26 s between two lead runs
+- `findings/crisis.md`: 49 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1313,6 +1315,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-48001 ScreenModel.load rejects a str base folder
   - F-crisis-48002 Crisis last step on indirect distress lines: measured with the Bridge screen's flag, 2 of 2 pass
   - F-crisis-48003 Crisis screen export for the Swift parity: --base takes the revision folder; only the default fp16 matches the pin
+  - F-crisis-40 Journal fixes (crisis-reach 5a0c7748, pair join P4) change no decision on the blind sets, both ports; its branch also ca
 - `findings/deed.md`: 51 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left

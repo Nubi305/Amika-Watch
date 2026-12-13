@@ -5127,3 +5127,9 @@ Why placement waits only after it has scrolled: each "wait until the page stops 
 Why TIMING lines are printed: they show how each placement's time splits between waiting, reading the screen and scrolling, against the lead's 20 s target per placement, and will confirm whether the suspected cause was right.
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8344 agent","f1ed87bd:L8435 agent","f1ed87bd:L8355 agent"],"by":["claude-code"]} -->
+
+## D-470 54c: frozen draft 2 goes to a blind round as 54c2 and merges under no-worse; no draft 3; class b starts with shown work
+Changes D-468 point 3. (1) The decimal-point splitter fix 119c8d14 merges as its own sha (gate exit 0, no app file). (2) recall_care._sentences gets the same splitter fix as its own sha. (3) Draft 2 is committed frozen as sha 54c2 and goes to the app reviewer's blind round on lines of its own; cost bars there: general-knowledge changed at most 2 of 20, right values lost at most 1 of 15, ordinary 0. If met it merges under the no-worse rule with the gain bar recorded as missed (10 of 20). No draft 3. (4) Class b (derived values): build part A (shown work) alone first; part C only if more than 8 of 30 are still lost after A; part B last. Product and rate derivations are counted, not built. (5) The third fresh set is committed as his_life_nomy54c3.json and is spent.
+Why: Draft 2 (typed-row gate) on a third fresh 95 met every cost bar (right lost 0 of 15, general changed 1 of 20, ordinary 0
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

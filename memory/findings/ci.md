@@ -1068,3 +1068,9 @@ At the stall the test process had two threads; one ran MeaningLeavesTheScreenTes
 Why: phone-meaning's own diagnosis, which corrects the lead's first reading in F-ci-142 (heavy tests alone)
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-146 Lead Compile 49065037968 on 938148d7 (batches 24 + 25): green; core-mac's time moves 26 s between two lead runs
+core-mac: 2908 tests in 526 suites passed after 190.1 s (the run before, 49059129551 on 6ffbdf2a: 2891 in 524 after 164.0 s). apple: success; probe WaysInUITests: every named test started, all of its tests passed, no crash report. So core-mac's wall time on the lead alone moved 26 s between two runs two hours apart with 17 more tests; today's green Compiles on other branches ran the suite in 146.6 to 213.8 s. A bar of '60 s over the lead's last run' is inside this spread unless it is read against a lead run of the same hour. For a time bar on core-mac, compare the same-machine Linux time first and read the Mac number against a lead run of the same hour.
+Why: First Mac run of batches 24 and 25, and the number phone-meaning's core-mac bar is read against.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
