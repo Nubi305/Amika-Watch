@@ -685,7 +685,7 @@ Unsure (self-check): The claim credits the fix to 17133f9, but 17133f9 only gave
 Bash until grep -q "^done" ...; do sleep 5; done with timeout 600000 returned: Command did not complete within its 600s timeout and was moved to the background. The same wait ran again at L4537. Use a background wait and read its output file.
 Unsure (self-check): The timed-out wait with a 600000 ms timeout was an until-loop on "^exit=" (L4485, L4486), and the "^done" wait at L4425 used 400000 ms and completed, so the note misquotes which command was moved to the background. The transcript: "Command did not complete within its 600s timeout and was moved to the background." (L4485, L4486, L4425).
 
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L4485 agent","722d2df1:L4486 tool","722d2df1:L4537 agent","722d2df1:L4538 tool","722d2df1:L4425 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L4485 agent","722d2df1:L4486 tool","722d2df1:L4537 agent","722d2df1:L4538 tool","722d2df1:L4425 agent"],"missed":["2026-12-12 known_failure","2026-12-12 known_failure"],"by":["claude-code"]} -->
 
 ## D-17710 BrainPhoneTurn.heardKept is nonisolated(nonsending), so a main-actor caller sends nothing
 Decision: BrainPhoneTurn.heardKept is nonisolated(nonsending); the app's main-actor call to it no longer sends her turn across isolation.
@@ -786,7 +786,7 @@ A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output fi
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
 
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent","722d2df1:L14762 tool","722d2df1:L14088 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent","722d2df1:L14762 tool","722d2df1:L14088 agent"],"missed":["2026-12-12 known_failure","2026-12-12 known_failure"],"by":["claude-code"]} -->
 
 ## F-tools-17702 git worktree add fails when the path is registered but missing; prune first
 git worktree add -q --detach <path> origin/claude/epic-brown-wgr4lg (unverified) failed with fatal: '<path>' is a missing but already registered worktree; use 'add -f' to override, or 'prune' or 'remove' to clear (unverified) (exit 128). What worked: `git worktree prune`, then the same add.
@@ -1161,3 +1161,32 @@ Why: find 1 of F-door-17700: a Talk begun during Delete All whose last chunk is 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19203 agent","722d2df1:L19206 agent","722d2df1:L19217 agent"],"by":["claude-code"]} -->
+
+## D-17753 Watch Talk first heard during Delete All: fixed line within 5 s; dropped Talks leave at 60 s
+Decision: WatchTurnDoor gives a Watch Talk first heard while Delete All runs its fixed line once, within 5 s counted from the last time the iPhone heard it (talk_start or a chunk). If the wipe has ended, the after-wipe line goes instead. A dropped Talk is forgotten 60 s after its last chunk (droppedFor = TalkMachine.giveUpAfter + 20). The door's FinishedTalks, its clocks and wipeStartedAt stay in memory only.
+Why: the lead's find 1 (MUST): a Talk whose last chunk was lost during a wipe got 40 s of silence then Retry; and find 2: droppedTalks never emptied after a wipe (commit fb4eb843 message, L19512).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19512 agent","722d2df1:L19419 agent","722d2df1:L19405 agent"],"by":["claude-code"]} -->
+
+## D-17754 DeleteAllUITests finds the Settings footer by its starting text
+Decision: the footer check in testTheWrongWordDeletesNothing uses label BEGINSWITH the D-29 confirmation text, not an exact label match (commit 01a2d9e2).
+Why: Compile 49043247179 failed with `XCTAssertTrue failed - the footer shows the D-29 text` at DeleteAllUITests.swift:127; the footer is D-29 plus the exported-files line since 4e006219, so an exact match never matches. Waiting longer could not fix it.
+Rejected: waiting longer for the exact label (the wait was already in place).
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19526 tool","722d2df1:L19530 agent","722d2df1:L19551 tool","722d2df1:L19610 agent","722d2df1:L19621 agent"],"by":["claude-code"]} -->
+
+## F-build-17701 AmikaCore full swift test on the current branch: 2,875 tests in 518 suites
+Full `swift test --package-path AmikaCore --skip-build` on the Linux PC passed with 2,875 tests in 518 suites, in 111 to 120 s (run in the background; a foreground wait goes past the Bash limit). The suite is larger than F-build-03's 1,234 tests.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19506 tool","722d2df1:L19605 tool","722d2df1:L19638 tool"],"by":["claude-code"]} -->
+
+## F-ci-17711 Settings footer carries the exported-files line; exact label match fails
+The Delete All footer is `DeleteAll.confirmation + " " + DeleteAll.exportedFiles` (AmikaPhone/Views/PhoneViews.swift, since 4e006219). Any UI test that matches the D-29 text with an exact label never finds it; use BEGINSWITH. Seen in Compile 49043247179 on 27d7d7f2 (apple job, testTheWrongWordDeletesNothing).
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19551 tool","722d2df1:L19540 tool","722d2df1:L19526 tool"],"by":["claude-code"]} -->
+
+## F-tests-17706 WatchTurnInterleaving harness clock ticked only on tick steps
+The first version of the WatchTurnInterleavingTests harness advanced its 0.5 s checks only on tick steps, so timeouts looked later than they were and seed failures (j) and (f) were false. Fixed by stepping the 0.5 s checks through every advance (lastTick and now = Double(lastTick) * 0.5). After the fix all 2,000 seeds pass; 10,000 seeds pass in about 41 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19339 tool","722d2df1:L19356 tool","722d2df1:L19359 agent","722d2df1:L19384 agent","722d2df1:L19386 tool"],"by":["claude-code"]} -->
