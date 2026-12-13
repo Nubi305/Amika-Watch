@@ -33,12 +33,16 @@ final class KeepMemoryUITests: XCTestCase {
         XCTAssertTrue(reveal(app, export), "Export her memory is missing from Settings > Privacy")
         let passphrase = app.secureTextFields["keepMemoryPassphrase"].firstMatch
         XCTAssertTrue(open(app, export, until: passphrase), "the export sheet did not open")
-        app.open(URL(string: "amika://memory-file")!)
+        // Through the system, the app left running (AppLinks): XCUIApplication.open starts a new process, which has
+        // no export sheet to replace (Compile 49037406572). Until the round 54c run this test was not measured.
+        let started = AppLinks.pid(app)
+        AppLinks.open("amika://memory-file")
         let filePassphrase = app.secureTextFields["keepMemoryImportPassphrase"].firstMatch
         let shown = filePassphrase.waitForExistence(timeout: 15)
         shot(app, "keep-memory-open-in-amika-over-export")
         if !shown { describe(app, "open in amika over export") }
         XCTAssertTrue(shown, "the file opened in Amika did not show its passphrase field over the export sheet")
+        AppLinks.sameProcess(app, started, "keep-memory-open-in-amika-over-export")
         XCTAssertTrue(waitGone(passphrase), "the export sheet gave way to the file")
     }
 
@@ -85,31 +89,20 @@ final class KeepMemoryUITests: XCTestCase {
         let confirm = app.buttons["keepMemoryExportConfirm"].firstMatch
         // Export is the form's last row since d4c61bc1: below the fold at the largest size (Compile 47675538860's shot),
         // where the lazy form has not made it yet.
-        var swipes = 0
-        while !(confirm.exists && confirm.isHittable) && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
-        }
+        // Short drags either way, not swipes up (Reach; nightly 49032989540 lost rows that way in Settings).
+        Reach.element(confirm, in: app)
         if !confirm.waitForExistence(timeout: 5) { describe(app, "export sheet's Export") }
         XCTAssertTrue(confirm.exists, "no Export button on the export sheet")
         XCTAssertTrue(confirm.isEnabled, "Export is never greyed out: a tap says what is missing")
         try AuditRules.steadyAudit(app, prefix: prefix, screen: "export", tabBar: .zero, in: self)
-        if !confirm.isHittable { app.swipeUp() }
+        if !confirm.isHittable { Reach.element(confirm, in: app) }  // the audit may have left the form elsewhere
         confirm.tap()  // no passphrase yet: it says so, and nothing is sealed
         // The line is under Export: below the fold at the largest size (Compile 47687436454).
         let missing = app.staticTexts["keepMemoryExportFailure"].firstMatch
-        swipes = 0
-        while !missing.waitForExistence(timeout: 2) && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
-        }
+        Reach.element(missing, in: app)
         XCTAssertTrue(missing.exists, "Export with no passphrase says what is missing")
         let cancel = app.buttons["keepMemoryExportCancel"].firstMatch  // the form's last row, under Export
-        swipes = 0
-        while !(cancel.exists && cancel.isHittable) && swipes < 6 {
-            app.swipeUp()
-            swipes += 1
-        }
+        Reach.element(cancel, in: app)
         cancel.tap()
         XCTAssertTrue(waitGone(passphrase), "Cancel closes the export sheet")
 
@@ -128,13 +121,11 @@ final class KeepMemoryUITests: XCTestCase {
 
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
         _ = element.waitForExistence(timeout: 10)
-        var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 10 {
-            if KeyboardTip.dismiss(app) { continue }
-            app.swipeUp()
-            swipes += 1
-        }
-        return element.exists && element.isHittable
+        var tips = 0
+        while tips < 3 && KeyboardTip.dismiss(app) { tips += 1 }
+        // Short drags either way: at the largest size a swipe up can carry the row past the top bar, and a loop of
+        // swipes up never brings it back (SettingsNav, nightly 49032989540).
+        return Reach.element(element, in: app)
     }
 
     /// Taps `row` once the list has stopped moving, and once more if `shown` is not there in 8 s.

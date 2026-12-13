@@ -2,7 +2,6 @@
 import SwiftUI
 import WatchConnectivity
 import WatchKit
-import AmikaCore
 
 /// Voice at :00: watchOS relaunches the app for a scheduled smart-alarm session and hands it over here. "If you don't
 /// set the session's delegate in the handle(_:) method, the system ends the session" (Apple, Using extended runtime
@@ -56,11 +55,10 @@ struct AmikaWatchApp: App {
                     // AirPods lost while she speaks: paused until the user picks the Watch speaker (spec 16.4-e).
                     .speechRouteAlert()
                     .task { model.startMoments() }  // heart & rituals (docs/MOMENTS.md)
-                    .onOpenURL { url in
-                        MomentsWatch.shared.open(url)  // amika://moment/bedtime (AmikaCore MomentLink)
-                        // Ways in: amika://talk (the complication's tap) starts the Talk button's own path.
-                        if AmikaLink(url: url)?.startsTalk == true { IntentInbox.shared.requestTalk() }
-                    }
+                    // amika://moment/bedtime (AmikaCore MomentLink). A link never starts the microphone (D-447):
+                    // the complication's amika://talk only opens the app; listening starts from Amika's
+                    // own intent or control (TalkToAmikaIntent, IntentInbox).
+                    .onOpenURL { MomentsWatch.shared.open($0) }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
             }
         }

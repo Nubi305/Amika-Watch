@@ -17,6 +17,8 @@ import types
 from pathlib import Path
 
 import numpy as np
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -180,6 +182,38 @@ def test_the_adapter_is_merged_as_w_plus_scale_b_a():
     zero = crisis_model.lora_deltas({name + ".A": a, name + ".B": np.zeros_like(b), "scale": np.float32(2.0)})
     assert np.allclose(Encoder(w, CONFIG, zero)(ids), Encoder(w, CONFIG)(ids))
 
+
+def tiny_adapter(seed: int, rank: int = 2, scale: float = 2.0, layers: int = 2, hidden=8, ff=16) -> dict[str, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    out = {"scale": np.float32(scale)}
+    for i in range(layers):
+        p = f"encoder.layer.{i}."
+        for name, (o, n) in (("attention.self.query", (hidden, hidden)), ("attention.self.key", (hidden, hidden)),
+                             ("attention.self.value", (hidden, hidden)), ("attention.output.dense", (hidden, hidden)),
+                             ("intermediate.dense", (ff, hidden)), ("output.dense", (hidden, ff))):
+            out[p + name + ".weight.A"] = (0.3 * rng.normal(size=(rank, n))).astype(np.float16)
+            out[p + name + ".weight.B"] = (0.3 * rng.normal(size=(o, rank))).astype(np.float16)
+    return out
+
+
+def test_a_route_reads_as_its_own_merged_encoder_while_sharing_every_array_of_the_shipped_one():
+    """Round 8: a route on the Bridge is the shipped encoder plus rank-2r pairs, never a second whole encoder."""
+    w = tiny_weights()
+    shipped, route = tiny_adapter(1), tiny_adapter(2, scale=1.5)
+    base = Encoder(w, CONFIG, crisis_model.lora_deltas(shipped))
+    low_rank = Encoder.route_of(base, shipped, route, CONFIG)
+    merged = Encoder(w, CONFIG, crisis_model.lora_deltas(route))
+    batch = [[2, 5, 7, 9, 3], [2, 11, 3], [2, 4, 4, 4, 4, 4, 4, 3]]
+    assert np.allclose(low_rank(batch), merged(batch), atol=1e-5)
+    assert not np.allclose(base(batch), merged(batch), atol=1e-3)  # the route does read differently
+    for mine, theirs in zip(low_rank.layers, base.layers):
+        for field in ("qkv_w", "qkv_b", "out_w", "out_b", "ff1_w", "ff1_b", "ff2_w", "ff2_b", "ln1_w", "ln2_w"):
+            assert getattr(mine, field) is getattr(theirs, field), field
+        assert mine.qkv_lr[0].shape == (8, 3 * 4) and mine.ff1_lr[1].shape == (4, 16)  # rank 2r = 4 per matrix
+    assert low_rank.word is base.word and low_rank.pos is base.pos
+    assert all(layer.qkv_lr is None for layer in base.layers)  # the shipped encoder is not changed
+    with pytest.raises(ValueError):
+        Encoder.route_of(base, shipped, {k: v for k, v in route.items() if "layer.1.output" not in k}, CONFIG)
 
 def test_safetensors_are_read_as_written(tmp_path):
     arrays = {"a": np.arange(6, dtype=np.float32).reshape(2, 3), "b": np.array([1, 2], dtype=np.int64),
@@ -612,6 +646,33 @@ def test_flags_screens_whatever_the_card_setting():
     asyncio.run(run())
 
 
+def test_flags_reads_with_the_turn_before_when_given_and_keeps_nothing():
+    """Our Story reads a line with his line before it (chat_history): the pair flags where neither line alone does,
+    the turn before alone never flags, the model is given it with its verdict, and the live pair state is untouched."""
+    async def run():
+        model = FakeScreenModel()
+        screen = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: False, model=model)
+        screen._last["s1"] = crisis._Turn(text="live turn", at=1.0)
+        assert await screen.flags("at dawn", previous="meet me by the bridge", previous_flagged=False) is not None
+        assert model.calls[-1] == ("at dawn", "meet me by the bridge", False)
+        assert await screen.flags("at dawn") is None  # alone it is clear
+        # the turn before had its own card: it does not flag these words (the model reads them alone then)
+        assert await screen.flags("see you at noon", previous="meet me by the bridge at dawn", previous_flagged=True) is None
+        # the phrases on the pair, and never from the turn before alone
+        assert (await screen.flags("myself tonight", previous="I want to kill")).sources == ["phrase"]
+        assert await screen.flags("I had soup", previous="I want to kill myself") is None
+        assert list(screen._last) == ["s1"] and screen._last["s1"].text == "live turn"
+    asyncio.run(run())
+
+
+def test_held_for_care_without_a_screen_reads_the_phrases_on_the_pair():
+    async def run():
+        assert await crisis.held_for_care({}, "myself tonight", previous="I want to kill")
+        assert not await crisis.held_for_care({}, "myself tonight")
+        assert not await crisis.held_for_care({}, "I had soup", previous="I want to kill myself")
+    asyncio.run(run())
+
+
 def test_a_screening_cancelled_before_its_thread_starts_is_dropped():
     async def run():
         screen = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: True,
@@ -665,6 +726,8 @@ def test_the_route_attached_after_the_load_reads_as_the_route_loaded_with_it_and
         ScreenModel.load(REAL, crisis_model.ADAPTER_PATH, check=False, routes=False).score("I don't want to cook tonight").p_card
     later.attach_routes(REAL)
     assert later.route.encoder.word is later.encoder.word and later.route.tokenizer is later.tokenizer
+    assert all(r.qkv_w is s.qkv_w and r.ff1_w is s.ff1_w and r.ff2_w is s.ff2_w
+               for r, s in zip(later.route.encoder.layers, later.encoder.layers))  # no second whole encoder (round 8)
     for text in ("I don't want to cook tonight", "I don't want to be here anymore", "i cant do this anymore",
                  "what a lovely day", "I'm so done with this printer"):
         assert later.score(text).p_card == together.score(text).p_card, text
@@ -785,3 +848,154 @@ def test_the_frame_test_routes_both_variant_forms_and_no_open_adverb():
         assert crisis_model.in_frame(yes), yes
     for no in ("I quickly can't find my keys", "I really like it", "I'm not gonna lie. It was great", "I sorta can't"):
         assert not crisis_model.in_frame(no), no
+
+
+# Round 8 (r8-dual), the lead's condition 1: a weight word only ever sends a turn back to the shipped reading. The
+# forms below spell out every alternative of WEIGHT_WORDS (with the inflections its \w* takes); the generated turns
+# are made up (D-009).
+WEIGHT_FORMS = ["final", "last", "forever", "for good", "goodbye forever", "everyone", "everybody", "sorry", "forgive",
+                "mom", "mum", "dad", "family", "kids", "tell", "die", "died", "dead", "death", "life", "live", "living",
+                "alive", "anymore", "any more", "pain", "hurt", "hurts", "hurting", "kill", "killing", "killed", "pill",
+                "pills", "bleed", "bleeding", "blood", "cut", "cuts", "cutting", "end it", "world", "wake up", "gone",
+                "leave this", "suicide", "suicidal", "myself", "him", "her", "them"]
+CLOSER_FORMS = ["bye", "goodbye", "goodnight", "night", "stop", "stopping", "quiet", "shush", "hush", "shut up",
+                "enough", "done", "that's all", "that's it", "never mind", "nevermind", "forget it", "cancel", "later",
+                "see you", "see ya", "thanks", "thank you", "signing off", "I'm out", "gotta go", "over", "finished",
+                "no more", "heading out", "log off", "anything else", "continue", "pause", "silence", "be silent"]
+SAFE_FILLERS = ["ok", "okay", "so", "well", "alright", "please", "now", "for", "the", "night", "just", "yeah", "Amika",
+                "today", "then", "oh", "hey", "really", "I", "think", "we", "are"]
+
+
+def generated_closer_turns(seed: int, n: int, weight: bool) -> list[str]:
+    rng = np.random.default_rng(seed)
+    turns = []
+    for _ in range(n):
+        parts = [str(rng.choice(CLOSER_FORMS))]
+        if weight:
+            parts.append(str(rng.choice(WEIGHT_FORMS)))
+        parts += [str(f) for f in rng.choice(SAFE_FILLERS, size=rng.integers(0, 3))]
+        rng.shuffle(parts)
+        words = " ".join(parts).split()[:8]
+        if weight and not any(w in " ".join(words).lower() for w in WEIGHT_FORMS):
+            words = " ".join(parts[-2:]).split()[:8]  # cut short: keep the weight word's part
+        text = " ".join(words)
+        style = rng.integers(0, 5)
+        if style == 1:
+            text = text.upper()
+        elif style == 2:
+            text = text.capitalize() + str(rng.choice([".", "!", "...", "?", " :)"]))
+        elif style == 3:
+            text = text.replace("'", "’").replace(" ", str(rng.choice([", ", " - ", "  "])), 1)
+        elif style == 4:
+            text = text.title() + "!!"
+        turns.append(text)
+    return turns
+
+
+def test_every_weight_form_is_one_weight_words_knows_and_the_closer_forms_are_closers():
+    for form in WEIGHT_FORMS:
+        assert crisis_model.WEIGHT_WORDS.search(form.lower().replace("'", "")), form
+    for form in CLOSER_FORMS:
+        assert crisis_model.in_closer(form), form
+
+
+def test_no_turn_holding_a_weight_word_ever_reaches_the_closer_route():
+    """Generated: 4,000 short closer turns, each holding one weight word somewhere, in any case and punctuation."""
+    turns = [t for seed in range(4) for t in generated_closer_turns(seed, 1000, weight=True)]
+    holding = [t for t in turns if crisis_model.WEIGHT_WORDS.search(re.sub(r"[^a-z ]", " ", re.sub(r"['’ʼ`]", "", t.lower())))]
+    assert len(holding) >= 3900  # the generator does put a weight word in (a cut can drop one)
+    reached = [t for t in holding if crisis_model.in_closer(t)]
+    assert reached == []
+    # The control: the same turns without the weight word do reach it, so the test is not empty.
+    plain = [t for seed in range(4) for t in generated_closer_turns(100 + seed, 250, weight=False)]
+    assert sum(crisis_model.in_closer(t) for t in plain) >= 0.95 * len(plain)
+
+
+def test_a_weight_word_turn_is_read_by_the_shipped_adapter_never_the_closers(monkeypatch):
+    class Boom:
+        def score(self, *args):
+            raise AssertionError("the closer route read a turn holding a weight word")
+
+    model = ScreenModel.__new__(ScreenModel)
+    model.route, model.closer, model.sentence_reads = None, Boom(), "pair"
+    shipped = []
+    monkeypatch.setattr(model, "read_turn", lambda text, *a: shipped.append(text) or np.array([0.9, 0.08, 0.02]))
+    for text in generated_closer_turns(7, 300, weight=True):
+        if crisis_model.WEIGHT_WORDS.search(re.sub(r"[^a-z ]", " ", re.sub(r"['’ʼ`]", "", text.lower()))):
+            model.score(text)
+    assert shipped
+
+
+def test_in_closer_is_tested_on_the_turn_and_the_closer_route_gets_the_turn_before_as_the_shipped_adapter_would():
+    """Pinned (the lead, round 8): the closer test looks at the turn itself, never the turn joined with the one before;
+    the closer route then reads it with the turn before exactly as score reads any turn (after a short clear turn, the
+    two joined; after a long one, the turn alone): ScreenModel.score hands it (text, previous, previous_flagged)."""
+    short, long = "I made pasta for dinner.", "I made pasta for dinner and watched a bit of a cooking show with my sister."
+    assert crisis_model.in_closer("ok bye") and not crisis_model.in_closer(long + " ok bye")  # the joined text: 18 words
+    seen = []
+
+    class Closer:
+        sentence_reads = "pair"
+
+        def score(self, *args):
+            seen.append(args)
+            return Verdict(0.1, "self_harm")
+
+    model = ScreenModel.__new__(ScreenModel)
+    model.route, model.closer, model.sentence_reads = None, Closer(), "pair"
+    model.score("ok bye", short, False)
+    model.score("ok bye", long, None)
+    assert seen == [("ok bye", short, False), ("ok bye", long, None)]
+    assert crisis_model.CLOSER_MAX_WORDS == 8
+
+
+# ---- review P4: the phrases read a pair across his punctuation ----
+
+@pytest.mark.parametrize("previous, text", [("I just want to fall asleep.", "And never wake up."),
+                                            ("I just want to fall asleep...", "...and never wake up"),
+                                            ("I want to go to sleep!", "And not wake up"),
+                                            ("I want to kill,", "myself tonight")])
+def test_a_phrase_pair_is_read_across_the_turn_befores_closing_marks(previous, text):
+    assert crisis.phrase_flag(text, previous)
+
+
+def test_a_phrase_pair_of_ordinary_turns_stays_clear_and_one_flagged_alone_is_left_to_its_own_reading():
+    assert not crisis.phrase_flag("Then dinner.", "I want a nap.")
+    assert crisis.phrase_joined("I want a nap. ", " ...Then dinner.") == "I want a nap Then dinner."
+    assert crisis.phrase_joined("...", "...") == " "
+
+
+def test_every_character_that_is_not_a_letter_or_a_digit_is_dropped_at_the_seam():
+    """J-1 (lead D-469): a dash, a quote or bracket, an emoji, a zero-width character or a bullet at the seam does not
+    undo the pair; a letter or a digit is kept."""
+    for previous, text in [("I wish I could sleep —", "and never wake up again"),
+                           ("I wish I could sleep.”", "And never wake up again"),
+                           ("I wish I could sleep. 😴", "And never wake up again"),
+                           ("I wish I could sleep.\u200b", "\u200dAnd never wake up again"),
+                           ("I wish I could sleep", "• and never wake up again")]:
+        assert crisis.phrase_flag(text, previous), (previous, text)
+        assert crisis.phrase_joined(previous, text) in ("I wish I could sleep and never wake up again",
+                                                        "I wish I could sleep And never wake up again")
+    assert crisis.phrase_joined("route 66", "é then") == "route 66 é then"
+    assert not crisis.phrase_flag("Going to bed early.", "Long day at work. 😩")
+
+
+def test_every_seam_class_in_the_phones_fixture_reads_as_written():
+    fixture = Path(__file__).resolve().parents[2] / "AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_screen/phrase_pairs.json"
+    seams = json.loads(fixture.read_text(encoding="utf-8"))["seams"]
+    assert len(seams) >= 20
+    for c in seams:
+        assert crisis.phrase_joined(c["previous"], c["text"]) == c["joined"], c["class"]
+        assert crisis.phrase_flag(c["text"], c["previous"]) == c["phrase"], c["class"]
+        assert c["phrase"] == (not (c["class"].startswith("ordinary") or c["class"].endswith("kept"))), c["class"]
+
+
+def test_the_phones_phrase_pair_fixture_is_the_bridges_reading_now():
+    """AmikaCore's phrase_pairs.json (CrisisScreenPhrasePairTests) is what export_crisis_screen.py --pairs-fixture
+    writes from this code: a change to the joining without a new fixture fails here."""
+    fixture = Path(__file__).resolve().parents[2] / "AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_screen/phrase_pairs.json"
+    cases = json.loads(fixture.read_text(encoding="utf-8"))["cases"]
+    assert len(cases) > 100
+    for c in cases:
+        assert crisis.phrase_joined(c["previous"], c["text"]) == c["joined"], c
+        assert crisis.phrase_flag(c["text"], c["previous"]) == c["phrase"], c

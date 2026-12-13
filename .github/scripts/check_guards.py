@@ -748,12 +748,44 @@ def no_int_that_overflows_on_the_watch(root: Path) -> list[str]:
     return problems
 
 
+START_STATE = re.compile(r"\bUITestStart(State)?\b")
+
+
+def start_state_only_in_debug(root: Path) -> list[str]:
+    """The UI tests' named starting states (-AmikaStartState, AmikaCore UITestStartState) rewrite the saved first run,
+    the Mac's address and her mind's consent at launch. The app reads them in Debug builds only: every mention in the
+    iPhone, Watch or shared app code sits inside an `#if DEBUG` branch (not its #else). The .ipa is archived in the
+    Release configuration, where DEBUG is not set, so the shipped build never reads the argument."""
+    problems = []
+    for f in swift_files(root, ["AmikaPhone", "Shared"] + WATCH_DIRS):
+        code = lex_swift(f.read_text()).code
+        stack: list[bool] = []  # per open #if: whether this branch is a DEBUG branch
+        for number, line in enumerate(code.split("\n"), start=1):
+            directive = line.strip()
+            if re.match(r"#if\s+DEBUG\b", directive):
+                stack.append(True)
+                continue
+            if directive.startswith("#if"):
+                stack.append(False)
+                continue
+            if directive.startswith(("#else", "#elseif")) and stack:
+                stack[-1] = False
+                continue
+            if directive.startswith("#endif") and stack:
+                stack.pop()
+                continue
+            if START_STATE.search(line) and not any(stack):
+                problems.append(f"{rel(root, f)}:{number}: {START_STATE.search(line).group(0)} outside #if DEBUG "
+                                "(the UI tests' starting states must never be read by the shipped build)")
+    return problems
+
+
 CHECKS = [no_camera_on_watch, no_network_on_watch, no_keys_on_watch, no_keys_in_wc_messages,
           no_remote_packages_or_analytics, no_push_entitlement, wc_send_has_error_handler, wc_channels, non_goals,
           ui_snapshot_on_main_actor, no_redeclared_locals, system_voice_moves_her_mouth,
           no_modifiers_on_views_that_may_be_empty, ui_tests_show_no_notification_banners,
           no_view_that_fits_on_iphone, no_wait_for_expectations_in_ui_tests,
-          no_int_that_overflows_on_the_watch]
+          no_int_that_overflows_on_the_watch, start_state_only_in_debug]
 
 
 def run(root: Path) -> list[str]:

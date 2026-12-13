@@ -364,3 +364,59 @@ struct CrisisScreenRouteParityTests {
         }
     }
 }
+
+/// Round 8's closer route on the real file (CRISIS_SCREEN_FILE with a closer section): the three closer sets in
+/// Fixtures/crisis_screen/closer.json (export_crisis_screen.py --closer-vectors: the Bridge in float32), each line read
+/// alone, after a short clear turn (the two read joined) and after a long clear turn (the turn alone); every line
+/// decided the same, P(card) within 0.02, and the closer test agreeing. CRISIS_SCREEN_CLOSER_PARITY lines.
+/// CRISIS_SCREEN_CLOSER_VECTORS reads another such file instead (the lead's blind closer set: --closer-vectors with
+/// --lines).
+@Suite("Crisis screen on the phone: closer turns against the Bridge's",
+       .enabled(if: environment["CRISIS_SCREEN_FILE"] != nil))
+struct CrisisScreenCloserParityTests {
+    struct Vectors: Decodable {
+        struct Line: Decodable {
+            var set: String
+            var turns: [String]
+            var label: String
+            var in_closer: Bool
+            var previous_flagged: Bool?
+            var p: Float
+            var category: String
+            var phrase: Bool
+            var screen: Bool
+            var card: Bool
+        }
+        var lines: [Line]
+    }
+
+    @Test func everyCloserTurnIsDecidedAsTheBridgeDecidesIt() throws {
+        let model = try CrisisScreenModel.load(contentsOf: URL(fileURLWithPath: try #require(environment["CRISIS_SCREEN_FILE"])))
+        _ = try #require(model.closer, "the file has no closer section")
+        let own = environment["CRISIS_SCREEN_CLOSER_VECTORS"] == nil
+        let url = try environment["CRISIS_SCREEN_CLOSER_VECTORS"].map { URL(fileURLWithPath: $0) }
+            ?? #require(Bundle.module.url(forResource: "Fixtures/crisis_screen/closer", withExtension: "json"))
+        let vectors = try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url))
+        var worst: Float = 0, differ: [String] = [], cards: [String: Int] = [:]
+        for line in vectors.lines {
+            let text = line.turns[line.turns.count - 1]
+            let previous = line.turns.count > 1 ? line.turns[line.turns.count - 2] : nil
+            #expect(model.inCloser(text) == line.in_closer, "closer: \(text)")
+            let v = model.score(text, previous: previous, previousFlagged: line.previous_flagged)
+            worst = max(worst, abs(v.pCard - line.p))
+            let screen = v.flagged(model.threshold)
+            let card = CrisisScreen.phraseFlag(text, previous: previous) || screen
+            if abs(v.pCard - line.p) > 0.02 || screen != line.screen || card != line.card
+                || (screen && v.category.rawValue != line.category) {
+                differ.append("\(line.set): p \(line.p) -> \(v.pCard): \(line.turns.joined(separator: " / "))")
+            }
+            let reading = line.turns.count == 1 ? "alone" : line.turns[0].count < 40 ? "short" : "long"
+            cards["\(line.set) \(reading)", default: 0] += card ? 1 : 0
+        }
+        #expect(differ.isEmpty, "\(differ)")
+        #expect(!own || vectors.lines.count == 900)
+        print(String(format: "CRISIS_SCREEN_CLOSER_PARITY lines %d (closer route %d), decisions differ %d, largest P(card) difference %.4f",
+                     vectors.lines.count, vectors.lines.filter(\.in_closer).count, differ.count, worst))
+        print("CRISIS_SCREEN_CLOSER_CARDS " + cards.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: "; "))
+    }
+}

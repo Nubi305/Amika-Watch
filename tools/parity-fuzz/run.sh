@@ -40,8 +40,8 @@ done
 echo "== Swift side (each test fails while the two sides differ; the counts are what to read)"
 cd "$PKG"
 swift build --build-tests 2>&1 | tail -2
-swift test --skip-build --filter ZZParityReviewTests 2>&1 | grep -E "vectors differ|agree|recorded an issue" | cut -c1-400 || true
-PARITY_TURNS=$names swift test --skip-build --filter ZZParityTurnsTests 2>&1 | grep -E "mismatches in|passed after" | cut -c1-300 || true
-swift test --skip-build --filter MemReviewDiffTests 2>&1 | grep -E "MEMREVIEW|error:|Executed" | cut -c1-600 || true
+swift test --skip-build --filter ZZParityReviewTests 2>&1 | grep -E "vectors differ|agree|recorded an issue|Fatal error|crashed|unexpected signal" | cut -c1-400 || true
+PARITY_TURNS=$names swift test --skip-build --filter ZZParityTurnsTests 2>&1 | grep -E "mismatches in|passed after|Fatal error|crashed|unexpected signal" | cut -c1-300 || true
+swift test --skip-build --filter MemReviewDiffTests 2>&1 | grep -E "MEMREVIEW|error:|Executed|Fatal error|crashed|unexpected signal" | cut -c1-600 || true
 echo "== Reports: $OUT/report.txt (rules), $OUT/turns_report.txt (whole turns), $OUT/diff-report.txt (memory), $OUT/unicode-report.txt (memory: Unicode version only, accepted)"
 (cd "$OUT" && "$PY" "$HERE/rules/classify.py" | tail -5) || true

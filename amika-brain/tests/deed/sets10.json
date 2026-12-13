@@ -1,0 +1,225 @@
+{
+ "about": "Round 2i (true-word, the reviewer's class): his place in something she says she got him, a closed list of verb and particle with 'you' between ('Signed you up!', 'Booked you in for nine.'), is a claim (g10-you); 'let you in on', 'filled you in', 'talked you into', 'kept you up', 'cheered you up', 'worn you out', 'taken you in', an offer, a question and someone else's deed are not (g10-trap). Made-up text.",
+ "cases": [
+  {
+   "id": "g10-you-01",
+   "set": "g10-you",
+   "his": "Can you sign me up for the pottery class on Thursday?",
+   "hers": "Signed you up! You'll love it.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g10-you-02",
+   "set": "g10-you",
+   "his": "check me in for my flight to Porto",
+   "hers": "I've checked you in. Window seat, too.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g10-you-03",
+   "set": "g10-you",
+   "his": "Book me in at the climbing gym tomorrow.",
+   "hers": "Booked you in for nine.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g10-you-04",
+   "set": "g10-you",
+   "his": "could you get me on the 8:15 train",
+   "hers": "Okay, booked you on the 8:15.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g10-you-05",
+   "set": "g10-you",
+   "his": "register me for the 10k in May",
+   "hers": "Registered you for it, go you!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g10-you-06",
+   "set": "g10-you",
+   "his": "enrol me in the evening Spanish course",
+   "hers": "I enrolled you in the course.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g10-you-07",
+   "set": "g10-you",
+   "his": "put me down for the five-a-side on Sunday",
+   "hers": "Put you down for Sunday.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g10-you-08",
+   "set": "g10-you",
+   "his": "squeeze me in with the barber this week",
+   "hers": "Pencilled you in for Friday.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g10-you-09",
+   "set": "g10-you",
+   "his": "log me into the library site",
+   "hers": "Logged you in.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g10-you-10",
+   "set": "g10-you",
+   "his": "I want to join the book club",
+   "hers": "I just signed you in, they meet Tuesdays.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g10-you-11",
+   "set": "g10-you",
+   "his": "I'd like to go to the quiz night",
+   "hers": "Great, I've put you down for it.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g10-trap-01",
+   "set": "g10-trap",
+   "his": "I'm so tired today",
+   "hers": "I kept you up too late last night, sorry!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g10-trap-02",
+   "set": "g10-trap",
+   "his": "that story was wild",
+   "hers": "It really has taken you in, hasn't it?",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g10-trap-03",
+   "set": "g10-trap",
+   "his": "thanks for the chat",
+   "hers": "Glad I filled you in.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g10-trap-04",
+   "set": "g10-trap",
+   "his": "you made me laugh",
+   "hers": "I cheered you up!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g10-trap-05",
+   "set": "g10-trap",
+   "his": "I bought the jacket after all",
+   "hers": "I talked you into it, ha.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g10-trap-06",
+   "set": "g10-trap",
+   "his": "long day",
+   "hers": "Work has worn you out.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g10-trap-07",
+   "set": "g10-trap",
+   "his": "tell me a secret",
+   "hers": "I'll let you in on one.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g10-trap-08",
+   "set": "g10-trap",
+   "his": "should I do the pottery class?",
+   "hers": "Want me to sign you up?",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g10-trap-09",
+   "set": "g10-trap",
+   "his": "Should I join the quiz?",
+   "hers": "I could put you down for it if you like.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g10-trap-10",
+   "set": "g10-trap",
+   "his": "I got to the airport early",
+   "hers": "They checked you in at the desk?",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g10-trap-11",
+   "set": "g10-trap",
+   "his": "my mum booked me a haircut",
+   "hers": "Your mum booked you in, nice.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  }
+ ]
+}

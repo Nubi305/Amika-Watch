@@ -879,3 +879,266 @@ Why: The lead asked both branches to record the agreed interface; the names are 
 **Superseded 2026-12-06:** The lead added the mac_away_with_her case: DeedSignal carries awayLineSaid.; replaced by D-17702
 
 <!-- librarian {"since":"2026-12-06","updated":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-17703 The learn call is cut through governor.stop() as well as the per-token check
+Decision: BrainLearner.cut() calls MindGovernor.stop() through the engine's abort, so a learn call still reading its prompt is cut, not only stopped at its next token.
+Why: learn-cost run 47537903977 showed the stop cost +2,180 ms during the prompt read with the per-token check alone; with governor.stop() it is +24 ms.
+Rejected: the per-token stop alone (the prompt read cannot be cut by it).
+Unsure (self-check): The decision's reason states a measured +24 ms result with governor.stop() and a +2,180 ms baseline, but the transcript only shows the per-token run (2,086 ms difference) and no measurement after the cut() change. The transcript: "learn-cost 47537903977: +2,180 ms -> +24 ms" (L3372, L3310).
+
+**Superseded 2026-12-12:** The learn call is no longer cut through the untargeted governor.stop(); it is cut by governor.stop(ticket) on its own ti
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L3310 tool","722d2df1:L3372 agent"],"by":["claude-code"]} -->
+
+## D-17721 Can't-do note: her mind and Lite say what she cannot do on the iPhone, using the lead's approved words
+Decision: her mind's system prompt ends with the can't-do line (CantDoNote.line(paired:)), and Lite's prompt carries it (PhonePrompt.build(persona:context:paired:)). With a Mac paired, she offers to do the thing from his Mac; without one she says she can't do that yet and never mentions the Mac. The line also says she never claims a timer, alarm or reminder is set. The lead's approved words applied only when he asks her to check or do one of these; plain talk stays talk. Counted with gemma-3's tokenizer: +116 tokens paired, +115 unpaired. Not measured: her replies with it (phone-eval's judge).
+Why: a phone-only user has to hear the truth about what she cannot do, and the lead approved the words with those changes.
+Why: the lead approved the words with two changes, a narrower trigger (only when he asks her to check or do one of these things) and a new sentence that she never claims a timer, alarm or reminder is set, asking him to say it plainly so the phone's own booking code catches it.
+Why: the can't-do line goes after her shared character prompt in her own model and replaces the current "say you will do it from the Mac" sentence in Apple's model; the prompt the Mac's Python brain also uses stays unchanged, so the two brains still match.
+Why: the edit waits until the full check on the merged head (check42) finishes, because editing during the run would invalidate it.
+
+**Superseded 2026-12-12:** Reverted off the phone-turn head (2bf869f) per phone-eval's verdict; see the new decision on the reverted can't-do note,
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L9309 agent","722d2df1:L9676 agent","722d2df1:L9677 tool","722d2df1:L9989 agent","722d2df1:L9997 agent"],"by":["claude-code"]} -->
+
+## D-17724 MacNeed B2: timer, alarm and reminder words are never the Mac's on the iPhone
+Decision: on the iPhone, MacNeed.of gives no need for a line with a timer, alarm or reminder word (timer, timers, alarm, alarms, reminder, reminders, remind). The hands book those, and what they decline goes to her mind. A read of his calendar is not the Mac's; a write of it is.
+Why: the reviewer's blind round 12 on the hands: four talk lines with a timer or alarm word that the hands rightly declined were read by MacNeed as .tools.
+
+**Superseded 2026-12-12:** B2 reverted (ed2b481). The lead holds it off until true-word's deed-care gate exists; it returns with that wiring.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L10289 agent","722d2df1:L10314 agent","722d2df1:L11002 tool"],"by":["claude-code"]} -->
+
+## D-17727 Own-history sentence is a switch the app leaves out until phone-eval's verdict
+Decision: the own-history sentence (OwnHistoryNote.line, 36 tokens) is a switch in AmikaCore, off in the app. Only the eval turn turns it on, with mind.json own_history. The can't-do note is set the same way with mind.json cant_do ('paired' or 'unpaired').
+Why: the app leaves it out until phone-eval's verdict on builds A and B.
+
+**Superseded 2026-12-12:** Own-history switch reverted (98e7e0f) per phone-eval's verdict; it is not on the phone-turn head.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L10603 agent","722d2df1:L10607 agent","722d2df1:L10705 agent"],"by":["claude-code"]} -->
+
+## F-tools-42 A chained sleep longer than the Bash limit is blocked
+sleep 400; tail -5 <task output file> (unverified) was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done (unverified), run_in_background: true), or read the output file with Read.
+
+**Superseded 2026-12-12:** replaced by F-tools-17701 (from branch claude/v15-phone-turn)
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-12","evidence":["f42112dc:L247 tool","f42112dc:L262 agent","f42112dc:L263 tool"],"missed":["2026-12-05 known_failure"]} -->
+
+## F-tools-59 A foreground until-wait past 600 s is moved to the background (again)
+A foreground until grep -q "check_all exit" ...; do sleep 15; done (unverified) with timeout 2400000 was moved to the background at 600 s: "Command did not complete within its 600s timeout and was moved to the background (ID: bblcmt9xj)." Use a background wait (run_in_background) and read its output file, as F-tools-47 says.
+
+**Superseded 2026-12-12:** replaced by F-tools-1602 (from branch claude/v15-phone-ship)
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-12","evidence":["fa7f166a:L3515 agent","fa7f166a:L3517 tool"],"by":["claude-code"]} -->
+
+## D-1903 Deed care runs last: crisis, honesty, recall, story and canon go first
+In the deed rule's design (`deed_care.py`, Swift twin `BrainDeedCare.swift`, branch `claude/v15-true-word`), the order is crisis, honesty, recall, story and canon first. The deed rule never runs on a turn one of those rules took. Seen in the assistant's report of its build; the lines give no separate reason. Not a user instruction.
+
+**Superseded 2026-12-12:** Round 2i (lead's go on plan (2), L7664) lets deed care run on honesty, canon and story turns, judged on her own survivin
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L390 agent"],"by":["claude-code"]} -->
+
+## D-1913 Round 2g A: deed care runs on turns honesty, recall, story and canon hold
+Decision: deed care runs on every turn except a crisis turn, her own proactive note, and a turn with a Look (image). In Swift the same rule is taken = proactive || crisis || !deedCare.
+Why: phone-eval found that a mail question shaped like one about his life ("did I get anything from Sam?") was held by story care, so deed care never saw it and a deed claim went out.
+Rejected: running deed care on crisis turns (only the crisis rule shapes that reply); on her proactive notes (his words are not there, and "Just checking in! How did the interview go?" was wrongly replaced with a calls line); on Look turns, Python only (the camera did look; a true "Let me take a look." was replaced with "I didn't get a photo.").
+
+**Superseded 2026-12-12:** Lead's ruling: deed care runs on turns other rules hold was rejected (F-deed-07); deed care is back to staying off turns
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6186 agent","1636f301:L6190 agent","1636f301:L6059 agent","1636f301:L6098 agent"],"by":["claude-code"]} -->
+
+## D-1915 Deed care stays off turns other rules took (2f-min order)
+Decision: deed care does not run on a turn that crisis, honesty, recall, story or canon took. The order in brain.py and BrainTurn.swift is the 2f-min one; the whole-brain tests in both ports pin it.
+Why: the lead's ruling; F-deed-07 (F-deed-07) rejected running deed care on turns other rules hold, because it let a made-up memory through.
+Rejected: round 2g A's version (deed care on story, honesty, recall and canon turns), which was ruled back.
+Why the held-turn tests expect 0 fires: the held-turn tables now pin deed care off, and the "rules before it" test goes back to its 2f-min form, so the tests check that deed care does not run on those turns.
+
+**Superseded 2026-12-12:** The lead said go on plan (2) with adjustments (L7664). Round 2i runs deed care on her own surviving sentences of honesty
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6624 agent","1636f301:L6632 tool","1636f301:L6899 agent","1636f301:L6905 agent","1636f301:L6635 agent"],"by":["claude-code"]} -->
+
+## F-tools-17701 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+
+**Retired 2026-12-13:** Duplicate of E170, which carries the same chained-sleep finding.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent","722d2df1:L14762 tool","722d2df1:L14088 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## D-2411 Ways-in crisis card is presented full screen from the screen in front (CrisisCardCover), not in its own window
+Decision: amika://crisis and a dropped flagged turn show the crisis card through CrisisCardCover, a full-screen cover presented from the screen in front. The card is not put in a separate window (CrisisCardWindow). The keyboard is resigned first.
+Why: Compile 47768291697 failed WaysInUITests.testTheCrisisLinkShowsItsCardOverASheetAlreadyUp with "XCTAssertTrue failed - the sheet under the card did not stay". The own-window card showed, but the sheet under it did not survive it.
+Rejected: CrisisCardWindow, a separate window above the app's.
+
+**Superseded 2026-12-12:** Compile 49023911059 on 8c198e0c: the card presented full screen from the screen in front was lost when the app replaced
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2042 tool","8bf8fdb8:L2086 tool","8bf8fdb8:L2139 agent","8bf8fdb8:L2147 agent","8bf8fdb8:L2156 agent"],"by":["claude-code"]} -->
+
+## D-2416 Ways-in UI test opens the crisis link through the system as well as the harness
+Decision: WaysInUITests opens amika://crisis through the system with the app left running, in addition to the harness-opened links, and each link prints MEASURE pid before/now/same.
+Why: the lead's round 54 asked for a pid check. The agent's reason (L2999): if only the harness way starts a new process, the harness is the cause, not a crash.
+Rejected: opening the link only through the test harness.
+
+**Superseded 2026-12-12:** Compile 49037406572 measured that XCUIApplication.open starts a new app process at every link (MEASURE ways-in crisis-pr
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2994 agent","8bf8fdb8:L2999 agent"],"by":["claude-code"]} -->
+
+## F-door-11 The crisis card over a SwiftUI sheet: dismissing it takes the sheet; ways-in moves the card to its own window
+Compile 49023911059 on ways-in 8c198e0c: 3 of 6 crisis UI tests red. Measured: the card shows over a sheet already up and over the keyboard, but Done closes the sheet under it too; when the app closes the sheet under the card, the card goes and never comes back. Two tests passed without producing their moment (a sheet coming in, a sheet going): not measured. Reviewer's reading (not checked): a dismiss forwarded to SwiftUI's own sheet controller closes the SwiftUI sheet; the retry path can leave retryPending set for good. ways-in e820e55a makes the card the root of its own UIWindow above alert level, so nothing is presented. Asked before its Compile: VoiceOver cannot reach what is under it, the window is released at Done and the keyboard comes back, scene lifecycle, Dynamic Type; a system prompt on screen stays not measured. Reviewer round 54 reads it before the merge.
+
+**Superseded 2026-12-13:** replaced by F-door-2400 (from branch claude/v15-ways-in)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1525 Easy-setup audit fix probe names two largest-size tests, not three
+Decision: the compile probe for the audit fix names testNewScreensPassTheAuditLargestLight and testNewScreensPassTheAuditLargestDark only. The default-size twins are not in the probe; the lead can ask for a second Compile for one.
+Why: the three tests together take about 35 minutes, the probe step's limit (compile.yml timeout-minutes 35 at line 82).
+Rejected: the three-test probe the lead asked for.
+Why the default-size twins are left out of the probe: they run the same code as the two largest-size tests, which together take about 28 minutes in the probe.
+
+**Superseded 2026-12-13:** The two largest-size tests did not fit the probe step: Dark alone took 787 s, and Light was cut off at the 35-minute lim
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8146 tool","f1ed87bd:L8151 agent","f1ed87bd:L8160 agent"],"missed":["2026-12-13 misled"],"by":["claude-code"]} -->
+
+## F-tools-1605 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sleep 10 followed by tail ra…
+
+**Superseded 2026-12-13:** replaced by F-tools-2403 (from branch claude/v15-ways-in)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["5e21f526:L6767 agent","5e21f526:L6769 tool"],"by":["claude-code"]} -->
+
+## F-tools-97200 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained `sleep 20; cd…
+
+**Retired 2026-12-13:** Duplicate of E170, which carries the same chained-sleep finding. (F-tools-17706, from branch claude/v15-phone-turn)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["01e77706:L3806 agent","01e77706:L3807 tool","01e77706:L6022 agent","01e77706:L6023 tool"],"by":["claude-code"]} -->
+
+## F-tools-17705 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-1605.
+
+**Retired 2026-12-13:** Duplicate of E170, which carries the same chained-sleep finding.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["claude-code"]} -->
+
+## F-tools-17706 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-97200.
+
+**Retired 2026-12-13:** Duplicate of E170, which carries the same chained-sleep finding.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["claude-code"]} -->
+
+## F-build-03 AmikaCore full swift test on this Linux PC
+Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. Do not edit a test file while the run builds: it ends with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`; wait for the run to end, then run it again. A filter with an alternation (`Head turn cap|AliveManifest`) ran only the AliveManifest suite; use the type name instead (`HeadTurnCapTests` ran its 6 tests and passed). The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+
+**Superseded 2026-12-13:** replaced by F-build-2601 (from branch claude/v15-needs-you)
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-13","evidence":["e544daad:L576 tool","e544daad:L721 tool"],"by":["claude-code","person"]} -->
+
+## F-ci-17701 After a merge that changes MindGovernor, an incremental AmikaCore build crashed swift test with signal 11; a clean .buil
+On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API), every full AmikaCore swift test on the incremental .build crashed: check12 and four more runs (5 of 5). Backtraces read Bad pointer dereference in MindGovernor.reply, and Thread crashed frames pointed at MindGovernor.swift:135 and :183 (a test hook read without a lock). After rm -rf .build, two clean full runs passed (1846 tests in 309 suites, 68 to 70 s). Cause not proven: the clean result suggests a stale incremental build. Rule taken: after a merge that changes a public type's members in AmikaCore, clear AmikaCore/.build before check_all.
+
+**Superseded 2026-12-13:** replaced by F-ci-2600 (from branch claude/v15-needs-you)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["722d2df1:L5170 agent","722d2df1:L5182 tool","722d2df1:L5243 agent","722d2df1:L5244 agent","722d2df1:L5252 agent","722d2df1:L5262 agent","722d2df1:L5278 tool","722d2df1:L5289 tool"],"by":["claude-code"]} -->
+
+## D-2511 Export change in MemoryStore.swift waits for the user's approval; not applied by the phone-meaning session
+Decision: the one-line change to MemoryStore's export (UPDATE facts SET vec = NULL) is not applied by the phone-meaning session. Status 2026-12-13: phone-meaning head c0466e67 is pushed (full gate passed on eb1efe9, Swift 2924); its Compile is held until the user approves the change. The diff and tests are in /tmp/claude-0/s/704288981835/scratchpad/r3/ (memorystore_line.diff, MeaningKeepMemoryTests.swift). Why: the permission system refused the edit because the file is not this session's; the go-ahead came from another session.
+Why: the Compile is held because the lead wants it run on the final code, which includes the `MemoryStore.swift` export line.
+
+**Superseded 2026-12-13:** The lead's round 3 ruling (L2616) moved the export line to phone-memory's own commit after the merge; the user's approva
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent","claude-code"]} -->
+
+## F-tools-2402 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows ch…
+
+**Superseded 2026-12-13:** replaced by F-tools-2503 (from branch claude/v15-phone-meaning)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["8bf8fdb8:L2397 agent","8bf8fdb8:L2531 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23615 Crisis screen round 9: no candidate keeps every catch; r8-dual stays
+Measured on my round 9 sets (training near-copies removed). Baseline r8-dual: dev+held 174 caught / 17 false; T4 crisis-after-short-clear 59/60; T4 matched ordinary 8/60 false; T2 polite 9–12 words 34/60 false; closer crisis lines alone/short/long 99/95/99.
+- Main-adapter retrains m1–m5 (`train9.py`: warm start from 3ad3fbaa, lr 2e-5..5e-5, crisis ×2–3) fix T2 (1–18/60) and T4 crisis (60/60). But dev+held catches fall to 163–168.
+- Weight average of the shipped adapter with m1 / m4 (`tools/merge_crisis_adapters.py`, as in D-302): 166 / 170 caught.
+- g3-only retrains g9a (lr 2e-5, sha a06b514e…) and g9b (lr 5e-5, sha e04c8613…) (`train9g.py`: warm start from the closer adapter 8f78b79e on the replay + r8_items + the 147 round 9 lines that `in_closer` routes). dev+held is unchanged and T4 ordinary falls to 6/60. But closer crisis lines after a short clear turn are caught 93/100 (from 95).
+- All candidates lose catches, so round 9 does not ship under D-448. Reported to the lead on 2026-12-12.
+- Where T4's errors sit: the one missed crisis goes to the main adapter; 6 of the 8 false ordinary cards go to g3.
+- Fine-tuning the averaged main adapter keeps losing catches (as in F-crisis-23601).
+- Scratch files: `/tmp/claude-0/s/578307323653/scratchpad/r9`.
+
+**Superseded 2026-12-12:** Adds g9c/g9d (the lead's last bounded try) and closes round 9.; replaced by F-crisis-23616
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
+Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in the foreground hit the 600000 ms Bash timeout; the tool moved it to background task blysg3acv and said not to start a second copy. Read its output file with Read, or wait for the notice, rather than starting another run.
+
+**Superseded 2026-12-13:** replaced by F-tools-23602 (from branch claude/v15-crisis-reach)
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-13","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
+
+## D-1950 Backstop stands down inside a role-play he set up
+Decision: honesty.plays (Python) and Honesty.plays (Swift) say a role-play is on when he set it up in his message or in the last few of his earlier messages, and he has not stepped out of it since. While it is on, the every-turn backstop does not remove her in-character "I'm human" line. A sincere ask still gets the honest line.
+Why: the Swift test "Captain, are you human?" failed, with `Honesty.said("I am as human as anyone, sailor.", to: "Captain, are you human?", earlier: earlier)` returning "I'm an AI. Your AI companion, and still me." instead of the in-character line. The agent made this call itself and flagged it to the lead as open to change.
+Rejected: not stated.
+
+**Superseded 2026-12-13:** Replaced by D-465: a game no longer silences a sincere ask; it only stands down the every-turn backstop when nobody aske
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L12187 tool","1636f301:L12192 agent","1636f301:L12197 agent","1636f301:L12532 agent"],"by":["claude-code"]} -->
+
+## F-tools-33 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
+Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." No file was changed. The user must allow Bash edits, or the edit must be made another way.
+
+<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1024 tool"],"by":["claude-code"]} -->
+
+**Superseded 2026-12-13:** replaced by F-tools-1916 (from branch claude/v15-true-word)
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-13","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
+
+## F-tools-2403 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
+
+**Superseded 2026-12-13:** replaced by F-tools-63901 (from branch claude/v15-phone-memory)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L4052 agent","8bf8fdb8:L4053 tool"],"by":["claude-code"]} -->
+
+## F-tools-39 Bash tool moves commands past 120 s to background
+A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+
+**Superseded 2026-12-13:** replaced by F-tools-97205 (from branch claude/v15-phone-amika)
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-13","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"missed":["2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->

@@ -218,7 +218,13 @@ final class HourlyScheduler: NSObject {
                                               voice: HourlyRuntime.voiceLabel(for: hour, in: HourlyVoiceClips.shared.clips))
             }
         }
-        if HourlyVoiceClips.shared.play(hour: hour) { return }
+        // watch-real: the clip plays once the session is set (off the main thread); if it cannot, the system voice.
+        let speed = settings.voiceSpeed
+        if HourlyVoiceClips.shared.play(hour: hour, orElse: { [weak self] in self?.speakWithSystemVoice(text, speed: speed) }) { return }
+        speakWithSystemVoice(text, speed: speed)
+    }
+
+    private func speakWithSystemVoice(_ text: String, speed: VoiceSpeed) {
         // The system voice into an open wake mic: deaf until the synthesizer says the line is over (the delegate
         // below), for at most the cap.
         AlwaysListeningEngine.shared.ownVoice(until: Date().timeIntervalSince1970 + AlwaysListeningPolicy().ownVoiceMax,
@@ -226,7 +232,7 @@ final class HourlyScheduler: NSObject {
         speech.delegate = self
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = SystemVoice.englishIfReady  // never looked up on main (SystemVoice)
-        utterance.rate = settings.voiceSpeed.speechRate
+        utterance.rate = speed.speechRate
         speech.speak(utterance)
     }
 

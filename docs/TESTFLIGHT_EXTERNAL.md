@@ -72,5 +72,6 @@ Connect only.
 
 - `ITSAppUsesNonExemptEncryption` decided and set (or answered in App Store Connect for this build).
 - Privacy policy: whether TestFlight's external review asks for a URL is **not stated** on the pages read; the
-  phone-first privacy text is a draft (`docs/drafts/PRIVACY_phone_first.md`) waiting on two decisions.
+  phone-first privacy text is `PRIVACY.md` (what is true today; two open choices may change it,
+  `docs/drafts/PRIVACY_phone_first.md`).
 - The model download and Delete All work on the build under review (TESTFLIGHT_DAY step 12).

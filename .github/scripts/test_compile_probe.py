@@ -113,3 +113,15 @@ def test_a_named_test_that_never_started_fails_with_its_name(tmp_path):
     request.write_text("- lead 3333dddd: compile only\n", encoding="utf-8")
     plain = subprocess.run(args, capture_output=True, text=True)
     assert plain.returncode == 0 and plain.stdout.strip() == "no probe asked"
+
+
+NAMES = "AmikaPhoneTests/GivenNamesShipTests/testTheNamesListIsReadFromInsideTheApp"
+
+
+def test_the_unit_tests_hosted_in_the_app_can_be_probed_too():
+    assert probe_names(f"- lead 4444eeee: names ship probe: {NAMES} {PAIR}\n") == [NAMES, PAIR]
+    assert unknown([NAMES, "AmikaPhoneTests/GivenNamesShipTests"], SOURCE) == []
+    assert unknown(["AmikaPhoneTests/NoSuchTests"], SOURCE) == ["AmikaPhoneTests/NoSuchTests: no XCTestCase class NoSuchTests in AmikaPhoneTests"]
+    # a unit test's start is told apart from a UI test's of the same class name
+    log = "Test Case '-[AmikaPhoneTests.GivenNamesShipTests testTheNamesListIsReadFromInsideTheApp]' started.\n"
+    assert never_started([NAMES, "AmikaPhoneUITests/GivenNamesShipTests"], log) == ["AmikaPhoneUITests/GivenNamesShipTests"]

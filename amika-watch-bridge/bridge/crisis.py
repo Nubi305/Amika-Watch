@@ -46,6 +46,7 @@ import math
 import os
 import re
 import time
+import unicodedata
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
@@ -372,7 +373,28 @@ def phrase_flag(text: Optional[str], previous: Optional[str] = None) -> bool:
         return True
     if not previous or not (text or "").strip() or backstop.matches(previous):
         return False
-    return backstop.matches(f"{previous.strip()} {text.strip()}")
+    return backstop.matches(phrase_joined(previous, text))
+
+
+def seam_kept(ch: str) -> bool:
+    """A letter or a digit (Unicode general category L* or N*): what the seam of a pair keeps. CrisisScreen.seamKept
+    in Swift is the same test."""
+    return unicodedata.category(ch)[0] in "LN"
+
+
+def phrase_joined(previous: str, text: str) -> str:
+    """His turn before and this one as the phrases read the pair: one line, with every character that is not a letter
+    or a digit dropped at the seam, from the end of the turn before and from the start of this one (a stop, a dash, a
+    closing quote or bracket, an emoji, a zero-width character, a bullet: speech to text puts punctuation anywhere, so
+    the pair read must not depend on it; lead D-469 J-1). "I just want to fall asleep." / "And never wake up." reads
+    as "...asleep And never wake up." (the rule ignores case). The same steps as CrisisScreen.phraseJoined in Swift."""
+    end = len(previous)
+    while end and not seam_kept(previous[end - 1]):
+        end -= 1
+    start = 0
+    while start < len(text) and not seam_kept(text[start]):
+        start += 1
+    return f"{previous[:end]} {text[start:]}"
 
 
 @dataclass
@@ -518,33 +540,43 @@ class CrisisScreen:
         screening = self.start(user_text)
         return await screening.finish() if screening else None
 
-    async def flags(self, text: str) -> Optional[Care]:
+    async def flags(self, text: str, previous: Optional[str] = None,
+                    previous_flagged: Optional[bool] = None) -> Optional[Care]:
         """Before an action on his words (a mail reply sent, a note kept, a parked tool call approved): the whole
         screening (phrases, the screen's model, any guard within its wait), whether or not the card is on in
-        Settings. The Care when it flags, else None. Never raises."""
+        Settings. The Care when it flags, else None. Never raises.
+
+        `previous`: his turn before these words when the caller has it (Our Story's lines, from chat_history: the same
+        session, within PAIR_WINDOW_S), read as a live turn reads it: the phrases on the two together, the screen's
+        model with it and `previous_flagged` (its own verdict when known), the guard on the pair only when that turn
+        was clear (`previous_flagged` False). The turn before alone never flags these words. Nothing is kept: the
+        pair state of live turns (`_last`) is not read or changed."""
         if not (text or "").strip():
             return None
+        before = _Turn(text=previous, at=0.0, flagged=previous_flagged) if (previous or "").strip() else None
         try:
-            care = await Screening(self, text, crisis=True).finish()
+            care = await Screening(self, text, crisis=True, previous=before).finish()
         except Exception as exc:  # the phrases alone, then
             log_event(self.logger, "crisis screen failed", logging.WARNING, event="crisis_screen", status="error",
                       error_kind=type(exc).__name__)
-            return Care(categories=["self_harm"], sources=["phrase"]) if backstop.matches(text) else None
+            return Care(categories=["self_harm"], sources=["phrase"]) if phrase_flag(text, previous) else None
         return care if care is not None and care.kind == "crisis" and care.sources else None
 
 
 HELD_FOR_CARE = "held_for_care"  # the error word when an action on his words is not done because they flagged
 
 
-async def held_for_care(state: dict, text: str) -> bool:
-    """True when `text` must not be acted on (sent, saved, approved): the crisis screening flags it. A Bridge without
-    this feature's screen still has the phrase backstop. Nothing about it is stored or logged here."""
+async def held_for_care(state: dict, text: str, previous: Optional[str] = None,
+                        previous_flagged: Optional[bool] = None) -> bool:
+    """True when `text` must not be acted on (sent, saved, approved, quoted): the crisis screening flags it, read with
+    `previous` (his turn before, when the caller has it: CrisisScreen.flags). A Bridge without this feature's screen
+    still has the phrase backstop, on the pair as well. Nothing about it is stored or logged here."""
     if not (text or "").strip():
         return False
     screen = state.get("crisis_screen")
     if screen is None:
-        return backstop.matches(text)
-    return await screen.flags(text) is not None
+        return phrase_flag(text, previous)
+    return await screen.flags(text, previous, previous_flagged) is not None
 
 
 class Screening:
@@ -765,7 +797,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         screen._model_state("on")
         # Round 7's route attaches after the screen is on (the first turns after start never wait for it): a turn
         # before then is read unrouted, as round 6 read every turn. The Lab shows which (screen_route).
-        if crisis_model.ROUTE_PATH is None:
+        if crisis_model.ROUTE_PATH is None and crisis_model.CLOSER_PATH is None:
             return
         screen.route_status = "loading"
         try:

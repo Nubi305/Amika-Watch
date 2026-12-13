@@ -20,10 +20,10 @@ from datetime import datetime
 from typing import Iterable
 
 from .memory import stems
-from .persona import Segment
+from .persona import NOT_AN_END, Segment
 
 _I = re.IGNORECASE
-_SENTENCE = re.compile(r"[^.!?…]+[.!?…]*")
+_SENTENCE = re.compile(rf"(?:{NOT_AN_END}|[^.!?…])+[.!?…]*")
 _HERS = re.compile(r"\b(?:i|i'm|i've|i'd|i'll|my|mine|we|we're|our)\b", _I)  # "want me to help?" is still his
 _HIS = re.compile(r"\b(?:you|your|you're|you've|you'd|yours)\b", _I)
 # "I see", "I bet": a word of hers that does not make the sentence hers ("Sunburnt, I see.")

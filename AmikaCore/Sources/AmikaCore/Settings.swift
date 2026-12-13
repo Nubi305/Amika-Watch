@@ -93,7 +93,8 @@ public struct AmikaSettings: Codable, Sendable, Equatable {
     /// Crisis care (D-31, Crisis.swift): the crisis card beside her reply, on by default. Old saved settings decode as on.
     @ListeningSetting<CrisisCardOnByDefault> public var crisisCard = true
     /// The country whose helplines the card shows (ISO 3166 code, e.g. "US"). "" = not chosen yet: the card then
-    /// shows the United States numbers and says so (CrisisCountry.resolve), never silently. Stays on the devices.
+    /// follows the device's region when the table has it, else the international list, and says which
+    /// (CrisisCountry.resolve), never silently. Stays on the devices.
     @ListeningSetting<CrisisCountryNotChosen> public var crisisCountry = ""
     /// Voice at :00 (D-26, docs/VOICE.md, VoiceRoute.swift): one switch per route. Device preferences, synced to the
     /// Watch, not stored by the Bridge. Old saved settings decode with these defaults.

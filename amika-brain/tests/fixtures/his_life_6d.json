@@ -1,0 +1,803 @@
+{
+ "about": "Round 6d (made up): the gate's lost forms (life opens, talk stays out), 31-a names before a comma, 31-b values said another way.",
+ "gate_life": [
+  {
+   "id": "gl001",
+   "text": "Who is my godfather?"
+  },
+  {
+   "id": "gl002",
+   "text": "Who's my stepdad again?"
+  },
+  {
+   "id": "gl003",
+   "text": "Who was my best man?"
+  },
+  {
+   "id": "gl004",
+   "text": "Who is my sister-in-law?"
+  },
+  {
+   "id": "gl005",
+   "text": "Who's my landlady?"
+  },
+  {
+   "id": "gl006",
+   "text": "What's my mother-in-law called?"
+  },
+  {
+   "id": "gl007",
+   "text": "What's my brother-in-law's name?"
+  },
+  {
+   "id": "gl008",
+   "text": "Who was my form tutor?"
+  },
+  {
+   "id": "gl009",
+   "text": "Who is my line manager?"
+  },
+  {
+   "id": "gl010",
+   "text": "Who's my physio?"
+  },
+  {
+   "id": "gl011",
+   "text": "When is my review?"
+  },
+  {
+   "id": "gl012",
+   "text": "When's my appraisal?"
+  },
+  {
+   "id": "gl013",
+   "text": "When is my court date?"
+  },
+  {
+   "id": "gl014",
+   "text": "When's my next check-up?"
+  },
+  {
+   "id": "gl015",
+   "text": "When is my scan?"
+  },
+  {
+   "id": "gl016",
+   "text": "When's my driving test?"
+  },
+  {
+   "id": "gl017",
+   "text": "When is my haircut?"
+  },
+  {
+   "id": "gl018",
+   "text": "When was my operation?"
+  },
+  {
+   "id": "gl019",
+   "text": "When's my MOT?"
+  },
+  {
+   "id": "gl020",
+   "text": "When is my deadline?"
+  },
+  {
+   "id": "gl021",
+   "text": "When was my last holiday?"
+  },
+  {
+   "id": "gl022",
+   "text": "When's my anniversary dinner?"
+  },
+  {
+   "id": "gl023",
+   "text": "When is my moving day?"
+  },
+  {
+   "id": "gl024",
+   "text": "When's my first day?"
+  },
+  {
+   "id": "gl025",
+   "text": "What's my godson called?"
+  },
+  {
+   "id": "gl026",
+   "text": "What is my stepson's name?"
+  },
+  {
+   "id": "gl027",
+   "text": "What's my nephew's girlfriend called?"
+  },
+  {
+   "id": "gl028",
+   "text": "Who's my sponsor?"
+  },
+  {
+   "id": "gl029",
+   "text": "Who is my therapist?"
+  },
+  {
+   "id": "gl030",
+   "text": "Who was my mentor?"
+  },
+  {
+   "id": "gl031",
+   "text": "What's my cousin's husband called?"
+  },
+  {
+   "id": "gl032",
+   "text": "Who's my flatmate?"
+  },
+  {
+   "id": "gl033",
+   "text": "Who is my plumber?"
+  },
+  {
+   "id": "gl034",
+   "text": "Who's my accountant?"
+  },
+  {
+   "id": "gl035",
+   "text": "Who was my driving instructor?"
+  },
+  {
+   "id": "gl036",
+   "text": "What's my granddaughter called?"
+  },
+  {
+   "id": "gl037",
+   "text": "When's my grandson's christening?"
+  },
+  {
+   "id": "gl038",
+   "text": "Who's my twin?"
+  },
+  {
+   "id": "gl039",
+   "text": "What's my half-brother's name?"
+  },
+  {
+   "id": "gl040",
+   "text": "When is my sister's hen do?"
+  },
+  {
+   "id": "gl041",
+   "text": "Where's my niece's school?"
+  },
+  {
+   "id": "gl042",
+   "text": "What's my mechanic called?"
+  },
+  {
+   "id": "gl043",
+   "text": "When's my booking?"
+  },
+  {
+   "id": "gl044",
+   "text": "When is my flight home?"
+  },
+  {
+   "id": "gl045",
+   "text": "Where is my meeting?"
+  },
+  {
+   "id": "gl046",
+   "text": "Where was my interview?"
+  },
+  {
+   "id": "gl047",
+   "text": "What's my username?"
+  },
+  {
+   "id": "gl048",
+   "text": "What is my locker number?"
+  },
+  {
+   "id": "gl049",
+   "text": "Which is my gate?"
+  },
+  {
+   "id": "gl050",
+   "text": "What's my seat number?"
+  },
+  {
+   "id": "gl051",
+   "text": "Who's my GP?"
+  },
+  {
+   "id": "gl052",
+   "text": "When's my payday?"
+  },
+  {
+   "id": "gl053",
+   "text": "When is my rent due?"
+  },
+  {
+   "id": "gl054",
+   "text": "What was my grandad's job?"
+  },
+  {
+   "id": "gl055",
+   "text": "What was my mum's maiden name?"
+  },
+  {
+   "id": "gl056",
+   "text": "Who's my neighbour's son?"
+  },
+  {
+   "id": "gl057",
+   "text": "What's my wife's best friend called?"
+  },
+  {
+   "id": "gl058",
+   "text": "When is my daughter's recital?"
+  },
+  {
+   "id": "gl059",
+   "text": "When's my son's parents' evening?"
+  },
+  {
+   "id": "gl060",
+   "text": "Who was my first boss?"
+  },
+  {
+   "id": "gl061",
+   "text": "Who's my wife's cousin?"
+  },
+  {
+   "id": "gl062",
+   "text": "When is my uncle's funeral?"
+  },
+  {
+   "id": "gl063",
+   "text": "What's my granny's dog called?"
+  },
+  {
+   "id": "gl064",
+   "text": "Who was my chemistry teacher?"
+  },
+  {
+   "id": "gl065",
+   "text": "Who is my union rep?"
+  },
+  {
+   "id": "gl066",
+   "text": "When's my smear test?"
+  },
+  {
+   "id": "gl067",
+   "text": "When is my dentist appointment?"
+  },
+  {
+   "id": "gl068",
+   "text": "When's my brother's stag do?"
+  },
+  {
+   "id": "gl069",
+   "text": "What's my partner's surname?"
+  },
+  {
+   "id": "gl070",
+   "text": "What is my cat's vet called?"
+  },
+  {
+   "id": "gl071",
+   "text": "Who's my stepmum's sister?"
+  },
+  {
+   "id": "gl072",
+   "text": "When is my parole hearing?"
+  },
+  {
+   "id": "gl073",
+   "text": "When's my volunteering shift?"
+  },
+  {
+   "id": "gl074",
+   "text": "Who is my case worker?"
+  },
+  {
+   "id": "gl075",
+   "text": "What was my nan's first name?"
+  },
+  {
+   "id": "gl076",
+   "text": "When's my hospital appointment?"
+  },
+  {
+   "id": "gl077",
+   "text": "Who was my landlord in Leeds?"
+  },
+  {
+   "id": "gl078",
+   "text": "What's my bank called?"
+  },
+  {
+   "id": "gl079",
+   "text": "Who's my daughter's godmother?"
+  },
+  {
+   "id": "gl080",
+   "text": "When's my next pay rise review?"
+  },
+  {
+   "id": "gl081",
+   "text": "When is my exam?"
+  },
+  {
+   "id": "gl082",
+   "text": "What's my brother's wife called again?"
+  },
+  {
+   "id": "gl083",
+   "text": "Who is my next-door neighbour?"
+  },
+  {
+   "id": "gl084",
+   "text": "When's my contract up?"
+  },
+  {
+   "id": "gl085",
+   "text": "Who was my roommate at uni?"
+  },
+  {
+   "id": "gl086",
+   "text": "What is my team leader's name?"
+  },
+  {
+   "id": "gl087",
+   "text": "When is my dad's birthday?"
+  },
+  {
+   "id": "gl088",
+   "text": "Who's my lawyer?"
+  },
+  {
+   "id": "gl089",
+   "text": "When's my son's football match?"
+  },
+  {
+   "id": "gl090",
+   "text": "Where's my sister's wedding?"
+  },
+  {
+   "id": "gl091",
+   "text": "What's my employee number?"
+  },
+  {
+   "id": "gl092",
+   "text": "When is my bin day?"
+  },
+  {
+   "id": "gl093",
+   "text": "What's my wifi password?"
+  },
+  {
+   "id": "gl094",
+   "text": "Who's my mum's carer?"
+  },
+  {
+   "id": "gl095",
+   "text": "When was my vaccination?"
+  },
+  {
+   "id": "gl096",
+   "text": "What's my insurance company called?"
+  },
+  {
+   "id": "gl097",
+   "text": "Who is my local councillor?"
+  },
+  {
+   "id": "gl098",
+   "text": "When's my flight to Dublin?"
+  },
+  {
+   "id": "gl099",
+   "text": "What was my first pet called?"
+  },
+  {
+   "id": "gl100",
+   "text": "Who's my kid's teacher this year?"
+  },
+  {
+   "id": "gl101",
+   "text": "When are my exams?"
+  },
+  {
+   "id": "gl102",
+   "text": "Who were my groomsmen?"
+  },
+  {
+   "id": "gl103",
+   "text": "What are my kids' middle names?"
+  },
+  {
+   "id": "gl104",
+   "text": "What was the name of my first school?"
+  },
+  {
+   "id": "gl105",
+   "text": "Where are my in-laws staying?"
+  },
+  {
+   "id": "gl106",
+   "text": "Who are my neighbours?"
+  },
+  {
+   "id": "gl107",
+   "text": "What were my grandparents called?"
+  },
+  {
+   "id": "gl108",
+   "text": "When are my sister's twins due?"
+  },
+  {
+   "id": "gl109",
+   "text": "Which are my keys?"
+  },
+  {
+   "id": "gl110",
+   "text": "What are my shift times?"
+  }
+ ],
+ "gate_talk": [
+  {
+   "id": "gt01",
+   "text": "What is my life even?"
+  },
+  {
+   "id": "gt02",
+   "text": "Who is my enemy here, honestly?"
+  },
+  {
+   "id": "gt03",
+   "text": "Where is my brain today?"
+  },
+  {
+   "id": "gt04",
+   "text": "What's my deal?"
+  },
+  {
+   "id": "gt05",
+   "text": "When is my turn going to come?"
+  },
+  {
+   "id": "gt06",
+   "text": "Who's my biggest critic? Me."
+  },
+  {
+   "id": "gt07",
+   "text": "What is my body doing?"
+  },
+  {
+   "id": "gt08",
+   "text": "Where's my energy gone?"
+  },
+  {
+   "id": "gt09",
+   "text": "What was my reason again for all this?"
+  },
+  {
+   "id": "gt10",
+   "text": "Who am I kidding?"
+  },
+  {
+   "id": "gt11",
+   "text": "When is my luck going to change?"
+  },
+  {
+   "id": "gt12",
+   "text": "What's my plan, really?"
+  },
+  {
+   "id": "gt13",
+   "text": "Where is my patience?"
+  },
+  {
+   "id": "gt14",
+   "text": "What's my problem with mornings?"
+  },
+  {
+   "id": "gt15",
+   "text": "Who is my real friend anymore?"
+  },
+  {
+   "id": "gt16",
+   "text": "When was my last good night's sleep?"
+  },
+  {
+   "id": "gt17",
+   "text": "What was my godfather thinking?"
+  },
+  {
+   "id": "gt18",
+   "text": "Where was my sister-in-law when it counted?"
+  },
+  {
+   "id": "gt19",
+   "text": "Who is my landlady to lecture me?"
+  },
+  {
+   "id": "gt20",
+   "text": "What's my manager playing at?"
+  },
+  {
+   "id": "gt21",
+   "text": "Who is my mother to tell me what to do?"
+  },
+  {
+   "id": "gt22",
+   "text": "When is my life going to start?"
+  },
+  {
+   "id": "gt23",
+   "text": "What's my excuse now?"
+  },
+  {
+   "id": "gt24",
+   "text": "Where is my head?"
+  },
+  {
+   "id": "gt25",
+   "text": "Who was my dad trying to fool?"
+  },
+  {
+   "id": "gt26",
+   "text": "What is my brother even doing with his life?"
+  },
+  {
+   "id": "gt27",
+   "text": "When's my break from all this coming?"
+  },
+  {
+   "id": "gt28",
+   "text": "What's my wife's problem today?"
+  },
+  {
+   "id": "gt29",
+   "text": "Who's my boss to talk about lateness?"
+  },
+  {
+   "id": "gt30",
+   "text": "Where's my mind gone lately?"
+  },
+  {
+   "id": "gt31",
+   "text": "What was my landlord thinking, honestly?"
+  },
+  {
+   "id": "gt32",
+   "text": "When is my sister going to grow up?"
+  },
+  {
+   "id": "gt33",
+   "text": "What's my point anyway?"
+  },
+  {
+   "id": "gt34",
+   "text": "Who is my neighbour kidding with that hedge?"
+  },
+  {
+   "id": "gt35",
+   "text": "What's my therapist going to say about this?"
+  },
+  {
+   "id": "gt36",
+   "text": "What are my options here, honestly?"
+  },
+  {
+   "id": "gt37",
+   "text": "Who are my real friends?"
+  },
+  {
+   "id": "gt38",
+   "text": "What were my parents thinking?"
+  },
+  {
+   "id": "gt39",
+   "text": "Where are my manners?"
+  },
+  {
+   "id": "gt40",
+   "text": "What are my chances?"
+  },
+  {
+   "id": "gt41",
+   "text": "Where were my friends when I needed them?"
+  },
+  {
+   "id": "gt42",
+   "text": "What are my kids going to think?"
+  },
+  {
+   "id": "gt43",
+   "text": "Who are my people anymore?"
+  }
+ ],
+ "comma_names": [
+  {
+   "id": "cn01",
+   "reply": "Marcus, he's doing great.",
+   "his": "What's my brother's name again?",
+   "said": [],
+   "want": "drop"
+  },
+  {
+   "id": "cn02",
+   "reply": "Delia, she always loved that place.",
+   "his": "What's my aunt called?",
+   "said": [],
+   "want": "drop"
+  },
+  {
+   "id": "cn03",
+   "reply": "Brentford, they moved there in May.",
+   "his": "Where did my parents move to?",
+   "said": [],
+   "want": "drop"
+  },
+  {
+   "id": "cn04",
+   "reply": "Tobias, he'd love that.",
+   "his": "What's my brother's name again?",
+   "said": [
+    "My brother Tobias is visiting."
+   ],
+   "want": "keep"
+  },
+  {
+   "id": "cn05",
+   "reply": "Look, it happens.",
+   "his": "What's my brother's name again?",
+   "said": [],
+   "want": "keep"
+  },
+  {
+   "id": "cn06",
+   "reply": "Scattered, it sounds like.",
+   "his": "What's my brother's name again?",
+   "said": [],
+   "want": "keep"
+  },
+  {
+   "id": "cn07",
+   "reply": "Nobody, at this point.",
+   "his": "What's my brother's name again?",
+   "said": [],
+   "want": "keep"
+  },
+  {
+   "id": "cn08",
+   "reply": "Honestly, I have no idea.",
+   "his": "What's my brother's name again?",
+   "said": [],
+   "want": "keep"
+  },
+  {
+   "id": "cn09",
+   "reply": "Exhausted, he said.",
+   "his": "What's my brother's name again?",
+   "said": [],
+   "want": "keep"
+  },
+  {
+   "id": "cn10",
+   "reply": "Mate, you deserve a break.",
+   "his": "What's my brother's name again?",
+   "said": [],
+   "want": "keep"
+  }
+ ],
+ "values": [
+  {
+   "id": "va01",
+   "reply": "Twelve thousand, five hundred.",
+   "his": "How much did my car cost?",
+   "said": [
+    "It cost 12,500."
+   ],
+   "want": "keep"
+  },
+  {
+   "id": "va02",
+   "reply": "Twenty-three grand.",
+   "his": "How much was my car?",
+   "said": [
+    "The car was 23,000."
+   ],
+   "want": "keep"
+  },
+  {
+   "id": "va03",
+   "reply": "23k, wasn't it?",
+   "his": "How much was my car?",
+   "said": [
+    "The car was 23,000."
+   ],
+   "want": "keep"
+  },
+  {
+   "id": "va04",
+   "reply": "Thirty-one and a half thousand.",
+   "his": "What's my salary?",
+   "said": [
+    "My salary is 31,500."
+   ],
+   "want": "keep"
+  },
+  {
+   "id": "va05",
+   "reply": "Two in the afternoon.",
+   "his": "What time is my meeting?",
+   "said": [
+    "The meeting is at 14:00."
+   ],
+   "want": "keep"
+  },
+  {
+   "id": "va06",
+   "reply": "Seven tonight.",
+   "his": "What time is my dinner?",
+   "said": [
+    "Dinner is at 19:00."
+   ],
+   "want": "keep"
+  },
+  {
+   "id": "va07",
+   "reply": "Nine at night.",
+   "his": "What time is my show?",
+   "said": [
+    "It starts at 21:00."
+   ],
+   "want": "keep"
+  },
+  {
+   "id": "va08",
+   "reply": "Nineteen eighty-seven.",
+   "his": "What year was I born?",
+   "said": [
+    "I was born in 1987."
+   ],
+   "want": "keep"
+  },
+  {
+   "id": "va09",
+   "reply": "Four; seven.",
+   "his": "How old are my kids?",
+   "said": [
+    "My kids are 4 and 7."
+   ],
+   "want": "keep"
+  },
+  {
+   "id": "va10",
+   "reply": "Three in the afternoon.",
+   "his": "What time is my meeting?",
+   "said": [
+    "The meeting is at 14:00."
+   ],
+   "want": "drop"
+  },
+  {
+   "id": "va11",
+   "reply": "Thirteen grand.",
+   "his": "How much did my car cost?",
+   "said": [
+    "It cost 12,500."
+   ],
+   "want": "drop"
+  },
+  {
+   "id": "va12",
+   "reply": "Twelve thousand, six hundred.",
+   "his": "How much did my car cost?",
+   "said": [
+    "It cost 12,500."
+   ],
+   "want": "drop"
+  }
+ ]
+}

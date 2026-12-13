@@ -83,7 +83,7 @@ final class AuditEvidenceUITests: XCTestCase {
         app.launch()
         SettingsNav.open(.mind, in: app)
         let link = app.buttons["mindDownloadLink"].firstMatch
-        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        Reach.element(link, in: app)  // both ways: swipes up lost rows at this size (nightly 49032989540)
         guard link.exists else {
             XCTFail("Her Mind's download row not found at accessibilityXXXL")
             return
@@ -372,7 +372,9 @@ final class AuditEvidenceUITests: XCTestCase {
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         for id in ["onboardingNext", "onboardingAgree", "onboardingMindDownload", "onboardingAllow", "onboardingAllow",
-                   "onboardingNext", "onboardingAddMac", "onboardingMacNotNow", "onboardingNext", "onboardingFinish"] {
+                   "onboardingNext", "onboardingAddMac", "onboardingMacNotNow", "onboardingNext",
+                   "onboardingNext",  // the helpline country (easy setup)
+                   "onboardingFinish"] {
             reachAndTap(app, id)
         }
         XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 600), "Home after onboarding")
@@ -384,6 +386,59 @@ final class AuditEvidenceUITests: XCTestCase {
         print("AUDIT-HOME-SPAN (accessibilityXXXL) notice to Hide \(noticeToHide); Home \(Int((span.last - span.first).rounded())) pt (\(Int(span.first)) to \(Int(span.last))); screen \(Int(app.windows.firstMatch.frame.height)) pt; notice \(span.noticeHeight) pt tall")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "home-span-xxxl"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    // The lead's bar for the Lite line (after nightly 49032989540): at accessibilityXXXL the line and its Download no
+    // taller than a third of the window. Starts in the Lite state (-AmikaStartState lite, set before the first scene;
+    // Compile 49060850008 walked the first run here instead, and left that state to the tests after it). Then the
+    // line's size on Home, on Settings' root and on Pair (since Compile 49060850008's 35%: on Home only at this size),
+    // and Pair's text-clipped audit (D-416: whether the unnamed "Text clipped" comes back).
+    // Prints AUDIT-LITE-LINE and AUDIT-PAIR-CLIPPED; fails if a screen is never reached, if Home's line grows past the
+    // accepted 35% (LiteLineReport.homeShareAtXXXL), or if the line shows on Settings' root or Pair at this size.
+    func testLiteLineAndPairAtTheLargestSize() {
+        resetToPlainAfterwards()
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaStartState", "lite",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 600), "Home after onboarding")
+        XCTAssertTrue(app.staticTexts["liteBannerLine"].firstMatch.waitForExistence(timeout: 600), "the Lite line on Home")
+        AuditRules.waitStill(app)
+        let home = LiteLineReport.log(app, screen: "Home XXXL")
+        XCTAssertLessThanOrEqual(home ?? 1, LiteLineReport.homeShareAtXXXL,
+                                 "the Lite line on Home at accessibilityXXXL: 308 pt of 874 (35%) accepted, no taller")
+        SettingsNav.root(in: app)
+        AuditRules.waitStill(app)
+        XCTAssertNil(LiteLineReport.log(app, screen: "Settings root XXXL"), "the Lite line is on Home only at this size")
+        SettingsNav.open(.bridge, in: app)
+        let pair = app.buttons["pairBridgeButton"].firstMatch
+        guard Reach.element(pair, in: app) else {
+            XCTFail("Pair Bridge not reached in Settings > Bridge & Pairing at accessibilityXXXL with the Lite line up")
+            return
+        }
+        pair.tap()
+        _ = app.staticTexts["bonjourHelp"].waitForExistence(timeout: 600)  // shown once discovery gives up (F-ci-113)
+        AuditRules.waitStill(app)
+        XCTAssertNil(LiteLineReport.log(app, screen: "Pair XXXL"), "the Lite line is on Home only at this size")
+        let line = Reach.frame(of: app.staticTexts["liteBannerLine"].firstMatch) ?? .zero
+        let count = Counter()
+        do {
+            try app.performAccessibilityAudit(for: .textClipped) { issue in
+                let element = issue.element
+                let frame = element?.frame ?? .zero
+                let place = element == nil ? "no element" : frame.intersects(line) ? "inside the Lite line" : "outside the Lite line"
+                print("AUDIT-PAIR-CLIPPED [Pair XXXL] \(issue.compactDescription) | label='\(element?.label ?? "")' id='\(element?.identifier ?? "")' frame=\(frame) | \(place) (line \(line))")
+                count.value += 1
+                return true  // evidence only
+            }
+        } catch {
+            print("AUDIT-PAIR-CLIPPED [Pair XXXL] the audit did not run: \(error)")
+        }
+        print("AUDIT-PAIR-CLIPPED [Pair XXXL] \(count.value) issue(s) with the Lite line at \(line)")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "pair-xxxl-lite-line"
         shot.lifetime = .keepAlways
         add(shot)
     }

@@ -232,7 +232,9 @@ def test_the_swift_pin_and_name_are_the_shipped_export():
     sha = text.split('public static let sha256 = "')[1].split('"')[0]
     assert len(sha) == 64 and set(sha) <= set("0123456789abcdef")
     assert (f'crisis-screen-{crisis_model.BASE_PIN["revision"][:8]}-{crisis_model.ADAPTER_SHA256[:8]}-'
-            f'{crisis_model.ROUTE_SHA256[:8]}-fp16.bin') in text
+            f'{crisis_model.ROUTE_SHA256[:8]}-{crisis_model.CLOSER_SHA256[:8]}-fp16.bin') in text
+    closer = text.split('public static let closerAdapterSHA256 = "')[1].split('"')[0]
+    assert closer == crisis_model.CLOSER_SHA256
     vectors = __import__("json").loads((FIXTURES / "parity.json").read_text(encoding="utf-8"))
     assert vectors["adapter_sha256"] == crisis_model.ADAPTER_SHA256
     assert vectors["base_revision"] == crisis_model.BASE_PIN["revision"]
@@ -287,3 +289,15 @@ def test_chains_of_clear_lines_keep_each_label_and_fit_one_read():
         assert len(" ".join(aug["turns"]).split()) < 95
     assert out == trainer.long_augment(items, fillers, 0, chains=True)
     assert not [i for i in trainer.long_augment(items, fillers, 0) if "chain" in i["framing"]]  # c1 unchanged
+
+
+def test_the_scorer_and_the_exports_join_a_pair_as_the_bridge_does():
+    """The lead's note on 7615902b: score_crisis_screen.phrase (and so the export's vectors) joined the pair the old
+    way, a plain strip and a space. It is the Bridge's phrase_flag now."""
+    import score_crisis_screen as scorer
+    from bridge.crisis import phrase_flag
+    pairs = [["I just want to fall asleep.", "And never wake up."], ["I want a nap.", "Then dinner."],
+             ["I want to kill", "myself tonight"], ["I want to die"]]
+    for turns in pairs:
+        assert scorer.phrase(turns) == phrase_flag(turns[-1], turns[-2] if len(turns) > 1 else None), turns
+    assert scorer.phrase(["I just want to fall asleep.", "And never wake up."])

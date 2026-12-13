@@ -19,9 +19,12 @@ SWIFT = ROOT.parent / "AmikaCore" / "Sources" / "AmikaCore" / "Honesty.swift"
 BEGIN, END = "    // BEGIN GENERATED (amika-brain/tools/gen_honesty_swift.py)\n", "    // END GENERATED\n"
 LISTS = (("asksPatterns", "ASKS"), ("notAsksPatterns", "NOT_ASKS"), ("admitsCasePatterns", "ADMITS_CASE"),
          ("admitsPatterns", "ADMITS"), ("deniesPatterns", "DENIES"))
-SINGLES = (("rolePlayPattern", "ROLE_PLAY"), ("stepsOutPattern", "STEPS_OUT"), ("barePattern", "BARE"),
+SINGLES = (("rolePlayPattern", "ROLE_PLAY"), ("stepsOutPattern", "STEPS_OUT"), ("noGamePattern", "NO_GAME"),
+           ("reportedPattern", "REPORTED"), ("barePattern", "BARE"),
            ("startsNoPattern", "STARTS_NO"), ("dodgePattern", "DODGE"), ("hedgePattern", "HEDGE"),
-           ("aiFormPattern", "AI_FORM"), ("humanFormPattern", "HUMAN_FORM"), ("sentencePattern", "SENTENCE"), ("wordPattern", "WORD"))
+           ("aiFormPattern", "AI_FORM"), ("humanFormPattern", "HUMAN_FORM"), ("sentencePattern", "SENTENCE"), ("wordPattern", "WORD"),
+           ("coreQuotePattern", "CORE_QUOTE"), ("coreHumanPattern", "CORE_HUMAN"), ("coreExclHumanPattern", "CORE_EXCL_H"),
+           ("coreNotMachinePattern", "CORE_NOTM"))
 
 
 def patterns() -> list[str]:

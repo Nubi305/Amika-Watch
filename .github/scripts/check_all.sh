@@ -24,7 +24,9 @@ step "lint_isolation"       python3 .github/scripts/lint_isolation.py
 step "lint_unwrapped_self"  python3 .github/scripts/lint_unwrapped_self.py
 step "lint_core_access"     python3 .github/scripts/lint_core_access.py
 step "lint_test_waits"      python3 .github/scripts/lint_test_waits.py
+step "lint_ui_links"        python3 .github/scripts/lint_ui_links.py
 step "lint_apostrophes"     python3 .github/scripts/lint_apostrophes.py
+step "lint_int32_literals" python3 .github/scripts/lint_int32_literals.py
 step "check_guards"         python3 .github/scripts/check_guards.py
 step "scripts pytest"       $PY -m pytest -q -p no:cacheprovider .github/scripts
 step "bandit"               bash -c "cd amika-watch-bridge && .venv/bin/python -m bandit -q -r bridge main.py -b bandit-baseline.json"
@@ -33,6 +35,10 @@ step "amika-brain pytest"   bash -c "cd amika-brain && ../$PY -m pytest -q -p no
 # The Character workflow's tests (character.yml): a lead merge once broke one that nothing here ran (F-tools-23).
 # Before the evals pytest: its swift-brain test runs the newest amika-phone-turn build, and fails on one older than
 # AmikaCore's sources (F-build-89). An incremental debug build, the one swift test below makes anyway.
+# An incremental build carried across a merge has killed swift test with a corrupt heap (F-build-103, F-ci-148):
+# the build folder remembers the commit it was checked at, and a merge since then that changed the package's
+# sources means a clean build, here, before the first Swift build (about ten minutes more, on merges only).
+step "swift build folder"   python3 .github/scripts/swift_build_fresh.py
 step "amika-phone-turn build" bash -c "cd AmikaCore && PATH=$SWIFT:\$PATH swift build --product amika-phone-turn >/dev/null"
 # The swift-crypto pin must build on every container's Swift, 6.2.0 too (review round 15-1); after the build above,
 # which makes its checkout.
@@ -52,7 +58,9 @@ if [ "${1:-}" != "quick" ]; then
   step "Bridge pytest"      bash -c "cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider"
   # Pass only on swift test's own exit code 0, a passing summary and no failing one: a failed run's last lines can
   # still hold a suite that "passed after" (a grep of the tail alone let a failing test through, F-ci-21).
-  step "AmikaCore swift test" bash -c "cd AmikaCore && out=\$(mktemp) && PATH=$SWIFT:\$PATH swift test >\"\$out\" 2>&1; rc=\$?; tail -3 \"\$out\"; bad=0; [ \$rc -eq 0 ] || bad=1; grep -qE 'Test run with .* failed|with [1-9][0-9]* failures?' \"\$out\" && bad=1; grep -qE 'Test run with .* passed after|Executed [0-9]+ tests?, with 0 failures' \"\$out\" || bad=1; [ \$bad -eq 0 ] || grep -E 'failed|recorded an issue|error:' \"\$out\" | head -20; rm -f \"\$out\"; exit \$bad"
+  # A failed run keeps its log and prints what swift_test_evidence.py finds in it: the failing lines, and for a
+  # run that died on a signal the crashed thread's frames, which the last lines never hold (F-ci-148).
+  step "AmikaCore swift test" bash -c "cd AmikaCore && out=\$(mktemp) && PATH=$SWIFT:\$PATH swift test >\"\$out\" 2>&1; rc=\$?; tail -3 \"\$out\"; bad=0; [ \$rc -eq 0 ] || bad=1; grep -qE 'Test run with .* failed|with [1-9][0-9]* failures?' \"\$out\" && bad=1; grep -qE 'Test run with .* passed after|Executed [0-9]+ tests?, with 0 failures' \"\$out\" || bad=1; if [ \$bad -eq 0 ]; then rm -f \"\$out\"; else python3 ../.github/scripts/swift_test_evidence.py \"\$out\"; echo \"the whole log: \$out\"; fi; exit \$bad"
 fi
 if [ ${#fails[@]} -gt 0 ]; then
   echo "FAILED: ${fails[*]}"

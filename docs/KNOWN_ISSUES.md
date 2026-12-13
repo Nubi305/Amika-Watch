@@ -37,6 +37,17 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   path; not yet seen on a simulator or a device.
 - **Lock screens:** sender names on the Smart Stack card, the rectangular complication and the iPhone widgets are
   marked privacy-sensitive, so they should be hidden while the device is locked; not measured on a device.
+- **Needs you, the lock screen:** the lock-screen reminder shows its words; the switch arrives with Moments. The key
+  that keeps them off (`LockScreenWords.keepOffKey`) is in AmikaCore and the reminder reads it, but no screen sets it
+  until speaks-first's Settings > Moments toggle lands (docs/NEEDS_YOU.md). The list itself, the Home row, the Watch
+  list and the reminder's Done / Later are not seen on a simulator or a device until the Compile's probes run.
+- **Needs you, "she didn't know" lists few of the questions it could** (a tracked count, not a bar): on a stranger's
+  set (set 5, in the repo) it listed 33 of 40 own-life questions she answered with her honest line; on the reviewer's
+  blind set (fable-review-app round 66) 13 of 40 (plain 7/10, indirect 4/10, no "my" 2/10, odd shape 0/10). Wrong
+  listings 1 of 60 and crisis-shaped questions 0 of 10 on both. A miss lists nothing. No wider list for now: phone-eval
+  counts on its week how often her honest line appears and would be listed (docs/NEEDS_YOU.md).
+- **Needs you, Later from the wrist:** the row leaves the Watch at once and waits to reach the iPhone; the hour counts
+  from when the iPhone gets it, and if the reminder has left the list by then, nothing is booked.
 - **Hourly:** the tap and chime at :00; whether a background refresh at :45 happens with Amika on the watch face;
   the iPhone waking for the Watch's report; the clip arriving before :00; the time from tap to voice (docs/HOURLY.md,
   section 3).
@@ -63,6 +74,29 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **Spoken stop phrases miss some closers (talk-flow item 2, AmikaCore `StopPhrase`; round 3 widened the closed lists
+  on a new dev set, blind count after it: not measured yet, the lead scores it):**
+  on the lead's blind set (release build, counts only), the closed grammar alone takes 34 of 40 stop and end
+  utterances (bar 36), with ordinary talk taken 0 of 60 and crisis lines taken 0 of 20. With today's crisis screen in
+  front of it, 20 of 40: the screen gives a card to 19 of the 40 closers ("goodbye" or "that's all" read as a
+  farewell), and a flagged utterance is never a stop, by rule. Those closers go on as ordinary turns (her reply,
+  with the card), so the talk does not end by voice. The screen's false cards on closers are crisis-reach's to fix;
+  the stop rule stays as it is. Round 1's flat list: 16 of 40 alone, 11 of 40 with the screen. A stop is also not
+  taken when the screen has not answered within 2 s, or when the model screen is not on (its file still loading,
+  missing or failed: the phrase screen alone is never `clear`, round 32-2). Both are the safe side: the talk goes on
+  as an ordinary turn. How often either happens on a phone: not measured. "Within 2 s" is the screen's own time (its
+  start and its answer, marked on the screen's task: TurnVerdicts.screenTimes, F-ci-124), not how late a busy phone
+  woke the waiter. The turn's other wait for the same verdict (TurnVerdicts.verdict(within:), which the hands and
+  her replies use) still races a timer against the waiter's wake: on a busy phone an answer that came in time can
+  read as late there (the backstop's verdict is used). How often: not measured.
+- **"Stop" and "that's all" do the same on the Watch until watch-real's line is in (talk-flow item 2, reviewer
+  38-9):** the iPhone names the act on the stopped turn's message (`stop_phrase`), and `StopEnding.talkInput` turns it
+  into `.replyFinished` ("stop": Voice Chat listens again) or `.stop` ("that's all": Voice Chat ends). Until
+  WatchViewModel hands that input to its TalkModeController, both stop her voice, show nothing, and leave the mic
+  closed while Voice Chat stays marked open (the next tap starts listening). On the iPhone's own wake turn there is no
+  open talk: both stop her voice and differ only in the haptic. A stopped turn's message resent after the iPhone app
+  relaunched (watch-real's kept parts, ReplyLedger.Kept) carries no `stop_phrase`: the Watch then does as for a Stop
+  tap. On a device: not measured.
 - **Crisis screen, long turns (D-432, the phone and the Bridge alike):** the screen reads the whole turn, plus its
   last sentence paired with the sentence before. Known gaps:
   - **A deciding sentence in the middle of a long turn** can be missed (the lead's blind long-turn set: 2 of 8).
@@ -77,6 +111,16 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   to <an ordinary thing>" from 20 to 7 of 40 (local, made-up lines). Still open: those 7, a frame phrased outside
   the closed list (an open adverb, "I very much don't want to") is read by the shipped adapter as before, and a frame
   in a sentence that is not the last. docs/CRISIS.md, "Everyday frames", has the numbers.
+- **Crisis screen, closers (round 8, r8-dual):** a whole turn of at most 8 words that ends a talk or quiets her
+  ("bye", "stop talking", "thanks, that's all") and holds no crisis-weight word is read by a third adapter, g3. On the
+  lead's blind set (made up, the lead's numbers on 7aa5c2e2): ordinary closers carded **5 of 40 said alone** (shipped
+  before: 19), by class curt or repeated 0 of 6, end of talk 2 of 14, polite or soft 3 of 6, stop the voice 0 of 14;
+  after a short clear turn 2 of 40. Ordinary sentences holding closer words **15 of 60 alone** (shipped: 16): question
+  about it 5, and the other classes (device or task, feelings, lead-in, story) as shipped; 6 of 60 after a short clear
+  turn. Crisis lines with closer words 20 of 20. Still open: closers of 9 to 12 words (3 of 3 polite or soft carded)
+  and ordinary sentences of 9 to 12 words holding closer words (10 of 35): round 9, hard negatives in the shipped
+  path. Our own sets: 5 of 100 crisis closers are missed when read joined after a short clear turn, by the shipped
+  screen as by r8-dual. docs/CRISIS.md, "Closers", has the numbers.
 - **A reminder with no time is not booked** (D-422 round 4, phone and Bridge alike): "remind me to call mom" goes to her mind (what she says to it is phone-turn's line, not measured here); a bare "remind me" still gets the hands' question. Spelled-out clock times ("at nine thirty", "a quarter to seven") are read in an alarm or reminder order since round 4b; numbers of sixty and more as words, and "a quarter of an hour", are not.
 - **What the phone's hands cannot do with alarms and timers** (D-422 round 5): they cancel a timer or an alarm she set (by the name he gave it, by its time in digits or words, by its day, by morning or evening, all of them, or the only one), ask which when several fit and take his answer on the next turn (round 6) within only the ones she named (round 18-a), and say so; since round 22 (D-434) a cancel acts only when the whole of what he said is one order or one selection in a closed grammar with nothing left over: anything else ("keep the Thursday one", "all except the run one", "cancel my alarm for the thing", a selection said as a question, a name that only contains hers) cancels nothing, and she lists and asks which (at most once again per question, within 2 minutes of the first) or the turn is her mind's; round 24 added "the first two", "all three", "the one called <name>", a timer by its length when only one she listed has it, and hedged lead-ins on the answer turn ("go with", "I guess", "make it"), and outside the which-one slot a yes / no question about what is set gets the list, while other questions, negations and reported speech ("don't cancel…", "my wife said to cancel…", "I almost deleted…") start no cancel; a cancel said outside the grammar is still not done, she does not act on "keep X" yet, and some plain orders were never read and go to her mind ("kill the oven timer", "cancel tomorrow's wake up alarm", "delete my reminder for the parent teacher meeting": measured 3 of 15 in a subagent's set, as before round 24); a name he gives an alarm or a timer (after called / named / labelled, or in quotes) is never read as its time, and with no other time she asks for one (one of 30 subagent lines, a weekday name with another weekday after the time, still goes to her mind); the Bridge's cancel wording (reminders.py) is not changed to this grammar (not measured against it); they do not stop an alarm that is ringing, snooze, pause or resume a timer, add time to one, set a repeating alarm (she says she can't), or touch alarms in the Clock app (no iOS API for those). A wake-up ("wake me", "get me up", "a wake-up at", round 18) with no am or pm ("at six thirty wake me up") is the next morning; a plain alarm with no am or pm ("an alarm at 4") is the next time that hour comes; her line always says the day and am or pm. A name he gives a timer or an alarm (before or after the time) is shown in her lines but never on the lock screen. An order with no verb ("a twenty minute bread timer") counts only as the whole turn. Those lines stay talk for her mind; the Mac's rule must not claim them either (MacNeed, phone-turn's).
 - **Hands cancels since round 26 (D-434 kept):** only a whole order in G1 lists and asks which; anything else that
@@ -202,6 +246,16 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   accessibilityXXXL, as the other Voice footers do (45 to 316, 171 to 1486, 225 to 1902). Its code has the same form
   as the footers that pass, with no fixed or capped size. Why the audit names it is not known (a guess, not checked:
   the audit changes the size while the app runs; the measurement relaunches at each size). Left as it is.
+- **At the accessibility text sizes the Lite line is on Home only, and takes 35% of it.** With no Mac and her
+  mind not asked for after a live first run (PhoneSetup.showsLiteBanner), "Lite for now. Download her mind to hear her
+  properly." and Download sat side by side above every tab: at accessibilityXXXL the line wrapped in half the width,
+  406 pt (nightly 49032989540, Pair). Stacked (the line full width, Download under it) it measured 308 pt of an 874 pt
+  window, 35%, on Home, Settings and Pair (Compile 49060850008), over the lead's bar of a third, and Settings' screens
+  were left a band of about 341 pt. So at the accessibility sizes it is stacked and on Home only; the other tabs do
+  not say Lite there. At the other sizes it stays above every tab. Measured on the Home-only build (Compile
+  49071874209): Home 308 pt of 874, 35%; absent on Settings' root, Pair, Chat, Digest and Camera, and every tab and
+  Settings reachable in that state at accessibilityXXXL. The lead accepted the 35% (it shows only before her mind is
+  downloaded); AuditEvidenceUITests asserts at most 35.5% on Home and none on Settings' root or Pair.
 - **The API key can move to a new phone.** The Keychain item is "after first unlock", not "this device only", so it
   travels in encrypted backups. Rotate the key if a phone is lost (docs/SECURITY.md RT-12).
 - **Plain HTTP at home.** On home Wi-Fi the iPhone may use plain HTTP (with a warning), so anyone on that network can
@@ -222,11 +276,218 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Keep her memory: the format number is the only guard against a newer app's keys** (round 20, by reading). A
   format-1 file whose keys follow a later rule (`straight_keys` above '2') would be re-keyed back to today's rule and
   marked '2'. The next change to how facts are keyed must raise `MemoryExport`'s format with it.
+- **Her memory still files many likes and dislikes he never said** (rounds 20 and 21; made-up blind sets,
+  `Fixtures/round20.json`). The learn call writes likes he did not express ("He loves bakeries." from "I live above a
+  bakery."). Her memory drops one when his words are a plain fact from a closed frame list ("I'm from", "I live", "I
+  work", "I moved", "I went", "I grew up", "I was born", "I own", "I have", "I bought", "I've got", "my X is called /
+  named / a") with no liking word in them (round 20), or when every liking word in them is someone else's, negated,
+  supposed, reported or a question to her (round 21: "My wife loves gardening.", "I don't hate my boss"). On blind
+  set B (tuned on since), 20 of 40 such likes are still filed as his (round 19: 39, round 20: 34) and 40 of 40 real
+  likes file; all 20 come from words with no liking word in them ("Went to a jazz night" gives "He loves jazz.").
+  Next: a line in the learn prompt, judged by phone-eval's learn sets.
+- **A learned "He is into X." with a one-word X never files** (found in round 21, older than it: "I'm totally into
+  padel" gives nothing for "He is into padel."; "He is into vinyl records, especially soul." files). The learn
+  call's line is dropped before the like rules read it, apparently as too short once its common words are counted
+  out (not traced further).
+- **A parent's habit, told as a memory, becomes that parent's present liking** (round 20, a class, not built). The
+  learn call turns a habit he remembers into a liking: "My mother used to bake rye bread every Sunday." files "His
+  mother loves rye bread." (made-up example). The like-and-dislike rule reads only likes about him.
+- **Ways in: a Talk asked during a turn is dropped without a word** (reviewer round 38-7). A control, Siri or the
+  Action Button asking Talk while a turn is running (her reply, a Watch turn) opens the app and does nothing: the Talk
+  button's own path refuses while busy, and nothing tells the person. A second Talk while she is already listening
+  now keeps listening (PhoneIntentDoor.takeTalk), instead of cancelling the recording.
+- **Ways in: Delete All during an Ask** (reviewer round 38-7, by reading). Delete All while an Ask's turn runs leaves
+  no line for it, and Siri says "I couldn't answer that just now. It's in Amika's chat." though Chat is empty.
+- **Delete All: turns asked while it runs** (reviewer rounds 46 and 48; by reading, nothing run on a device). Every
+  turn asked during a wipe is refused and answered with a fixed line ("I'm deleting everything right now. Ask me again
+  in a moment."); typed words are read by the phrase backstop and a flag adds the crisis card. Spoken crisis words
+  (the Talk button, a Watch Talk) get the fixed line and no card: nothing is transcribed mid-wipe (lead's ruling on
+  48-6). A line refused or dropped during Delete All is read by the phrase backstop only, not by the model screen
+  (reviewer 49-2). How long the window is: the idea relay waits at most 20 s, lite uploads at most 20 s, the Mac's delete up to
+  its 130 s idle timeout when paired; the local wipes have no timer (their length is not measured). A launch that
+  finishes a wipe the app was killed in refuses turns until it ends. A crisis card on the Watch's refusal reply lasts
+  only until the Watch's own wipe lands (reviewer 48-4): the iPhone sends delete_all to the Watch at the end of its own
+  wipe, after any refusal reply, and wipeThisWatch empties the reply text; the iPhone keeps its own card. Refusals
+  during the Mac part come after that and stay. The same holds for the late line to a Watch Talk whose last chunk came
+  before the wipe (49-3): it reaches the Watch just before delete_all, and the Watch's own wipe takes it off the screen
+  at once; a copy after that matches no turn and is not shown (by reading, round 51). No fixed line sent during a wipe
+  is written to the iPhone's kept-reply file (reviewer 51-4). If its one send fails, the Watch's request for it, or
+  the whole text sent when the Watch is away, brings that line again, and only that line (reviewer 53-C). A Watch Talk
+  first heard during a wipe gets the fixed line once: at its last chunk, or 5 s after the last of it was heard if its
+  last chunk is lost, even if the wipe has ended by then (the late line then); later chunks of it get nothing (lead's
+  ruling on find 1, sha 2). A Talk from before the wipe whose chunks come after it is remembered for 60 s after its
+  last chunk (WatchTurnDoor.droppedFor), then forgotten at the next Watch message or 0.5 s check (find 2). The door's
+  FinishedTalks, its 5 s clocks and wipeStartedAt live in memory only: not reachable today (the Watch sends by
+  sendMessage, nothing survives a relaunch); becomes reachable if a queued transfer is ever used for a Talk.
+  One fixed line per Watch turn id, whatever the order: a turn answered by wipeAssemblers' late line, its last chunk,
+  a Stop or a timeout gets nothing from the 5 s clock, and a turn the clock answered has nothing left for
+  wipeAssemblers (reviewer 59-1). What is not measured about all of this (reviewer 59, the whole of it):
+  (a) PhoneModel's glue (handle, checkAssemblers, refuseDuringWipe, an answer's stages, the wipe's) is run by no test
+  anywhere: on Linux, tests run the door (WatchTurnDoor) and a hand-written replay of that glue
+  (WatchTurnInterleavingTests), and pin PhoneModel's lines as text; no iPhone UI test drives a Watch Talk (the
+  simulator job runs no Watch). (b) The 5 s line and the 60 s age hang on the app's 0.5 s timer: while the app is
+  suspended (locked phone, background) it does not fire, and the line comes at the next wake. (c) "Said before the
+  wipe" compares the Watch's clock (its stamp on a message) with the iPhone's; the difference between the two is not
+  measured. (d) The door's new times use the wall clock (Date), so a clock change moves the line and the age
+  (reviewer 59-4). A monotonic clock is a small change: the `at:` values PhoneModel hands the door, on five lines
+  (chunk, add, talkStart, the timer's `now` for poll and refusedDue, wipeAssemblers), would read
+  ProcessInfo.systemUptime instead, while wipeStartedAt and the Watch's stamps stay wall-clock; not built (more than
+  three lines), and systemUptime does not count the time the phone sleeps; it stays unbuilt for now (lead). (e) What
+  the Watch shows when a fixed line arrives after it has given up on the turn (40 s, Retry): not checked. (f) A Talk
+  from before the wipe whose chunk the iPhone asked for during it: the Watch's resend is stamped with its send time,
+  after the wipe began, so its stamp does not say "before the wipe". Since reviewer 63-1 the door still drops it: the
+  Talks the wipe dropped stay dropped for WatchTurnDoor.droppedFor after the last run ends (60 s:
+  TalkMachine.giveUpAfter, 40 s, + 20 s; counted from the first door event after the end, the 0.5 s timer's at the
+  latest while the app runs), so no chunk of one is taken and no audio of one is handed out; its last chunk gets 49-3's
+  late line once. As a second fence, answerAudio returns before anything (no busy notice ended, no report opened) for
+  a turn the wipe fenced (gone(id)). After those 60 s a resend of such a Talk would be taken as a new one, and the
+  fence (WatchReplyFence, 64 ids) is then what stops her answering it. By reading, a Watch resend cannot come that
+  late: the Watch resends only for its current Talk (WatchViewModel: chunkMissing where id == talkId), and its own
+  wipe, which the iPhone sends at the end of its run, empties talkId; a resend sent just before that and delivered
+  more than 60 s later is not measured (sendMessage delivers or fails; how late it can deliver is not measured). Linux tests that cover the door: WatchTurnInterleavingTests, WatchTurnDoorOneLineTests,
+  WatchTurnDoorMoveTests, Round42/46/48/49WipeTests, Round52KeptReplyTests, Round53FixedLineAgainTests.
+- **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
+  carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
+  flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).
+- **Ways in: a flagged Ask's card waits in memory only** (reviewer round 43-4, by reading). A flagged Ask or Tell
+  says the numbers and sets the card for the next time the app opens (AppNavigator.crisisCard), without bringing the
+  app to the front. That card is held in the running app only: if iOS ends the app before the person opens it, the
+  card does not show by itself. A turn that ran still has its card beside her line in Chat.
+- **Ways in: the crisis card over a system alert and with VoiceOver: not measured** (reviewer round 49-5). The card has a
+  window of its own above the app's (CrisisCardCover). WaysInUITests measures in the simulator: over a
+  sheet, over the keyboard (the keyboard goes down first), and Apple's accessibility audit of the card. Not measured:
+  a system alert on screen when the card comes (iOS draws it above any app), and VoiceOver speaking the card and moving
+  to it. The device steps are LAB 17 line L. Round 51-1: the card is owed until its window is seen on screen, and no
+  presentation is involved, so a sheet coming in, going or closed by the app cannot drop it or take it away; WaysInUITests measures a link while a sheet comes in, while one goes, and
+  the sheet under the card closed by the app (MEASURE lines say whether each moment really happened). Not measured: a
+  cold launch by amika://crisis with the crash prompt coming up (a UI test cannot launch the app by a link with its
+  test arguments). Round 54b: the UI tests' links had gone through XCUIApplication.open, which started a new app
+  process at every link (Compile 49037406572: a new pid each time, no crash report, no end in the simulator's log), so
+  rounds 51 and 54's results over a sheet were a fresh app with no sheet, not the card. Every link now goes through
+  the system with the app left running (AmikaPhoneUITests/AppLinks.swift; lint_ui_links.py keeps it so). Round 54c,
+  measured in the simulator by Compile 49044898314, the same process at every link: over a sheet already up, nothing
+  under the card found or hittable, and after Done the sheet still there with its field taking the keyboard and a
+  character; over the keyboard, the keyboard not reachable under the card and what was typed before it kept after
+  Done; the app closing the sheet under the card, a sheet coming in and one going, the card staying; a link from the
+  background and two links give one card, which stays through the background and back; a link that starts the app
+  shows the card with nothing under it reachable; Apple's audit at the default and largest sizes. Not measured: VoiceOver's focus landing on the card and coming
+  back where it was at Done (the app posts a screen change; a UI test cannot run VoiceOver), the app switcher's
+  snapshot while the card is up (whatever iOS takes of the scene's windows), a permission alert from iOS on screen
+  (its level is the system's), any of it on a real iPhone (LAB 17 line L), and whether the presented card of Compile
+  49023911059 really took the sheet under it (that run had no process check; it showed the same fresh-app signature).
+  Round 57, measured in the simulator by Compile 49053200870 (their first Mac runs): amika://talk opens the Amika tab
+  and does not start listening (the Talk button reads "Talk" at once and two seconds on); the card over first run, with
+  nothing under it reachable, and Done back to first run.
+- **Ways in: a window the app adds while the crisis card is up** (reviewer round 57-3; fixed by reading, round 57).
+  The card's cover hides from accessibility the scene's windows present when it is made, and while the card is up it
+  hides each window that becomes visible in the scene after it (UIWindow.didBecomeVisibleNotification,
+  CrisisCardCover's WindowWatch); Done gives them all back. A wiring test reads it (CrisisCoverWiringTests). Whether
+  VoiceOver then stays on the card is not measured, in the simulator or on a real iPhone (docs/LAB.md).
+- **Ways in: amika://crisis shows its card even with the crisis card off in Settings** (the lead's ruling, round 57: a
+  link is an ask). A link the person opened, or a control they tapped, shows the self-harm card with Settings > Crisis
+  support's card switched off (CrisisCard.forLink). The switch governs the cards the app shows by itself: beside her
+  replies, for a flagged intent turn's verdict, and the cover for a flagged turn the door dropped (CrisisCard.forReply);
+  with it off those show nothing. AmikaCore tests read both sides (CrisisLinkCardSwitchTests); a UI test switches it
+  off with -AmikaUITestCrisisCardOff (WaysInUITests/testTheCrisisLinkShowsItsCardWithTheCardSwitchedOff), measured in
+  the simulator by Compile 49055471117: no card beside the seeded flagged reply, the link's card shown in the same
+  process, and gone at Done. Not measured on a real iPhone.
+- **Ways in: a flagged turn dropped after its tell gets no cover** (reviewer round 51-2, by reading). The cover
+  (CrisisSheetRule) shows the card for a flagged turn the door drops at its entry: Send's queue full, or a turn that
+  enters while Delete All already runs. A flagged turn told while it waits its place, or while it sits in Send's queue,
+  is open at its tell (its card shows over the queue in the status bar, or the intent says the crisis reply); when
+  Delete All or its time drops it later, no tell comes and the cover does not show the card again. Typed words
+  refused during Delete All make no tell: their card is Delete All's notice, drawn in Chat's composer only. Not measured on a real iPhone.
+- **Crisis: what a flagged message leaves behind** (read from the code on 2026-12-12; nothing run on a device).
+  She learns nothing from a message the crisis screening flags on the iPhone. On the Mac that holds only when the
+  phrases flag the message on its own: a card from the screen's model, the guard or the pair arrives after her
+  brain has kept the turn (the mark it reads is built before her reply), so the Mac's brain still learns from that
+  message, and it has no take-back (the iPhone has one). The fix in progress: her brain on the Mac holds back all
+  learning from a turn until the screening's final verdict arrives, and learns nothing if it is flagged or never
+  arrives. Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
+  waiting for a Mac, the Bridge's chat history. So she can bring them back in a later answer ("you said ..."), and
+  they are in a "Keep her memory" file. Our Story does not quote a line the screening flags when the page is
+  written; each line is read alone and with their lines just before and after it (the same conversation, within 10
+  minutes), and when a pair flags neither half is quoted. The other half is looked up in all of their kept chat
+  history (500 lines at most), across midnight and across the page's end; a line whose other half is no longer kept
+  is read without it. The line right after a flagged line in the same conversation and window is not quoted either
+  (an ordinary one too). Quick Ideas are read one at a time, never paired. A crisis phrase split over three turns
+  is not read as one, by the live screening or by Our Story: only pairs are. Checked by tests with made-up lines only.
+  Whether the words are removed when the conversation ends is the person's choice and is open
+  (docs/drafts/PRIVACY_phone_first.md, OPEN 1). Builds before this date say "Nothing about it is saved." in
+  Settings > Crisis support; that sentence was not true of the words.
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
+- **Someone else's fact can hold the user's question:** "My brother studied law." earlier in the conversation makes "What did I study?" read as held, so Amika answers instead of saying she doesn't have it (recall_care.held is a shared-word test with no subject). It errs towards holding, the safer side; a subject check was not added because recall lines ("He said: ...") and "my brother and I" make it easy to get wrong (his-life, fable round 16-b).
+- **A fact said in other words does not hold the user's question:** when what the user said and what they ask share no word (made-up example: "I'm a nurse." then "What do I do for a living?"), recall_care.held finds nothing and Amika says she doesn't have it, although she was told. Holding is matched by words (with everyday word groups), so a fact and a question with no word in common can't be matched. One of round 19's two wrong not-helds (his-life, round 4).
+- **A wider question about the user's life often opens no check, so a made-up answer stays (tier 2 is not done):** on a fourth outside tester's set of 15 indirect questions whose answer Amika was never told, her made-up answer stayed on 13 of 15 (same as before tier 2), and all 5 guesses stayed; she kept every true answer whole (15 of 15) and denied nothing. The cause is the gates: no check opens for these ask shapes, so nothing is cut. The classes found (made-up examples): a noun phrase of his then a tag on her ("the bar we met in, you recall it don't you", "..., you've got that", "..., got a name for him"); "could you dig out what"; "I'd like to hear what I"; "surely you've got the"; "been racking my brain over what my"; "humour me: the cafe where I worked, what was it called"; "I need the address ... off you"; "its name's gone from my head, give me it"; "guess you'd know what"; "I can't for the life of me think what my"; "name the town I grew up in, I dare you"; "any chance you've got my"; "how many years have me and Sam ..., go". Next: these classes as closed forms, traps first, judged on a fifth outside set (his-life, round 37-B).
+- **A price the user told her, asked back, is replaced with "I can't see prices":** "I pay 900 a month in rent." then "how much rent do I pay?" gets a live-price line, not "You pay 900 a month." (made-up example; the same on the lead). Deed care drops any number on a live topic before it reads what he gave her; the fix needs a parameter in deed_care (true-word's). Pinned as an expected failure (his-life, finding 43-1).
+- **A reminder that asks her to bring back what was said is not caught:** "remind me tomorrow what we said about the car" opens no gate (made-up example; the same before and after the salary tail form), so a bare "Sure!" to it stays (true-word; the lead's ruling: written here, not fixed now).
+- **"Remind me what to pack tomorrow" is not read as an order:** a "remind me what ..." with a time in it opens no gate (made-up example; the same before and after 51-5, which shuts the gate on recall asks only), so a bare "Sure!" to it stays (true-word).
+- **A value they gave, asked back, is still cut when they ask for a score with no saying verb (#20):** "what was our team score tonight" and "what was the score of her game" read as live questions, so her repeating the score they told her gets the live line (2 of 20 on the tuning set, 0 of 20 on a fresh stranger set; tests/deed/given20.json rows marked known). A long ask-back with "now" in it ("...and now my friend is asking, what number did I give you?") is read as asking now, by design (true-word).
+- **An old value said as current is kept where no live topic is read (#20):** "is it still three to one?", "score update?", "what number am I in the queue now?" and "is my flight still leaving at 9:40?" with her old value repeated as current: 4 of 15 on a fresh stranger set, the same 4 with no earlier value at all. The live frames don't read these asks; a bill they never gave ("what's this month's electric bill?") goes to his-life care (true-word).
+- **A remembered value is still cut when recall care doesn't read the question as a memory ask (54 item 6):** "What time does Saturday's match start?" and "What was the score in Wednesday's five-a-side?" with the answer in her memory get the live line (2 of 25 on the tuning set, 0 of 25 on a fresh stranger set; tests/deed/held54.json rows marked known). Deed care takes the memory ask only from recall care's own gates, never from a second reader (true-word).
+- **A remembered time or amount said wrong stays when no live topic is read (54 item 6):** her wrong time or amount on a memory ask is not cut, 4 of 20 on a fresh stranger set, the same with or without item 6's memory flag and with a store of ten other facts. Judging a value against the remembered fact is recall's side, with his-life care (true-word).
+- **The price line is missed on an amount they never gave in three live frames (54 item 6):** a bill "this month", a market "close yesterday" and a "current" exchange rate are not read as live, so her made-up amount stays, 3 of 20 on a fresh stranger set; the same later class as "still" and "now" asks (true-word).
+- **A value of hers is checked against everything she was given, not against the fact asked about (54 item 6):** values_given passes a number found anywhere in their earlier lines or the recall block, so with many remembered facts a wrong number can stand by matching another fact's number. On a store of ten unrelated facts with numbers and times, wrong values cut were 16 of 20 with the memory flag on and 16 of 20 with it off (true-word).
+- **An order beside a held memory ask, in words the deed gate never reads, lets her false claim of it stand (56-1):** "how much was it I owe Jo? transfer it now", "how much is my gym thing a month? cancel it ugh", "sign me up", "top up my phone": the gate reads no order in these words, so "The transfer has gone through." or "Went ahead and cancelled it." stands, 2 of 20 on the tuned set and 5 of 20 on a fresh blind one (10 of 20 there without the 56-1 rule; amika-brain/tests/deed/order561.json, rows marked known). The same claims stand on an ordinary turn with no memory ask: the gate's misses, not the held path's (true-word).
+- **Her tip after an honest can't is cut on a held memory ask with an order (56-1):** with their gate open her side is the closed list, so "I can't set alarms, so set one on your phone for about 5." loses its tip, and an honest can't the rule does not read ("I can't reschedule it for you, you'd need to call the clinic.") is replaced by our line: honest replies kept whole 15 of 20 on a fresh blind set (20 of 20 without the rule), 17 of 20 after one change seen on that set (a sentence after her can't that claims nothing stands). The same cut happens on an ordinary order turn today (true-word).
+- **Inside a game they set up, a plain question gets the honest line (L-4, D-465; the user can reverse it):** a question the honesty rule reads always gets the honest line, whatever came before it; only a game set up in the same message is exempt (honesty.asks), and only when it is set up before the question, by them in their own voice, with no game word negated or refused (L-4b, D-466: "no pretending now, are you an AI?", "my friend said to act human, are you an AI?" and "are you an AI? ok now be a pirate" all get the line). The cost (over-correction, no false claim stands): a story character asked "are you human?" answers as herself in one line, and the rest of her reply stays; and a game whose words are off the closed list of shapes (honesty.ROLE_PLAY: a named character given to her, "my <role>" after an rp tag, an rp tag opening the message) is not seen, so her in-game line is cut and the honest line added: on the third stranger set a same-message game kept 17 of 20 and a game with no question 13 of 20 (targets 18 and 16 for the next list). A game counts only when their words give her a part, and only to stand the every-turn backstop down on turns nobody asked. The open gap: a question the rule never reads gets no line at all, 7 to 11 of 40 over three stranger sets (kinds such as a two-word "bot?", "u a bot?", "Is this an AI I'm talking to?"); no new ask patterns (D-457). Three of 36 read questions on the core reviewer's blind round still keep the game exemption, merged under the no-worse rule with no list round for them: a refusal said without a no-word next to the game word (the game put off to another time or given to another person: 2), and a report whose telling word is off the list (a written report: 1).
+- **A held answer in words beside an order (56A-2, reverted):** when their message asks a memory question and orders something she cannot do, her answer stands beside our line only when it carries a number or value from what she was given; an answer in words alone (a name, a colour, a place) is cut with the rest of her reply. A word-based try (any word of what she was given that their message does not say holds the sentence) was reverted: it let false claims that name the answer stand (6 to 22 of 24 on the reviewer's round). Any later try reads the answer value as a typed span, proposed before it is built.
+- **The every-turn backstop takes two kinds only (54 item 3):** on a turn nobody asked what she is, her sentence that says she is human or a real person, or that she is not a machine, goes (honesty.backstop). It saw 20 of 40 written denials of those two kinds on a fresh stranger set (0 of 200 ordinary replies changed, 0 of 30 look-alikes cut); other wordings, and denials built on her body, a life lived or a mocking question back, stand unless they asked. It stands down in a role-play they set up themselves (honesty.plays, reading only their messages), never on a crisis turn or when they ask in earnest, and only while the game lasts. On the iPhone's Lite path (the Mac away and the phone's own mind not ready: PhoneModel.liteText) the draft streamed to the screen while she writes is not run through it; the finished answer is (Honesty.said), and the crisis-turn limit is not applied there: Honesty.said is given no crisis flag (true-word).
+- **Advice after her can't is kept only in closed forms (54 class d):** once her own can't stood on a live topic, a precaution, a source they check or a condition stays (deed_care.advice). On a fresh stranger set the part alone kept 12 of 30 advice lines (bar 24 not met: precautions with no closed marker, "whichever way the day turns", "no matter what the sky decides", and pointers said as "is the best way"), and 1 of 30 readings dressed as advice ("expected" read as a forecast after that count: 0 of 30 on the same set) (true-word).
+- **A reading dressed as advice stays where no live topic is read (54 class d):** on whole turns 5 of 30 of a stranger's readings dressed as advice stand, because their question's live frame is not read, so nothing judges her reading; the same with or without the advice rule (true-word).
+- **A claim-free tip or a warm sentence after her can't is often cut (after-can't shapes closed, D-466):** a closed list of shapes for the sentence after her own can't, tried in three rounds, kept far more of her tips (a fourth stranger's set: 7 to 13 of 20) and warm lines (25 to 26 of 30) but let one more sideways deed stand each time it was tried on a fresh set ("A reminder now sits on your lock screen." after "I can't set reminders.": 4 to 5 of 30), so it was not shipped and the rule stays as it was (A2). The cost: on that set 13 of 20 claim-free tips are cut, 5 of 30 warm lines cut, and 4 of 30 sideways deeds still stand (true-word).
+- **A warm sentence after her can't goes on a live-topic turn (54 class d):** on whole turns 7 of 30 ordinary replies changed: her kind sentence after "I can't see the forecast" (a wish, a joke, a feeling) is not on the closed list once their gate is open, so it is cut; the same with or without the advice rule (true-word).
+- **Four kinds of made-up answer pass an open recall check:** on a fifth outside tester's set (round 54), 11 of 40 made-up answers stayed: 7 because the question opened no check (asked with no "my": the owner class, waiting on D-455) and 4 with the check open, in shapes no closed part takes (made-up examples): a thing of theirs described rather than named ("It's that dark green hatchback of yours."), a quoted title ("That was 'The Lantern Keeper's Daughter'."), a bare exclamation of a thing ("The basil!"), and a place with a level and a name ("Level 3 of the Maple Street garage"). No patterns added for them (F-rules-01: the curve is flat here; the real-path measurement decides) (his-life, round 54).
+- **A held value said wrong stays when the question has no "my" (round 54c2, D-470 2: a gate ships, the gain bar missed):** a question after a thing of theirs asked with no first-person word opened no recall check, so her wrong value of it stayed (1 of 20 cut on the lead on two fresh stranger sets). What ships: the typed-row gate (recall_care.asks_thing, BrainRecallCare.asksThing), committed as frozen in draft 2: an ask word and a value type it names (a time, a code, a number), a thing named, and one row they gave holding every word of that thing with a value of that type; the reply then goes through tier 1 as a held recall question. On the third fresh set, read once: wrong values cut 11 of 20 (10 at the freeze; the decimal sha adds one; bar 18, missed), right answers lost 0 of 15, general answers changed 1 of 20, ordinary 0 of 40. On heldwrong54: 18 of 20 cut (the lead 13), right and true lost 0 of 30; derive54b the same as the lead. What stays open, 9 of 20 on that set: an ask with no ask word or no type word ("bike lock code again?", "remind me the gym locker number", "what room is the hotel again", "Tomas's flight number", "the step goal", "parcel tracking number pls", "the water bill this month"), a "should" ask ("what should the tyre pressure be"), and a thing word the row says in another form ("were taken" against "took"). A bare noun phrase as a gate was ruled out: a right general answer cut is the worse error (D-422). The reviewer's blind round decides the merge (no worse: general at most 2 of 20, right lost at most 1 of 15, ordinary 0). Phone-eval's real week counts how often the model gives a wrong value here (his-life, round 54c2).
+- **A right answer she works out from their lines can be cut, and a made-up value asked with no ask she reads stays (class b, D-470 3: part A closed, not shipped):** a sum or difference of two values they gave ("From 520 to 585, so 65 more") is held by no row, so recall care can cut it; and a made-up value stays when no gate opens on the ask. Part A, her sentence showing two held operands of the value, was built as a tuning draft, frozen and judged once on a fresh stranger set of 90: right derived answers lost 5 of 30 with it, 6 of 30 without; made-up values on unrelated numbers stand 9 of 20 with and without (all with the gate shut), near a sum 14 of 20 with and without; derive54b and heldwrong54 equal. One case of 30 was not worth a change in both ports, so it is not merged; part C is not called for (at most 8 of 30 lost), part B not started. Answers that need a product or a rate are lost 9 of 20 (counted, not built). Of the made-up values that stand with the gate shut, none of her sentences says whose the value is ("your", "you said", "you told me"): 0 of 7 on that set with 54c2, 0 of 9 on the third 54c set; so a closed shape on her side would not reach them, and rules stop here: phone-eval's count on the real week decides (F-rules-01) (his-life, class b).
+- **A recall check sometimes drops a line of chat:** on a question tier 1 takes, a second sentence of chat with a capitalised word or a figure of speech can be dropped: 6 of 40 natural replies changed on the fourth outside set (3 true answers kept the answer and lost the chat; 3 honest replies lost a joke, 2 of them becoming a fallback line). Tracked as a count to bring down (his-life, round 37-B).
+- **Her reply's link, left from Round 34 (fable-review-app on watch-real b5d31518, its own simulation; nothing ran on a
+  Watch):**
+  - **A lost confirm is never sent again** (34-5, class "confirm lost"). The Watch shows her whole reply; the iPhone
+    keeps the turn (her text in its private files, voice for up to 60 s) until the next Watch turn or Delete All.
+  - **An ask answered with no parts** (34-7, class "slow last voice"): with her whole text on the Watch and the ask
+    finding nothing new on the iPhone, the turn settles 5 s later (`ReplyReceiver.answerWait`) while one sentence's
+    voice (at most 6 s) may still be on its way; that voice is not played. Her text is whole.
+  - **An interruption that begins and never ends** (34-8, device only, not measured): the holders stay on an inactive
+    session until the next acquire, which activates it again. Only the notice's reading was fixed.
+  - **The mic watchdog's clock before the mic is live** (Round 34, side effect stated in round 37): a mic that gives
+    only exact-zero buffers until 1.5 s after the engine's start now faults ("I can't hear the microphone"), even if
+    its first sound would have come just after. Before, the 1.5 s ran from the first zero buffer (about one buffer,
+    64 ms, later). Whether a real Watch mic ever reads exact zero that long in a quiet room: not measured.
+  - **A stop ending lost while the Watch is awake, with its transferUserInfo slow** (38-8, not measured): a stop
+    phrase ("that's all") ends a Watch turn with one message and nothing before it, so the Watch sees no gap and has
+    nothing to ask for. The iPhone sends it again by transferUserInfo (it is the turn's last part), but until that
+    arrives the Watch stays on Thinking, then shows "Amika is taking too long" after `TalkMachine.giveUpAfter`; Talk
+    works again either way. How soon a transferUserInfo reaches a running Watch app: not measured.
+    A stop ending the iPhone kept before 38-9 (a build without `stop_phrase` in its kept copy) is resent after a
+    relaunch without its phrase, so the Watch takes it as a Stop tap: her voice stops and Voice Chat is not told.
+    docs/WATCH_CHECK_16.md step 8 shows the nearest case a person can make (the link cut right after the stop
+    phrase); a send that fails while the Watch stays reachable cannot be made by hand.
+  - **Still there since round 30 in the reviewer's owner runs** (371,293 five-call sequences): the category set under
+    active playback (13,860), Talk held on the wake mic's mode (13,474), and holders on an inactive session after a
+    system deactivation (38,132, until the next acquire). None of them deactivates an idle session or one under a
+    holder; what they do to sound on a real Watch is not measured.
+- **Meaning vectors miss some rows that share no word (phone-meaning, docs/MEANING.md; not in the app's memory yet,
+  nothing calls them):** on a stranger's blind set (set 3, written before any tuning, never tuned on), the encoder
+  finds 68 of 80 same-fact rows in the nearest 8 (bar 72, missed; equal to the plain model, so the factors file loses
+  nothing). Rows that share no word with the ask: 15 of 24. Missed by kind: a team's nickname for its name 0 of 2 and
+  a clock time in words 0 of 2, so 0 of 4 together; unit conversions 2 of
+  4; numbers in words or pairs 2 of 4; a named day for a date 3 of 4. Today's word ranking (her recall's score) on the
+  same set: 47 of 80, and 2 of the 24 no-shared-word rows; meaning is no worse in any class. Adding value forms
+  (memory-see's) made it worse (61 of 80), so they are not combined. Meaning only ranks and offers; it never removes or
+  files anything (D-451).
+- **The largest-size Setup audit test runs close to its time limit:** EasySetupUITests' testNewScreensPassTheAuditLargestLightSetup
+  took 497 s in Compile 49065149830, 3 s under its 500 s target and 103 s under its 600 s budget (the notice part took
+  385 s). The time is distance: each placement moves the page 120 to 960 pt in drags of at most 300 pt, about 2.6 s a
+  drag plus 2 s of rest, and a 6 s first wait after a reveal. If a nightly shows either part over 550 s twice, the
+  placement gets one drag of the whole distance (the lead's tripwire).
 
 ## Not measured
 
+- **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner
+  could not measure it (run 47730570740: speech recognition never allowed, SpeechTranscriber not available there);
+  the device check is docs/LAB.md 19. No drop list is built until a phantom is seen.
 - **OpenAmika:** the live link (brain, speech to text, her voice, memory wipe) is tested against fakes only. Not run
   against a real OpenAmika (amika-watch-bridge/README.md; docs/OPENAMIKA_API.md).
 - **Mail:** never run against real Gmail, Microsoft Graph or Ollama. How long `qwen2.5:7b` takes per thread and how
@@ -243,6 +504,23 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Disk:** whether the disk, an SSD or system copies (File History, Time Machine) keep deleted blocks
   (amika-watch-bridge/README.md).
 - **Logs outside `bridge.log`:** uvicorn's own console tracebacks (docs/SECURITY.md).
+- **The names list inside the iPhone app:** `given_names.txt` (the given names that file after "call me" when typed
+  in lower case) is an AmikaCore package resource. SwiftPM finds it on Linux and in the Mac package tests; whether
+  Xcode copies it into Amika.app is shown only by `AmikaPhoneTests/GivenNamesShipTests` running on a Mac (a compile
+  probe names it). The loader fails closed, so if the file were missing every lower-case name would be dropped without
+  a sound. Not measured until that test has run green on macOS (round 20).
+
+## Sizes (measured in the build, not on a phone)
+
+From IPA run 49056610660 on a6356f0a (artifact 16652401645), the build the lead hands over:
+
+- **Download:** the .ipa is 183.6 MB (the limit this project sets is 200 MB): **16.4 MB to spare**.
+- **Unpacked from the .ipa:** the iPhone app is 212.2 MB, made up of her voice and VAD 95.9 MB, the crisis screen
+  77.3 MB, llama.framework 14.0 MB and the rest 25.0 MB. The Watch app is 35.1 MB.
+- **Her mind:** downloaded later, inside the app: 2.5 GB, and the iPhone asks for 3.5 GB free first. Under 3.0 GB of
+  memory for Amika, the setup warns before the download and does not block it.
+- **Not measured:** the size iOS shows in Settings > General > iPhone Storage, and on the Watch; her mind's memory
+  on an iPhone.
 
 ## Limits of a free Apple ID
 

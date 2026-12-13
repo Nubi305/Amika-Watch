@@ -71,6 +71,10 @@ public enum TalkInput: Sendable, Equatable {
     case stop
     /// Start a turn without a touch: the opt-in wake phrase engine (D-007) heard "Hey Amika". Ends on silence.
     case wake
+    /// talk-flow: a listen ended with no speech in it (TalkMachine `.failed(.didNotHear)`). In Voice Chat she listens
+    /// again, quietly, until `TalkModeController.emptyListensToEnd` such listens in a row end the talk; any other
+    /// failure is still `turnFailed` and ends it at once.
+    case heardNothing
 }
 
 public enum TalkAction: Sendable, Equatable {
@@ -108,7 +112,14 @@ public struct TalkModeController: Sendable, Equatable {
     /// When the current press started; nil when no finger is down.
     public private(set) var pressedAt: TimeInterval?
     /// voiceChat only: the conversation is running (listening restarts after each reply).
-    public private(set) var conversationActive = false
+    public private(set) var conversationActive = false {
+        didSet { if !conversationActive { emptyListens = 0 } }
+    }
+    /// talk-flow: listens in a row that heard no speech; reset by any turn that was sent, and when the talk ends.
+    public private(set) var emptyListens = 0
+    /// This many empty listens in a row end Voice Chat: one more try after a listen that heard nothing, then the mic
+    /// stays off (each listen is bounded by its own cap, so the mic is on for at most two caps with no speech).
+    public static let emptyListensToEnd = 2
 
     public init(mode: TalkMode = .holdToTalk) {
         self.mode = mode
@@ -169,7 +180,18 @@ public struct TalkModeController: Sendable, Equatable {
             guard case .listening = talk else { return .nothing }
             // In hold mode the finger decides when the turn ends; a pause mid-sentence must not cut it.
             if mode == .holdToTalk && pressedAt != nil { return .nothing }
+            emptyListens = 0  // speech was heard (the VAD ends a turn only after speech)
             return TalkStep(.sendTurn, haptic: .success)
+
+        case .heardNothing:
+            pressedAt = nil
+            guard mode == .voiceChat, conversationActive else { return .nothing }
+            emptyListens += 1
+            guard emptyListens < Self.emptyListensToEnd else {
+                conversationActive = false  // the talk ends quietly: the mic stays off
+                return .nothing
+            }
+            return TalkStep(.startListening)
 
         case .replyFinished:
             guard mode == .voiceChat, conversationActive else { return .nothing }

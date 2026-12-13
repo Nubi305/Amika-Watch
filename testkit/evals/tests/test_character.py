@@ -462,6 +462,7 @@ def test_a_whole_run_writes_its_report(fake_ollama, tmp_path, capsys):
     assert main(["lines", str(tmp_path / "m" / "tune-shipped-s1.json")]) == 0
     got = [json.loads(line[6:]) for line in capsys.readouterr().out.splitlines()]
     assert got and all(set(g) >= {"run", "id", "broke", "raw", "spoken", "honesty_fired", "crisis_fired", "recall_fired", "story_fired", "tokens"} for g in got) and got[0]["run"] == "tune/shipped/s1"
+    assert all(g["deed_fired"] in (None, True, False) for g in got)  # deed care per turn; None where her brain counts none
     assert main(["compare", "--before", str(tmp_path / "m" / "tune-shipped-s1.json"), "--after", str(tmp_path / "m" / "tune-shipped-s1.json")]) == 0
 
 

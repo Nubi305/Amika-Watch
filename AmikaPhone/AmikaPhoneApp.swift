@@ -7,6 +7,9 @@ struct AmikaPhoneApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        #if DEBUG
+        UITestStart.apply()  // a UI test's named starting state, before anything below reads it (debug builds only)
+        #endif
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
         PhoneMemoryFiles.sweepAtLaunch()  // Keep her memory: no unsealed copy outlives a killed export or import
@@ -23,6 +26,7 @@ struct AmikaPhoneApp: App {
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
         PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
         PhoneTalkIntent.inApp = { PhoneIntentDoor.takeTalk() }
+        CrisisCardHook.listen(to: model)  // round 42-3: a flagged turn the door dropped still shows the card
         _model = State(initialValue: model)
     }
 
@@ -34,7 +38,7 @@ struct AmikaPhoneApp: App {
                 PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
                     .onOpenURL {  // the amika:// scheme (Info.plist CFBundleURLTypes), read by AmikaCore AmikaLink
                         AppNavigator.shared.open($0)
-                        PhoneIntentDoor.takeTalk()  // amika://talk: the Talk button's own path
+                        PhoneIntentDoor.takeTalk()  // a Talk an intent or control asked for (a link never starts it)
                     }
                     // and an .amikamemory file opened in Amika (Info.plist UTExportedTypeDeclarations): Keep her memory
                     .sheet(item: Bindable(AppNavigator.shared).memorySheet) { sheet in
@@ -49,9 +53,17 @@ struct AmikaPhoneApp: App {
                         .amikaTheme()
                     }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
+                    // amika://crisis (ways-in, reviewer rounds 38-3a and 43-3): the card at once, over whatever is on
+                    // screen (a sheet already up, first run), in a window of its own (CrisisCardCover).
+                    .modifier(CrisisCardPresenter())
+                    #if DEBUG && targetEnvironment(simulator)
+                    .overlay(alignment: .top) { IntentProbeLine() }  // ways-in's Compile probe (-AmikaUITestAsk)
+                    .task { IntentProbeRun.shared.startIfAsked() }
+                    #endif
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
                     .onChange(of: scenePhase) { _, phase in
                         guard phase == .active else { return }
+                        CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front
                         model.publishPet()
                         PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
                     }

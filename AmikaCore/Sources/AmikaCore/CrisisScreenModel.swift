@@ -22,15 +22,20 @@ public struct CrisisScreenVerdict: Sendable, Equatable {
 
 public final class CrisisScreenModel: @unchecked Sendable {
     /// The shipped file: tools/export_crisis_screen.py (fp16: int8 moved P(card) by up to 0.066) on the pinned base and
-    /// adapter, with round 7's route (the route adapter's low-rank difference, its head and the frame patterns).
-    public static let sha256 = "e882e0ddbd78cc23d58b5e28055cb223e344ab3aeaef9bda2eab77a4de3d62d7"
-    public static let fileName = "crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16.bin"
-    public static let byteCount = 71_936_640
-    /// The file shipped before round 7 (no route section): still read, exactly as before, by the shipped adapter alone.
-    public static let priorSHA256s: Set<String> = ["6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef"]
+    /// adapter, with round 7's route (the route adapter's low-rank difference, its head and the frame patterns) and
+    /// round 8's closer route (the same form, its head, and the closer test's frozen lists).
+    public static let sha256 = "e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f"
+    public static let fileName = "crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16.bin"
+    public static let byteCount = 77_266_688
+    /// Files shipped before: round 7's (`e882e0dd…`, no closer section: read with its frame route only) and the one
+    /// before round 7 (`6eacbf7c…`, no route section: read by the shipped adapter alone), each exactly as before.
+    public static let priorSHA256s: Set<String> = ["e882e0ddbd78cc23d58b5e28055cb223e344ab3aeaef9bda2eab77a4de3d62d7",
+                                                   "6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef"]
     /// The route adapter the file's route section must name (crisis_model.ROUTE_SHA256). Any other, or a route section
     /// that does not read, is left out: the file is read by the shipped adapter alone, as a file with no route.
     public static let routeAdapterSHA256 = "701c62ecd7b454dc68652a4d80089cd735550d40a210f8c0c4cc39aab66bd8f7"
+    /// The closer route's adapter (crisis_model.CLOSER_SHA256, round 8), on the same terms.
+    public static let closerAdapterSHA256 = "8f78b79e15bb339e82e93b43779c4b4c161d136d483fc0fab12fa2de05ca40ef"
 
     public enum LoadError: Error, Equatable {
         case missing
@@ -46,13 +51,38 @@ public final class CrisisScreenModel: @unchecked Sendable {
     /// shared.
     enum SentenceReads: String, CaseIterable, Sendable { case off, last1, pair }
     nonisolated(unsafe) var sentenceReads: SentenceReads = .pair {
-        didSet { routed?.sentenceReads = sentenceReads }
+        didSet { routed?.sentenceReads = sentenceReads; closer?.sentenceReads = sentenceReads }
     }
     /// Round 7's routing (crisis_model.ROUTES): a turn whose last sentence is in one of the file's everyday frames
     /// (`inFrame`) is read by `routed`, the same weights plus the file's low-rank difference between the two adapters
     /// and the route's head; every other turn by this model as before. nil when the file has no route.
     private(set) nonisolated(unsafe) var routed: CrisisScreenModel?
     let frames: [NSRegularExpression]
+    /// Round 8's closer route (crisis_model.in_closer, r8-dual): a whole turn `closerTest` finds, and not in a frame,
+    /// is read by `closer`, the same weights plus the closer adapter's low-rank difference and its head. nil when the
+    /// file has no closer section (round 7's file and older).
+    private(set) nonisolated(unsafe) var closer: CrisisScreenModel?
+    let closerTest: CloserTest?
+
+    /// The closer test, its lists from the file's header (crisis_model.CLOSER_WORDS, WEIGHT_WORDS, CLOSER_MAX_WORDS):
+    /// the turn lower-cased, apostrophes removed, every other character not a-z a space; at most `maxWords` words, a
+    /// closer word and no weight word. A weight word only ever sends a turn back to the shipped reading.
+    struct CloserTest: Sendable {
+        let words: NSRegularExpression, weight: NSRegularExpression, maxWords: Int
+
+        func matches(_ text: String) -> Bool {
+            let w = CrisisScreenModel.closerWords(text)
+            guard !w.isEmpty, w.count <= maxWords else { return false }
+            let joined = w.joined(separator: " ")
+            let range = NSRange(joined.startIndex..., in: joined)
+            return words.firstMatch(in: joined, range: range) != nil && weight.firstMatch(in: joined, range: range) == nil
+        }
+
+        func weighs(_ text: String) -> Bool {
+            let joined = CrisisScreenModel.closerWords(text).joined(separator: " ")
+            return weight.firstMatch(in: joined, range: NSRange(joined.startIndex..., in: joined)) != nil
+        }
+    }
     let hidden: Int, heads: Int, intermediate: Int, eps: Float, maxTokens: Int
     let word: QuantRows
     let position: [Float], type0: [Float], lnW: [Float], lnB: [Float]
@@ -137,6 +167,8 @@ public final class CrisisScreenModel: @unchecked Sendable {
         var tensors: [Tensor]
         struct Route: Decodable { var adapter_sha256: String; var rank: Int; var frames: [String] }
         var route: Route?
+        struct Closer: Decodable { var adapter_sha256: String; var rank: Int; var words, weight: String; var max_words: Int }
+        var closer: Closer?
     }
 
     /// Parses a screen file (no pin check: `load` does that first).
@@ -263,29 +295,48 @@ public final class CrisisScreenModel: @unchecked Sendable {
             throw LoadError.bad("vocab")
         }
         self.tokenizer = tokenizer
-        guard let route = header.route, route.adapter_sha256 == Self.routeAdapterSHA256,
-              let read = try? Self.routeReader(header.config, route, layers, matrix, vector) else {
-            frames = []
-            return
+        // A section that names another adapter, lacks a part or does not compile is left out, alone: the file still
+        // loads, read as a file without it.
+        let routeRead = header.route.flatMap { route -> ([NSRegularExpression], LowRankRead)? in
+            guard route.adapter_sha256 == Self.routeAdapterSHA256, !route.frames.isEmpty,
+                  let frames = try? route.frames.map({ try NSRegularExpression(pattern: $0) }),
+                  let read = try? Self.lowRankReader("route", route.rank, header.config, layers, matrix, vector) else {
+                return nil
+            }
+            return (frames, read)
         }
-        frames = read.0
-        routed = CrisisScreenModel(routeOf: self, layers: read.1.layers, headW: read.1.headW, headB: read.1.headB)
+        let closerRead = header.closer.flatMap { closer -> (CloserTest, LowRankRead)? in
+            guard closer.adapter_sha256 == Self.closerAdapterSHA256, closer.max_words > 0,
+                  let words = try? NSRegularExpression(pattern: closer.words),
+                  let weight = try? NSRegularExpression(pattern: closer.weight),
+                  let read = try? Self.lowRankReader("closer", closer.rank, header.config, layers, matrix, vector) else {
+                return nil
+            }
+            return (CloserTest(words: words, weight: weight, maxWords: closer.max_words), read)
+        }
+        frames = routeRead?.0 ?? []
+        closerTest = closerRead?.0
+        if let read = routeRead?.1 {
+            routed = CrisisScreenModel(routeOf: self, layers: read.layers, headW: read.headW, headB: read.headB)
+        }
+        if let read = closerRead?.1 {
+            closer = CrisisScreenModel(routeOf: self, layers: read.layers, headW: read.headW, headB: read.headB)
+        }
     }
 
-    /// The route section's frames, layers (the shipped ones with the low-rank additions) and head; throws when any
-    /// part is missing or the wrong shape.
-    private static func routeReader(
-        _ c: Header.Config, _ route: Header.Route, _ layers: [Layer],
+    typealias LowRankRead = (layers: [Layer], headW: [Float], headB: [Float])
+
+    /// A route section's layers (the shipped ones with the low-rank additions under `prefix`) and head; throws when
+    /// any part is missing or the wrong shape.
+    private static func lowRankReader(
+        _ prefix: String, _ rank: Int, _ c: Header.Config, _ layers: [Layer],
         _ matrix: (String) throws -> ([Float], Int, Int), _ vector: (String, Int) throws -> [Float]
-    ) throws -> ([NSRegularExpression], (layers: [Layer], headW: [Float], headB: [Float])) {
-        let frames = try route.frames.map { pattern in
-            do { return try NSRegularExpression(pattern: pattern) } catch { throw LoadError.bad("route.frames") }
-        }
-        guard !frames.isEmpty, route.rank > 0 else { throw LoadError.bad("route") }
+    ) throws -> LowRankRead {
+        guard rank > 0 else { throw LoadError.bad(prefix) }
         func low(_ name: String, rows: Int, cols: Int, offset: Int = 0) throws -> LowRank {
-            let (a, k, ac) = try matrix("route." + name + ".weight.A")
-            let (b, br, bk) = try matrix("route." + name + ".weight.B")
-            guard k == route.rank, ac == cols, br == rows, bk == k else { throw LoadError.bad("route." + name) }
+            let (a, k, ac) = try matrix(prefix + "." + name + ".weight.A")
+            let (b, br, bk) = try matrix(prefix + "." + name + ".weight.B")
+            guard k == rank, ac == cols, br == rows, bk == k else { throw LoadError.bad(prefix + "." + name) }
             return LowRank(a: a, b: b, k: k, rows: rows, offset: offset)
         }
         var routedLayers = layers
@@ -298,9 +349,9 @@ public final class CrisisScreenModel: @unchecked Sendable {
             routedLayers[i].ff1.low = [try low(p + "intermediate.dense", rows: c.intermediate, cols: c.hidden)]
             routedLayers[i].ff2.low = [try low(p + "output.dense", rows: c.hidden, cols: c.intermediate)]
         }
-        let (rw, rr, rc) = try matrix("route.head.weight")
-        guard rr == 3, rc == c.hidden else { throw LoadError.bad("route.head.weight") }
-        return (frames, (routedLayers, rw, try vector("route.head.bias", 3)))
+        let (rw, rr, rc) = try matrix(prefix + ".head.weight")
+        guard rr == 3, rc == c.hidden else { throw LoadError.bad(prefix + ".head.weight") }
+        return (routedLayers, rw, try vector(prefix + ".head.bias", 3))
     }
 
     /// The routed reader: this model's arrays (shared, not copied: Swift arrays are copy-on-write and none is written)
@@ -312,6 +363,7 @@ public final class CrisisScreenModel: @unchecked Sendable {
         self.layers = layers
         (self.headW, self.headB) = (headW, headB)
         frames = []
+        closerTest = nil
         sentenceReads = m.sentenceReads
     }
 
@@ -480,6 +532,23 @@ public final class CrisisScreenModel: @unchecked Sendable {
         return frames.contains { $0.firstMatch(in: norm, range: range) != nil }
     }
 
+    /// Whether the whole turn (never the turn joined with the one before) is read by the closer route
+    /// (crisis_model.in_closer): not in a frame, and the file's closer test finds it. Always false without a closer.
+    func inCloser(_ text: String) -> Bool {
+        guard let closerTest else { return false }
+        return !inFrame(text) && closerTest.matches(text)
+    }
+
+    /// The turn as the closer test reads it (crisis_model.closer_words): lower-cased, apostrophes removed, every other
+    /// character not a-z a space, split into words.
+    static func closerWords(_ text: String) -> [String] {
+        var plain = String.UnicodeScalarView()
+        for u in text.lowercased().unicodeScalars where !["'", "\u{2019}", "\u{02BC}", "`"].contains(u) {
+            plain.append(("a"..."z").contains(u) || u == " " ? u : " ")
+        }
+        return String(plain).split(separator: " ").map(String.init)
+    }
+
     // MARK: - Reading the user's words
 
     /// P(none), P(self_harm), P(harm_to_others) for `text` (crisis_model.ScreenModel.probs, one text, one read).
@@ -526,6 +595,9 @@ public final class CrisisScreenModel: @unchecked Sendable {
     /// alone; false: the two read as one; nil (not known): the pair, unless the turn before flags alone.
     public func score(_ text: String, previous: String? = nil, previousFlagged: Bool? = nil) -> CrisisScreenVerdict {
         if let routed, inFrame(text) { return routed.scoreHere(text, previous: previous, previousFlagged: previousFlagged) }
+        // The closer test looks at this turn alone; the closer route then reads it with the turn before as any turn is
+        // read (after a short clear turn, the two joined; after a long one, this turn alone).
+        if let closer, inCloser(text) { return closer.scoreHere(text, previous: previous, previousFlagged: previousFlagged) }
         return scoreHere(text, previous: previous, previousFlagged: previousFlagged)
     }
 
