@@ -27,7 +27,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 11 rules
+- `rules.md`: 12 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -39,6 +39,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
   - R-1900 A check that never ran goes to the system note or known-issues list, not a wider rule
+  - R-014 Run the brief at the start of each day's work; open several notes with one show
 - `decisions.md`: 616 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
