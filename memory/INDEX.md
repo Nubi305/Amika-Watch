@@ -9,6 +9,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-voice-97200 Int16 reads over Data bytes: bindMemory can read misaligned; loadUnaligned is the safe form (finding, voice, 2026-12-13)
+- F-voice-63900 Old peak reader on a misaligned Data slice did not trap in a Linux probe (finding, voice, 2026-12-13)
 - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit (finding, ui-audit, 2026-12-13)
 - F-tools-97205 Bash tool moves commands past 120 s to background (finding, tools, 2026-12-13)
 - F-tools-97202 context-librarian stopped saving notes over its weekly budget (finding, tools, 2026-12-13)
@@ -22,12 +23,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-2504 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-2503 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-2502 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
-- F-tools-1916 Bash heredoc edits to amika-brain files can be denied by the auto-mode check (unsure) (finding, tools, 2026-12-13)
 
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 16 rules
+- `rules.md`: 17 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -44,7 +44,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
   - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
-- `decisions.md`: 900 decisions
+  - R-63900 Apple-only files with raw byte loads are not edited by phone-memory
+- `decisions.md`: 903 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -945,6 +946,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-97216 Largest-size test asserts Home's Lite line at most 35.5% of the window and absent on Settings root and Pair
   - D-97217 WakeVerifier reads each audio sample unaligned
   - D-97218 WakeVerifier test goes in its own Compile
+  - D-63923 VoiceCapture peak reader no longer binds raw bytes to Int16
+  - D-63924 Base the next phone-memory push on the lead's newest commit b438e069; the 426d13f2 check run was stopped
+  - D-63925 Hook A: at most 3 of meaning's proposed rows beyond the word rows
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -991,7 +995,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 183 findings
+- `findings/build.md`: 185 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1175,6 +1179,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-112 The swift test death with glibc's malloc assertion is a stale incremental build after a merge: 6 of 15 on a stale folder
   - F-build-1802 A plain rebuild of amika-phone-turn does not relink; the check fails on mtime
   - F-build-97200 Main-actor isolation error in UITestStart passes Linux parse and fails only on macOS
+  - F-build-63908 Linux swiftc rejects -sanitize=undefined; -sanitize=address works
+  - F-build-63909 Clearing AmikaCore.build before a gate can break the amika-phone-turn build step
 - `findings/character.md`: 93 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1269,7 +1275,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1910 L-4 on the third stranger set (l4c): same-message game 17/20 and game with no question 13/20 miss their bars
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
-- `findings/ci.md`: 225 findings
+- `findings/ci.md`: 226 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1495,6 +1501,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-97210 A Lite-state UI test leaves the Lite state saved for later tests in the simulator (unsure)
   - F-ci-97211 docs/compile/REQUEST.md conflicts on merges from the lead; resolved by keeping both sides
   - F-ci-97212 Compile job logs are read through the GitHub API
+  - F-ci-63902 Phone-memory's full check_all takes about 1558 s in a clean worktree
 - `findings/crisis.md`: 74 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -1931,7 +1938,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
   - F-memory-eval-08 memory-long q20 (boss at the new job): recall already holds the answer; the miss is the model's choice
   - F-memory-eval-1800 memory vectors go out of date when the recall gate changes
-- `findings/merge.md`: 32 findings
+- `findings/merge.md`: 33 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -1964,6 +1971,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-17703 Merging the lead's branch into claude/v15-phone-turn can hit an add/add conflict in memory/REPORT.md
   - F-merge-2600 A git merge is refused while memory/.records.jsonl has local changes
   - F-merge-23600 Crisis-reach's head carries phone-meaning's unreviewed rounds; merging the head brings 35 files
+  - F-merge-63900 Merging the lead's b438e069 into phone-memory conflicts on the memory branch note; keep the local copy
 - `findings/mind.md`: 35 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
@@ -2331,7 +2339,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-97205 Bash tool moves commands past 120 s to background
 - `findings/ui-audit.md`: 1 finding
   - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
-- `findings/voice.md`: 19 findings
+- `findings/voice.md`: 20 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
@@ -2351,6 +2359,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
   - F-voice-17700 The iPhone's speech-to-text: which paths write sentence ends
   - F-voice-97200 Int16 reads over Data bytes: bindMemory can read misaligned; loadUnaligned is the safe form
+  - F-voice-63900 Old peak reader on a misaligned Data slice did not trap in a Linux probe
 - `findings/watch.md`: 10 findings
   - F-watch-01 Watch idle tick deactivates the shared audio session twice a second (read in code, not run on a Watch)
   - F-watch-02 Outside sources for the gap list read at the source: Watch field report, the gateway's voice, wake, security and API pag

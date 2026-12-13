@@ -1221,3 +1221,8 @@ Compile job logs: gh api repos/nubi305/amika-watch/actions/jobs/<job id>/logs sa
 Corrected 2026-12-13 by the self-check (L9019); it said: "Compile job logs: gh api repos/nubi305/amika-watch/actions/jobs/<job id>/logs (unverified) saved to a file, then grep for 'Test Case' lines and the failing step names read with gh api repos/nubi305/amika-watch/actions/jobs/<job id>."
 
 <!-- librarian {"since":"2026-12-13","evidence":["01e77706:L9018 agent","01e77706:L9058 agent","01e77706:L9019 tool"],"by":["claude-code"]} -->
+
+## F-ci-63902 Phone-memory's full check_all takes about 1558 s in a clean worktree
+check_all.sh on the phone-memory merge 6430327f ran exit 0 after 1558 s in a clean worktree at /tmp/claude-0/s/347212922516/scratchpad/wt-after: `Test run with 3049 tests in 554 suites passed after 135.805 seconds.` and `ALL PASSED`. check_guards reported 17 guards with no problems, lint_test_waits and test_ui_test_shapes exit 0. Run it in the background (it runs past the Bash timeout).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7372 tool","2b5c70e6:L7377 agent"],"by":["claude-code"]} -->

@@ -948,3 +948,13 @@ check_all's Python stage failed with: "AssertionError: /home/user/Amika-Watch/Am
 Compile 49068910898 (f6987678) failed at build on AmikaPhone/Onboarding/UITestStart.swift:19:52: "main actor-isolated static property 'consentKey' can not be referenced from a nonisolated context". Linux `/opt/swift/usr/bin/swiftc -parse` had passed the file. Fixed by making MindDownload.consentKey `nonisolated static let` and marking enum UITestStart @MainActor. Only the macOS apple job catches this.
 
 <!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8367 tool","01e77706:L8377 agent","01e77706:L8384 tool","01e77706:L8390 tool"],"by":["claude-code"]} -->
+
+## F-build-63908 Linux swiftc rejects -sanitize=undefined; -sanitize=address works
+Tried: swiftc -Onone -sanitize=undefined on the probe for x86_64-unknown-linux-gnu failed with `error: unsupported option '-sanitize=undefined' for target 'x86_64-unknown-linux-gnu'`. Worked instead: swiftc -Onone -sanitize=address builds and runs; it reported only LeakSanitizer leaks in the probe.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7251 tool"],"by":["claude-code"]} -->
+
+## F-build-63909 Clearing AmikaCore.build before a gate can break the amika-phone-turn build step
+In check_all on 4533cab5 the 'amika-phone-turn build' step failed with 'missing inputs: .../debug/AmikaCore.build/DerivedSources/resource_bundle_accessor.swift' after the F-build-103 cleanup (rm -rf .build/debug/AmikaCore*.build) in a worktree whose previous gate had been stopped mid-build. The evals pytest then failed on a stale amika-phone-turn (F-build-89 guard). swift test later regenerated the derived sources; rerunning swift build --product amika-phone-turn and the evals pytest at the same sha passed (411). After the cleanup, run swift build --build-tests (or swift test) before check_all, or rerun those two steps.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

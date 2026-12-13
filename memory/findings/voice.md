@@ -121,3 +121,8 @@ From the code and Apple's doc pages, not measured on a device: SpeechAnalyzer's 
 `raw.bindMemory(to: Int16.self)` over a Data buffer's bytes can read misaligned. The safe form in the repo is `raw.loadUnaligned(fromByteOffset: i * 2, as: Int16.self)`, used in AmikaPhone/Services/LiteAmika.swift:177 and AmikaCore/Sources/AmikaCore/Lab.swift:609. The same bindMemory pattern is at AmikaPhone/Services/WakeVerifier.swift:78, AmikaWatch/Services/AudioManager.swift:703 and AmikaCore/Sources/AmikaCore/VoiceCapture.swift:87. As of L8847 none of these is fixed; the lead was asked who writes the WakeVerifier fix.
 
 <!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8834 tool","01e77706:L8844 tool","01e77706:L8847 agent","01e77706:L8853 agent"],"by":["claude-code"]} -->
+
+## F-voice-63900 Old peak reader on a misaligned Data slice did not trap in a Linux probe
+The old peak(ofPCM16 data: Data) (bindMemory to Int16 over a Data slice) ran on a slice with startIndex 1 and printed peak 10000 with exit 0. An AddressSanitizer build of the same probe reported only leaks from the probe itself, not a misaligned access.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7251 tool"],"by":["claude-code"]} -->
