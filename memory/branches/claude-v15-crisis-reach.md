@@ -618,3 +618,21 @@ Rejected: not stated.
 Commit 043f1cb4 fails review checks H2, H4 and H7. Rework per H1-H7 is next: the id goes in as a message field, and editing `_message` waits for the lead's yes.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-23634 Revert crisis-reach (d) 043f1cb4 on the lead's order
+Decision: revert 043f1cb4 (crisis-reach (d)) as c844f009 with [skip ci]; push it only after check_all exits 0. In docs/CRISIS.md keep the Mac sentence from before (d) and the journal-fixes text from 7615902b.
+Why: the lead's order, as the revert commit's message gives it: "lead D-469: re-applied later as the rework". The order arrived late (see F-process-23600), after the agent had already pushed 043f1cb4.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12062 tool","169e526f:L12065 agent","169e526f:L12077 agent","169e526f:L12081 agent","169e526f:L12082 tool"],"by":["claude-code"]} -->
+
+## D-23635 Length rule: a long second turn is read alone as well as joined
+Decision: the live reading is "alone as well as joined when the line is LONGER than K word pieces; joined only at or below K", in both ports, with parity vectors, as one sha with [skip ci]. K is picked on the agent's own fixtures and reported with what was used. If K differs from 10 by more than 2 either way, the agent tells the lead before building. Keep reads_alone and the previous_flagged True / None branches as they are. Cost: one more run on long second turns, with the added p50 reported on Linux.
+Why: the lead's ruling (cross-session message): longer harm-to-others crisis lines, 7 of 12 caught by the joined read today, 11 of 12 alone; the lead's 160-item fresh blind set judges it.
+Rejected: the joined-only read used today (it loses the longer crisis lines).
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12062 tool","169e526f:L12126 tool"],"by":["claude-code"]} -->
+
+## F-build-23606 git revert of 043f1cb4 conflicts in docs/CRISIS.md
+`git revert --no-edit 043f1cb4` stopped with a conflict in docs/CRISIS.md (hint: "git revert --continue"). The conflicting text was the Mac sentence about the screen's model, guard or pair (`Screening.finish`) and the journal-fixes paragraph (`journal.py` `_quotable`). Resolved by putting back the Mac sentence from before (d) and keeping the journal text. Revert then finished as c844f009.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12066 tool","169e526f:L12069 agent","169e526f:L12077 agent","169e526f:L12081 agent"],"by":["claude-code"]} -->
