@@ -699,3 +699,14 @@ check_all.sh on the phone-memory merge 6430327f ran exit 0 after 1558 s in a cle
 Merging the lead's b438e069 into claude/v15-phone-memory gave: `CONFLICT (modify/delete): memory/branches/claude-v15-phone-memory.md deleted in b438e069 and modified in HEAD.` The file was left in the tree as HEAD's version. Resolved with `git add memory/branches/claude-v15-phone-memory.md` and a commit; the conflicted file is kept, not deleted (Why: not stated). The other files merged automatically.
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7414 tool","2b5c70e6:L7424 agent","2b5c70e6:L7425 tool"],"by":["claude-code"]} -->
+
+## D-63925 Hook A: at most 3 of meaning's proposed rows beyond the word rows
+Decision: recall takes at most K = 3 of meaning's proposed rows beyond the rows words chose (MemoryProposal.most = 3; recall(..., proposedMost:) defaults to it; MemoryStoreBrainMemory passes nothing for it). Rows are counted only when take() accepts them.
+Why: the lead passed on phone-meaning's change, which measured the cap (docs/MEANING.md). Under the cap lines added went from 1641 to 999, with 0 displaced on the parity run (MEMORY-PROPOSALS 590 recalls).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7485 agent","2b5c70e6:L7498 agent","2b5c70e6:L7493 tool"],"by":["claude-code"]} -->
+
+## F-build-63909 Clearing AmikaCore.build before a gate can break the amika-phone-turn build step
+In check_all on 4533cab5 the 'amika-phone-turn build' step failed with 'missing inputs: .../debug/AmikaCore.build/DerivedSources/resource_bundle_accessor.swift' after the F-build-103 cleanup (rm -rf .build/debug/AmikaCore*.build) in a worktree whose previous gate had been stopped mid-build. The evals pytest then failed on a stale amika-phone-turn (F-build-89 guard). swift test later regenerated the derived sources; rerunning swift build --product amika-phone-turn and the evals pytest at the same sha passed (411). After the cleanup, run swift build --build-tests (or swift test) before check_all, or rerun those two steps.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
