@@ -482,8 +482,20 @@ and a proposed line that holds a chosen one is left out. This branch adds the pr
     must call `PhoneMeaning.forgetAll()` after `PhoneHerMind.shared.wipe()` in Delete All's `wipeThisPhone`, and in
     `memoryReplaced()`.
   - The callers and those lines are phone-turn's, in `docs/meaning-hooks/`.
-- Not measured yet:
-  - fill time per fact and facts per turn;
-  - MeaningNear's memory at 2000 rows;
+- Measured on Linux (4 cores, release build, real files; `MeaningRecallTimingTests`):
+  - filling takes 50 to 60 ms a fact (49.3, 51.8, 60.0 ms over three runs of 64, batches of 8);
+  - a turn adds 0.72 facts on average (0 to 3; the evals parity fixture, 334 facts over 467 messages);
+  - 2,000 facts' vectors add 6.4 MB resident (+6,392 KiB; 3,000 KiB of it is the numbers);
+  - proposals over 2,000 facts with the ask read in the turn: p50 60.2 ms, p95 61.7 ms, max 61.8 ms; 25 of 50 asks hit
+    the 60 ms limit and went by words alone. The ranking alone: p50 2.8 ms, p95 4.5 ms.
+- The lead's ruling on the wait: the 60 ms wait stays and the ask is not read earlier for now. The Compile's core-mac job
+  prints the ask read alone (p50, p95, max over 50 asks) when the real files are there, and otherwise a line that says
+  "not measured on Apple hardware". If p95 there is well under 60 ms, 60 ms stands. If not, the next step is reading
+  the ask earlier, held to two bars: the crisis screen's read time with the query beside it is within noise of without
+  (both orders), and first sound is unchanged.
+- The reviewer's set judges quality with the limit lifted (every ask read). The count of asks read within the limit is
+  reported beside it.
+- Not measured:
+  - all of the above on the iPhone;
   - first sound with and without meaning;
   - battery and heat on the iPhone (only the phone can show that).

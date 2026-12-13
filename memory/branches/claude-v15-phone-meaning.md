@@ -218,3 +218,8 @@ Measured on Linux only, release build, real model files (not the phone). Fill: 6
 Tried: measuring the memory of 2000 vectors seeded into a fresh ranker reported +24 KiB resident. Wrong: the seeded vectors shared storage with arrays the fill had already made. Worked: count vectors read back fresh from the store; that gives about 3000 KiB of numbers for 2000 vectors (2000 x 384 floats).
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4618 tool","119471bb:L4639 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2523 MeaningRecall Linux release timing (not the phone)
+On Linux release with the real files (task b121iabp2, exit 0): MEANING_RECALL_TIME fill 59.97, 51.75, 49.26 ms a fact (3 runs of 64, batches of 8). Proposals over 2000 facts with the ask read now: p50 60.16 ms, p95 61.68 ms, max 61.83 ms; 25 of 50 at or over the 60 ms wait. Ranking alone (ask read before): p50 2.77 ms, p95 4.46 ms. MEANING_RECALL_MEMORY linux: 2000 vectors read and seeded give resident +6392 KiB (2000 x 384 floats = 3000 KiB of numbers). Phone and Apple numbers are not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4655 tool"],"by":["claude-code"]} -->
