@@ -5914,3 +5914,50 @@ Why: the lead: "a drag plus 2 s of quiet, and a 6 s first wait after a reveal. T
 Rejected: a further sha with fewer, longer drags now.
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8961 tool","f1ed87bd:L8964 agent","f1ed87bd:L9002 agent"],"by":["claude-code"]} -->
+
+## D-23637 K = 10 is held as a patch and reverted from the tree, to come after J-1
+Decision: K = 10 is saved as the patch /tmp/claude-0/s/578307323653/scratchpad/k/k10.patch and reverted from the working tree; it comes after J-1, with its vectors regenerated on top.
+Why: the lead's new order (J-1, J-4, J-5 and the tools' join as one follow-up sha) came first.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12420 agent","169e526f:L12558 agent"],"by":["claude-code"]} -->
+
+## D-23638 J-1: at the seam between two turns, characters that are not letters or digits are dropped, in both ports
+Decision: at the seam between a turn before and this turn, every character that is not a letter or a digit is dropped, in the Bridge (crisis.py phrase_joined) and in the phone (CrisisScreen.swift) alike.
+Why: the lead's order J-1. A full stop, '!' or an ellipsis between the two halves undid the phrase pair (F-crisis-23620 in the notes).
+Checked: 21 seam classes in phrase_pairs.json, including 3 ordinary controls that stay clear; the new Python tests fail without the change. The Swift tests were still running at the end of the transcript.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12467 agent","169e526f:L12468 agent","169e526f:L12472 agent","169e526f:L12483 tool","169e526f:L12505 tool","169e526f:L12558 agent"],"by":["claude-code"]} -->
+
+## D-23639 J-4: Our Story does not quote the line right after a flagged line in the same window
+Decision: Our Story does not quote the line right after a line that flags (alone or as a pair), in the same conversation and within the pair window (10 minutes). An ordinary line there is withheld too.
+Why: the lead's D-469 J-4: a crisis line's continuation can read as ordinary alone. The cost is accepted: an ordinary line right after is withheld too.
+Checked: 211 journal tests pass; the 2 new tests fail on the old code.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12514 agent","169e526f:L12543 agent","169e526f:L12544 agent","169e526f:L12558 agent"],"by":["claude-code"]} -->
+
+## D-23640 The scorer and the exports join a pair with the Bridge's phrase_flag
+Decision: score_crisis_screen.phrase, and so the export's vectors, join a pair with the Bridge's own phrase_flag, not a plain strip and a space.
+Why: the lead's note on 7615902b (the test's docstring): the scorer joined the pair the old way.
+Checked: no vector changes, since every pair in parity, route and closer reads the same both ways; the new test passes with the change and fails without it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12440 agent","169e526f:L12449 agent","169e526f:L12459 tool","169e526f:L12462 agent","169e526f:L12463 tool"],"by":["claude-code"]} -->
+
+## D-73501 The crisis screen's loader reads the pinned file mapped in place
+Decision: CrisisScreenModel.load reads the file with Data(contentsOf:options:.alwaysMapped) (unverified) inside an autoreleasepool and converts each weight straight into its final buffer; there is no whole-file copy.
+Why: the lead's round 4 item 2 asked for the load peak to be at most resident plus 30 MB with parity unchanged. The Linux run after the change gave a peak of 227.5 MB, +63.2 MB over the 164.2 MB held, so the copy was judged the cause to remove and the change is still being measured on arm64.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2978 agent","169e526f:L2979 tool","169e526f:L3086 tool"],"by":["claude-code"]} -->
+
+## D-23641 Rescore head is 6a871d1e, which does not include ce1639ba
+Decision: the lead rescores 6a871d1e (J-1, J-4, J-5 and the tools' join), not the merge with ce1639ba.
+Why: check_all.sh exited 0 on 6a871d1e, and it was the head the lead asked to be scored.
+Rejected: scoring the merged head 2e29eda1 (its check_all.sh run exited 1).
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12608 tool","169e526f:L12611 agent"],"by":["claude-code"]} -->
+
+## D-23642 K=10 rebuild waits for the lead's rescore and merges ce1639ba first
+Decision: the K=10 patch stays local as a patch until the lead's rescore comes back; when rebuilt, merge the lead's ce1639ba first, then rebuild on top of J-1.
+Why: the lead's cross-session message: 'K=10 stays parked as a patch until then' and 'When you rebuild K=10 on top of J-1, merge the lead ce1639ba first.'
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12647 agent"],"by":["claude-code"]} -->

@@ -193,6 +193,39 @@ def test_a_punctuated_phrase_pair_is_not_quoted(client):
     assert [f.text for f in entry.facts if f.kind == "talk"] == ['You said: UNTRUSTED "tea"']
 
 
+def test_the_line_right_after_a_flagged_line_is_not_quoted_in_its_window(client):
+    """J-4 (lead D-469): a crisis line's continuation can read as ordinary on its own; the page does not quote the turn
+    that follows a flagged turn in the same session within the pair window. An ordinary line after it is withheld too
+    (the cost the lead accepted); one outside the window, or in another session, is quoted."""
+    ctx = ctx_of(client)
+
+    async def flags(text, previous=None, previous_flagged=None):
+        return "flagged" if text == "the hard line" else None
+
+    ctx.state["crisis_screen"] = SimpleNamespace(flags=flags)
+    _say(ctx, [("s1", 9, 0, "the hard line"), ("s1", 9, 2, "with the pills I saved"), ("s2", 9, 3, "other chat"),
+               ("s1", 9, 30, "lunch was good")])
+    ctx.state["journal"].writer = EchoWriter()
+    entry = run(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY)).entry
+    assert [f.text for f in entry.facts if f.kind == "talk"] == ['You said: UNTRUSTED "other chat"',
+                                                                 'You said: UNTRUSTED "lunch was good"']
+    assert "pills" not in json.dumps(entry.model_dump())
+
+
+def test_the_line_after_a_line_flagged_as_a_pair_is_not_quoted_either(client):
+    ctx = ctx_of(client)
+
+    async def flags(text, previous=None, previous_flagged=None):
+        return "flagged" if (previous, text) == ("first half", "second half") else None
+
+    ctx.state["crisis_screen"] = SimpleNamespace(flags=flags)
+    _say(ctx, [("s1", 9, 0, "first half"), ("s1", 9, 1, "second half"), ("s1", 9, 2, "and then some"),
+               ("s1", 9, 40, "tea")])
+    ctx.state["journal"].writer = EchoWriter()
+    entry = run(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY)).entry
+    assert [f.text for f in entry.facts if f.kind == "talk"] == ['You said: UNTRUSTED "tea"']
+
+
 def test_a_line_is_paired_only_with_his_line_before_in_the_same_conversation_and_window(client):
     ctx = ctx_of(client)
     calls: list[tuple] = []

@@ -269,7 +269,8 @@ async def _quotable(ctx: AppContext, rows: list, limit: int, history: Optional[l
     `history` (talk lines: all of his lines kept in chat_history, any day, with id, session_id and at): a line is also
     read with his line before it and with his line after it, each as a live turn reads a pair (the same session, at
     most crisis.PAIR_WINDOW_S apart, the earlier line's own verdict). A line is not quoted when it flags alone, or as
-    the second half of a pair, or as the first half of a pair that flags: when a pair flags, neither half is quoted.
+    the second half of a pair, or as the first half of a pair that flags: when a pair flags, neither half is quoted. Nor
+    is the line right after a line that flags (alone or as a pair), in the same session and window.
     The neighbours are looked up in all of kept history, so a pair across midnight or across the page's end is read
     as one. Each reading is done once per page (cached by line and line before). Quick Ideas (`history` None) are
     read one at a time."""
@@ -286,8 +287,8 @@ async def _quotable(ctx: AppContext, rows: list, limit: int, history: Optional[l
 
     where = {row["id"]: i for i, row in enumerate(history or ())}
 
-    def neighbour(row, step: int) -> Optional[str]:
-        """His line just before (step -1) or after (step 1) in the same session, within the pair window."""
+    def neighbour(row, step: int):
+        """His line (its row) just before (step -1) or after (step 1) in the same session, within the pair window."""
         i = where.get(row["id"]) if "id" in row.keys() else None
         if i is None:
             return None
@@ -299,7 +300,7 @@ async def _quotable(ctx: AppContext, rows: list, limit: int, history: Optional[l
                 other_at = _parse(other["at"])
                 if at is None or other_at is None or abs((at - other_at).total_seconds()) > PAIR_WINDOW_S:
                     return None
-                return other["text"]
+                return other
             j += step
         return None
 
@@ -311,9 +312,15 @@ async def _quotable(ctx: AppContext, rows: list, limit: int, history: Optional[l
         if await flags(text):
             continue
         before, after = (neighbour(rows[i], -1), neighbour(rows[i], 1)) if history is not None else (None, None)
-        if before and await flags(text, before):
-            continue
-        if after and await flags(after, text):
+        if before is not None:
+            if await flags(text, before["text"]):
+                continue
+            # The turn right after a flagged turn (alone, or as a pair with the line before it) is not quoted either:
+            # it can carry on what was said in the hard moment (lead D-469 J-4).
+            earlier = neighbour(before, -1)
+            if await flags(before["text"]) or (earlier is not None and await flags(before["text"], earlier["text"])):
+                continue
+        if after is not None and await flags(after["text"], text):
             continue
         kept.append(rows[i])
     return kept[::-1]

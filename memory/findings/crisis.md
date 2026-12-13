@@ -457,3 +457,8 @@ Scratch merge of the lead fa6280f8 and 4fede1be (never pushed), CrisisScreenPari
 Why: phone-meaning puts the meaning encoder on the crisis screen's own gate and arrays (CrisisScreen.swift changes); D-429 wa
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23623 K = 10 changes 10 parity readings and 120 closer readings, with 4 decisions changed
+Tried K = 10 (the turn-before cut at 10 pieces; the timing script sets ALONE_PAST = 10) on the tree before J-1, then regenerated the vectors. parity.json: 10 of 366 readings changed, 1 decision (an ordinary dev4 line newly carded). route.json: 1 of 729 readings changed, 0 decisions. closer.json: 120 of 900 readings changed, 3 decisions (one crisis line newly carded, two ordinary lines newly falsely carded). long_pairs.json and sentence_reads.json: no change. The tiny test model's files were unchanged. Not measured: the added p50 time (the Linux script was written but not run).
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12330 tool","169e526f:L12333 agent","169e526f:L12338 tool","169e526f:L12342 tool","169e526f:L12358 agent","169e526f:L12366 agent"],"by":["claude-code"]} -->
