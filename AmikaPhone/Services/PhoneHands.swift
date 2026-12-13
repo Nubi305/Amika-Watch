@@ -77,6 +77,10 @@ final class PhoneHands {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
             reply = decide() ?? reply
         }
+        // needs-you: a booking iOS did not take lists a couldNot item, with the hands' own line for it (from `act`'s tries).
+        triedLast = []
+        let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it
+        defer { noteCouldNot(turn: turnId ?? id, asked: text, byTheirWords: read != nil, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
         if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }
         outcomes.record(turnId, HandsOutcome.of(reply, intent: read?.0))
         // "Which one should I cancel?": his next turn may answer it (round 6).
@@ -94,6 +98,7 @@ final class PhoneHands {
         var tried: [(HandsBooking, HandsBookResult)] = []
         var refusedCancels: [HandsBooking] = []
         defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }
+        defer { triedLast = tried }  // needs-you: what was tried, read by `noteCouldNot`
         // Round 30b (33-9): every action is tried, a refused one does not stop the rest; her line says which went.
         for action in reply.actions {
             switch action {
@@ -165,8 +170,9 @@ final class PhoneHands {
         // and an answer that comes after withdraws what it booked: what rings is what is in her list.
         let wait = HandsWait()
         let id = note.identifier
+        let tag = NeedsYouNotification.tag(booking)  // needs-you: a reminder's Done and Later (1 hour); nil for the rest
         let answer = await Deadline.value(within: Self.bookWait) { () async -> Bool? in
-            let took = await ReminderBooking.bookWaiting(note)
+            let took = await ReminderBooking.bookWaiting(note, tag: tag)
             if took, wait.gaveUp { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id]) }
             return took
         }
@@ -193,7 +199,8 @@ final class PhoneHands {
     }
 
     private func save() {
-        PhonePrivateFiles.write(PrivateFiles.hands, ledger.items.isEmpty ? nil : try? JSONEncoder().encode(ledger))
+        // needs-you: the reminders that fired stay in the ledger 7 days, so an empty `items` no longer means no file.
+        PhonePrivateFiles.write(PrivateFiles.hands, ledger.isEmpty ? nil : try? JSONEncoder().encode(ledger))
     }
 
     /// Every turn's entry, whichever path answers it (PhoneModel; round 4): the slot waits one turn only, so a turn the
@@ -207,6 +214,29 @@ final class PhoneHands {
     /// Round 30: what the hands did with `turnId` (acted, asked, refused, nothing), once; nil when the hands did not
     /// answer that turn or `line` was called without its id.
     func outcome(turnId: String) -> HandsOutcome? { outcomes.take(turnId) }
+
+    /// needs-you: the bookings the last `act` tried, and iOS's answer to each.
+    private var triedLast: [(HandsBooking, HandsBookResult)] = []
+
+    /// needs-you: when a booking their own words asked for (not a confirm or an undo) was not taken, it waits on them.
+    private func noteCouldNot(turn: String, asked text: String, byTheirWords asked: Bool, ifNotAllowed: String?, wipes: Int) {
+        defer { triedLast = [] }
+        guard asked, triedLast.contains(where: { $0.1 != .booked }),
+              let line = HandsLine.acted(triedLast.filter { $0.1 != .booked }, cancelRefused: [], cancelledToo: 0,
+                                         ifNotAllowed: ifNotAllowed, clock: HandsClock(now: Date(), timeZone: .current)) else { return }
+        PhoneNeedsYou.shared.couldNot(turn: turn, asked: text, line: line, wipes: wipes)
+    }
+
+    /// needs-you: the reminders whose time passed, still in the ledger (HandsLedger.fired), read when the list is read.
+    func firedReminders(now: Date) -> [HandsBooking] { ledger.fired(now: now) }
+
+    /// needs-you's Later: the fired reminder `source` booked again at `at`, through `book` and the ledger (the same
+    /// path as any reminder she books). False when it is not among the fired ones or iOS did not take it.
+    @discardableResult
+    func rebook(source: String, at: TimeInterval, now: Date) async -> Bool {
+        guard let again = NeedsYouList.rebooked(source: source, at: at, fired: ledger.fired(now: now), now: now) else { return false }
+        return await book(again) == .booked
+    }
 
     /// Round 30: Delete All's sweep of the private files (PhonePrivateFiles.deleteAll) runs after `wipe` and takes the
     /// ledger's file: called after it, this writes back the ledger of what iOS refused to cancel (nothing when all went).

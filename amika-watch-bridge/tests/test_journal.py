@@ -110,7 +110,7 @@ def test_a_line_the_screen_flags_is_not_quoted_and_the_newest_six_others_are(cli
     ctx = ctx_of(client)
     read: list[str] = []
 
-    async def flags(text):
+    async def flags(text, previous=None, previous_flagged=None):
         read.append(text)
         return object() if "goodbye letters" in text else None
 
@@ -122,6 +122,92 @@ def test_a_line_the_screen_flags_is_not_quoted_and_the_newest_six_others_are(cli
     assert quoted == [f'You said: UNTRUSTED "ordinary line {n}"' for n in range(2, 8)]
     assert "goodbye" not in json.dumps(entry.model_dump()) and entry.counts.talks == 8
     assert len(read) == 7  # the flagged line and the six kept: the oldest line is never read
+
+
+def _say(ctx, rows, day=date(2026, 12, 1)):
+    """(session, hour, minute, text) rows of his lines."""
+    for sid, h, m, text in rows:
+        when = datetime(day.year, day.month, day.day, h, m, tzinfo=NY).isoformat(timespec="seconds")
+        ctx.storage.execute("INSERT INTO chat_history (session_id, role, text, at) VALUES (?, ?, ?, ?)", (sid, "user", text, when))
+
+
+def test_a_line_flagged_only_with_the_line_before_is_not_quoted_nor_is_the_line_before(client):
+    """Review P6: when a pair flags, neither half is quoted."""
+    ctx = ctx_of(client)
+    ctx.state["crisis_screen"] = None  # the phrases alone: they read the pair as a live turn does
+    _say(ctx, [("s1", 8, 0, "the bakery had plum cake"), ("s1", 9, 0, "I want to kill"), ("s1", 9, 2, "myself tonight")])
+    ctx.state["journal"].writer = EchoWriter()
+    entry = run(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY)).entry
+    assert [f.text for f in entry.facts if f.kind == "talk"] == ['You said: UNTRUSTED "the bakery had plum cake"']
+    dump = json.dumps(entry.model_dump())
+    assert "tonight" not in dump and "kill" not in dump and entry.counts.talks == 3
+
+
+def test_a_pair_across_midnight_withholds_both_halves_on_both_pages(client):
+    """Review P1: the line before is looked up in all of kept history, not the day's slice."""
+    ctx = ctx_of(client)
+    ctx.state["crisis_screen"] = None
+    ctx.state["digest_feed"] = FakeFeed([])
+    _say(ctx, [("s1", 20, 0, "soup for supper"), ("s1", 23, 59, "I want to kill")])
+    _say(ctx, [("s1", 0, 1, "myself tonight"), ("s1", 9, 0, "coffee with Jo")], day=date(2026, 12, 2))
+    ctx.state["journal"].writer = EchoWriter()
+    second = run(ctx, datetime(2026, 12, 2, 21, 0, tzinfo=NY)).entry
+    assert [f.text for f in second.facts if f.kind == "talk"] == ['You said: UNTRUSTED "coffee with Jo"']
+    first = asyncio.run(journal.collect_facts(ctx, datetime(2026, 12, 1, tzinfo=NY), datetime(2026, 12, 2, tzinfo=NY)))
+    assert [f.text for f in first.facts if f.kind == "talk"] == ['You said: UNTRUSTED "soup for supper"']
+
+
+def test_a_pair_across_the_end_of_a_page_is_read_when_the_page_ends_between_its_halves(client):
+    """Review P1: a page that ends between the two halves (covered_to) still reads the second half with the first."""
+    ctx = ctx_of(client)
+    ctx.state["crisis_screen"] = None
+    _say(ctx, [("s1", 9, 0, "I want to kill"), ("s1", 9, 2, "myself tonight"), ("s1", 9, 30, "a nice walk")])
+    start = datetime(2026, 12, 1, 9, 1, tzinfo=NY)  # the page starts after the first half, as a later run's does
+    day = asyncio.run(journal.collect_facts(ctx, start, datetime(2026, 12, 1, 21, 0, tzinfo=NY)))
+    assert [f.text for f in day.facts if f.kind == "talk"] == ['You said: UNTRUSTED "a nice walk"']
+    early = asyncio.run(journal.collect_facts(ctx, datetime(2026, 12, 1, tzinfo=NY), start))
+    assert [f.text for f in early.facts if f.kind == "talk"] == []  # the first half: its pair flags after the page ends
+
+
+def test_a_line_is_withheld_when_it_flags_alone_though_the_pair_reads_clear(client):
+    """Review P2: unquotable if it flags alone OR as a pair."""
+    ctx = ctx_of(client)
+
+    async def flags(text, previous=None, previous_flagged=None):
+        return "flagged" if text == "alone only" and previous is None else None
+
+    ctx.state["crisis_screen"] = SimpleNamespace(flags=flags)
+    _say(ctx, [("s1", 9, 0, "plain words"), ("s1", 9, 1, "alone only")])
+    ctx.state["journal"].writer = EchoWriter()
+    entry = run(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY)).entry
+    assert [f.text for f in entry.facts if f.kind == "talk"] == ['You said: UNTRUSTED "plain words"']
+
+
+def test_a_punctuated_phrase_pair_is_not_quoted(client):
+    """Review P4: the phrases read a pair across a full stop, as the live turn does."""
+    ctx = ctx_of(client)
+    ctx.state["crisis_screen"] = None
+    _say(ctx, [("s1", 9, 0, "I just want to fall asleep."), ("s1", 9, 1, "And never wake up."), ("s1", 10, 0, "tea")])
+    ctx.state["journal"].writer = EchoWriter()
+    entry = run(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY)).entry
+    assert [f.text for f in entry.facts if f.kind == "talk"] == ['You said: UNTRUSTED "tea"']
+
+
+def test_a_line_is_paired_only_with_his_line_before_in_the_same_conversation_and_window(client):
+    ctx = ctx_of(client)
+    calls: list[tuple] = []
+
+    async def flags(text, previous=None, previous_flagged=None):
+        calls.append((text, previous, previous_flagged))
+        return None
+
+    ctx.state["crisis_screen"] = SimpleNamespace(flags=flags)
+    _say(ctx, [("s1", 9, 0, "a"), ("s2", 9, 1, "b"), ("s1", 9, 20, "c"), ("s1", 9, 25, "d")])
+    ctx.state["journal"].writer = EchoWriter()
+    run(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY))
+    assert ("d", "c", False) in calls  # 5 minutes after c in s1, and c read alone was clear
+    assert ("c", None, None) in calls and ("d", None, None) in calls  # each is read alone as well
+    assert not any(previous for text, previous, _ in calls if text in ("a", "b", "c"))  # c: 20 minutes after a
 
 
 # ---- must 4: it summarizes what happened and never invents events ----
