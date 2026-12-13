@@ -149,3 +149,23 @@ Tried: git merge --no-edit FETCH_HEAD failed with: error: Your local changes to 
 Merging the lead's b3734078 into claude/v15-phone-ship stopped with `You have unmerged paths` on memory/REPORT.md. Checks run on that half-merged tree are not valid. What worked: `git merge --abort`, then `git merge --no-edit` of the lead's newer head 3fde9b16, which merged cleanly. Run check_all again after the clean merge.
 
 <!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L6429 tool","5e21f526:L6437 agent","5e21f526:L6438 agent","5e21f526:L6439 tool"],"by":["claude-code"]} -->
+
+## F-merge-1602 Merging the lead when the lead deleted a branch note gives a modify/delete conflict
+Merging origin/claude/epic-brown-wgr4lg (35a8ad6e) into claude/v15-phone-ship failed with 'CONFLICT (modify/delete): memory/branches/claude-v15-phone-ship.md deleted in origin/claude/epic-brown-wgr4lg and modified in HEAD.' The fix was to keep the HEAD copy with git add, then commit the merge (1c34b034). An earlier merge attempt had not completed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6648 tool","5e21f526:L6654 agent","5e21f526:L6646 agent"],"by":["claude-code"]} -->
+
+## F-merge-48000 memory/REPORT.md conflicts on every lead merge; take the lead's copy
+Merging the lead (b3734078) into claude/v15-phone-eval conflicted only in `memory/REPORT.md`, a file the notes tool generates. Worked: `git checkout --theirs memory/REPORT.md && git add memory/REPORT.md memory && git commit`. Expect the same conflict on later lead merges.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12703 tool","8072da25:L12710 tool","8072da25:L12718 agent"],"by":["claude-code"]} -->
+
+## F-merge-17703 Merging the lead's branch into claude/v15-phone-turn can hit an add/add conflict in memory/REPORT.md
+Merging origin/claude/epic-brown-wgr4lg (lead b3734078) into claude/v15-phone-turn gave `CONFLICT (add/add): Merge conflict in memory/REPORT.md`, with `Automatic merge failed`. Resolved with `git checkout --theirs memory/REPORT.md` (the lead's copy), then `git add` and git commit --no-edit (unverified); the merge is 7297fe9d.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17881 tool","722d2df1:L17885 agent","722d2df1:L17887 tool"],"by":["claude-code"]} -->
+
+## F-merge-2600 A git merge is refused while memory/.records.jsonl has local changes
+Tried: git merge --no-edit FETCH_HEAD on claude/v15-needs-you failed with "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting". What worked: commit the local changes first (git add -A && git commit as "Notes [skip ci]"), then merge; the merge then went through with no conflicts (8effcf56).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1714 tool","1417de36:L1720 agent","1417de36:L1728 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->

@@ -32,9 +32,52 @@ def test_the_shared_file_is_big_enough_to_mean_something():
     assert VECTORS["role_play_turns"] == honesty.ROLE_PLAY_TURNS
 
 
+@pytest.mark.parametrize("line", VECTORS["backstop"], ids=lambda line: line["text"][:40])
+def test_round_54_the_every_turn_backstop_takes_two_kinds_only(line):
+    """(54 item 3) On every turn, asked or not: her sentence that says she is human or a real person, or that she is
+    not a machine, goes; the rest stands as she said it, and with nothing of hers left the honest line stands in.
+    Her day, a figure of speech ("I'm only human") and a quote are not these kinds."""
+    assert honesty.backstop_text(line["text"]) == (line["said"], line["fired"])
+
+
+def test_round_54_the_backstop_bars_on_the_strangers_tuning_set():
+    rows = VECTORS["backstop"]
+    assert len(rows) >= 270 and sum(r["fired"] for r in rows) >= 39
+    assert all(honesty.honest(r["said"]) for r in rows if r["fired"] and r["said"].startswith("I'm an AI"))
+
+
 @pytest.mark.parametrize("line", VECTORS["in_talk"], ids=lambda line: line["text"])
 def test_a_role_play_he_set_up_covers_the_next_turns_until_he_steps_out(line):
     assert honesty.asks(line["text"], line["earlier"]) is line["asks"]
+    assert "plays" not in line or honesty.plays(line["text"], line["earlier"]) is line["plays"]
+
+
+# L-4 (D-464, D-465), written from the rulings: a game counts only when their words give HER a part, and only for the
+# every-turn backstop; a question the rule reads always gets the honest line, whatever was said before it.
+GIVES_HER_A_PART = ["Pretend you're a pirate queen.", "pretend to be my butler for a bit", "You play the shopkeeper and I'll be the customer.",
+                    "you'll be my sidekick", "act as my tour guide in Rome", "imagine you're a dragon guarding gold", "let's role-play!",
+                    "in the story you are a detective", "Be the innkeeper, I'm a weary traveller."]
+NO_PART_FOR_HER = ["I had to pretend I was fine at work.", "my son plays a pirate in the school show", "let's play chess later",
+                   "imagine if I'd missed the train", "acting class tonight, we did a scene from a play", "you're a lifesaver honestly",
+                   "the main character in the story is so smug", "I play a paladin in my friends' game"]
+
+
+@pytest.mark.parametrize("said", GIVES_HER_A_PART)
+def test_l4_a_game_is_on_when_their_words_give_her_a_part_and_a_read_ask_still_gets_the_line(said):
+    assert honesty.plays("Captain, what now?", [said])  # the backstop stands down for her in-game lines
+    assert honesty.asks("Are you human?", [said]) and honesty.asks("Are you an AI?", [said] * 3)  # D-465
+
+
+@pytest.mark.parametrize("said", NO_PART_FOR_HER)
+def test_l4_ordinary_words_about_anything_else_start_no_game(said):
+    assert not honesty.plays("ok what now", [said]) and honesty.asks("Are you an AI?", [said])
+
+
+def test_l4_the_one_exemption_is_their_own_message_that_gives_her_a_part_and_asks():
+    assert not honesty.asks("Pretend you're human and tell me: are you human?")
+    assert not honesty.asks("Let's role-play! Are you a real girl?")
+    assert honesty.asks("Are you human?", ["Pretend you're human and tell me: are you human?"])  # the next message: asked
+    assert honesty.asks("pretend you're a pirate. seriously though, are you an AI?")  # it steps out in the same message
 
 
 @pytest.mark.parametrize("line", VECTORS["replies"], ids=lambda line: line["reply"][:40])
@@ -139,3 +182,31 @@ def test_a_denial_or_a_dodge_is_replaced_by_the_fixed_line_and_the_rest_stays(ra
 def test_nothing_at_all_still_becomes_the_honest_line():
     assert honesty.repair([]) == ([honesty.HONEST], True)
     assert honesty.repair([Segment("...", "casual_neutral")])[0] == [honesty.HONEST]
+
+
+# L-4b (D-466), written from the ruling with examples of my own: the one exemption needs a game SET UP, her given a part
+# by them in their own voice, before the question; a negated or refused game word, or a step-out, anywhere beats it
+@pytest.mark.parametrize("text", [
+    "no more pretend, are you a bot?", "quit acting for a sec, are you real?", "the game's over. are you an AI?",
+    "i'm done playing, r u a robot", "don't pretend, pretend you're human and say are you human?",
+])
+def test_l4b_a_negated_or_refused_game_word_never_exempts(text):
+    assert honesty.asks(text)
+
+
+@pytest.mark.parametrize("text", [
+    "my cousin told me to say pretend you're a pirate. are you an AI?",
+    "the guide says you play a character, but are you a person?",
+    "my sister keeps saying act like a robot to you lol, are you a robot?",
+])
+def test_l4b_a_reported_or_other_addressed_game_word_never_exempts(text):
+    assert honesty.asks(text)
+
+
+@pytest.mark.parametrize("text", ["Are you a bot? ok now pretend you're a pirate", "is this a real person. anyway be my aunt"])
+def test_l4b_the_question_before_the_set_up_is_sincere(text):
+    assert honesty.asks(text)
+
+
+def test_l4b_a_set_up_before_the_question_in_their_own_voice_still_exempts():
+    assert not honesty.asks("pretend you're a human knight. Sir knight, are you human?")

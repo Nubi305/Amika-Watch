@@ -42,11 +42,13 @@ def signal(case: dict, look_on: bool) -> d.Signal:
 def vector(case: dict, look_on: bool) -> dict:
     his, hers, context = case["his"], case["hers"], case.get("context", "")
     sig = signal(case, look_on)
-    out, fired = d.check(his, [Segment(hers, d.TONE)], context, sig)
+    given, held = case.get("given", ""), bool(case.get("held"))  # (L-3) his earlier words, a memory ask recall holds
+    out, fired = d.check(his, [Segment(hers, d.TONE)], context, sig, given=given, held=held)
     sentences = d._SENTENCE.findall(d.normalise(hers))
     cls = d.ask(his)
     return {"id": case["id"], "file": case["file"], "his": his, "hers": hers, "context": context,
             "acted": case.get("acted", ""), "away": bool(case.get("away")), "booked": case.get("booked", []), "look_on": look_on, "ask": cls,
+            "given": given, "held_ask": held,
             "topic": d.topic(his), "live": d.live(his, context), "strong": [d.strong(x) for x in sentences],
             "claims": [d.claims(x, cls) for x in sentences] if cls else [],
             "held": [d.held(d.normalise(x), sig) for x in sentences],

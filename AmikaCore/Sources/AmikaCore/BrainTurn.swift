@@ -244,7 +244,7 @@ public final class BrainSession {
         // take()). Nothing left: a FALLBACK line.
         let wide = !proactive && !asked && !crisis && !recalled && BrainRecallCare.asksWide(text)
         // what she was shown this turn: his earlier turns in her prompt, her recall block, her context
-        let ground = recalled || wide ? BrainRecallCare.Ground([text] + recallGiven + [fullContext]) : nil
+        let ground = recalled || wide ? BrainRecallCare.Ground([text] + recallGiven + [fullContext], derive: recallGiven) : nil
         var trimmed = false
         var seen = 0  // her sentences tier 2 has read so far (an answer fragment is only her first)
         let story = !proactive && !asked && !crisis && !unheld && BrainStoryCare.asksHisLife(text)
@@ -263,11 +263,15 @@ public final class BrainSession {
         let deedLastBefore = deedLast
         let taken = proactive || asked || crisis || unheld || story || canon != nil || !deedCare
         let deedContext = wide ? ([fullContext] + recallGiven).joined(separator: "\n\n") : fullContext
-        let deed = taken ? nil : DeedTurn(his: text, context: deedContext, signal: signal)
+        // (#20) a value he gave, asked back, is his; (54 item 6) on a memory ask recall care holds, her recall block's
+        // values too, and the live topic waits for her values
+        let recallHeld = (recalled && !unheld) || (wide && BrainRecallCare.held(text, said: recallGiven, context: fullContext))
+        let hisBefore = (given.map(\.0) + (recallHeld ? [recall.block] : [])).joined(separator: "\n")
+        let deed = taken ? nil : DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: recallHeld)
         // Round 2i: on a turn honesty, canon or story owns, deed care judges her own words after that rule's repair and
         // drops only her claims; the owner's line is never read or cut (DeedCare.afterOwner). Never on crisis or unheld.
         let mark = deed == nil && (asked || story || canon != nil) && !(proactive || crisis || unheld) && deedCare
-            ? DeedTurn(his: text, context: deedContext, signal: signal) : nil
+            ? DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: recallHeld) : nil
         var deedCounted = false
         func deedFired() {
             if !deedCounted { fired.deed += 1 }
@@ -298,8 +302,17 @@ public final class BrainSession {
             let first = said.first ?? BrainSegment("", BrainRules.defaultEmotion)
             emit(.surface(mode: mode, reply: first.text, tone: first.tone))
         }
+        var backstopped = false  // round 54 item 3: a sentence of hers said she is human, or not a machine
+        // (56) a game he set up stands the backstop down, never on a crisis turn, never when he asks in earnest, and
+        // only while the game lasts; only his own messages are read, so a game she started does not count
+        let playing = !proactive && !asked && !crisis && Honesty.plays(text, earlier: history.filter { $0.kind == "talk" }.map(\.text))
         func take(_ freshIn: [BrainSegment], more: Bool) {
             var fresh = freshIn
+            if !playing {  // false whatever he asked: on every turn, first; a game he set up is the game's
+                let (out, stopped) = BrainHonesty.backstop(fresh)
+                fresh = out
+                backstopped = backstopped || stopped
+            }
             if !day.isEmpty && !crisis {
                 let (out, didFire) = BrainDayCare.repair(fresh, day: day, hisWords: hisWords, greeting: greeting, asked: dayAsked, earlier: said)
                 fresh = out
@@ -354,6 +367,12 @@ public final class BrainSession {
                     deedLast = deedLastBefore
                     fired.story += 1
                 }
+            }
+            if backstopped && !asked {  // a read ask: honesty's own repair below answers it and counts
+                fired.honesty += 1
+                // (57-1) the honest line goes in whenever a sentence went: first, or last once her first sentence was out
+                let line = BrainSegment(Honesty.honestPlainLine, "casual_neutral")
+                said = surfaced ? said + [line] : [line] + Array(said.prefix(BrainRules.maxSegments - 1))
             }
             if deedEnds, let deed, deed.gate {  // her reply ended: a bare "Sure!" still waiting is her line, or nothing
                 let (tail, didFire) = DeedCare.finish(deed)

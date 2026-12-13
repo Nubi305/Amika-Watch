@@ -73,6 +73,13 @@ final class PhoneModel {
     /// (TurnDoor.Reports: at most two, nothing after flagged or clear).
     var onScreened: (@MainActor (_ turnId: String, _ source: TurnDoor.Source, _ screened: TurnDoor.Screened) -> Void)?
 
+    /// Ways-in's crisis sheet (reviewer round 42-3, AmikaCore CrisisSheetRule): whether the door still holds turn `id`,
+    /// and whether its card is already beside her line in Chat. Delete All's notice is not counted (round 49-4): its
+    /// card is drawn only in Chat's composer, which may not be the screen in front, so the cover shows the card too.
+    func crisisCardState(turn id: String) -> (turnOpen: Bool, cardShown: Bool) {
+        (reports.isOpen(id), chat.contains { $0.turnId == id && $0.care?.showsCard == true })
+    }
+
     /// The door's turn: its id, the kind its path marked, its caller's screen callback. nil for every other turn.
     private struct DoorTurn {
         let id: String
@@ -386,8 +393,13 @@ final class PhoneModel {
     }
 
     private static func loadSettings() -> AmikaSettings {
-        guard let data = UserDefaults.standard.data(forKey: "amika.settings"),
-              let settings = try? JSONDecoder().decode(AmikaSettings.self, from: data) else { return AmikaSettings() }
+        var settings = AmikaSettings()
+        if let data = UserDefaults.standard.data(forKey: "amika.settings"),
+           let saved = try? JSONDecoder().decode(AmikaSettings.self, from: data) { settings = saved }
+        // -AmikaUITest -AmikaUITestCrisisCardOff: Settings > Crisis support's card switched off for one UI test
+        // (WaysInUITests, the lead's ruling of round 57); never outside a UI test.
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-AmikaUITest"), arguments.contains("-AmikaUITestCrisisCardOff") { settings.crisisCard = false }
         return settings
     }
 
@@ -426,7 +438,7 @@ final class PhoneModel {
             // A late resend after the turn finished (review B1): nothing. Said before Delete All, arriving after it
             // (review 13-a, 48-2), or said while it runs (46-1): never a turn, none of it kept, and its last chunk gets
             // the fixed line, not silence (WatchTurnDoor.chunk).
-            switch watchDoor.chunk(chunk) {
+            switch watchDoor.chunk(chunk, at: Date().timeIntervalSince1970) {
             case .finishedAlready, .dropped(refuse: false), .refused(refuse: false):
                 break
             case .dropped(refuse: true), .refused(refuse: true):
@@ -611,6 +623,11 @@ final class PhoneModel {
                 petCancelled()
             }
         }
+        // Sha 2, find 1: a Talk first seen during Delete All whose last chunk never came: the fixed line once, not
+        // 40 s of silence (48-2). The door keeps no audio of it and takes no turn.
+        for talk in watchDoor.refusedDue(at: now) {
+            refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil)
+        }
     }
 
     private func context() -> TalkContext {
@@ -624,6 +641,9 @@ final class PhoneModel {
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
         // 42-1, 46-1: a Watch Talk while Delete All runs is not answered by her: the fixed line, so it does not wait
         guard !refusesTurns else { return refuseDuringWipe(id: id, sessionId: sessionId, typed: nil) }
+        // 63-1 (lead): a turn the wipe fenced (from before Delete All) ends no busy notice and opens no report; nothing
+        // of it was transcribed, so there is nothing to screen. The door refuses it too (dropped past the wipe's end).
+        guard !gone(id) else { return }
         busyNotice.turnTaken()  // 48-3: a turn taken on the Watch ends the notice too
         reports.begin(id, .watch)
         watchTurns.begin(id, now: Date())
@@ -1186,7 +1206,7 @@ extension PhoneModel {
         // 48-2: they are dropped (none kept) and its last chunk is answered with the fixed line, not silence.
         // 49-3: one whose last chunk had already come (it waited for a gap) gets nothing more: the late line once, now,
         // before delete_all reaches the Watch.
-        for talk in watchDoor.wipeAssemblers() {
+        for talk in watchDoor.wipeAssemblers(at: Date().timeIntervalSince1970) {
             refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil, late: true)
         }
         liteDraft = ""
