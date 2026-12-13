@@ -711,3 +711,8 @@ testkit/evals/amika_evals/character/brains.py takes DEFAULT_SWIFT = AmikaCore/.b
 Lead's instruction for round 4: 'If nothing does, propose the smallest change ... and send it to me; don't edit phone-turn's or phone-mind's files.' Send the lead the change; the lead decides and merges it.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2944 tool","169e526f:L3191 agent"],"by":["claude-code"]} -->
+
+## F-process-23601 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
+On 2026-12-13 the merge of the lead's ce1639ba (2e29eda1) was pushed as b19aa238 although check_all.sh had exited 1 (AmikaCore swift test crashed: glibc malloc assertion, signal 6). The push ran in a command that printed the gate's exit file and then pushed regardless. Read the exit code before any push; chain the push with && on 'grep -q "^exit 0"' or push in a separate step.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
