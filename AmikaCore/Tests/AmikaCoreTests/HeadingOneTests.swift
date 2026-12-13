@@ -173,3 +173,22 @@ extension HeadingOneTests {
         #expect(strength(exam, "My cousin has a pottery exam at the old granary on Friday.") < .says)
     }
 }
+
+/// Fresh set 7 (written blind after the freeze, then read to fix: spoiled for judging): a third-person possessive
+/// before the person's thing is another owner ("Lorcan said his birthday is on…"); and a same-words line in the
+/// first person of a small number fact is listed.
+extension HeadingOneTests {
+    @Test func anotherPossessiveBeforeTheThing() {
+        let birthday = "Her birthday is on 14 March."
+        #expect(strength(birthday, "Lorcan said his birthday is on 14 March, which is why he's always broke.") < .says)
+        #expect(strength(birthday, "Pip, our terrier, has his birthday on 14 March.") < .says)
+        #expect(strength(birthday, "My birthday is on 14 March.") == .says)
+        #expect(strength(birthday, "Her birthday is on 14 March.") == .says)
+    }
+
+    @Test func aSmallNumberFactSaidInTheFirstPerson() {
+        let hens = "They keep three hens."
+        #expect(strength(hens, "I keep three hens.") == .says)
+        #expect(strength(hens, "Our neighbour keeps three hens.") < .says)
+    }
+}

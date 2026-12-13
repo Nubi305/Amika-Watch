@@ -218,6 +218,9 @@ public struct ForgetNeedles: Sendable, Equatable {
                 let slot = tokens[i - 1]
                 if slot == "'s" || slot.hasSuffix("s'") {
                     if i < 2 || !(term(tokens[i - 2]).map { own.contains($0) } ?? false) { return false }
+                } else if ["his", "her", "their", "your", "its"].contains(slot), !group.subjectWords.contains(slot) {
+                    // another possessive than the fact's own ("Lorcan said his birthday…"): set 7
+                    return false
                 } else if !personWords.union(group.subjectWords).union(["my", "our", "the", "a", "an"]).contains(slot),
                           let t = term(slot), !own.contains(t), !group.value.contains(t) {
                     return false
@@ -778,13 +781,20 @@ extension MemoryStore {
                 let n = fold(p)
                 if let g = group(p), g.words.count >= 2, !g.marked.isEmpty, !out.phrases.contains(n) { out.phrases.append(n) }
             }
-            if withWords, let g = group(w), !g.marked.isEmpty, !out.groups.contains(g) { out.groups.append(g) }
+            // a fact of common words only stays matchable when its value is a number and every other word of it is
+            // needed beside it ("They keep three hens": set 7, its own words in the first person were listed nowhere)
+            if withWords, let g = group(w), !g.marked.isEmpty || countedWhole(g), !out.groups.contains(g) { out.groups.append(g) }
             if withWords {
                 for name in valueNames(w) where !out.valueNames.contains(name) { out.valueNames.append(name) }
                 for name in properNames(w) where !out.properNames.contains(name) && !out.valueNames.contains(name) { out.properNames.append(name) }
             }
         }
         return out
+    }
+
+    /// A group of common words whose value is a number, with two or more words beside it, all needed.
+    static func countedWhole(_ g: ForgetNeedles.Group) -> Bool {
+        g.anchorWhole && g.anchor.count >= 2 && !g.value.isEmpty && g.value.allSatisfy { $0.allSatisfy(\.isNumber) }
     }
 
     /// One text's content terms (not function words: `functionWords`) and its distinctive ones.
