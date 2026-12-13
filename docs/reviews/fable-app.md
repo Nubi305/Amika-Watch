@@ -4052,5 +4052,5 @@ matching `WatchTurn` and `FableRound54`, 49 tests in 8 suites pass. **59-1 is cl
   it, which 48-2 says are dropped. Concrete: chunk 1 arrives, the iPhone asks for chunk 0, Delete All starts and
   ends, the resent chunk 0 arrives: `.take`, and 5 s later 320 bytes are handed out. Tests:
   `tests-on-lead/fable_round61_resend_after_wipe.swift.txt` (suite `FableRound61ResendAfterWipe`, 2 tests, both
-  fail at e3f59b79). The same two lines are on the lead 9fda6f61, so it is not new in this sha. Not measured: how
+  fail at e3f59b79). The lead 9fda6f61 does the same by reading (its `wipeEnds` empties `dropped`, :134, and :45 reads the chunk's stamp), so it is not new in this sha; the tests were not run on the lead. Not measured: how
   long a wipe runs on a phone against a resend's delivery time, so how often this window opens.
