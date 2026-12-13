@@ -2845,3 +2845,19 @@ the crisis screen's model and tokenizer (only the phrase reader); the context li
 text is made by the app, not typed); AmikaPhone and AmikaWatch code (do not build on Linux); 32-bit Int on the real
 Watch (the lead's lint covers literals, not sums at run time: on a 32-bit Int the reader's `1_000_000_000_000 +
 whole * 1000` cannot hold at all; read, not run); a real phone.
+
+### The same probe on lead daef3245 (after the Watch-build fix), and the one-off glibc death
+
+Same 900 turns, same direct calls. Swift traps 68 of 900 (79 on fdfd29cb; no new ones; the 11 that no longer trap
+were the sum's overflow on decimals, and they now equal Python), all 68 in `BrainRecallCare.numbers`
+(BrainCare.swift:439 38, :446 26, :454 4); elsewhere 0. Port differences 0 of 832 finished turns. Python: 0 errors,
+0 of 900 turns changed against fdfd29cb (ordinary 0 of 60). Direct calls: 14,168, 0 traps.
+
+The lead's question on a single `swift test` death in glibc's malloc (signal 6, no test name) on crisis-reach's
+tree: in my runs this week no such death was recorded (filtered subsets only, never the whole suite). Read on
+daef3245 for state written from two threads without a lock: MeaningEncoder.swift, MeaningRank.swift (MeaningNear,
+MeaningFollowsScreen), CrisisScreen.swift, the raw-pointer maths of CrisisScreenModel.swift, and the shared-state
+parts of MeaningEncoderTests, MeaningTimingTests, MeaningSharesAThreadTests, CrisisScreenGateTests and
+WatchTurnInterleavingTests: none found. One suspicion, read and not run, no defect shown: the hand-made
+TaskExecutor in MeaningSharesAThreadTests (jobs kept as UnownedJob and run later on a dispatch queue beside an
+endless task cancelled at the test's end). Not run under a sanitizer here.

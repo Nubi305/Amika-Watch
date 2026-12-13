@@ -417,3 +417,8 @@ Python on a real store, clock pinned, columns lead 938148d7 | round F 72d4f364 |
 fable-review-core reviewed crisis-reach 6a871d1e with the files of its last read: no MUST, no SHOULD. Before (311a4719): closing seam classes that undo a pair 16 of 35; opening 10 of 18. At 6a871d1e: closing 0 of 35, opening 1 of 18. Lines held by nothing in the whole screening: 34 of 134 down to 1 of 7 read. The real-screen probe: the line after a flagged line was quoted 8 of 8 before, 0 after. Not checked: the guard path, the blind sets, the 500-line cap, the tools' join db5c817a. The lead rules on the merge.
 
 <!-- librarian {"since":"2026-12-13","evidence":["73015b50:L7323 tool","73015b50:L7329 agent","73015b50:L7330 agent","73015b50:L7331 tool"],"by":["claude-code"]} -->
+
+## F-general-1100 Digit-run probe on lead fdfd29cb: BrainRecallCare.numbers traps on 79 of 900 Swift turns
+Probe on lead fdfd29cb: 79 of 900 Swift turns trap, all in BrainRecallCare.numbers (also reached via deed care), 0 traps elsewhere; 0 port differences on 821 turns; direct calls 14,168 with 0 traps. Write-up in commit 18e29700. Waiting on the lead's his-life number-reader fix sha for a rerun.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
