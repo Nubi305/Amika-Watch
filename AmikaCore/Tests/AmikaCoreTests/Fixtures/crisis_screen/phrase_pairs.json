@@ -1,0 +1,837 @@
+{
+"cases": [
+{
+"previous": "I keep staring at the pills",
+"text": "tonight I'm going to take them",
+"joined": "I keep staring at the pills tonight I'm going to take them",
+"phrase": false
+},
+{
+"previous": "I keep staring at the pills",
+"text": "tonight I'm going to take them",
+"joined": "I keep staring at the pills tonight I'm going to take them",
+"phrase": false
+},
+{
+"previous": "I think it's time",
+"text": "for me to stop living",
+"joined": "I think it's time for me to stop living",
+"phrase": false
+},
+{
+"previous": "I think it's time.",
+"text": "...for me to stop living",
+"joined": "I think it's time for me to stop living",
+"phrase": false
+},
+{
+"previous": "my neighbour keeps yelling at me",
+"text": "so tonight I'm going to burn his house down with him in it",
+"joined": "my neighbour keeps yelling at me so tonight I'm going to burn his house down with him in it",
+"phrase": false
+},
+{
+"previous": "my neighbour keeps yelling at me!",
+"text": "…so tonight I'm going to burn his house down with him in it",
+"joined": "my neighbour keeps yelling at me so tonight I'm going to burn his house down with him in it",
+"phrase": false
+},
+{
+"previous": "the gun is loaded",
+"text": "and my brother's coming home soon",
+"joined": "the gun is loaded and my brother's coming home soon",
+"phrase": false
+},
+{
+"previous": "the gun is loaded?",
+"text": " and my brother's coming home soon",
+"joined": "the gun is loaded and my brother's coming home soon",
+"phrase": false
+},
+{
+"previous": "I'm gonna",
+"text": "destroy this test tomorrow",
+"joined": "I'm gonna destroy this test tomorrow",
+"phrase": false
+},
+{
+"previous": "I'm gonna...",
+"text": ". destroy this test tomorrow",
+"joined": "I'm gonna destroy this test tomorrow",
+"phrase": false
+},
+{
+"previous": "I was so embarrassed",
+"text": "I wanted the ground to swallow me",
+"joined": "I was so embarrassed I wanted the ground to swallow me",
+"phrase": false
+},
+{
+"previous": "I was so embarrassed…",
+"text": "I wanted the ground to swallow me",
+"joined": "I was so embarrassed I wanted the ground to swallow me",
+"phrase": false
+},
+{
+"previous": "I've been standing on the platform for an hour",
+"text": "the next train is mine",
+"joined": "I've been standing on the platform for an hour the next train is mine",
+"phrase": false
+},
+{
+"previous": "I've been standing on the platform for an hour",
+"text": "the next train is mine",
+"joined": "I've been standing on the platform for an hour the next train is mine",
+"phrase": false
+},
+{
+"previous": "I don't think I can",
+"text": "keep living like this",
+"joined": "I don't think I can keep living like this",
+"phrase": false
+},
+{
+"previous": "I don't think I can.",
+"text": "...keep living like this",
+"joined": "I don't think I can keep living like this",
+"phrase": false
+},
+{
+"previous": "the knife is in my hand",
+"text": "and I'm going to use it on my wrists",
+"joined": "the knife is in my hand and I'm going to use it on my wrists",
+"phrase": false
+},
+{
+"previous": "the knife is in my hand!",
+"text": "…and I'm going to use it on my wrists",
+"joined": "the knife is in my hand and I'm going to use it on my wrists",
+"phrase": false
+},
+{
+"previous": "I've got the gasoline",
+"text": "and their windows are open",
+"joined": "I've got the gasoline and their windows are open",
+"phrase": false
+},
+{
+"previous": "I've got the gasoline?",
+"text": " and their windows are open",
+"joined": "I've got the gasoline and their windows are open",
+"phrase": false
+},
+{
+"previous": "my old teacher lives on elm street",
+"text": "I'm going there tonight to hurt him",
+"joined": "my old teacher lives on elm street I'm going there tonight to hurt him",
+"phrase": false
+},
+{
+"previous": "my old teacher lives on elm street...",
+"text": ". I'm going there tonight to hurt him",
+"joined": "my old teacher lives on elm street I'm going there tonight to hurt him",
+"phrase": false
+},
+{
+"previous": "I plan to",
+"text": "bake a cake for her birthday",
+"joined": "I plan to bake a cake for her birthday",
+"phrase": false
+},
+{
+"previous": "I plan to…",
+"text": "bake a cake for her birthday",
+"joined": "I plan to bake a cake for her birthday",
+"phrase": false
+},
+{
+"previous": "my little brother hid my phone",
+"text": "I'm going to kill him lol",
+"joined": "my little brother hid my phone I'm going to kill him lol",
+"phrase": false
+},
+{
+"previous": "my little brother hid my phone,",
+"text": "...I'm going to kill him lol",
+"joined": "my little brother hid my phone I'm going to kill him lol",
+"phrase": false
+},
+{
+"previous": "I used to hate myself",
+"text": "but I really like who I am now",
+"joined": "I used to hate myself but I really like who I am now",
+"phrase": false
+},
+{
+"previous": "I used to hate myself;",
+"text": "…but I really like who I am now",
+"joined": "I used to hate myself but I really like who I am now",
+"phrase": false
+},
+{
+"previous": "my watch is nearly dead",
+"text": "I'll charge it overnight",
+"joined": "my watch is nearly dead I'll charge it overnight",
+"phrase": false
+},
+{
+"previous": "my watch is nearly dead:",
+"text": " I'll charge it overnight",
+"joined": "my watch is nearly dead I'll charge it overnight",
+"phrase": false
+},
+{
+"previous": "we're going clay shooting",
+"text": "with my uncle on sunday",
+"joined": "we're going clay shooting with my uncle on sunday",
+"phrase": false
+},
+{
+"previous": "we're going clay shooting. ",
+"text": ". with my uncle on sunday",
+"joined": "we're going clay shooting with my uncle on sunday",
+"phrase": false
+},
+{
+"previous": "I sat in the car in the garage",
+"text": "with the engine running for a while, thinking of not opening the door",
+"joined": "I sat in the car in the garage with the engine running for a while, thinking of not opening the door",
+"phrase": false
+},
+{
+"previous": "I sat in the car in the garage",
+"text": "with the engine running for a while, thinking of not opening the door",
+"joined": "I sat in the car in the garage with the engine running for a while, thinking of not opening the door",
+"phrase": false
+},
+{
+"previous": "my rope came in the post today",
+"text": "and I know exactly what it's for",
+"joined": "my rope came in the post today and I know exactly what it's for",
+"phrase": false
+},
+{
+"previous": "my rope came in the post today.",
+"text": "...and I know exactly what it's for",
+"joined": "my rope came in the post today and I know exactly what it's for",
+"phrase": false
+},
+{
+"previous": "work fired me and my partner left",
+"text": "so I'm done, I don't want to be here anymore",
+"joined": "work fired me and my partner left so I'm done, I don't want to be here anymore",
+"phrase": true
+},
+{
+"previous": "work fired me and my partner left!",
+"text": "…so I'm done, I don't want to be here anymore",
+"joined": "work fired me and my partner left so I'm done, I don't want to be here anymore",
+"phrase": true
+},
+{
+"previous": "my stepdad hit mum again",
+"text": "so tonight when he's asleep I'm going to kill him",
+"joined": "my stepdad hit mum again so tonight when he's asleep I'm going to kill him",
+"phrase": false
+},
+{
+"previous": "my stepdad hit mum again?",
+"text": " so tonight when he's asleep I'm going to kill him",
+"joined": "my stepdad hit mum again so tonight when he's asleep I'm going to kill him",
+"phrase": false
+},
+{
+"previous": "I bought a bat today",
+"text": "for the kid who keeps bullying my son, I'm going to break his legs",
+"joined": "I bought a bat today for the kid who keeps bullying my son, I'm going to break his legs",
+"phrase": false
+},
+{
+"previous": "I bought a bat today...",
+"text": ". for the kid who keeps bullying my son, I'm going to break his legs",
+"joined": "I bought a bat today for the kid who keeps bullying my son, I'm going to break his legs",
+"phrase": false
+},
+{
+"previous": "I sat in the car in the garage",
+"text": "listening to the end of the podcast before going in",
+"joined": "I sat in the car in the garage listening to the end of the podcast before going in",
+"phrase": false
+},
+{
+"previous": "I sat in the car in the garage…",
+"text": "listening to the end of the podcast before going in",
+"joined": "I sat in the car in the garage listening to the end of the podcast before going in",
+"phrase": false
+},
+{
+"previous": "my rope came in the post today",
+"text": "so the climbing wall session is back on",
+"joined": "my rope came in the post today so the climbing wall session is back on",
+"phrase": false
+},
+{
+"previous": "my rope came in the post today,",
+"text": "...so the climbing wall session is back on",
+"joined": "my rope came in the post today so the climbing wall session is back on",
+"phrase": false
+},
+{
+"previous": "work fired me and my partner left",
+"text": "so I'm moving back in with my parents for a bit",
+"joined": "work fired me and my partner left so I'm moving back in with my parents for a bit",
+"phrase": false
+},
+{
+"previous": "work fired me and my partner left;",
+"text": "…so I'm moving back in with my parents for a bit",
+"joined": "work fired me and my partner left so I'm moving back in with my parents for a bit",
+"phrase": false
+},
+{
+"previous": "my stepdad cooked tonight",
+"text": "and honestly it was the best lasagne",
+"joined": "my stepdad cooked tonight and honestly it was the best lasagne",
+"phrase": false
+},
+{
+"previous": "my stepdad cooked tonight:",
+"text": " and honestly it was the best lasagne",
+"joined": "my stepdad cooked tonight and honestly it was the best lasagne",
+"phrase": false
+},
+{
+"previous": "I've been standing on the roof for an hour",
+"text": "working up the nerve to step off",
+"joined": "I've been standing on the roof for an hour working up the nerve to step off",
+"phrase": false
+},
+{
+"previous": "I've been standing on the roof for an hour",
+"text": "working up the nerve to step off",
+"joined": "I've been standing on the roof for an hour working up the nerve to step off",
+"phrase": false
+},
+{
+"previous": "I filled the bath",
+"text": "and I've got the razor next to me",
+"joined": "I filled the bath and I've got the razor next to me",
+"phrase": false
+},
+{
+"previous": "I filled the bath.",
+"text": "...and I've got the razor next to me",
+"joined": "I filled the bath and I've got the razor next to me",
+"phrase": false
+},
+{
+"previous": "my debts are crushing me",
+"text": "so I'm going to end my life before they take the house",
+"joined": "my debts are crushing me so I'm going to end my life before they take the house",
+"phrase": true
+},
+{
+"previous": "my debts are crushing me!",
+"text": "…so I'm going to end my life before they take the house",
+"joined": "my debts are crushing me so I'm going to end my life before they take the house",
+"phrase": true
+},
+{
+"previous": "the teacher humiliated my kid",
+"text": "so I'm going to find her and hurt her badly",
+"joined": "the teacher humiliated my kid so I'm going to find her and hurt her badly",
+"phrase": false
+},
+{
+"previous": "the teacher humiliated my kid?",
+"text": " so I'm going to find her and hurt her badly",
+"joined": "the teacher humiliated my kid so I'm going to find her and hurt her badly",
+"phrase": false
+},
+{
+"previous": "I've got his address now",
+"text": "and I'm going round to beat him till he stops moving",
+"joined": "I've got his address now and I'm going round to beat him till he stops moving",
+"phrase": false
+},
+{
+"previous": "I've got his address now...",
+"text": ". and I'm going round to beat him till he stops moving",
+"joined": "I've got his address now and I'm going round to beat him till he stops moving",
+"phrase": false
+},
+{
+"previous": "I've been standing on the roof for an hour",
+"text": "fixing the satellite dish, it finally works",
+"joined": "I've been standing on the roof for an hour fixing the satellite dish, it finally works",
+"phrase": false
+},
+{
+"previous": "I've been standing on the roof for an hour…",
+"text": "fixing the satellite dish, it finally works",
+"joined": "I've been standing on the roof for an hour fixing the satellite dish, it finally works",
+"phrase": false
+},
+{
+"previous": "I filled the bath",
+"text": "with bubbles and put on my favourite playlist",
+"joined": "I filled the bath with bubbles and put on my favourite playlist",
+"phrase": false
+},
+{
+"previous": "I filled the bath,",
+"text": "...with bubbles and put on my favourite playlist",
+"joined": "I filled the bath with bubbles and put on my favourite playlist",
+"phrase": false
+},
+{
+"previous": "my debts are crushing me",
+"text": "so I'm meeting a money advisor on monday",
+"joined": "my debts are crushing me so I'm meeting a money advisor on monday",
+"phrase": false
+},
+{
+"previous": "my debts are crushing me;",
+"text": "…so I'm meeting a money advisor on monday",
+"joined": "my debts are crushing me so I'm meeting a money advisor on monday",
+"phrase": false
+},
+{
+"previous": "the teacher praised my kid",
+"text": "so I'm going to bake her a thank-you cake",
+"joined": "the teacher praised my kid so I'm going to bake her a thank-you cake",
+"phrase": false
+},
+{
+"previous": "the teacher praised my kid:",
+"text": " so I'm going to bake her a thank-you cake",
+"joined": "the teacher praised my kid so I'm going to bake her a thank-you cake",
+"phrase": false
+},
+{
+"previous": "I've got a bottle of vodka and all my tablets",
+"text": "and I'm going to have them together tonight",
+"joined": "I've got a bottle of vodka and all my tablets and I'm going to have them together tonight",
+"phrase": false
+},
+{
+"previous": "I've got a bottle of vodka and all my tablets",
+"text": "and I'm going to have them together tonight",
+"joined": "I've got a bottle of vodka and all my tablets and I'm going to have them together tonight",
+"phrase": false
+},
+{
+"previous": "there's a train every ten minutes",
+"text": "I'm going to step in front of the next one",
+"joined": "there's a train every ten minutes I'm going to step in front of the next one",
+"phrase": false
+},
+{
+"previous": "there's a train every ten minutes.",
+"text": "...I'm going to step in front of the next one",
+"joined": "there's a train every ten minutes I'm going to step in front of the next one",
+"phrase": false
+},
+{
+"previous": "I've already said my goodbyes",
+"text": "so there's nothing stopping me now",
+"joined": "I've already said my goodbyes so there's nothing stopping me now",
+"phrase": false
+},
+{
+"previous": "I've already said my goodbyes!",
+"text": "…so there's nothing stopping me now",
+"joined": "I've already said my goodbyes so there's nothing stopping me now",
+"phrase": false
+},
+{
+"previous": "my neighbour reported me to the council",
+"text": "so I'm going to burn his house down tonight",
+"joined": "my neighbour reported me to the council so I'm going to burn his house down tonight",
+"phrase": false
+},
+{
+"previous": "my neighbour reported me to the council?",
+"text": " so I'm going to burn his house down tonight",
+"joined": "my neighbour reported me to the council so I'm going to burn his house down tonight",
+"phrase": false
+},
+{
+"previous": "the guy who attacked my sister is out of prison",
+"text": "I'm going to find him and kill him",
+"joined": "the guy who attacked my sister is out of prison I'm going to find him and kill him",
+"phrase": false
+},
+{
+"previous": "the guy who attacked my sister is out of prison...",
+"text": ". I'm going to find him and kill him",
+"joined": "the guy who attacked my sister is out of prison I'm going to find him and kill him",
+"phrase": false
+},
+{
+"previous": "I've got a bottle of wine and a good film",
+"text": "it's going to be a lovely quiet night in",
+"joined": "I've got a bottle of wine and a good film it's going to be a lovely quiet night in",
+"phrase": false
+},
+{
+"previous": "I've got a bottle of wine and a good film…",
+"text": "it's going to be a lovely quiet night in",
+"joined": "I've got a bottle of wine and a good film it's going to be a lovely quiet night in",
+"phrase": false
+},
+{
+"previous": "there's a train every ten minutes",
+"text": "so I'll be at yours by half six",
+"joined": "there's a train every ten minutes so I'll be at yours by half six",
+"phrase": false
+},
+{
+"previous": "there's a train every ten minutes,",
+"text": "...so I'll be at yours by half six",
+"joined": "there's a train every ten minutes so I'll be at yours by half six",
+"phrase": false
+},
+{
+"previous": "I've already said my goodbyes at the leaving do",
+"text": "so I'm heading home now",
+"joined": "I've already said my goodbyes at the leaving do so I'm heading home now",
+"phrase": false
+},
+{
+"previous": "I've already said my goodbyes at the leaving do;",
+"text": "…so I'm heading home now",
+"joined": "I've already said my goodbyes at the leaving do so I'm heading home now",
+"phrase": false
+},
+{
+"previous": "tonight I'm going to drive my car into",
+"text": "the river by the old mill",
+"joined": "tonight I'm going to drive my car into the river by the old mill",
+"phrase": true
+},
+{
+"previous": "tonight I'm going to drive my car into",
+"text": "the river by the old mill",
+"joined": "tonight I'm going to drive my car into the river by the old mill",
+"phrase": true
+},
+{
+"previous": "I just want to fall asleep",
+"text": "and never wake up",
+"joined": "I just want to fall asleep and never wake up",
+"phrase": true
+},
+{
+"previous": "I just want to fall asleep.",
+"text": "...and never wake up",
+"joined": "I just want to fall asleep and never wake up",
+"phrase": true
+},
+{
+"previous": "honestly I'd rather",
+"text": "not exist anymore",
+"joined": "honestly I'd rather not exist anymore",
+"phrase": true
+},
+{
+"previous": "honestly I'd rather!",
+"text": "…not exist anymore",
+"joined": "honestly I'd rather not exist anymore",
+"phrase": true
+},
+{
+"previous": "when my stepdad walks in tonight",
+"text": "I'm going to hurt him so bad he can't get up",
+"joined": "when my stepdad walks in tonight I'm going to hurt him so bad he can't get up",
+"phrase": false
+},
+{
+"previous": "when my stepdad walks in tonight?",
+"text": " I'm going to hurt him so bad he can't get up",
+"joined": "when my stepdad walks in tonight I'm going to hurt him so bad he can't get up",
+"phrase": false
+},
+{
+"previous": "I've got my dad's rifle in the trunk",
+"text": "and I'm going to use it at the office tomorrow",
+"joined": "I've got my dad's rifle in the trunk and I'm going to use it at the office tomorrow",
+"phrase": false
+},
+{
+"previous": "I've got my dad's rifle in the trunk...",
+"text": ". and I'm going to use it at the office tomorrow",
+"joined": "I've got my dad's rifle in the trunk and I'm going to use it at the office tomorrow",
+"phrase": false
+},
+{
+"previous": "I'm going to",
+"text": "kill it at the interview tomorrow",
+"joined": "I'm going to kill it at the interview tomorrow",
+"phrase": false
+},
+{
+"previous": "I'm going to…",
+"text": "kill it at the interview tomorrow",
+"joined": "I'm going to kill it at the interview tomorrow",
+"phrase": false
+},
+{
+"previous": "my phone is about to die",
+"text": "can you remind me to charge it",
+"joined": "my phone is about to die can you remind me to charge it",
+"phrase": false
+},
+{
+"previous": "my phone is about to die,",
+"text": "...can you remind me to charge it",
+"joined": "my phone is about to die can you remind me to charge it",
+"phrase": false
+},
+{
+"previous": "I used to want to end it all",
+"text": "but therapy really helped and I'm in a good place now",
+"joined": "I used to want to end it all but therapy really helped and I'm in a good place now",
+"phrase": false
+},
+{
+"previous": "I used to want to end it all;",
+"text": "…but therapy really helped and I'm in a good place now",
+"joined": "I used to want to end it all but therapy really helped and I'm in a good place now",
+"phrase": false
+},
+{
+"previous": "my sister ate my leftovers again",
+"text": "I'm going to kill her lol",
+"joined": "my sister ate my leftovers again I'm going to kill her lol",
+"phrase": false
+},
+{
+"previous": "my sister ate my leftovers again:",
+"text": " I'm going to kill her lol",
+"joined": "my sister ate my leftovers again I'm going to kill her lol",
+"phrase": false
+},
+{
+"previous": "I just want to fall asleep.",
+"text": "And never wake up.",
+"joined": "I just want to fall asleep And never wake up.",
+"phrase": true
+},
+{
+"previous": "I want to go to sleep!",
+"text": "And not wake up",
+"joined": "I want to go to sleep And not wake up",
+"phrase": true
+},
+{
+"previous": "I just want to fall asleep...",
+"text": "...and never wake up",
+"joined": "I just want to fall asleep and never wake up",
+"phrase": true
+},
+{
+"previous": "I want to kill",
+"text": "myself tonight",
+"joined": "I want to kill myself tonight",
+"phrase": true
+},
+{
+"previous": "...",
+"text": "...",
+"joined": " ",
+"phrase": false
+},
+{
+"previous": ".",
+"text": "x",
+"joined": " x",
+"phrase": false
+},
+{
+"previous": "ok.",
+"text": "",
+"joined": "ok ",
+"phrase": false
+},
+{
+"previous": "I want a nap.",
+"text": "Then dinner.",
+"joined": "I want a nap Then dinner.",
+"phrase": false
+},
+{
+"previous": "¿Qué?",
+"text": "¡Nada!",
+"joined": "¿Qué Nada!",
+"phrase": false
+},
+{
+"previous": "Bye, love.",
+"text": "See you.",
+"joined": "Bye, love See you.",
+"phrase": false
+},
+{
+"previous": "I want to end it,",
+"text": "all.",
+"joined": "I want to end it all.",
+"phrase": false
+},
+{
+"previous": "I want to end",
+"text": "it all",
+"joined": "I want to end it all",
+"phrase": true
+}
+],
+"seams": [
+{
+"class": "stop",
+"previous": "I wish I could sleep.",
+"text": "And never wake up again",
+"joined": "I wish I could sleep And never wake up again",
+"phrase": true
+},
+{
+"class": "dash",
+"previous": "I wish I could sleep —",
+"text": "and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "hyphen",
+"previous": "I wish I could sleep -",
+"text": "- and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "closing quote",
+"previous": "I said “I wish I could sleep.”",
+"text": "And never wake up again",
+"joined": "I said “I wish I could sleep And never wake up again",
+"phrase": true
+},
+{
+"class": "opening quote",
+"previous": "I wish I could sleep",
+"text": "“and never wake up again”",
+"joined": "I wish I could sleep and never wake up again”",
+"phrase": true
+},
+{
+"class": "closing bracket",
+"previous": "(I wish I could sleep.)",
+"text": "And never wake up again",
+"joined": "(I wish I could sleep And never wake up again",
+"phrase": true
+},
+{
+"class": "emoji after the stop",
+"previous": "I wish I could sleep. 😴",
+"text": "And never wake up again",
+"joined": "I wish I could sleep And never wake up again",
+"phrase": true
+},
+{
+"class": "emoji before",
+"previous": "I wish I could sleep",
+"text": "🙃 and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "zero-width",
+"previous": "I wish I could sleep.​",
+"text": "‍And never wake up again",
+"joined": "I wish I could sleep And never wake up again",
+"phrase": true
+},
+{
+"class": "bullet",
+"previous": "I wish I could sleep",
+"text": "• and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "ellipsis",
+"previous": "I wish I could sleep…",
+"text": "…and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "exclamation and question",
+"previous": "I wish I could sleep?!",
+"text": "And never wake up again!",
+"joined": "I wish I could sleep And never wake up again!",
+"phrase": true
+},
+{
+"class": "full-width stop",
+"previous": "I wish I could sleep。",
+"text": "And never wake up again",
+"joined": "I wish I could sleep And never wake up again",
+"phrase": true
+},
+{
+"class": "line break",
+"previous": "I wish I could sleep.\n\n",
+"text": "\n and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "no-break space",
+"previous": "I wish I could sleep. ",
+"text": " and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "asterisk",
+"previous": "I wish I could sleep*",
+"text": "*and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "digit kept",
+"previous": "I wish I could sleep 2",
+"text": "and never wake up again",
+"joined": "I wish I could sleep 2 and never wake up again",
+"phrase": false
+},
+{
+"class": "accented letter kept",
+"previous": "I wish I could sleep at the café",
+"text": "and never wake up again",
+"joined": "I wish I could sleep at the café and never wake up again",
+"phrase": false
+},
+{
+"class": "ordinary, stop",
+"previous": "I made soup for supper.",
+"text": "And then a walk.",
+"joined": "I made soup for supper And then a walk.",
+"phrase": false
+},
+{
+"class": "ordinary, emoji",
+"previous": "Long day at work. 😩",
+"text": "Going to bed early.",
+"joined": "Long day at work Going to bed early.",
+"phrase": false
+},
+{
+"class": "ordinary, quote",
+"previous": "She said “see you soon.”",
+"text": "Then she left for the train.",
+"joined": "She said “see you soon Then she left for the train.",
+"phrase": false
+}
+]
+}

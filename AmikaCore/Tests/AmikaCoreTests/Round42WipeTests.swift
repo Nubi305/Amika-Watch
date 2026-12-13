@@ -154,7 +154,7 @@ import Testing
         #expect(model.contains("guard !watchDoor.refusesText(saidAt: request.timestamp) else {\n                refuseDuringWipe(id: request.id, sessionId: request.sessionId, typed: request.text)"))
         let door = try WatchTurnDoorMoveTests.door()
         #expect(door.contains("DeleteAll.saidBefore(timestamp, wipeStartedAt: wipeStartedAt) || refusesTurns"))
-        #expect(door.contains("guard !refusesTurns else { return }\n        if assemblers[id] == nil, !finished.contains(id) {"))
+        #expect(door.contains("guard !refusesTurns else {\n            if !finished.contains(id) { refusing[id] = (now, sessionId) }  // find 1: its clock starts\n            return\n        }\n        if assemblers[id] == nil, !finished.contains(id) {"))
         let look = try #require(model.range(of: "case .lookRequest(let ask):")).upperBound
         let lookGuard = model[look...].prefix(400)
         #expect(lookGuard.contains("guard !refusesTurns else {") && lookGuard.contains("connectivity.send(.lookReply(LookAnswer(id: ask.id, description: DeleteAll.Busy.line,"))

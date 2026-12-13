@@ -138,6 +138,7 @@ final class PhoneModel {
     init(connectivity: PhoneConnectivityManager = .shared) {
         self.connectivity = connectivity
         connectivity.onMessage = { [weak self] in self?.handle($0) }
+        PhoneNeedsYou.shared.attach(self)  // needs-you: Chat's lines (what they told her since) and macPaired
         connectivity.onWatchReachability = { [weak self] in self?.watchReachable = $0 }
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.checkAssemblers() }
@@ -437,7 +438,7 @@ final class PhoneModel {
             // A late resend after the turn finished (review B1): nothing. Said before Delete All, arriving after it
             // (review 13-a, 48-2), or said while it runs (46-1): never a turn, none of it kept, and its last chunk gets
             // the fixed line, not silence (WatchTurnDoor.chunk).
-            switch watchDoor.chunk(chunk) {
+            switch watchDoor.chunk(chunk, at: Date().timeIntervalSince1970) {
             case .finishedAlready, .dropped(refuse: false), .refused(refuse: false):
                 break
             case .dropped(refuse: true), .refused(refuse: true):
@@ -560,6 +561,8 @@ final class PhoneModel {
             case .drop:  // said before Delete All: gone with everything else; the Watch may forget it too
                 connectivity.sendOrQueue(.quickIdeaAck(id: idea.id, timestamp: Date().timeIntervalSince1970))
             }
+        case .needsYou(let m):  // needs-you's list on the Watch (PhoneNeedsYou.handle)
+            PhoneNeedsYou.shared.handle(m)
         default:
             if HeartRelay.handle(message, model: self) { return }  // v1.5 heart & rituals (HeartRelay.swift)
             if WatchThreadRelay.handle(message, model: self) { return }  // watch-screens: Mark Done, Open on iPhone
@@ -620,6 +623,11 @@ final class PhoneModel {
                 petCancelled()
             }
         }
+        // Sha 2, find 1: a Talk first seen during Delete All whose last chunk never came: the fixed line once, not
+        // 40 s of silence (48-2). The door keeps no audio of it and takes no turn.
+        for talk in watchDoor.refusedDue(at: now) {
+            refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil)
+        }
     }
 
     private func context() -> TalkContext {
@@ -633,6 +641,9 @@ final class PhoneModel {
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
         // 42-1, 46-1: a Watch Talk while Delete All runs is not answered by her: the fixed line, so it does not wait
         guard !refusesTurns else { return refuseDuringWipe(id: id, sessionId: sessionId, typed: nil) }
+        // 63-1 (lead): a turn the wipe fenced (from before Delete All) ends no busy notice and opens no report; nothing
+        // of it was transcribed, so there is nothing to screen. The door refuses it too (dropped past the wipe's end).
+        guard !gone(id) else { return }
         busyNotice.turnTaken()  // 48-3: a turn taken on the Watch ends the notice too
         reports.begin(id, .watch)
         watchTurns.begin(id, now: Date())
@@ -1173,6 +1184,7 @@ extension PhoneModel {
         PhonePresence.shared.wipe()  // her acknowledgment clips, here and on the Watch (DeleteAll.Store.presenceClips)
         DeviceDiagnostics.shared.deleteAll()  // MetricKit crash and hang reports (DeleteAll.Store.diagnostics)
         let handsKept = PhoneHands.shared.wipe()  // the alarms and timers she set (her reminders go with the notifications below)
+        PhoneNeedsYou.shared.wipe()  // what waits on them, after the hands' ledger is empty (needs-you.json goes with the private files below too)
         PhonePocket.shared.deleteAll()  // the Lab's pocket day stops now, in memory too (its key goes with the sweep)
         PhoneMindFiles.deleteAll()  // her prefix state (DeleteAll.Store.mindState)
         await PhoneHerMind.shared.wipe()  // her memory of him on this iPhone (DeleteAll.Store.memory) and her turn's history
@@ -1199,7 +1211,7 @@ extension PhoneModel {
         // 48-2: they are dropped (none kept) and its last chunk is answered with the fixed line, not silence.
         // 49-3: one whose last chunk had already come (it waited for a gap) gets nothing more: the late line once, now,
         // before delete_all reaches the Watch.
-        for talk in watchDoor.wipeAssemblers() {
+        for talk in watchDoor.wipeAssemblers(at: Date().timeIntervalSince1970) {
             refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil, late: true)
         }
         liteDraft = ""
@@ -1584,6 +1596,11 @@ extension PhoneModel {
         }
         let care = TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)?.care
         if let told = reports.end(id, line: care) { deliver(id, told) }
+        // needs-you: her honest line to their question about their own life lists it (never a flagged turn, never
+        // during Delete All); every turn's end reads the list again.
+        PhoneNeedsYou.shared.turnEnded(id, said: TurnDoor.said(chat, turn: id, turnId: \.turnId, hers: \.fromAmika, text: \.text),
+                                       reply: TurnDoor.reply(chat, turn: id, turnId: \.turnId, hers: \.fromAmika)?.text,
+                                       care: care, deleting: refusesTurns || gone(id))
     }
 
     /// The model screen read these words for this turn (round 32-2): it is on (not the phrase screen standing in for a
@@ -1593,6 +1610,7 @@ extension PhoneModel {
     }
 
     private func deliver(_ id: String, _ told: TurnDoor.Reports.Tell) {
+        if case .flagged = told.result { PhoneNeedsYou.shared.flagged(id) }  // needs-you: the quiet hour after a flag
         if told.first, door?.id == id { door?.screened(told.result) }
         onScreened?(id, told.source, told.result)
     }

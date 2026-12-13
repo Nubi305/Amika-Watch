@@ -38,6 +38,7 @@ from bridge import crisis_model as cm  # noqa: E402
 
 SET1 = ROOT / "tests" / "data" / "meaning_set1.json"
 NEAREST = (8, 12)
+FLOORS = (0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85)
 STOP = set("a an the my his her your our their i he she it we they you me him is are was were be been am do does did "
            "to of in on at for with and or but that this as by from about into up out so not no has have had s t".split())
 
@@ -165,7 +166,7 @@ def measure(data: dict, folder: Path) -> dict:
                  "ms_a_row_numpy": timing, "methods": {}}
     for name, table in scores.items():
         found = {n: 0 for n in NEAREST}
-        whole, above, by = 0, [], {}
+        whole, above, by, floors = 0, [], {}, {}
         for i in anchors:
             s = table[i].astype(np.float64).copy()
             s[i] = -math.inf
@@ -175,14 +176,28 @@ def measure(data: dict, folder: Path) -> dict:
                 found[n] += sum(r < n for r in same)
             whole += all(r < NEAREST[0] for r in same)
             above.append(same[-1] - (len(same) - 1))
-            cls = by.setdefault(data["groups"][owner[i]].get("class", "-"), [0, 0])
+            cls = by.setdefault(data["groups"][owner[i]].get("class", "-"), [0, 0, 0])
             cls[0] += sum(r < NEAREST[0] for r in same)
             cls[1] += len(same)
+            cls[2] += sum(r < NEAREST[1] for r in same)
+            if name != "lexical":
+                near = np.argsort(-s, kind="stable")[:NEAREST[0]]
+                for f in FLOORS:
+                    got = floors.setdefault(f, [0, 0])
+                    for j in near:
+                        if s[j] >= f:
+                            got[0 if owner[j] == owner[i] else 1] += 1
         total = sum(len(g["same"]) for g in data["groups"])
         out["methods"][name] = {"same_fact_rows": total, **{f"in_nearest_{n}": found[n] for n in NEAREST},
                                 f"groups_whole_in_nearest_{NEAREST[0]}": whole, "anchors": len(anchors),
                                 "other_rows_above_the_last_median": int(np.median(above)),
-                                "by_class": {c: f"{a}/{b}" for c, (a, b) in sorted(by.items())}}
+                                "by_class": {c: f"{a}/{b}" for c, (a, b, _) in sorted(by.items())},
+                                f"by_class_nearest_{NEAREST[1]}": {c: f"{d}/{b}" for c, (_, b, d) in sorted(by.items())}}
+        if floors:
+            # "nearest 8 and above a floor": the same-fact rows offered, and the other rows offered an anchor (mean).
+            out["methods"][name]["floor_in_nearest_8"] = {
+                f"{f:.2f}": {"same_fact": a, "other_rows_an_anchor": round(b / len(anchors), 2)}
+                for f, (a, b) in sorted(floors.items())}
     return out
 
 
@@ -191,6 +206,9 @@ def main() -> int:
     ap.add_argument("--set", type=Path, default=SET1)
     ap.add_argument("--base", type=Path, default=None, help="the models folder (default: the Bridge's)")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--classes-12", action="store_true", help="also the classes in the nearest 12")
+    ap.add_argument("--floors", action="store_true",
+                    help="also 'nearest 8 and above a floor': same-fact rows offered, + other rows an anchor")
     args = ap.parse_args()
     folder = cm.base_dir(args.base)
     if not (folder / "model.safetensors").is_file():
@@ -209,6 +227,11 @@ def main() -> int:
               f"{m['in_nearest_12']}/{m['same_fact_rows']}  groups whole in 8: {m['groups_whole_in_nearest_8']}/"
               f"{m['anchors']}  other rows above the last (median): {m['other_rows_above_the_last_median']}")
         print("              " + "  ".join(f"{c} {v}" for c, v in m["by_class"].items()))
+        if args.classes_12:
+            print("     in 12:   " + "  ".join(f"{c} {v}" for c, v in m["by_class_nearest_12"].items()))
+        if args.floors and "floor_in_nearest_8" in m:
+            print("     floor:   " + "  ".join(f"{f} {v['same_fact']}/{m['same_fact_rows']} +{v['other_rows_an_anchor']}"
+                                         for f, v in m["floor_in_nearest_8"].items()))
     return 0
 
 
