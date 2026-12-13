@@ -1950,16 +1950,14 @@ extension PhoneModel {
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
             // NothingDone (off by default): the hands answered nothing on this path, so nothing acted.
-            let hers = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
-                                         extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
-            // memory-see round 4d: "Forget that" gets one closed true line (ForgetSpoken), worked out before it goes:
-            // how many rows may still mention it, never "all gone" when some may. Her turn still runs and files the
-            // Forget; nothing of her own reply is said. A turn the crisis screen flags keeps her own reply.
-            if verdict?.showsCard != true, let offered = (try? PhoneHerMind.shared.memory()?.spokenForgetOffered(heard)) ?? nil {
-                snapshots = ForgetSpoken.instead(ForgetSpoken.line(offered: offered), of: hers)
-            } else {
-                snapshots = hers
-            }
+            // memory-see round 4d: a strict spoken Forget (the whole utterance, ForgetSpoken.isStrict) gets one closed
+            // true line, worked out before it goes: how many rows may still mention it, never "all gone" when some may.
+            // Her turn still runs and files the Forget; the line is what she says and what every kept copy holds (her
+            // history, her memory's turn, Chat, the Watch, the outbox: BrainSession.said). A flagged turn keeps her reply.
+            let offered = verdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(heard)) ?? nil)
+            snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
+                                          extra: NothingDone.extra(route.path, acted: false), turnId: id,
+                                          closed: offered.map(ForgetSpoken.line(offered:))) { ending.kept = $0.turn.kept }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)
             guard !gone(id) else { brain.untimed(id); return true }

@@ -350,7 +350,9 @@ Rejected: not stated.
 ## F-memory-2315 Stranger set #4 on memory-see round 4d (cecaad6a): heading 1 wrong 0
 Stranger set #4 (20 stores, written blind, read through StrangerSetTests with AMIKA_STRANGER) measured once on the round 4d rule, not tuned: heading 1 wrong 0 of 20; unlisted 11 of 20 (a stating line or fact under neither heading, saying the value in other words, e.g. 'quarter to six' for 5:45, 'Morty' for Mortimer, "Class of '09"); all ticked still leaves it in 11; of 40 stating rows 36 are not under heading 1; heading 2 offers 20 on its first screen and 20 after Show more; heading 2 unrelated offered median 2, max 5.
 
-<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L6036 agent","4bb13d23:L6064 agent","4bb13d23:L6152 agent"],"by":["claude-code"]} -->
+**Retired 2026-12-13:** Duplicate of F-general-2300: both record stranger set #4 with heading 1 wrong 0/20, 11 of 20 unlisted, and heading-2 unr
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["4bb13d23:L6036 agent","4bb13d23:L6064 agent","4bb13d23:L6152 agent"],"by":["claude-code"]} -->
 
 ## F-memory-2316 Learned-card audit on Compile 49031857745 (bdeca62b): labels moved during the audit
 The learned-card accessibility audit in MemoryUITests ran 821 s on Compile 49031857745 (bdeca62b): the labels moved 26 pt and Chat's large title shrank 20 pt mid-audit (the title collapsing), with 'still moving after 2 attempts' and a dark contrast failure. Fix on cecaad6a: collapse the title first, run contrast alone, then the other checks, bounded at 300 s. Not run on a simulator yet (not measured).
@@ -388,3 +390,8 @@ In a test, the turn 'Friday cannot come soon enough, my interview nerves are awf
 Stranger set #4 (blind, measured once on the strict heading-1 rule at cc9ffeb5's heading code): heading 1 wrong 0/20. In 11 of 20 stores, ticking everything the sheet offers still leaves a row that states the thing in other words with no shared value word (e.g. 'quarter to six' for 5:45, 'Morty' for Mortimer); Show more adds none (36 such rows not under heading 1; heading 2 offers 20 on its first screen, the same 20 after Show more). That is the limit of word matching, not a bug to add forms for (F-rules-01). The fix is an offer by meaning in phone-meaning's seam (D-451: ranks and offers, never removes); set #4 is measured again once with it in. Heading-2 unrelated offered per store: median 2, max 5, of 15 unrelated rows.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-memory-2320 Heading-1 property test at 20,000 facts on the memory-see tree: wrong 0, missed 0
+Run with the environment variable `AMIKA_PROPERTY_CASES` set to 20000 (default is 3000 cases) on the memory-see tree: 'heading-1 property: 20000 facts, 115807 rows that must not be ticked, wrong 0, whole restatements missed 0', 107 s. The one earlier miss was a plate whose last part is also a number word ('PL73 ONE', read as '10'); it is pinned by the test aPlateWhoseLastPartIsANumberWord in AmikaCore/Tests/AmikaCoreTests/HeadingOneTests.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6611 tool","4bb13d23:L6614 agent","4bb13d23:L6586 agent","4bb13d23:L6592 agent","4bb13d23:L6616 tool"],"by":["claude-code"]} -->

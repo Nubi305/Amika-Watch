@@ -13,29 +13,34 @@ public enum ForgetSpoken {
     public static func line(offered: Int) -> String {
         guard offered > 0 else { return forgotten }
         let things = offered == 1 ? "1 other thing you said" : "\(offered) other things you said"
-        return "Okay, I've forgotten that. \(things) may still mention it. You can check in Memory on this iPhone."
+        return "Okay, I've forgotten that. \(things) may still mention it. You can check in Memory on your iPhone."
     }
 
-    /// The line said at once in place of her own reply; her turn still runs to its end (it files the Forget) and
-    /// nothing of it is said.
-    public static func instead(_ line: String, of her: AsyncThrowingStream<String, Error>) -> AsyncThrowingStream<String, Error> {
-        AsyncThrowingStream { go in
-            go.yield(line)
-            let task = Task {
-                do { for try await _ in her {} } catch {}
-                go.finish()
-            }
-            go.onTermination = { _ in task.cancel() }
-        }
+    /// Whether the WHOLE utterance is a Forget in the closed grammar (the lead: the same strictness as heading 1 and
+    /// D-434's cancels): an optional opener, the ask, an optional closer, and nothing else. A wider match of the learn
+    /// rules ("I told him to forget about it", an anticipation idiom) gets her own reply, as before.
+    public static func isStrict(_ text: String) -> Bool {
+        let folded = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+            .replacingOccurrences(of: #"[^a-z' ]+"#, with: " ", options: .regularExpression)
+            .split(separator: " ").joined(separator: " ")
+        return folded.range(of: strictPattern, options: .regularExpression) != nil
     }
+
+    static let opener = #"(?:(?:oh|ok|okay|actually|wait|no|hmm|um|amika|hey amika|please|so|right|sorry)\s)*"#
+    static let ask = #"(?:(?:please\s|can you\s|could you\s|would you\s|just\s)*)"#
+        + #"(?:forget (?:that|it|this|about (?:that|it|this)|what i (?:just )?(?:said|told you)|i said that|i (?:just )?said that)"#
+        + #"|don't remember (?:that|it|this)|scratch that from your memory|delete that from your memory)"#
+    static let closer = #"(?:\s(?:please|amika|thanks|thank you|okay|ok|for me|for good|forever|completely))*"#
+    static let strictPattern = "^" + opener + ask + closer + "$"
 }
 
 extension MemoryStore {
-    /// For a message that says "Forget that" (MemoryRules.forget): how many rows the second heading would offer for
+    /// For a message that is a strict spoken Forget (`ForgetSpoken.isStrict`, and the learn rule's MemoryRules.forget,
+    /// which is what files it): how many rows the second heading would offer for
     /// the thread it forgets (the latest one, as `forgetThread` picks it), worked out before it goes. Nil: the message
     /// is not a Forget, or she holds no thread for it to take.
     public func spokenForgetOffered(_ text: String, at: Double? = nil) throws -> Int? {
-        guard MemoryRules.forget.test(text) else { return nil }
+        guard ForgetSpoken.isStrict(text), MemoryRules.forget.test(text) else { return nil }
         lock.lock(); defer { lock.unlock() }
         let at = at ?? clock()
         let threads = try self.threads().filter { $0.saidAt <= at }

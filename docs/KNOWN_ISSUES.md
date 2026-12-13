@@ -164,12 +164,21 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   list, "She may still hold this in other words." The fix is an offer by meaning (phone-meaning's seam, D-451: it
   ranks and offers, never removes), not built here; set #4 is to be measured again once, with it in. Unrelated rows
   heading 2 offered: median 2, max 5 per store, of 15 unrelated rows in each store.
-  Spoken "Forget that" stays strict (links and
-  whole-value rows): on her own mind she says one closed line instead of her reply, "Okay, I've forgotten that.",
-  and when the second heading would have offered rows, how many may still mention it and that Memory on this iPhone
-  can check (`ForgetSpoken`, `ForgetSpokenTests`); a turn the crisis screen flags keeps her own reply. Open: the rows
-  she counted are not yet shown as offered when Memory is next opened for that fact, and her session history keeps
-  the reply she did not say (it is not spoken). Reached, with the test that shows it:
+  Spoken "Forget that" stays strict (links and whole-value rows). Only when the whole utterance is a Forget in a
+  closed grammar (`ForgetSpoken.isStrict`: an opener, the ask, a closer, nothing else) does she say one closed line in
+  place of her reply, on her own mind, from the iPhone or the Watch alike: "Okay, I've forgotten that.", and when the
+  second heading would have offered rows, "N other things you said may still mention it. You can check in Memory on
+  your iPhone." A look-alike ("I can't wait for Friday", "I told him to forget about it") gets her own reply; a turn
+  the crisis screen flags keeps her own reply. Her turn still runs and files the Forget, and every kept copy holds the
+  line she said, not the reply she did not (her session history and her memory's turn through `BrainSession.said`,
+  then Chat, the Watch's reply, the outbox and the learn call from the kept turn): `ForgetSpokenTests`. Limits: the
+  rows she counted are not shown as offered when Memory is next opened for that fact; the Mac and Lite paths
+  (memory.py) are unchanged. The request to phone-meaning for an offer by meaning, unbuilt:
+  `offer(value:anchor:rows:excluding:) -> [(id, closeness)]`, the rows close in meaning to the value in its anchor
+  sentence, closest first, closeness 0...1 above a floor phone-meaning pins on its own set, at most 20, about 100 ms
+  at 2,000 rows, deterministic, on device, and it never removes or ticks (D-451). After a Forget, "She may still
+  know it from other things you said" stays on the Memory screen after the 10 s Undo closes, on an empty list too.
+  Reached, with the test that shows it:
   - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
     `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
   - The learn queue file and a learn call in flight: `MemoryStoreForgetTests` (learner, queue file); spoken

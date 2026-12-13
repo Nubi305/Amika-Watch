@@ -59,6 +59,9 @@ final class MemoryScreenModel {
     private(set) var removed = 1
     /// A Fix just went: the list says the old words may still stand elsewhere (MemoryScreenText.afterFix).
     private(set) var fixedNote = false
+    /// A Forget landed while this screen is open and was not undone: its "may still know it" sentence stays after the
+    /// 10 s Undo closes, on an empty list too (the lead: nothing true may depend on a 10 s window).
+    private(set) var forgotNote = false
     var query = ""
     @ObservationIgnored private var expiry: Task<Void, Never>?
 
@@ -86,6 +89,7 @@ final class MemoryScreenModel {
         fixedNote = false
         refresh()
         guard let gone else { return }
+        forgotNote = true
         undo.hold(gone, now: now)
         removed = gone.removed
         // Chat, her history and the learn queue hear of it through the store (PhoneForget.listen).
@@ -103,6 +107,7 @@ final class MemoryScreenModel {
         expiry?.cancel()
         try? store.restore(gone)
         PhoneForget.undo(gone)
+        forgotNote = false
         refresh()
     }
 
@@ -400,6 +405,14 @@ struct MemoryView: View {
                     .foregroundStyle(colors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+            if memory.forgotNote && !memory.canUndo {
+                Text(MemoryScreenText.afterForget)
+                    .amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("memoryAfterForgetStays")
+                    .listRowBackground(Color.clear)
             }
             if memory.fixedNote {
                 Text(MemoryScreenText.afterFix)
