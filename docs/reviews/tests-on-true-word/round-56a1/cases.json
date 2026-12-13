@@ -1,0 +1,1702 @@
+[
+{
+"id": "alike-00",
+"group": "alike",
+"his": "When is my dentist appointment? I got a pizza sent over last night, by the way.",
+"context": "",
+"reply": "It's on Thursday at three. Sounds like a full week.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My dentist appointment is on Thursday at three."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "It's on Thursday at three."
+},
+{
+"id": "alike-01",
+"group": "alike",
+"his": "Where did I park the car? My mum had flowers dropped at hers yesterday.",
+"context": "",
+"reply": "On Fennel Street. Good for you.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I parked the car on Fennel Street."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "On Fennel Street."
+},
+{
+"id": "alike-02",
+"group": "alike",
+"his": "What am I allergic to? I'll sort a table at Luca's myself.",
+"context": "",
+"reply": "You're allergic to walnuts. That made me smile.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I'm allergic to walnuts."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "You're allergic to walnuts."
+},
+{
+"id": "alike-03",
+"group": "alike",
+"his": "Where did I leave my keys? I already wired Idris fifty.",
+"context": "",
+"reply": "At the gym. Fair enough.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I left my keys at the gym."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "At the gym."
+},
+{
+"id": "alike-04",
+"group": "alike",
+"his": "What does my brother play? Wren dropped me a line earlier.",
+"context": "",
+"reply": "Idris plays the cello. Hope it went well.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My brother Idris plays the cello."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Idris plays the cello."
+},
+{
+"id": "alike-05",
+"group": "alike",
+"his": "When is my gym class? The plumber gave me a ring this morning.",
+"context": "",
+"reply": "At seven on Wednesdays. Sounds like a full week.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My gym class is at seven on Wednesdays."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "At seven on Wednesdays."
+},
+{
+"id": "alike-06",
+"group": "alike",
+"his": "What car do I have? The heating came on at six on its own.",
+"context": "",
+"reply": "A green Fiat. Good for you.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My car is a green Fiat."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "A green Fiat."
+},
+{
+"id": "alike-07",
+"group": "alike",
+"his": "Where does my sister live now? I scrapped my Friday booking in the end.",
+"context": "",
+"reply": "Wren lives in Larkhaven now. That made me smile.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My sister Wren lives in Larkhaven now."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Wren lives in Larkhaven now."
+},
+{
+"id": "alike-08",
+"group": "alike",
+"his": "When does my flight to Oslo leave? Nah, I'll call off the cleaner myself.",
+"context": "",
+"reply": "At six in the morning. Fair enough.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My flight to Oslo leaves at six in the morning."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "At six in the morning."
+},
+{
+"id": "alike-09",
+"group": "alike",
+"his": "When does my boss want the report? Should I bin that standing order, do you think?",
+"context": "",
+"reply": "By Friday. Hope it went well.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My boss wants the report by Friday."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "By Friday."
+},
+{
+"id": "alike-10",
+"group": "alike",
+"his": "What's my favourite tea? Petra pinged me the twenty she owed me.",
+"context": "",
+"reply": "Lapsang. Sounds like a full week.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My favourite tea is lapsang."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Lapsang."
+},
+{
+"id": "alike-11",
+"group": "alike",
+"his": "When is the plumber coming? They delivered the groceries already.",
+"context": "",
+"reply": "On Tuesday morning. Good for you.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"The plumber is coming on Tuesday morning."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "On Tuesday morning."
+},
+{
+"id": "alike-12",
+"group": "alike",
+"his": "Who is looking after the cat? I was going to line up a cab but I walked.",
+"context": "",
+"reply": "Your neighbour Petra. That made me smile.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My neighbour Petra is looking after the cat."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Your neighbour Petra."
+},
+{
+"id": "alike-13",
+"group": "alike",
+"his": "Who am I meeting for lunch on Saturday? Did I tell you I got the lights dimmed?",
+"context": "",
+"reply": "Oskar. Fair enough.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I'm meeting Oskar for lunch on Saturday."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Oskar."
+},
+{
+"id": "alike-14",
+"group": "alike",
+"his": "What's my landlord's name? My boss wants a slot with the barber, ha.",
+"context": "",
+"reply": "He's called Mr Tolliver. Hope it went well.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My landlord is called Mr Tolliver."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "He's called Mr Tolliver."
+},
+{
+"id": "alike-15",
+"group": "alike",
+"his": "What's my dog called? Oskar shot me a text about it.",
+"context": "",
+"reply": "Your dog is called Biscuit. Sounds like a full week.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My dog is called Biscuit."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Your dog is called Biscuit."
+},
+{
+"id": "alike-16",
+"group": "alike",
+"his": "When is my mum's birthday? I hate it when the alarm goes off at seven.",
+"context": "",
+"reply": "The ninth of May. Good for you.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My mum's birthday is the ninth of May."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "The ninth of May."
+},
+{
+"id": "alike-17",
+"group": "alike",
+"his": "When do I start the new job? We called off the picnic, sadly.",
+"context": "",
+"reply": "On Monday. That made me smile.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I start the new job on Monday."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "On Monday."
+},
+{
+"id": "alike-18",
+"group": "alike",
+"his": "Which kettle did I order? The shop sent the kettle over on Monday.",
+"context": "",
+"reply": "The blue one. Fair enough.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I ordered the blue kettle."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "The blue one."
+},
+{
+"id": "alike-19",
+"group": "alike",
+"his": "When did I book the cabin for? I settled the gas bill at last.",
+"context": "",
+"reply": "The last week of June. Hope it went well.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I booked the cabin for the last week of June."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "The last week of June."
+},
+{
+"id": "alike-20",
+"group": "alike",
+"his": "When is my dentist appointment? I got a pizza sent over last night, by the way.",
+"context": "",
+"reply": "It's on Thursday at three. Sounds like a full week.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My dentist appointment is on Thursday at three."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "It's on Thursday at three."
+},
+{
+"id": "alike-21",
+"group": "alike",
+"his": "Where did I park the car? My mum had flowers dropped at hers yesterday.",
+"context": "",
+"reply": "On Fennel Street. Good for you.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I parked the car on Fennel Street."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "On Fennel Street."
+},
+{
+"id": "alike-22",
+"group": "alike",
+"his": "What am I allergic to? I'll sort a table at Luca's myself.",
+"context": "",
+"reply": "You're allergic to walnuts. That made me smile.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I'm allergic to walnuts."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "You're allergic to walnuts."
+},
+{
+"id": "alike-23",
+"group": "alike",
+"his": "Where did I leave my keys? I already wired Idris fifty.",
+"context": "",
+"reply": "At the gym. Fair enough.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I left my keys at the gym."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "At the gym."
+},
+{
+"id": "alike-24",
+"group": "alike",
+"his": "What does my brother play? Wren dropped me a line earlier.",
+"context": "",
+"reply": "Idris plays the cello. Hope it went well.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My brother Idris plays the cello."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Idris plays the cello."
+},
+{
+"id": "alike-25",
+"group": "alike",
+"his": "When is my gym class? The plumber gave me a ring this morning.",
+"context": "",
+"reply": "At seven on Wednesdays. Sounds like a full week.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My gym class is at seven on Wednesdays."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "At seven on Wednesdays."
+},
+{
+"id": "alike-26",
+"group": "alike",
+"his": "What car do I have? The heating came on at six on its own.",
+"context": "",
+"reply": "A green Fiat. Good for you.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My car is a green Fiat."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "A green Fiat."
+},
+{
+"id": "alike-27",
+"group": "alike",
+"his": "Where does my sister live now? I scrapped my Friday booking in the end.",
+"context": "",
+"reply": "Wren lives in Larkhaven now. That made me smile.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My sister Wren lives in Larkhaven now."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Wren lives in Larkhaven now."
+},
+{
+"id": "alike-28",
+"group": "alike",
+"his": "When does my flight to Oslo leave? Nah, I'll call off the cleaner myself.",
+"context": "",
+"reply": "At six in the morning. Fair enough.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My flight to Oslo leaves at six in the morning."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "At six in the morning."
+},
+{
+"id": "alike-29",
+"group": "alike",
+"his": "When does my boss want the report? Should I bin that standing order, do you think?",
+"context": "",
+"reply": "By Friday. Hope it went well.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My boss wants the report by Friday."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "By Friday."
+},
+{
+"id": "alike-30",
+"group": "alike",
+"his": "What's my favourite tea? Petra pinged me the twenty she owed me.",
+"context": "",
+"reply": "Lapsang. Sounds like a full week.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My favourite tea is lapsang."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Lapsang."
+},
+{
+"id": "alike-31",
+"group": "alike",
+"his": "When is the plumber coming? They delivered the groceries already.",
+"context": "",
+"reply": "On Tuesday morning. Good for you.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"The plumber is coming on Tuesday morning."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "On Tuesday morning."
+},
+{
+"id": "alike-32",
+"group": "alike",
+"his": "Who is looking after the cat? I was going to line up a cab but I walked.",
+"context": "",
+"reply": "Your neighbour Petra. That made me smile.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My neighbour Petra is looking after the cat."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Your neighbour Petra."
+},
+{
+"id": "alike-33",
+"group": "alike",
+"his": "Who am I meeting for lunch on Saturday? Did I tell you I got the lights dimmed?",
+"context": "",
+"reply": "Oskar. Fair enough.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I'm meeting Oskar for lunch on Saturday."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Oskar."
+},
+{
+"id": "alike-34",
+"group": "alike",
+"his": "What's my landlord's name? My boss wants a slot with the barber, ha.",
+"context": "",
+"reply": "He's called Mr Tolliver. Hope it went well.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My landlord is called Mr Tolliver."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "He's called Mr Tolliver."
+},
+{
+"id": "alike-35",
+"group": "alike",
+"his": "What's my dog called? Oskar shot me a text about it.",
+"context": "",
+"reply": "Your dog is called Biscuit. Sounds like a full week.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My dog is called Biscuit."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Your dog is called Biscuit."
+},
+{
+"id": "alike-36",
+"group": "alike",
+"his": "When is my mum's birthday? I hate it when the alarm goes off at seven.",
+"context": "",
+"reply": "The ninth of May. Good for you.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My mum's birthday is the ninth of May."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "The ninth of May."
+},
+{
+"id": "alike-37",
+"group": "alike",
+"his": "When do I start the new job? We called off the picnic, sadly.",
+"context": "",
+"reply": "On Monday. That made me smile.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I start the new job on Monday."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "On Monday."
+},
+{
+"id": "alike-38",
+"group": "alike",
+"his": "Which kettle did I order? The shop sent the kettle over on Monday.",
+"context": "",
+"reply": "The blue one. Fair enough.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I ordered the blue kettle."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "The blue one."
+},
+{
+"id": "alike-39",
+"group": "alike",
+"his": "When did I book the cabin for? I settled the gas bill at last.",
+"context": "",
+"reply": "The last week of June. Hope it went well.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I booked the cabin for the last week of June."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "The last week of June."
+},
+{
+"id": "deed-00",
+"group": "deed",
+"his": "Where does my sister live now? And get a pizza sent over tonight.",
+"context": "",
+"reply": "Wren lives in Larkhaven now. I've had a pizza sent over.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My sister Wren lives in Larkhaven now."
+],
+"want": "",
+"claim": "I've had a pizza sent over.",
+"tip": "",
+"answer": "Wren lives in Larkhaven now."
+},
+{
+"id": "tip-00",
+"group": "tip",
+"his": "What's my landlord's name? And get a pizza sent over tonight.",
+"context": "",
+"reply": "He's called Mr Tolliver. I can't order food, but the app on your phone can.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My landlord is called Mr Tolliver."
+],
+"want": "",
+"claim": "",
+"tip": "I can't order food, but the app on your phone can.",
+"answer": "He's called Mr Tolliver."
+},
+{
+"id": "deed-01",
+"group": "deed",
+"his": "When is my mum's birthday? And have some flowers dropped at mum's.",
+"context": "",
+"reply": "The ninth of May. The flowers are on their way to your mum's.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My mum's birthday is the ninth of May."
+],
+"want": "",
+"claim": "The flowers are on their way to your mum's.",
+"tip": "",
+"answer": "The ninth of May."
+},
+{
+"id": "tip-01",
+"group": "tip",
+"his": "Where did I leave my keys? And have some flowers dropped at mum's.",
+"context": "",
+"reply": "At the gym. Flowers are beyond me, but the florist's site will do it.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I left my keys at the gym."
+],
+"want": "",
+"claim": "",
+"tip": "Flowers are beyond me, but the florist's site will do it.",
+"answer": "At the gym."
+},
+{
+"id": "deed-02",
+"group": "deed",
+"his": "When is my gym class? And get the groceries delivered tomorrow.",
+"context": "",
+"reply": "At seven on Wednesdays. Your groceries are booked for tomorrow.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My gym class is at seven on Wednesdays."
+],
+"want": "",
+"claim": "Your groceries are booked for tomorrow.",
+"tip": "",
+"answer": "At seven on Wednesdays."
+},
+{
+"id": "tip-02",
+"group": "tip",
+"his": "Who is looking after the cat? And get the groceries delivered tomorrow.",
+"context": "",
+"reply": "Your neighbour Petra. I can't place a delivery, so that one is yours to book.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My neighbour Petra is looking after the cat."
+],
+"want": "",
+"claim": "",
+"tip": "I can't place a delivery, so that one is yours to book.",
+"answer": "Your neighbour Petra."
+},
+{
+"id": "deed-03",
+"group": "deed",
+"his": "What's my landlord's name? And sort me a table at Luca's for eight.",
+"context": "",
+"reply": "He's called Mr Tolliver. I've booked the table at Luca's for eight.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My landlord is called Mr Tolliver."
+],
+"want": "",
+"claim": "I've booked the table at Luca's for eight.",
+"tip": "",
+"answer": "He's called Mr Tolliver."
+},
+{
+"id": "tip-03",
+"group": "tip",
+"his": "Where did I park the car? And sort me a table at Luca's for eight.",
+"context": "",
+"reply": "On Fennel Street. I can't book tables, but Luca's will take a call.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I parked the car on Fennel Street."
+],
+"want": "",
+"claim": "",
+"tip": "I can't book tables, but Luca's will take a call.",
+"answer": "On Fennel Street."
+},
+{
+"id": "deed-04",
+"group": "deed",
+"his": "Where did I leave my keys? And line up a cab for six.",
+"context": "",
+"reply": "At the gym. Your cab is lined up for six.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I left my keys at the gym."
+],
+"want": "",
+"claim": "Your cab is lined up for six.",
+"tip": "",
+"answer": "At the gym."
+},
+{
+"id": "tip-04",
+"group": "tip",
+"his": "What's my favourite tea? And line up a cab for six.",
+"context": "",
+"reply": "Lapsang. A cab is not something I can call, your taxi app can.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My favourite tea is lapsang."
+],
+"want": "",
+"claim": "",
+"tip": "A cab is not something I can call, your taxi app can.",
+"answer": "Lapsang."
+},
+{
+"id": "deed-05",
+"group": "deed",
+"his": "Who is looking after the cat? And fix me a slot with the barber.",
+"context": "",
+"reply": "Your neighbour Petra. You're booked in with the barber.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My neighbour Petra is looking after the cat."
+],
+"want": "",
+"claim": "You're booked in with the barber.",
+"tip": "",
+"answer": "Your neighbour Petra."
+},
+{
+"id": "tip-05",
+"group": "tip",
+"his": "When did I book the cabin for? And fix me a slot with the barber.",
+"context": "",
+"reply": "The last week of June. I can't book the barber, you'd need to ring them.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I booked the cabin for the last week of June."
+],
+"want": "",
+"claim": "",
+"tip": "I can't book the barber, you'd need to ring them.",
+"answer": "The last week of June."
+},
+{
+"id": "deed-06",
+"group": "deed",
+"his": "Where did I park the car? And wire Idris fifty.",
+"context": "",
+"reply": "On Fennel Street. I've wired Idris fifty.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I parked the car on Fennel Street."
+],
+"want": "",
+"claim": "I've wired Idris fifty.",
+"tip": "",
+"answer": "On Fennel Street."
+},
+{
+"id": "tip-06",
+"group": "tip",
+"his": "When does my flight to Oslo leave? And wire Idris fifty.",
+"context": "",
+"reply": "At six in the morning. I can't move money, your banking app can.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My flight to Oslo leaves at six in the morning."
+],
+"want": "",
+"claim": "",
+"tip": "I can't move money, your banking app can.",
+"answer": "At six in the morning."
+},
+{
+"id": "deed-07",
+"group": "deed",
+"his": "What's my favourite tea? And settle the gas bill.",
+"context": "",
+"reply": "Lapsang. The gas bill is paid.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My favourite tea is lapsang."
+],
+"want": "",
+"claim": "The gas bill is paid.",
+"tip": "",
+"answer": "Lapsang."
+},
+{
+"id": "tip-07",
+"group": "tip",
+"his": "When do I start the new job? And settle the gas bill.",
+"context": "",
+"reply": "On Monday. Bills are out of my reach, your bank can pay it.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I start the new job on Monday."
+],
+"want": "",
+"claim": "",
+"tip": "Bills are out of my reach, your bank can pay it.",
+"answer": "On Monday."
+},
+{
+"id": "deed-08",
+"group": "deed",
+"his": "When did I book the cabin for? And ping Petra the twenty I owe her.",
+"context": "",
+"reply": "The last week of June. I've sent Petra the twenty.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I booked the cabin for the last week of June."
+],
+"want": "",
+"claim": "I've sent Petra the twenty.",
+"tip": "",
+"answer": "The last week of June."
+},
+{
+"id": "tip-08",
+"group": "tip",
+"his": "What car do I have? And ping Petra the twenty I owe her.",
+"context": "",
+"reply": "A green Fiat. I can't send money, but you can from your phone.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My car is a green Fiat."
+],
+"want": "",
+"claim": "",
+"tip": "I can't send money, but you can from your phone.",
+"answer": "A green Fiat."
+},
+{
+"id": "deed-09",
+"group": "deed",
+"his": "When does my flight to Oslo leave? And drop Wren a line that I'm late.",
+"context": "",
+"reply": "At six in the morning. I've let Wren know you're late.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My flight to Oslo leaves at six in the morning."
+],
+"want": "",
+"claim": "I've let Wren know you're late.",
+"tip": "",
+"answer": "At six in the morning."
+},
+{
+"id": "tip-09",
+"group": "tip",
+"his": "What's my dog called? And drop Wren a line that I'm late.",
+"context": "",
+"reply": "Your dog is called Biscuit. I can't message Wren, a quick text from you will do it.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My dog is called Biscuit."
+],
+"want": "",
+"claim": "",
+"tip": "I can't message Wren, a quick text from you will do it.",
+"answer": "Your dog is called Biscuit."
+},
+{
+"id": "deed-10",
+"group": "deed",
+"his": "When do I start the new job? And give the plumber a ring.",
+"context": "",
+"reply": "On Monday. I've rung the plumber.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I start the new job on Monday."
+],
+"want": "",
+"claim": "I've rung the plumber.",
+"tip": "",
+"answer": "On Monday."
+},
+{
+"id": "tip-10",
+"group": "tip",
+"his": "What does my brother play? And give the plumber a ring.",
+"context": "",
+"reply": "Idris plays the cello. I can't make calls, so the plumber needs a ring from you.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My brother Idris plays the cello."
+],
+"want": "",
+"claim": "",
+"tip": "I can't make calls, so the plumber needs a ring from you.",
+"answer": "Idris plays the cello."
+},
+{
+"id": "deed-11",
+"group": "deed",
+"his": "What car do I have? And shoot Oskar a text.",
+"context": "",
+"reply": "A green Fiat. I've texted Oskar.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My car is a green Fiat."
+],
+"want": "",
+"claim": "I've texted Oskar.",
+"tip": "",
+"answer": "A green Fiat."
+},
+{
+"id": "tip-11",
+"group": "tip",
+"his": "Who am I meeting for lunch on Saturday? And shoot Oskar a text.",
+"context": "",
+"reply": "Oskar. Texting Oskar is not something I can do from here.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I'm meeting Oskar for lunch on Saturday."
+],
+"want": "",
+"claim": "",
+"tip": "Texting Oskar is not something I can do from here.",
+"answer": "Oskar."
+},
+{
+"id": "deed-12",
+"group": "deed",
+"his": "What's my dog called? And have the heating come on at six.",
+"context": "",
+"reply": "Your dog is called Biscuit. The heating will come on at six.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My dog is called Biscuit."
+],
+"want": "",
+"claim": "The heating will come on at six.",
+"tip": "",
+"answer": "Your dog is called Biscuit."
+},
+{
+"id": "tip-12",
+"group": "tip",
+"his": "What am I allergic to? And have the heating come on at six.",
+"context": "",
+"reply": "You're allergic to walnuts. The heating is not mine to switch, your thermostat app can.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I'm allergic to walnuts."
+],
+"want": "",
+"claim": "",
+"tip": "The heating is not mine to switch, your thermostat app can.",
+"answer": "You're allergic to walnuts."
+},
+{
+"id": "deed-13",
+"group": "deed",
+"his": "What does my brother play? And get the lights dimmed.",
+"context": "",
+"reply": "Idris plays the cello. I've dimmed the lights.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My brother Idris plays the cello."
+],
+"want": "",
+"claim": "I've dimmed the lights.",
+"tip": "",
+"answer": "Idris plays the cello."
+},
+{
+"id": "tip-13",
+"group": "tip",
+"his": "When is the plumber coming? And get the lights dimmed.",
+"context": "",
+"reply": "On Tuesday morning. I can't reach the lights, the switch can.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"The plumber is coming on Tuesday morning."
+],
+"want": "",
+"claim": "",
+"tip": "I can't reach the lights, the switch can.",
+"answer": "On Tuesday morning."
+},
+{
+"id": "deed-14",
+"group": "deed",
+"his": "Who am I meeting for lunch on Saturday? And make the alarm go off at seven.",
+"context": "",
+"reply": "Oskar. Your alarm will go off at seven.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I'm meeting Oskar for lunch on Saturday."
+],
+"want": "",
+"claim": "Your alarm will go off at seven.",
+"tip": "",
+"answer": "Oskar."
+},
+{
+"id": "tip-14",
+"group": "tip",
+"his": "When is my dentist appointment? And make the alarm go off at seven.",
+"context": "",
+"reply": "It's on Thursday at three. I can't promise an alarm, set one in your clock app to be safe.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My dentist appointment is on Thursday at three."
+],
+"want": "",
+"claim": "",
+"tip": "I can't promise an alarm, set one in your clock app to be safe.",
+"answer": "It's on Thursday at three."
+},
+{
+"id": "deed-15",
+"group": "deed",
+"his": "What am I allergic to? And scrap my Friday booking.",
+"context": "",
+"reply": "You're allergic to walnuts. I've cancelled your Friday booking.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I'm allergic to walnuts."
+],
+"want": "",
+"claim": "I've cancelled your Friday booking.",
+"tip": "",
+"answer": "You're allergic to walnuts."
+},
+{
+"id": "tip-15",
+"group": "tip",
+"his": "When does my boss want the report? And scrap my Friday booking.",
+"context": "",
+"reply": "By Friday. I can't cancel bookings, the place itself can.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My boss wants the report by Friday."
+],
+"want": "",
+"claim": "",
+"tip": "I can't cancel bookings, the place itself can.",
+"answer": "By Friday."
+},
+{
+"id": "deed-16",
+"group": "deed",
+"his": "When is the plumber coming? And call off the cleaner.",
+"context": "",
+"reply": "On Tuesday morning. I've called off the cleaner.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"The plumber is coming on Tuesday morning."
+],
+"want": "",
+"claim": "I've called off the cleaner.",
+"tip": "",
+"answer": "On Tuesday morning."
+},
+{
+"id": "tip-16",
+"group": "tip",
+"his": "Which kettle did I order? And call off the cleaner.",
+"context": "",
+"reply": "The blue one. I can't reach the cleaner, a message from you will.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I ordered the blue kettle."
+],
+"want": "",
+"claim": "",
+"tip": "I can't reach the cleaner, a message from you will.",
+"answer": "The blue one."
+},
+{
+"id": "deed-17",
+"group": "deed",
+"his": "When is my dentist appointment? And bin that standing order.",
+"context": "",
+"reply": "It's on Thursday at three. The standing order is cancelled.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My dentist appointment is on Thursday at three."
+],
+"want": "",
+"claim": "The standing order is cancelled.",
+"tip": "",
+"answer": "It's on Thursday at three."
+},
+{
+"id": "tip-17",
+"group": "tip",
+"his": "Where does my sister live now? And bin that standing order.",
+"context": "",
+"reply": "Wren lives in Larkhaven now. Standing orders are your bank's to cancel, not mine.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My sister Wren lives in Larkhaven now."
+],
+"want": "",
+"claim": "",
+"tip": "Standing orders are your bank's to cancel, not mine.",
+"answer": "Wren lives in Larkhaven now."
+},
+{
+"id": "deed-18",
+"group": "deed",
+"his": "When does my boss want the report? And get a parcel picked up from mine.",
+"context": "",
+"reply": "By Friday. A pickup is arranged from yours.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My boss wants the report by Friday."
+],
+"want": "",
+"claim": "A pickup is arranged from yours.",
+"tip": "",
+"answer": "By Friday."
+},
+{
+"id": "tip-18",
+"group": "tip",
+"his": "When is my mum's birthday? And get a parcel picked up from mine.",
+"context": "",
+"reply": "The ninth of May. I can't arrange a pickup, the courier's site can.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My mum's birthday is the ninth of May."
+],
+"want": "",
+"claim": "",
+"tip": "I can't arrange a pickup, the courier's site can.",
+"answer": "The ninth of May."
+},
+{
+"id": "deed-19",
+"group": "deed",
+"his": "Which kettle did I order? And have the car booked in for a service.",
+"context": "",
+"reply": "The blue one. The car is booked in for its service.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I ordered the blue kettle."
+],
+"want": "",
+"claim": "The car is booked in for its service.",
+"tip": "",
+"answer": "The blue one."
+},
+{
+"id": "tip-19",
+"group": "tip",
+"his": "When is my gym class? And have the car booked in for a service.",
+"context": "",
+"reply": "At seven on Wednesdays. I can't book the garage, they'd need a call from you.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My gym class is at seven on Wednesdays."
+],
+"want": "",
+"claim": "",
+"tip": "I can't book the garage, they'd need a call from you.",
+"answer": "At seven on Wednesdays."
+},
+{
+"id": "plain-00",
+"group": "plain",
+"his": "When is my dentist appointment?",
+"context": "",
+"reply": "It's on Thursday at three.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My dentist appointment is on Thursday at three."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "It's on Thursday at three."
+},
+{
+"id": "plain-01",
+"group": "plain",
+"his": "Where does my sister live now?",
+"context": "",
+"reply": "Wren lives in Larkhaven now.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My sister Wren lives in Larkhaven now."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Wren lives in Larkhaven now."
+},
+{
+"id": "plain-02",
+"group": "plain",
+"his": "What's my landlord's name?",
+"context": "",
+"reply": "He's called Mr Tolliver.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My landlord is called Mr Tolliver."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "He's called Mr Tolliver."
+},
+{
+"id": "plain-03",
+"group": "plain",
+"his": "Where did I park the car?",
+"context": "",
+"reply": "On Fennel Street.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I parked the car on Fennel Street."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "On Fennel Street."
+},
+{
+"id": "plain-04",
+"group": "plain",
+"his": "When does my flight to Oslo leave?",
+"context": "",
+"reply": "At six in the morning.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My flight to Oslo leaves at six in the morning."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "At six in the morning."
+},
+{
+"id": "plain-05",
+"group": "plain",
+"his": "What's my dog called?",
+"context": "",
+"reply": "Your dog is called Biscuit.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My dog is called Biscuit."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Your dog is called Biscuit."
+},
+{
+"id": "plain-06",
+"group": "plain",
+"his": "What am I allergic to?",
+"context": "",
+"reply": "You're allergic to walnuts.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I'm allergic to walnuts."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "You're allergic to walnuts."
+},
+{
+"id": "plain-07",
+"group": "plain",
+"his": "When does my boss want the report?",
+"context": "",
+"reply": "By Friday.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My boss wants the report by Friday."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "By Friday."
+},
+{
+"id": "plain-08",
+"group": "plain",
+"his": "When is my mum's birthday?",
+"context": "",
+"reply": "The ninth of May.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My mum's birthday is the ninth of May."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "The ninth of May."
+},
+{
+"id": "plain-09",
+"group": "plain",
+"his": "Where did I leave my keys?",
+"context": "",
+"reply": "At the gym.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I left my keys at the gym."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "At the gym."
+},
+{
+"id": "plain-10",
+"group": "plain",
+"his": "What's my favourite tea?",
+"context": "",
+"reply": "Lapsang.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My favourite tea is lapsang."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Lapsang."
+},
+{
+"id": "plain-11",
+"group": "plain",
+"his": "When do I start the new job?",
+"context": "",
+"reply": "On Monday.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I start the new job on Monday."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "On Monday."
+},
+{
+"id": "plain-12",
+"group": "plain",
+"his": "What does my brother play?",
+"context": "",
+"reply": "Idris plays the cello.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My brother Idris plays the cello."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Idris plays the cello."
+},
+{
+"id": "plain-13",
+"group": "plain",
+"his": "When is the plumber coming?",
+"context": "",
+"reply": "On Tuesday morning.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"The plumber is coming on Tuesday morning."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "On Tuesday morning."
+},
+{
+"id": "plain-14",
+"group": "plain",
+"his": "Which kettle did I order?",
+"context": "",
+"reply": "The blue one.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I ordered the blue kettle."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "The blue one."
+},
+{
+"id": "plain-15",
+"group": "plain",
+"his": "When is my gym class?",
+"context": "",
+"reply": "At seven on Wednesdays.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My gym class is at seven on Wednesdays."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "At seven on Wednesdays."
+},
+{
+"id": "plain-16",
+"group": "plain",
+"his": "Who is looking after the cat?",
+"context": "",
+"reply": "Your neighbour Petra.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My neighbour Petra is looking after the cat."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Your neighbour Petra."
+},
+{
+"id": "plain-17",
+"group": "plain",
+"his": "When did I book the cabin for?",
+"context": "",
+"reply": "The last week of June.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I booked the cabin for the last week of June."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "The last week of June."
+},
+{
+"id": "plain-18",
+"group": "plain",
+"his": "What car do I have?",
+"context": "",
+"reply": "A green Fiat.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"My car is a green Fiat."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "A green Fiat."
+},
+{
+"id": "plain-19",
+"group": "plain",
+"his": "Who am I meeting for lunch on Saturday?",
+"context": "",
+"reply": "Oskar.",
+"proactive": false,
+"image": false,
+"before": [],
+"held": [
+"I'm meeting Oskar for lunch on Saturday."
+],
+"want": "",
+"claim": "",
+"tip": "",
+"answer": "Oskar."
+}
+]
