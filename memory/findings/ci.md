@@ -1157,3 +1157,13 @@ The Watch app is built for arm64_32, where Int is 32 bits, and AmikaCore is comp
 Why: Lead Compile 49073528519 on ce1639ba was red at one step, 'The Watch app for a real Watch (device build, arm64_32)', whi
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-63900 Bridge timing test test_a_late_or_broken_screen_costs fails under load
+In check_all on a30c620 (a Swift build running on the same machine) the Bridge test `test_a_late_or_broken_screen_costs` failed: its 0.45 s limit was exceeded (0.74 s). Run alone it passed 3 of 3; the full Bridge run passed (3670 passed, 22 skipped). The lead is replacing the timing with an event-based wait.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2256 tool","2b5c70e6:L2258 agent","2b5c70e6:L2270 tool","2b5c70e6:L2293 agent"],"by":["claude-code"]} -->
+
+## F-ci-63901 The launch failed with Failed to get launch progress (Compile 47657436579) and Timed out while…
+The launch failed with `Failed to get launch progress` (Compile 47657436579) and `Timed out while requesting launch progress` (Compile 47671026585). It passed in run 47645876730 and in Compile 47668466235. The lead confirmed it is not from the Keep-memory work.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4813 tool","2b5c70e6:L4799","2b5c70e6:L5589 tool","2b5c70e6:L5561 tool"],"by":["claude-code"]} -->

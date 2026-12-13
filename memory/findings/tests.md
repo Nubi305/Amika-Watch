@@ -207,3 +207,13 @@ A blind set written by a subagent contained 'for real' in a step-out row (l4b st
 check_all.sh prints the Swift totals only (for example 'Test run with 2891 tests in 527 suites passed'). It does not show each test by name. To see a named test pass, read the swift test output itself. A total that rose by one only shows that one test was added; it does not show that it passed.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12622 tool","169e526f:L12625 agent","169e526f:L12608 tool"],"by":["claude-code"]} -->
+
+## F-tests-63900 DeleteAllTests.everyStoringCallInTheAppsIsAListedStore fails if a .write(to:) in the app is not in…
+`DeleteAllTests.everyStoringCallInTheAppsIsAListedStore` fails if a `.write(to:)` in the app is not in `DeleteAll.knownStoringCalls`. A new write in AmikaPhone/Services/Notifications.swift failed check_all until it was listed under `.memory` (71a96385).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5455 tool","2b5c70e6:L5459 tool","2b5c70e6:L5495 agent"],"by":["claude-code"]} -->
+
+## F-tests-63901 XCTest accessibility audit can fail 'Audit failed to complete in time' on the first cold test
+On Compile 47698860680 (3d8939e6) attempt 1, the apple job failed in testBothSheetsPassTheAuditAtTheDefaultSize, the first and cold test: XCTest's accessibility audit reported 'Audit failed to complete in time' (code -56), 2 min 46 s in. The export audit had just reported 0 failures. Attempt 2 of the same run passed on apple and core-mac. A one-retry wrapper for 'Failed to get launch progress' only was added in 641b6891 and was not needed in the run that passed (Compile 47708244277).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6516 tool","2b5c70e6:L6616 agent","2b5c70e6:L6673 tool","2b5c70e6:L6843 tool","2b5c70e6:L6846 tool"],"by":["claude-code"]} -->
