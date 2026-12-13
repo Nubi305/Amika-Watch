@@ -360,3 +360,8 @@ Round 6 (93735702, code f1f6ea81) did not merge on the lead's bars: fair lines 1
 In Tests/AmikaCoreTests/SpeaksFirstRound7Tests.swift:108, `SpeaksFirstOpening.thing("my shift is from 2 until 10 on monday", dated: true)` returned nil where 'shift' was expected: 'Expectation failed: ... → nil) == "shift"'. Round 6's 'X is …' rule already gives nil for that row, so it was not a round 7 regression. The test now checks `SpeaksFirstOpening.withoutWindows` instead, which leaves the event's own span alone.
 
 <!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5880 tool","e16b16d4:L5884 agent","e16b16d4:L5885 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-2208 Speaks-first round 7 check_all on 12425bfd: ALL PASSED
+On claude/v15-speaks-first at 12425bfd (code 990678b8), `bash .github/scripts/check_all.sh` ended ALL PASSED. Swift: 2959 tests in 546 suites passed with 1 known issue (casual 'need some space' ask). Bridge: 3702 passed, 23 skipped. amika-brain: 2170 passed, 1 skipped, 1 xfailed. Evals: 405 passed. No app-target change, so no Compile run was needed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5923 tool","e16b16d4:L5927 tool"],"by":["claude-code"]} -->
