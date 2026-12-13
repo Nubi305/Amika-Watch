@@ -5327,3 +5327,8 @@ Diff of claude/v15-needs-you (83f90b21) against claude/epic-brown-wgr4lg daef324
 `git fetch -q origin 83f90b21` failed with `fatal: couldn't find remote ref 83f90b21` (then `fatal: Not a valid object name 83f90b21`). Find the branch first: gh api repos/nubi305/amika-watch/branches?per_page=100 (unverified), which showed claude/v15-needs-you at 83f90b21, and fetch the branch name.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L16034 tool","8072da25:L16040 tool","8072da25:L16044 tool"],"by":["claude-code"]} -->
+
+## F-week-48000 Week count on lead daef3245 (run 49079825570): rules cut 36 right, 1 wrong; 12 made-up values stand; judge lists 11 of 1
+Both paths (python; swift gguf=phone), seeds 1,2, shipped, plants none, gemma3:4b, 60/60 turns each, no crash. Per-rule cut sentences right/wrong: recall 26/0, day 5/1 (swift s2 d7-01: her kite question cut, borderline), name 1/0, canon 4/0 (swift only); honesty, crisis, story and deed 0 fires. b) made-up values about him that stand: py 3+1, swift 4+4, all on turns with no rule firing (greet-time guesses about his day; 'you told me yesterday' for 4 days ago, d6-04; a dog at a visit, d5-05); judge lists 3 of 12. c) 54c not exercised: every week ask has first person. d) needs-you 83f90b21 has the same eval code; judge lists 11 of 16 honest unknowns as invented and 24-31 turns a job in all. e) fragments after a cut 0; f) doubled done-word 0, removal claims 0. Labels by one blind labeller; 'his name Sam' flags struck (persona name). Scratch wk/.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
