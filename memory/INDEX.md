@@ -44,7 +44,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
   - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
-- `decisions.md`: 881 decisions
+- `decisions.md`: 890 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -926,6 +926,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-63921 Recall-by-meaning hook waits for the lead's exact lines
   - D-63922 Meaning's proposals fill only the space the word rows leave
   - D-473 The spoken 'Forget that' removes only rows tied to the fact by something the store knows; look-alikes stay and are offer
+  - D-1841 his-life D-470 (1) follow-up: the grounding side keeps a decimal's part after the dot as its own number too
+  - D-1842 his-life D-470 (2) / round 54c2: ship the typed-row no-'my' gate (draft 2) as frozen
+  - D-1843 Class b part A is judged once, on a fresh set, after freezing
+  - D-1844 his-life class b part A closed, not built into Ground.value
+  - D-1845 Digit runs are capped at 15 digits in both recall care ports; Python first, Swift after the lead's fix sha
+  - D-1846 54c2 merges on the lead's ruling; no draft 3
+  - D-1847 Digit runs over 15 digits are not numbers on both recall care ports (lead's rule, built as 1a1e9cfe)
+  - D-1848 1a1e9cfe stays unpushed until a serial full swift test passes and the lead says so
+  - D-1849 his-life: 1a1e9cfe is pushed only after check_all passes on a clean AmikaCore build, and the lead gives the word
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -972,7 +981,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 181 findings
+- `findings/build.md`: 182 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1154,6 +1163,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-63906 MemoryValue.blob takes [UInt8], not Data
   - F-build-63907 Watch-compiled Swift: a decimal literal over 2,147,483,647 breaks the real-Watch device build
   - F-build-112 The swift test death with glibc's malloc assertion is a stale incremental build after a merge: 6 of 15 on a stale folder
+  - F-build-1802 A plain rebuild of amika-phone-turn does not relink; the check fails on mtime
 - `findings/character.md`: 93 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1720,7 +1730,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
   - F-hands-48000 HandsCalendar.line reads event titles aloud word for word
   - F-hands-2600 RouteMirrorTests and HandsRound30bTests pin exact lines of PhoneHands.swift
-- `findings/his-life.md`: 62 findings
+- `findings/his-life.md`: 69 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
@@ -1783,6 +1793,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-his-life-1841 Decimal fix: a decimal's whole part and the clock-time reader both changed recall answers
   - F-his-life-1842 Class b tuning set: baseline counts and part A draft (agent's own, not blind)
   - F-his-life-18 The recall number reader traps on digit runs that do not fit an Int64 (Swift only): three traps checked on Linux
+  - F-his-life-1843 Dropping the nearness condition in class b part A lets three more made-up answers stand (unsure)
+  - F-his-life-1844 54c2 typed-row gate counts after the decimal fix (fresh 90-case set)
+  - F-his-life-1845 Her own sentence never says a made-up value is theirs
+  - F-his-life-1846 Deed care's sentence splitter cuts decimals; recall care reads them as one number
+  - F-his-life-1847 54c2 blind round: wrong values cut 10 of 20 with and without 54c2; one new general-knowledge loss
+  - F-his-life-1848 Old Swift recall reader trapped on a long digit run in the fraction
+  - F-his-life-1849 Digit-run traps in recall care: lead's core reviewer baseline on daef3245
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
@@ -2139,7 +2156,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-talk-2101 Stop 'in time' check failed on a loaded macOS runner
 - `findings/testing.md`: 1 finding
   - F-testing-48000 Deed-rule replays skip the brain's order of checks, so they miss life-question skips
-- `findings/tests.md`: 42 findings
+- `findings/tests.md`: 43 findings
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
   - F-tests-2100 Full AmikaCore suite under load: a 2 s verdict bound missed
   - F-tests-2101 A new Watch reply needs its tally raised in WatchReplyFenceTests
@@ -2182,6 +2199,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-23607 check_all.sh prints only the Swift summary, not each test name
   - F-tests-63900 DeleteAllTests.everyStoringCallInTheAppsIsAListedStore fails if a .write(to:) in the app is not in…
   - F-tests-63901 XCTest accessibility audit can fail 'Audit failed to complete in time' on the first cold test
+  - F-tests-1802 RouteMirrorTests aborts when run in parallel with signal 6; cause was a stale AmikaCore/.build (unsure)
 - `findings/tools.md`: 108 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
