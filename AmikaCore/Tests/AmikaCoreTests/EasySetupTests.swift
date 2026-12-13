@@ -620,6 +620,15 @@ struct EasySetupSourceTests {
         #expect(!ui.contains("func testNewScreensPassTheAuditLargestLight() throws"), "the whole Light test is split")
         #expect(ui.contains("budget = part == .all ? (Self.auditBudget, 600) : (600, 500)"))
         #expect(ui.contains("private static let quietAfterDrag: TimeInterval = 2"))
+        // The lead's (a) and (b): waitStill and auditInGroups read frames from one snapshot, no per-element scan.
+        for (start, stop) in [("    private func waitStill(", "    /// One slow drag"),
+                              ("    private func auditInGroups(", "        var skipped: [[String]] = []")] {
+            let from = try #require(ui.range(of: start))
+            let to = try #require(ui.range(of: stop, range: from.upperBound..<ui.endIndex))
+            let body = String(ui[from.lowerBound..<to.lowerBound])
+            #expect(body.contains("snapshotNodes(app)") || body.contains("textAndButtonNodes(app)"), "\(start) reads a snapshot")
+            #expect(!body.contains("allElementsBoundByIndex"), "\(start) reads no element one by one")
+        }
         // Compile 49050320424: a frame query per element cost about 150 s per placement; one snapshot instead.
         let edges = try #require(ui.range(of: "    private func clearTheEdges("))
         let edgesBody = String(ui[edges.lowerBound...].prefix(2400))

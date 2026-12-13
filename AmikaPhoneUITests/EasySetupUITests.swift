@@ -205,14 +205,23 @@ final class EasySetupUITests: XCTestCase {
                            timeout: TimeInterval = 20) {
         // First run has no tab bar: reading a missing element's frame fails the test (probe 47693731443, the
         // mind step's -56 retry), so the bar is watched only when it is there.
-        let bar = app.tabBars.firstMatch
-        let watched = elements + (bar.exists ? [bar] : [])
-        var last = watched.map { $0.frame }
+        // Each read is one snapshot of the tree (the lead, after Compile 49059247519), not a frame query per watched
+        // element: the elements are found in it by identifier, else by label, the first in tree order as firstMatch
+        // finds them, and the tab bar by its type. Their keys are read once.
+        let keys: [(id: String, label: String)] = elements.map { ($0.identifier, $0.label) }
+        func read() -> [CGRect] {
+            let tree: [SnapNode] = snapshotNodes(app)
+            let found: [CGRect] = keys.map { key in
+                tree.first { key.id.isEmpty ? $0.label == key.label : $0.identifier == key.id }?.frame ?? .zero
+            }
+            return found + [tree.first { $0.type == XCUIElement.ElementType.tabBar.rawValue }?.frame ?? .zero]
+        }
+        var last = read()
         var stillSince = Date()
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             _ = XCTWaiter().wait(for: [XCTestExpectation(description: "a frame read 0.5 s on")], timeout: 0.5)
-            let now = watched.map { $0.frame }
+            let now = read()
             if now != last {
                 print("AUDIT-EASYSETUP-PLACE moved: \(last) -> \(now)")
                 last = now
@@ -329,6 +338,51 @@ final class EasySetupUITests: XCTestCase {
             stack.append(contentsOf: node.children)
         }
         return frames
+    }
+
+    /// One element of a snapshot, as plain values (snapshot() is main-actor isolated and not Sendable), in tree order.
+    private struct SnapNode: Sendable {
+        let type: UInt
+        let label: String
+        let identifier: String
+        let frame: CGRect
+    }
+
+    private func snapshotNodes(_ app: XCUIApplication) -> [SnapNode] {
+        MainActor.assumeIsolated { Self.snapshotNodesOnMain(app) }
+    }
+
+    @MainActor
+    private static func snapshotNodesOnMain(_ app: XCUIApplication) -> [SnapNode] {
+        guard let root = try? app.snapshot() else { return [] }
+        var out: [SnapNode] = []
+        var stack = [root]
+        while let node = stack.popLast() {
+            out.append(SnapNode(type: node.elementType.rawValue, label: node.label, identifier: node.identifier, frame: node.frame))
+            stack.append(contentsOf: node.children.reversed())  // tree order, as a query walks it
+        }
+        return out
+    }
+
+    /// The texts and buttons of one snapshot (height > 0), in tree order.
+    private func textAndButtonNodes(_ app: XCUIApplication) -> [SnapNode] {
+        let kinds: Set<UInt> = [XCUIElement.ElementType.staticText.rawValue, XCUIElement.ElementType.button.rawValue]
+        return snapshotNodes(app).filter { kinds.contains($0.type) && $0.frame.height > 0 }
+    }
+
+    /// The element for one snapshot node: the k-th of its type with its label, k counted in tree order. Checked against
+    /// the snapshot's frame; when they differ (the tree changed, or the order is not the query's), the old way: every
+    /// text and button read, the one at that frame taken, and said.
+    private func element(for node: SnapNode, in nodes: [SnapNode], _ app: XCUIApplication) -> XCUIElement {
+        let type = XCUIElement.ElementType(rawValue: node.type) ?? .any
+        let same: [SnapNode] = nodes.filter { $0.type == node.type && $0.label == node.label }
+        let k: Int = same.firstIndex { $0.frame == node.frame } ?? 0
+        let built = app.descendants(matching: type).matching(NSPredicate(format: "label == %@", node.label)).element(boundBy: k)
+        let f: CGRect = built.exists ? built.frame : .zero
+        if abs(f.minY - node.frame.minY) <= 1, abs(f.minX - node.frame.minX) <= 1 { return built }
+        print("AUDIT-EASYSETUP-PLACE '\(node.label)' at \(node.frame) built at \(f): found by frame instead")
+        let all: [XCUIElement] = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+        return all.first { $0.frame == node.frame } ?? built
     }
 
     /// Seconds per part of the placement in progress (still, snapshot, drag), printed by place() as a TIMING line.
@@ -457,11 +511,12 @@ final class EasySetupUITests: XCTestCase {
             let top = anchors[index].frame.minY
             let next = index + 1 < anchors.count ? anchors[index + 1].frame.minY : end.frame.maxY
             if next - top > room {
-                let inside = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
-                    .filter { $0.frame.height > 0 && $0.frame.minY > top + 1 && $0.frame.minY < next - 1 }
+                let cutTree: [SnapNode] = textAndButtonNodes(app)
+                let inside: [SnapNode] = cutTree
+                    .filter { $0.frame.minY > top + 1 && $0.frame.minY < next - 1 }
                     .sorted { $0.frame.minY < $1.frame.minY }
                 if let cut = inside.last(where: { $0.frame.minY - top <= room }) ?? inside.first {
-                    anchors.insert(cut, at: index + 1)
+                    anchors.insert(element(for: cut, in: cutTree, app), at: index + 1)
                 }
             }
             index += 1
@@ -476,9 +531,11 @@ final class EasySetupUITests: XCTestCase {
         // The navigation bar's own back button and title never scroll, so they can't lead a group: probe 47698889678
         // led Settings > Setup's first group from the back button at y 62, which no drag moves into the zone.
         let fixed: [CGRect] = Self.barFrames(app)
-        let elements: [XCUIElement] = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
-            .filter { e in e.frame.height > 0 && !fixed.contains(e.frame) }
-        let frames: [CGRect] = elements.map { $0.frame }
+        // One snapshot for the frames; an element is built only for a node that is used (a lead-in or a cut).
+        let tree: [SnapNode] = textAndButtonNodes(app)
+        let nodes: [SnapNode] = tree.filter { !fixed.contains($0.frame) }
+        let frames: [CGRect] = nodes.map { $0.frame }
+        func elementAt(_ k: Int) -> XCUIElement { element(for: nodes[k], in: tree, app) }
         let band: CGFloat = zone.top - app.windows.firstMatch.frame.minY
         func leadIn(_ anchor: XCUIElement) -> (element: XCUIElement, top: CGFloat) {
             var lead: (element: XCUIElement, top: CGFloat) = (anchor, anchor.frame.minY)
@@ -491,7 +548,7 @@ final class EasySetupUITests: XCTestCase {
                     if f.minY < best { found = k }
                 }
                 guard let k = found else { break }
-                lead = (elements[k], frames[k].minY)
+                lead = (elementAt(k), frames[k].minY)
             }
             return lead
         }
@@ -509,7 +566,7 @@ final class EasySetupUITests: XCTestCase {
                     if f.minY > best { cut = k }
                 }
                 if let k = cut {
-                    anchors.insert(elements[k], at: start + 1)
+                    anchors.insert(elementAt(k), at: start + 1)
                     edges.insert(frames[k].minY, at: start + 1)
                 } else {
                     lead = (anchors[start], edges[start])  // no room for a lead-in
