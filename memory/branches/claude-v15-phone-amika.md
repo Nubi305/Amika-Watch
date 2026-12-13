@@ -246,9 +246,9 @@ Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-amika conflicted o
 ## D-97211 Lite line shows on Home only at the accessibility text sizes
 Decision: at accessibility sizes the Lite line ("Lite for now. Download her mind to hear her properly." with Download) is shown on Home only, stacked. At the other sizes it stays above every tab.
 Why: Compile 49060850008 measured the stacked line at 308 pt of an 874 pt window (35%) on Home, Settings root and Pair, over the one-third bar (291 pt), and it left Settings' screens a 341 pt band.
-Rejected: the stacked line on every tab at accessibility sizes (KNOWN_ISSUES' earlier proposal). The Home-only build is not yet measured.
+Rejected: the stacked line on every tab at accessibility sizes (KNOWN_ISSUES' earlier proposal). The lead accepted 35% against the 33% bar (L8697); the test asserts at most 0.355 (L8741).
 
-<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7829 tool","01e77706:L7867 agent","01e77706:L7874 agent","01e77706:L7887 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["01e77706:L7829 tool","01e77706:L7867 agent","01e77706:L7874 agent","01e77706:L7887 agent","01e77706:L8697 tool","01e77706:L8741 agent"],"by":["claude-code"]} -->
 
 ## D-97212 Named UI-test starting states, Debug builds only
 Decision: the iPhone UI tests start from a named state through `-AmikaStartState` (plain, lite, mindReady), read by AmikaPhone/Onboarding/UITestStart.swift inside #if DEBUG, with the state logic in AmikaCore UITestStartState. check_guards' start_state_only_in_debug fails any app-side mention outside Debug.
@@ -332,3 +332,17 @@ Bash tool moves foreground commands to the background at its foreground maximum 
 Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
 
 <!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8583 tool"],"by":["claude-code"]} -->
+
+## D-97215 Crisis UI test starts from the plain state; Lite-state tests reset to plain afterwards
+Decision: CrisisUITests starts from the plain (non-Lite) state, and the Lite-state tests (LiteStateUITests, AuditEvidence's Lite test) reset to plain in teardown. The time stamp in the Crisis test is matched by its form, not by the clock.
+Why: Compile 49071874209's Crisis probe failed because a Lite state left by the test before it leaked into Crisis. The lead's ruling: "Your three fixes (Crisis names its state; the Lite-state tests reset to plain in teardown; the stamp matched by its form under their line) are the right ones."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8608 agent","01e77706:L8697 tool"],"by":["claude-code"]} -->
+
+## D-97216 Largest-size test asserts Home's Lite line at most 35.5% of the window and absent on Settings root and Pair
+Decision: testLiteLineAndPairAtTheLargestSize (AmikaPhoneUITests/AuditEvidenceUITests.swift) fails if the Lite line on Home at accessibilityXXXL takes more than LiteLineReport.homeShareAtXXXL (0.355) of the window, or if the line shows on Settings' root or on Pair at that size. LiteLineReport.log returns the line's share, nil when absent.
+Why: the lead accepted the Home-only Lite line at 35% (bar 33%) in the lead's ruling, and the agent asked the test to enforce that acceptance (2 pt of slack on the measured 308 of 874 pt, 35.2%).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8715 agent","01e77706:L8736 tool","01e77706:L8741 agent"],"by":["claude-code"]} -->
