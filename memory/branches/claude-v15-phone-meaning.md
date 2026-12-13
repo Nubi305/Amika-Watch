@@ -187,3 +187,25 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows short chained sleeps runnin…
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L1553 agent","119471bb:L1626 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2505 MeaningEncoder argument order is fixed by crisis-reach's tests
+MeaningEncoder's init must keep the argument order `expectedSHA256:` then `gate:`. crisis-reach's CrisisScreenGateTests depends on that order.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tests-2500 test_phone_crisis_warmup.py fails when its pattern matches comment text
+The full gate on 1a3c7e0 failed `test_phone_crisis_warmup.py` because its pattern matched text in a code comment. The comment was reworded in 382765e, and the quick gate then passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"missed":["2026-12-13 known_failure"],"by":["agent"]} -->
+
+## D-2510 phone-meaning: the app builds the meaning encoder in one place, on the crisis screen's own gate
+Decision: AmikaPhone/Services/PhoneMeaning.swift is the app's only place that builds MeaningEncoder. It takes PhoneCrisisScreen.shared's already-loaded model and its gate (PhoneCrisisScreen.shared.gate) plus the bundled meaning factors. MeaningOneGateTests fails on a second ScreenFirstGate or a MeaningEncoder built anywhere else.
+Why: crisis-reach's hook (6615ff5e) makes the screen mark its whole screening on a ScreenFirstGate, and docs/MEANING.md's one-gate rule says meaning gives way to every screening. A second gate would let meaning run beside a screening.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L1930 agent","119471bb:L2090 agent","119471bb:L2143 agent","119471bb:L2148 agent"],"by":["claude-code"]} -->
+
+## F-build-2505 MeaningEncoder init: argument order matters to the Swift compiler
+Passing `gate:` before `expectedSHA256:` in a MeaningEncoder call fails to compile: `error: argument 'gate' must precede argument 'expectedSHA256'`, and the knock-on error `cannot infer contextual base in reference to member 'milliseconds'` appears too. The fix that compiled: `expectedSHA256:` before `gate:` in MeaningEncoder.init and at every call site (MeaningEncoderTests, MeaningRankTests, MeaningOneGateTests). Crisis-reach's CrisisScreenGateTests use the order `gate` then `expectedSHA256`, which is why that file failed until the init was changed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2051 tool","119471bb:L2061 agent","119471bb:L2062 tool","119471bb:L2067 agent","119471bb:L2077 agent","119471bb:L2084 tool"],"by":["claude-code"]} -->

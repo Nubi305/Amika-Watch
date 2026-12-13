@@ -183,6 +183,27 @@ The loss is in the new class. Meaning finds 15 of the 24 rows that share no word
 56. Floors on set 3 (recovered): 0.60 gives 68 and +5.95 other rows an anchor; 0.65 gives 66 and +4.6; 0.70 gives 57
 and +2.42.
 
+**The lead's column: today's word ranking on the same sets** (`tools/meaning_lead_words.py`). Every row is scored for
+the anchor as her recall scores a fact for a message (`amika_brain/memory.py`, imported: his stems at 1, their
+synonyms at 0.6, each worth log(1 + N / df)), ties by row order. Found in the nearest 8:
+
+| class | set 3: meaning | set 3: words | set 2: meaning | set 2: words |
+|---|---|---|---|---|
+| no_shared_word | 15 of 24 | 2 of 24 | - | - |
+| number_form | 7 of 8 | 6 of 8 | 10 of 10 | 7 of 10 |
+| plain | 8 of 8 | 8 of 8 | 10 of 10 | 8 of 10 |
+| relation | 8 of 8 | 8 of 8 | 10 of 10 | 8 of 10 |
+| reworded | 7 of 8 | 3 of 8 | 10 of 10 | 1 of 10 |
+| short_name | - | - | 9 of 10 | 5 of 10 |
+| split | 8 of 8 | 8 of 8 | 8 of 10 | 8 of 10 |
+| typo | 7 of 8 | 6 of 8 | 8 of 10 | 8 of 10 |
+| unit | 8 of 8 | 6 of 8 | 10 of 10 | 5 of 10 |
+| all | **68 of 80** | **47 of 80** | **75 of 80** | **50 of 80** |
+
+Meaning is no worse than the words in any class, on either set. Of set 3's 24 no-shared-word rows, the words find 2
+(initials 1 of 2, a number in words or pairs 1 of 4; how each was matched was not looked at). Meaning is at least as good in every kind. Of set 3's 80, 57 pass recall's own threshold
+(what she would be handed), but only 47 are in the nearest 8: unrelated rows sharing a rarer word rank above them.
+
 **Set 3's ceiling, by kind** (`tools/meaning_forms.py`; the 12 groups were labelled by kind from the list the
 writer was given; 2 rows a group; found in the nearest 8):
 
