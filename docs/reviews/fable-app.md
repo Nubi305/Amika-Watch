@@ -4291,3 +4291,40 @@ Asks no row answers: asks handed any row (rows handed over in all; asks handed a
   caller must be off the main actor. Nothing enforces it; a line in the tripwire or a `@concurrent` wrapper would.
 
 Verdict: nothing against merging this sha as a library with no caller. 68-1 to 68-4 bind the sha that first calls it.
+
+## Round 69: memory-see at 05e41f4c, the rerun of 64-1 and 64-4
+
+Read: the fix in `MemoryStoreForget.swift` (58b23a21) and `MemoryStore.swift` `forgetThread(at:turns:)` (2129d521),
+`ForgetRuleTurnsTests`. Run on Linux (Swift only): `swift test --filter "ProbeR64|ForgetRuleTurns|HeadingOne"`:
+12 tests in 4 suites pass. The probe is round 64's, unchanged (`forgetPlan` then the default tap,
+`forget(key:shown:also: [])`).
+
+### 64-1 on fresh stores (blind) and on the kept ones (not blind)
+
+Fresh: `docs/reviews/tests-on-lead/fable_round69_memory_see_fresh_stores.json`, a stranger's 24 stores (72 stating
+rows, 360 others), pushed (80006f4a) before it was run; run once on 05e41f4c, then once on 24b99437 for the "before"
+column. Kept: round 64's 24 stores, whose failing class the author was told, so that column is a follow-up.
+
+| | fresh, before (24b99437) | fresh, fix (05e41f4c) | kept, before | kept, fix |
+|---|---|---|---|---|
+| stores where the default tap removes a row about another thing | 4 of 24 | **1 of 24** | 2 of 24 | 0 of 24 |
+| rows about another thing removed (all tagged same value, other thing) | 5 | **1** | 3 | 0 |
+| restatements in his own way ticked (heading 1) | 8 of 48 | 5 of 48 | 8 of 44 | 5 of 44 |
+| restatements in the same words ticked | 15 of 24 | 15 of 24 | 23 of 24 | 23 of 24 |
+| stores with a stating row listed nowhere | 2 | 2 | 6 | 6 |
+
+The bar (a default tap removes rows about another thing in 0 stores) is **missed on the fresh stores: 1 of 24.**
+The one row left: the fact has no "is" and its value is a named firm (words, not a quantity, so the new quantity
+branch does not apply); the row is his own line about a relation's time at that same firm, sharing the fact's verb
+stem, with the relation named before the value by an everyday word. The fix's owner check (`MemoryStore.roleWords`
+before the value) did not take it. Cost of the fix on fresh stores: 3 of 48 own-way restatements no longer ticked,
+all still offered under heading 2; same-words ticks unchanged.
+
+Also seen on the fresh stores, the same before and after the fix (not this fix's doing): same-words restatements
+are ticked in 15 of 24 (8 offered under heading 2, 1 listed nowhere), against 23 of 24 on round 64's stores; and
+in 2 stores a stating row is listed nowhere (in one of them all three).
+
+- **69-1 MUST stays open (data loss): 64-1 is not closed.** Fresh blind stores: 1 of 24 (was 4), 1 wrong row removed
+  (was 5). Better, not 0.
+- **69-2 closed: 64-4.** `ForgetRuleTurnsTests` pass (3 talk lines keep the turns; the strict line still takes them).
+  The rule's own misfires stay parity-guard's.
