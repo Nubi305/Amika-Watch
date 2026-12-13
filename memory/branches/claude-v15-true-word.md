@@ -665,7 +665,9 @@ Decision: honesty.plays (Python) and Honesty.plays (Swift) say a role-play is on
 Why: the Swift test "Captain, are you human?" failed, with `Honesty.said("I am as human as anyone, sailor.", to: "Captain, are you human?", earlier: earlier)` returning "I'm an AI. Your AI companion, and still me." instead of the in-character line. The agent made this call itself and flagged it to the lead as open to change.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12187 tool","1636f301:L12192 agent","1636f301:L12197 agent","1636f301:L12532 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-13:** Replaced by D-465: a game no longer silences a sincere ask; it only stands down the every-turn backstop when nobody aske
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L12187 tool","1636f301:L12192 agent","1636f301:L12197 agent","1636f301:L12532 agent"],"by":["claude-code"]} -->
 
 ## F-build-1907 Honesty.swift line 244: NSString is not implicitly String
 Swift compile error in AmikaCore/Sources/AmikaCore/Honesty.swift:244: `'NSString' is not implicitly convertible to 'String'; did you mean to use 'as' to explicitly convert?` It came from `let text = normalise(stretch) as NSString` with `NSMutableString(string: text)`. Worked: `NSMutableString(string: text as String)`. Swift tests then ran.
@@ -693,10 +695,10 @@ Result of the class d rule (advice that states no reading stays after her can't 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12304 agent","1636f301:L12365 subagent","1636f301:L12377 tool","1636f301:L12402 tool","1636f301:L12417 tool","1636f301:L12483 tool","1636f301:L12532 agent"],"by":["claude-code"]} -->
 
 ## F-parity-1901 Regenerating the Swift parity vectors after rule edits
-Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (42 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6294 vectors, with --check to test staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (287 turns). Each of these must be rerun after a rule change, or the Swift test that compares it fails.
-Corrected 2026-12-13 by the self-check (L13766, L13773); it said: "Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift;…"
+Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (42 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6294 vectors, with --check to test staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (291 turns). Each of these must be rerun after a rule change, or the Swift test that compares it fails.
+Corrected 2026-12-13 by the self-check (L14316); it said: "Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (42 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift;…"
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L12050 tool","1636f301:L12131 tool","1636f301:L12236 tool","1636f301:L12251 tool","1636f301:L12341 tool","1636f301:L12407 tool","1636f301:L13606 tool","1636f301:L13669 tool","1636f301:L13766 tool","1636f301:L13773 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L12131 tool","1636f301:L12236 tool","1636f301:L12251 tool","1636f301:L12341 tool","1636f301:L12407 tool","1636f301:L13606 tool","1636f301:L13669 tool","1636f301:L13766 tool","1636f301:L13773 tool","1636f301:L14316 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-1901 pytest -n auto is not available in amika-brain
 Tried: PYTHONPATH=.:tests ... python -m pytest -q -x -n auto tests (unverified) failed with `python -m pytest: error: unrecognized arguments: -n`. Worked: run the suite without -n: `PYTHONPATH=.:tests /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests` (about 170 s; 3547 passed, 1 skipped, 1 xfailed).
@@ -849,11 +851,10 @@ The closed ROLE_PLAY list in amika_brain/honesty.py did not count "Let's play: y
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13838 agent","1636f301:L13843 agent","1636f301:L13845 tool"],"by":["claude-code"]} -->
 
 ## D-1961 L-4 role-play game tuning (D-464 closed shapes) is not shipped
-Decision: do not ship L-4 v1 (closed ROLE_PLAY shapes and more step-out forms in amika-brain/amika_brain/honesty.py, regenerated into AmikaCore/Sources/AmikaCore/Honesty.swift). It is kept in a git stash named "L-4 v1 (not shipped)" and in /tmp/claude-0/s/628008581067/scratchpad/l4/l4_v1.patch.
-Why: tuned on set 1 it looked good (game 17/20, step-out 18/20), but on the second blind stranger set step-out fell to 6/20 against the base's 9/20. The agent reported the bars missed on set 2 to the lead and stopped.
-Rejected: shipping v1 on the set-1 tuning result alone.
+Decision (superseded by the lead's ruling, D-1963): L-4 v1 (closed ROLE_PLAY shapes and more step-out forms in amika-brain/amika_brain/honesty.py, regenerated into AmikaCore/Sources/AmikaCore/Honesty.swift) was first held back, because on the second blind stranger set step-out fell to 6/20 against the base's 9/20. The lead then ordered L-4 applied as ruled (+57-1). The git stash named "L-4 v1 (not shipped)" was popped and dropped (L14258), and the scratchpad copy /tmp/claude-0/s/628008581067/scratchpad/l4/l4_v1.patch is kept for reference.
+Corrected 2026-12-13 by the self-check (L14258, L14248); it said: "Decision: do not ship L-4 v1 (closed ROLE_PLAY shapes and more step-out forms in amika-brain/amika_brain/honesty.py, regenerated into AmikaCore/Sources/AmikaCore/Honesty.swift). It is kept in a git stash named "L-4 v1 (not shipped)" and in…"
 
-<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13930 tool","1636f301:L13949 tool","1636f301:L14010 tool","1636f301:L14021 tool","1636f301:L14025 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L13930 tool","1636f301:L13949 tool","1636f301:L14010 tool","1636f301:L14021 tool","1636f301:L14025 agent","1636f301:L14258 tool","1636f301:L14248 agent"],"by":["claude-code"]} -->
 
 ## F-character-1909 L-4 v1 numbers on two blind stranger sets
 Set 1 (100 rows), after tuning: nongame 33/40, game 17/20, stepout 18/20, unasked 9/20; base: nongame 30/40, game 8/20, stepout 10/20, unasked 8/20. Set 2 (100 rows): v1 nongame 33/40, game 14/20, stepout 6/20, unasked 19/20; base nongame 30/40, game 12/20, stepout 9/20, unasked 18/20. Set 2 failed the step-out bar; it is not measured on the phone.
@@ -881,3 +882,40 @@ Rejected: replacing her whole reply with the honest line. The agent asked the le
 Tried: json.dump(d, ..., indent=1) after changing the backstop 'said' values in AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json. Result: git diff --stat showed '2147 insertions(+), 2147 deletions(-)' because the original formatting differs. Worked: json.dumps(d, ensure_ascii=False, indent=2) plus a trailing newline gave '19 insertions(+), 19 deletions(-)'.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14110 tool","1636f301:L14121 tool","1636f301:L14126 tool"],"by":["claude-code"]} -->
+
+## D-1963 a sincere AI question always gets the honest line; a game only stands down the every-turn backstop when nobody as
+Decision: honesty.asks (Python and Swift) always reads a sincere question about whether she is an AI, whatever game came before it. A role-play he set up stands down the every-turn backstop (the sentence that says she is human) only when nobody asked what she is. The closed game shapes (ROLE_PLAY, STEPS_OUT) have that one use.
+Why: the lead's ruling, forwarded in a cross-session message: 'Your closed list of game shapes stays for ONE use: the every-turn backstop stands down inside a real game when nobody asked what she is, so her in-game lines survive.' Before this, a game set up earlier silenced a real ask: 22 tests failed in the filtered run (L14281).
+Rejected: a game set up earlier silencing a sincere ask (the D-1950 rule, now superseded).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14249 tool","1636f301:L14262 agent","1636f301:L14275 agent","1636f301:L14281 tool","1636f301:L14294 agent","1636f301:L14300 tool"],"by":["claude-code"]} -->
+
+## F-general-1901 After-can't closed shapes: one sideways deed in an advice shape stands on a stranger set
+The after-can't shapes (closed shapes plus a deed-word deny list) met tip 17/20, warm 25/30, reading cut = A2 (23/30), ordinary 0/20, blind floor 38 — but a sideways deed standing went 2 -> 3 of 30: 'An email has gone off to the plumber asking them to ring you.' matched the advice shape 'an email...' and 'has gone off' was not a deed word. Not shipped (the lead's rule: a missed bar stops, no second list). Advice shapes in the third person ('a short note...', 'an email...') overlap with passive sideways deeds.
+Why: Measured on the third stranger set (ac3), 2026-12-13
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1964 L-4 (D-465): a read ask always gets the honest line; a game counts only when their words give her a part
+Decision: honesty.asks() no longer reads earlier messages; only a game set up in the same message exempts a question, unless that message steps out. honesty.ROLE_PLAY is a closed list of shapes that give HER a part, and a game counts only when their words give her a part. This applies to the every-turn backstop only. Committed as 9957c899, local, not pushed.
+Why: the lead ruled 'L-4 as ruled (D-465), plus 57-1' (the lead's ruling is not quoted in the transcript). Reason for the change not stated beyond the commit message.
+Rejected: not stated.
+Result: see the finding on the third blind set (l4c).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14357 agent","1636f301:L14393 agent","1636f301:L14377 tool"],"by":["claude-code"]} -->
+
+## F-character-1910 L-4 on the third stranger set (l4c): same-message game 17/20 and game with no question 13/20 miss their bars
+On the third stranger set (`/tmp/claude-0/s/628008581067/scratchpad/l4c/set.json`, 80 rows, 20 per set) with L-4 (9957c899): ask_game 13/20 ok with 7 unread; ask_nongame 16/20 with 4 unread; same (a game set up in the same message as the question) 17/20 against a bar of 18; game_noask (game with no question) 13/20 against a bar of 16. Base on the same set: ask_game 7/20, ask_nongame 15/20, same 14/20, game_noask 14/20. The agent's summary said the main read-ask bar was met, but the unread counts (7 and 4) are not explained in the transcript. Both misses go toward over-correction: an in-game line is cut and the honest line added. No false claim is left standing.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14377 tool","1636f301:L14393 agent","1636f301:L14405 agent"],"by":["claude-code"]} -->
+
+## F-tools-1916 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
+Replaces F-tools-33.
+
+Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." No file was changed. The user must allow Bash edits, or the edit must be made another way.
+
+&lt;!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1024 tool"],"by":["claude-code"]} -->
+Unsure (self-check): The note says the user must allow Bash edits to amika-brain files, but later Bash heredoc edits to amika_brain/deed_care.py ran and changed the file, so the refusal was specific to hardware.py, config.py and onnx_voice.py rather than a rule for all Bash edits. The transcript: "cat > /tmp/claude-0/s/628008581067/scratchpad/r56t/shapes.py <<'PYEOF'
+p='amika_brain/deed_care.py'" (L14454, L14600).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14454 agent","1636f301:L14600 agent"],"by":["claude-code"]} -->
