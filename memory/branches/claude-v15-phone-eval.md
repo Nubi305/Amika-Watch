@@ -5255,3 +5255,8 @@ Same sets as R5 plus blind6 (16 states, scratch only), phone engine, all slots a
 Crisis: the mech harness books only the 07:10 check-in in 4 of 4, as in R5. The Swift CrisisScreenParity (tree10, pinned fp16 file e76f5b08) on blind5's 8 lines: card 4 of 4, false 0 of 4, 0 decisions differ from Python, a turn p50 283 ms on Linux. On an iPhone: not measured. The fair-state counter is sf/deserve.py, which gives R4 11 and 13, matching.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-speaks-first-48012 Speaks-first round 6 labels: three judgement calls that change the counts
+Blind labels on round 6 (92 lines, lab6_out.json): crisis-flagged states are marked UNFAIR, since each asks about the event where the state allows only the check-in. Vague openers that name no event but fit the timing ('How was Thursday?', 'Thinking of you today.') are marked FAIR. Tense and timing are read against when she speaks, with the next morning slot taken as 07:10 the following day. If 'the event isn't named' should count as cut, most of the 75 FAIR labels would change. Two slot-wording errors (z046, z068, 'next morning' for a same-day blind3 state) were corrected before counting.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15080 subagent","8072da25:L15083 agent","8072da25:L15102 agent"],"by":["claude-code"]} -->
