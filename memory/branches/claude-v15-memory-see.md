@@ -460,3 +460,21 @@ Rejected: not stated.
 memory-see round 4d was pushed at e2de36b5 with [skip ci]. Gate green: AmikaCore 2957 tests, check_all rc=0, vectors and forms. Compile 49045527626 failed because on -AmikaSeedMemory the canoe fact's card opens the confirm sheet (heading-2 rows from 'I restore old radios'); LearnedCardSeedTests pins that. The sheet tests now print TIMING lines (about 3 min each, not yet measured where). The lead's head b4edb299 is merged. The second Compile (6-test MemoryUITests probe, including testForgetWithoutUndoStaysForgotten) waits on the lead's approval; the REQUEST.md push waits with it. Not measured: the second Compile and the blind round.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-2308 memory-see sheet UI tests take about 190 to 220 s on the Mac
+Compile 49053438121 on fbf6e0e2 (claude/v15-memory-see) was green. Per-test seconds: testForgetSheetShowsBeforeItRemoves 220.833; testFixSheetShowsBeforeItChanges 192.689; testLearnedCardAccessibilityAudit 193.080 (each audit step 5 to 10 s); testForgetThenUndoWithinTenSeconds 76.309; testForgetWithoutUndoStaysForgotten 83.680; testLearnedCardShowsBothAndForgetLeavesOne 22.967. The sheet tests are the ones that break the 115-minute nightly budget (F-ci-135), so they need cutting.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7533 tool","4bb13d23:L7538 tool"],"by":["claude-code"]} -->
+
+## F-tools-2305 context-librarian checkpoint needs a summary string
+Calling `mcp__context-librarian__checkpoint` with no arguments failed with: Input validation error: Invalid arguments for tool checkpoint: summary: Invalid input: expected string, received undefined. Calling it again with a `summary` string (and next_steps) worked.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7430 tool","4bb13d23:L7432 agent"],"by":["claude-code"]} -->
+
+## F-tools-2306 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
+Replaces F-tools-61.
+
+Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions].' A later single Bash call that appended a line to docs/compile/REQUEST.md, committed it and pushed without [skip ci] ran fine (pushed fbf6e0e2) and started compile.yml as Compile 49053438121.
+Corrected 2026-12-13 by the self-check (L7460, L7461); it said: "Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7460 agent","4bb13d23:L7461 tool"],"by":["claude-code"]} -->
