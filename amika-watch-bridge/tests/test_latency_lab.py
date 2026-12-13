@@ -237,7 +237,7 @@ def test_the_shipped_apps_call_what_the_lab_models():
     # The Watch turn door's state lives in AmikaCore's WatchTurnDoor (moved from PhoneModel after round 53).
     door = (ROOT / "AmikaCore" / "Sources" / "AmikaCore" / "WatchTurnDoor.swift").read_text()
     assert "guard !finished.contains(chunk.id) else { return .finishedAlready }" in door  # phoneRemembersFinished
-    assert "case .finishedAlready," in phone and "switch watchDoor.chunk(chunk) {" in phone
+    assert "case .finishedAlready," in phone and "switch watchDoor.chunk(chunk, at: Date().timeIntervalSince1970) {" in phone
     assert "ChunkAssembler.iPhone(startedAt:" in door and "relay.retransmit(index: index)" in phone  # gapRequests, endProbe
     assert "case .talkStart(" in phone and ".talkStart(id: id, sessionId: self.sessionId" in watch  # watchAnnouncesTurn (audit 22.3-u6)
 

@@ -29,9 +29,9 @@ import Testing
     @Test func theWipeAnswersATalkWhoseLastChunkHadComeAndDropsTheRest() throws {
         let wipe = try Self.body("wipeThisPhone")
         // After round 53: the door's wipeAssemblers keeps the rule; PhoneModel says the late line for each it returns.
-        #expect(wipe.contains("for talk in watchDoor.wipeAssemblers() {\n            refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil, late: true)\n        }"))
+        #expect(wipe.contains("for talk in watchDoor.wipeAssemblers(at: Date().timeIntervalSince1970) {\n            refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil, late: true)\n        }"))
         let loop = try PhoneHandsTurnBeginsWiringTests.body(of: "wipeAssemblers", in: WatchTurnDoorMoveTests.door())
-        #expect(loop.contains("if entry.assembler.expectedCount != nil {\n                finished.insert(id)\n                late.append((id, entry.sessionId))\n            } else {\n                dropped.insert(id)"))
+        #expect(loop.contains("if entry.assembler.expectedCount != nil {\n                finished.insert(id)\n                late.append((id, entry.sessionId))\n            } else {\n                droppedAt[id] = now"))
         #expect(loop.contains("assemblers = [:]"))
         let refuse = try Self.body("refuseDuringWipe")
         #expect(refuse.contains("let wiping = refusesTurns && !late"))
@@ -50,9 +50,12 @@ import Testing
     @Test func theDroppedTalkSetIsBounded() throws {
         // After round 53 the set is the door's (WatchTurnDoor.dropped); behaviour in WatchTurnDoorMoveTests.
         let door = try WatchTurnDoorMoveTests.door()
-        #expect(try PhoneHandsTurnBeginsWiringTests.body(of: "wipeEnds", in: door).contains("dropped = []"), "emptied when the last run returns")
-        #expect(try PhoneHandsTurnBeginsWiringTests.body(of: "stopped", in: door).contains("dropped.remove(id)"), "and when its talk is stopped")
-        #expect(try PhoneHandsTurnBeginsWiringTests.body(of: "chunk", in: door).contains("dropped.remove(chunk.id)"), "and when its last chunk comes")
+        #expect(try PhoneHandsTurnBeginsWiringTests.body(of: "wipeEnds", in: door).contains("droppedAt = [:]"), "emptied when the last run returns")
+        #expect(try PhoneHandsTurnBeginsWiringTests.body(of: "stopped", in: door).contains("droppedAt[id] = nil"), "and when its talk is stopped")
+        #expect(try PhoneHandsTurnBeginsWiringTests.body(of: "chunk", in: door).contains("droppedAt[chunk.id] = nil"), "and when its last chunk comes")
+        // Sha 2, find 2: and at the next door event once its last chunk is older than droppedFor (no timer).
+        #expect(try PhoneHandsTurnBeginsWiringTests.body(of: "letGoOfDropped", in: door).contains("droppedAt = droppedAt.filter { now - $0.value < Self.droppedFor }"))
+        #expect(door.contains("public static let droppedFor = TalkMachine.giveUpAfter + 20"))
         let model = try Self.model()
         let stop = try #require(model.range(of: "case .talkInterrupted(let id")).upperBound
         #expect(model[stop...].prefix(1400).contains("watchDoor.stopped(id)"))

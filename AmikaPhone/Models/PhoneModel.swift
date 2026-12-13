@@ -426,7 +426,7 @@ final class PhoneModel {
             // A late resend after the turn finished (review B1): nothing. Said before Delete All, arriving after it
             // (review 13-a, 48-2), or said while it runs (46-1): never a turn, none of it kept, and its last chunk gets
             // the fixed line, not silence (WatchTurnDoor.chunk).
-            switch watchDoor.chunk(chunk) {
+            switch watchDoor.chunk(chunk, at: Date().timeIntervalSince1970) {
             case .finishedAlready, .dropped(refuse: false), .refused(refuse: false):
                 break
             case .dropped(refuse: true), .refused(refuse: true):
@@ -608,6 +608,11 @@ final class PhoneModel {
                 connectivity.send(.talkTimeout(id: id, timestamp: now))
                 petCancelled()
             }
+        }
+        // Sha 2, find 1: a Talk first seen during Delete All whose last chunk never came: the fixed line once, not
+        // 40 s of silence (48-2). The door keeps no audio of it and takes no turn.
+        for talk in watchDoor.refusedDue(at: now) {
+            refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil)
         }
     }
 
@@ -1183,7 +1188,7 @@ extension PhoneModel {
         // 48-2: they are dropped (none kept) and its last chunk is answered with the fixed line, not silence.
         // 49-3: one whose last chunk had already come (it waited for a gap) gets nothing more: the late line once, now,
         // before delete_all reaches the Watch.
-        for talk in watchDoor.wipeAssemblers() {
+        for talk in watchDoor.wipeAssemblers(at: Date().timeIntervalSince1970) {
             refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil, late: true)
         }
         liteDraft = ""

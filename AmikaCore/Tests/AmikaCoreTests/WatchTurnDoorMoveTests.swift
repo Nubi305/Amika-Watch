@@ -35,7 +35,7 @@ import Testing
         }
         let talk = try AppReviewRound13WatchTests.handleCase("talkRequest")
         #expect(talk.contains("""
-            switch watchDoor.chunk(chunk) {
+            switch watchDoor.chunk(chunk, at: Date().timeIntervalSince1970) {
                         case .finishedAlready, .dropped(refuse: false), .refused(refuse: false):
                             break
                         case .dropped(refuse: true), .refused(refuse: true):
@@ -57,7 +57,7 @@ import Testing
         #expect(wipe.contains("watchDoor.wipeBegins(at: Date())"))
         #expect(wipe.contains("if watchDoor.wipeEnds() {"))
         let here = try PhoneHandsTurnBeginsWiringTests.body(of: "wipeThisPhone", in: model)
-        #expect(here.contains("for talk in watchDoor.wipeAssemblers() {\n            refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil, late: true)\n        }"))
+        #expect(here.contains("for talk in watchDoor.wipeAssemblers(at: Date().timeIntervalSince1970) {\n            refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil, late: true)\n        }"))
         #expect(model.contains("DeleteAll.arrival(ofIdeaMadeAt: idea.createdAt, wipeStartedAt: watchDoor.wipeStartedAt, wiping: watchDoor.wiping)"))
         #expect(model.contains("let phoneSpeaks = !watchDoor.finished.contains(id) &&"))
     }
@@ -67,25 +67,25 @@ import Testing
     @Test func aTurnIsTakenAndAssembledOutsideAWipe() {
         var door = WatchTurnDoor(marker: { false })
         let first = Self.chunk("t1", 0)
-        let s1 = door.chunk(first); #expect(s1 == .take)
+        let s1 = door.chunk(first, at: 1_000); #expect(s1 == .take)
         door.add(first, at: 1_000)
         #expect(door.assemblers["t1"]?.sessionId == "watch-s1")
         let last = Self.chunk("t1", 1, final: true)
-        let s2 = door.chunk(last); #expect(s2 == .take)
+        let s2 = door.chunk(last, at: 1_000); #expect(s2 == .take)
         door.add(last, at: 1_000.1)
         let due = door.poll(at: 1_000.2)
         guard case .complete? = due.first?.next else { Issue.record("not complete: \(due.map(\.next))"); return }
         #expect(door.assemblers.isEmpty && door.finished.contains("t1"))
-        let s3 = door.chunk(last); #expect(s3 == .finishedAlready, "a late resend never makes a second turn (review B1)")
+        let s3 = door.chunk(last, at: 1_000); #expect(s3 == .finishedAlready, "a late resend never makes a second turn (review B1)")
     }
 
     @Test func aChunkDuringTheWipeIsRefusedAtItsLastChunk() {
         var door = WatchTurnDoor(marker: { false })
         door.wipeBegins(at: Date(timeIntervalSince1970: 900))
         #expect(door.refusesTurns)
-        let s4 = door.chunk(Self.chunk("t1", 0)); #expect(s4 == .refused(refuse: false))
+        let s4 = door.chunk(Self.chunk("t1", 0), at: 1_000); #expect(s4 == .refused(refuse: false))
         #expect(door.assemblers.isEmpty, "none of his voice is kept")
-        let s5 = door.chunk(Self.chunk("t1", 1, final: true)); #expect(s5 == .refused(refuse: true))
+        let s5 = door.chunk(Self.chunk("t1", 1, final: true), at: 1_000); #expect(s5 == .refused(refuse: true))
         #expect(door.finished.contains("t1"))
     }
 
@@ -93,11 +93,11 @@ import Testing
         var door = WatchTurnDoor(marker: { false })
         door.wipeBegins(at: Date(timeIntervalSince1970: 1_000))
         let s6 = door.wipeEnds(); #expect(s6)
-        let s7 = door.chunk(Self.chunk("t1", 0, at: 999)); #expect(s7 == .dropped(refuse: false))
+        let s7 = door.chunk(Self.chunk("t1", 0, at: 999), at: 1_000); #expect(s7 == .dropped(refuse: false))
         #expect(door.dropped.contains("t1"))
         // Its later chunks, stamped after the wipe, stay dropped (the set, not their time).
-        let s8 = door.chunk(Self.chunk("t1", 1, at: 1_001)); #expect(s8 == .dropped(refuse: false))
-        let s9 = door.chunk(Self.chunk("t1", 2, final: true, at: 1_001)); #expect(s9 == .dropped(refuse: true))
+        let s8 = door.chunk(Self.chunk("t1", 1, at: 1_001), at: 1_000); #expect(s8 == .dropped(refuse: false))
+        let s9 = door.chunk(Self.chunk("t1", 2, final: true, at: 1_001), at: 1_000); #expect(s9 == .dropped(refuse: true))
         #expect(!door.dropped.contains("t1") && door.finished.contains("t1"))
     }
 
@@ -126,9 +126,9 @@ import Testing
         var door = WatchTurnDoor(marker: { marker.pending })
         marker.pending = true
         #expect(door.refusesTurns && !door.wiping)
-        let s12 = door.chunk(Self.chunk("t1", 0)); #expect(s12 == .refused(refuse: false))
+        let s12 = door.chunk(Self.chunk("t1", 0), at: 1_000); #expect(s12 == .refused(refuse: false))
         marker.pending = false
-        let s13 = door.chunk(Self.chunk("t2", 0)); #expect(s13 == .take)
+        let s13 = door.chunk(Self.chunk("t2", 0), at: 1_000); #expect(s13 == .take)
     }
 
     @Test func overlappingRunsEndWithTheLastAndOnlyTheFirstSetsTheStart() {
@@ -145,16 +145,16 @@ import Testing
     @Test func theWipeAnswersATalkWhoseLastChunkHadComeAndDropsTheRest() {
         var door = WatchTurnDoor(marker: { false })
         let ended = [Self.chunk("ended", 0), Self.chunk("ended", 2, final: true)]  // chunk 1 missing: it waits
-        for c in ended { let s16 = door.chunk(c); #expect(s16 == .take); door.add(c, at: 1_000) }
+        for c in ended { let s16 = door.chunk(c, at: 1_000); #expect(s16 == .take); door.add(c, at: 1_000) }
         let half = Self.chunk("half", 0)
-        let s17 = door.chunk(half); #expect(s17 == .take)
+        let s17 = door.chunk(half, at: 1_000); #expect(s17 == .take)
         door.add(half, at: 1_000)
         door.wipeBegins(at: Date(timeIntervalSince1970: 1_001))
-        let late = door.wipeAssemblers()
+        let late = door.wipeAssemblers(at: 1_001)
         #expect(late.map(\.id) == ["ended"])
         #expect(door.finished.contains("ended") && door.dropped == ["half"] && door.assemblers.isEmpty)
         // The dropped one's last chunk is answered; the set is empty once the last run ends.
-        let s18 = door.chunk(Self.chunk("half", 1, final: true, at: 1_002)); #expect(s18 == .dropped(refuse: true))
+        let s18 = door.chunk(Self.chunk("half", 1, final: true, at: 1_002), at: 1_000); #expect(s18 == .dropped(refuse: true))
         door.talkStart(id: "x", sessionId: "watch-s1", startedAt: 999, at: 1_002)
         #expect(door.dropped == ["x"])
         let s19 = door.wipeEnds(); #expect(s19)
@@ -164,7 +164,7 @@ import Testing
     @Test func stopEndsATalkAndADroppedOne() {
         var door = WatchTurnDoor(marker: { false })
         door.wipeBegins(at: Date(timeIntervalSince1970: 1_000))
-        _ = door.chunk(Self.chunk("t1", 0, at: 999))
+        _ = door.chunk(Self.chunk("t1", 0, at: 999), at: 1_000)
         door.stopped("t1")
         #expect(!door.dropped.contains("t1") && door.finished.contains("t1"))
     }

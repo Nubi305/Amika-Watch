@@ -53,12 +53,18 @@ import Testing
         let model = try Self.model()
         let talk = try #require(model.range(of: "case .talkRequest(let chunk):")).upperBound
         let rest = model[talk...].prefix(2400)
-        let decide = try #require(rest.range(of: "switch watchDoor.chunk(chunk) {")).lowerBound
+        let decide = try #require(rest.range(of: "switch watchDoor.chunk(chunk, at: Date().timeIntervalSince1970) {")).lowerBound
         let assemble = try #require(rest.range(of: "watchDoor.add(chunk, at: Date().timeIntervalSince1970)")).lowerBound
         #expect(decide < assemble, "none of his voice is assembled during the wipe")
         #expect(rest.contains("case .take:\n                PhoneTalkVoice.shared.noteTurn"), "only a turn taken is assembled")
-        let door = try PhoneHandsTurnBeginsWiringTests.body(of: "chunk", in: WatchTurnDoorMoveTests.door())
-        #expect(door.contains("guard !refusesTurns else {\n            guard chunk.isFinal else { return .refused(refuse: false) }"))
+        let source = try WatchTurnDoorMoveTests.door()
+        let door = try PhoneHandsTurnBeginsWiringTests.body(of: "chunk", in: source)
+        #expect(door.contains("guard !refusesTurns else { return refused(chunk, at: now) }"))
+        // Sha 2, find 1: no assembler, no audio kept; the clock is the only state, and its line goes once.
+        let refused = try PhoneHandsTurnBeginsWiringTests.body(of: "refused", in: source)
+        #expect(refused.contains("guard chunk.isFinal else {\n            refusing[chunk.id] = (now, chunk.sessionId)\n            return .refused(refuse: false)\n        }"))
+        #expect(!refused.contains("add(") && !refused.contains("ChunkAssembler"))
+        #expect(model.contains("for talk in watchDoor.refusedDue(at: now) {\n            refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil)\n        }"))
         #expect(rest.contains("refuseDuringWipe(id: chunk.id, sessionId: chunk.sessionId, typed: nil)"))
     }
 
