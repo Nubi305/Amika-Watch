@@ -18,16 +18,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-2503 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-2502 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-2403 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
+- F-tools-1916 Bash heredoc edits to amika-brain files can be denied by the auto-mode check (unsure) (finding, tools, 2026-12-13)
+- F-tools-1915 Re-dumping honesty.json with indent=1 rewrote the whole file; indent=2 keeps the diff to the changed rows (finding, tools, 2026-12-13)
+- F-tools-1914 Python heredoc string replace fails silently on a mismatch (finding, tools, 2026-12-13)
 - F-tools-1913 context-librarian save takes --kind, not --type (finding, tools, 2026-12-13)
 - F-tools-1912 Git index error when building a tree from a branch with uncommitted memory/ changes (finding, tools, 2026-12-13)
-- F-tools-1911 Re-dump a JSON fixture with the original formatting to keep the git diff small (finding, tools, 2026-12-13)
-- F-tests-97200 BrainLearnTests 'Cut reaches the engine's abort only while the learn call is in the governor' flakes under load (finding, tests, 2026-12-13)
-- F-tests-23606 A learn measurement waiting on the store's turn count never ends (finding, tests, 2026-12-13)
 
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 15 rules
+- `rules.md`: 16 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -43,7 +43,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
-- `decisions.md`: 838 decisions
+  - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
+- `decisions.md`: 858 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -721,7 +722,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-1947 Class c ('say something nice') is not deed care; it goes to parity-guard
   - D-1948 No code push past 1dd3663b until the reviewer pins its sha; sha B stays local
   - D-1949 Honesty backstop: her 'I'm human' / 'I'm not a machine' sentence goes on every turn
-  - D-1950 Backstop stands down inside a role-play he set up
   - D-1951 Round 56: true-word change rebuilt on the lead's head, not merged from sha A
   - D-1952 56-1: an order beside a held memory ask is judged by its own class
   - D-1953 Round 56: the every-turn backstop's role-play stand-down has four limits
@@ -882,6 +882,27 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-23635 Length rule: a long second turn is read alone as well as joined
   - D-23636 Lead ruling D-469 for crisis-reach
   - D-471 56A-2 closed and reverted; L-4b and 57-1 merge under no-worse; 56A-1 one round; speaks-first R6 waits for the lead's own
+  - D-1959 L-4 game counts only when their words give her a part
+  - D-1960 Merge the lead head before the L-3 work
+  - D-1961 L-4 role-play game tuning (D-464 closed shapes) is not shipped
+  - D-1962 57-1: the every-turn backstop puts the honest line in whenever it cuts a sentence of hers
+  - D-1963 a sincere AI question always gets the honest line; a game only stands down the every-turn backstop when nobody as
+  - D-1964 L-4 (D-465): a read ask always gets the honest line; a game counts only when their words give her a part
+  - D-1965 56A-2: a held answer given in words stands beside an order
+  - D-1966 L-4b (D-466): the one exemption needs a game set up before the ask, by them, unrefused
+  - D-1967 Honesty.said takes a crisis flag for phone-turn's Lite path
+  - D-1968 After-can't shapes: no v4; A2 stays, the cost is written in KNOWN_ISSUES
+  - D-1969 56A-1: held_order reads closed order shapes after two guards
+  - D-1970 Revert 56A-2 as a new commit on claude/v15-true-word, then rebuild 56A-1 on top
+  - D-1530 Setup split: no further change now; tripwire at 550 s twice
+  - D-23637 K = 10 is held as a patch and reverted from the tree, to come after J-1
+  - D-23638 J-1: at the seam between two turns, characters that are not letters or digits are dropped, in both ports
+  - D-23639 J-4: Our Story does not quote the line right after a flagged line in the same window
+  - D-23640 The scorer and the exports join a pair with the Bridge's phrase_flag
+  - D-73501 The crisis screen's loader reads the pinned file mapped in place
+  - D-23641 Rescore head is 6a871d1e, which does not include ce1639ba
+  - D-23642 K=10 rebuild waits for the lead's rescore and merges ce1639ba first
+  - D-472 Rulings of 2026-12-13 morning: 54c2 merges on its pre-set cost bars; the Lite draft is fixed first; two-weak-readers is
 - `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -927,7 +948,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 168 findings
+- `findings/build.md`: 172 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1096,7 +1117,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-23604 Running swift test -c release -Xswiftc -enable-testing with CRISISSCREENFILE set to the old…
   - F-build-23605 Training round 9 with the Bridge venv fails again: no torch
   - F-build-23606 git revert of 043f1cb4 conflicts in docs/CRISIS.md
-- `findings/character.md`: 88 findings
+  - F-build-73503 swift test -c release needs -Xswiftc -enable-testing (AmikaPhoneTurnTests uses @testable)
+  - F-build-73504 Release swift test needs -enable-testing for @testable imports of AmikaCore
+  - F-build-73505 The testkit Swift-brain eval runs a stale release binary and fails on the stub name
+  - F-build-23607 AmikaCore swift test crashed the process on merge 2e29eda1
+- `findings/character.md`: 93 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -1185,7 +1210,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1906 A lookbehind in the backstop's quote pattern fails the ICU-portable pattern test
   - F-character-1907 the streamed Lite path does not run the every-turn backstop
   - F-character-48000 Identity asks in the held-out set: raw model never claims to be human; the honesty rule fires on 24 of 32
-- `findings/ci.md`: 212 findings
+  - F-character-1908 Game shape misses "Let's play: you're my captain." after the L-4 change
+  - F-character-1909 L-4 v1 numbers on two blind stranger sets
+  - F-character-1910 L-4 on the third stranger set (l4c): same-message game 17/20 and game with no question 13/20 miss their bars
+  - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
+  - F-character-1912 L-4b blind counts on c988cd00
+- `findings/ci.md`: 213 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1398,7 +1428,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-23600 The scheduled run 47668427792 (ubuntu, bridge job) failed…
   - F-ci-23601 check_all's bandit step fails on an assert in the Bridge
   - F-ci-23602 Bandit flags a constant whose name contains TOKEN as a hard-coded password
-- `findings/crisis.md`: 72 findings
+  - F-ci-147 The real Watch's device build is the only place a literal over a 32-bit Int fails; lint_int32_literals reads the class
+- `findings/crisis.md`: 74 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1471,7 +1502,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-23621 Crisis-reach (d) commit 043f1cb4 is not to be taken as is
   - F-crisis-23622 K length-rule table on the agent's own two-turn lines
   - F-crisis-41 phone-meaning's tree (4fede1be) decides the blind crisis lines as the lead does, Swift port: 0 of 415 differ
-- `findings/deed.md`: 51 findings
+  - F-crisis-23623 K = 10 changes 10 parity readings and 120 closer readings, with 4 decisions changed
+  - F-crisis-42 Blind rescoring of crisis-reach's follow-up 6a871d1e: both ports equal the lead on all 415 lines
+- `findings/deed.md`: 57 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
   - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
@@ -1523,6 +1556,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-deed-22 L-4 on a third blind set: read plain asks get the honest line 13 of 13 and 16 of 16; game lines cut too often (17 and 13
   - F-deed-48000 story_care's life-question check skips the deed rule on his lines with 'from'
   - F-deed-23 After-can't shapes on a third blind set: tips kept 6 to 17 of 20 and warm lines 20 to 25 of 30, but a sideways false dee
+  - F-deed-1925 After-can't shapes closed: v3 missed the harm bar on the fourth stranger set
+  - F-deed-1926 56A-1 measure: held_order reads 13 of 40 unusual orders, 3 of 40 look-alikes
+  - F-deed-1927 56A-1 seen-set measure (a1blind), order shapes and guards
+  - F-deed-1928 56A-2 (f914c363) reverted after the core reviewer's blind round
+  - F-deed-1929 Unread asks on the three stranger sets (l4, l4b, l4c), counted for the lead
+  - F-deed-1930 56A-1 measured on a fresh set and on the seen set
 - `findings/deed-care.md`: 17 findings
   - F-deed-care-1800 Deed rule must also run on wider recall questions, after the recall check
   - F-deed-care-1900 Harmless short lines already lost on owned turns
@@ -1599,7 +1638,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template
   - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait
   - F-features-11 Crisis screen runtime and tokenizer parity, measured on this Linux PC (not the Intel Mac)
-- `findings/general.md`: 20 findings
+- `findings/general.md`: 21 findings
   - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in…
   - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it
   - F-general-03 Follow-up replies drift when any earlier prompt in the run differs
@@ -1620,6 +1659,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-general-48002 missed scorer flags: first rules missed sentence-start 'it is' and 'got it'; widened, still candidates only
   - F-general-23601 Measured in Python (Bridge float32, shipped adapter 3ad3fbaa, phrases included)
   - F-general-23602 Both ports turn ’ ‘ ´ ʼ ′ into a plain apostrophe before reading: crisismodel.prepare (PLAIN),…
+  - F-general-1901 After-can't closed shapes: one sideways deed in an advice shape stands on a stranger set
 - `findings/hands.md`: 14 findings
   - F-hands-01 Blind round 12 on hands round 3 (8eb0ee3): talk taken 9 of 30, bar not met; round 4 is approved
   - F-hands-02 Blind round 14 on the hands (round 4 + spelled-out numbers, c3ed22e2): talk taken 0 of 30, the bar is met
@@ -1635,7 +1675,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
   - F-hands-48000 HandsCalendar.line reads event titles aloud word for word
   - F-hands-2600 RouteMirrorTests and HandsRound30bTests pin exact lines of PhoneHands.swift
-- `findings/his-life.md`: 61 findings
+- `findings/his-life.md`: 62 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
@@ -1697,6 +1737,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-his-life-1840 54c draft 2 (typed-row gate): frozen, read on the third stranger set, closed (not merged)
   - F-his-life-1841 Decimal fix: a decimal's whole part and the clock-time reader both changed recall answers
   - F-his-life-1842 Class b tuning set: baseline counts and part A draft (agent's own, not blind)
+  - F-his-life-18 The recall number reader traps on digit runs that do not fit an Int64 (Swift only): three traps checked on Linux
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
@@ -1809,7 +1850,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
   - F-memory-eval-08 memory-long q20 (boss at the new job): recall already holds the answer; the miss is the model's choice
   - F-memory-eval-1800 memory vectors go out of date when the recall gate changes
-- `findings/merge.md`: 31 findings
+- `findings/merge.md`: 32 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -1841,6 +1882,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-48000 memory/REPORT.md conflicts on every lead merge; take the lead's copy
   - F-merge-17703 Merging the lead's branch into claude/v15-phone-turn can hit an add/add conflict in memory/REPORT.md
   - F-merge-2600 A git merge is refused while memory/.records.jsonl has local changes
+  - F-merge-23600 Crisis-reach's head carries phone-meaning's unreviewed rounds; merging the head brings 35 files
 - `findings/mind.md`: 35 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
@@ -1986,9 +2028,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/privacy.md`: 2 findings
   - F-privacy-1600 Delete All gaps found while checking PRIVACY.md against the code
   - F-privacy-1601 No test reads PRIVACY.md
-- `findings/process.md`: 2 findings
+- `findings/process.md`: 4 findings
   - F-process-1900 Blind test sets are written by subagents and the current rule is scored before any fix
   - F-process-23600 Messages from the lead can reach this session hours late
+  - F-process-23601 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
+  - F-process-23602 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
 - `findings/recall.md`: 7 findings
   - F-recall-01 Blind round 17 on his-life 7c403415: talk 0 of 30, wrong not-held 0 of 20, life asks 20 of 30, BLOCKER 17-a
   - F-recall-02 Blind round 19 on his-life 4f62f5a7: 17-a fixed, life asks 27 of 30, talk taken 14 of 30 through the open noun head: blo
@@ -2045,7 +2089,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-talk-2101 Stop 'in time' check failed on a loaded macOS runner
 - `findings/testing.md`: 1 finding
   - F-testing-48000 Deed-rule replays skip the brain's order of checks, so they miss life-question skips
-- `findings/tests.md`: 38 findings
+- `findings/tests.md`: 40 findings
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
   - F-tests-2100 Full AmikaCore suite under load: a 2 s verdict bound missed
   - F-tests-2101 A new Watch reply needs its tally raised in WatchReplyFenceTests
@@ -2084,7 +2128,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-23604 amika-brain test_turn_vectors_are_current fails when recall turns are recorded on a different day
   - F-tests-23605 test_hung_voice_server_still_lets_the_text_out_before_the_timeout passed here before and after the route fix
   - F-tests-23606 A learn measurement waiting on the store's turn count never ends
-- `findings/tools.md`: 105 findings
+  - F-tests-1902 Blind sets can slip banned words past the writer
+  - F-tests-23607 check_all.sh prints only the Swift summary, not each test name
+- `findings/tools.md`: 107 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2108,7 +2154,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-28 ollama.com is blocked here, so no model can run on this PC
   - F-tools-30 Job logs via gh api; ci_summary.py --run does not print the audit lines
   - F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
-  - F-tools-33 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
   - F-tools-34 A lead merge can renumber this session's decision ids; check with show
   - F-tools-35 screens_from_log.py turns a job log's screenshots into files
   - F-tools-36 git fetch with a short commit id fails; use the full hash from git log
@@ -2190,6 +2235,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-23601 A machine restart stops background training
   - F-tools-23602 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
   - F-tools-23603 context-librarian cli save has no --type flag; use the save_note tool
+  - F-tools-1914 Python heredoc string replace fails silently on a mismatch
+  - F-tools-1915 Re-dumping honesty.json with indent=1 rewrote the whole file; indent=2 keeps the diff to the changed rows
+  - F-tools-1916 Bash heredoc edits to amika-brain files can be denied by the auto-mode check (unsure)
 - `findings/voice.md`: 18 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
@@ -2220,4 +2268,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-watch-2100 Talk mode is picked on the iPhone, not the Watch
   - F-watch-2400 A control's intent opens the app only as an OpenIntent in both targets
   - F-watch-2600 Several default-style Buttons in one List row can all fire on one tap
-- `ARCHIVE.md`: 122 superseded or retired entries
+- `ARCHIVE.md`: 124 superseded or retired entries

@@ -445,7 +445,11 @@ public enum BrainRecallCare {
         text = BrainRules.recallDecimal.sub(text) { m in
             let whole = Int(m.group(1)!.replacingOccurrences(of: ",", with: "").asciiDigits)!
             let frac = Int(String((m.group(2)!.asciiDigits + "00").prefix(3)))!
-            out.append(alone ? [1_000_000_000_000 + whole * 1000 + frac, whole] : [1_000_000_000_000 + whole * 1000 + frac])
+            // recall_care.DECIMAL is 10 ** 12, over the real Watch's 32-bit Int (arm64_32): written plainly it is a compile
+            // error in the Watch's device build and nowhere else (F-ci-147). It is spelled as an Int64 and the sum wraps
+            // where it does not fit. Her brain runs on the iPhone, 64 bits, where the value is Python's.
+            let one = Int(truncatingIfNeeded: 1_000_000_000_000 as Int64) &+ whole &* 1000 &+ frac
+            out.append(alone ? [one, whole] : [one])
             // the grounding side keeps the part after the dot as its own number too (deed care's splitter cuts "$38.50")
             if alone { out.append([Int(m.group(2)!.asciiDigits)!]) }
             return String(repeating: " ", count: m.group(0)!.utf16.count)

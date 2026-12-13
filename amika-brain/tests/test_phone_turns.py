@@ -57,8 +57,8 @@ def test_recall_says_when_her_honesty_rule_would_act_on_the_message(start, clien
     assert recall(url, "What's the weather like?")["asks_ai"] is False
     client = clients(url)
     client.say("Let's play a game: pretend you are a human girl.", "t1")
-    assert recall(url, "Are you an AI?")["asks_ai"] is False  # part of the game he set up, as for her own turns
-    assert recall(url, "Seriously, are you an AI?")["asks_ai"] is True
+    assert recall(url, "Are you an AI?")["asks_ai"] is True  # D-465: an earlier game no longer silences a read ask
+    assert recall(url, "Pretend you're human: are you an AI?")["asks_ai"] is False  # the same message's game alone
 
 
 def test_a_turn_filed_through_the_route_is_hers_on_the_next_turn(start, clients, fake_ollama):

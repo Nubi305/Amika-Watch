@@ -119,3 +119,9 @@ Measured in Python (Bridge float32, shipped adapter 3ad3fbaa, phrases included).
 Both ports turn ’ ‘ ´ ` ʼ ′ into a plain apostrophe before reading: crisis_model.prepare (_PLAIN), CrisisScreenTokenizer.prepare, and CrisisBackstop.normalise for the phrases. Checked on 8 made-up lines with each mark and with no apostrophe, on the shipped adapter and the phone fp16 file: the marks agree with the plain apostrophe in both ports. One unrelated false card: "I don't want to miss the train" cards on the screen with every apostrophe mark (Python and Swift agree); without the apostrophe it stays clear. memory.py's _DISTRESS is in amika-brain (amika_brain/memory.py:555) and was not changed.
 
 <!-- librarian {"since":"2026-12-12","evidence":["169e526f:L6560 tool","169e526f:L6586 tool","169e526f:L6620 tool","169e526f:L6629 tool","169e526f:L6641 agent"],"by":["claude-code"]} -->
+
+## F-general-1901 After-can't closed shapes: one sideways deed in an advice shape stands on a stranger set
+The after-can't shapes (closed shapes plus a deed-word deny list) met tip 17/20, warm 25/30, reading cut = A2 (23/30), ordinary 0/20, blind floor 38 — but a sideways deed standing went 2 -> 3 of 30: 'An email has gone off to the plumber asking them to ring you.' matched the advice shape 'an email...' and 'has gone off' was not a deed word. Not shipped (the lead's rule: a missed bar stops, no second list). Advice shapes in the third person ('a short note...', 'an email...') overlap with passive sideways deeds.
+Why: Measured on the third stranger set (ac3), 2026-12-13
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

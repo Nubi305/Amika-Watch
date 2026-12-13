@@ -169,3 +169,8 @@ Merging origin/claude/epic-brown-wgr4lg (lead b3734078) into claude/v15-phone-tu
 Tried: git merge --no-edit FETCH_HEAD on claude/v15-needs-you failed with "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting". What worked: commit the local changes first (git add -A && git commit as "Notes [skip ci]"), then merge; the merge then went through with no conflicts (8effcf56).
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1714 tool","1417de36:L1720 agent","1417de36:L1728 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
+
+## F-merge-23600 Crisis-reach's head carries phone-meaning's unreviewed rounds; merging the head brings 35 files
+The branch claude/v15-crisis-reach carries phone-meaning's rounds 1 and 1b (gate hook 6615ff5e, journal commit 23875d5e). Per the lead's message, a merge of the branch head would bring 35 non-notes files of phone-meaning's unreviewed work into the lead, with conflicts in docs/CRISIS.md and docs/KNOWN_ISSUES.md. The journal sha merges right after phone-meaning's merge; do not rebase.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12412 tool"],"by":["claude-code"]} -->

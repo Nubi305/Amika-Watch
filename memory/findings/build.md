@@ -872,3 +872,23 @@ Running /tmp/claude-0/s/578307323653/scratchpad/r9/train9.py with the Bridge .ve
 `git revert --no-edit 043f1cb4` stopped with a conflict in docs/CRISIS.md (hint: "git revert --continue"). The conflicting text was the Mac sentence about the screen's model, guard or pair (`Screening.finish`) and the journal-fixes paragraph (`journal.py` `_quotable`). Resolved by putting back the Mac sentence from before (d) and keeping the journal text. Revert then finished as c844f009.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12066 tool","169e526f:L12069 agent","169e526f:L12077 agent","169e526f:L12081 agent"],"by":["claude-code"]} -->
+
+## F-build-73503 swift test -c release needs -Xswiftc -enable-testing (AmikaPhoneTurnTests uses @testable)
+Since phone-turn round 3 added Tests/AmikaPhoneTurnTests (it imports AmikaPhoneTurnKit with @testable), a plain 'swift test -c release' in AmikaCore fails to build: "module 'AmikaPhoneTurnKit' was not compiled for testing". With -Xswiftc -enable-testing the release build and tests run (crisis screen parity on Linux, 2026-12-05). intel-mac.yml's crisis-screen-arm job now passes the flag; any other release-mode swift test (a perf measurement) needs it too. Also: testkit's swift-brain eval prefers AmikaCore/.build/release/amika-phone-turn over debug, so a stale release binary from an older tree fails test_the_swift_brain_answers_the_harness_on_every_flow (pieces 'stub'); rebuild it with swift build -c release --product amika-phone-turn.
+
+<!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-build-73504 Release swift test needs -enable-testing for @testable imports of AmikaCore
+A release-mode `swift test -c release` with a test target that uses @testable import (unverified) of AmikaCore fails with `error: module 'AmikaPhoneTurnKit' was not compiled for testing`. Fix: add `-Xswiftc -enable-testing` to the release test command (the arm64 job in .github/workflows/intel-mac.yml does this).
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L3004 tool","169e526f:L3008 agent","169e526f:L3016 tool"],"by":["claude-code"]} -->
+
+## F-build-73505 The testkit Swift-brain eval runs a stale release binary and fails on the stub name
+testkit/evals/amika_evals/character/brains.py takes DEFAULT_SWIFT = AmikaCore/.build/release/amika-phone-turn first. A stale build fails `test_the_swift_brain_answers_the_harness_on_every_flow` with assert ('swift' == 'swift' ... swift and 'BrainSession' in 'persona + recall, no gates (stub)') (unverified). Fix: `swift build -c release --product amika-phone-turn`; then all 12 testkit brain tests pass.
+
+<!-- librarian {"since":"2026-12-05","evidence":["169e526f:L3134 agent","169e526f:L3171 tool","169e526f:L3178 tool","169e526f:L3182 agent","169e526f:L3184 tool"],"by":["claude-code"]} -->
+
+## F-build-23607 AmikaCore swift test crashed the process on merge 2e29eda1
+On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's AmikaCore swift test step crashed the process, not a failing test: `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed: (unsigned long) (size) >= (unsigned long) (nb)` with signal 6. No test was named. Every Python suite passed in the same run. Not yet known whether it repeats; a rerun of swift test alone was started (background task b3ui9hh3z).
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12696 agent","169e526f:L12706 agent","169e526f:L12709 agent"],"by":["claude-code"]} -->

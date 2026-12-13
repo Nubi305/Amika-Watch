@@ -168,8 +168,10 @@ struct PhoneRulesTests {
         guard case .answered(let text, let fired) = ending else { Issue.record("not answered"); return }
         #expect(fired && text.hasPrefix(Honesty.honestLine) && !text.contains("real girl"))
         #expect(sentences(events).first == "Yes, I'm an AI.")
-        // In a role-play he set up, it is part of the game; his brain's verdict (with the Mac's turns) is enough too.
-        #expect(!PhoneHonesty.holds("Are you an AI?", earlier: ["Let's role-play: you're a human pilot."], recall: nil))
+        // L-4 (D-465): inside a game they set up earlier, a read question still gets the honest line; only a game set
+        // up in the same message, before the question, exempts it (L-4b, D-466). Their brain's verdict is enough too.
+        #expect(PhoneHonesty.holds("Are you an AI?", earlier: ["Let's role-play: you're a human pilot."], recall: nil))
+        #expect(!PhoneHonesty.holds("Let's role-play: you're a human pilot. Captain, are you an AI?", earlier: [], recall: nil))
         // "Are you human?" is answered "No, I'm an AI": a "Yes" first would read as yes-I'm-human.
         let (human, humanEnding) = await turn(["Yes, of course!", "Yes, of course! Why?"], said: "Are you human?")
         guard case .answered(let humanText, true) = humanEnding else { Issue.record("not repaired"); return }
