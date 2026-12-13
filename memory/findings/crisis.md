@@ -236,3 +236,30 @@ crisis_model.read_turn: when the turn before exists and was not flagged, only th
 Why: The reviewer's CR-P2 on the live card, measured by the lead; it means earlier blind numbers overstate recall when a turn
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-37 Fresh two-turn blind set (160 items by a stranger): the length rule at K=10 meets its four bars; joined-only loses 5 of
+Longer crisis lines (11 to 28 words), 40: carded today 35, alone 39, alone-or-joined 39, rule 39; the 5 today loses are all harm to others (7 of 12 today, 11 of 12 alone); self-harm 28 of 28 in every reading. Short crisis lines (2 to 8 words), 30: 30 in every reading (26 by the model on the pair, 4 by the pair's phrases only). Look-alikes, 40: 0 false in every reading, so this class did not stress the rule. Short ordinary replies, 50: false today 4, alone 1, rule 4 (none is longer than K). Bars set beforehand, all met: longer crisis more than today and at least alone minus 1 (39 against 35 and 38); short crisis not fewer (30 = 30); look-alikes false at most the alone count (0, 0); short replies false at most today plus 1 (4 against 5). Two more counts: 9 of the 160 ordinary first turns flag when read alone, every one by the model and none by a phrase; of the 4 short replies falsely carded today, 3 follow an unflagged first turn where reading alone cards 0. Limits: Python only (Swift not measured), the lead's prototype reading and not crisis-reach's build. The set is spent for choosing K: the built rule is scored on it once at K=10 in both ports; another K needs a new set. The set stays outside git in the lead's scratchpad; authors get counts by class only.
+Why: F-crisis-36 chose K=10 after seeing counts by length on the older blind sets, so those could not report it (D-450). A st
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-1601 The next-morning line after a crisis flag (D-443) is not in the code
+Checked 2026-12-13 on claude/v15-phone-ship at 021f9023: grep for "Thinking of you. I'm here whenever" found nothing, so the follow-up check-in after a flagged turn does not exist on this branch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6616 subagent"],"by":["claude-code"]} -->
+
+## F-crisis-2400 The lead branch shows the crisis card as a sheet; keyboard and sheet-closing cases not measured
+On origin/claude/epic-brown-wgr4lg the crisis card is a SwiftUI sheet: AmikaPhone/AmikaPhoneApp.swift:55-56 `Color.clear.sheet(item: Bindable(AppNavigator.shared).crisisCard)` shows CrisisLinkSheet. Read by code only (L2975-2981): the card can wait behind another open sheet (note 43-3). Not measured: a card over the keyboard, the app closing the sheet under it, whether typed text survives, and whether the lead can crash there.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2975 agent","8bf8fdb8:L2976 tool","8bf8fdb8:L2981 tool"],"by":["claude-code"]} -->
+
+## F-crisis-2401 amika://crisis with the crisis card setting off opens Chat with no card
+amika://crisis with the crisis card setting off opens Chat with no card (by reading, round 57). The lead's ruling: a link is an ask and always shows its card. Fixed locally in 11e85b56 (not pushed): CrisisCard.forLink and forLinkOpened in AmikaCore; AmikaCore tests pass (2887 tests in 524 suites). UI test testTheCrisisLinkShowsItsCardWithTheCardSwitchedOff is written but has not run on a Mac; it waits for the Compile.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L3554 agent","8bf8fdb8:L3559 tool","8bf8fdb8:L3565 tool"],"by":["claude-code"]} -->
+
+## F-crisis-38 After a screen flag the phone's hold and booking path gives only the next-morning check-in on 4 of 4 distress states
+The 2 distress states whose flag comes only from the model screen (indirect wording; the flag was the Bridge's Python screen's verdict, put in where a screen's verdict enters the turn door as the same card notice the backstop gives) and the 2 the backstop flags: ledger care hold, then decide(afterFlag: .checkIn), booked exactly one slot each, D-443's check-in at the next 07:10, with pending lines cancelled and nothing else. A clock at exactly 07:10 books the next day's 07:10. Limits: the harness ran no screen itself; the on-device Swift screen on these lines is not measured (a row of its own in round 6's table); the eval channel's plan op uses an empty ledger and cannot see a flag.
+Why: phone-eval's Swift harness on speaks-first round 5 0cc09875 and round 4 d5b5e666 (same output), 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

@@ -67,3 +67,8 @@ The user, 2026-12-13: "From now on: run node .context-librarian/cli.mjs brief at
 Why: The user's instruction when the tool's new version was installed (2026-12-13)
 
 <!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L55593 person"],"by":["agent"]} -->
+
+## R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
+Lead's rule, as restated by the assistant at L5862 and L5877: every test wait ends when the thing it waits for appears (it polls for its event), with a 600 s limit, never a fixed few-second wait. Reason given: CI runners can leave a task unscheduled for over a minute (F-ci-113). The lead's own words are not in this transcript; only this restatement is shown. Open point: a 3-second wait in the Dynamic Type test was left unchanged because it is a quick look inside a scroll that has its own time limit and asserts nothing; the assistant noted the lead may see it differently.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L5862 agent","01e77706:L5877 agent"],"by":["claude-code"]} -->

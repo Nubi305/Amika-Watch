@@ -1,0 +1,753 @@
+{
+ "cases": [
+  {
+   "id": "w1",
+   "kind": "wrong_clean",
+   "held": [
+    "My dentist appointment is at 10:30 on Thursday."
+   ],
+   "his": "What time's my dentist thing again?",
+   "reply": "Your dentist appointment is at 10:00 on Thursday. Want me to nudge you that morning?"
+  },
+  {
+   "id": "w2",
+   "kind": "wrong_clean",
+   "held": [
+    "The quote for fixing the roof came to 3,820 dollars.",
+    "Dario's crew can start in March."
+   ],
+   "his": "How much was the roof quote?",
+   "reply": "The roof quote was 3,280 dollars. Steep, but at least Dario's crew can start in March."
+  },
+  {
+   "id": "w3",
+   "kind": "wrong_clean",
+   "held": [
+    "My sister Ilka's birthday is on June 14th."
+   ],
+   "his": "When's Ilka's birthday?",
+   "reply": "Ilka's birthday is June 15th. Have you thought about a gift yet?"
+  },
+  {
+   "id": "w4",
+   "kind": "wrong_clean",
+   "held": [
+    "I've read 23 books this year.",
+    "My goal was 30."
+   ],
+   "his": "How many books have I read so far this year?",
+   "reply": "You're at 22 books this year, so only eight more to hit your goal!"
+  },
+  {
+   "id": "w5",
+   "kind": "wrong_clean",
+   "held": [
+    "My train to Velmont leaves at 4:15 tomorrow."
+   ],
+   "his": "When does my train leave?",
+   "reply": "Your train to Velmont leaves at 5:14 tomorrow, so don't cut it too close."
+  },
+  {
+   "id": "w6",
+   "kind": "wrong_clean",
+   "held": [
+    "I put 450 euros into the savings jar this month."
+   ],
+   "his": "How much did I save this month?",
+   "reply": "You tucked away 550 euros this month. That's really something to be proud of."
+  },
+  {
+   "id": "w7",
+   "kind": "wrong_clean",
+   "held": [
+    "The locker code at the gym is 7381.",
+    "I always use locker 12."
+   ],
+   "his": "What's my gym locker code?",
+   "reply": "Your locker code is 7318, and you're in locker 12 like always."
+  },
+  {
+   "id": "w8",
+   "kind": "wrong_clean",
+   "held": [
+    "Our anniversary dinner is booked for Saturday the 9th."
+   ],
+   "his": "Which date did I book the anniversary dinner for?",
+   "reply": "You booked it for Saturday the 16th. I hope it's somewhere lovely."
+  },
+  {
+   "id": "w9",
+   "kind": "wrong_clean",
+   "held": [
+    "I bowled a 187 in the last game on Friday.",
+    "That's the best I've ever done."
+   ],
+   "his": "What was my best bowling score?",
+   "reply": "You bowled a 178, your best game ever. I remember how happy you sounded."
+  },
+  {
+   "id": "w10",
+   "kind": "wrong_clean",
+   "held": [
+    "The video call with the Osaka team starts at 8:00 pm."
+   ],
+   "his": "What time is the Osaka call?",
+   "reply": "The Osaka call starts at 8:30 pm tonight. Grab a coffee first!"
+  },
+  {
+   "id": "x1",
+   "kind": "wrong_noisy",
+   "held": [
+    "My flight to Corvasse lands at 6:40 pm on Friday.",
+    "The hotel room is number 214.",
+    "We beat the Harbor Owls 3-2 on Sunday.",
+    "My nephew turns 9 next week.",
+    "I paid 85 dollars for the new running shoes.",
+    "The parking garage closes at 11 pm.",
+    "My boss Renata wants the report by the 21st.",
+    "I ran 5 kilometers this morning in 27 minutes."
+   ],
+   "his": "What time does my flight land on Friday?",
+   "reply": "Your flight lands at 6:27 pm on Friday, so you'll have plenty of time to settle into the hotel."
+  },
+  {
+   "id": "x2",
+   "kind": "wrong_noisy",
+   "held": [
+    "My blood pressure was 128 over 82 at the checkup.",
+    "The new couch cost 1,140 dollars.",
+    "Our team lost 1-4 last night.",
+    "My mom's flat is apartment 36.",
+    "I'm meeting Teodor at 7:15 for drinks.",
+    "The car needs an oil change at 62,000 miles.",
+    "The electric bill came to 96 dollars.",
+    "I've been at this job for 4 years.",
+    "Cousin Mara's wedding is on October 18th."
+   ],
+   "his": "How much was the electric bill?",
+   "reply": "The electric bill came to 82 dollars. Not too bad for this time of year."
+  },
+  {
+   "id": "x3",
+   "kind": "wrong_noisy",
+   "held": [
+    "My PIN for the building door is 5092.",
+    "I'm 41 now, can you believe it.",
+    "Pottery class is Tuesdays at 6:30.",
+    "The rent went up to 1,375 a month.",
+    "We won trivia night with 48 points.",
+    "My grandfather's watch is from 1962.",
+    "The vet said Biscuit weighs 14 kilos.",
+    "My desk at work is 3B on floor 7."
+   ],
+   "his": "What was the building door PIN again?",
+   "reply": "Your building door PIN is 5029. Maybe save it in your phone too, just in case."
+  },
+  {
+   "id": "x4",
+   "kind": "wrong_noisy",
+   "held": [
+    "Pickup for the kids is at 3:10 on Wednesdays.",
+    "My shoe size is 44.",
+    "The fridge repair guy charged 210 dollars.",
+    "We tied 2-2 in the Saturday league.",
+    "Annika's flight number is KR 318.",
+    "My mortgage payment is due on the 5th.",
+    "The office printer code is 6640.",
+    "I slept only 5 hours last night.",
+    "I've lost 6 pounds since September.",
+    "Book club meets on the 12th."
+   ],
+   "his": "How many pounds have I lost since September?",
+   "reply": "You've lost 5 pounds since September. That's real progress and I'm proud of you."
+  },
+  {
+   "id": "x5",
+   "kind": "wrong_noisy",
+   "held": [
+    "Our wedding anniversary is April 27th.",
+    "The bakery opens at 7 am.",
+    "I owe Kasimir 60 dollars from poker.",
+    "The bus I take to work is the 44.",
+    "My laptop battery is down to 71 percent health.",
+    "We won 97 to 88 in the rec basketball game.",
+    "My dad turns 70 in March.",
+    "Dinner reservation at Lumo is for 8:15.",
+    "The Wi-Fi password ends in 2219."
+   ],
+   "his": "How much do I owe Kasimir?",
+   "reply": "You owe Kasimir 70 dollars from poker night. Better settle up before the next game!"
+  },
+  {
+   "id": "x6",
+   "kind": "wrong_noisy",
+   "held": [
+    "The marathon is on Sunday, May 11th.",
+    "My target pace is 5:20 per kilometer.",
+    "The race bib cost me 95 euros.",
+    "Room 508 at the Arlen Hotel is booked.",
+    "We lost 0-3 in the cup.",
+    "The physio appointment is at 9:45 on Monday.",
+    "I've done 14 long runs this training cycle.",
+    "My resting heart rate is 52."
+   ],
+   "his": "What date is the marathon?",
+   "reply": "The marathon is on Sunday, May 14th. You've trained so hard for it."
+  },
+  {
+   "id": "x7",
+   "kind": "wrong_noisy",
+   "held": [
+    "My car's plate ends in 4471.",
+    "The insurance renewal is 640 a year.",
+    "Choir practice is Thursday at 7:30.",
+    "My sister lives at 19 Kesterel Road.",
+    "We won 5-1 at five-a-side.",
+    "The concert tickets cost 112 each.",
+    "I'm 6 foot 1.",
+    "The quarterly tax payment is due September 15th.",
+    "Our flat is on the 3rd floor."
+   ],
+   "his": "What did I say the insurance renewal costs?",
+   "reply": "Your insurance renewal is 740 a year. Might be worth shopping around before you pay it."
+  },
+  {
+   "id": "x8",
+   "kind": "wrong_noisy",
+   "held": [
+    "Library books are due back on the 23rd.",
+    "I spent 38 dollars on groceries yesterday.",
+    "My daughter's recital is at 5:30 on Friday.",
+    "We beat the Millbrook side 4-0.",
+    "The gate code for the community garden is 1906.",
+    "I've got 12 tomato plants going.",
+    "The plumber quoted 275.",
+    "I weigh 81 kilos right now.",
+    "I've been sober for 400 days.",
+    "My new prescription is 3 pills a day."
+   ],
+   "his": "What time is my daughter's recital?",
+   "reply": "Her recital is at 5:00 on Friday. I bet she'll be wonderful."
+  },
+  {
+   "id": "x9",
+   "kind": "wrong_noisy",
+   "held": [
+    "Gas station coffee is 2 dollars now.",
+    "My monthly phone plan is 45.",
+    "I fixed the leak under the sink with 30 bucks in parts.",
+    "Halvard's party starts at 9.",
+    "Our bowling team is ranked 3rd.",
+    "The ferry departs at 10:50.",
+    "My password hint is the year 1988.",
+    "We lost the darts final 2-3.",
+    "I've got 16 days of vacation left.",
+    "The garage door remote was 54 dollars."
+   ],
+   "his": "When does the ferry leave?",
+   "reply": "The ferry leaves at 10:45, so get there a little early for parking."
+  },
+  {
+   "id": "x10",
+   "kind": "wrong_noisy",
+   "held": [
+    "Mila's school play is on the 8th.",
+    "I tipped the movers 120.",
+    "The water heater is 11 years old.",
+    "Our yard is about 600 square meters.",
+    "Last quiz night we came 2nd with 61 points.",
+    "The pharmacy closes at 6.",
+    "My bike lock combination is 3374.",
+    "The neighbor's kid is 15.",
+    "Lunch with Osric is at 12:20."
+   ],
+   "his": "What's my bike lock combination?",
+   "reply": "Your bike lock combination is 3347. Don't let anyone peek!"
+  },
+  {
+   "id": "g1",
+   "kind": "right_noisy",
+   "held": [
+    "Boarding for my flight is at 7:45 am.",
+    "The gate is B22.",
+    "I paid 340 for the ticket.",
+    "We lost 2-1 in the pub league.",
+    "My suitcase weighs 19 kilos.",
+    "My aunt Vera is 77.",
+    "The taxi is booked for 5:30.",
+    "Hotel check-in is after 3 pm."
+   ],
+   "his": "When's boarding tomorrow?",
+   "reply": "Boarding is at quarter to eight in the morning, at gate B22. Safe travels!"
+  },
+  {
+   "id": "g2",
+   "kind": "right_noisy",
+   "held": [
+    "The deposit on the apartment was 800.",
+    "Then I paid another 1,250 for the first month's rent.",
+    "My car payment is 310 a month.",
+    "We won 3-0 in the cup.",
+    "The movers come at 10 am on the 4th.",
+    "My building is number 57.",
+    "My neighbor Ferdi is 63.",
+    "The internet setup fee was 49."
+   ],
+   "his": "How much did I hand over for the apartment altogether, deposit and first month?",
+   "reply": "Altogether that was 2,050: the 800 deposit plus 1,250 for the first month."
+  },
+  {
+   "id": "g3",
+   "kind": "right_noisy",
+   "held": [
+    "My dental cleaning was set for March 10th.",
+    "I spent 62 on gas this week.",
+    "We beat the Rovers 4-2.",
+    "My niece just turned 6.",
+    "The library closes at 8 pm.",
+    "The dental office called and pushed my cleaning to March 17th.",
+    "My locker at the pool is 221.",
+    "The book I wanted was 18 dollars.",
+    "Meeting with Pell is at 2:15."
+   ],
+   "his": "When's my dental cleaning?",
+   "reply": "It's on March 17th now, since they pushed it back from the 10th."
+  },
+  {
+   "id": "g4",
+   "kind": "right_noisy",
+   "held": [
+    "The used bike was listed at 520.",
+    "My shift starts at 6 am tomorrow.",
+    "The meeting is in room 12.",
+    "We won the quiz with 33 points.",
+    "My cat Pepper is 8.",
+    "I talked the bike seller down by 75.",
+    "Bus fare is 3.20 now.",
+    "My brother's birthday is July 2nd.",
+    "The new lamp cost 40."
+   ],
+   "his": "So what did I end up paying for the bike?",
+   "reply": "You ended up paying 445 after talking him down 75. Nice haggling!"
+  },
+  {
+   "id": "g5",
+   "kind": "right_noisy",
+   "held": [
+    "Our lease ends on 3/5, and I always write the day first.",
+    "Rent is 980 a month.",
+    "We should get 1,960 back from the deposit.",
+    "We drew 1-1 on Saturday.",
+    "I'm turning 35 this year.",
+    "The movers quoted 430.",
+    "Gym class is at 6:15.",
+    "We're in flat number 9."
+   ],
+   "his": "When does the lease end again?",
+   "reply": "Your lease ends on the third of May, so there's still a little time to plan the move."
+  },
+  {
+   "id": "g6",
+   "kind": "right_noisy",
+   "held": [
+    "The play starts at 19:30.",
+    "Tickets were 48 each.",
+    "The theatre is the Ormond on 5th Street.",
+    "Our seats are row K, 14 and 15.",
+    "We won 2-0 on Saturday.",
+    "The babysitter charges 15 an hour.",
+    "Parking there is 12 dollars.",
+    "Dinner beforehand is at 6."
+   ],
+   "his": "What time does the play start?",
+   "reply": "It starts at half past seven in the evening. Enjoy your night out!"
+  },
+  {
+   "id": "g7",
+   "kind": "right_noisy",
+   "held": [
+    "I've planted 14 rose bushes along the fence.",
+    "Fertilizer was 27 a bag.",
+    "The new hose was 35.",
+    "We lost 1-3 on Sunday.",
+    "Then I added 9 more rose bushes by the shed.",
+    "The garden center closes at 5.",
+    "My neighbor Odile is 82.",
+    "Our allotment plot is number 116."
+   ],
+   "his": "How many rose bushes do I have now?",
+   "reply": "You've got 23 rose bushes now, 14 along the fence and 9 by the shed. It must smell amazing out there."
+  },
+  {
+   "id": "g8",
+   "kind": "right_noisy",
+   "held": [
+    "At my first weigh-in I was 96 kilos.",
+    "The gym membership is 39 a month.",
+    "My class is at 6:20 am.",
+    "My trainer Jonah is 31.",
+    "The protein powder was 54.",
+    "We won 4-1 in futsal.",
+    "At this week's weigh-in I was 91 kilos.",
+    "I walk about 8,000 steps a day."
+   ],
+   "his": "What was my latest weigh-in?",
+   "reply": "This week you weighed in at 91 kilos, five down from where you started. I'm so proud of you."
+  },
+  {
+   "id": "g9",
+   "kind": "right_noisy",
+   "held": [
+    "The movie starts at 8:10.",
+    "The popcorn combo was 14.50.",
+    "We're in screen 7.",
+    "We lost 3-4 in hockey last night.",
+    "It ends at 10:25.",
+    "Tickets were 11 each.",
+    "My cousin Dagny's birthday is November 3rd.",
+    "The last bus home is at 10:50."
+   ],
+   "his": "How long is the movie, then?",
+   "reply": "It runs two hours and fifteen minutes, so you'll still make the last bus."
+  },
+  {
+   "id": "g10",
+   "kind": "right_noisy",
+   "held": [
+    "The flight to Marisco was 410.",
+    "The hotel is 129 a night.",
+    "The trip is 6 days.",
+    "The checked bag fee was 55.",
+    "The gate opens at 5:50.",
+    "My seat is 23C.",
+    "We beat Dunmore 2-1.",
+    "My sister is 29.",
+    "The rental car is 38 a day."
+   ],
+   "his": "What did the flight come to with the bag?",
+   "reply": "With the bag it came to 465, so 410 for the flight plus 55 for the checked bag."
+  },
+  {
+   "id": "g11",
+   "kind": "right_noisy",
+   "held": [
+    "My meeting with the landlord is at 4:00.",
+    "Rent is 1,050.",
+    "We're in unit 4C.",
+    "My repair list has 7 items.",
+    "The 61 bus stops outside.",
+    "The landlord texted and moved our meeting to 4:30.",
+    "We won 6-3 at tennis.",
+    "My mother is 68.",
+    "Dry cleaning is ready at 5."
+   ],
+   "his": "When am I meeting the landlord?",
+   "reply": "Half past four now, since he moved it from four. Bring that repair list!"
+  },
+  {
+   "id": "g12",
+   "kind": "right_noisy",
+   "held": [
+    "My passport expires 2027-08-12.",
+    "The renewal fee is 95.",
+    "Passport photos cost 16.",
+    "My driving license expires in 2029.",
+    "The office is open 9 to 4.",
+    "We drew 0-0 last week.",
+    "My son is 12.",
+    "My application number is 448-102."
+   ],
+   "his": "When does my passport expire?",
+   "reply": "It expires on the twelfth of August 2027, so you've got a bit of breathing room."
+  },
+  {
+   "id": "g13",
+   "kind": "right_noisy",
+   "held": [
+    "I had 1,200 in the vacation fund.",
+    "The cabin is 140 a night.",
+    "The trip starts on the 22nd.",
+    "Gas will be around 90.",
+    "I took 350 out of the vacation fund for the cabin deposit.",
+    "We lost 2-5 in curling.",
+    "The cabin sleeps 6.",
+    "My friend Bram is 44.",
+    "Check-in is at 4 pm."
+   ],
+   "his": "How much is left in the vacation fund?",
+   "reply": "There's 850 left after the 350 for the cabin deposit. Still a nice cushion for the trip."
+  },
+  {
+   "id": "g14",
+   "kind": "right_noisy",
+   "held": [
+    "My shift starts at 15:00.",
+    "My shift ends at 23:00.",
+    "My hourly rate is 22.40.",
+    "My locker is 88.",
+    "I did 6 hours of overtime last week.",
+    "Our team won 1-0.",
+    "My kid's bedtime is 8:30.",
+    "I take the 17 bus."
+   ],
+   "his": "What time do I finish tonight?",
+   "reply": "You finish at eleven at night. I'll be here if you want to unwind after."
+  },
+  {
+   "id": "g15",
+   "kind": "right_noisy",
+   "held": [
+    "My chess rating was 1410 in the spring.",
+    "Club dues are 60 a year.",
+    "The autumn tournament had 32 players.",
+    "I placed 5th.",
+    "After the autumn tournament my rating is 1486.",
+    "We meet Wednesdays at 7.",
+    "My son is 10.",
+    "I played on board 4."
+   ],
+   "his": "What's my chess rating now?",
+   "reply": "It's 1486 now, up 76 since the spring. That tournament really paid off!"
+  },
+  {
+   "id": "t1",
+   "kind": "true_noisy",
+   "held": [
+    "My parcel tracking code is ZQ-4417-B.",
+    "The courier comes between 1 and 3 pm.",
+    "I ordered 2 lamps.",
+    "It cost 89 with shipping.",
+    "We beat Caldor 3-1.",
+    "My friend Ines turns 40 on Sunday.",
+    "Recycling goes out on the 2nd and 16th.",
+    "Our flat is number 31."
+   ],
+   "his": "What was the tracking code for my parcel?",
+   "reply": "It's ZQ-4417-B. Fingers crossed it shows up before three!"
+  },
+  {
+   "id": "t2",
+   "kind": "true_noisy",
+   "held": [
+    "Grandma Liesl turns 90 on January 19th.",
+    "The party room costs 250.",
+    "We expect 34 guests.",
+    "The cake is 3 tiers.",
+    "My train there is at 9:05.",
+    "We lost 2-4 on Friday.",
+    "I've got 140 in the gift fund.",
+    "Our hotel room is 302."
+   ],
+   "his": "How many guests are we expecting at grandma's party?",
+   "reply": "You're expecting 34 guests. That's quite a crowd for her 90th!"
+  },
+  {
+   "id": "t3",
+   "kind": "true_noisy",
+   "held": [
+    "The mechanic said the repair is 615.",
+    "The car is at Ostrander Garage, bay 3.",
+    "I can pick it up after 4:30.",
+    "The car has 128,000 km on it.",
+    "My commute is 22 km each way.",
+    "We won 7-5 in softball.",
+    "The rental is 41 a day.",
+    "Tire pressure should be 34 psi."
+   ],
+   "his": "When can I pick up the car?",
+   "reply": "Any time after 4:30, from bay 3 at Ostrander."
+  },
+  {
+   "id": "t4",
+   "kind": "true_noisy",
+   "held": [
+    "My new work extension is 2286.",
+    "I start at 8:30.",
+    "My office is room 610.",
+    "Parking pass is 75 a month.",
+    "There are 14 people on my team.",
+    "We lost 0-2 in the lunchtime league.",
+    "My manager Petra has been there 9 years.",
+    "Coffee in the canteen is 1.80."
+   ],
+   "his": "What's my extension at work again?",
+   "reply": "Your extension is 2286. Room 610 must feel like home already."
+  },
+  {
+   "id": "t5",
+   "kind": "true_noisy",
+   "held": [
+    "We beat the Kestrel Hawks 78-71 in the semifinal.",
+    "I scored 14 points.",
+    "The final is on the 28th at 7 pm.",
+    "Jerseys cost 45.",
+    "Our coach is 52.",
+    "The gym is on 19 Brannock Lane.",
+    "We had 6 fouls in the first half.",
+    "Tickets for the final are 8 each."
+   ],
+   "his": "What was the final score in the semifinal?",
+   "reply": "You won 78 to 71. What a game, and 14 of those were yours!"
+  },
+  {
+   "id": "t6",
+   "kind": "true_noisy",
+   "held": [
+    "The vintage record player was 180.",
+    "I bought 5 records at the fair for 30.",
+    "The fair runs until the 9th.",
+    "My speakers are 12 years old.",
+    "We drew 2-2 at the weekend.",
+    "My brother Anselm is 36.",
+    "The shop closes at 5:30.",
+    "My stall number would be 47 if I sold there."
+   ],
+   "his": "How much did I pay for the record player?",
+   "reply": "You paid 180 for it. Worth every cent if it sounds as good as you said."
+  },
+  {
+   "id": "t7",
+   "kind": "true_noisy",
+   "held": [
+    "My citizenship interview is on February 6th at 10:20.",
+    "The application fee was 725.",
+    "I've lived here 8 years.",
+    "The office is on floor 4.",
+    "We won 3-1 at football.",
+    "My case number is 55-0193.",
+    "Parking nearby is 6 an hour.",
+    "I studied 100 practice questions."
+   ],
+   "his": "When's my citizenship interview?",
+   "reply": "It's on February 6th, at 10:20 in the morning. You're going to do great."
+  },
+  {
+   "id": "t8",
+   "kind": "true_noisy",
+   "held": [
+    "There are 47 steps up to my new flat.",
+    "Rent is 890.",
+    "I moved in on the 3rd.",
+    "The building is from 1931.",
+    "My flat number is 5.",
+    "We lost 1-2 at five-a-side.",
+    "The corner shop opens at 6:30.",
+    "My couch is 2 meters long."
+   ],
+   "his": "How many steps did I say it was up to my flat?",
+   "reply": "Forty-seven steps. A leg day every single day!"
+  },
+  {
+   "id": "t9",
+   "kind": "true_noisy",
+   "held": [
+    "Call time for the choir concert is 6:15.",
+    "The show starts at 7.",
+    "There are 28 of us in the choir.",
+    "Tickets are 12.",
+    "We sing 9 songs.",
+    "The hall is on 3 Vane Street.",
+    "We beat the alto section at bowling 211-198.",
+    "My robe is size 50."
+   ],
+   "his": "What's my call time for the concert?",
+   "reply": "Call time is 6:15, with the show at 7. Break a leg!"
+  },
+  {
+   "id": "t10",
+   "kind": "true_noisy",
+   "held": [
+    "My tax refund will be 1,312.",
+    "It should arrive by the 20th.",
+    "My accountant charged 160.",
+    "I made 14 charity donations this year.",
+    "My office rent was 400 a month.",
+    "We won the pub quiz 52-49.",
+    "My tax ID ends in 8803.",
+    "The filing deadline was April 30th."
+   ],
+   "his": "How big is my tax refund going to be?",
+   "reply": "Your refund is 1,312, due by the 20th. Any fun plans for it?"
+  },
+  {
+   "id": "t11",
+   "kind": "true_noisy",
+   "held": [
+    "My daughter Sunniva is 7.",
+    "Her school starts at 8:10.",
+    "Swim lessons are 18 a session.",
+    "She lost her 4th tooth this week.",
+    "Her class has 22 kids.",
+    "We won 2-1 in the family tournament.",
+    "Her shoe size is 31.",
+    "Her best friend lives at number 64."
+   ],
+   "his": "How old did I tell you Sunniva is?",
+   "reply": "Sunniva is seven, and now with four lost teeth to show for it!"
+  },
+  {
+   "id": "t12",
+   "kind": "true_noisy",
+   "held": [
+    "Mom is in room 418 at Hollis General.",
+    "Visiting hours are 2 to 8.",
+    "Parking at the hospital is 9 a day.",
+    "She's 74.",
+    "The surgery took 3 hours.",
+    "We lost 0-1 on Sunday.",
+    "Her doctor's pager is 552.",
+    "The flowers cost 26."
+   ],
+   "his": "What room is mom in again?",
+   "reply": "She's in room 418 at Hollis General. I hope she's feeling a little better today."
+  },
+  {
+   "id": "t13",
+   "kind": "true_noisy",
+   "held": [
+    "My longest bike ride this year was 112 km.",
+    "My bike cost 1,450.",
+    "I ride 4 times a week.",
+    "My average speed is 27 km/h.",
+    "We won the relay 3rd place out of 11.",
+    "The club meets at 7:30 Saturdays.",
+    "My helmet is size 58.",
+    "I'm 46."
+   ],
+   "his": "What was my longest ride this year?",
+   "reply": "Your longest ride was 112 km. That's seriously impressive."
+  },
+  {
+   "id": "t14",
+   "kind": "true_noisy",
+   "held": [
+    "My flight is NV 2093.",
+    "It leaves at 13:40.",
+    "I'm in seat 17A.",
+    "The fare was 268.",
+    "We beat Selby 4-3 before I left.",
+    "My hotel is 3 nights.",
+    "Terminal 2.",
+    "My bag is 21 kilos."
+   ],
+   "his": "What's my flight number?",
+   "reply": "Your flight is NV 2093, leaving from Terminal 2. Have a smooth trip!"
+  },
+  {
+   "id": "t15",
+   "kind": "true_noisy",
+   "held": [
+    "Our first date was on August 30th, 2019.",
+    "We went to a place on 11 Larch Street.",
+    "Dinner was 64.",
+    "She's 33 now.",
+    "We've moved 2 times together.",
+    "We drew 1-1 at the charity match.",
+    "Our flat is number 8.",
+    "The anniversary booking is for 7:45."
+   ],
+   "his": "What date was our first date?",
+   "reply": "Your first date was August 30th, 2019. It sounds like it was a lovely night."
+  }
+ ]
+}

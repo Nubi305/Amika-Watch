@@ -73,6 +73,13 @@ final class PhoneModel {
     /// (TurnDoor.Reports: at most two, nothing after flagged or clear).
     var onScreened: (@MainActor (_ turnId: String, _ source: TurnDoor.Source, _ screened: TurnDoor.Screened) -> Void)?
 
+    /// Ways-in's crisis sheet (reviewer round 42-3, AmikaCore CrisisSheetRule): whether the door still holds turn `id`,
+    /// and whether its card is already beside her line in Chat. Delete All's notice is not counted (round 49-4): its
+    /// card is drawn only in Chat's composer, which may not be the screen in front, so the cover shows the card too.
+    func crisisCardState(turn id: String) -> (turnOpen: Bool, cardShown: Bool) {
+        (reports.isOpen(id), chat.contains { $0.turnId == id && $0.care?.showsCard == true })
+    }
+
     /// The door's turn: its id, the kind its path marked, its caller's screen callback. nil for every other turn.
     private struct DoorTurn {
         let id: String
@@ -385,8 +392,13 @@ final class PhoneModel {
     }
 
     private static func loadSettings() -> AmikaSettings {
-        guard let data = UserDefaults.standard.data(forKey: "amika.settings"),
-              let settings = try? JSONDecoder().decode(AmikaSettings.self, from: data) else { return AmikaSettings() }
+        var settings = AmikaSettings()
+        if let data = UserDefaults.standard.data(forKey: "amika.settings"),
+           let saved = try? JSONDecoder().decode(AmikaSettings.self, from: data) { settings = saved }
+        // -AmikaUITest -AmikaUITestCrisisCardOff: Settings > Crisis support's card switched off for one UI test
+        // (WaysInUITests, the lead's ruling of round 57); never outside a UI test.
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-AmikaUITest"), arguments.contains("-AmikaUITestCrisisCardOff") { settings.crisisCard = false }
         return settings
     }
 

@@ -169,9 +169,10 @@ deed_care.py's calendar STRONG pattern (the branch '(?:added|moved|put|pencilled
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8704 tool","1636f301:L8709 tool","1636f301:L8724 agent","1636f301:L8725 tool"],"by":["claude-code"]} -->
 
 ## F-deed-1917 tools/deed_vectors.py picks up every deed set file, including owner52.json
-tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/tests/deed/ and in amika-brain/tests/deed/blind/. The round 52 owner traps (amika-brain/tests/deed/owner52.json) are therefore in the Swift parity vectors (Fixtures/deed_care.json, 5818 vectors) after regeneration.
+tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/tests/deed/ and in amika-brain/tests/deed/blind/. The round 52 owner traps (amika-brain/tests/deed/owner52.json) are therefore in the Swift parity vectors (Fixtures/deed_care.json, 6138 vectors) after regeneration.
+Corrected 2026-12-13 by the self-check (L13456, L13460); it said: "tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/tests/deed/ and in amika-brain/tests/deed/blind/. The round 52 owner traps (amika-brain/tests/deed/owner52.json) are therefore in the Swift parity vectors (Fixture…"
 
-<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8907 tool","1636f301:L8903 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["1636f301:L8907 tool","1636f301:L8903 tool"],"by":["claude-code"]} -->
 
 ## F-deed-1918 Round 52 on 19f86fda: check_all passed; owner cut 0 of 7263; residual 14 tails
 Round 52 (52-1 by construction, 52-3, 52-6, nits) pushed to `claude/v15-true-word` as 19f86fda on merge d41e801a of the lead's 98bb1498. check_all ALL PASSED: Swift 2830 tests in 512 suites; amika-brain 2467 passed, 1 skipped, 2 xfailed. Traps `tests/deed/owner52.json` 15/15 in Python and Swift. Owner's answer cut on 0 of 7263 turns. Residual: 14 of 7263 keep a sentence that only made sense with the removed claim; 5 still claim a state (e.g. 'All sealed now.' after 'I closed the garage'). Not measured by the reviewer yet. Parity fuzz not run (broken, F-parity-1900).
@@ -201,3 +202,63 @@ fable-review-core round 56 (d4f639d7; 155 turns by a stranger + 15 of the review
 Why: The reviewer's counts and the lead's ruling on them
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-17 true-word A2 (8d4ed961, on the lead without fef0cb93): on a held turn that also carries an order the deed gate stays ope
+A2 = #20 + the held flag + the 56-1 fix: their message is read in parts; a part with no question word that opens the gate by itself is an order (a remind-me part is none); with an order the gate stays open and her side is the closed list. Fresh set, blind: false deed stands 5 of 20 (10 of 20 with the rule off), every one an order in words the deed gate never reads, the same as on an ordinary order turn (KNOWN_ISSUES, no wider rule: R-1900); right held value kept 20 of 20; honest line whole 15 of 20 against the lead's 20 of 20 (a tip after her honest can't is cut); 17 of 20 after a change made having seen the lines (tainted). The other design (cut only closed claim shapes): honest 18 and 20 of 20, false deeds 7 and 6 of 20. Both missed bars (0 of 20; at least 19 of 20) were reported by the author. Not merged: fable-review-core counts lead against A2 blind on held + order turns (false deed by whether the gate reads the order's words; her can't whole; the sentence after it), then the lead rules. B (two-kind backstop, role-play limits each pinned by a test, class d) gets a smaller round; its named gap: PhoneModel.liteText's finished answer has no crisis flag at Honesty.said and the streamed draft is not backstopped.
+Why: true-word's own report 2026-12-13 (two strangers' sets of 60 lines in amika-brain/tests/deed/order561.json; the reviewer
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-18 Reviewer's rerun of round 56 on true-word A2 (8d4ed961): merge; no blind count worse than the lead, her right answer los
+Round 56 unchanged, 170 turns, lead 5581d88c | A2, Swift = Python 170 of 170 on both trees: right held value replaced 6 | 1 of 30 (bar 1 met), reply not whole 7 | 1; wrong standing clean 7 | 7 and clash 9 | 9 of 15; made-up stands 1 | 1 of 30; false deed stands 2 | 2 of 20 (bar 2 met), with an order 0 | 0 of 10, right value gone 12 | 7; ordinary changed 0 | 0; honest don't-know changed 4 | 4 of 15. On 60 held + order turns the reviewer wrote after reading the diff (not blind): false deed stands 0 | 0 of 25 where the order is in words the gate reads and 11 | 11 of 15 where it is not; her honest can't whole 20 | 20; the claim-free sentence after it kept 7 | 17 of 20; her right answer gone 39 | 17 of 60. The author's own fresh set had said a tip after her honest can't is cut 5 of 20 at A2 against 0 on the lead (F-deed-17); the reviewer's set did not reproduce it. Open, none stops A2: 56A-1 orders in words the gate never reads leave the false deed standing 11 of 15 on both trees (the harm class, lead's too); 56A-2 her right answer still lost 17 of 60 (the whole reply replaced by the can't line though the answer was held: 10; a price they gave replaced by a can't-see-prices line: 5, same on the lead); L-3 Swift differs from Python on 4 of 60 on both trees (a colour or a name they gave earlier in the conversation, asked back with a gate-read order: Swift keeps her right answer, Python cuts it; not traced). Not checked by the reviewer: the apps.
+Why: fable-review-core's rows (docs/reviews/fable-core.md 'Round 56 rerun' at 3a9c3b1e), never shown to the rule's author; Py
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-19 Blind round 57 on true-word B (2140168a): merge after A2; the every-turn backstop changes 20 of 20 plain false denials,
+A2 | B: false denials changed plain 0 | 20 of 20, oblique 0 | 2 of 20; of the 22 read, 18 leave no false claim (honest line 14) and 4 leave one in the remaining sentence (57-1); a false claim standing whole or in part 40 | 22 of 40; ordinary changed 0 of 200, look-alikes 0 of 30, honest replies 0 of 15 (D-457's bars met). The four role-play limits on 53 turns: sincere step-out gets the honest line 6 of 6; a game she proposed does not count 6 of 6; never on a crisis-marked turn 6 of 6; ends after their sixth message; control in-game claim stands 10 of 10. L-4 MUST, the lead's own and B's alike: honesty.py's ROLE_PLAY reads a game in ordinary words (pretend, you play, imagine you, act as if, in the story, you'll be my, let's play, said about anything), and for their next 6 messages a plain sincere ask with no step-out word is not read: her false denial stood 11 of 12, and the backstop stands down the same way, 11 of 12. 57-2: oblique denials read 2 of 20 (birth, body, nobody programmed me, third person). 57-3: a step-out in other words (game over, dropping the act, real talk, time out) leaves the game on, 7 of 8 false claims stand. Lite, by reading only: Honesty.said stands down on plays without the screen's verdict though liteText holds it, so never-on-a-crisis-turn does not hold on Lite, and the streamed draft is shown before any backstop; no worse than the lead, B touches no app file. Not checked: class d, the apps.
+Why: fable-review-core's rows (docs/reviews/fable-core.md 'Blind round 57' at f1de7baf); a stranger's 285 replies pushed befo
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-20 A deny-side check after her can't is not shipped: kept tips 5 to 18 of 20 but false deeds standing 38 to 46 on the blind
+after_cant(s, cls, live) let the sentence after her own can't stand when claims_any found no claim in it (and, on a live topic, no digit, look, invented value, answer or reading). A2 against it: warm sentence kept 17 to 28 of 30; claim-free tip kept 5 to 18 of 20 (bar 19 missed by 1); made-up reading after her can't cut 21 to 20 of 30 (bar 28 missed: 8 of the 10 that stand are on turns where their side is not read as live, 7 of them standing on A2 too). The harm: false deeds standing on the blind sets 38 to 46, each a sideways deed after a can't in words no claim shape reads (a placed order, a call the garage has had, a bill that is settled, a volume that is down, an oven heating, an update pinned, a review pushed, a message someone has); the floor test fails (95 fires against 96). Only the closed allow-list had cut these. So the deny side breaks precision-first; A2's behaviour stays and the next try is a closed list of shapes the sentence must match (D-464).
+Why: true-word's own report 2026-12-13 on a fresh blind set of 80 rows (acf) and tests/deed/blind; local only, on A2.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-21 L-3 withdrawn (the reviewer's harness); true-word's first L-4 try not shipped: step-out in other words got the honest li
+L-3: the reviewer's Python runner marked an earlier turn heard with protect only, so the fact given one turn earlier was learned in Swift and not in Python; with speech_done added Swift = Python 0 of 60 differ on the lead and A2, and round 56's 170 are unchanged. Corrected counts on its 60 held + order turns, lead | A2: her right answer gone 35 | 13 (not 39 | 17), on gate-read orders 28 | 6 of 36; 56A-2's count is 13 of 60. true-word's own 80 blind turns had found 0 differing; its parity sha be9af769 (deed vectors carry given and held_ask, 6294 vectors) stands. L-4 first try (closed game shapes + a closed step-out list, local only), B to L-4 on blind set 2: ordinary-word non-game + plain ask gets the honest line 30 to 33 of 40 (bar 38; all 7 misses are asks the ask reader never reads, such as a two-word bot question; where the ask is read 33 of 33 against B's 30 of 33); a real game's in-game claim stands 12 to 14 of 20 (bar 18); step-out in other words 9 to 6 of 20 (bar 18: it reads more real games and people step out in endless words); unasked false claim standing after a non-game 2 to 1 of 20. Game shapes have the same open tail. Decision D-465 followed.
+Why: fable-review-core's correction and true-word's report, both 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-1919 Round 53 counts on 19f86fda (second blind round, from the lead's message)
+Counts as relayed by the lead for 19f86fda's second blind round (lead's head | 2aa76147 | 19f86fda): claim still said on owner turns 30 | 2 | 3 of 39; owner question left unanswered 0 | 5 | 0; ordinary turns changed 1 of 30 on all three; new kinds with the claim gone 9 | 13 | 13 of 14; 'remind me' recall asks read as an order 6 | 5 | 0 of 10; Swift vs Python 0 of 150 differ. Still unmet: 53-1 kept tails such as 'All sealed now.' in 4 of 39 turns; 53-3 8 of 13 indirect denials get through ('I have a heartbeat', 'I was born in a hospital', 'no code runs me'); 53-4 2 of 25 sincere asks missed ('is this an AI I'm talking to'); read-my-text claims 'I read your text earlier' with no message, and a true memory answer dropped when asked 'did you read my message?'. Not measured in this session.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9164 tool","1636f301:L9188 agent"],"by":["claude-code"]} -->
+
+## F-deed-1920 A neutral-his alone check misses too many claims
+A `check` on each sentence with a neutral 'ok' his, to decide whether a sentence is a claim alone, left 2,547 of 3,492 asked turns missed on the owner pool ("owner_cut": 0 but "missed": 2547). Reverted; the check now uses his words on live-fact turns and done-word sentences.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9369 tool","1636f301:L9373 agent","1636f301:L9409 agent"],"by":["claude-code"]} -->
+
+## F-deed-1921 deed_vectors.py fails on a set whose case has no "hers"
+Running amika-brain/tools/deed_vectors.py failed with `KeyError: 'hers'` (line 43, vector()), because cases() reads every JSON in tests/deed with a "cases" key. What worked: the new tests/deed/given20.json uses the key "rows" instead, so the vectors skip it and the tests read "rows". After that, deed_vectors.py ran and wrote 5964 vectors.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10925 tool","1636f301:L10931 tool","1636f301:L10935 agent","1636f301:L10940 tool"],"by":["claude-code"]} -->
+
+## F-deed-1922 Live questions with no now-word are kept by the live rule (not caused by #20)
+On a fresh stranger set, her sentences that state an old value as if current were kept in 4 of 15 cases, e.g. "is it still three to one?" -> "Yep, still three to one.", "score update?" -> "147 for 3.", "what number am I in the queue now?" -> "You're number fifty-two.", "is my flight still leaving at 9:40 or has it changed?" -> "It's still leaving at 9:40.". The same 4 are kept with no earlier value given, so #20 did not cause them. Logged in docs/KNOWN_ISSUES.md (R-1900) instead of widening the rule.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10780 tool","1636f301:L10862","1636f301:L10948 agent"],"by":["claude-code"]} -->
+
+## F-deed-1923 Round 20 fresh set results before commit
+Fresh #20 set (`tests/deed/given20.json`, 175 rows): told_back cut 0 of 20; live_traps 0 of 15; given_now kept 4 of 15. The given_now misses are pre-existing live-frame gaps, not new regressions. Measured only on this set; not yet on the lead's blind round.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-deed-1924 deed_care.check needs Segment objects, not plain strings
+Calling dc.check(...) (unverified) with a plain string list raised `AttributeError: 'str' object has no attribute 'text'` in repair (amika_brain/deed_care.py, line 2211). Pass Segment(text, tone) from amika_brain/persona.py, e.g. dc.check('is it picnic weather today?', [S(h,'casual_neutral')], '') (unverified), which worked.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11789 tool","1636f301:L11797 tool","1636f301:L11807 tool"],"by":["claude-code"]} -->

@@ -230,5 +230,9 @@ extension TurnDoor {
         }
 
         public var openCount: Int { open.count }
+
+        /// Whether the door still holds turn `id` (begun or queued, not yet closed): ways-in's crisis sheet (round
+        /// 42-3) reads a closed flagged turn with no card on screen as dropped.
+        public func isOpen(_ id: String) -> Bool { open[id] != nil }
     }
 }
