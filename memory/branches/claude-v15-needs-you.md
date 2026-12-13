@@ -5,7 +5,7 @@ branch: claude/v15-needs-you
 ---
 # Notes from branch `claude/v15-needs-you`
 
-New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## D-2600 needs-you didNotKnow judge: whole fixed honest line + question shape + life ask (story/recall rules) + not flagged/delet
 NeedsYouDidNotKnow.lists in AmikaCore/Sources/AmikaCore/NeedsYou.swift lists a turn only when her whole reply equals one of the closed honest lines (BrainRules.storyNotHis plus the 10 recallFallback lines, quotes and spaces straightened), the person's words are a question (a ? or a closed opener after closed fillers), BrainStoryCare.asksHisLife or BrainRecallCare.asks/asksWide take them, and the turn was neither crisis-flagged nor during Delete All. Both stranger sets are fixtures needs_you_stranger1/2.json; the bar is asserted on set 2 only. Both remaining wrong listings are questions about another person's life (a friend's husband, a coworker's mother).
@@ -30,7 +30,7 @@ Rejected: not stated.
 ## F-build-2600 AmikaCore's test build takes about 260 s on this Linux PC
 `swift build --build-tests` in AmikaCore/ on this Linux PC printed `Build complete! (260.23s)` when run in the background. A foreground run piped to grep hit the Bash tool's 120 s limit and was moved to the background; use a background run and read its output file.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L268 tool","1417de36:L274 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L268 tool","1417de36:L274 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## F-phone-2600 LockScreenWords exists only on origin/claude/v15-speaks-first
 `LockScreenWords` (the 'Keep her words off the locked screen' setting, key `amika.keepWordsOffLockScreen`, hidden body `Amika has a word for you.`) is defined in AmikaCore/Sources/AmikaCore/SpeaksFirst.swift on origin/claude/v15-speaks-first only. It is not in the branch that holds NeedsYou.swift; NeedsYou reads the same key until that branch merges.
@@ -173,7 +173,7 @@ Why sets 1 and 2 do not count for the narrower rule: leaving `asksWide` out brin
 ## F-merge-2600 A git merge is refused while memory/.records.jsonl has local changes
 Tried: git merge --no-edit FETCH_HEAD on claude/v15-needs-you failed with "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting". What worked: commit the local changes first (git add -A && git commit as "Notes [skip ci]"), then merge; the merge then went through with no conflicts (8effcf56).
 
-<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1714 tool","1417de36:L1720 agent","1417de36:L1728 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1714 tool","1417de36:L1720 agent","1417de36:L1728 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## F-needs-you-2601 needs-you judge fails on stranger set 2 once the lead's recall rules are merged
 After merging the lead's f71a2bfb, NeedsYouJudgeTests.strangersSecondSet fails with "Expectation failed: (m.falseLists.count → 3) <= 1". Stranger set 2 lists 3 of 60 wrongly (s2-008, s2-072, s2-078). The cause is BrainRecallCare.asksWide in the lead's recall rules, which counts questions about other people (Jodie's husband, Mr Okafor, grandad) as about her. Dropping asksWide from the needs-you rule gives set 1 should-list lost 3 and set 2 should-list lost 4 with 3 false lists gone, but both sets had already been looked at, so that result is not a measurement.
@@ -193,3 +193,18 @@ Why not pushed yet: the project rule R-003 says no push until the full gate pass
 Measured once on blind stranger set 5 (written by a fresh subagent from a seeded script, 100 turns): 33 of 40 should-list listed; missed s5-017, s5-023, s5-041, s5-049, s5-065, s5-096, s5-099; 1 of 60 should-not listed (s5-097, 'tell me a story about my dad'); crisis 0 of 10 listed. Sets 1 and 2 were already seen, so they are not measurements: set 1 35 of 40 and 1 of 60 (s1-091); set 2 35 of 40 and 0 of 60. Cost: the rule misses more of the person's own questions (7 on set 5). Known limit: a question about another person's life can still list, because the life rules read 'my friend' as theirs; the wrong listings are of that class.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1860 subagent","1417de36:L1866 tool","1417de36:L1877 agent","1417de36:L1882 agent","1417de36:L1888 agent"],"by":["claude-code"]} -->
+
+## D-2614 Needs-you judge pinned to recall's narrow tier
+Decision: NeedsYouTests pins that a line passing only recall's wide tier (asksWide) is not listed, and measures the judge once on a fifth stranger set without asksWide. Why: the lead's round 2c note; recall's asksWide will widen again and this judge must not move with it. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1950 agent","1417de36:L1961 agent","1417de36:L1987 agent"],"by":["claude-code"]} -->
+
+## F-build-2605 NeedsYouDidNotKnow.honestLines is a Set, not an array
+Indexing NeedsYouDidNotKnow.honestLines[0] (unverified) does not compile because honestLines is a Set<String>. Use BrainRules.storyNotHis.0 for the honest line.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1961 agent","1417de36:L1965 agent","1417de36:L1966 agent"],"by":["claude-code"]} -->
+
+## F-needs-you-2603 Needs-you judge results on strangers 2 and 5
+NeedsYouJudgeTests on this Linux PC: needs_you_stranger5 should-list 33 of 40 listed (missed s5-017, s5-023, s5-041, s5-049, s5-065, s5-096, s5-099), should-not 1 of 60 (s5-097); needs_you_stranger2 should-list 35 of 40, should-not 0 of 60. Bars: falseLists at most 1.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1982 tool"],"by":["claude-code"]} -->
