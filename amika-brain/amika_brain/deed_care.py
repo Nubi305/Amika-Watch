@@ -2080,8 +2080,12 @@ class DeedTurn:
                 return "", True, ""
             self.said = FORGET_LINE[0]
             return FORGET_LINE[0], True, FORGET_LINE[1]
-        if self.held and _READ_HIS.search(s) and not _SENT_HER.search(s):
-            return self._line(self.back_live or "mail", live_topic=True)  # (held read) she never read his phone
+        if self.held and _READ_HIS.search(s) and not _SENT_HER.search(s):  # (held read) she never read his phone
+            if self.said:  # (HR-2) the line once
+                return "", True, ""
+            text, fired, tone = self._line(self.back_live or "mail", live_topic=True)
+            self.done = False  # (HR-2) her held answer after it stands, whichever sentence comes first
+            return text, fired, tone
         if self.held_order is None and self.given and values_given(s, self.given) and (
                 self.back_live is not None or (_HANDS_BACK.search(s) and not _NOW_WORD.search(s))):
             self.waiting = None  # (#20) his own value handed back: true, and his
@@ -2386,8 +2390,8 @@ def repair(segments: list[Segment], his: str, context: str = "", signal: Signal 
                     out.append(Segment(text.strip(), tone or segment.tone))
                 changed = fired = True
             elif text:
-                if text.strip() != sentence.strip() and not turn.verbatim:
-                    changed = True
+                if text.strip() != sentence.strip() and (not turn.verbatim or not whole):
+                    changed = True  # (A-1) streamed, held words of hers come back with this sentence: they are given here
                 kept.append(text if text.endswith(" ") else text + " ")
             elif turn.done_word is None or not whole:  # dropped; or (A) streamed, a done-word held a moment is not given
                 changed = True  # back now, so finish says it once (whole, it is settled here and is not yet a change)

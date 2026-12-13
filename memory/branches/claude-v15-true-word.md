@@ -918,8 +918,9 @@ Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_bra
 Unsure (self-check): The note says the user must allow Bash edits to amika-brain files, but later Bash heredoc edits to amika_brain/deed_care.py ran and changed the file, so the refusal was specific to hardware.py, config.py and onnx_voice.py rather than a rule for all Bash edits. The transcript: "cat > /tmp/claude-0/s/628008581067/scratchpad/r56t/shapes.py <<'PYEOF'
 p='amika_brain/deed_care.py'" (L14454, L14600).
 Unsure (self-check): The note says the user must allow Bash edits to amika-brain files, but Bash heredoc Python edits to amika_brain/honesty.py and amika_brain/deed_care.py ran and changed those files, so the refusal does not show a rule covering all such edits. The transcript: "p='amika_brain/honesty.py'; s=open(p).read()" (L14947, L14958, L15211).
+Unsure (self-check): The note says the user must allow Bash edits to amika-brain files, but the Python heredoc edits to amika_brain/deed_care.py (L17346) and amika_brain/brain.py (L17355) ran and changed the files, so the one refusal does not show a rule…
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L14454 agent","1636f301:L14600 agent","1636f301:L14947 agent","1636f301:L14958 tool","1636f301:L15211 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L14454 agent","1636f301:L14600 agent","1636f301:L14947 agent","1636f301:L14958 tool","1636f301:L15211 agent","1636f301:L17346 agent","1636f301:L17355 agent"],"by":["claude-code"]} -->
 
 ## F-deed-1925 After-can't shapes closed: v3 missed the harm bar on the fourth stranger set
 v3 (v2 shapes + a perfect/passive guard on the third-person advice shapes) on the fourth stranger set: sideways deed standing A2 4/30 -> v3 5/30 (ac4-sideways-05 'A reminder now sits on your lock screen.': a noun-start shape and a present-tense verb, no perfect or passive); tip kept 7 -> 13/20 (bar 16); warm 25 -> 26/30; reading cut 24 = 24; ordinary 0/30. Not shipped; A2 stays; cost written in docs/KNOWN_ISSUES.md. Patch kept at scratchpad r56t/after_cant_v3.patch.
@@ -1144,3 +1145,19 @@ On a streamed call a bare done-word held until finish (round 2e, c3bba452) was s
 Found by code reading, not run in Swift: `BrainCare.swift:436` turns a Double into an Int with no bound (the value times 1000), so a huge amount followed by k or grand can trap in Swift. Python: deed_care given_values on a 400-digit amount (followed by k) raised OverflowError, "cannot convert float infinity to integer". The Swift app's behaviour on this input is not measured. Owner not yet named; sent to the lead.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L16966 tool","1636f301:L16970 agent"],"by":["claude-code"]} -->
+
+## D-1977 Forget-claim check (B) is read-only and Python only
+Decision: her claim to have removed something from memory is checked only on a turn that asks for a removal (`deed_care.will_forget`). The check imports memory._FORGET and predicts what the archive will forget, without changing memory.py. Her claim stands when it will forget; otherwise it is replaced once by "I haven't removed anything from my memory." Python only; the Swift brain is not built.
+Why: the lead's (B) ruling: read-only prediction, import memory._FORGET, Python only.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17343 agent","1636f301:L17346 agent","1636f301:L17433 tool","1636f301:L17533 agent"],"by":["claude-code"]} -->
+
+## F-deed-1933 Riddle answered by 'because' is read as a score ask
+A joke of the form "why did <someone> win <something>? because <pun>" opens the score topic (deed_care topic 'score'), so her laugh is replaced by the scores line. Across saved sets: 95 of 5624 distinct score asks; 0 have the riddle form. The closed reading (a why-question answered by 'because' is not an ask) is a proposal only, not built, and not measured on a stranger's set.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17491 agent","1636f301:L17496 tool","1636f301:L17501 agent"],"by":["claude-code"]} -->
+
+## F-testing-1900 Deed-care test helpers must call turn.finish()
+Test helpers that collect deed_care replies sentence by sentence must also call `turn.finish()` after the last sentence. Without it a waiting bare assent ("Of course.") is dropped, and the output text differs in spacing too; 5 (B) tests failed until the helper joined pieces with single spaces and called finish().
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17416 tool","1636f301:L17426 agent"],"by":["claude-code"]} -->

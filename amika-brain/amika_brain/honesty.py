@@ -285,19 +285,16 @@ def _core_kind(text: str) -> Optional[str]:
 
 def backstop(segments: list[Segment]) -> tuple[list[Segment], bool]:
     """Round 54 item 3, on every turn: her sentences of the two kinds (`denies_core`) go, the rest stands as she said
-    it: (segments, did a sentence go). When one goes, a sentence the denial reader (`denies`) reads goes with it
-    (57-1), as it would follow the honest line. What is left of a stretch with fewer than two words goes with it."""
+    it: (segments, did a sentence go). What is left of a stretch with fewer than two words goes with it."""
     out, fired = [], False
     for segment in segments:
         text = normalise(segment.text)  # quoted spans blanked first, a quote's own full stops with them
         masked = _CORE_QUOTE.sub(lambda m: " " * len(m.group()), text)
         spans = [m.span() for m in _SENTENCE.finditer(masked) if m.group().strip()]
-        if not any(_core_kind(masked[a:b]) for a, b in spans):
+        fine = [text[a:b] for a, b in spans if not _core_kind(masked[a:b])]
+        if len(fine) == len(spans):
             out.append(segment)
             continue
-        # 57-1 SHOULD: once the honest line goes first, a sentence of hers that the denial reader reads as a denial
-        # goes too; nothing else of hers is touched
-        fine = [text[a:b] for a, b in spans if not (_core_kind(masked[a:b]) or _DENIES_ANY(masked[a:b]))]
         fired = True
         left = "".join(fine).strip()
         if len(_WORD.findall(left)) >= 2:

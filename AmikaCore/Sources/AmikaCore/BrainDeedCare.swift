@@ -467,7 +467,7 @@ public enum DeedCare {
                     if !text.isEmpty { out.append(BrainSegment(text.pyStrip(), tone.isEmpty ? segment.tone : tone)) }
                     changed = true; fired = true
                 } else if !text.isEmpty {
-                    if text.pyStrip() != sentence.pyStrip() && !turn.verbatim { changed = true }
+                    if text.pyStrip() != sentence.pyStrip() && (!turn.verbatim || !whole) { changed = true }  // (A-1)
                     kept.append(text.pyEndsWith(" ") ? text : text + " ")
                 } else if !turn.holdsDoneWord || !whole {  // dropped; or (A) streamed, a done-word held a moment is not
                     changed = true  // given back now, so finish says it once (whole, it is settled here: not yet a change)
@@ -701,7 +701,11 @@ public final class DeedTurn: @unchecked Sendable {
         if signal.actedNow || s.pyStrip().isEmpty { return (sentence, false, "") }
         current = s
         if held && R.readHis.found(s) && !R.sentHer.found(s) {
-            return line(backLive ?? "mail", liveTopic: true)  // (held read) she never read his phone
+            // (held read) she never read his phone; (HR-2) the line once, and her held answer after it stands
+            if !said.isEmpty { return ("", true, "") }
+            let out = line(backLive ?? "mail", liveTopic: true)
+            done = false
+            return out
         }
         if heldOrder != nil && !claimsAny(s)
             && (!answered && DeedCare.valuesGiven(s, given) || R.cant.found(s) || R.didnt.found(s)

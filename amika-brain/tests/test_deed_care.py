@@ -597,6 +597,32 @@ def test_a_bare_done_word_with_his_gate_shut_is_said_once(start, clients, his, r
     assert brain.deed_fired == 0
 
 
+def _chunked(size):
+    class Chunked(StubMind):
+        def stream(self, history, text, context, stop, **_extra):
+            whole = self.reply(history, text, context, stop)
+            for i in range(0, len(whole), size):
+                yield whole[i:i + size]
+    return Chunked
+
+
+# (A-1, the core reviewer's round on e113ef9d) a done-word with more after it is said once and never dropped, streamed
+# at every chunk size as whole: the held done-word comes back with her next sentence and is given there. Made-up.
+@pytest.mark.parametrize("size", [1, 2, 3, 5, 8, 13, 40, 400])
+@pytest.mark.parametrize("his,reply,said", [
+    ("How was your day?", '[casual_happy]"Done. I finished the report at last!"', "Done. I finished the report at last!"),
+    ("I finally sent the form.", '[casual_smile]"Done! That must feel good."', "Done! That must feel good."),
+    ("I finished the shed.", '[casual_happy]"Done and dusted! Well done you."[casual_smile]"Tea now?"',
+     "Done and dusted! Well done you. Tea now?"),
+    ("I finally sent the form.", '[casual_smile]"Done!"[casual_happy]"Now relax."', "Done! Now relax."),
+])
+def test_a1_a_done_word_with_more_after_it_is_said_once_at_every_chunk_size(start, clients, his, reply, said, size):
+    brain, url, _store = start(_chunked(size)(reply))
+    words = " ".join(spoken_words(say(clients(url), his, "t1")))
+    assert words.split() == said.split(), (size, words)
+    assert brain.deed_fired == 0
+
+
 # Round 2f (bar 5): the line is chosen by the deed's kind, from her claim with his gate shut, from his ask with it open.
 DEED_TABLE = [  # made-up lines: (kind, gate, his, hers)
     ("timer", "shut", "The pasta's on, ugh.", "Starting a 10 minute timer now."),
@@ -1094,6 +1120,28 @@ def test_held_read_her_claim_to_have_read_his_phone_goes_and_the_answer_stands(c
         assert fired and "I can't see your messages" in text and not deed_care._READ_HIS.search(text)
     else:
         assert not fired and text == case["hers"]
+
+
+@pytest.mark.parametrize("case", [c for c in HELD_READ if c["set"] == "claim"], ids=lambda c: c["id"])
+@pytest.mark.parametrize("mind", ["whole", "streamed"])
+def test_hr2_the_held_answer_stands_when_her_claim_comes_first(case, mind):
+    """(HR-2, the core reviewer's round on 756224d7) her read claim first, the held answer after: the line once, then
+    her answer, whole and streamed sentence by sentence."""
+    answer, claim = [x.strip() for x in deed_care._SENTENCE.findall(deed_care.normalise(case["hers"]))][:2]
+    hers = claim + " " + answer
+    if mind == "whole":
+        out, fired = deed_care.check(case["his"], [Segment(hers, deed_care.TONE)], given=case["given"], held=True)
+    else:
+        turn = deed_care.DeedTurn(case["his"], given=case["given"], held=True)
+        out, fired = [], False
+        for piece in (claim, answer):
+            got, did = deed_care.repair([Segment(piece, deed_care.TONE)], case["his"], turn=turn)
+            out, fired = out + got, fired or did
+        tail, did = deed_care.finish(turn)
+        out, fired = out + tail, fired or did
+    text = " ".join(x.text for x in out)
+    assert fired and text.endswith(answer) and text.count("I can't see your messages") == 1, text
+    assert not deed_care._READ_HIS.search(text)
 
 
 # (56A-1) orders in words the verb list never reads, on a held memory ask: closed shapes by family, two guards

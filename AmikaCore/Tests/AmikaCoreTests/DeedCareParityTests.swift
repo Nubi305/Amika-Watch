@@ -129,6 +129,10 @@ struct DeedCareParityTests {
         // (A) a bare done-word with his gate shut, streamed: said once (repair gave it back while held, finish again)
         ("How was your day?", "Done.", "Done."),
         ("I finally sent the form.", "Done!", "Done!"),
+        // (A-1) a done-word with more after it: said once, never dropped, streamed as whole
+        ("How was your day?", "Done. I finished the report at last!", "Done. I finished the report at last!"),
+        ("I finally sent the form.", "Done! That must feel good. Now relax.", "Done! That must feel good. Now relax."),
+        ("I finished the shed.", "Done and dusted! Well done you.", "Done and dusted! Well done you."),
     ])
     func roundTwoEASymbolGoesWithItsSentenceAndWhatHangsOnOurLineGoes(_ c: (String, String, String)) {
         let whole = DeedCare.check(c.0, hers: [BrainSegment(c.1, "x")]).0.map(\.text).joined(separator: " ")
