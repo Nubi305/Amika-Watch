@@ -75,8 +75,10 @@ struct OnDeviceTranscriber: WakeTranscriber {
               let channel = buffer.floatChannelData?[0] else { return nil }
         buffer.frameLength = AVAudioFrameCount(frames)
         pcm.withUnsafeBytes { raw in
-            let samples = raw.bindMemory(to: Int16.self)
-            for i in 0..<frames { channel[i] = Float(Int16(littleEndian: samples[i])) / 32_768 }
+            // read unaligned: a Data slice can start at an odd address (binding it as Int16 was undefined behaviour)
+            for i in 0..<frames {
+                channel[i] = Float(Int16(littleEndian: raw.loadUnaligned(fromByteOffset: i * 2, as: Int16.self))) / 32_768
+            }
         }
         return buffer
     }

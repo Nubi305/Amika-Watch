@@ -1157,3 +1157,72 @@ The Watch app is built for arm64_32, where Int is 32 bits, and AmikaCore is comp
 Why: Lead Compile 49073528519 on ce1639ba was red at one step, 'The Watch app for a real Watch (device build, arm64_32)', whi
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-63900 Bridge timing test test_a_late_or_broken_screen_costs fails under load
+In check_all on a30c620 (a Swift build running on the same machine) the Bridge test `test_a_late_or_broken_screen_costs` failed: its 0.45 s limit was exceeded (0.74 s). Run alone it passed 3 of 3; the full Bridge run passed (3670 passed, 22 skipped). The lead is replacing the timing with an event-based wait.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2256 tool","2b5c70e6:L2258 agent","2b5c70e6:L2270 tool","2b5c70e6:L2293 agent"],"by":["claude-code"]} -->
+
+## F-ci-63901 The launch failed with Failed to get launch progress (Compile 47657436579) and Timed out while…
+The launch failed with `Failed to get launch progress` (Compile 47657436579) and `Timed out while requesting launch progress` (Compile 47671026585). It passed in run 47645876730 and in Compile 47668466235. The lead confirmed it is not from the Keep-memory work.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4813 tool","2b5c70e6:L4799","2b5c70e6:L5589 tool","2b5c70e6:L5561 tool"],"by":["claude-code"]} -->
+
+## F-ci-148 A swift test run that dies on signal 6 after a big merge: the address sanitizer finds no memory error on daef3245; check
+Three workers each saw swift test die once with 'Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed' and signal 6, each time on the first gate after a big merge on an incremental .build, never again on a clean build (F-build-103). speaks-first kept the trace: the crashed thread was freeing a finished task's storage (swift::AsyncTask::PrivateStorage::destroy under _int_free), so the heap was already corrupt; one other thread was in a sim test's map, one in PyRe.search inside ICU's matcher. The lead ran the whole Swift suite under the address sanitizer on daef3245 (clean build, separate scratch path): 3038 tests in 552 suites, 0 memory errors (no use after free, no overflow, no double free); 1 test failed only on its time budget under the sanitizer (MemoryRekeyReviewTests aStoreAtTheCapWithALongHistoryOpensQuickly: 5.37 s against 4.0 s). The leak report (6.07 MB in 5149 allocations) is 99% the UTF-16 pattern buffer malloc'd in Foundation's _CFRegularExpressionCreate on Linux for long patterns (sizes are twice the pattern length), reached through PyRe, PyRegex, CrisisBackstop, Honesty and HandsPattern: Linux Foundation only, Apple's NSRegularExpression is other code; it grows a long-lived Linux process that compiles long patterns again and again, which the phone never runs. So: a stale incremental build stays the best reading, real heap corruption in our code is not shown, and the thread sanitizer run is still owed. Not measured: macOS, the phone. Tooling: check_all.sh's Swift step now keeps a failed run's log and prints, through swift_test_evidence.py, the failing lines, the lines that say the run died, the crashed thread's frames and each other thread's first frame in this package (a4986565).
+Why: Three sessions (crisis-reach, speaks-first, phone-ship) each met one death of swift test on 2026-12-13 and the cause was
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-149 Lead Compile 49079420198 on daef3245 green: the real Watch's device build passes after the 32-bit fix
+2026-12-13: apple and core-mac success; steps green in order: iPhone build-for-testing, Watch build-for-testing, 'The Watch app for a real Watch (device build, arm64_32, unsigned)', then the probes (DeleteAllUITests, NeedsYouUITests). Worker Compiles reopened for shas that hold daef3245 or later: phone-amika 49081800565 green (Lite line at the largest size 308 pt = 35% of Home, asserted at 35.5%; Crisis card probe passes once the Lite state no longer leaks between tests; a third run with no element-less clip on Pair), speaks-first 49082249937 and easy-setup 49082925229 (dispatched by the lead) running. Checked in the code the same day: the Watch app uses none of the brain's types, so the number reader runs on the iPhone only and the 32-bit Int was a compile matter there. Also corrected: the installable build a6356f0a already holds the k reader (Int of value times 1000), so a number of 16 or more digits right before k or grand traps there; it lacks the decimal reader; plain digit runs over 15 digits are skipped (read in the code, not run on that build).
+Why: It is the run that proves cf5dccef (F-ci-147) and reopened worker Compiles
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-97205 Key-path guard rejects `\.identifier` in UI tests
+The scripts pytest guard test_ui_tests_use_no_key_paths_to_element_properties (.github/scripts/test_art_proof.py) fails check_all with `AssertionError: SettingsNav.swift: ['(\\.identifier)']; use a closure such as map { $0.label }`. Write `map { $0.identifier }` instead of a key path in AmikaPhoneUITests. Fixed in SettingsNav.swift (L7419); check_all then exited 0 (L7462).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7415 tool","01e77706:L7419 agent","01e77706:L7420 tool"],"by":["claude-code"]} -->
+
+## F-ci-97206 Probe durations on Compile 49053448595 (d22c1a24)
+Compile 49053448595 on d22c1a24 (4c195a48): all four probes passed inside the 35-minute probe step: AuditEvidenceUITests.testMindDownloadAskAtTheLargestSizeNamedElementsAuditedWhole 362.432 s; AuditEvidenceUITests.testVoiceFooterHeightsAtTheDefaultAndTheLargestSize 255.116 s; ListeningUITests.testSwitchShowsConsentScreen 74.756 s; LiteChatUITests.testSettingsExplainsLiteAmika 53.891 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7652 tool","01e77706:L7657 agent"],"by":["claude-code"]} -->
+
+## F-ci-97207 Merging the lead into a branch whose probe request conflicts in docs/compile/REQUEST.md
+Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-amika conflicted only in docs/compile/REQUEST.md (conflict markers at lines 71 to 81). Resolved by deleting the marker lines and keeping every request line, with the probe line last; then committed as b5972c5e.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7694 tool","01e77706:L7706 tool","01e77706:L7709 agent","01e77706:L7710 tool"],"by":["claude-code"]} -->
+
+## F-ci-97208 Compile 49060850008: DynamicType at XXXL fails with the stacked Lite line up
+On Compile 49060850008 (9fa5874c on 45cf0616) DynamicTypeUITests testKeyTextsAtAccessibilityXXXL failed with: 'Chat: tab not reachable at accessibilityXXXL', 'Settings did not show its root list', and 'Pair: text clipped at accessibilityXXXL (top): Looking for your Bridge on this Wi-Fi...'. The Lite line measured 308 pt of 874 pt (35%) on the window. KeepMemoryUITests testBothSheetsPassTheAuditAtTheLargestSize (245 s) and AuditEvidence Pair crossing (46 s) passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7829 tool","01e77706:L7834 tool"],"by":["claude-code"]} -->
+
+## F-ci-97209 Crisis contrast prints come from a judge outside her reply and card
+Compile 49059212581 printed AUDIT-CRISIS-1 and AUDIT-CRISIS-2 '(not her reply or the card) [phone chat] Contrast failed' on the person's line 'Everything feels like too much today.' and on the time stamp '3:15 AM'. The print comes from the judge in CrisisUITests.swift (line 163); the test passes because these labels sit outside what it audits.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7918 agent","01e77706:L7914 tool"],"by":["claude-code"]} -->
+
+## F-ci-97210 A Lite-state UI test leaves the Lite state saved for later tests in the simulator
+Compile 49071874209: after LiteStateUITests and AuditEvidenceUITests ran -AmikaStartState lite at XXXL, CrisisUITests (which named no state) inherited Lite. On Chat the Lite line left a band of 238...745 too short for the card's last line; the region note at y 863 was never judged, and CrisisUITests failed at CrisisUITests.swift:29 after 533.667 s. Fix in progress: the Crisis test launches with -AmikaStartState plain, and LiteStateUITests resets to plain after itself. Not measured until the next probe.
+Unsure (self-check): The note states as fact that CrisisUITests inherited the Lite state from earlier tests, but the transcript shows that only as a hypothesis ("may leave"), and the cause was never confirmed. The transcript: "a test before this one may leave the Lite state behind (AuditEvidence's Lite-line test runs just before)" (L8541).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8505 tool","01e77706:L8511 tool","01e77706:L8521 tool","01e77706:L8546 agent","01e77706:L8582 agent","01e77706:L8541 agent"],"by":["claude-code"]} -->
+
+## F-ci-97211 docs/compile/REQUEST.md conflicts on merges from the lead; resolved by keeping both sides
+Merging the lead's daef3245 conflicted only on docs/compile/REQUEST.md. Resolved with `sed -i '/^<<<<<<< /d;/^=======$/d;/^>>>>>>> /d' docs/compile/REQUEST.md`, then `git add` and commit, which kept both sides' lines. Result committed as 2ccf0c6d.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8781 tool","01e77706:L8790 tool","01e77706:L8793 agent","01e77706:L8794 tool"],"by":["claude-code"]} -->
+
+## F-ci-97212 Compile job logs are read through the GitHub API
+Compile job logs: gh api repos/nubi305/amika-watch/actions/jobs/<job id>/logs saved to a file, then grep for 'Test Case' lines and the failing step names read with gh api repos/nubi305/amika-watch/actions/jobs/<job id>.
+Corrected 2026-12-13 by the self-check (L9019); it said: "Compile job logs: gh api repos/nubi305/amika-watch/actions/jobs/<job id>/logs (unverified) saved to a file, then grep for 'Test Case' lines and the failing step names read with gh api repos/nubi305/amika-watch/actions/jobs/<job id>."
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L9018 agent","01e77706:L9058 agent","01e77706:L9019 tool"],"by":["claude-code"]} -->
+
+## F-ci-63902 Phone-memory's full check_all takes about 1558 s in a clean worktree
+check_all.sh on the phone-memory merge 6430327f ran exit 0 after 1558 s in a clean worktree at /tmp/claude-0/s/347212922516/scratchpad/wt-after: `Test run with 3049 tests in 554 suites passed after 135.805 seconds.` and `ALL PASSED`. check_guards reported 17 guards with no problems, lint_test_waits and test_ui_test_shapes exit 0. Run it in the background (it runs past the Bash timeout).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7372 tool","2b5c70e6:L7377 agent"],"by":["claude-code"]} -->

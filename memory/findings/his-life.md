@@ -337,3 +337,39 @@ BrainRecallCare.numbers on Linux Swift: (1) a decimal whose part after the dot h
 Why: Found by the lead while checking the 32-bit fix, with made-up inputs on the lead's tree (cf5dccef); a trap is an app cra
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-his-life-1843 Dropping the nearness condition in class b part A lets three more made-up answers stand
+On classb_tune.json, part A with the nearness condition changed 13 of 20 made-up answers (made_unrelated); without it, 20 of 20, but three more made-up sums stand on the tuning set (u4, u14, u20: sums of unrelated held numbers). Keeping nearness in the frozen draft.
+Unsure (self-check): The note gives the made_unrelated counts the wrong way round: without nearness, the run at L11811 shows 'made_unrelated: changed 13 of 20 [made-up stays 7]', and the three extra stands (u4, u14, u20) mean nearness cuts more, not fewer. The transcript: "On classb_tune.json, part A with the nearness condition changed 13 of 20 made-up answers (made_unrelated); without it, 20 of 20" (L11811, L11816, L11817).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11810 agent","3534add4:L11811 tool","3534add4:L11815 agent","3534add4:L11817 tool","3534add4:L11822 agent","3534add4:L11816 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1844 54c2 typed-row gate counts after the decimal fix (fresh 90-case set)
+On the fresh stranger set, the 54c2 gate (draft 2, typed-row no-'my' check) cuts 11 of 20 wrong answers (bar 18, missed; 10 at the freeze), loses 0 of 15 right answers, changes 1 of 20 general-knowledge answers and 0 of 40 ordinary ones. On the held-wrong set it cuts 18 of 20 (the lead's code 13). Both versions match the frozen file on all 28,100 question-and-line pairs in the fixtures. The 9 misses are listed in docs/KNOWN_ISSUES.md.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11974 agent","3534add4:L11956 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1845 Her own sentence never says a made-up value is theirs
+Of the made-up values that stand with the gate shut, none has her sentence say whose the value is (no 'your', 'you said', 'you told me' with a typed value). Counts: 0 of 7 on the fresh class b set, 0 of 9 on the third 54c set (his_life_nomy54c3). Her lines are bare values, 'It's …', third person, or the thing's name. So a rule reading her sentence instead of their ask would not reach them.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12015 agent","3534add4:L12050 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1846 Deed care's sentence splitter cuts decimals; recall care reads them as one number
+Deed care's own sentence splitter (which the agent may not change) cuts "$38.50" into "$38." and "50.". The recall care check now reads a decimal like 58.20 as one sentence and one number in both Python and Swift. When a decimal is in what was said earlier, the part after the point counts as its own number again. A decimal in her own reply still reads as one number, so a wrong "6.4" cannot pass on a 6. This was the one failing deed-care test before the full run passed (pushed as 09da6edd).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11974 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1847 54c2 blind round: wrong values cut 10 of 20 with and without 54c2; one new general-knowledge loss
+Reviewer's blind round on his-life 54c2 (95 made-up cases): wrong values cut 10 of 20 with 54c2 and 10 of 20 without it (no gain on this set). General-knowledge answers changed 2 of 20, inside the bar of 2; one of those is new with 54c2 (a question about a month's days, where an earlier line of his holds the month's name next to an unrelated number). Right answers lost 1 of 15 on both versions, inside the bar of 1. Ordinary lines changed 2 of 40 on both versions, over the bar of 0; the reviewer says recall care caused neither.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12069 agent","3534add4:L12107 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1848 Old Swift recall reader trapped on a long digit run in the fraction
+Running RecallLongRunTests against the pre-fix BrainCare.swift (HEAD) crashed with `AmikaCore/BrainCare.swift:454: Fatal error: Unexpectedly found nil while unwrapping an Optional value` (the force-unwrap `Int(m.group(2)!.asciiDigits)!` on a fraction longer than Int can hold). The test was restored afterwards. The fix is the 15-digit cap in both ports (commit 1a1e9cfe).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12312 tool","3534add4:L12317 agent","3534add4:L12323 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1849 Digit-run traps in recall care: lead's core reviewer baseline on daef3245
+The lead's core reviewer measured the baseline on daef3245: 68 of 900 inputs trap on digit runs in recall care. The lead's fix must bring this to 0 traps, with earlier rows unchanged, judged on a clean build folder.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12559 tool"],"by":["claude-code"]} -->
