@@ -87,8 +87,13 @@ public struct ForgetNeedles: Sendable, Equatable {
         var anchorWhole = false
         /// A value that is a code or a plate ("KV19 TRL"), letters and digits run together: it matches whole only.
         var code: String? = nil
-        /// The fact's verb when its subject is the person ("He works at…": "work"); blind round 69.
+        /// The fact's verb when its subject is the person ("He works at…": "work"; "She is a porter…": "is", for
+        /// every form of "be"); blind round 69.
         var personVerb: String? = nil
+        /// The fact's own words before that verb, or before its thing when the thing is the person's ("he", "her").
+        var subjectWords: Set<String> = []
+        /// The fact's subject is the person's thing ("Her locker number is…"): its words after the possessive.
+        var ownedThing = false
     }
     /// How surely a line says the fact: it says it (the sheet's first list, ticked), it may (the second, unticked).
     public enum Strength: Int, Sendable, Comparable {
@@ -160,9 +165,9 @@ public struct ForgetNeedles: Sendable, Equatable {
             let said = MemoryStore.terms(sentence)
             let valueAt = said.firstIndex { group.value.contains($0.term) } ?? said.endIndex
             if said[..<valueAt].contains(where: { MemoryStore.roleWords.contains($0.term) && !group.words.contains($0.term) }) { continue }
-            // blind round 69: the fact's verb is the person's ("He works at…"); here it is someone else's ("my old
-            // man worked at…", "my godmother works at…"): whoever it is, no list of who
-            if let verb = group.personVerb, verbDoneByOther(verb, sentence, own: Set(group.words)) { continue }
+            // blind round 69, decided by the closed side (D-431): the person's verb or thing, with only the person
+            // before it ("I", "we", auxiliaries, openers); any other noun phrase there is someone else's or unknown
+            if !personFirst(group, sentence) { continue }
             return true
         }
         return false
@@ -171,23 +176,48 @@ public struct ForgetNeedles: Sendable, Equatable {
     /// The words a fact's subject is the person by: then its first content word is the person's verb.
     static let personalSubjectWords: Set<String> = ["he", "she", "they", "i", "we"]
 
-    /// Whether `verb` is done in `sentence` by someone a possessive names ("my old man worked", "her lodger swims"):
-    /// "my", "his", "her", "their" or "our", then one to three words, one of them a content word the fact does not
-    /// hold, then the verb.
-    static func verbDoneByOther(_ verb: String, _ sentence: String, own: Set<String>) -> Bool {
-        let words = MemoryRules.straight(sentence).lowercased().split(whereSeparator: { !$0.isLetter && $0 != "'" }).map(String.init)
-        let owners: Set<String> = ["my", "his", "her", "their", "our"]
-        for (i, w) in words.enumerated() where MemoryStore.terms(w).first(where: \.content)?.term == verb {
-            for j in stride(from: i - 1, through: max(0, i - 4), by: -1) where owners.contains(words[j]) {
-                let between = words[(j + 1)..<i]
-                if !between.isEmpty, between.count <= 3,
-                   between.contains(where: { b in MemoryStore.terms(b).contains { $0.content && !own.contains($0.term) } }) {
-                    return true
-                }
-                break
+    /// The forms of "be" a fact's verb may be ("She is a porter…"); "'m", "'s" and "'re" are split off their word.
+    static let beWords: Set<String> = ["is", "am", "are", "was", "were", "'m", "'s", "'re", "be", "been"]
+
+    /// What may stand before the person's verb and still be the person: "I", "we", their contractions, auxiliaries,
+    /// negations, a few adverbs and openers. Closed: anything else (a name, "my <someone>", "the <someone>") is not.
+    static let personWords: Set<String> = Set("""
+        i we 've 'd 'm 's 're 'll am is are was were be been have has had do does did will would shall can could \
+        should might may must not n't never don't doesn't didn't can't won't haven't hasn't wasn't isn't aren't \
+        still also always usually often sometimes ever now just really actually normally mostly currently generally \
+        both all only even already used to yeah yes yep oh well so and but um uh ok okay honestly anyway then too
+        """.split(whereSeparator: { $0 == " " || $0 == "\\" || $0.isNewline }).map(String.init))
+
+    /// A sentence's words, lower case, with "'ve", "'d", "'m", "'s", "'re" and "'ll" split off ("I've" is "i", "'ve").
+    static func personTokens(_ sentence: String) -> [String] {
+        let words = MemoryRules.straight(sentence).lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "'" }).map(String.init)
+        return words.flatMap { w -> [String] in
+            if personWords.contains(w) { return [w] }
+            for end in ["'ve", "'d", "'m", "'s", "'re", "'ll"] where w.hasSuffix(end) && w.count > end.count {
+                return [String(w.dropLast(end.count)), end]
             }
+            return [w]
         }
-        return false
+    }
+
+    /// Whether, in `sentence`, the fact's verb (its subject the person) or the person's thing has only the person
+    /// before it. A fact of neither kind, or a sentence without its verb or thing, is not judged here.
+    static func personFirst(_ group: Group, _ sentence: String) -> Bool {
+        let tokens = personTokens(sentence)
+        let term: (String) -> String? = { MemoryStore.terms($0).first(where: \.content)?.term }
+        if let verb = group.personVerb {
+            let isVerb: (String) -> Bool = verb == "is" ? { beWords.contains($0) } : { term($0) == verb }
+            let at = tokens.indices.filter { isVerb(tokens[$0]) }
+            if at.isEmpty { return true }
+            let allowed = personWords.union(group.subjectWords)
+            return at.contains { i in tokens[..<i].allSatisfy { allowed.contains($0) } }
+        }
+        if group.ownedThing {
+            guard let i = tokens.firstIndex(where: { t in term(t).map { group.anchor.contains($0) } ?? false }) else { return true }
+            let allowed = personWords.union(group.subjectWords).union(["my", "our"])
+            return tokens[..<i].allSatisfy { t in allowed.contains(t) || (term(t).map { group.value.contains($0) } ?? false) }
+        }
+        return true
     }
 
     /// A text's sentences, split only at a mark that a space or the end follows ("7.5 km" stays one).
@@ -786,9 +816,16 @@ extension MemoryStore {
         g.anchor = (before ?? Set(content)).subtracting(g.value)
         g.anchorWhole = before != nil
         // the fact's verb, when its subject is the person: a personal pronoun, then the first content word
-        let said = MemoryRules.straight(text).lowercased().split(whereSeparator: { !$0.isLetter && $0 != "'" }).map(String.init)
-        if let first = said.first, ForgetNeedles.personalSubjectWords.contains(first), let verb = said.dropFirst().lazy.compactMap({ terms($0).first(where: \.content)?.term }).first {
-            g.personVerb = verb
+        let said = ForgetNeedles.personTokens(text)
+        if let first = said.first, ForgetNeedles.personalSubjectWords.contains(first), said.count > 1 {
+            if ForgetNeedles.beWords.contains(said[1]) { g.personVerb = "is"; g.subjectWords = [first] }
+            else if let i = said.indices.dropFirst().first(where: { terms(said[$0]).contains(where: \.content) }),
+                    let verb = terms(said[i]).first(where: \.content)?.term {
+                g.personVerb = verb; g.subjectWords = Set(said[..<i])
+            }
+        } else if let first = said.first, ["my", "his", "her", "their", "our"].contains(first), said.count > 1,
+                  let next = terms(said[1]).first(where: \.content)?.term, !roleWords.contains(next), g.anchor.contains(next) {
+            g.ownedThing = true; g.subjectWords = [first]
         }
         if before == nil, quantity {
             // Blind round 64-1: with no "is" and a value that is a quantity ("The bakery opens at 7 am", "The pass

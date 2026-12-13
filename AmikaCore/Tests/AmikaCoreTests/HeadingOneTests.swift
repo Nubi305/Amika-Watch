@@ -113,3 +113,36 @@ extension HeadingOneTests {
         #expect(strength(swim, "I swim at Tollard Lido on Sundays.") == .says)
     }
 }
+
+/// Blind round 69's ruling (D-431, decided by the closed side): when the fact's subject is the person, a sentence is
+/// ticked only if what stands before the fact's verb in it is the person too: nothing, or only "I", "we", their
+/// contractions, auxiliaries, a few adverbs and openers. Any other noun phrase there (a "my <someone>", a name, "the
+/// <someone>") is someone else's or unknown: offered, never ticked. No list of who: any word for an owner.
+extension HeadingOneTests {
+    @Test func onlyThePersonBeforeTheVerbTicks() {
+        let firm = "He works at Pellow and Strade."
+        // owners no list holds, said in every way
+        #expect(strength(firm, "My stepdad works at Pellow and Strade, funnily enough.") < .says)
+        #expect(strength(firm, "Our Kerrin worked at Pellow and Strade before she moved.") < .says)
+        #expect(strength(firm, "Davitt works at Pellow and Strade as well.") < .says)
+        #expect(strength(firm, "The bloke next door works at Pellow and Strade.") < .says)
+        #expect(strength(firm, "Half my street works at Pellow and Strade.") < .says)
+        // the person, with openers, auxiliaries and adverbs
+        #expect(strength(firm, "Yeah, I still work at Pellow and Strade.") == .says)
+        #expect(strength(firm, "Well I've always worked at Pellow and Strade.") == .says)
+        #expect(strength(firm, "He works at Pellow and Strade.") == .says)
+        // with "is": the person's being the thing
+        let job = "She is a porter at Tollard Lido."
+        #expect(strength(job, "My aunt is a porter at Tollard Lido.") < .says)
+        #expect(strength(job, "I'm a porter at Tollard Lido.") == .says)
+        #expect(strength(job, "I am a porter at Tollard Lido.") == .says)
+        // a quantity the person does
+        let rent = "She pays £780 a month in rent."
+        #expect(strength(rent, "Ma Brennock pays £780 a month in rent.") < .says)
+        #expect(strength(rent, "We pay £780 a month in rent.") == .says)
+        // the person's thing, owned by someone no list holds
+        let locker = "Her locker number is 2291."
+        #expect(strength(locker, "Her stepson's locker number is 2291.") < .says)
+        #expect(strength(locker, "Yeah my locker number is 2291.") == .says)
+    }
+}
