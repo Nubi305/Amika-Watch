@@ -17,12 +17,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-63901 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-63900 The auto-mode classifier refuses memory.py edits even after the user approved them (finding, tools, 2026-12-13)
 - F-tools-48002 Run artifact zips cannot be downloaded from this session; job logs can (finding, tools, 2026-12-13)
+- F-tools-17707 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-2601 screens_from_log.py decodes the screenshots in a job log (finding, tools, 2026-12-13)
 - F-tools-2506 column is not installed on this Linux PC (finding, tools, 2026-12-13)
 - F-tools-2505 Monitor timeout_ms is capped at 3600000 (finding, tools, 2026-12-13)
 - F-tools-2504 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-2503 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
-- F-tools-2502 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 
 ## Every entry
 
@@ -45,7 +45,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
   - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
   - R-63900 Apple-only files with raw byte loads are not edited by phone-memory
-- `decisions.md`: 904 decisions
+- `decisions.md`: 908 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -950,6 +950,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-63924 Base the next phone-memory push on the lead's newest commit b438e069; the 426d13f2 check run was stopped
   - D-63925 Hook A: at most 3 of meaning's proposed rows beyond the word rows
   - D-474 Rulings of 2026-12-13 mid-morning: speaks-first's event follow-ups close after round 7; a removal claim is checked again
+  - D-17759 Lite draft shows only whole sentences, each through Honesty.said
+  - D-17760 Lite reply passes the turn's crisis verdict into Honesty.said
+  - D-17761 Lite honesty follow-up: one Compile, requested by a REQUEST.md-only push
+  - D-17762 Lite draft judges quotes the way the honesty backstop does
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -996,7 +1000,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 186 findings
+- `findings/build.md`: 187 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1183,6 +1187,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-63908 Linux swiftc rejects -sanitize=undefined; -sanitize=address works
   - F-build-63909 Clearing AmikaCore.build before a gate can break the amika-phone-turn build step
   - F-build-113 check_all's clean-build step worked on its first real merge: gate full77 removed the stale folder and passed
+  - F-build-17702 LiteDraftTests compile errors on Swift 6.2.4: SplitMix init label, Duration as Int, throwing call in #expect
 - `findings/character.md`: 93 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1277,7 +1282,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1910 L-4 on the third stranger set (l4c): same-message game 17/20 and game with no question 13/20 miss their bars
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
-- `findings/ci.md`: 227 findings
+- `findings/ci.md`: 228 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1505,6 +1510,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-97212 Compile job logs are read through the GitHub API
   - F-ci-63902 Phone-memory's full check_all takes about 1558 s in a clean worktree
   - F-ci-150 Thread sanitizer on daef3245: 3012 tests in 541 suites, 0 race warnings; three long simulation suites not run under it
+  - F-ci-17713 Cancelling a queued Compile run through the GitHub API works
 - `findings/crisis.md`: 74 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -1943,7 +1949,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
   - F-memory-eval-08 memory-long q20 (boss at the new job): recall already holds the answer; the miss is the model's choice
   - F-memory-eval-1800 memory vectors go out of date when the recall gate changes
-- `findings/merge.md`: 33 findings
+- `findings/merge.md`: 34 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -1977,6 +1983,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-2600 A git merge is refused while memory/.records.jsonl has local changes
   - F-merge-23600 Crisis-reach's head carries phone-meaning's unreviewed rounds; merging the head brings 35 files
   - F-merge-63900 Merging the lead's b438e069 into phone-memory conflicts on the memory branch note; keep the local copy
+  - F-merge-17704 Merging the lead's fdfd29cb conflicts on memory/branches/claude-v15-phone-turn.md (modify/delete)
 - `findings/mind.md`: 35 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
@@ -2234,7 +2241,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-63901 XCTest accessibility audit can fail 'Audit failed to complete in time' on the first cold test
   - F-tests-1802 RouteMirrorTests aborts when run in parallel with signal 6; cause was a stale AmikaCore/.build (unsure)
   - F-tests-97201 EasySetupTests Lite-line count breaks when Home's liteBanner call gains an argument
-- `findings/tools.md`: 108 findings
+- `findings/tools.md`: 109 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2343,6 +2350,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-63900 The auto-mode classifier refuses memory.py edits even after the user approved them
   - F-tools-63901 A chained sleep longer than the Bash limit is blocked (unsure)
   - F-tools-97205 Bash tool moves commands past 120 s to background
+  - F-tools-17707 A chained sleep longer than the Bash limit is blocked (unsure)
 - `findings/ui-audit.md`: 1 finding
   - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
 - `findings/voice.md`: 20 findings

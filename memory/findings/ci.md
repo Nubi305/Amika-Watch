@@ -1232,3 +1232,8 @@ swift test --sanitize=thread on the lead daef3245, Linux x86_64, 4 cores, scratc
 Why: Follow-up to F-ci-148 (the signal-6 test deaths): a race in shared state was one of two suspected causes; the sanitizer
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-17713 Cancelling a queued Compile run through the GitHub API works
+Tried: `gh api -X POST repos/nubi305/amika-watch/actions/runs/49078667609/cancel` to stop Compile 49078667609, which carried fdfd29cb and would have failed the Watch device step. It returned `{}` and the run still showed in_progress at once; the run's output later read "completed cancelled". So the cancel took effect, but the status is not updated immediately.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20949 agent","722d2df1:L20950 tool","722d2df1:L20989 tool"],"by":["claude-code"]} -->

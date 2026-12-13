@@ -964,3 +964,8 @@ Gate full77 on 90dcb22e (batch 31: his-life's long-digit fix and 54c2, phone-ami
 Why: First run of swift_build_fresh.py (F-build-112's fix) on a real batch: three worker merges since the stamped commit.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-build-17702 LiteDraftTests compile errors on Swift 6.2.4: SplitMix init label, Duration as Int, throwing call in #expect
+Build of AmikaCore/Tests/AmikaCoreTests/LiteDraftTests.swift failed with: incorrect argument label in call (have 'seed:', expected 'state:'); cannot convert value of type 'Duration' to expected argument type 'Int'; and call can throw, but it is not marked with 'try' and the error is not handled, inside #expect. Fixed by using SplitMix(state:), reducing with an explicit closure, and reading the throwing value before #expect.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20669 tool","722d2df1:L20678 agent"],"by":["claude-code"]} -->

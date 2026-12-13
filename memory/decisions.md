@@ -6295,3 +6295,32 @@ Why: the lead passed on phone-meaning's change, which measured the cap (docs/MEA
 Why: Eight worker and reviewer results arrived between 07:50 and 08:40 UTC and each needed a ruling; recorded together so a l
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-17759 Lite draft shows only whole sentences, each through Honesty.said
+Decision: AmikaCore LiteDraft (LiteDraft.swift) is what Amika Lite's streamed answer shows in Chat while she writes. It holds only whole sentences, each passed through Honesty.said with the turn's crisis flag. A sentence appears once the next has started, only where the 400-character trim cannot cut it from the finished answer; the honest line the rule adds appears only in the finished answer; a held reply shows nothing until whole.
+Why: the draft showed every streamed snapshot as it came, so a sentence the finished answer drops (a false denial that she is an AI) could be read for a moment before it went (Lite honesty follow-up, gap 2).
+Why the draft holds back sentences past the trim point: `clip` only cuts a reply longer than `maxReplyChars`, at a word, then adds "…", so the draft must not show a sentence past where that cut can fall.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20620 agent","722d2df1:L20625 agent","722d2df1:L20815 agent"],"by":["claude-code"]} -->
+
+## D-17760 Lite reply passes the turn's crisis verdict into Honesty.said
+Decision: liteText passes crisis = screened?.kind == "crisis" (the turn's own verdict, the same expression BrainPhoneTurn uses) into Honesty.said(..., crisis:). On a flagged turn a role-play game no longer lets a denial through.
+Why: true-word's fb587b50 adds said(crisis:) (backstop on every unasked turn, game or not); the lead ruled the Lite path uses it, with the crisis flag from the turn's own verdict (lead's cross-session message).
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20534 tool","722d2df1:L20591 agent","722d2df1:L20810 agent"],"by":["claude-code"]} -->
+
+## D-17761 Lite honesty follow-up: one Compile, requested by a REQUEST.md-only push
+Decision: the code of the Lite honesty follow-up goes up first as 1bd8d78a with `[skip ci]`; then `docs/compile/REQUEST.md` alone is pushed with no `[skip ci]`, probing `AmikaPhoneUITests/DeleteAllUITests`. That push is the one Compile for this sha.
+Why: the lead's order: "merge the lead fdfd29cb yourself, run the full gate, push the code with a [skip ci] head, then push docs/compile/REQUEST.md alone (no [skip ci]) with probe: AmikaPhoneUITests/DeleteAllUITests. That is your ONE Compile."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20871 tool","722d2df1:L20916 tool","722d2df1:L20921 tool","722d2df1:L20923 agent"],"by":["claude-code"]} -->
+
+## D-17762 Lite draft judges quotes the way the honesty backstop does
+Decision: the Lite draft blanks closed quotes before it reads sentences, as Honesty.backstopped does. A mark inside a closed quote ends no sentence. From a quote that is still open, nothing is shown until it closes or the stream ends.
+Why: the core reviewer's LD-1 found that a claim, then a quote opened in one sentence and closed in a later one, could show a false "I'm a real human" briefly in the draft, and the finished answer then dropped it.
+Rejected: not stated.
+Why: the honesty check pairs quotes across sentences, so a lone opening quote such as "'cause" may be closed by a later quote; holding the draft until the quote closes avoids showing a sentence the final answer would not contain.
+Rejected: fixing the one-dot difference that remains with spaced dots (". . .") between the draft and the final answer, because the fix was not free, and the lead wanted it only if it was free.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20952 agent","722d2df1:L20976 agent","722d2df1:L21049 agent","722d2df1:L21066 agent","722d2df1:L21116 agent"],"by":["claude-code"]} -->
