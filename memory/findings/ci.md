@@ -760,11 +760,6 @@ On 7a350b4 the apple build succeeded (** BUILD SUCCEEDED **). The failed step wa
 
 <!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1352 tool","89d01067:L1361 agent"],"by":["claude-code"]} -->
 
-## F-ci-17701 After a merge that changes MindGovernor, an incremental AmikaCore build crashed swift test with signal 11; a clean .buil
-On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API), every full AmikaCore swift test on the incremental .build crashed: check12 and four more runs (5 of 5). Backtraces read Bad pointer dereference in MindGovernor.reply, and Thread crashed frames pointed at MindGovernor.swift:135 and :183 (a test hook read without a lock). After rm -rf .build, two clean full runs passed (1846 tests in 309 suites, 68 to 70 s). Cause not proven: the clean result suggests a stale incremental build. Rule taken: after a merge that changes a public type's members in AmikaCore, clear AmikaCore/.build before check_all.
-
-<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L5170 agent","722d2df1:L5182 tool","722d2df1:L5243 agent","722d2df1:L5244 agent","722d2df1:L5252 agent","722d2df1:L5262 agent","722d2df1:L5278 tool","722d2df1:L5289 tool"],"by":["claude-code"]} -->
-
 ## F-ci-17702 a test's blocking fake held a pool thread, and five full runs then passed
 cutWhileReading's blocking fake held a shared async pool thread until the test resumed on another pool thread; with a full pool every suite stalled about 40 s. The fake now runs on a Thread; BrainLearner runs mind.learn and mind.cut on threads of its own (95d8770). Full swift test passed 5 of 5 on bc0875e (1814 tests each, 65 to 80 s, 4-core Linux). A test that counted on the same stall passed on this 4-core PC even without the fix, so it was dropped (L4243); the source check stays.
 
@@ -1104,3 +1099,61 @@ The Delete All footer is `DeleteAll.confirmation + " " + DeleteAll.exportedFiles
 No test in AmikaPhoneUITests sends talk_request: OnboardingUITests uses -AmikaUITestWatchFace, ResilienceUITests uses -AmikaUITestWatchLinkFailed, and PhoneWatchReplyUITests is Gmail dictation. So the Delete All rules for a Watch Talk are covered by the Linux tests only, and the Compile probe can only check that DeleteAllUITests passes and the app still builds.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19702 agent","722d2df1:L19703 tool","722d2df1:L19711 tool","722d2df1:L19722 agent"],"by":["claude-code"]} -->
+
+## F-ci-2600 After a merge that changes MindGovernor, an incremental AmikaCore build crashed swift test with signal 11; a clean .buil
+Replaces F-ci-17701.
+
+On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API), every full AmikaCore swift test on the incremental .build crashed: check12 and four more runs (5 of 5). Backtraces read Bad pointer dereference in MindGovernor.reply, and Thread crashed frames pointed at MindGovernor.swift:135 and :183 (a test hook read without a lock). After rm -rf .build, two clean full runs passed (1846 tests in 309 suites, 68 to 70 s). Cause not proven: the clean result suggests a stale incremental build. Second occurrence, claude/v15-needs-you (2026-12-12): after a stored field was added to HandsLedger (Hands.swift), the incremental gate's swift test aborted with error: Exited with unexpected signal code 6, malloc_printerr under _swift_release_dealloc; a filtered rerun crashed in 1 of 2 finished runs. Removing AmikaCore/.build/x86_64-unknown-linux-gnu/debug (package checkouts kept) and running the full gate passed: 2857 tests in 522 suites. Rule taken: after a merge, or after changing a public AmikaCore type's stored members, clear the AmikaCore debug build before check_all.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L560 tool","1417de36:L566 tool","1417de36:L608 tool","1417de36:L620 agent","1417de36:L624 tool","1417de36:L671 tool","1417de36:L677 agent"],"by":["claude-code"]} -->
+
+## F-ci-2601 check_guards bans ViewThatFits on iPhone views; the guard tests fail while one is present
+`.github/scripts/check_guards.py` rule `no_view_that_fits_on_iphone` fails on `ViewThatFits` in an iPhone view (the needs-you list screen, AmikaPhone/Views/NeedsYouView.swift:106, in round 2b). The gate's `.github/scripts/test_check_guards.py::test_the_repository_passes_every_guard` and `test_the_copy_passes_too` both fail while it is there. Running `python3 .github/scripts/check_guards.py /home/user/Amika-Watch` with the repo root reports exactly one problem; with no root argument it prints false 'guard needs updating' lines.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1510 tool"],"by":["claude-code"]} -->
+
+## F-ci-1512 Largest-Light easy-setup audit split: both parts pass on Compile 49065149830; placements still over 20 s
+Compile 49065149830 on 791e2b3e is green (apple and core-mac). testNewScreensPassTheAuditLargestLightNotice passed in 385 s and testNewScreensPassTheAuditLargestLightSetup in 497 s (target 500 s; the split test was 863 s before). Four placements were over the 20 s target: notice 35.7 s, closing the notice in the setup part 38.8 s, first setup card part 22.9 s, second setup card part 33.3 s. No element needed the old one-by-one search, and no 2 s wait let a late shift through. Cause: the page must move 120 to 960 pt, but each drag moves at most 300 pt and costs about 2.6 s, plus 2 s rest and reads. The first wait after a page appears adds 6 s. Shorter reads (0.2 s each) are no longer the cost.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8920 tool","f1ed87bd:L8925 agent","f1ed87bd:L8930 tool","f1ed87bd:L8940 agent"],"by":["claude-code"]} -->
+
+## F-ci-2500 Compile 49059212581: core-mac stalled in the Meaning tests (SWIFT-TEST-STALLED)
+core-mac's 'AmikaCore swift test (watched)' printed SWIFT-TEST-STALLED no output for 150 s, 402 s into the run, and the job was stopped. The sample showed the test process with the main thread and one pool thread; the pool thread was in ScreenFirstGate.step (MeaningEncoder.swift:79) under MeaningEncoder.vectors, in a loop that never gave up its thread. The lead's Compile 49059129551 ran the same suite in 164 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2799 tool","119471bb:L2837 tool","119471bb:L2849 tool","119471bb:L2830 tool"],"by":["claude-code"]} -->
+
+## F-ci-2501 Compile probes run in the apple job, not core-mac
+In compile.yml the probe named on the last line of docs/compile/REQUEST.md runs in the apple job; core-mac runs AmikaCore swift test (watched) through .github/scripts/swift_test_watch.sh. The agent first named core-mac as the probe job without checking; reading compile.yml corrected it. Probe results in 49059212581: CrisisUITests/testCrisisCardShowsBesideHerReplyAndPassesTheAudit passed in 192.153 s; WaysInUITests/testTheCrisisCardOverFirstRunAndDoneReturnsToIt passed in 30.727 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2912 tool","119471bb:L2916 agent","119471bb:L2917 agent","119471bb:L2925 tool"],"by":["claude-code"]} -->
+
+## F-ci-2502 Compile 49059212581 probes passed; apple job crash check printed no report
+Compile 49059212581 apple job: the probe 'Crisis card beside her reply' passed in 192.153 s and 'card over first run' passed in 30.727 s. The crash step printed `CRASH-NONE no AmikaPhone report in /Users/runner/Library/Logs/DiagnosticReports since 1797130812`. compile.yml does not print the .ipa size.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3047 agent","119471bb:L3053 tool","119471bb:L3060 tool"],"by":["claude-code"]} -->
+
+## F-ci-2503 Compile core-mac Swift test time varies from run to run on the same tests
+On 2026-12-13 the same AmikaCore tests took 146.6 to 213.8 s in other green core-mac runs and 242.986 s in Compile 49064985846 (build 373 s, against 297 s in the lead's run 49059129551, which took 163.963 s). A single run is not a bar. The core-mac log has no per-test times, so the extra time cannot be attributed to one test from the log.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3129 tool","119471bb:L3138 tool"],"by":["claude-code"]} -->
+
+## F-ci-23600 The scheduled run 47668427792 (ubuntu, bridge job) failed…
+The scheduled run 47668427792 (ubuntu, bridge job) failed test_the_swift_tests_made_up_models_are_the_tools_own: amika-watch-bridge/tests/data tiny.json probabilities differed from the fixture from the 8th digit. float32 arithmetic differs between machines. Fix (6ac450d4): tiny.bin and tiny_int8.bin still compared by bytes; the .json answers are compared field by field, probabilities within 1e-6. Lead approved.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L7808 tool","169e526f:L7812 agent","169e526f:L7819 agent"],"by":["claude-code"]} -->
+
+## F-ci-23601 check_all's bandit step fails on an assert in the Bridge
+Running check_all.sh with a new assert in bridge/crisis_model.py (the route layer count check) gave `FAILED: bandit` and exit 1. Fix: replace the assert with an explicit check that raises ValueError. The Bridge tests and the rest of check_all then passed (exit 0, 2366 tests).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9379 tool","169e526f:L9381 tool","169e526f:L9383 agent","169e526f:L9384 agent","169e526f:L9398 tool"],"by":["claude-code"]} -->
+
+## F-ci-23602 Bandit flags a constant whose name contains TOKEN as a hard-coded password
+check_all's bandit step failed on the new crisis constant VERDICT_TOKEN, a false positive: bandit reads the name as a password. Fix: renamed to VERDICT_MARKER everywhere (code, tests, docs). After the rename bandit is clean and check_all exits 0.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11693 tool","169e526f:L11700 agent","169e526f:L11725 tool"],"by":["claude-code"]} -->
+
+## F-ci-147 The real Watch's device build is the only place a literal over a 32-bit Int fails; lint_int32_literals reads the class
+The Watch app is built for arm64_32, where Int is 32 bits, and AmikaCore is compiled into it whole. BrainCare.swift:448 held the decimal mark 1_000_000_000_000 as an Int (his-life's decimal round, merged without a Mac run of its own under F-ci-124's exception for shas with no app file): 'integer literal overflows when stored into Int', twice. Linux, macOS, the iPhone and both simulators are 64 bits, so nothing else sees it. Fix on the lead (cf5dccef): the mark is spelled as an Int64 and the sum wraps; on 64 bits the value is Python's (RecallDecimalTests, RecallSplitTests, PhoneBrainRulesTests: 24 tests in 5 suites pass). New lint in check_all.sh and ci.yml: .github/scripts/lint_int32_literals.py fails on a decimal literal over 2,147,483,647 in the Swift the Watch compiles (AmikaCore/Sources, AmikaWatch, AmikaComplication, Shared) without a 64-bit type on its line, or the mark int32-lint: ok. Not read by the lint: hex tables, a constant product that overflows, run-time overflow. F-ci-124's exception keeps this hole for those three; the lead's next Mac run is their only check. The run's probes: DeleteAll 2 (131.2 s, 58.8 s), NeedsYou 3, Sparks 2, the two crisis-card tests (226.9 s, 14.2 s): all passed.
+Why: Lead Compile 49073528519 on ce1639ba was red at one step, 'The Watch app for a real Watch (device build, arm64_32)', whi
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

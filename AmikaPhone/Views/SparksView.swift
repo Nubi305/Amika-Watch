@@ -131,6 +131,7 @@ final class SparksModel {
                 let approval = approvals.first { $0.id == ask.approvalId }
                     ?? Approval(id: ask.approvalId, source: .bridge, title: "", detail: "", createdAt: "")
                 let result = await decide(approval, ask.decision)
+                PhoneNeedsYou.shared.refresh()  // needs-you: a decision from the Watch leaves the iPhone's list at once
                 send(ActionResultPush(id: ask.id, timestamp: now, target: ask.approvalId, ok: result.ok, result: result.result,
                                       error: result.error))
             }

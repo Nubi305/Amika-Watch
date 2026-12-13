@@ -98,8 +98,11 @@ final class EasySetupUITests: XCTestCase {
     /// ended every test after it). xcodebuild runs with no test timeouts, so executionTimeAllowance alone does nothing;
     /// this fails the test by name with where the time went. Passing runs: 963 s (LargestLight, Compile 47744152816),
     /// 745 s (LargestDark, the nightly).
-    /// 900 s fails the test (the lead's line for splitting it, 15 minutes); 600 s is the target, printed with each step.
+    /// 900 s fails a whole audit test (the lead's line for splitting it, 15 minutes), 600 s is its target. The largest
+    /// size runs in two parts (the lead, after Compile 49059247519: 863 s for the whole Light test), each failing past
+    /// 600 s with a 500 s target. Printed with each step.
     private static let auditBudget: TimeInterval = 900
+    private var budget: (fail: TimeInterval, target: TimeInterval) = (900, 600)
     private var budgetStarted: Date = Date()
     private var budgetSteps: [String] = []
     private struct OutOfTime: Error, CustomStringConvertible { let description: String }
@@ -107,9 +110,9 @@ final class EasySetupUITests: XCTestCase {
     private func withinBudget(_ step: String) throws {
         let seconds: Int = Int(Date().timeIntervalSince(budgetStarted).rounded())
         budgetSteps.append("\(step) \(seconds)")
-        print("AUDIT-EASYSETUP-TIME [\(step)] at \(seconds) s (target 600, budget \(Int(Self.auditBudget)))")
-        guard Double(seconds) > Self.auditBudget else { return }
-        let why = "past the \(Int(Self.auditBudget)) s budget at \(step): steps (s from start) \(budgetSteps.joined(separator: ", "))"
+        print("AUDIT-EASYSETUP-TIME [\(step)] at \(seconds) s (target \(Int(budget.target)), budget \(Int(budget.fail)))")
+        guard Double(seconds) > budget.fail else { return }
+        let why = "past the \(Int(budget.fail)) s budget at \(step): steps (s from start) \(budgetSteps.joined(separator: ", "))"
         XCTFail(why)
         throw OutOfTime(description: why)
     }
@@ -192,18 +195,33 @@ final class EasySetupUITests: XCTestCase {
     /// (bounded), else a failure with the frames. Run 9697a95 moved every element by 25 pt about 5 s after the page was
     /// shown (32 pt in run 9a41a0d), the greeting far above the card too: the scroll offset, not a row, which a 0.5 s
     /// check cannot see. Suspected: the tab bar (.onScrollDown) growing back after our drags; the bar's frame is printed.
+    /// The rest needed right after this test's own slow drag (released after a 0.3 s hold): 4 identical reads 0.5 s
+    /// apart. Compile 49059247519 (light, XXXL): no frame changed during any 6 s wait (no "moved" line in the whole
+    /// run), and the 6 s quiet per drag was most of each placement (44 s of 58 s for the notice). A first wait, after a
+    /// reveal or an audit, keeps the 6 s quiet (the 25-32 pt shift about 5 s after a page was shown, run 9697a95).
+    private static let quietAfterDrag: TimeInterval = 2
+
     private func waitStill(_ app: XCUIApplication, _ elements: [XCUIElement], quiet: TimeInterval = 6,
                            timeout: TimeInterval = 20) {
         // First run has no tab bar: reading a missing element's frame fails the test (probe 47693731443, the
         // mind step's -56 retry), so the bar is watched only when it is there.
-        let bar = app.tabBars.firstMatch
-        let watched = elements + (bar.exists ? [bar] : [])
-        var last = watched.map { $0.frame }
+        // Each read is one snapshot of the tree (the lead, after Compile 49059247519), not a frame query per watched
+        // element: the elements are found in it by identifier, else by label, the first in tree order as firstMatch
+        // finds them, and the tab bar by its type. Their keys are read once.
+        let keys: [(id: String, label: String)] = elements.map { ($0.identifier, $0.label) }
+        func read() -> [CGRect] {
+            let tree: [SnapNode] = snapshotNodes(app)
+            let found: [CGRect] = keys.map { key in
+                tree.first { key.id.isEmpty ? $0.label == key.label : $0.identifier == key.id }?.frame ?? .zero
+            }
+            return found + [tree.first { $0.type == XCUIElement.ElementType.tabBar.rawValue }?.frame ?? .zero]
+        }
+        var last = read()
         var stillSince = Date()
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             _ = XCTWaiter().wait(for: [XCTestExpectation(description: "a frame read 0.5 s on")], timeout: 0.5)
-            let now = watched.map { $0.frame }
+            let now = read()
             if now != last {
                 print("AUDIT-EASYSETUP-PLACE moved: \(last) -> \(now)")
                 last = now
@@ -243,7 +261,11 @@ final class EasySetupUITests: XCTestCase {
     private func clearTheEdges(_ app: XCUIApplication, _ first: XCUIElement, end: () -> CGFloat, _ name: String,
                                still: Bool = false) -> Bool {
         for round in 0..<4 {
-            if round > 0 || !still { timed("still") { waitStill(app, [first]) } }
+            if round > 0 {
+                timed("still") { waitStill(app, [first], quiet: Self.quietAfterDrag) }
+            } else if !still {
+                timed("still") { waitStill(app, [first]) }
+            }
             let zone = clearZone(app)
             let window: CGRect = app.windows.firstMatch.frame
             let bar: CGRect = AuditRules.tabBarFrame(app)
@@ -318,6 +340,51 @@ final class EasySetupUITests: XCTestCase {
         return frames
     }
 
+    /// One element of a snapshot, as plain values (snapshot() is main-actor isolated and not Sendable), in tree order.
+    private struct SnapNode: Sendable {
+        let type: UInt
+        let label: String
+        let identifier: String
+        let frame: CGRect
+    }
+
+    private func snapshotNodes(_ app: XCUIApplication) -> [SnapNode] {
+        MainActor.assumeIsolated { Self.snapshotNodesOnMain(app) }
+    }
+
+    @MainActor
+    private static func snapshotNodesOnMain(_ app: XCUIApplication) -> [SnapNode] {
+        guard let root = try? app.snapshot() else { return [] }
+        var out: [SnapNode] = []
+        var stack = [root]
+        while let node = stack.popLast() {
+            out.append(SnapNode(type: node.elementType.rawValue, label: node.label, identifier: node.identifier, frame: node.frame))
+            stack.append(contentsOf: node.children.reversed())  // tree order, as a query walks it
+        }
+        return out
+    }
+
+    /// The texts and buttons of one snapshot (height > 0), in tree order.
+    private func textAndButtonNodes(_ app: XCUIApplication) -> [SnapNode] {
+        let kinds: Set<UInt> = [XCUIElement.ElementType.staticText.rawValue, XCUIElement.ElementType.button.rawValue]
+        return snapshotNodes(app).filter { kinds.contains($0.type) && $0.frame.height > 0 }
+    }
+
+    /// The element for one snapshot node: the k-th of its type with its label, k counted in tree order. Checked against
+    /// the snapshot's frame; when they differ (the tree changed, or the order is not the query's), the old way: every
+    /// text and button read, the one at that frame taken, and said.
+    private func element(for node: SnapNode, in nodes: [SnapNode], _ app: XCUIApplication) -> XCUIElement {
+        let type = XCUIElement.ElementType(rawValue: node.type) ?? .any
+        let same: [SnapNode] = nodes.filter { $0.type == node.type && $0.label == node.label }
+        let k: Int = same.firstIndex { $0.frame == node.frame } ?? 0
+        let built = app.descendants(matching: type).matching(NSPredicate(format: "label == %@", node.label)).element(boundBy: k)
+        let f: CGRect = built.exists ? built.frame : .zero
+        if abs(f.minY - node.frame.minY) <= 1, abs(f.minX - node.frame.minX) <= 1 { return built }
+        print("AUDIT-EASYSETUP-PLACE '\(node.label)' at \(node.frame) built at \(f): found by frame instead")
+        let all: [XCUIElement] = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+        return all.first { $0.frame == node.frame } ?? built
+    }
+
     /// Seconds per part of the placement in progress (still, snapshot, drag), printed by place() as a TIMING line.
     private var placeTiming: [String: TimeInterval] = [:]
     private func timed<T>(_ part: String, _ body: () -> T) -> T {
@@ -340,10 +407,11 @@ final class EasySetupUITests: XCTestCase {
         // move took the page about 150 pt and the group out of the zone), so the span is centred again after it.
         let started = Date()
         placeTiming = [:]
+        var dragged = false  // whether this placement has moved the page yet
         for round in 0..<3 {
             var still = false
             for _ in 0..<6 {
-                timed("still") { waitStill(app, [first, last]) }
+                timed("still") { waitStill(app, [first, last], quiet: dragged ? Self.quietAfterDrag : 6) }
                 still = true
                 let zone = clearZone(app)
                 let top = first.frame.minY, bottom = end()
@@ -351,10 +419,14 @@ final class EasySetupUITests: XCTestCase {
                 let shift = (zone.top + zone.bottom) / 2 - (top + bottom) / 2  // > 0 moves the content down
                 timed("drag") { drag(app, by: shift) }
                 still = false
+                dragged = true
             }
             // A wait only after a move: each waitStill is 6 s of rest at least, and three per placement were the floor.
-            if !still { timed("still") { waitStill(app, [first, last]) } }
-            if !clearTheEdges(app, first, end: end, name, still: true) { timed("still") { waitStill(app, [first, last]) } }
+            if !still { timed("still") { waitStill(app, [first, last], quiet: Self.quietAfterDrag) } }
+            if !clearTheEdges(app, first, end: end, name, still: true) {
+                timed("still") { waitStill(app, [first, last], quiet: Self.quietAfterDrag) }
+            }
+            dragged = true  // the edges' round may have moved it; any later wait follows a drag
             if inZone() { break }
             print("AUDIT-EASYSETUP-PLACE [\(name)] round \(round + 1): \(first.frame.minY)...\(end()) left the zone after the edges' move: placed again")
         }
@@ -439,11 +511,12 @@ final class EasySetupUITests: XCTestCase {
             let top = anchors[index].frame.minY
             let next = index + 1 < anchors.count ? anchors[index + 1].frame.minY : end.frame.maxY
             if next - top > room {
-                let inside = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
-                    .filter { $0.frame.height > 0 && $0.frame.minY > top + 1 && $0.frame.minY < next - 1 }
+                let cutTree: [SnapNode] = textAndButtonNodes(app)
+                let inside: [SnapNode] = cutTree
+                    .filter { $0.frame.minY > top + 1 && $0.frame.minY < next - 1 }
                     .sorted { $0.frame.minY < $1.frame.minY }
                 if let cut = inside.last(where: { $0.frame.minY - top <= room }) ?? inside.first {
-                    anchors.insert(cut, at: index + 1)
+                    anchors.insert(element(for: cut, in: cutTree, app), at: index + 1)
                 }
             }
             index += 1
@@ -458,9 +531,11 @@ final class EasySetupUITests: XCTestCase {
         // The navigation bar's own back button and title never scroll, so they can't lead a group: probe 47698889678
         // led Settings > Setup's first group from the back button at y 62, which no drag moves into the zone.
         let fixed: [CGRect] = Self.barFrames(app)
-        let elements: [XCUIElement] = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex)
-            .filter { e in e.frame.height > 0 && !fixed.contains(e.frame) }
-        let frames: [CGRect] = elements.map { $0.frame }
+        // One snapshot for the frames; an element is built only for a node that is used (a lead-in or a cut).
+        let tree: [SnapNode] = textAndButtonNodes(app)
+        let nodes: [SnapNode] = tree.filter { !fixed.contains($0.frame) }
+        let frames: [CGRect] = nodes.map { $0.frame }
+        func elementAt(_ k: Int) -> XCUIElement { element(for: nodes[k], in: tree, app) }
         let band: CGFloat = zone.top - app.windows.firstMatch.frame.minY
         func leadIn(_ anchor: XCUIElement) -> (element: XCUIElement, top: CGFloat) {
             var lead: (element: XCUIElement, top: CGFloat) = (anchor, anchor.frame.minY)
@@ -473,7 +548,7 @@ final class EasySetupUITests: XCTestCase {
                     if f.minY < best { found = k }
                 }
                 guard let k = found else { break }
-                lead = (elements[k], frames[k].minY)
+                lead = (elementAt(k), frames[k].minY)
             }
             return lead
         }
@@ -491,7 +566,7 @@ final class EasySetupUITests: XCTestCase {
                     if f.minY > best { cut = k }
                 }
                 if let k = cut {
-                    anchors.insert(elements[k], at: start + 1)
+                    anchors.insert(elementAt(k), at: start + 1)
                     edges.insert(frames[k].minY, at: start + 1)
                 } else {
                     lead = (anchors[start], edges[start])  // no room for a lead-in
@@ -868,13 +943,21 @@ final class EasySetupUITests: XCTestCase {
 
     func testNewScreensPassTheAuditLight() throws { try auditNewScreens(scheme: "light", largest: false) }
     func testNewScreensPassTheAuditDark() throws { try auditNewScreens(scheme: "dark", largest: false) }
-    func testNewScreensPassTheAuditLargestLight() throws { try auditNewScreens(scheme: "light", largest: true) }
-    func testNewScreensPassTheAuditLargestDark() throws { try auditNewScreens(scheme: "dark", largest: true) }
+    // The largest size in two parts (the lead, after Compile 49059247519: 863 s for the whole Light test against a
+    // 900 s budget): first run's screens, Home and her mind's ready notice; then Home's Setup card and Settings > Setup,
+    // reached by the same taps with first run not audited and the notice closed as a person would.
+    func testNewScreensPassTheAuditLargestLightNotice() throws { try auditNewScreens(scheme: "light", largest: true, part: .notice) }
+    func testNewScreensPassTheAuditLargestLightSetup() throws { try auditNewScreens(scheme: "light", largest: true, part: .setup) }
+    func testNewScreensPassTheAuditLargestDarkNotice() throws { try auditNewScreens(scheme: "dark", largest: true, part: .notice) }
+    func testNewScreensPassTheAuditLargestDarkSetup() throws { try auditNewScreens(scheme: "dark", largest: true, part: .setup) }
 
-    private func auditNewScreens(scheme: String, largest: Bool) throws {
+    private enum AuditPart { case all, notice, setup }
+
+    private func auditNewScreens(scheme: String, largest: Bool, part: AuditPart = .all) throws {
         budgetStarted = Date()
         budgetSteps = []
-        executionTimeAllowance = Self.auditBudget + 60  // used only where a run enables test timeouts
+        budget = part == .all ? (Self.auditBudget, 600) : (600, 500)
+        executionTimeAllowance = budget.fail + 60  // used only where a run enables test timeouts
         var arguments = ["-AmikaScheme", scheme]
         if largest {
             // Apple's audit scrolls Home to its composer before it samples (F-ci-79; run 47632254030: after every audit
@@ -884,9 +967,11 @@ final class EasySetupUITests: XCTestCase {
             arguments += ["-UIPreferredContentSizeCategoryName", Self.largest, HomeBisect.argument, "composer"]
         }
         let app = launch(arguments)
-        let tag = "\(scheme)\(largest ? "-xxxl" : "")"
+        let tag = "\(scheme)\(largest ? "-xxxl" : "")" + (part == .all ? "" : "-\(part)")
         try withinBudget("\(tag)-launched")
         func check(_ screen: String) throws {
+            // First run and Home's top belong to the notice part; the setup part only taps through them.
+            if part == .setup, !screen.hasPrefix("settings") { return }
             app.swipeDown(); app.swipeDown()  // each screen audited from its top
             shot(app, "\(tag)-\(screen)")
             try audit(app, "\(tag)-\(screen)")
@@ -938,22 +1023,25 @@ final class EasySetupUITests: XCTestCase {
         // whatever the scroll, and the audit failed its 'OK' at y -27 (measured 20.30:1).
         let notice = element(app, "mindReadyNoticeHome")
         if notice.exists {
-            place(app, notice, notice, "\(tag)-home-notice")
-            shot(app, "\(tag)-home-notice")
             let noticeTexts: () -> [XCUIElement] = {
                 [app.staticTexts.matching(identifier: "mindReadyNoticeHome").firstMatch,
                  app.buttons.matching(identifier: "mindReadyNoticeHome").firstMatch]
             }
-            // At the largest size Apple's contrast audit did not complete on this notice (-56, 7 of 7 tries over probes
-            // 47680948323 and 47686809951, 0 failures each time): the lead's call is the pixel measure in its place,
-            // only when the pass ends in -56, held to 4.5:1, with its tokens in SetupReadyNoticeContrastTests.
-            var noticeMeasured: (why: String, elements: () -> [XCUIElement])? = nil
-            if largest {
-                noticeMeasured = (why: "-56 on 7 of 7 tries before; measured below and in SetupReadyNoticeContrastTests",
-                                  elements: noticeTexts)
+            // The setup part closes the notice as a person would (placed, OK in reach, tapped) and does not audit it.
+            if part != .setup {
+                place(app, notice, notice, "\(tag)-home-notice")
+                shot(app, "\(tag)-home-notice")
+                // At the largest size Apple's contrast audit did not complete on this notice (-56, 7 of 7 tries over probes
+                // 47680948323 and 47686809951, 0 failures each time): the lead's call is the pixel measure in its place,
+                // only when the pass ends in -56, held to 4.5:1, with its tokens in SetupReadyNoticeContrastTests.
+                var noticeMeasured: (why: String, elements: () -> [XCUIElement])? = nil
+                if largest {
+                    noticeMeasured = (why: "-56 on 7 of 7 tries before; measured below and in SetupReadyNoticeContrastTests",
+                                      elements: noticeTexts)
+                }
+                try audit(app, "\(tag)-home-notice", measuredOn56: noticeMeasured,
+                          restore: { self.placeIfMoved(app, notice, "\(tag)-home-notice-again") })
             }
-            try audit(app, "\(tag)-home-notice", measuredOn56: noticeMeasured,
-                      restore: { self.placeIfMoved(app, notice, "\(tag)-home-notice-again") })
             // The id is on OK itself at accessibility sizes (one line) and on the whole banner otherwise. At the largest
             // size a static text carries the same id, so `notice` (any element) can be that text: OK is the id'd
             // button when there is one (probes 47703472564 and 47712267071, light: the notice stayed up and no OK
@@ -989,6 +1077,10 @@ final class EasySetupUITests: XCTestCase {
             XCTAssertTrue(waitGone(notice, timeout: 10), "OK closes her mind's ready notice")
             try withinBudget("\(tag)-notice-closed")
             XCTAssertTrue(reveal(app, hide), "the Setup card on Home, with Hide, after the notice")
+        }
+        if part == .notice {
+            try withinBudget("\(tag)-done")
+            return
         }
         let anchors: [XCUIElement] = ["Setup", "Her mind", "Apple Watch", "Mac (optional)"]
             .map { app.staticTexts[$0].firstMatch }.filter { $0.exists }

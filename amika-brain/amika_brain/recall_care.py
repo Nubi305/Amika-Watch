@@ -317,7 +317,8 @@ def _asked(sentence: str) -> bool:
 
 
 def _sentences(text: str) -> list[str]:
-    return re.findall(r"[^.!?]+[.!?]*", text or "")
+    # (D-470 1) a dot between two digits is part of the number: "Coffee costs 4.20" is one row with one number
+    return re.findall(r"(?:\d\.(?=\d)|[^.!?])+[.!?]*", text or "")
 
 
 def _norm(text: str) -> str:
@@ -580,7 +581,7 @@ _TIME = re.compile(r"(?<![\d:])(\d{1,2}):(\d{2})(?!\d)(?:\s*" + _AP + r")?"
                    r"|\bhalf\s+(\d{1,2}|" + "|".join(_UNITS) + r"|ten|eleven|twelve)\b(?!\s+(?:of|a|an|the|my|your|hour|dozen|way))"
                    r"|\b(\d{1,2}|" + "|".join(_UNITS) + r"|ten|eleven|twelve)\s+o'clock\b"
                    # 6d (31-b): an hour with its part of the day, "two in the afternoon", "nine at night", "seven tonight"
-                   r"|\b(\d{1,2}|" + "|".join(_UNITS) + r"|ten|eleven|twelve)\s+(in\s+the\s+(?:morning|afternoon|evening)|"
+                   r"|(?<!\d\.)\b(\d{1,2}|" + "|".join(_UNITS) + r"|ten|eleven|twelve)\s+(in\s+the\s+(?:morning|afternoon|evening)|"
                    r"at\s+night|tonight|(?:this|tomorrow|yesterday)\s+(?:morning|afternoon|evening|night))\b")
 _YEAR_SHORT = re.compile(r"'(\d{2})(?![\d'])")  # '98: 98, 1998 or 2098
 # A number word that stands for people is not a count (round 35): "you two met in 2009", "the three of us", "those two,
@@ -656,6 +657,11 @@ def _times(text: str) -> tuple[str, list[set[int]]]:
 # 6d (31-b): thousands said another way: "23k", "12.5k" and "23 grand" by value (a "5k" also holds a plain 5, a run);
 # "twenty-three grand", "fifty-five k" and "thirty-one and a half thousand" as their thousands; and "twelve thousand,
 # five hundred" one number across its comma
+# (D-470 1) a decimal is one number: "4.6 kg", "4.20", "$64.99", "12.4 km" (a version, "3.2.1", is not one: its parts stay);
+# read from its digits as one value kept apart from whole numbers (DECIMAL + whole * 1000 + the first three decimals);
+# on the grounding side its whole part too
+_DECIMAL = re.compile(r"(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+)\.(\d+)(?![\d]|\.\d)")
+DECIMAL = 10 ** 12
 _K_DIGITS = re.compile(r"(?<![\d.,])(\d+(?:\.\d+)?)\s?(k|grand)\b")
 _K_WORDS = re.compile(r"\b(" + "|".join(sorted(_NUMBER_WORD, key=len, reverse=True)) + r")\s+(?:and\s+(a\s+half)\s+)?"
                       r"(?:thousand|grand|k)\b")
@@ -676,6 +682,17 @@ def _numbers(text: str, alone: bool = False) -> list[set[int]]:
         out.append({round(value * 1000)} | ({int(value)} if m.group(2) == "k" and value == int(value) else set()))
         return " " * len(m.group(0))
     text = _K_DIGITS.sub(k_digits, text)
+
+    def decimal(m: re.Match) -> str:
+        whole = int(m.group(1).replace(",", ""))
+        # what grounds a turn (`alone`) also holds its whole part: "10.5" holds "ten and a half", "about 10"; her own
+        # decimal is only itself, so "6.4" never stands on a 6 held elsewhere. The grounding side keeps the part after
+        # the dot as its own number too, as before: deed care's own splitter still cuts "$38.50" into "$38." and "50."
+        out.append({DECIMAL + whole * 1000 + int((m.group(2) + "00")[:3])} | ({whole} if alone else set()))
+        if alone:
+            out.append({int(m.group(2))})
+        return " " * len(m.group(0))
+    text = _DECIMAL.sub(decimal, text)
     text = _K_WORDS.sub(lambda m: m.group(1) + (" thousand five hundred" if m.group(2) else " thousand"), text)
     out += [{int(y), 1900 + int(y), 2000 + int(y)} for y in _YEAR_SHORT.findall(text)]
     text = _YEAR_SHORT.sub("   ", text)

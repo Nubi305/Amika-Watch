@@ -29,9 +29,10 @@ enum ReminderBooking {
     }
 
     /// Round 28 (PhoneHands): booked and iOS's own answer awaited: true when it took it, false on its error.
-    static func bookWaiting(_ note: ReminderNotification) async -> Bool {
+    /// needs-you: `tag` gives a hands reminder its category (Done, Later (1 hour)) and the item's id in user info.
+    static func bookWaiting(_ note: ReminderNotification, tag: (category: String, userInfo: [String: String])? = nil) async -> Bool {
         do {
-            let (content, trigger) = request(note)
+            let (content, trigger) = request(note, tag: tag)
             try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: note.identifier, content: content, trigger: trigger))
             return true
         } catch {
@@ -39,7 +40,8 @@ enum ReminderBooking {
         }
     }
 
-    static func request(_ note: ReminderNotification) -> (UNMutableNotificationContent, UNCalendarNotificationTrigger) {
+    static func request(_ note: ReminderNotification, tag: (category: String, userInfo: [String: String])? = nil)
+        -> (UNMutableNotificationContent, UNCalendarNotificationTrigger) {
         let content = UNMutableNotificationContent()
         content.title = note.title
         content.body = note.body
@@ -47,7 +49,12 @@ enum ReminderBooking {
         content.threadIdentifier = ReminderPlan.threadIdentifier
         content.interruptionLevel = .active
         // Ways in: a tap opens the reminder's place (AmikaCore AmikaLinks.booked, read by NotificationRouter).
-        content.userInfo = [NotificationRouter.deepLinkKey: AmikaLinks.booked(identifier: note.identifier).string]
+        var info = [NotificationRouter.deepLinkKey: AmikaLinks.booked(identifier: note.identifier).string]
+        if let tag {
+            content.categoryIdentifier = tag.category
+            info.merge(tag.userInfo) { old, _ in old }
+        }
+        content.userInfo = info
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: note.fireDate)
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
         return (content, trigger)
