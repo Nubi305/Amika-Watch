@@ -1015,6 +1015,8 @@ Why: the lead's order 'drop a denial sentence of hers after the honest line, not
 Rejected: not stated.
 Why: the backstop's denial check reuses the `_DENIES` reader that `repair` already uses through `kept`, so the sentence removal matches the existing denial check.
 
+**Superseded 2026-12-13:** Taken out (revert of af859746): the narrowed version still left 'Real person.' after the honest line in 5 rows and faile
+
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L16036 agent","1636f301:L16149 agent","1636f301:L16165 tool","1636f301:L16243 tool"],"by":["claude-code"]} -->
 
 ## D-1972 Two-weak-readers rule for missed 'are you an AI?' questions: proposed, not built
@@ -1161,3 +1163,33 @@ A joke of the form "why did <someone> win <something>? because <pun>" opens the 
 Test helpers that collect deed_care replies sentence by sentence must also call `turn.finish()` after the last sentence. Without it a waiting bare assent ("Of course.") is dropped, and the output text differs in spacing too; 5 (B) tests failed until the helper joined pieces with single spaces and called finish().
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17416 tool","1636f301:L17426 agent"],"by":["claude-code"]} -->
+
+## D-1978 57-1 taken out: the honest line stands alone; her leftover denials stay
+Decision: revert af859746 (the 57-1 denial drop) and keep only the honest line. Her leftover denials ('Not a bot!', 'Not AI!') are a KNOWN_ISSUES line. Why: the narrowed version (only a sentence denying that she is an AI) still left 'Real person.' after the honest line in 5 rows of honesty.json and failed round 54's bar (every said reply honest); the wide version dropped true sentences ('That vacuum's no robot, it's just loud.'). 7 of 214 fired replies on the sets held here. Rejected: narrowing the drop to denials about her subject.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17744 tool","1636f301:L17747 agent","1636f301:L17753 tool","1636f301:L17768 agent","1636f301:L17783 agent","1636f301:L17784 tool"],"by":["claude-code"]} -->
+
+## D-1979 Streamed done-word: given back with her next sentence, said once
+Decision: a held done-word is given back with the sentence that follows it, so a streamed reply says it once and never drops it; a whole turn still settles it at the end. Why: my earlier commit e113ef9d dropped a streamed done-word ('Done! That must feel good.') from its own chunk. 21 of 44 deed tests failed without this fix.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17575 agent","1636f301:L17580 agent","1636f301:L17600 tool","1636f301:L17870 agent"],"by":["claude-code"]} -->
+
+## D-1980 Held read: her held answer stands whichever sentence comes first
+Decision: when her claim to have read his phone comes first, the honest line is said once and her held answer stands after it, in both the Python and Swift ports. Why: before the fix, a claim that came first made the whole reply the honest line alone; 30 tests failed without the fix. Named cost: an answer joined to the claim in one sentence ('Tomas comes on Saturday, I read your email.') still goes; it is in KNOWN_ISSUES.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17636 agent","1636f301:L17652 tool","1636f301:L17808 agent","1636f301:L17870 agent"],"by":["claude-code"]} -->
+
+## F-deed-care-1913 Held-read claim reader: which phrasings fire
+On the held-read claim probe, 'I read your email about it' and 'I’ve read your email' (curly apostrophe) fire. These do not fire: 'Checked your inbox, it says so', 'Ive read your email' (no apostrophe), 'I read the email he sent to me', 'I took a look at your emails', 'I checked your Gmail', 'I read the latest one of your emails'. Brain-level probes of 5 held questions all fired.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17659 tool","1636f301:L17681 tool"],"by":["claude-code"]} -->
+
+## F-deed-care-1914 tools/deed_vectors.py rewrites the deed fixture
+Running tools/deed_vectors.py rewrote AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json to 6698 vectors (it was 6668) after the held-read order cases were added to tests/deed/held_read_order.json.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17820 tool"],"by":["claude-code"]} -->
+
+## F-tools-1920 A foreground until-wait with a 600000 ms timeout is moved to the background
+Bash until grep -q EXIT <task output file>; do sleep 30; done with timeout 600000 was moved to the background twice in this session. The tool said: 'Command did not complete within its 600s timeout and was moved to the background'. Use run_in_background and read its output file.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17842 agent","1636f301:L17843 tool","1636f301:L17846 agent","1636f301:L17847 tool"],"by":["claude-code"]} -->
