@@ -345,6 +345,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Disk:** whether the disk, an SSD or system copies (File History, Time Machine) keep deleted blocks
   (amika-watch-bridge/README.md).
 - **Logs outside `bridge.log`:** uvicorn's own console tracebacks (docs/SECURITY.md).
+- **A quiet window said in words is not read (speaks-first):** "no pings before nine" or "don't message me after 10"
+  books nothing and changes nothing: no code reads a quiet window from their words. Her lines keep to the quiet
+  hours in Settings. Since round 6 such a sentence is never read as an event of theirs either.
 - **Her first words with no Mac (speaks-first):** iOS decides when an app gets time, and her lines are booked as local
   notifications while Amika is open and idle, at most every 30 minutes. If the app is not opened, nothing of hers is
   booked: the hourly's "Good morning" still comes. How often iOS really gives her the chance: not measured. Since
@@ -368,6 +371,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   52 named whole, 5 by their day, 3 silent, none cut; 40 look-alikes another stranger wrote (a number that is a time,
   price, age or count; "night", "evening", "week", "year" as the thing or its tail): none named. Both sets are tuned
   checks on made-up rows, not the person's, and not the reported numbers (phone-eval's rerun is).
+  Round 6 (the lead, after phone-eval's hand-judged round 5): the thing comes only from the row that carries the
+  day, the oldest of theirs on it; a later row about it (a feeling, "still dreading it") adds no thing and replaces
+  none. A sentence with no event of theirs is never a thing (a "no"/"don't" first, her own channel: pings, messages,
+  reminders; a feeling; a habit). An ordinal or number with no head noun is silent; an ordinal-led thing with a
+  phrase after it ("first day at the new job") is named by its day. A stranger's sets: ordinal-led 20, feeling said
+  later 20, non-events with a time 20 (no line), plain events 38 of 40 named whole; tuned checks again, not reported.
   A dated thing within 7 days books its own mornings, its day and the morning after, days ahead (round 4); an event
   today whose morning has passed gets only the evening. At most 8 of her lines are pending at any time, soonest first
   (iOS keeps 64 pending notifications per app, shared with the person's own reminders). An undated thing (her memory's ongoing kind, like a court

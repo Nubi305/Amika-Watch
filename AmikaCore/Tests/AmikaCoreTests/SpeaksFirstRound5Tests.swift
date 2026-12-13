@@ -81,12 +81,12 @@ struct SpeaksFirstWholeTests {
         #expect(SpeaksFirstOpening.cut("grade 5 piano exam") == .whole("grade 5 piano exam"))
         #expect(SpeaksFirstOpening.cut("big quiz night") == .whole("big quiz night"))
         // An ordinal, a count, a number, "of", a determiner or a bare adjective at the end; "of …" cut short; too long.
-        #expect(SpeaksFirstOpening.cut("first") == .partial)
-        #expect(SpeaksFirstOpening.cut("first of four") == .partial)
+        #expect(SpeaksFirstOpening.cut("first") == nil)
+        #expect(SpeaksFirstOpening.cut("first of four") == nil)
         #expect(SpeaksFirstOpening.cut("lesson 3") == .partial)
-        #expect(SpeaksFirstOpening.cut("final of") == .partial)
+        #expect(SpeaksFirstOpening.cut("final of") == nil)
         #expect(SpeaksFirstOpening.cut("dress rehearsal proper") == .partial)
-        #expect(SpeaksFirstOpening.cut("start of my new job") == .partial)
+        #expect(SpeaksFirstOpening.cut("end of my new job") == .partial)
         #expect(SpeaksFirstOpening.cut("last shift before christmas") == .partial)
         #expect(SpeaksFirstOpening.cut("big end of year awards dinner") == .partial)
         // A name, a time, a clause: nothing.
@@ -97,7 +97,7 @@ struct SpeaksFirstWholeTests {
 
     @Test func aPartIsNamedByItsDay() {
         let said = at(2026, 12, 4, 20, 0).timeIntervalSince1970
-        let row = SpeaksFirstSource(key: "k", text: "start of my new job saturday", eventOn: "2026-12-05", at: said)
+        let row = SpeaksFirstSource(key: "k", text: "dress rehearsal proper saturday", eventOn: "2026-12-05", at: said)
         let pick = { (kind: SpeaksFirstKind, ring: Date) in
             SpeaksFirstOpening.pick(kind: kind, ring: ring, calendar: cal, dated: [row], open: nil, heard: [], asked: [])
         }
@@ -105,7 +105,7 @@ struct SpeaksFirstWholeTests {
         #expect(pick(.followUp, at(2026, 12, 5, 18, 10))?.line == "How did today go?")
         #expect(pick(.morning, at(2026, 12, 6, 7, 10))?.line == "Good morning. How did Saturday go?")
         #expect(pick(.followUp, at(2026, 12, 6, 18, 10))?.line == "How did Saturday go?")
-        #expect(SpeaksFirstOpening.thing("start of my new job saturday", dated: true) == nil)
+        #expect(SpeaksFirstOpening.thing("dress rehearsal proper saturday", dated: true) == nil)
         #expect(SpeaksFirstOpening.line(.followUp, .open, thing: "", seed: 0) == nil)
     }
 
@@ -190,7 +190,9 @@ struct SpeaksFirstWholeTests {
             #expect(read.thing == whole, "cut: \(row) -> \(read.thing)")
             named += 1
         }
-        #expect(noThing == 5 && silent == 3 && named == 52)  // "year 11 prom": a time word first, silent
+        // Round 6: an ordinal-led thing with a phrase after it is named by its day; a predicate or a thing with no head
+        // word is silent. Still none cut.
+        #expect(noThing == 6 && silent == 5 && named == 49)
     }
 
     /// The lead's look-alike check for two of round 5's widenings, on 40 rows a stranger wrote: a number that is a

@@ -132,7 +132,7 @@ struct SpeaksFirstNounPhraseTests {
         #expect(SpeaksFirstOpening.thing("I have my second exam on Monday") == "second exam")
         #expect(SpeaksFirstOpening.thing("I have my first on Monday") == nil)
         #expect(SpeaksFirstOpening.thing("I have my first of four on Monday") == nil)
-        #expect(SpeaksFirstOpening.cut("final of") == .partial)  // round 5: a part, named by its day
+        #expect(SpeaksFirstOpening.cut("final of") == nil)  // round 6 (c): no head word: silent
         let line = SpeaksFirstOpening.line(.morning, .dayAfter, thing: "first of four exams", seed: 0)
         #expect(line == "Good morning. How did your first of four exams go?")
     }

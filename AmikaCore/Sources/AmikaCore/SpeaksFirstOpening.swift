@@ -74,6 +74,8 @@ public enum SpeaksFirstOpening {
         lead + #"(?:i'm |im |i am )?(?:having|doing|taking|sitting|starting|attending) (?:(?:a|an|my|the) )?(.+)$"#,
         lead + #"my (.+?)(?:'s)? (?:on|today|tomorrow|tonight|this|next|coming)\b.*$"#,
         lead + #"his (.+?)(?:'s)? (?:on|today|tomorrow|tonight|this|next|coming)\b.*$"#,
+        // Round 6: "have a job interview tomorrow" (no subject, as her memory keeps his words).
+        lead + #"have (?:a|an|my) (.+)$"#,
         // Round 5: "going to the county fair sunday" (a verb after it stays silent: "going to see …" cuts nothing).
         lead + #"(?:i'm |im |i am )?going to (?:a|an|the|my) (.+)$"#,
     ].map { SpeaksFirstGate.re($0) }
@@ -89,16 +91,19 @@ public enum SpeaksFirstOpening {
     /// THING ends at the first of these (a day, a preposition, a plan verb, a joining word, a pronoun or verb).
     static let stopAt: Set<String> = Set("""
         today tomorrow tonight yesterday monday tuesday wednesday \
-        thursday friday saturday sunday this next last on at in with for to from by about after before during of as starts off ahead back nothing something anything everything maybe planned \
+        thursday friday saturday sunday this next last on at in with for to from by about after before during of as till until again starts off ahead back nothing something anything everything maybe planned \
         coming booked scheduled lined arranged set and but or so that which who because if when where i he she it you we \
         they is are was were will be been being soon later then there here my his her their our your up
         """.split(separator: " ").map(String.init))
+
+    /// Round 6 (b): not an event of theirs, closed. A quiet window or a "no" in front, her channel, a feeling.
+    static let nonEvent = SpeaksFirstGate.re(#"(?:^|[.!?]\s*)(?:no|not|never|nothing|don'?t|do not|dont|stop|quiet|usually|always|every)\b|\b(?:pings?|notifications?|messages?|texts?|alerts?|buzz(?:es|ing)?|reminders?|quiet hours?|quiet time|do not disturb|dnd|another day|dread(?:ing|ed|s)?|nervous|excited|scared|terrified|anxious|stressed|stressing|worried|worrying|looking forward|not looking forward|thinking about|feel(?:ing|s)?|felt|tbh|lol|ugh|kinda|honestly|busy|free|maybe|might|idk)\b"#)
 
     /// Another person in it, or "we": not his own thing alone (v1 opens with none of these).
     static let others = SpeaksFirstGate.re(#"\b(?:we|we're|we've|we'll|our|us|she|she's|her|hers|they|they're|their|them)\b"#)
     static let possessive = SpeaksFirstGate.re(#"\b(?!(?:it|that|he|she|there|what|let|here|who|where|how|i|one)'s\b)[a-z]+'s\b(?!\s+(?:on|today|tomorrow|tonight|this|next|coming)\b)"#)
     /// Round 5: a relation word inside a closed compound names no one ("parent teacher meeting").
-    static let compounds = SpeaksFirstGate.re(#"\bparents?'? teachers?\b"#)
+    static let compounds = SpeaksFirstGate.re(#"\b(?:parents?'? teachers?|doctors?'?s? (?:appointment|surgery|office|visit))\b"#)
     static let relations = SpeaksFirstGate.re(#"\b(?:"# + MemoryRules.relation + #")s?\b"#)
     /// Grief and loss: code never opens these (her care rules leave them to him).
     static let grief = SpeaksFirstGate.re(#"\b(?:funeral|memorial|burial|wake|vigil|cremation|passed away|died|death|loss|grave)\b"#)
@@ -115,6 +120,11 @@ public enum SpeaksFirstOpening {
     public static func reading(_ text: String, people: [String] = [], dated: Bool = false) -> (thing: String, owned: Bool)? {
         let clean = text.replacingOccurrences(of: "’", with: "'")
         if SpeaksFirstGate.found(others, clean) || SpeaksFirstGate.found(grief, clean) || MemoryRules.distress.test(clean) { return nil }
+        // Round 6 (the lead, b): a sentence with no dated event of theirs is never a thing: a quiet window they state
+        // ("no pings before nine"), a "no"/"not"/"never" thing, her own channel (pings, messages), a feeling about it.
+        // Read in the row's first sentence: an aside after it ("Dentist friday. Not looking forward to it") is no
+        // more than an aside.
+        if SpeaksFirstGate.found(nonEvent, SpeaksFirstGate.sentences(clean).first ?? clean) { return nil }
         let lower = clean.lowercased()
         for name in people where !name.isEmpty {
             if SpeaksFirstGate.found(SpeaksFirstGate.re(#"\b"# + NSRegularExpression.escapedPattern(for: name.lowercased()) + #"\b"#), lower) {
@@ -157,7 +167,8 @@ public enum SpeaksFirstOpening {
             let range = NSRange(lowered.startIndex..., in: lowered)
             if let m = bare.firstMatch(in: lowered, range: range), let r = Range(m.range(at: 2), in: lowered) {
                 // Round 5: "my first shift at the cafe friday": "my" says whose it is.
-                return cut(String(lowered[r])).map { ($0.named, m.range(at: 1).location != NSNotFound) }
+                // Round 6: the cut reads on past the day words' first match, so it knows what followed the thing.
+                return cut(String(lowered[r.lowerBound...])).map { ($0.named, m.range(at: 1).location != NSNotFound) }
             }
         }
         return nil
@@ -169,7 +180,7 @@ public enum SpeaksFirstOpening {
         happen happens happened fixed get gets got wanted made take takes took do does did have has had see sees saw say \
         says said ran met drove fly flies flew played opened closed moved can could would should must may might \
         shall will isn't aren't wasn't don't doesn't didn't won't can't going coming getting having doing seeing leaving \
-        need needs left spent paid lost slept catching
+        need needs left spent paid lost slept catching closes opens closed start starts buzzed buzzes runs works
         """.split(separator: " ").map(String.init))
     /// An ordinal keeps its head noun: "first exam", or "first of four exams" (the count is kept with it).
     static let ordinals: Set<String> = ["first", "second", "third", "fourth", "fifth", "sixth", "final", "last"]
@@ -187,6 +198,10 @@ public enum SpeaksFirstOpening {
         long rough quiet lovely busy whole late early good bad free slow quick short hard tough nice great same big \
         lazy chill relaxed hectic crazy mad full packed easy sleepless fun weird strange lonely
         """.split(separator: " ").map(String.init))
+    /// Round 6: words that stand for a thing without naming it.
+    static let dayStart: Set<String> = ["on", "at", "in", "today", "tomorrow", "tonight", "this", "next", "monday", "tuesday",
+                                         "wednesday", "thursday", "friday", "saturday", "sunday"]
+    static let fillers: Set<String> = ["one", "ones", "time", "thing", "things", "bit", "lot", "lots", "go", "stuff", "them", "it"]
     static let upNouns: Set<String> = ["follow", "check", "catch", "warm", "make", "clean", "sign", "line", "set", "build", "pick"]
 
     /// What the cut gives: the whole thing, a part of it (named only by its day, round 5), or nothing to say.
@@ -238,6 +253,13 @@ public enum SpeaksFirstOpening {
             words.append(word)
             if ends { break }
         }
+        // Round 6: "library is closed …": a predicate, not a thing.
+        if let n = next, ["is", "are", "was", "were"].contains(n),
+           !(tokens.first.map { dayStart.contains($0.lowercased().trimmingCharacters(in: .punctuationCharacters)) } ?? false) { return nil }
+        // Round 6: an ordinal-led thing with a phrase after it ("first day at the new job", "final fitting for the
+        // dress") is named only whole: its day instead.
+        let ordinalLed = words.first.map { ordinals.contains($0.lowercased()) } ?? false
+        if ordinalLed, let n = next, ["at", "for", "with", "before", "after", "in", "to", "from"].contains(n) { short = true }
         // The stop word met right after "of" ("start of my new job"): the "of" phrase is cut short.
         if let last = words.last, last == "of", next != nil { short = true }
         guard !words.isEmpty, !MemoryRules.topic(words.joined(separator: " ")).isEmpty
@@ -245,7 +267,15 @@ public enum SpeaksFirstOpening {
         let last = words.last!.lowercased()
         // A time word last after a quality word is a stretch of time ("quiet evening", "long week"), not a thing.
         let stretch = words.count >= 2 && timeNouns.contains(last) && qualities.contains(words[words.count - 2].lowercased())
-        let whole = !stretch && !short && next != "of" && next != "up" && next != "before" && next != "after" && last != "of" && !ordinals.contains(last) && !counts.contains(last)
+        // Round 6 (c): a number or an ordinal alone is never the thing: a head word must be there that is none of
+        // them, nor a filler ("one", "time", "bit").
+        let headless = words.allSatisfy { w in
+            let l = w.lowercased()
+            return l == "of" || ordinals.contains(l) || counts.contains(l) || SpeaksFirstGate.found(number, l) || determiners.contains(l)
+                || adjectives.contains(l) || timeNouns.contains(l) || fillers.contains(l)
+        }
+        if headless { return nil }  // round 6 (c): no head word, no event: silent
+        let whole = !fillers.contains(last) && !stretch && !short && next != "of" && next != "up" && next != "before" && next != "after" && last != "of" && !ordinals.contains(last) && !counts.contains(last)
             && !SpeaksFirstGate.found(number, last) && !determiners.contains(last) && !adjectives.contains(last)
         let thing = words.joined(separator: " ")
         guard whole, !MemoryRules.topic(thing).isEmpty else { return .partial }
@@ -435,9 +465,18 @@ public enum SpeaksFirstOpening {
         let slotHour = Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60
         var seen = Set<String>()
         var candidates: [(SpeaksFirstRelation, SpeaksFirstSource)] = []
-        let newest = dated.sorted { $0.at > $1.at }
+        // Round 6 (the lead, a): the thing comes only from the row that carries the day, its own noun phrase: the
+        // oldest row of his on that day (not a learned one) that tells of it. A later row about it (a shared topic stem)
+        // adds no thing and replaces none; a later word with no event in it reads as no thing (b).
+        let carriers = dated.filter { !$0.learned }.sorted { $0.at < $1.at }
         for (relation, on) in [(SpeaksFirstRelation.onTheDay, day.iso), (.dayAfter, day.adding(days: -1).iso)] {
-            for s in newest where s.eventOn == on && !seen.contains(s.key) { seen.insert(s.key); candidates.append((relation, s)) }
+            var told: [SpeaksFirstSource] = []
+            for s in carriers where s.eventOn == on {
+                defer { told.append(s) }
+                if seen.contains(s.key) || told.contains(where: { shares($0.text, s.text) }) { continue }
+                seen.insert(s.key)
+                candidates.append((relation, s))
+            }
         }
         // `open`: an undated thread of his her memory says is due (its ongoing kinds: a court case, a move, a job hunt),
         // never a one-off whose "how's it going" would misfit before it has happened.
