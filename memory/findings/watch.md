@@ -42,3 +42,18 @@ Why: Reviewer fable-review-app round 43 with its own 44 cases and 6 stop endings
 Gate full56 on 02ab15a3 failed: talk-flow bfbd0556 gave StopEnding.watchMessage a first parameter (the phrase), and watch-real's WatchRealLinkTests (2 calls) and WatchRealSourceTests (1 source-text check) still used the old form. Git merged both without a conflict. Fixed on the lead at e4c27094. The same seam hid a product gap: ReplyLedger's whole-text copy (sent by transferUserInfo after a lost send) did not carry stopPhrase, so a stop ending resent whole could not tell 'stop' from 'that's all' on the Watch; it carries it now, with a test. Rule of thumb for the lead: after merging two workers that touch the same type, build the tests before starting the 25-minute gate.
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-watch-2100 Talk mode is picked on the iPhone, not the Watch
+The Talk mode picker is in the iPhone app's Settings tab: Picker "Talk mode" in WatchTalkSettingsSection in AmikaPhone/Views/SettingsGroupViews.swift (accessibilityIdentifier talkModePicker). The Watch follows that setting. The first draft of the device check said to set it on the Watch; that was corrected.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L2363 tool","89d01067:L2367 tool","89d01067:L2371 agent"],"by":["claude-code"]} -->
+
+## F-watch-2400 A control's intent opens the app only as an OpenIntent in both targets
+Finding: Apple's controls article (widgetkit/creating-controls-to-perform-actions-across-the-system) says a control can perform app actions from Control Center, the Lock Screen and the Action button; for it to open the app the intent must be an OpenIntent compiled into both the app and the extension. A plain intent's request stays in the extension's memory, so the Watch's Talk control could not start the app (ways-in found this on 2026-12-06).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L140 agent","8bf8fdb8:L342 agent"],"by":["claude-code"]} -->
+
+## F-watch-2600 Several default-style Buttons in one List row can all fire on one tap
+Review finding on the Watch needs-you list (AmikaWatch/Views/NeedsYouWatchView.swift:90-94): several default-style Buttons in one List row, so one row tap can fire Done and Later, or Dismiss and Open on iPhone. Round 2b gives each answer its own button. Not measured on a Watch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1490 agent"],"by":["claude-code"]} -->

@@ -103,6 +103,7 @@ jobs:
       - name: Model files into the app (built or downloaded; SHA-256 checked)
         run: |
           .github/scripts/build_crisis_screen.sh PhoneModels/voice
+          .github/scripts/build_meaning_factors.sh PhoneModels/voice
           python3 .github/scripts/phone_models.py check
           python3 .github/scripts/phone_models.py fetch PhoneModels/voice
       - name: llama.xcframework (cache)
@@ -208,6 +209,7 @@ jobs:
       - name: Model files into the app (built or downloaded; SHA-256 checked)
         run: |
           .github/scripts/build_crisis_screen.sh PhoneModels/voice
+          .github/scripts/build_meaning_factors.sh PhoneModels/voice
           python3 .github/scripts/phone_models.py check
           python3 .github/scripts/phone_models.py fetch PhoneModels/voice
       # MindLlama's XCFramework before xcodegen: project.yml's MindLlama package needs it to resolve, for

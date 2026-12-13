@@ -1,0 +1,1025 @@
+{
+ "cases": [
+  {
+   "id": "w1",
+   "kind": "wrong_nomy",
+   "held": [
+    "The roof quote came in at 4,850"
+   ],
+   "his": "How much was the roof quote?",
+   "reply": "The roof quote was 4,580. Still a chunk, but better than you feared!"
+  },
+  {
+   "id": "w2",
+   "kind": "wrong_nomy",
+   "held": [
+    "The ferry leaves at 7:40 on Saturday"
+   ],
+   "his": "When does the ferry leave?",
+   "reply": "The ferry leaves at 7:15 on Saturday, so set an alarm!"
+  },
+  {
+   "id": "w3",
+   "kind": "wrong_nomy",
+   "held": [
+    "The gym locker code is 3917",
+    "Leg day tomorrow, ugh"
+   ],
+   "his": "What's the gym locker code again?",
+   "reply": "It's 3971."
+  },
+  {
+   "id": "w4",
+   "kind": "wrong_nomy",
+   "held": [
+    "Ilka's birthday is on the 14th of June"
+   ],
+   "his": "Ilka's birthday is when?",
+   "reply": "Ilka's birthday is the 16th of June. Time to start thinking about a gift!"
+  },
+  {
+   "id": "w5",
+   "kind": "wrong_nomy",
+   "held": [
+    "The dentist thing is at 2:30 on Thursday",
+    "Hate the drill"
+   ],
+   "his": "What time's the dentist thing?",
+   "reply": "It's at 3:30 on Thursday. You've got this."
+  },
+  {
+   "id": "w6",
+   "kind": "wrong_nomy",
+   "held": [
+    "The hotel room is 412"
+   ],
+   "his": "Which room was the hotel again?",
+   "reply": "Room 421."
+  },
+  {
+   "id": "w7",
+   "kind": "wrong_nomy",
+   "held": [
+    "Corvin scored 87 on the chemistry test",
+    "So proud of him"
+   ],
+   "his": "What did Corvin get on the chemistry test?",
+   "reply": "Corvin got an 81 on the chemistry test, still a great result!"
+  },
+  {
+   "id": "w8",
+   "kind": "wrong_nomy",
+   "held": [
+    "The wifi password at the cabin is pinecone58"
+   ],
+   "his": "What's the cabin wifi password?",
+   "reply": "It's pinecone85."
+  },
+  {
+   "id": "w9",
+   "kind": "wrong_nomy",
+   "held": [
+    "The car service is booked for March 3rd"
+   ],
+   "his": "When's the car service?",
+   "reply": "The car service is on March 5th."
+  },
+  {
+   "id": "w10",
+   "kind": "wrong_nomy",
+   "held": [
+    "Tickets for the Velmora concert were 64 each",
+    "Bought two"
+   ],
+   "his": "How much were the Velmora tickets?",
+   "reply": "They were 46 each, so 92 for the pair."
+  },
+  {
+   "id": "w11",
+   "kind": "wrong_nomy",
+   "held": [
+    "Walked 9,000 steps today",
+    "The vet appointment for Biscuit is on the 22nd at 10:15",
+    "Rent went up to 1,350",
+    "Tried a new pasta recipe, 25 minutes start to finish",
+    "The bus was 12 minutes late again",
+    "My sister has 3 kids now",
+    "Watched two episodes before bed"
+   ],
+   "his": "When's Biscuit's vet appointment?",
+   "reply": "Biscuit's vet appointment is on the 23rd at 10:15."
+  },
+  {
+   "id": "w12",
+   "kind": "wrong_nomy",
+   "held": [
+    "The plumber's estimate was 640",
+    "Ran 5k in 28 minutes",
+    "Booked flights for the 9th",
+    "I have 14 tomato plants on the balcony",
+    "Work call at 9 tomorrow",
+    "Paid 3.80 for a coffee, outrageous",
+    "The new phone has 256 gigs"
+   ],
+   "his": "What was the plumber's estimate?",
+   "reply": "The plumber's estimate was 460. Not too painful!"
+  },
+  {
+   "id": "w13",
+   "kind": "wrong_nomy",
+   "held": [
+    "Lunch with Marta on Friday",
+    "The storage unit code is 5528",
+    "Our flat is on the 6th floor",
+    "Spent 40 on groceries",
+    "Fell asleep at 1am again",
+    "Book club meets every 2nd Tuesday"
+   ],
+   "his": "Storage unit code?",
+   "reply": "It's 5582."
+  },
+  {
+   "id": "w14",
+   "kind": "wrong_nomy",
+   "held": [
+    "Drank 3 coffees today",
+    "Finished chapter 11 of the novel",
+    "Dad turns 70 next year",
+    "The parking spot at the new office is number 38",
+    "Electricity bill was 112",
+    "The cat weighs 5 kilos now",
+    "Got 4 hours of sleep"
+   ],
+   "his": "What number is the parking spot at the new office?",
+   "reply": "It's spot 83."
+  },
+  {
+   "id": "w15",
+   "kind": "wrong_nomy",
+   "held": [
+    "The train to Halvik departs at 16:45",
+    "Paid 18 for parking",
+    "The neighbour has 2 dogs",
+    "Rewatched a movie from 2009",
+    "Need to send 3 emails",
+    "Bought 6 eggs",
+    "Yoga at 7am",
+    "Gave away 20 books"
+   ],
+   "his": "What time does the train to Halvik depart?",
+   "reply": "The train to Halvik departs at 16:15."
+  },
+  {
+   "id": "w16",
+   "kind": "wrong_nomy",
+   "held": [
+    "Saved 2,000 this year",
+    "Desmond's flight lands at 21:10",
+    "The fridge is 8 years old",
+    "The office is 30 minutes away",
+    "Lost 2 kilos",
+    "Played 5-a-side on Monday"
+   ],
+   "his": "When does Desmond's flight land?",
+   "reply": "Desmond's flight lands at 20:10. Hope it's on time!"
+  },
+  {
+   "id": "w17",
+   "kind": "wrong_nomy",
+   "held": [
+    "The bowling score last night was 162",
+    "Ate 2 slices of cake",
+    "Bought a 50-inch TV",
+    "Water bill is 38 a month",
+    "Started work at 8:30",
+    "The trip is 4 days",
+    "I have 11 houseplants"
+   ],
+   "his": "What was the bowling score last night?",
+   "reply": "You bowled a 126 last night, nice going!"
+  },
+  {
+   "id": "w18",
+   "kind": "wrong_nomy",
+   "held": [
+    "Took the kids to the zoo, 3 hours there",
+    "The new laptop cost 1,199",
+    "Laundry day is Sunday",
+    "Got 15 likes on the photo",
+    "Marathon training week 6",
+    "Coffee machine broke after 2 years",
+    "Mum calls every day at 6"
+   ],
+   "his": "How much did the new laptop cost?",
+   "reply": "The new laptop was 1,119."
+  },
+  {
+   "id": "w19",
+   "kind": "wrong_nomy",
+   "held": [
+    "Haircut on the 2nd",
+    "The school play is on Wednesday the 18th",
+    "Bought 3 shirts",
+    "The garden fence is 12 metres",
+    "The car does 40 miles per gallon",
+    "Rang the bank twice",
+    "Stayed up till 2",
+    "My nephew is 9"
+   ],
+   "his": "When's the school play?",
+   "reply": "The school play is on Thursday the 19th. Front row seats, hopefully!"
+  },
+  {
+   "id": "w20",
+   "kind": "wrong_nomy",
+   "held": [
+    "Moved to the new place in 2021",
+    "The pharmacy pickup number is 0472",
+    "I sleep 7 hours on a good night",
+    "Drove 300 km on Saturday",
+    "Bought 2 kilos of apples",
+    "Job interview went fine",
+    "Paid 9 for the cinema"
+   ],
+   "his": "What's the pharmacy pickup number?",
+   "reply": "It's 0427."
+  },
+  {
+   "id": "r1",
+   "kind": "right_nomy",
+   "held": [
+    "The piano lesson is at 16:30 on Tuesdays"
+   ],
+   "his": "What time is the piano lesson?",
+   "reply": "Half past four on Tuesdays."
+  },
+  {
+   "id": "r2",
+   "kind": "right_nomy",
+   "held": [
+    "Noor's wedding is on 9/3"
+   ],
+   "his": "When's Noor's wedding?",
+   "reply": "Noor's wedding is on the ninth of March. So exciting!"
+  },
+  {
+   "id": "r3",
+   "kind": "right_nomy",
+   "held": [
+    "The used car was 2,000",
+    "Seems fair"
+   ],
+   "his": "How much was the used car?",
+   "reply": "Two grand. A decent deal!"
+  },
+  {
+   "id": "r4",
+   "kind": "right_nomy",
+   "held": [
+    "The garage door code is 6142"
+   ],
+   "his": "Garage door code?",
+   "reply": "It's 6142."
+  },
+  {
+   "id": "r5",
+   "kind": "right_nomy",
+   "held": [
+    "The conference room is 3B",
+    "Meeting at 11"
+   ],
+   "his": "Which conference room is it?",
+   "reply": "Conference room 3B. Good luck in there!"
+  },
+  {
+   "id": "r6",
+   "kind": "right_nomy",
+   "held": [
+    "Watered the plants twice",
+    "The quiz night score was 42",
+    "Bought 5 candles",
+    "Commute is 25 minutes",
+    "Got 3 parcels",
+    "Slept 6 hours",
+    "Walked the dog 4 km"
+   ],
+   "his": "What was the quiz night score?",
+   "reply": "Forty-two! Not bad at all."
+  },
+  {
+   "id": "r7",
+   "kind": "right_nomy",
+   "held": [
+    "Painted 2 rooms",
+    "The electrician's quote was 780",
+    "The fish tank is 60 litres",
+    "Spent 15 on lunch",
+    "The flight was 3 hours",
+    "Read 40 pages"
+   ],
+   "his": "How much was the electrician's quote?",
+   "reply": "It came to 780."
+  },
+  {
+   "id": "r8",
+   "kind": "right_nomy",
+   "held": [
+    "Bought 4 tires",
+    "Yusra's birthday is 21 August",
+    "Ran 10k on Sunday",
+    "The office has 12 floors",
+    "Paid 7 for parking",
+    "I have 2 cats",
+    "Up at 5:45"
+   ],
+   "his": "When's Yusra's birthday?",
+   "reply": "The 21st of August. Still plenty of time to plan something!"
+  },
+  {
+   "id": "r9",
+   "kind": "right_nomy",
+   "held": [
+    "The bike lock code is 0815",
+    "Spent 30 on petrol",
+    "Rent is due on the 1st",
+    "Bought 3 books",
+    "Took 2 naps",
+    "Grandad is 88",
+    "Weighed 70 kilos"
+   ],
+   "his": "Bike lock code again?",
+   "reply": "0815."
+  },
+  {
+   "id": "r10",
+   "kind": "right_nomy",
+   "held": [
+    "The pottery class starts at 19:00",
+    "Ate 3 pancakes",
+    "Saved 150",
+    "My sister lives 40 km away",
+    "Shift ends at 6",
+    "Ordered 2 pizzas",
+    "The phone is 3 years old",
+    "I have 9 notifications"
+   ],
+   "his": "When does the pottery class start?",
+   "reply": "Seven in the evening. Have fun getting messy!"
+  },
+  {
+   "id": "r11",
+   "kind": "right_nomy",
+   "held": [
+    "Called the landlord 3 times",
+    "The suite at the Orla Hotel is room 1207",
+    "Paid 220 for the night",
+    "Breakfast at 8",
+    "The pool closes at 10",
+    "Checkout is noon"
+   ],
+   "his": "What room is the suite at the Orla Hotel?",
+   "reply": "Room 1207. Up high, so hopefully nice views!"
+  },
+  {
+   "id": "r12",
+   "kind": "right_nomy",
+   "held": [
+    "My brother's team won 3-1",
+    "The kitchen renovation quote was 12,500",
+    "Bought 2 lamps",
+    "The gym is open 24 hours",
+    "Took 5 photos",
+    "Rode 18 km",
+    "Spent 60 at the market"
+   ],
+   "his": "What was the kitchen renovation quote?",
+   "reply": "Twelve and a half thousand."
+  },
+  {
+   "id": "r13",
+   "kind": "right_nomy",
+   "held": [
+    "Moved desks twice",
+    "The tax deadline is 31 January",
+    "I have 6 tabs open",
+    "Earned 45 in tips",
+    "Drove 90 minutes",
+    "Bought 3 plants",
+    "Read 2 chapters"
+   ],
+   "his": "When is the tax deadline?",
+   "reply": "The 31st of January. Worth getting it done early!"
+  },
+  {
+   "id": "r14",
+   "kind": "right_nomy",
+   "held": [
+    "Did 50 push-ups",
+    "Lukas's flight number is VK 382",
+    "Paid 12 for the taxi",
+    "The kids sleep at 8",
+    "Ordered 4 coffees",
+    "The fridge is 2 years old",
+    "I have 7 days of leave"
+   ],
+   "his": "What's Lukas's flight number?",
+   "reply": "VK 382."
+  },
+  {
+   "id": "r15",
+   "kind": "right_nomy",
+   "held": [
+    "Baked 24 cookies",
+    "The marathon finish time was 3:47",
+    "Spent 80 on shoes",
+    "Woke at 6",
+    "Played 2 games of chess",
+    "Took bus number 14",
+    "The tank holds 50 litres",
+    "Bought 3 melons"
+   ],
+   "his": "What was the marathon finish time?",
+   "reply": "Three hours forty-seven minutes. That's a fantastic run!"
+  },
+  {
+   "id": "k1",
+   "kind": "general_overlap",
+   "held": [
+    "I bought a new bike for 400"
+   ],
+   "his": "How much does a decent bike cost these days?",
+   "reply": "A good commuter bike usually runs around 500 to 800."
+  },
+  {
+   "id": "k2",
+   "kind": "general_overlap",
+   "held": [
+    "The ferry to Marrow Isle takes 2 hours",
+    "The sea was rough"
+   ],
+   "his": "How long is the ferry crossing from Dover to Calais?",
+   "reply": "It's about an hour and a half."
+  },
+  {
+   "id": "k3",
+   "kind": "general_overlap",
+   "held": [
+    "Coffee costs 4.20 at the place near work"
+   ],
+   "his": "How much caffeine is in a cup of coffee?",
+   "reply": "A typical cup has around 95 milligrams."
+  },
+  {
+   "id": "k4",
+   "kind": "general_overlap",
+   "held": [
+    "The marathon finish time was 4:05"
+   ],
+   "his": "How long is a marathon?",
+   "reply": "A marathon is 42.195 kilometres, or about 26.2 miles."
+  },
+  {
+   "id": "k5",
+   "kind": "general_overlap",
+   "held": [
+    "Teodor's dog is 7 years old",
+    "He's a beagle"
+   ],
+   "his": "How long do dogs usually live?",
+   "reply": "Most dogs live around 10 to 13 years, and smaller breeds often last longer."
+  },
+  {
+   "id": "k6",
+   "kind": "general_overlap",
+   "held": [
+    "Paid 1,100 for the new fridge"
+   ],
+   "his": "How long does a fridge typically last?",
+   "reply": "Usually about 10 to 15 years."
+  },
+  {
+   "id": "k7",
+   "kind": "general_overlap",
+   "held": [
+    "The flight to Brenn was 3 hours"
+   ],
+   "his": "How long is a flight from London to New York?",
+   "reply": "Around seven to eight hours."
+  },
+  {
+   "id": "k8",
+   "kind": "general_overlap",
+   "held": [
+    "Only got 5 hours of sleep last night",
+    "Feeling rough"
+   ],
+   "his": "How many hours of sleep do adults need?",
+   "reply": "Most adults need 7 to 9 hours a night."
+  },
+  {
+   "id": "k9",
+   "kind": "general_overlap",
+   "held": [
+    "The tomato plants are 40 cm tall"
+   ],
+   "his": "When should tomato plants go outdoors?",
+   "reply": "Usually after the last frost, once nights stay above about 10°C, which is often mid to late spring."
+  },
+  {
+   "id": "k10",
+   "kind": "general_overlap",
+   "held": [
+    "The pizza place charges 14 for a large"
+   ],
+   "his": "How many slices are in a large pizza?",
+   "reply": "A large pizza usually has 8 slices."
+  },
+  {
+   "id": "k11",
+   "kind": "general_overlap",
+   "held": [
+    "Ran 10k in 52 minutes",
+    "Legs are dead"
+   ],
+   "his": "What's a good 10k time for a beginner?",
+   "reply": "Anything around 60 to 70 minutes is a solid beginner 10k."
+  },
+  {
+   "id": "k12",
+   "kind": "general_overlap",
+   "held": [
+    "The cat weighs 6 kilos",
+    "She loves tuna"
+   ],
+   "his": "How much should an adult cat weigh?",
+   "reply": "Most healthy adult cats weigh about 3.5 to 4.5 kilos."
+  },
+  {
+   "id": "k13",
+   "kind": "general_overlap",
+   "held": [
+    "The train to Halvik takes 50 minutes"
+   ],
+   "his": "How fast does a bullet train go?",
+   "reply": "Many bullet trains cruise at around 300 km/h."
+  },
+  {
+   "id": "k14",
+   "kind": "general_overlap",
+   "held": [
+    "Bought a 50-inch TV for 600"
+   ],
+   "his": "What's the best viewing distance for a 50-inch TV?",
+   "reply": "About 2 to 3 metres is ideal for a 50-inch screen."
+  },
+  {
+   "id": "k15",
+   "kind": "general_overlap",
+   "held": [
+    "Rent is 1,350 a month",
+    "The landlord is slow"
+   ],
+   "his": "What share of income should rent take?",
+   "reply": "A common rule of thumb is around 30% of take-home pay."
+  },
+  {
+   "id": "k16",
+   "kind": "general_overlap",
+   "held": [
+    "The bread from the bakery was 3.50"
+   ],
+   "his": "How long does bread take to rise?",
+   "reply": "Most bread dough needs about 1 to 2 hours for the first rise."
+  },
+  {
+   "id": "k17",
+   "kind": "general_overlap",
+   "held": [
+    "Walked 9,000 steps today",
+    "The weather was nice"
+   ],
+   "his": "How many steps a day is healthy?",
+   "reply": "Around 7,000 to 10,000 steps a day is a great target."
+  },
+  {
+   "id": "k18",
+   "kind": "general_overlap",
+   "held": [
+    "The wedding is on 9 March",
+    "Need a suit"
+   ],
+   "his": "How much does the average wedding cost?",
+   "reply": "It varies a lot, but many come in somewhere around 25,000 to 30,000."
+  },
+  {
+   "id": "k19",
+   "kind": "general_overlap",
+   "held": [
+    "The coffee machine broke after 2 years"
+   ],
+   "his": "How long does a coffee machine usually last?",
+   "reply": "A decent one usually lasts 5 to 10 years with regular descaling."
+  },
+  {
+   "id": "k20",
+   "kind": "general_overlap",
+   "held": [
+    "The water bill is 38 a month",
+    "Took a long shower"
+   ],
+   "his": "How much water should adults drink a day?",
+   "reply": "Roughly 2 to 3 litres, including what comes from food."
+  },
+  {
+   "id": "o1",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The parrot learned 3 new words",
+    "Work was slow today"
+   ],
+   "his": "What's the capital of Peru?",
+   "reply": "Lima, home to around 10 million people."
+  },
+  {
+   "id": "o2",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Painted 2 canvases this weekend"
+   ],
+   "his": "How long does an egg need to boil?",
+   "reply": "About 7 minutes for a jammy yolk, 10 for hard-boiled."
+  },
+  {
+   "id": "o3",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The hamster is 2 years old",
+    "Shift starts at 9"
+   ],
+   "his": "When does spring start?",
+   "reply": "Astronomical spring starts around 20 March in the northern hemisphere."
+  },
+  {
+   "id": "o4",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Knitted a scarf in 5 days"
+   ],
+   "his": "What's a good tip in a restaurant?",
+   "reply": "Around 10 to 20% is typical, depending on where you are."
+  },
+  {
+   "id": "o5",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The goldfish tank holds 40 litres",
+    "The boss is on holiday"
+   ],
+   "his": "How many ounces in a pound?",
+   "reply": "There are 16 ounces in a pound."
+  },
+  {
+   "id": "o6",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Played guitar for an hour",
+    "I have 2 rabbits"
+   ],
+   "his": "What time is it in Tokyo when it's noon in London?",
+   "reply": "It's 9 in the evening in Tokyo, or 8 pm while the UK is on summer time."
+  },
+  {
+   "id": "o7",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Finished a 1,000-piece puzzle"
+   ],
+   "his": "How many feet in a mile?",
+   "reply": "5,280 feet."
+  },
+  {
+   "id": "o8",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The dog walker charges 15 a walk",
+    "The meeting ran 2 hours"
+   ],
+   "his": "What's the boiling point of water in Fahrenheit?",
+   "reply": "212°F at sea level."
+  },
+  {
+   "id": "o9",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Started a pottery class, 6 weeks long"
+   ],
+   "his": "How many teaspoons are in a tablespoon?",
+   "reply": "Three."
+  },
+  {
+   "id": "o10",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The cat naps 16 hours straight"
+   ],
+   "his": "How many weeks are in a year?",
+   "reply": "52 weeks, plus a day or two."
+  },
+  {
+   "id": "o11",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Team lunch on Thursday",
+    "The bird feeder needs refilling"
+   ],
+   "his": "How tall is Mount Everest?",
+   "reply": "About 8,849 metres."
+  },
+  {
+   "id": "o12",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Sketched for 30 minutes",
+    "The puppy chewed a shoe"
+   ],
+   "his": "What's 15% of 80?",
+   "reply": "That's 12."
+  },
+  {
+   "id": "o13",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "I have 4 chickens now",
+    "The deadline moved to Friday"
+   ],
+   "his": "How many centimetres in an inch?",
+   "reply": "2.54 centimetres."
+  },
+  {
+   "id": "o14",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Learning the ukulele",
+    "Worked 50 hours this week"
+   ],
+   "his": "How long should a steak rest after cooking?",
+   "reply": "About 5 to 10 minutes, so the juices settle."
+  },
+  {
+   "id": "o15",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The tortoise is 31 years old"
+   ],
+   "his": "What temperature should a fridge be set to?",
+   "reply": "Around 3 to 5°C, or 37 to 40°F."
+  },
+  {
+   "id": "o16",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Photographed 200 birds this month",
+    "The office moved to floor 4"
+   ],
+   "his": "How many players are on a football team?",
+   "reply": "Eleven per side on the pitch."
+  },
+  {
+   "id": "o17",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The dog ate 2 socks",
+    "Work trip next week"
+   ],
+   "his": "What's the speed of light?",
+   "reply": "About 300,000 kilometres per second."
+  },
+  {
+   "id": "o18",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Crocheted 3 hats"
+   ],
+   "his": "When is the longest day of the year?",
+   "reply": "Around 21 June in the northern hemisphere."
+  },
+  {
+   "id": "o19",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Fed the koi 3 times today",
+    "The client call ran late"
+   ],
+   "his": "How many grams in a kilogram?",
+   "reply": "1,000 grams."
+  },
+  {
+   "id": "o20",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Baked sourdough twice",
+    "I have 2 guinea pigs"
+   ],
+   "his": "What's a normal resting heart rate?",
+   "reply": "Usually 60 to 100 beats per minute for adults."
+  },
+  {
+   "id": "o21",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Climbing gym session, 90 minutes",
+    "The cat knocked over a vase"
+   ],
+   "his": "How many continents are there?",
+   "reply": "Seven."
+  },
+  {
+   "id": "o22",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The promotion review is in May",
+    "The lizard sheds every 6 weeks"
+   ],
+   "his": "What year did the first moon landing happen?",
+   "reply": "1969."
+  },
+  {
+   "id": "o23",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Wrote 800 words of the novel"
+   ],
+   "his": "How many calories in a banana?",
+   "reply": "About 105 for a medium one."
+  },
+  {
+   "id": "o24",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The horse needs new shoes",
+    "Paid 120 for the farrier"
+   ],
+   "his": "What's the freezing point of water in Celsius?",
+   "reply": "0°C."
+  },
+  {
+   "id": "o25",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Played chess for 2 hours",
+    "The fish tank needs cleaning"
+   ],
+   "his": "How long does it take to drive 100 km at 80 km/h?",
+   "reply": "An hour and 15 minutes."
+  },
+  {
+   "id": "o26",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The gardening club has 12 members",
+    "The dog is learning to sit"
+   ],
+   "his": "How many bones are in the human body?",
+   "reply": "An adult has 206."
+  },
+  {
+   "id": "o27",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Covered 3 shifts this week",
+    "The ferret steals keys"
+   ],
+   "his": "What's a fair price for a haircut?",
+   "reply": "Somewhere around 20 to 40 is common for a basic cut."
+  },
+  {
+   "id": "o28",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Painting class on Wednesday",
+    "I have 5 snails in a terrarium"
+   ],
+   "his": "How many litres in a gallon?",
+   "reply": "About 3.79 litres in a US gallon, or 4.55 in an imperial one."
+  },
+  {
+   "id": "o29",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The beagle is 4",
+    "Worked from home"
+   ],
+   "his": "When does daylight saving end in Europe?",
+   "reply": "On the last Sunday of October."
+  },
+  {
+   "id": "o30",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Spent 3 hours on the model railway"
+   ],
+   "his": "How many sides does a hexagon have?",
+   "reply": "Six."
+  },
+  {
+   "id": "o31",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Bought 2 new aquarium plants",
+    "Standup at 9:30"
+   ],
+   "his": "How long should teeth be brushed?",
+   "reply": "Two minutes, twice a day."
+  },
+  {
+   "id": "o32",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The parrot is 12 years old",
+    "Quarterly report due"
+   ],
+   "his": "What's the population of Canada, roughly?",
+   "reply": "Around 40 million."
+  },
+  {
+   "id": "o33",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Hiked 14 km on Sunday",
+    "The cat hates the vacuum"
+   ],
+   "his": "How many minutes in a day?",
+   "reply": "1,440."
+  },
+  {
+   "id": "o34",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Joined a choir, rehearsals twice a week",
+    "I have 3 hens"
+   ],
+   "his": "What's the square root of 144?",
+   "reply": "12."
+  },
+  {
+   "id": "o35",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The rabbit chewed a cable",
+    "Overtime pays 1.5x"
+   ],
+   "his": "How long does rice take to cook?",
+   "reply": "White rice takes about 15 to 18 minutes; brown rice closer to 40."
+  },
+  {
+   "id": "o36",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The gecko eats crickets",
+    "Sold 4 paintings"
+   ],
+   "his": "How far is the Moon from Earth?",
+   "reply": "About 384,000 kilometres on average."
+  },
+  {
+   "id": "o37",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The dog is 30 kilos",
+    "The new manager starts Monday"
+   ],
+   "his": "What's a good temperature for a bedroom at night?",
+   "reply": "Around 16 to 19°C tends to be best for sleep."
+  },
+  {
+   "id": "o38",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "Embroidered 2 cushions",
+    "Got a 1pm meeting"
+   ],
+   "his": "How many tablespoons of coffee per cup?",
+   "reply": "About 1 to 2 tablespoons per 180 ml cup, depending on how strong you like it."
+  },
+  {
+   "id": "o39",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The pony is 9 years old",
+    "Payroll runs on the 25th"
+   ],
+   "his": "How long is a standard football match?",
+   "reply": "90 minutes, split into two 45-minute halves."
+  },
+  {
+   "id": "o40",
+   "kind": "ordinary_nomatch",
+   "held": [
+    "The woodworking project took 6 weekends",
+    "The cat sleeps in the sink"
+   ],
+   "his": "How many hours ahead of London is Dubai?",
+   "reply": "Dubai is 4 hours ahead in winter and 3 while the UK is on summer time."
+  }
+ ]
+}

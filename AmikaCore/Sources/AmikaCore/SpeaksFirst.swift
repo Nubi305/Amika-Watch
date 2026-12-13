@@ -829,8 +829,8 @@ public enum SpeaksFirstGate {
 
 /// The notification's words on a locked screen. With "Keep her words off the locked screen" on, it says only that
 /// she has a word for the person; her words show once the phone is unlocked (the app shows them in the Morning view).
-public enum LockScreenWords {
-    public static let key = "amika.keepWordsOffLockScreen"
+/// The switch's one key is `LockScreenWords.keepOffKey` (LockScreenWords.swift), shared with needs-you.
+extension LockScreenWords {
     public static let hiddenBody = "Amika has a word for you."
 
     public static func body(_ words: String, keepOff: Bool) -> String { keepOff ? hiddenBody : words }
@@ -846,9 +846,9 @@ public struct SpeaksFirstWritten: Sendable, Equatable {
     /// The tagged form of `text`, for her history when it rings ("" for the fixed line: it is filed as said plainly).
     public var raw: String = ""
     public var hers: Bool
-    /// Why her line was dropped ("" when it passed), for the log: never her words or his.
+    /// Why her line was dropped ("" when it passed), for the log: never her words or theirs.
     public var dropped: String
-    /// His turn came while she wrote: nothing is booked, the slot is tried again later.
+    /// The person's turn came while she wrote: nothing is booked, the slot is tried again later.
     public var yielded = false
     /// Her line before the gate, and the prompt her turn had (phone-eval's speaks_first op reports them; the app logs
     /// neither).

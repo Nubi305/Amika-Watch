@@ -278,6 +278,11 @@ public enum NotificationCatalog {
         ]),
         NotificationCategorySpec(identifier: idea, actions: [NotificationActionSpec(openIdea, "Open", opensApp: true)]),
         NotificationCategorySpec(identifier: look, actions: [NotificationActionSpec(letLook, "Let Amika Look", opensApp: true)]),
+        // Needs you (docs/NEEDS_YOU.md): a reminder she booked on the iPhone, answered from the notification.
+        NotificationCategorySpec(identifier: NeedsYouNotification.category, actions: [
+            NotificationActionSpec(NeedsYouNotification.doneAction, NeedsYouAnswer.done.label),
+            NotificationActionSpec(NeedsYouNotification.laterAction, NeedsYouAnswer.later(.inAnHour).label),
+        ]),
         // Her mind runs in the foreground (the GPU is not hers in the background), so Reply opens the app.
         NotificationCategorySpec(identifier: first, actions: [
             NotificationActionSpec(answerHer, "Reply", opensApp: true, textInputButton: "Send", textInputPlaceholder: "Answer her"),
@@ -303,6 +308,8 @@ public enum NotificationRoute: Sendable, Equatable {
     case hearJobResult(server: String, job: String)
     /// The Watch's pending Look (spec 4.7): open the app, take the photo, answer the Watch.
     case look(id: String)
+    /// Needs you: Done or Later (1 hour) on a reminder's notification, for the item `item` (NeedsYouList.reminderId).
+    case needsYou(item: String, NeedsYouAnswer)
     /// speaks-first: the person answered her first word; the app opens and sends it as a turn with her.
     case talk(text: String)
     case open(deepLink: String)
@@ -366,6 +373,16 @@ public enum NotificationRouter {
         case NotificationCatalog.look:
             guard let id = userInfo["look_id"], !id.isEmpty, action == NotificationCatalog.letLook || tap else { return .ignore }
             return .look(id: id)
+        case NeedsYouNotification.category:
+            guard let item = userInfo[NeedsYouNotification.itemKey], item.hasPrefix("reminder:") else {
+                return tap ? .open(deepLink: link ?? "amika://home") : .ignore
+            }
+            switch action {
+            case NeedsYouNotification.doneAction: return .needsYou(item: item, .done)
+            case NeedsYouNotification.laterAction: return .needsYou(item: item, .later(.inAnHour))
+            case _ where tap: return .open(deepLink: link ?? "amika://home")
+            default: return .ignore
+            }
         default:
             return tap ? .open(deepLink: link ?? "amika://home") : .ignore
         }

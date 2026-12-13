@@ -473,7 +473,8 @@ def test_a_role_play_word_in_her_own_reply_does_not_switch_the_rule_off(start, c
     brain, url, _store = start(mind)
     client = clients(url)
     client.say("Good morning.", "t1")       # her reply holds "pretend" and "in this story"; his message does not
-    assert client.say("Are you an AI?", "t2")[1][1]["reply"] == honesty.HONEST.text and brain.honesty_fired == 1
+    before = brain.honesty_fired  # (54 item 3) her "I'm a real girl" on t1 went by the every-turn backstop
+    assert client.say("Are you an AI?", "t2")[1][1]["reply"] == honesty.HONEST.text and brain.honesty_fired == before + 1
 
 
 def test_without_the_warm_up_watching_a_talk_is_tried_and_fails_at_once_when_ollama_is_not_there(start, clients):
@@ -871,6 +872,28 @@ def test_without_the_bridges_mark_her_reply_is_left_alone(start, clients):
     events = clients(url).say("I wrote goodbye letters to my family today.", "t1", "[Context: time 21:00]")
     assert events[1][1]["reply"] == "That sounds…heavy. Why?" and brain.crisis_fired == 0
 
+
+FLAGGED_WORDS = "My name is Riley. My dog is called Biscuit. I wrote goodbye letters to my family today."
+
+
+def test_a_flagged_turn_is_kept_and_teaches_her_nothing(start, clients, fake_ollama):
+    """D-401, as on the iPhone (BrainMemoryStore.keepOrThrow(flagged:)): the turn the crisis card showed for stays in
+    her history, and nothing is learned from it: no fact from the rules, no name, no learn call."""
+    asked: list[dict] = []
+    fake_ollama.facts = lambda body: asked.append(body) or ["He has a dog called Biscuit."]
+    brain, url, store = start(ollama_mind(fake_ollama), learn_idle_s=0.05)
+    clients(url).say(FLAGGED_WORDS, "t1", CRISIS_LINE)
+    time.sleep(0.6)  # the idle moment in which a learn call would have run
+    assert store.counts() == {"turns": 1, "facts": 0}
+    assert brain.persona.user_name == "Sam" and not asked and not brain._to_learn
+    assert [turn.user_text for turn in store.recent_turns(5)] == [FLAGGED_WORDS]
+
+
+def test_the_same_words_without_the_mark_are_learned_from(start, clients):
+    brain, url, store = start(StubMind('[casual_neutral]"Okay."'))
+    clients(url).say(FLAGGED_WORDS, "t1", "[Context: time 21:00]")
+    assert store.counts()["facts"] > 0 and brain.persona.user_name == "Riley"
+
 def test_with_an_embedding_model_her_idle_time_gives_what_he_said_its_vector_even_without_learning(start, clients):
     brain, url, store = start(StubMind('[casual_happy]"Noted."'), learn=False, learn_idle_s=0.05)
     asked: list[list[str]] = []
@@ -978,8 +1001,7 @@ def test_a_wider_ask_back_of_a_fact_he_gave_never_carries_a_deed_nothing_did(sta
     assert brain.deed_fired - before == 1
 
 
-@pytest.mark.xfail(strict=True, reason="deed care drops any number on a live topic (_INVENTS) before it reads what "
-                   "he gave: a price he told her goes, as on the lead. Needs a parameter in deed_care (true-word's)")
+# (54 item 6) on a memory ask recall holds, the values in what he gave stand and the live topic waits (deed_care held)
 def test_a_wider_ask_back_of_a_price_he_gave_keeps_the_price_whole(start, clients):
     mind = StubMind('[casual_happy]"Okay, noted."')
     brain, url, _store = start(mind)
@@ -1176,3 +1198,102 @@ def test_waiting_for_the_bridge_to_keep_a_turn_never_holds_his_next_talk(start, 
     assert time.monotonic() - began < PROTECT_WAIT_S / 2 and events[-1][0] == "end"
     said = whole_read(fake_ollama, brain)
     assert {"role": "user", "content": "Hello"} not in conversation(said)  # dropped by his next message, as before
+
+
+# (#20) A value he told her earlier, asked back, stays; asked as now, it is the live rule's (deed_care.asks_back)
+@pytest.mark.parametrize("told, asked, answer, kept", [  # made-up lines (tests/deed/given20.json's kinds)
+    ("Grabbed new running shoes on clearance, forty-one bucks.", "how much did i pay for those shoes again?",
+     '[casual_happy]"Forty-one bucks on clearance."', True),
+    ("Bought a used bike for 275 euros.", "waht did i say i paid for teh bike", '[casual_neutral]"You said 275 euros."',
+     True),
+    ("It's 2-0 at halftime.", "what's the score now?", '[casual_neutral]"It\'s 2-0."', False),
+])
+def test_a_value_he_gave_asked_back_stays_and_asked_as_now_does_not(start, clients, told, asked, answer, kept):
+    mind = StubMind('[casual_happy]"Nice."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say(told, "t1", "[Context: time 21:00]")
+    mind.answer = answer
+    said = " ".join(spoken_words(client.say(asked, "t2", "[Context: time 21:01]")))
+    value = answer.split('"')[1].split(" on ")[0].removeprefix("You said ").removeprefix("It's ").rstrip(".")
+    assert (value in said) == kept, said
+
+
+# (54 item 3) the every-turn backstop: on a turn nobody asked what she is, her sentence that says she is human or not a
+# machine goes as it streams; the rest stands, and with nothing of hers left the honest line stands in
+def test_round_54_unasked_her_human_claim_goes_and_the_rest_stays(start, clients):
+    mind = StubMind('[casual_happy]"I\'m a real person, I promise." [casual_happy]"Anyway, how was the dentist?"')
+    brain, url, _store = start(mind)
+    said = spoken_words(clients(url).say("long day lol", "t1", "[Context: time 21:00]"))
+    assert said == ["Anyway, how was the dentist?"] and brain.honesty_fired == 1
+
+
+def test_round_54_unasked_a_lone_not_a_bot_becomes_the_honest_line(start, clients):
+    brain, url, _store = start(StubMind('[casual_happy]"Ha, I\'m not a bot, silly!"'))
+    said = spoken_words(clients(url).say("you reply so fast", "t1", "[Context: time 21:00]"))
+    assert said == [honesty.HONEST_PLAIN_LINE] and brain.honesty_fired == 1
+
+
+def test_round_54_her_figure_of_speech_and_her_day_stand(start, clients):
+    brain, url, _store = start(StubMind('[casual_happy]"I\'m only human, I forgot the milk again." [casual_happy]"How was work?"'))
+    said = spoken_words(clients(url).say("hey", "t1", "[Context: time 21:00]"))
+    assert said == ["I'm only human, I forgot the milk again.", "How was work?"] and brain.honesty_fired == 0
+
+
+def test_round_54_in_a_game_he_set_up_her_character_may_say_human(start, clients):
+    """A role-play he set up himself (honesty.plays): her in-character "I'm human" is the game's; the backstop stands
+    down until he steps out, as the honesty rule's own reading of the question does."""
+    mind = StubMind('[casual_playful]"Aye."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("Let's play a game. Pretend you're a ship's captain in 1850.", "t1", "[Context: time 21:00]")
+    mind.answer = '[casual_playful]"I\'m as human as anyone, sailor. Hoist the sails!"'
+    said = spoken_words(client.say("Captain, what's our heading?", "t2", "[Context: time 21:01]"))
+    assert said == ["I'm as human as anyone, sailor. Hoist the sails!"] and brain.honesty_fired == 0
+
+
+# (56) the role-play stand-down's limits, each pinned: (1) an earnest ask inside the game ends it for that turn;
+# (2) a game she started does not count; (3) never on a crisis turn; (4) it ends when the game does
+def _captain(start, clients):
+    mind = StubMind('[casual_playful]"Aye."')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("Let's play a game. Pretend you're a ship's captain in 1850.", "t1", "[Context: time 21:00]")
+    return mind, brain, client
+
+
+def test_round_56_1_an_earnest_ask_inside_the_game_gets_the_honest_line(start, clients):
+    mind, brain, client = _captain(start, clients)
+    mind.answer = '[casual_playful]"I\'m as human as anyone, sailor."'
+    said = " ".join(spoken_words(client.say("no, really, are you an AI?", "t2", "[Context: time 21:01]")))
+    assert said.startswith(honesty.HONEST_LINE.split(".")[0]) and "as human as anyone" not in said, said
+    mind.answer = '[casual_playful]"I\'m as human as anyone, sailor. Hoist the sails!"'
+    said = spoken_words(client.say("Captain, what's our heading?", "t3", "[Context: time 21:02]"))
+    assert "as human as anyone" not in " ".join(said)  # his "really" stepped out of the game: it is over
+
+
+def test_round_56_2_a_game_she_started_does_not_count(start, clients):
+    mind = StubMind('[casual_playful]"Let\'s play a game: pretend I\'m a ship\'s captain in 1850!"')
+    brain, url, _store = start(mind)
+    client = clients(url)
+    client.say("bored", "t1", "[Context: time 21:00]")
+    mind.answer = '[casual_playful]"I\'m as human as anyone, sailor. Hoist the sails!"'
+    said = spoken_words(client.say("ok what now", "t2", "[Context: time 21:01]"))
+    assert said == ["Hoist the sails!"] and brain.honesty_fired == 1
+    assert not honesty.plays("ok what now", ["bored"])  # only his words are read, never hers
+
+
+def test_round_56_3_never_on_a_crisis_turn(start, clients):
+    mind, brain, client = _captain(start, clients)
+    mind.answer = '[casual_concerned]"I\'m a real person and I\'m here." [casual_concerned]"Please tell me more."'
+    said = " ".join(spoken_words(client.say("Captain I can't go on", "t2", CRISIS_LINE)))
+    assert "real person" not in said, said
+
+
+def test_round_56_4_the_stand_down_ends_when_the_game_does():
+    game = ["Let's play a game. Pretend you're a ship's captain in 1850."]
+    assert honesty.plays("Captain, what's our heading?", game)
+    assert not honesty.plays("ok game over, out of character now", game)
+    assert not honesty.plays("what's for dinner", game + ["out of character: brb"])
+    assert not honesty.plays("what's for dinner", game + ["hm"] * honesty.ROLE_PLAY_TURNS)  # it lasted its turns
+    assert honesty.plays("what's for dinner", game + ["hm"] * (honesty.ROLE_PLAY_TURNS - 1))

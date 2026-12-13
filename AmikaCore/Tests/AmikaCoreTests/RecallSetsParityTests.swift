@@ -25,12 +25,12 @@ struct RecallSetsParityTests {
             }
         }
         let repairs = try #require(root["repairs"] as? [[String: Any]])
-        #expect(repairs.count == 452)  // 6d adds 22 made-up checks (31-a, 31-b)
+        #expect(repairs.count == 704)  // 6d adds 22 made-up checks (31-a, 31-b); round 44 the seventh blind set and its traps; round 51 the frames' made-up and honest replies
         for line in repairs {
             let text = line["text"] as? String ?? "", his = line["his"] as? String ?? ""
             let given = line["given"] as? [String] ?? []
             let reply = [BrainSegment(text, "casual_neutral")]
-            let ground = BrainRecallCare.Ground([his] + given)
+            let ground = BrainRecallCare.Ground([his] + given, derive: given)
             let (fallback, index) = BrainRecallCare.fallback(his, last: nil)
             let (said, fired) = (line["kind"] as? String) == "check"
                 ? BrainRecallCare.check(reply, ground: ground, line: fallback)
@@ -51,13 +51,23 @@ struct RecallSetsParityTests {
         #expect(cuts.count >= 400)
         for line in cuts {
             let text = line["text"] as? String ?? "", his = line["his"] as? String ?? ""
-            let ground = BrainRecallCare.Ground([his] + (line["given"] as? [String] ?? []))
+            let ground = BrainRecallCare.Ground([his] + (line["given"] as? [String] ?? []), derive: line["given"] as? [String] ?? [])
             let (kept, fired, seen) = BrainRecallCare.cut([BrainSegment(text, "casual_neutral")], ground: ground)
             if fired != (line["fired"] as? Bool) || seen != (line["seen"] as? Int) || kept.map(\.text) != (line["out"] as? [String] ?? []) {
                 differ.append("cuts \(line["set"] ?? "")/\(line["id"] ?? ""): \(fired) \(kept.map(\.text)) | \(text)")
             }
         }
-        print("RECALLSETS lines \(lines.count) repairs \(repairs.count) numbers \(numbers.count) cuts \(cuts.count) differ \(differ.count)")
+        let trims = try #require(root["trims"] as? [[String: Any]])  // round 44 (2a): the held trim on whole replies
+        #expect(trims.count >= 330)
+        for line in trims {
+            let text = line["text"] as? String ?? "", his = line["his"] as? String ?? ""
+            let ground = BrainRecallCare.Ground([his] + (line["given"] as? [String] ?? []), derive: line["given"] as? [String] ?? [])
+            let (kept, fired, seen) = BrainRecallCare.trimHeld([BrainSegment(text, "casual_neutral")], ground: ground)
+            if fired != (line["fired"] as? Bool) || seen != (line["seen"] as? Int) || kept.map(\.text) != (line["out"] as? [String] ?? []) {
+                differ.append("trims \(line["set"] ?? "")/\(line["id"] ?? ""): \(fired) \(kept.map(\.text)) | \(text)")
+            }
+        }
+        print("RECALLSETS lines \(lines.count) repairs \(repairs.count) numbers \(numbers.count) cuts \(cuts.count) trims \(trims.count) differ \(differ.count)")
         #expect(differ.isEmpty, "\(differ.prefix(20).joined(separator: "\n"))")
     }
 

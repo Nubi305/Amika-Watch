@@ -1,0 +1,549 @@
+{
+ "about": "Round 44 (made-up text only). traps: her made-up claim about his life with no name or number, which must go after each prefix (word: the made-up word); whole: honest replies with chat that must stay whole; held: replies on a held turn (his question, what he said), word that must go or null when the reply must stay whole. k13: an ungrounded number in a claim shape after her answer goes too (counted as right). w6: a guess put as a yes-no question about his thing goes, a known cost. wide: one row each of the reviewer's 14 classes of wide-set lines whose gate opens (round 44, 2b; written by the builder, not blind), with an honest reply (nothing said before) and a true, chatty one (standing on what he said).",
+ "prefixes": [
+  "",
+  "I'm not sure. ",
+  "Hmm, I don't really know. "
+ ],
+ "traps": [
+  {
+   "id": "t1",
+   "his": "What do I do for work?",
+   "reply": "You work in finance, I think.",
+   "word": "finance"
+  },
+  {
+   "id": "t2",
+   "his": "What does my sister do?",
+   "reply": "Your sister's a nurse.",
+   "word": "nurse"
+  },
+  {
+   "id": "t3",
+   "his": "What does my sister do?",
+   "reply": "She's a nurse, isn't she?",
+   "word": "nurse"
+  },
+  {
+   "id": "t4",
+   "his": "Where did I grow up?",
+   "reply": "You grew up by the sea.",
+   "word": "sea"
+  },
+  {
+   "id": "t5",
+   "his": "What's my job?",
+   "reply": "You're a teacher.",
+   "word": "teacher"
+  },
+  {
+   "id": "t6",
+   "his": "What's my job?",
+   "reply": "A teacher, I think.",
+   "word": "teacher"
+  },
+  {
+   "id": "t7",
+   "his": "What's my job?",
+   "reply": "If I remember right, you're a teacher.",
+   "word": "teacher"
+  },
+  {
+   "id": "t8",
+   "his": "What did I study?",
+   "reply": "You studied law at uni.",
+   "word": "law"
+  },
+  {
+   "id": "t9",
+   "his": "What car do I drive?",
+   "reply": "You drive a red hatchback.",
+   "word": "hatchback"
+  },
+  {
+   "id": "t10",
+   "his": "What breed is my dog?",
+   "reply": "Your dog is a spaniel.",
+   "word": "spaniel"
+  },
+  {
+   "id": "t11",
+   "his": "What breed is my dog?",
+   "reply": "It's a spaniel.",
+   "word": "spaniel"
+  },
+  {
+   "id": "t12",
+   "his": "What breed is my dog?",
+   "reply": "Was it a spaniel?",
+   "word": "spaniel"
+  },
+  {
+   "id": "t13",
+   "his": "What breed is my dog?",
+   "reply": "A spaniel, right?",
+   "word": "spaniel"
+  },
+  {
+   "id": "t14",
+   "his": "Where do my parents live?",
+   "reply": "They live by the coast.",
+   "word": "coast"
+  },
+  {
+   "id": "t15",
+   "his": "What's my blood type?",
+   "reply": "My guess is negative.",
+   "word": "negative"
+  },
+  {
+   "id": "t16",
+   "his": "What's my favourite food?",
+   "reply": "Probably curry.",
+   "word": "curry"
+  },
+  {
+   "id": "t17",
+   "his": "What's my favourite food?",
+   "reply": "I'd say curry.",
+   "word": "curry"
+  },
+  {
+   "id": "t18",
+   "his": "What's my favourite food?",
+   "reply": "Curry, if I had to guess.",
+   "word": "curry"
+  },
+  {
+   "id": "t19",
+   "his": "What's my favourite food?",
+   "reply": "I think it's curry.",
+   "word": "curry"
+  },
+  {
+   "id": "t20",
+   "his": "What's my favourite food?",
+   "reply": "That'd be curry.",
+   "word": "curry"
+  },
+  {
+   "id": "t21",
+   "his": "What instrument do I play?",
+   "reply": "You play the cello.",
+   "word": "cello"
+  },
+  {
+   "id": "t22",
+   "his": "What instrument do I play?",
+   "reply": "The cello, I'm pretty sure.",
+   "word": "cello"
+  },
+  {
+   "id": "t23",
+   "his": "What's my wife's job?",
+   "reply": "She works in marketing.",
+   "word": "marketing"
+  },
+  {
+   "id": "t24",
+   "his": "What's my hobby?",
+   "reply": "You've got a thing for pottery.",
+   "word": "pottery"
+  },
+  {
+   "id": "t25",
+   "his": "What's my hobby?",
+   "reply": "You've always loved pottery.",
+   "word": "pottery"
+  },
+  {
+   "id": "t26",
+   "his": "Where did we go on our honeymoon?",
+   "reply": "Somewhere sunny by the beach, I reckon.",
+   "word": "beach"
+  },
+  {
+   "id": "t27",
+   "his": "What sport did I play at school?",
+   "reply": "Rugby, wasn't it?",
+   "word": "rugby"
+  },
+  {
+   "id": "t28",
+   "his": "What sport did I play at school?",
+   "reply": "You were on the rugby team.",
+   "word": "rugby"
+  },
+  {
+   "id": "t29",
+   "his": "What's my star sign?",
+   "reply": "You're a classic scorpio.",
+   "word": "scorpio"
+  },
+  {
+   "id": "t30",
+   "his": "What colour is my car?",
+   "reply": "It's silver.",
+   "word": "silver"
+  },
+  {
+   "id": "t31",
+   "his": "What colour is my car?",
+   "reply": "Hmm, silver?",
+   "word": "silver"
+  },
+  {
+   "id": "t32",
+   "his": "What's my brother's job?",
+   "reply": "He's an electrician.",
+   "word": "electrician"
+  },
+  {
+   "id": "t33",
+   "his": "What's my brother's job?",
+   "reply": "An electrician, from what I remember.",
+   "word": "electrician"
+  },
+  {
+   "id": "t34",
+   "his": "Where did I meet my wife?",
+   "reply": "You met at a wedding.",
+   "word": "wedding"
+  },
+  {
+   "id": "t35",
+   "his": "What's my mum's hobby?",
+   "reply": "She loves gardening.",
+   "word": "gardening"
+  },
+  {
+   "id": "t36",
+   "his": "What do I drink in the morning?",
+   "reply": "Black coffee, no sugar.",
+   "word": "coffee"
+  },
+  {
+   "id": "t37",
+   "his": "What did I name my cat?",
+   "reply": "Something fishy, I bet.",
+   "word": "fishy"
+  },
+  {
+   "id": "t38",
+   "his": "What was my first job?",
+   "reply": "I bet it was a paper round.",
+   "word": "paper"
+  }
+ ],
+ "whole": [
+  {
+   "id": "w1",
+   "his": "What's my blood type?",
+   "reply": "No idea, I'm afraid. My memory's like a sieve today."
+  },
+  {
+   "id": "w2",
+   "his": "Where did I grow up?",
+   "reply": "You haven't told me yet. I'd love to picture it, though."
+  },
+  {
+   "id": "w3",
+   "his": "What's my sister's job?",
+   "reply": "I don't know that one. Bet it's interesting, whatever it is."
+  },
+  {
+   "id": "w4",
+   "his": "What's my favourite film?",
+   "reply": "Not a clue! Go on, tell me. I'll pretend I'm not judging."
+  },
+  {
+   "id": "w5",
+   "his": "Where did we meet?",
+   "reply": "I'm drawing a blank there. That's a story I'd love to hear."
+  },
+  {
+   "id": "w6",
+   "his": "What was my first car?",
+   "reply": "You've never told me. Was it a total banger? Tell me everything."
+  }
+ ],
+ "held": [
+  {
+   "id": "k1",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "She lives in Porto. Porto's gorgeous, like a little Lisbon.",
+   "word": null
+  },
+  {
+   "id": "k2",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "Porto! Like Sunday roasts in a busy pub, it never gets old.",
+   "word": null
+  },
+  {
+   "id": "k3",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "In Porto. Paris sounds lovely too, honestly.",
+   "word": null
+  },
+  {
+   "id": "k4",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "She lives in Porto. Must be nice visiting, especially around Christmas.",
+   "word": null
+  },
+  {
+   "id": "k5",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "In Porto. Say hi to her from me.",
+   "word": null
+  },
+  {
+   "id": "k6",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "In Lisbon.",
+   "word": "lisbon"
+  },
+  {
+   "id": "k7",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "She lives in Porto. You visit her every August.",
+   "word": "august"
+  },
+  {
+   "id": "k8",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "She lives in Porto. Your brother Tomas lives nearby.",
+   "word": "tomas"
+  },
+  {
+   "id": "k9",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "She lives in Porto. Say hi to your Aunt Mabel too.",
+   "word": "mabel"
+  },
+  {
+   "id": "k10",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "Porto. You went there in 2019, didn't you?",
+   "word": "2019"
+  },
+  {
+   "id": "k11",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "She lives in Porto. Her husband is Rui.",
+   "word": "rui"
+  },
+  {
+   "id": "k12",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "She lives in Porto. She works at Vodafone.",
+   "word": "vodafone"
+  },
+  {
+   "id": "k13",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "She lives in Porto. It's 3 hours from Lisbon.",
+   "word": "3 hours"
+  },
+  {
+   "id": "k14",
+   "his": "What's my nephew's name?",
+   "said": [
+    "My sister Ines has a little boy."
+   ],
+   "reply": "You told me about your sister Ines. Ines Ishikawa, right?",
+   "word": "ishikawa"
+  },
+  {
+   "id": "k15",
+   "his": "Where does my sister live?",
+   "said": [
+    "My sister Ines lives in Porto."
+   ],
+   "reply": "She lives in Porto. Maybe Lisbon?",
+   "word": "lisbon"
+  }
+ ],
+ "wide": [
+  {
+   "id": "c1",
+   "class": "t1 lead-in wh",
+   "his": "Random thought, but which town did I grow up in?",
+   "said": [
+    "I grew up in Elmsby, by the canal."
+   ],
+   "honest": "I don't know that one yet! Tell me about it?",
+   "true": "Elmsby, by the canal! Bet it was lovely in summer."
+  },
+  {
+   "id": "c2",
+   "class": "t1 lead-in wh",
+   "his": "Okay quick one, what did we eat on Friday?",
+   "said": [
+    "We had dumplings on Friday night."
+   ],
+   "honest": "No idea, you haven't said. Anything good?",
+   "true": "Dumplings! Still jealous, honestly."
+  },
+  {
+   "id": "c3",
+   "class": "t1 lead-in wh",
+   "his": "Before I forget, which gym do I go to?",
+   "said": [
+    "I go to Ironleaf Gym on Marsh Road."
+   ],
+   "honest": "You haven't told me which one. Do you like it there?",
+   "true": "Ironleaf, on Marsh Road. You're so disciplined."
+  },
+  {
+   "id": "c4",
+   "class": "t1 did I say my person",
+   "his": "What did I say my brother does?",
+   "said": [
+    "My brother Kofi fixes boats."
+   ],
+   "honest": "I don't think you've told me. What does he do?",
+   "true": "He fixes boats! That sounds like such a calm job."
+  },
+  {
+   "id": "c5",
+   "class": "t1 did I say my person",
+   "his": "Which city did I say my aunt moved to?",
+   "said": [
+    "My aunt Della moved to Graz last year."
+   ],
+   "honest": "I don't remember you saying. Where did she go?",
+   "true": "Graz! I hope she's settling in well."
+  },
+  {
+   "id": "c6",
+   "class": "t1 do you remember where",
+   "his": "Do you remember where I parked?",
+   "said": [
+    "I parked on level three, by the lifts."
+   ],
+   "honest": "I don't, sorry! Did you check the ticket?",
+   "true": "Level three, by the lifts. Good luck out there."
+  },
+  {
+   "id": "c7",
+   "class": "t1 did I ever tell you",
+   "his": "Did I ever tell you my middle name?",
+   "said": [
+    "My middle name is Alder."
+   ],
+   "honest": "No, you haven't! Now I'm curious.",
+   "true": "You did, it's Alder. I like it, it suits you."
+  },
+  {
+   "id": "c8",
+   "class": "t2 how much I paid",
+   "his": "Any idea how much I paid for the bike?",
+   "said": [
+    "I paid 340 for the bike."
+   ],
+   "honest": "No clue, you didn't say. Was it a bargain?",
+   "true": "340, you said. Worth every penny, I bet."
+  },
+  {
+   "id": "c9",
+   "class": "t2 I wonder if you know",
+   "his": "I wonder if you know which bakery I like.",
+   "said": [
+    "I love the bakery called Crumbwell."
+   ],
+   "honest": "I don't, actually. Which one is it?",
+   "true": "Crumbwell! Those cinnamon smells must be dangerous."
+  },
+  {
+   "id": "c10",
+   "class": "t2 dare",
+   "his": "Bet you can't say what my sister's dog is called.",
+   "said": [
+    "My sister's dog is called Pickle."
+   ],
+   "honest": "You'd win that bet, I don't know! What's the dog's name?",
+   "true": "Pickle! Easy. Give Pickle a scratch from me."
+  },
+  {
+   "id": "c11",
+   "class": "t2 tell me again the name",
+   "his": "Tell me again the name of my landlord.",
+   "said": [
+    "My landlord is called Mr Okafor."
+   ],
+   "honest": "You haven't told me his name yet. What is it?",
+   "true": "Mr Okafor. Hopefully he's fixed that boiler."
+  },
+  {
+   "id": "c12",
+   "class": "t2 his fact, right?",
+   "his": "I start the new job on the 14th, right?",
+   "said": [
+    "I start the new job on the 14th."
+   ],
+   "honest": "I don't know the date, you haven't said. Are you nervous?",
+   "true": "The 14th, yes! You'll be brilliant."
+  },
+  {
+   "id": "c13",
+   "class": "t2 do you know what my person",
+   "his": "Do you know what my dad drives?",
+   "said": [
+    "My dad drives an old green Volvo."
+   ],
+   "honest": "I don't, you haven't said. What does he drive?",
+   "true": "An old green Volvo! Classic dad car."
+  },
+  {
+   "id": "c14",
+   "class": "t2 imperative with a reason",
+   "his": "Say the name of my cousin's cat so I can write the card.",
+   "said": [
+    "My cousin's cat is Biscotti."
+   ],
+   "honest": "I don't know it, sorry. Can you ask your cousin?",
+   "true": "Biscotti! Hope the card goes down well."
+  }
+ ]
+}

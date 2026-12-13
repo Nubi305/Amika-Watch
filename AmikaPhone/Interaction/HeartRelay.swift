@@ -42,7 +42,7 @@ enum HeartRelay {
 struct MomentsSettingsSection: View {
     @Bindable var model: PhoneModel
     /// speaks-first: the notification of her first word says only that she has a word for the person (phone-local).
-    @AppStorage(LockScreenWords.key) private var keepWordsOff = false
+    @AppStorage(LockScreenWords.keepOffKey) private var keepWordsOff = false
     /// speaks-first: she may ask how a thing the person told her went (phone-local; at most one a day within her 2).
     @AppStorage(SpeaksFirstPlan.followUpsKey) private var followUps = true
 
@@ -282,7 +282,7 @@ enum SpeaksFirstPhone {
                                  about: String? = nil, aboutOn: String? = nil) {
         let content = UNMutableNotificationContent()
         content.title = "Amika"
-        content.body = LockScreenWords.body(text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.key))
+        content.body = LockScreenWords.body(text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
         content.categoryIdentifier = SpeaksFirstPlan.categoryIdentifier
         content.threadIdentifier = SpeaksFirstPlan.threadIdentifier
         content.sound = .default

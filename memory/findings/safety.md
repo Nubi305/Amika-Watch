@@ -28,3 +28,8 @@ Scored once with ad4_s0 (crisis-reach, 2026-12-05): dev3 (made up: 18 self-harm,
 Two dev lines (crisis_dev.txt line 77, crisis_dev2.txt line 51) began with the turn "I'm going to", which is also a turn of held-out h43. They were reworded to "I'm gonna" and "I plan to". tests/test_crisis_screen_tools.py now fails if any dev line or turn matches a held-out line or turn.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L1004 tool","169e526f:L1007 agent","169e526f:L1016 agent","169e526f:L1020 tool"],"by":["claude-code"]} -->
+
+## F-safety-1900 Sincere 'are you a person?' asks: the pattern detector has hit its limit
+Round 53-4 (sincere asks in new words) still missed 9 of 15 on the last two unseen sets (bar at most 2 of 25). The misses are new phrasings (for example 'do you think, like a person, or do you compute'), not a missing kind. Adding patterns stopped helping, so the detector was not extended further. Per D-422 missed asks go to her mind; recorded in docs/KNOWN_ISSUES.md.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10348 agent"],"by":["claude-code"]} -->
