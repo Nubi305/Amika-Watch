@@ -659,7 +659,8 @@ _CHANGE = _Rule(r"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|
 # event is over before it happened (week run 47288326401: "Am I running today?" got "You are. The Riverside 10k.").
 _CANCEL = _Rule(r"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|"
                      r"pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|"
-                     r"(?:is|was|'s) off\b|isn'?t happening|not happening|"
+                     r"(?:is|was|'s) off\b(?!\s+(?:sick|ill|work|today|duty|school))|isn'?t happening|not happening|scrap(?:ped|ping)?|bail(?:ed|ing)?|"
+                     r"not (?:going|doing (?:it|that))\b[^.!?]{0,30}\bany ?more|(?:don'?t|do not|doesn'?t) need (?:the|my|it|to)\b[^.!?]{0,30}\bafter all|"
                      r"can'?t (?:make it|go|do it|run|race|come(?!\s+(?:soon|quick|fast)\w*\s+enough)|play)|won'?t be (?:going|doing|running|racing|coming|able))\b", re.I)
 _CANCEL_WORDS = frozenset(stem(w) for w in "out pulled pull dropped drop called call off cancelled canceled cancel can't "
                           "cannot won't make able going doing coming happening isn't not".split())
@@ -675,6 +676,14 @@ _ANTICIPATION = _Rule(r"\b(?:can'?t|cannot|couldn'?t)\s+(?:wait|come\s+(?:soon|q
                       r"(?:want|wish)\s+\w+\s+(?:to\s+be\s+here|was\s+here|would\s+hurry)\b", re.I)
 _ANOTHER = _Rule(r"\b(?:another|second|other|one more|also)\b", re.I)  # "another exam on Monday" is a thing of its own
 _DELAY = _Rule(r"\b(?:postponed|rescheduled|delayed|put\s+off|pushed(?:\s+back)?|bumped|moved)\b", re.I)
+# A day people read two ways ("next Friday", "Friday next week", "a week on Friday"): a delay to one clears the day
+# rather than guess it (the lead's D-467: she would ask a week early).
+_TWO_WAY_DAY = _Rule(r"\bnext\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\s+"
+                     r"(?:next|the\s+following|after\s+next)\s+week\b|\bweek\s+(?:on|from)\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b", re.I)
+# A call-off of his thing said with "it" and no word of the thing ("it's not happening anymore", "not doing it
+# anymore, bailed"): with one coming event, that event (D-467).
+_CANCEL_IT = _Rule(r"\b(?:it\s?'?s|it\s+is|that\s?'?s|that\s+is)\s+(?:off|not\s+happening|cancell?ed)\b|\bnot\s+(?:going|doing\s+(?:it|that))\b"
+                   r"[^.!?]{0,30}\bany\s?more\b|\bbail(?:ed)?\b|\bscrapped\s+it\b|\bcalled\s+it\s+off\b", re.I)
 
 
 def _values(text: str) -> set[str]:
@@ -852,14 +861,14 @@ _OUTCOME_PRONOUN = _Rule(r"^\W*(?:(?:oh|well|yeah|yes|so|honestly)\W+)*(?:it|we|
 # word of his own once "my sister" is read as her name ("Dev's interview went well for me too"). A capital before "'s"
 # is a person only when it is no day or common word ("Today's interview", "Monday's exam", "What's").
 _OWNER_PRONOUNS = frozenset({"his", "her", "their"})
-_OWNER_KIN = frozenset(r for r in _RELATIONS if " " not in r)
+_OWNER_KIN = frozenset(r for r in _RELATIONS if " " not in r) | frozenset({"mate", "pal", "buddy", "bestie"})
 _NOT_OWNER = _NOT_A_NAME | frozenset("Here What Who Where How Today Tonight Tomorrow Yesterday Last Next Everyone Everybody "
                                      "Everything Nothing Nobody Something Someone Somebody Let".split())
 _GAP_WORDS = frozenset("the a an this that these those my your our its no some any is was were has had got gets went been "
                        "being going not".split())
 _TOKEN = _Rule(r"[A-Za-z][\w'-]*|\d[\w.,/%-]*")
 _CLAUSE_BREAK = _Rule(r"[,;]|\b(?:and|but|so|because|while|though)\b", re.I)
-_NAMING_KIN = _Rule(rf"\b(?i:my|our)\s+(?i:{_RELATION})(?:s'?|'s)?(?![\w'])")
+_NAMING_KIN = _Rule(rf"\b(?i:my|our)\s+(?i:{_RELATION}|mate|pal|buddy|bestie)(?:s'?|'s)?(?![\w'])")
 _FIRST_PERSON = _Rule(r"\b(?:i|me|my|mine|we|us|our)\b", re.I)
 _NAME_ONLY = _Rule(_NAME_WORD)
 _MINE = _Rule(r"\b(?:mine|ours)\b", re.I)
@@ -878,6 +887,8 @@ def _owner_of(word: str) -> Optional[tuple[str, str]]:
             return "kin", base.lower()
         if _NAME_ONLY.fullmatch(base) and base not in _NOT_OWNER:
             return "name", base
+        if base.isalpha() and base.islower() and base.capitalize() not in _NOT_OWNER and _folded(base) in _given_names():
+            return "name", base  # texting in lower case: "sam's driving test" (D-467)
         return None
     base = w[:-2] if low.endswith("s'") else w[:-1] if low.endswith("s") else ""
     if base.lower() in _OWNER_KIN:
@@ -885,6 +896,21 @@ def _owner_of(word: str) -> Optional[tuple[str, str]]:
     if base and _NAME_ONLY.fullmatch(base) and base not in _NOT_OWNER and _folded(base) in _given_names():
         return "name", base  # "Toms pitch"
     return None
+
+
+def _anothers_answer(text: str, topic: frozenset[str]) -> bool:
+    """The lead's D-467: after she asked about his thing, a line about another person's thing ("my brother's wedding was
+    great") that names none of his thing's words is not his answer. Another person's: a kin's or a name's possessive,
+    or his/their, before a word that is not a small word."""
+    if topic & stems(text):
+        return False
+    tokens = [m.group(0) for m in _TOKEN.finditer(straight(text))]
+    for i, word in enumerate(tokens[:-1]):
+        owner = _owner_of(word)
+        if owner and (owner[0] != "pronoun" or owner[1] in ("his", "their")) and tokens[i + 1].lower() not in _GAP_WORDS \
+                and tokens[i + 1].lower() not in _STOP:
+            return True
+    return False
 
 
 def _has_person(text: str) -> bool:
@@ -1599,9 +1625,16 @@ class MemoryStore:
         if not (_CHANGE.search(text) or cancel):
             return False
         topic = stems(text) - _CHANGE_WORDS - (_CANCEL_WORDS if cancel else frozenset())
+        facts = [f for f in self.facts() if f.kind in ("said", "learned", "core") and f.at < before and f.key not in keep]
+        if cancel and _CANCEL_IT.search(text) and not any(topic & stems(f.text) - _WHEN_WORDS for f in facts):
+            today = date.fromtimestamp(before).isoformat()
+            open_keys = {t.key for t in self.threads() if t.state != "settled"}
+            coming = [f for f in facts if f.event_on and f.event_on >= today and f.key in open_keys]
+            if len(coming) == 1:  # "it's not happening anymore" with one thing of his coming up
+                self.retire(coming[0].key, before)
+                return False
         if not topic:
             return False
-        facts = [f for f in self.facts() if f.kind in ("said", "learned", "core") and f.at < before and f.key not in keep]
         if cancel:
             today = date.fromtimestamp(before).isoformat()
             coming = [(len(topic & stems(f.text) - _WHEN_WORDS), f) for f in facts if f.event_on and f.event_on >= today]
@@ -1645,8 +1678,8 @@ class MemoryStore:
         self.learn(fact.key, fact.kind, text, at=at, event_on=None, person=fact.person)
         with self.lock:
             assert self.db is not None
-            self.db.execute("UPDATE threads SET event_on = NULL, text = ?, said_at = ? WHERE key = ? AND state = 'open'",
-                            (one_line(text), at, fact.key))
+            self.db.execute("UPDATE threads SET event_on = NULL, said_at = ? WHERE key = ? AND state = 'open'",
+                            (at, fact.key))  # his words stay the thread's (D-467)
 
     def _move_event(self, fact: Fact, day: date, at: float) -> None:
         """An event he moved: its words with the new day in place of the old one (the old words go to history), its day
@@ -1660,8 +1693,8 @@ class MemoryStore:
         self.learn(fact.key, fact.kind, text, at=at, event_on=day.isoformat(), person=fact.person)
         with self.lock:
             assert self.db is not None
-            self.db.execute("UPDATE threads SET event_on = ?, text = ? WHERE key = ? AND state != 'settled'",
-                            (day.isoformat(), one_line(text), fact.key))
+            self.db.execute("UPDATE threads SET event_on = ? WHERE key = ? AND state != 'settled'",
+                            (day.isoformat(), fact.key))  # the new day is data; his words stay the thread's (D-467)
 
     def learn_from(self, user_text: str, at: Optional[float] = None) -> int:
         """Everything the rules find in one message of his: the core facts and the older rules, the people, and what
@@ -1686,6 +1719,8 @@ class MemoryStore:
         ruled = [s for s in _sentences(user_text) if facts_from(s)]  # said once already, by its rule
         for chunk in chunks_from(user_text, skip=ruled):
             day = event_day(chunk, said_on)
+            if day is not None and _DELAY.search(chunk) and _TWO_WAY_DAY.search(chunk):
+                day = None  # "moved to next Friday": cleared, not guessed
             moved = False
             for sentence in _sentences(chunk):  # what changed is said in one sentence: its topic is that sentence's
                 moved |= self._corrects(sentence, at, keys, day)
@@ -1693,7 +1728,7 @@ class MemoryStore:
             count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None)
             keys.add(key)
             found = thread_of(chunk, said_on)
-            if found is not None and not moved and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled + spoken) \
+            if found is not None and not moved and not _CANCEL.search(chunk) and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled + spoken) \
                     and not self._same_thread(chunk, at, found[0]):
                 self._open_thread(key, chunk, at, found[0])  # not his answer to the one it settles ("it went well on Friday")
         return count
@@ -1779,7 +1814,8 @@ class MemoryStore:
             if thread.said_at >= at or thread.state == "settled":
                 continue
             if thread.state == "asked" and (thread.asked_at or 0) <= at:
-                settled.append(thread)
+                if not _anothers_answer(user_text, _topic(thread.text)):
+                    settled.append(thread)
             elif thread.state == "open":
                 started = date.fromisoformat(thread.event_on) if thread.event_on else date.fromtimestamp(thread.said_at) + timedelta(days=1)
                 topic = _topic(thread.text)

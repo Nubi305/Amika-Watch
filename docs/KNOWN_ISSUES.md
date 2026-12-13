@@ -63,10 +63,15 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
-- **Someone else's same-named thing can still settle his thread (round F, memory.py `told_outcome`):** on parity-guard's
-  held-out set 2, 1 of 10 lines about another person's same-named thing settled his open thread (lowercase "jess's"
-  is not read as an owner; an "X was in/at <place>" mention also settles 4 of 10 on the mention side). Known miss; no
-  new patterns for it in F, and 10 fresh other-owner rows go in the next stranger set.
+- **Her follow-up threads, what round F still misses (fable-review-core's blind round on F, a stranger's 170 cases, Swift =
+  Python; counts are that round's, before the D-467 fix round; no fix asked for these):**
+  - a delay with no new day keeps the old day: 3 of 10;
+  - a looking-forward line opens a second thread: 6 of 15;
+  - told how it went without naming the thing, and not asked first: stays open, 9 of 9;
+  - an ordinary line opens a thread: 3 of 30 (one is a past "on <weekday>" dated forward, which the lead does too).
+  The D-467 fixes (a delay to a day read two ways clears the day; another person's thing does not settle his thread,
+  asked or not; a call-off opens no thread; a moved thread keeps his words) were measured on parity-guard's own set 3,
+  which was read while fixing. The reviewer's rerun is the blind count.
 - **A sentence the diet rule files opens no thread (memory.py `learn_from`, MemoryStore.swift the same):**
   "My allergy test is on Tuesday." is filed as a diet fact (checked: one fact, no thread), and a rule-filed sentence opens no thread, so she does not
   ask how the test went. Known miss from round F's anticipation check; not fixed in F.

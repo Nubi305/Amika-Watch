@@ -108,4 +108,36 @@ struct MemoryRound24Tests {
         }
         #expect(try store.threads().filter { $0.state == "open" }.map(\.text) == ["My interview is on Friday."])
     }
+
+    /// The lead's D-467 fix round, memory.py's `test_d467_fix_round`.
+    @Test(arguments: [
+        ("They moved my audition to next Friday.", false, "open", nil as String?),
+        ("They moved my audition to Saturday.", false, "open", "2026-12-12"),
+        ("my brother's wedding was great though", true, "asked", "2026-12-10"),
+        ("The audition went fine.", true, "settled", "2026-12-10"),
+        ("it's not happening anymore", false, "settled", "2026-12-10"),
+    ])
+    func d467FixRound(_ later: String, _ asked: Bool, _ state: String, _ day: String?) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("amika-d467-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let start = 1796572800.0  // Sun 2026-12-06 12:00 UTC
+        let clock = Clock(start)
+        let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { clock.now },
+                                    zone: TimeZone(identifier: "UTC")!)
+        try store.addTurn(turnId: "t0", userText: "My audition is on Thursday.", replyText: "Mm.", replyRaw: "Mm.")
+        _ = try store.learnFrom("My audition is on Thursday.")
+        let key = try #require(try store.threads().first).key
+        clock.set(start + (asked ? 5 : 2) * 86400)
+        if asked { try store.markAsked(key: key, at: clock.now - 60) }
+        try store.addTurn(turnId: "t1", userText: later, replyText: "Mm.", replyRaw: "Mm.")
+        _ = try store.learnFrom(later)
+        let got = try store.threads().map { "\($0.text)|\($0.state)|\($0.eventOn ?? "nil")" }
+        #expect(got == ["My audition is on Thursday.|\(state)|\(day ?? "nil")"])
+    }
+
+    @Test func d467ALowerCaseNameIsAnotherPersons() {
+        #expect(!MemoryRules.toldOutcome("sam's audition went great", topic: MemoryRules.topic("My audition is on Thursday."),
+                                         named: false, thread: "My audition is on Thursday."))
+    }
 }

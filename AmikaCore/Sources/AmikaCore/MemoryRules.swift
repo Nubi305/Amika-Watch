@@ -838,7 +838,7 @@ public enum MemoryRules {
     static let personIs = PyRegex(#"\b("# + nameWord + #")\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?("# + relation + #")\b"#)
     static let child = PyRegex(#"\b("# + nameWord + #")\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+("# + nameWord + ")")
     static let change = PyRegex(#"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more|rescheduled|delayed|put off|pushed(?:\s+back)?|bumped|brought forward)\b"#, ignoreCase: true)
-    static let cancel = PyRegex(#"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|(?:is|was|'s) off\b|isn'?t happening|not happening|can'?t (?:make it|go|do it|run|race|come(?!\s+(?:soon|quick|fast)\w*\s+enough)|play)|won'?t be (?:going|doing|running|racing|coming|able))\b"#, ignoreCase: true)
+    static let cancel = PyRegex(#"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|(?:is|was|'s) off\b(?!\s+(?:sick|ill|work|today|duty|school))|isn'?t happening|not happening|scrap(?:ped|ping)?|bail(?:ed|ing)?|not (?:going|doing (?:it|that))\b[^.!?]{0,30}\bany ?more|(?:don'?t|do not|doesn'?t) need (?:the|my|it|to)\b[^.!?]{0,30}\bafter all|can'?t (?:make it|go|do it|run|race|come(?!\s+(?:soon|quick|fast)\w*\s+enough)|play)|won'?t be (?:going|doing|running|racing|coming|able))\b"#, ignoreCase: true)
     static let cancelWords: Set<String> = Set("out pulled pull dropped drop called call off cancelled canceled cancel can't cannot won't make able going doing coming happening isn't not"
         .split(separator: " ").map { stem(String($0)) })
     static let changeWords: Set<String> = Set("moved move change changed switch switched quit resigned longer anymore instead actually used sold broke split cancelled canceled postponed now rescheduled delayed put off pushed back bumped brought forward"
@@ -848,6 +848,10 @@ public enum MemoryRules {
     static let another = PyRegex(#"\b(?:another|second|other|one more|also)\b"#, ignoreCase: true)
     /// F-3 (lead; memory.py `_DELAY`): a thing put off with no new day stays one thread, open and undated.
     static let delay = PyRegex(#"\b(?:postponed|rescheduled|delayed|put\s+off|pushed(?:\s+back)?|bumped|moved)\b"#, ignoreCase: true)
+    /// memory.py `_TWO_WAY_DAY` (D-467): a day read two ways; a delay to one clears the day.
+    static let twoWayDay = PyRegex(#"\bnext\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\s+(?:next|the\s+following|after\s+next)\s+week\b|\bweek\s+(?:on|from)\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b"#, ignoreCase: true)
+    /// memory.py `_CANCEL_IT` (D-467): a call-off said with "it" and no word of the thing.
+    static let cancelIt = PyRegex(#"\b(?:it\s?'?s|it\s+is|that\s?'?s|that\s+is)\s+(?:off|not\s+happening|cancell?ed)\b|\bnot\s+(?:going|doing\s+(?:it|that))\b[^.!?]{0,30}\bany\s?more\b|\bbail(?:ed)?\b|\bscrapped\s+it\b|\bcalled\s+it\s+off\b"#, ignoreCase: true)
     static let feelsRule = PyRegex(#"\bi(?:\s?'?m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)"#, ignoreCase: true)
 
     public static func isDiet(_ text: String) -> Bool { diet.test(text) || (dislike.test(text) && food.test(text)) }
@@ -1131,7 +1135,7 @@ public enum MemoryRules {
     // the thread ("Dev's interview", "my sister's exam", "her exam"; one word may stand between, not a determiner or a
     // verb) makes it theirs, unless the clause holds a first-person word of his own once "my sister" is read as her name.
     static let ownerPronouns: Set<String> = ["his", "her", "their"]
-    static let ownerKin: Set<String> = Set(relation.components(separatedBy: "|").filter { !$0.contains(" ") })
+    static let ownerKin: Set<String> = Set(relation.components(separatedBy: "|").filter { !$0.contains(" ") }).union(["mate", "pal", "buddy", "bestie"])
     static let notOwner: Set<String> = notAName.union("""
         Here What Who Where How Today Tonight Tomorrow Yesterday Last Next Everyone Everybody Everything Nothing Nobody \
         Something Someone Somebody Let
@@ -1141,7 +1145,7 @@ public enum MemoryRules {
         """.split(separator: " ").map(String.init))
     static let token = PyRegex(#"[A-Za-z][\w'-]*|\d[\w.,/%-]*"#)
     static let clauseBreak = PyRegex(#"[,;]|\b(?:and|but|so|because|while|though)\b"#, ignoreCase: true)
-    static let namingKin = PyRegex(#"\b(?i:my|our)\s+(?i:"# + relation + #")(?:s'?|'s)?(?![\w'])"#)
+    static let namingKin = PyRegex(#"\b(?i:my|our)\s+(?i:"# + relation + #"|mate|pal|buddy|bestie)(?:s'?|'s)?(?![\w'])"#)
     static let firstPerson = PyRegex(#"\b(?:i|me|my|mine|we|us|our)\b"#, ignoreCase: true)
     static let nameOnly = PyRegex(nameWord)
     static let mine = PyRegex(#"\b(?:mine|ours)\b"#, ignoreCase: true)
@@ -1156,6 +1160,10 @@ public enum MemoryRules {
             let base = String(w.dropLast(2))
             if ownerKin.contains(base.lowercased()) { return ("kin", base.lowercased()) }
             if nameOnly.fullmatch(base) != nil && !notOwner.contains(base) { return ("name", base) }
+            if !base.isEmpty, base.unicodeScalars.allSatisfy({ (97...122).contains($0.value) }),
+               !notOwner.contains(base.prefix(1).uppercased() + base.dropFirst()), givenNames.contains(folded(base)) {
+                return ("name", base)  // texting in lower case: "sam's driving test" (D-467)
+            }
             return nil
         }
         let base = low.hasSuffix("s'") ? String(w.dropLast(2)) : low.hasSuffix("s") ? String(w.dropLast(1)) : ""
@@ -1164,6 +1172,21 @@ public enum MemoryRules {
             return ("name", base)  // "Toms pitch"
         }
         return nil
+    }
+
+    /// memory.py `_anothers_answer` (D-467): after she asked, a line about another person's thing that names none of
+    /// his thing's words is not his answer.
+    static func anothersAnswer(_ text: String, topic: Set<String>) -> Bool {
+        if !topic.isDisjoint(with: stems(text)) { return false }
+        let tokens = token.finditer(straight(text)).map { $0.group(0) ?? "" }
+        guard tokens.count > 1 else { return false }
+        for i in 0..<(tokens.count - 1) {
+            guard let owner = ownerOf(tokens[i]) else { continue }
+            if owner.kind == "pronoun" && !["his", "their"].contains(owner.owner) { continue }
+            let next = tokens[i + 1].lowercased()
+            if !gapWords.contains(next) && !stop.contains(next) { return true }
+        }
+        return false
     }
 
     /// A thread's words name someone besides him: a kin word or a name (memory.py `_has_person`).

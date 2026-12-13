@@ -116,3 +116,37 @@ def test_looking_forward_to_an_open_threads_day_opens_no_second_thread(tmp_path,
     open_ = [t.text for t in store.threads() if t.state == "open"]
     store.close()
     assert open_ == ["My interview is on Friday."], open_
+
+
+# The lead's D-467 fix round (made-up lines): (later line, asked first, the thread's state, its day) for an audition
+# said on Sun 2026-12-06 to be on Thursday 2026-12-10; a later line on Tue 2026-12-08, or the Friday after when asked.
+D467 = [
+    ("They moved my audition to next Friday.", False, "open", None),  # read two ways: cleared, not guessed
+    ("They moved my audition to Saturday.", False, "open", "2026-12-12"),
+    ("my brother's wedding was great though", True, "asked", "2026-12-10"),  # not his answer
+    ("The audition went fine.", True, "settled", "2026-12-10"),
+    ("it's not happening anymore", False, "settled", "2026-12-10"),  # called off with "it": retired
+]
+
+
+@pytest.mark.parametrize("later, asked, state, day", D467)
+def test_d467_fix_round(tmp_path, later, asked, state, day):
+    start = 1796572800.0  # Sun 2026-12-06 12:00 UTC
+    clock = {"now": start}
+    store = M.MemoryStore(tmp_path / "memory.sqlite3", clock=lambda: clock["now"])
+    store.add_turn("t0", "My audition is on Thursday.", "Mm.", "Mm.")
+    store.learn_from("My audition is on Thursday.")
+    key = store.threads()[0].key
+    clock["now"] = start + (5 if asked else 2) * 86400
+    if asked:
+        store.mark_asked(key, clock["now"] - 60)
+    store.add_turn("t1", later, "Mm.", "Mm.")
+    store.learn_from(later)
+    threads = store.threads()
+    store.close()
+    assert [(t.text, t.state, t.event_on) for t in threads] == [("My audition is on Thursday.", state, day)]
+
+
+def test_d467_a_lower_case_name_is_another_persons():
+    assert not M.told_outcome("sam's audition went great", M._topic("My audition is on Thursday."), False,
+                              "My audition is on Thursday.")
