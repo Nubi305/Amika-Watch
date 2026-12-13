@@ -374,3 +374,26 @@ Rejected: not stated.
 Running tools/get_crisis_screen_model.py from amika-watch-bridge (commit a8842b02) under a bare scratch venv failed with `ModuleNotFoundError: No module named 'scipy'` (bridge/crisis_model.py imports scipy.special). Fix: installed scipy and numpy with pip into the scratch venv; then the script fetched and verified the pinned BAAI/bge-small-en-v1.5 at 5c38ec7c405e (licence mit), 128M, into the scratch models folder.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9456 tool","dc57bcd2:L9461 agent","dc57bcd2:L9462 tool"],"by":["claude-code"]} -->
+
+## D-1213 Round 68 verdict: nothing against merging phone-meaning at a8842b02
+Decision: nothing in the review stands against merging phone-meaning at a8842b02, as a library with no caller (nothing calls near, fill, seed or forgetAll; every facts.vec is NULL).
+Why: the 34 Linux tests pass and the yield test fails without the yield, so the yield is held in place; the blind recall shows meaning adds answers to word recall (68-1), and the floor and Delete All items are for the commit that first wires meaning in.
+Rejected: not stated.
+Why: the blind recall run counts as evidence because the stranger's 160 memory rows and 90 questions were pushed before any run, and the run was done once.
+Why: meaning must be added to word recall, not replace it. On the no-shared-word class (30 questions), words found 4, meaning at 0.65 found 10, and meaning with no floor found 25; together at 0.65 they find 13 of 30. Alone at 0.65 meaning loses 2 shared-word answers and 3 others that words find.
+Why the recall floor is deferred: the 0.65 default floor was set on row-against-row sets, and for a question it cuts 15 of the 25 answers that are among the 8 nearest, so recall needs its own floor when meaning is first wired in.
+Why the Delete All item is deferred: Delete All does not yet call the function that drops the in-memory vectors, and the existing tripwire test guards only the export; nothing is held in memory today because nothing calls near, fill, seed or forgetAll.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["dc57bcd2:L9566 agent","dc57bcd2:L9573 agent"],"by":["claude-code"]} -->
+
+## F-phone-1209 Round 68 blind recall: meaning and words find different answers; the 0.65 floor is too high for questions
+Round 68 (phone-meaning a8842b02, stranger's set run once): the answer row was found among the 8 nearest. Shared word (20 asks): words 20, meaning at 0.65 18, meaning with no floor 20. No shared word (30): words 4, meaning at 0.65 10, no floor 25. Nothing answers (20, any row offered): words 14 false answers, meaning at 0.65 1. Near miss (20, a look-alike row offered): words 20, meaning at 0.65 12, no floor 18. At 0.65 the two methods together find 13 of the 30 no-shared-word asks.
+Findings: 68-1 meaning must add to word recall, not replace it (alone at 0.65 it loses 2 shared-word answers and 3 others that words find). 68-2 the 0.65 default floor was set on row-against-row sets; for a question it cuts 15 of the 25 answers that are among the 8 nearest, so recall needs its own floor. 68-3 closeness does not tell whose fact a row is (someone else's birthday, the other pet's vet).
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9523 tool","dc57bcd2:L9535 tool","dc57bcd2:L9540 agent","dc57bcd2:L9573 agent"],"by":["claude-code"]} -->
+
+## F-phone-1210 phone-meaning: the yield is needed; Delete All does not yet drop the vectors
+Round 68 (phone-meaning a8842b02): MeaningSharesAThreadTests' test aTaskBesideAnEndlessFillRunsOnTheSameThread passes with the `await Task.yield()` in MeaningEncoder and fails after 10.028 s without it (`a task on meaning's thread did not run in 10 s while vectors read: vectors must yield`). Checked in a scratch worktree only. 34 tests in 8 suites pass on Linux (swift test --filter MeaningSharesAThread|MeaningFillTripwire|MeaningOneGate|MeaningRank|MeaningEncoder). Not run here: real-file Swift tests, crisis suites, the app.
+68-4: Delete All does not call the function that drops the in-memory vectors (no forgetAll caller yet); the tripwire test guards only the export, so nothing held in memory is cleared by Delete All. 68-5: the exported vector is the known open item. 68-6 (nit): MeaningEncoder.query can sleep up to 200 ms on the caller's thread, and nothing keeps that caller off the main actor.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9555 tool","dc57bcd2:L9558 agent","dc57bcd2:L9563 tool","dc57bcd2:L9566 agent","dc57bcd2:L9567 tool"],"by":["claude-code"]} -->
