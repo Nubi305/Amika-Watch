@@ -250,9 +250,9 @@ Rejected: merging 180a9249 as it stands.
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8151 tool","dc57bcd2:L8135 agent"],"by":["claude-code"]} -->
 
 ## F-fable-app-review-1210 his-life 180a9249 grounds any two numbers he gave, so unrelated made-up sums and differences st
-On his-life 180a9249 (round 58), BrainTurn.swift:247 and brain.py:667 pass `derive: recallGiven` (Python `derive=given`) to the grounding, so any two numbers he ever gave ground their sum or difference, whatever they are about. On 5 of 5 follow-up rows where his unrelated numbers sat in held rows, a made-up age, rent, year, month and years married stayed; the lead's tree cuts all 5. Blind round 58 bars were otherwise met (246 rows, Swift equals Python on all 246). Merge needs this fixed (the 54b rerun, T-149).
+On his-life 180a9249 (round 58), BrainTurn.swift:247 and brain.py:667 pass `derive: recallGiven` (Python `derive=given`), so any two numbers he ever gave ground their sum or difference, whatever they are about. On 5 of 5 follow-up rows where his unrelated numbers sat in held rows, a made-up age, rent, year, month and years married stayed; the lead's tree cuts all 5. Round 60 (narrowed to 54b on his-life 91414f61): 1 of 5 unrelated-number rows still stands; the merge bar is 0 of 5, so the 54b rerun is not yet a merge.
 
-<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8079 tool","dc57bcd2:L8106 tool","dc57bcd2:L8100 tool","dc57bcd2:L8135 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["dc57bcd2:L8079 tool","dc57bcd2:L8106 tool","dc57bcd2:L8100 tool","dc57bcd2:L8135 agent","dc57bcd2:L8374 tool","dc57bcd2:L8384 tool","dc57bcd2:L8402 tool"],"by":["claude-code"]} -->
 
 ## F-review-1200 Fable app review: where the reads stand (2026-12-13)
 Review branch head 832e9c1d; rounds are kept in docs/reviews/fable-app.md. phone-turn b5bc7485..dc121666 (Round 56): no MUST, no SHOULD, two nits; can merge on a green Compile. ways-in 070c3602 (Round 57): can merge, with two SHOULD and three NIT. his-life 180a9249 (Round 58): word to the lead is 'not yet' because of one MUST (any two numbers he gave now ground their sum or difference; 5 of 5 rows with made-up numbers stood on 180a9249). Waiting on the lead's ruling on his-life and the queued shas (phone-turn part 2, memory-see, needs-you round 2).
@@ -263,3 +263,18 @@ Review branch head 832e9c1d; rounds are kept in docs/reviews/fable-app.md. phone
 Seen 2026-12-13 in the Fable app review of ways-in 070c3602 (Round 57). Two D-447 parts are pinned only by rule tests in AmikaCore, not in the app: a link never starts the microphone (D-1204), and the crisis card shows before first run (D-1205 says the card is owed until it is seen on screen). The review's link lint was passed by 19 of its 27 tries. This is what the reviewer saw; it is not stated as a rule.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8140 agent"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1211 Round 60 probes: how the Python and Swift probes are run
+The round 60 Python probe is docs/reviews/tests-on-lead/fable_round55_full_turn_pinned.py.txt copied to amika-brain/tests/test_fable_r55.py. Run it from amika-brain/ with R47IN set to the input file and R47OUT set to an existing folder, then pytest -q tests/test_fable_r55.py; 309 rows took about 33 to 43 s per tree. The Swift probe is docs/reviews/tests-on-lead/fable_round53_full_turn_probe_store.swift.txt copied into AmikaCore/Tests/AmikaCoreTests/. Build the Swift tests in the background first; the lead tree's build took several minutes.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8327 agent","dc57bcd2:L8335 agent","dc57bcd2:L8373 agent","dc57bcd2:L8374 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1210 Round 60: his-life 91414f61 on the 54b rerun misses the merge bars
+Python probe on the lead 9fda6f61 and his-life 91414f61, 309 rows (round 58's 246 blind rows, the 13 follow-up rows, and 50 new rows in five classes). Derived values lost: lead 18 of 30, his-life 15 of 30 (bar: at most 8). Unrelated-number rows where the made-up value stays: lead 0 of 5, his-life 1 of 5 (bar 0 of 5). Wrong number from an unrelated row stays 8 of 10 on both trees. True held value lost 3 of 30 on both. Made-up stays 5 of 40 on both. Verdict: not merged as it stands. Doc at d974d8dd.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8374 tool","dc57bcd2:L8382 agent","dc57bcd2:L8384 tool","dc57bcd2:L8393 tool","dc57bcd2:L8402 tool"],"by":["claude-code"]} -->
+
+## F-phone-1206 Round 59: phone-turn fb4eb843 can give a Talk a second fixed line during Delete All
+phone-turn fb4eb843 (round 59, item 59-1, SHOULD): if a Talk's last chunk has come and a resent missing chunk arrives just after the wipe begins, the wipe answers it once and the new 5-second clock answers it again. Two tests in docs/reviews/tests-on-lead/fable_round59_one_line.swift.txt (suite FableRound59OneLine) fail on fb4eb843. On Linux the 78 tests in 8 suites gave 76 passing, the 2 failing, and the 2000 interleaving seeds passing. The interleaving test replays PhoneModel's glue by hand, so the app's await order is not under test. The lead ruled 59-1 fixed before phone-turn's Compile. Doc at abfbca53.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8264 tool","dc57bcd2:L8271 agent","dc57bcd2:L8272 tool","dc57bcd2:L8275 agent","dc57bcd2:L8294 agent"],"by":["claude-code"]} -->

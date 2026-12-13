@@ -3978,3 +3978,16 @@ the lead is b3253c66; the lead's 246 outputs are the same as round 58's lead, 0 
   form "how many ... do I have", "how old is my ...", "what floor ...", "what time ...").
 - The cost class his-life named (a right value whose row shares no word with the ask) is 0 lost to recall on these
   10 rows, the same as the lead; points-back rows the same.
+
+Round 60, the 15 lost right derived values by which part stops them (read after the run, with `Ground` built as
+brain.py :667 builds it; the diff 180a9249..91414f61 was opened only after the rows were run):
+
+| stopped by | rows |
+| --- | --- |
+| deed care alone (recall did not fire) | 2 (sums) |
+| gate (i) alone: no word of the `_TOTAL` list in his ask or her sentence; the pair is from matched rows | 5 (3 differences, 2 sums) |
+| gate (ii) alone: a `_TOTAL` word is there, but the two numbers are not both in rows that share a word with his ask | 6: 3 with no row matched, 3 with one matched |
+| both gates | 2 (sums) |
+
+So neither gate alone reaches the bar: with gate (i) dropped 7 recall losses would remain, with gate (ii) dropped 5
+(plus deed care's 2 either way); these are counts on this set, not a forecast.
