@@ -37,9 +37,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   path; not yet seen on a simulator or a device.
 - **Lock screens:** sender names on the Smart Stack card, the rectangular complication and the iPhone widgets are
   marked privacy-sensitive, so they should be hidden while the device is locked; not measured on a device.
-- **Needs you, the lock screen:** the lock-screen reminder shows its words; the switch arrives with Moments. The key
-  that keeps them off (`LockScreenWords.keepOffKey`) is in AmikaCore and the reminder reads it, but no screen sets it
-  until speaks-first's Settings > Moments toggle lands (docs/NEEDS_YOU.md). The list itself, the Home row, the Watch
+- **Needs you, the lock screen:** the switch is speaks-first's "Keep her words off the locked screen" in Settings >
+  Moments, on `LockScreenWords.keepOffKey`, which the reminder reads (docs/NEEDS_YOU.md); on, a reminder says only its
+  kind ("Reminder") and her check-in only that she has a word. No UI test drives the switch; on a locked device: not measured. The list itself, the Home row, the Watch
   list and the reminder's Done / Later are not seen on a simulator or a device until the Compile's probes run.
 - **Needs you, "she didn't know" lists few of the questions it could** (a tracked count, not a bar): on a stranger's
   set (set 5, in the repo) it listed 33 of 40 own-life questions she answered with her honest line; on the reviewer's
