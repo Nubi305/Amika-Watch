@@ -245,3 +245,13 @@ Why the lint can be relied on: it has tests for each form of call and it caught 
 Tried: `python3 -m pytest -q -p no:cacheprovider .github/scripts` for the lint tests. It stopped with 'Interrupted: 1 error during collection' and 'ModuleNotFoundError: No module named 'httpx'' while importing test_watch_reply.py. Worked: run the script tests in check_all.sh's venv, or run the single new test file, test_lint_ui_links.py, which passes (5 passed).
 
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L3247 agent","8bf8fdb8:L3257 tool","8bf8fdb8:L3261 tool"],"by":["claude-code"]} -->
+
+## F-ci-2407 Compile 49044898314 on claude/v15-ways-in at d435ea1a: all 12 probe tests passed
+Compile 49044898314 on claude/v15-ways-in at d435ea1a: build succeeded; core-mac AmikaCore swift test passed (2843 tests in 518 suites); apple probe passed 12 of 12 (WaysInUITests, KeepMemoryUITests/testOpenInAmikaWithTheExportSheetUpShowsTheFile). Keep-memory test passed in the same process (pid 28742). CRASH-NONE since the job's start. Not measured: VoiceOver focus and speech, app switcher snapshot, permission alert on screen, a real iPhone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3331 tool","8bf8fdb8:L3339 agent"],"by":["claude-code"]} -->
+
+## F-tests-2401 lint_ui_links.py reports 0 direct link opens on the merged tree (ff427106)
+After merging the lead's 8b45e99c into claude/v15-ways-in, `python3 .github/scripts/lint_ui_links.py` printed `lint_ui_links: ok`, and `grep` for `app.open(URL` or `.open(URL` in AmikaPhoneUITests (excluding AppLinks.swift) found 0. No UI test needed refit.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3378 tool","8bf8fdb8:L3383 agent"],"by":["claude-code"]} -->
