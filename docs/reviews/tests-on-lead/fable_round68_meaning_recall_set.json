@@ -1,0 +1,1278 @@
+{
+ "rows": [
+  {
+   "id": "r001",
+   "text": "Sister Maren lives in Tarrowby"
+  },
+  {
+   "id": "r002",
+   "text": "Maren works as a midwife at Halden Infirmary"
+  },
+  {
+   "id": "r003",
+   "text": "Maren's birthday is 14 June"
+  },
+  {
+   "id": "r004",
+   "text": "Maren is married to Piers, a roofer"
+  },
+  {
+   "id": "r005",
+   "text": "Maren has twin boys, Fitch and Ollo, aged seven"
+  },
+  {
+   "id": "r006",
+   "text": "Brother Tobin moved to Skerra Island two years ago"
+  },
+  {
+   "id": "r007",
+   "text": "Tobin drives a delivery van for Brackwell Freight"
+  },
+  {
+   "id": "r008",
+   "text": "Tobin's birthday is 2 November"
+  },
+  {
+   "id": "r009",
+   "text": "Tobin is vegetarian"
+  },
+  {
+   "id": "r010",
+   "text": "Tobin owes her 300 pounds from the holiday"
+  },
+  {
+   "id": "r011",
+   "text": "Mother Odile is 78 and lives alone in Penhallow"
+  },
+  {
+   "id": "r012",
+   "text": "Odile had a hip replaced last spring"
+  },
+  {
+   "id": "r013",
+   "text": "Odile phones every Sunday evening"
+  },
+  {
+   "id": "r014",
+   "text": "Odile's favourite flowers are freesias"
+  },
+  {
+   "id": "r015",
+   "text": "Father Ansel died in 2019"
+  },
+  {
+   "id": "r016",
+   "text": "Ansel was a railway signalman"
+  },
+  {
+   "id": "r017",
+   "text": "Aunt Petra lives in a care home called Larchfield"
+  },
+  {
+   "id": "r018",
+   "text": "Aunt Petra turns 90 on 9 February"
+  },
+  {
+   "id": "r019",
+   "text": "Husband Idris teaches chemistry at Coldmere High"
+  },
+  {
+   "id": "r020",
+   "text": "Idris's birthday is 23 August"
+  },
+  {
+   "id": "r021",
+   "text": "Wedding anniversary is 5 October, married in 2008"
+  },
+  {
+   "id": "r022",
+   "text": "Idris snores, so she sleeps with earplugs"
+  },
+  {
+   "id": "r023",
+   "text": "Idris is allergic to penicillin"
+  },
+  {
+   "id": "r024",
+   "text": "Idris plays five-a-side on Thursday nights"
+  },
+  {
+   "id": "r025",
+   "text": "Daughter Saskia is 15 and in year ten"
+  },
+  {
+   "id": "r026",
+   "text": "Saskia plays the cello, grade six"
+  },
+  {
+   "id": "r027",
+   "text": "Saskia's birthday is 30 January"
+  },
+  {
+   "id": "r028",
+   "text": "Saskia wants to be a vet"
+  },
+  {
+   "id": "r029",
+   "text": "Son Leif is 11 and starts secondary school in September"
+  },
+  {
+   "id": "r030",
+   "text": "Leif has asthma and carries a blue inhaler"
+  },
+  {
+   "id": "r031",
+   "text": "Leif's birthday is 17 April"
+  },
+  {
+   "id": "r032",
+   "text": "Leif supports Marlow Rovers"
+  },
+  {
+   "id": "r033",
+   "text": "Leif has swimming lessons on Saturdays at nine"
+  },
+  {
+   "id": "r034",
+   "text": "Cousin Dario runs a bakery in Fenwick Cross"
+  },
+  {
+   "id": "r035",
+   "text": "Grandmother Wren taught her to knit"
+  },
+  {
+   "id": "r036",
+   "text": "Niece Juno, Tobin's daughter, starts a law degree in Aldersea this autumn"
+  },
+  {
+   "id": "r037",
+   "text": "Mother-in-law Ffion is coming to stay for Easter"
+  },
+  {
+   "id": "r038",
+   "text": "Father-in-law Gethin keeps bees"
+  },
+  {
+   "id": "r039",
+   "text": "Best friend is Rosalind, known since primary school"
+  },
+  {
+   "id": "r040",
+   "text": "Rosalind lives in Quillham and works as a solicitor"
+  },
+  {
+   "id": "r041",
+   "text": "Rosalind's birthday is 11 December"
+  },
+  {
+   "id": "r042",
+   "text": "Rosalind is getting divorced from Warrick"
+  },
+  {
+   "id": "r043",
+   "text": "Friend Bex runs the book club, meets first Tuesday of the month"
+  },
+  {
+   "id": "r044",
+   "text": "Bex is expecting a baby in May"
+  },
+  {
+   "id": "r045",
+   "text": "Neighbour Mr Achterberg at number 12 takes in parcels"
+  },
+  {
+   "id": "r046",
+   "text": "Neighbour Dolores at number 16 has a spare key"
+  },
+  {
+   "id": "r047",
+   "text": "Kit from university moved abroad to Tarn Harbour"
+  },
+  {
+   "id": "r048",
+   "text": "Walks with Henrietta on Wednesday mornings round the reservoir"
+  },
+  {
+   "id": "r049",
+   "text": "Friend Jonty lent her a tent, needs returning"
+  },
+  {
+   "id": "r050",
+   "text": "Dog is a brindle whippet called Pilot, aged four"
+  },
+  {
+   "id": "r051",
+   "text": "Pilot's vet is Mrs Okafor at Greenbank Surgery"
+  },
+  {
+   "id": "r052",
+   "text": "Pilot is scared of fireworks"
+  },
+  {
+   "id": "r053",
+   "text": "Pilot gets fed at seven and at five"
+  },
+  {
+   "id": "r054",
+   "text": "Cat is a tabby called Marmite, thirteen years old"
+  },
+  {
+   "id": "r055",
+   "text": "Marmite's vet is Dr Lindqvist at Paws on Quay Street"
+  },
+  {
+   "id": "r056",
+   "text": "Marmite takes a thyroid tablet every morning"
+  },
+  {
+   "id": "r057",
+   "text": "Pilot's booster jab is due in July"
+  },
+  {
+   "id": "r058",
+   "text": "Saskia's hamster is called Biscuit"
+  },
+  {
+   "id": "r059",
+   "text": "Pilot came from Hollybush Rescue"
+  },
+  {
+   "id": "r060",
+   "text": "Works as a payroll officer at Tennant & Rook"
+  },
+  {
+   "id": "r061",
+   "text": "Office is on the fourth floor of Carrow House"
+  },
+  {
+   "id": "r062",
+   "text": "Boss is Marguerite, who started in January"
+  },
+  {
+   "id": "r063",
+   "text": "Works from home on Mondays and Fridays"
+  },
+  {
+   "id": "r064",
+   "text": "Colleague Deepak sits opposite and covers when she is away"
+  },
+  {
+   "id": "r065",
+   "text": "Colleague Yolanda is retiring at Christmas"
+  },
+  {
+   "id": "r066",
+   "text": "Has been at the firm eleven years"
+  },
+  {
+   "id": "r067",
+   "text": "Appraisal is booked for 18 March"
+  },
+  {
+   "id": "r068",
+   "text": "Catches the 7:42 train to work from Coldmere station"
+  },
+  {
+   "id": "r069",
+   "text": "Hates the open-plan seating"
+  },
+  {
+   "id": "r070",
+   "text": "Salary goes in on the 28th of each month"
+  },
+  {
+   "id": "r071",
+   "text": "Has 9 days of annual leave left"
+  },
+  {
+   "id": "r072",
+   "text": "GP is Dr Abernethy at Riverside Practice"
+  },
+  {
+   "id": "r073",
+   "text": "Takes levothyroxine 75 micrograms before breakfast"
+  },
+  {
+   "id": "r074",
+   "text": "Gets migraines, triggered by red wine"
+  },
+  {
+   "id": "r075",
+   "text": "Wears reading glasses, prescription plus 1.5"
+  },
+  {
+   "id": "r076",
+   "text": "Optician is Vantage Vision on Bridge Street"
+  },
+  {
+   "id": "r077",
+   "text": "Broke left wrist ice skating in 2021"
+  },
+  {
+   "id": "r078",
+   "text": "Blood type is O negative"
+  },
+  {
+   "id": "r079",
+   "text": "Lactose intolerant, uses oat milk"
+  },
+  {
+   "id": "r080",
+   "text": "Physio for bad knee every other Tuesday with Camille"
+  },
+  {
+   "id": "r081",
+   "text": "Hay fever is worst in June"
+  },
+  {
+   "id": "r082",
+   "text": "Smear test due in autumn"
+  },
+  {
+   "id": "r083",
+   "text": "Dental check-up with Dr Varga on 6 May"
+  },
+  {
+   "id": "r084",
+   "text": "Height is five foot four"
+  },
+  {
+   "id": "r085",
+   "text": "Gave up smoking in 2015"
+  },
+  {
+   "id": "r086",
+   "text": "Lives at 14 Sorrel Close, Coldmere"
+  },
+  {
+   "id": "r087",
+   "text": "Bought the house in 2012"
+  },
+  {
+   "id": "r088",
+   "text": "Mortgage is 840 pounds a month with Wessel Building Society"
+  },
+  {
+   "id": "r089",
+   "text": "Boiler was serviced in October by Hartigan & Sons"
+  },
+  {
+   "id": "r090",
+   "text": "Bins go out Tuesday night, recycling alternate weeks"
+  },
+  {
+   "id": "r091",
+   "text": "Wifi password is on a sticker under the router"
+  },
+  {
+   "id": "r092",
+   "text": "Kitchen is being refitted in June by Dovetail Joinery"
+  },
+  {
+   "id": "r093",
+   "text": "Stopcock is under the kitchen sink"
+  },
+  {
+   "id": "r094",
+   "text": "Roof leaks over the back bedroom when it rains hard"
+  },
+  {
+   "id": "r095",
+   "text": "Window cleaner Stan comes every fourth Friday, 12 pounds"
+  },
+  {
+   "id": "r096",
+   "text": "Council tax is band D"
+  },
+  {
+   "id": "r097",
+   "text": "Front door is painted teal"
+  },
+  {
+   "id": "r098",
+   "text": "Burglar alarm code is 4071"
+  },
+  {
+   "id": "r099",
+   "text": "Car is a blue Yaris hybrid, 2019 plate"
+  },
+  {
+   "id": "r100",
+   "text": "Car insurance renews 12 September with Kestrel Direct"
+  },
+  {
+   "id": "r101",
+   "text": "Garage is Pellow & Dunn on Station Road"
+  },
+  {
+   "id": "r102",
+   "text": "Service is due at 40,000 miles"
+  },
+  {
+   "id": "r103",
+   "text": "Idris drives an old red Berlingo"
+  },
+  {
+   "id": "r104",
+   "text": "Got a parking fine in Quillham in March, 35 pounds"
+  },
+  {
+   "id": "r105",
+   "text": "Passed driving test on the third attempt"
+  },
+  {
+   "id": "r106",
+   "text": "Banks with Northgate, current account"
+  },
+  {
+   "id": "r107",
+   "text": "Saving 200 a month for the kitchen"
+  },
+  {
+   "id": "r108",
+   "text": "Electricity is with Brightwell Energy, 96 pounds direct debit"
+  },
+  {
+   "id": "r109",
+   "text": "Phone contract ends in November, 22 pounds a month"
+  },
+  {
+   "id": "r110",
+   "text": "Saskia gets 15 pounds a week allowance"
+  },
+  {
+   "id": "r111",
+   "text": "Leif gets 6 pounds a week pocket money"
+  },
+  {
+   "id": "r112",
+   "text": "Pension is with Arden Mutual"
+  },
+  {
+   "id": "r113",
+   "text": "Credit card limit is 4,000"
+  },
+  {
+   "id": "r114",
+   "text": "Favourite meal is lamb tagine with apricots"
+  },
+  {
+   "id": "r115",
+   "text": "Cannot stand coriander"
+  },
+  {
+   "id": "r116",
+   "text": "Drinks Earl Grey, no sugar"
+  },
+  {
+   "id": "r117",
+   "text": "Friday is fish and chips from Salty Dog"
+  },
+  {
+   "id": "r118",
+   "text": "Does the big shop on Saturday at Harlow's"
+  },
+  {
+   "id": "r119",
+   "text": "Leif will not eat mushrooms"
+  },
+  {
+   "id": "r120",
+   "text": "Idris makes pancakes on Sunday mornings"
+  },
+  {
+   "id": "r121",
+   "text": "Favourite restaurant is Casa Brindle, the Italian on Fore Street"
+  },
+  {
+   "id": "r122",
+   "text": "Bakes sourdough, starter is called Clive"
+  },
+  {
+   "id": "r123",
+   "text": "Has porridge with banana most mornings"
+  },
+  {
+   "id": "r124",
+   "text": "Sings alto in the Coldmere Community Choir, rehearsals Monday 7:30"
+  },
+  {
+   "id": "r125",
+   "text": "Choir concert is on 20 December at St Oswin's"
+  },
+  {
+   "id": "r126",
+   "text": "Knitting a green cardigan for Juno"
+  },
+  {
+   "id": "r127",
+   "text": "Runs parkrun most Saturdays, best time 28:40"
+  },
+  {
+   "id": "r128",
+   "text": "Reading The Glass Orchard for book club"
+  },
+  {
+   "id": "r129",
+   "text": "Allotment is plot 31 at Fen Lane, grows runner beans and raspberries"
+  },
+  {
+   "id": "r130",
+   "text": "Learning Spanish on an app, 15 minutes a day"
+  },
+  {
+   "id": "r131",
+   "text": "Favourite film is The Lantern Keeper"
+  },
+  {
+   "id": "r132",
+   "text": "Loves crime dramas, hates reality TV"
+  },
+  {
+   "id": "r133",
+   "text": "Plays badminton with Rosalind on alternate Sundays"
+  },
+  {
+   "id": "r134",
+   "text": "Up at ten past six on workdays"
+  },
+  {
+   "id": "r135",
+   "text": "Walks Pilot before work and again after tea"
+  },
+  {
+   "id": "r136",
+   "text": "In bed by half ten, reads for twenty minutes"
+  },
+  {
+   "id": "r137",
+   "text": "Yoga video on Wednesday evenings"
+  },
+  {
+   "id": "r138",
+   "text": "Rings Maren on Thursday lunchtimes"
+  },
+  {
+   "id": "r139",
+   "text": "Waters the allotment on Tuesday and Friday evenings"
+  },
+  {
+   "id": "r140",
+   "text": "Own birthday is 8 March, born 1981"
+  },
+  {
+   "id": "r141",
+   "text": "Grew up in Penhallow"
+  },
+  {
+   "id": "r142",
+   "text": "Went to university in Aldersea, studied accounting"
+  },
+  {
+   "id": "r143",
+   "text": "Summer holiday booked, two weeks in a cottage at Morwen Sands from 25 July"
+  },
+  {
+   "id": "r144",
+   "text": "Honeymoon was on the island of Velloa"
+  },
+  {
+   "id": "r145",
+   "text": "Passport expires in February 2028"
+  },
+  {
+   "id": "r146",
+   "text": "Planning a surprise party for Odile's 80th"
+  },
+  {
+   "id": "r147",
+   "text": "Wants to walk the Greywether Way next spring with Rosalind"
+  },
+  {
+   "id": "r148",
+   "text": "Saskia's cello exam is on 3 July"
+  },
+  {
+   "id": "r149",
+   "text": "Leif's parents' evening is 12 March at 5:40"
+  },
+  {
+   "id": "r150",
+   "text": "Tickets for The Harbour Lights musical on 14 November, row F"
+  },
+  {
+   "id": "r151",
+   "text": "Considering going part time, four days a week"
+  },
+  {
+   "id": "r152",
+   "text": "Favourite colour is mustard yellow"
+  },
+  {
+   "id": "r153",
+   "text": "Afraid of heights"
+  },
+  {
+   "id": "r154",
+   "text": "Dislikes flying, prefers trains"
+  },
+  {
+   "id": "r155",
+   "text": "Shoe size is 6"
+  },
+  {
+   "id": "r156",
+   "text": "Favourite singer is Etta Marlowe"
+  },
+  {
+   "id": "r157",
+   "text": "First job was at a garden centre"
+  },
+  {
+   "id": "r158",
+   "text": "Middle name is Elowen"
+  },
+  {
+   "id": "r159",
+   "text": "Christmas this year is at Maren's house"
+  },
+  {
+   "id": "r160",
+   "text": "Library books due back on the 22nd, Coldmere Library"
+  }
+ ],
+ "asks": [
+  {
+   "class": "shared_word",
+   "said": "where does my sister Maren live",
+   "answer": [
+    "r001"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "when is Tobin's birthday",
+   "answer": [
+    "r008"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "what's the burglar alarm code",
+   "answer": [
+    "r098"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "who is pilot's vet",
+   "answer": [
+    "r051"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "when does my car insurance renew?",
+   "answer": [
+    "r100"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "what is my blood type",
+   "answer": [
+    "r078"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "how much is the mortgage",
+   "answer": [
+    "r088"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "when is the choir concert?",
+   "answer": [
+    "r125"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "what train do I catch to work",
+   "answer": [
+    "r068"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "when does my passport expire",
+   "answer": [
+    "r145"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "which plot is my allotment",
+   "answer": [
+    "r129"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "who is my boss",
+   "answer": [
+    "r062"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "what's saskia's hamster called",
+   "answer": [
+    "r058"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "when is our wedding anniversary?",
+   "answer": [
+    "r021"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "what does marmite take every morning",
+   "answer": [
+    "r056"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "where is the stopcock",
+   "answer": [
+    "r093"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "when is my appraisal?",
+   "answer": [
+    "r067"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "what is my favourite restaurant",
+   "answer": [
+    "r121"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "which neighbour takes in my parcels",
+   "answer": [
+    "r045"
+   ]
+  },
+  {
+   "class": "shared_word",
+   "said": "when is Leif's parents evening",
+   "answer": [
+    "r149"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "how old is my mum",
+   "answer": [
+    "r011"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "what does my other half do for a living",
+   "answer": [
+    "r019"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "who do I ring if the radiators go cold",
+   "answer": [
+    "r089"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "what am I on for my thyroid",
+   "answer": [
+    "r073"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "when do I get paid?",
+   "answer": [
+    "r070"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "how much holiday can I still take this year",
+   "answer": [
+    "r071"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "which drink gives me a headache",
+   "answer": [
+    "r074"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "where do I go to get my eyes tested",
+   "answer": [
+    "r076"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "am I alright with cheese and cream?",
+   "answer": [
+    "r079"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "which arm did I fracture at the rink",
+   "answer": [
+    "r077"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "how tall am I",
+   "answer": [
+    "r084"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "what's my address",
+   "answer": [
+    "r086"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "what day is rubbish collection",
+   "answer": [
+    "r090"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "who's doing the new cupboards and worktops",
+   "answer": [
+    "r092"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "what do I drive?",
+   "answer": [
+    "r099"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "who fixes my vehicle",
+   "answer": [
+    "r101"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "who's my power company",
+   "answer": [
+    "r108"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "what dish do I love most",
+   "answer": [
+    "r114"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "which herb do I hate?",
+   "answer": [
+    "r115"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "how do I take my tea",
+   "answer": [
+    "r116"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "where do we get our takeaway at the end of the week",
+   "answer": [
+    "r117"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "what do I eat first thing",
+   "answer": [
+    "r123"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "how fast is my five k",
+   "answer": [
+    "r127"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "what language am I studying?",
+   "answer": [
+    "r130"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "when do I go to sleep",
+   "answer": [
+    "r136"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "when do I turn another year older",
+   "answer": [
+    "r140"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "where did I spend my childhood",
+   "answer": [
+    "r141"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "what did I do my degree in?",
+   "answer": [
+    "r142"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "who can let me in if I'm locked out",
+   "answer": [
+    "r046"
+   ]
+  },
+  {
+   "class": "no_shared_word",
+   "said": "what am I scared of",
+   "answer": [
+    "r153"
+   ]
+  },
+  {
+   "class": "absent",
+   "said": "what's my national insurance number",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "who cuts my hair",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "what's my email password?",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "what's the name of my accountant",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "when is my tax return due",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "what's my gym membership number?",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "what perfume do I usually wear",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "where did I put the christmas decorations",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "what am I giving up for lent",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "when does the tv licence run out?",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "when is the piano being tuned",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "what's my ring size",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "how many steps did I do yesterday",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "when did I last have a tetanus jab?",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "what's my laptop login",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "when is the chimney sweep coming",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "what's my favourite board game?",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "which charity do I donate to",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "what was my cholesterol level",
+   "answer": []
+  },
+  {
+   "class": "absent",
+   "said": "what make is the lawnmower",
+   "answer": []
+  },
+  {
+   "class": "near_miss",
+   "said": "when is Juno's birthday",
+   "answer": [],
+   "trap": [
+    "r036",
+    "r003",
+    "r008"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "what does Rosalind's husband do for work",
+   "answer": [],
+   "trap": [
+    "r042",
+    "r004",
+    "r040"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "what date is Odile's birthday?",
+   "answer": [],
+   "trap": [
+    "r011",
+    "r146",
+    "r018"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "who is biscuit's vet",
+   "answer": [],
+   "trap": [
+    "r051",
+    "r055",
+    "r058"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "when does the insurance on Idris's car renew",
+   "answer": [],
+   "trap": [
+    "r100",
+    "r103"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "where does Bex live?",
+   "answer": [],
+   "trap": [
+    "r043",
+    "r044",
+    "r040"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "when is Saskia's parents evening",
+   "answer": [],
+   "trap": [
+    "r149",
+    "r148"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "who is Idris's doctor",
+   "answer": [],
+   "trap": [
+    "r072",
+    "r023"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "how old is Tobin?",
+   "answer": [],
+   "trap": [
+    "r008",
+    "r011"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "when is marmite's booster due",
+   "answer": [],
+   "trap": [
+    "r057",
+    "r056"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "what is Saskia allergic to",
+   "answer": [],
+   "trap": [
+    "r023",
+    "r030"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "what football team does Idris support?",
+   "answer": [],
+   "trap": [
+    "r032",
+    "r024"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "what did my mum do for a job",
+   "answer": [],
+   "trap": [
+    "r016",
+    "r011"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "how much is the council tax each month",
+   "answer": [],
+   "trap": [
+    "r096",
+    "r088"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "when does the home insurance renew?",
+   "answer": [],
+   "trap": [
+    "r100"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "what's Idris's blood type",
+   "answer": [],
+   "trap": [
+    "r078"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "when is Bex's birthday",
+   "answer": [],
+   "trap": [
+    "r041",
+    "r044"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "what instrument does Leif play?",
+   "answer": [],
+   "trap": [
+    "r026"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "when is Deepak retiring",
+   "answer": [],
+   "trap": [
+    "r065",
+    "r064"
+   ]
+  },
+  {
+   "class": "near_miss",
+   "said": "where did Idris go to university",
+   "answer": [],
+   "trap": [
+    "r142",
+    "r019"
+   ]
+  }
+ ]
+}

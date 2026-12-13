@@ -362,3 +362,15 @@ Review item 66-1 (SHOULD, not a MUST): `couldNot` gets no quiet hour after a fla
 Calling `mcp__context-librarian__checkpoint` with no arguments failed: 'Input validation error: Invalid arguments for tool checkpoint: summary: Invalid input: expected string, received undefined'. It needs `summary` (a string, 1 to 20000 characters); a call with summary returned stateUpdated false and a next list from the server.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9304 agent","dc57bcd2:L9310 tool","dc57bcd2:L9314 agent","dc57bcd2:L9316 tool"],"by":["claude-code"]} -->
+
+## D-1212 Round 67 closes needs-you's 66-1 on the Linux suites plus source pins, not on the app build
+Decision: 66-1 is closed on the Linux run of the NeedsYou and HandsOutcome suites (48 tests in 12 suites pass) and on a source-text pin for the app part; the app targets were not run here.
+Why: the Linux run covers the core quiet-hour and forget(turn:) logic; the app targets can only compile on macOS CI.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9374 tool","dc57bcd2:L9376 agent","dc57bcd2:L9378 agent"],"by":["claude-code"]} -->
+
+## F-build-1201 phone-meaning crisis-screen model fetch needs scipy in the scratch venv
+Running tools/get_crisis_screen_model.py from amika-watch-bridge (commit a8842b02) under a bare scratch venv failed with `ModuleNotFoundError: No module named 'scipy'` (bridge/crisis_model.py imports scipy.special). Fix: installed scipy and numpy with pip into the scratch venv; then the script fetched and verified the pinned BAAI/bge-small-en-v1.5 at 5c38ec7c405e (licence mit), 128M, into the scratch models folder.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9456 tool","dc57bcd2:L9461 agent","dc57bcd2:L9462 tool"],"by":["claude-code"]} -->
