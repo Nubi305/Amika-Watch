@@ -19,6 +19,7 @@ struct StrangerSetTests {
         let stores = try JSONDecoder().decode([Store].self, from: Data(contentsOf: URL(fileURLWithPath: path)))
         var unlisted = 0, firstWrong = 0, allTickedLeft = 0
         var offered: [Int] = [], offeredShown: [Int] = []
+        var perStore: [String] = []
         var stated = 0, notTickedAll = 0, offeredFirstScreen = 0, offeredAfterMore = 0
         var notes: [String] = []
         for s in stores {
@@ -61,6 +62,10 @@ struct StrangerSetTests {
             offeredAfterMore += notTicked.intersection(order).count
             offered.append(Set(order).subtracting(stating).count)
             offeredShown.append(Set(order.prefix(MemoryStore.nearShown)).subtracting(stating).count)
+            // the lead: the unrelated count's denominator, per store (all heading 2 offers, then its first screen)
+            perStore.append("\(s.id): heading 2 offers \(order.count) in all (\(Set(order).intersection(stating).count) stating, "
+                            + "\(Set(order).subtracting(stating).count) of \(s.unrelated.count) unrelated); first screen "
+                            + "\(min(order.count, MemoryStore.nearShown)) (\(Set(order.prefix(MemoryStore.nearShown)).subtracting(stating).count) unrelated)")
             guard case .forgotten = try store.forget(key: key, shown: plan, also: Set(order)) else { notes.append("\(s.id) changed"); continue }
             let ids = Set(try store.read("SELECT turn_id FROM turns").compactMap { $0[0].text }.map { "turn:" + $0 })
                 .union(try store.facts().map { "fact:" + $0.key })
@@ -72,5 +77,6 @@ struct StrangerSetTests {
               + "heading 2 unrelated offered median \(FormsBarsTests.median(offered)) max \(offered.max() ?? 0); "
               + "before Show more median \(FormsBarsTests.median(offeredShown)) max \(offeredShown.max() ?? 0)")
         for n in notes { print("stranger note: \(n)") }
+        for p in perStore { print("stranger store \(p)") }
     }
 }

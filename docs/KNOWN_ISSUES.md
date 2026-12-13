@@ -154,10 +154,17 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   finding 1's line, "the pottery exam at the granary", still goes because it holds the whole value). The judge is
   a seeded property test over made-up stores (`HeadingOnePropertyTests`: 3,000 facts in the suite, 20,000 checked
   once; heading-1 wrong 0). A stranger's fourth set, written blind and measured once on this rule (reported as it
-  stands, not tuned on): 20 stores, heading 1 wrong 0; 11 stores with a stating row not listed under either heading
-  (lines or facts that say the value in other words, as "quarter to six" for 5:45);
-  ticking everything shown leaves 11; of 40 stating rows 36 are not under heading 1, and heading 2 offers 20 of them
-  on its first screen and 20 after Show more; unrelated rows offered under heading 2 median 2, max 5. Spoken "Forget that" stays strict (links and
+  stands, not tuned on): heading 1 wrong in 0 of 20 stores. The limit, in plain words: in 11 of 20 stores, ticking
+  everything the sheet offers still leaves a row that states the thing in other words, sharing no word of its value
+  ("quarter to six" for 5:45, "Morty" for Mortimer), and Show more adds none of them (of 36 such rows heading 1 does
+  not hold, heading 2 offers 20 on its first screen and the same 20 after Show more). That is the limit of matching by
+  words, not a bug to add forms for (F-rules-01). The sheets do not claim more: after a Forget, "Removed N." and "She
+  may still know it from other things you said. Search what she remembers to check."; after a Fix, "Changed. The old
+  words may still stand in other things you said. Search what she remembers to check."; under the tap and on the
+  list, "She may still hold this in other words." The fix is an offer by meaning (phone-meaning's seam, D-451: it
+  ranks and offers, never removes), not built here; set #4 is to be measured again once, with it in. Unrelated rows
+  heading 2 offered: median 2, max 5 per store, of 15 unrelated rows in each store.
+  Spoken "Forget that" stays strict (links and
   whole-value rows): on her own mind she says one closed line instead of her reply, "Okay, I've forgotten that.",
   and when the second heading would have offered rows, how many may still mention it and that Memory on this iPhone
   can check (`ForgetSpoken`, `ForgetSpokenTests`); a turn the crisis screen flags keeps her own reply. Open: the rows

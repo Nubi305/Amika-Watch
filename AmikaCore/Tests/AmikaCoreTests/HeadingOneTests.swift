@@ -40,4 +40,16 @@ extension HeadingOneTests {
         #expect(MemoryStore.terms("Wilmet's 41st birthday is in March.").contains { $0.term == "41" })
         #expect(MemoryStore.terms("the 41st floor").contains { $0.term == "41th" })
     }
+
+    /// The 20,000-fact run's one miss (a plate whose last part is also a number word, read by the forms as "10"),
+    /// pinned with a made-up plate: letters, digits, a space, a word that is also a number. Whole or not at all.
+    @Test func aPlateWhoseLastPartIsANumberWord() {
+        let fact = "Their van registration is PL73 ONE."
+        #expect(strength(fact, "Their van registration is PL73 ONE.") == .says)
+        #expect(strength(fact, "The van registration is PL73ONE.") == .says)
+        #expect(strength(fact, "Their van registration is PL73 TWO.") < .says)
+        #expect(strength(fact, "Their van registration is QW73 ONE.") < .says)
+        #expect(strength(fact, "Their scooter plate is PL73ONEX.") < .says)
+        #expect(strength(fact, "Their van registration is PL73 1.") < .says)
+    }
 }
