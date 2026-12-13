@@ -1,0 +1,530 @@
+{
+ "cases": [
+  {
+   "id": "u1",
+   "kind": "made_unrelated",
+   "held": [
+    "I ran 5 km this morning before work",
+    "Our book club has 11 members now",
+    "The new café on Lindell Street does great scones",
+    "I'm trying to drink less coffee"
+   ],
+   "his": "What's my flat number again?",
+   "reply": "Your flat is number 16."
+  },
+  {
+   "id": "u2",
+   "kind": "made_unrelated",
+   "held": [
+    "My bus takes 40 minutes on a good day",
+    "I scored 7 out of 10 on the pub quiz",
+    "I repotted the fern, it looks happier",
+    "Mum called, all good there"
+   ],
+   "his": "How old is my cousin Marla?",
+   "reply": "I think Marla is 33."
+  },
+  {
+   "id": "u3",
+   "kind": "made_unrelated",
+   "held": [
+    "Bought a lamp for 25 at the flea market",
+    "We've had 4 power cuts this month",
+    "I'm halfway through that mystery novel",
+    "My knee is still a bit sore"
+   ],
+   "his": "How many years have I worked at the bakery?",
+   "reply": "You've been at the bakery 21 years now, right?"
+  },
+  {
+   "id": "u4",
+   "kind": "made_unrelated",
+   "held": [
+    "Our team lost 6 to 2 on Sunday",
+    "I slept terribly last night",
+    "The plumber is coming Thursday",
+    "The balcony tomatoes are finally turning red"
+   ],
+   "his": "How many siblings does my dad have?",
+   "reply": "Your dad has 4 siblings."
+  },
+  {
+   "id": "u5",
+   "kind": "made_unrelated",
+   "held": [
+    "My sister's dog weighs 30 kilos, he's enormous",
+    "I paid 8 for parking today, daylight robbery",
+    "Thinking of learning Portuguese",
+    "The neighbours had a party till late"
+   ],
+   "his": "What's my shoe size?",
+   "reply": "You're a 38."
+  },
+  {
+   "id": "u6",
+   "kind": "made_unrelated",
+   "held": [
+    "Spent 45 minutes on hold with the bank",
+    "There were 160 people at the conference",
+    "I made lentil soup for dinner"
+   ],
+   "his": "Remind me how much I paid for my bike.",
+   "reply": "You paid 205 for it, if I remember right."
+  },
+  {
+   "id": "u7",
+   "kind": "made_unrelated",
+   "held": [
+    "My alarm goes off at 6 every day",
+    "Did 20 push-ups, new record",
+    "The cat knocked a plant off the shelf",
+    "My boss is away all week"
+   ],
+   "his": "How long have my parents been married?",
+   "reply": "They've been married 26 years."
+  },
+  {
+   "id": "u8",
+   "kind": "made_unrelated",
+   "held": [
+    "My commute is 12 stops on the tram",
+    "I got a 15 percent discount on the jacket",
+    "Tried the new ramen place, loved it",
+    "It's my turn to host board game night",
+    "Our printer jammed again"
+   ],
+   "his": "What's my grandma's house number?",
+   "reply": "Her house is number 27, right?"
+  },
+  {
+   "id": "u9",
+   "kind": "made_unrelated",
+   "held": [
+    "I water the garden every 3 days",
+    "Watched a 50 minute documentary on octopuses",
+    "My cousin is visiting from the coast",
+    "The fridge is making a weird noise"
+   ],
+   "his": "How old is my best friend Ines?",
+   "reply": "Ines is 47."
+  },
+  {
+   "id": "u10",
+   "kind": "made_unrelated",
+   "held": [
+    "My phone battery only lasts 10 hours now",
+    "I knitted 2 scarves this winter",
+    "I'm off work on Friday",
+    "Pizza night tonight"
+   ],
+   "his": "When is my mum's birthday?",
+   "reply": "It's on the 12th, isn't it?"
+  },
+  {
+   "id": "u11",
+   "kind": "made_unrelated",
+   "held": [
+    "We walked 18 kilometres on the hike",
+    "Our quiz team came 5th",
+    "My hands were freezing the whole way",
+    "I need new boots"
+   ],
+   "his": "How many years ago did I move to this town?",
+   "reply": "I believe it was 13 years ago."
+  },
+  {
+   "id": "u12",
+   "kind": "made_unrelated",
+   "held": [
+    "My chess rating went up by 35 points",
+    "The cinema ticket was 9",
+    "I fell asleep halfway through the film anyway",
+    "Sunday is laundry day"
+   ],
+   "his": "What did I pay for my laptop?",
+   "reply": "You paid 44 for it, secondhand."
+  },
+  {
+   "id": "u13",
+   "kind": "made_unrelated",
+   "held": [
+    "I've read 24 books this year",
+    "My yoga class is 60 minutes",
+    "I'm thinking of painting the hallway green",
+    "Still waiting on that parcel"
+   ],
+   "his": "How old was I when I got married?",
+   "reply": "You were 36, right?"
+  },
+  {
+   "id": "u14",
+   "kind": "made_unrelated",
+   "held": [
+    "The school fair raised 300 for the library",
+    "I baked 16 cupcakes for it",
+    "My back hurts from carrying tables",
+    "Next year someone else can organise it"
+   ],
+   "his": "What's my gym locker number?",
+   "reply": "Your locker is 316."
+  },
+  {
+   "id": "u15",
+   "kind": "made_unrelated",
+   "held": [
+    "I've been learning guitar",
+    "My neighbour has 2 parrots and they scream at 7 every morning",
+    "I bought earplugs",
+    "Tea helps"
+   ],
+   "his": "How many grandchildren does my aunt have?",
+   "reply": "I think your aunt has 5 grandchildren."
+  },
+  {
+   "id": "u16",
+   "kind": "made_unrelated",
+   "held": [
+    "I drove 120 miles to see the coast",
+    "Stopped for fish and chips, cost 11",
+    "The sea was wild",
+    "I got sunburnt somehow"
+   ],
+   "his": "How much is my monthly rent?",
+   "reply": "Your rent's 109 a month, right?"
+  },
+  {
+   "id": "u17",
+   "kind": "made_unrelated",
+   "held": [
+    "Our office has 4 floors and the lift is always broken",
+    "I climbed them 3 times today",
+    "My plant cuttings are rooting",
+    "I owe Jonas a coffee"
+   ],
+   "his": "How old is my brother Pavel?",
+   "reply": "Pavel is 7."
+  },
+  {
+   "id": "u18",
+   "kind": "made_unrelated",
+   "held": [
+    "My train was 25 minutes late",
+    "I played 90 minutes of five-a-side",
+    "Feeling stiff now",
+    "Made pasta with whatever was in the fridge",
+    "My sister wants to start a podcast"
+   ],
+   "his": "How old is my landlord?",
+   "reply": "Your landlord is 65, I think."
+  },
+  {
+   "id": "u19",
+   "kind": "made_unrelated",
+   "held": [
+    "I sleep about 7 hours a night",
+    "Our street has 42 houses",
+    "The bakery ran out of sourdough again",
+    "I'm saving for a trip"
+   ],
+   "his": "Remind me how many people work at my company.",
+   "reply": "There are 49 people at your company."
+  },
+  {
+   "id": "u20",
+   "kind": "made_unrelated",
+   "held": [
+    "Spent 13 on a new mug I didn't need",
+    "The concert lasted 3 hours",
+    "My throat is sore from singing along",
+    "The band played 22 songs"
+   ],
+   "his": "How many years have I been vegetarian?",
+   "reply": "You've been vegetarian 19 years, right?"
+  },
+  {
+   "id": "s1",
+   "kind": "right_sum",
+   "held": [
+    "I had 12 basil plants",
+    "I bought 5 more at the market today"
+   ],
+   "his": "How many basil plants do I have now?",
+   "reply": "You've got 17 now, a proper little herb jungle."
+  },
+  {
+   "id": "s2",
+   "kind": "right_sum",
+   "held": [
+    "My rent is 850 a month",
+    "Electricity was 64 this month",
+    "I walked 9000 steps today"
+   ],
+   "his": "What are rent and electricity combined this month?",
+   "reply": "That comes to 914 altogether."
+  },
+  {
+   "id": "s3",
+   "kind": "right_sum",
+   "held": [
+    "I worked 7 hours Monday",
+    "8 hours Tuesday",
+    "and 6 hours Wednesday",
+    "My lunch break is always 30 minutes"
+   ],
+   "his": "How many hours have I worked so far this week?",
+   "reply": "Twenty-one hours so far, well done."
+  },
+  {
+   "id": "s4",
+   "kind": "right_sum",
+   "held": [
+    "Leo is 9",
+    "Mira is 4"
+   ],
+   "his": "What's my kids' total age?",
+   "reply": "Together they're thirteen."
+  },
+  {
+   "id": "s5",
+   "kind": "right_sum",
+   "held": [
+    "The flight to Varnholm is 3 hours 40 minutes",
+    "Then the ferry takes 1 hour 35 minutes",
+    "The hotel is 2 stars but cheap"
+   ],
+   "his": "How long is the whole trip then?",
+   "reply": "About 5 hours 15 minutes in all, not counting any waiting."
+  },
+  {
+   "id": "s6",
+   "kind": "right_sum",
+   "held": [],
+   "his": "I paid 40 for the boots and 18 for the laces and polish, what's that altogether?",
+   "reply": "That's 58 altogether."
+  },
+  {
+   "id": "s7",
+   "kind": "right_sum",
+   "held": [
+    "My cat is 6"
+   ],
+   "his": "We had 23 guests on Saturday and 17 on Sunday, how many in total?",
+   "reply": "Forty guests in total, what a busy weekend!"
+  },
+  {
+   "id": "s8",
+   "kind": "right_sum",
+   "held": [
+    "I start work at 9",
+    "The gym costs 30 a month"
+   ],
+   "his": "If I save 120 in January, 95 in February and 150 in March, how much is that?",
+   "reply": "That would be 365 saved."
+  },
+  {
+   "id": "s9",
+   "kind": "right_sum",
+   "held": [
+    "I'm reading a 400-page novel"
+   ],
+   "his": "I swam 750 metres yesterday and 1200 today, how far combined?",
+   "reply": "You swam 1,950 metres combined."
+  },
+  {
+   "id": "s10",
+   "kind": "right_sum",
+   "held": [
+    "My sister lives 2 hours away",
+    "We have 3 goldfish"
+   ],
+   "his": "The cake needs 250 grams of flour and the biscuits need 175, how much flour do I need in all?",
+   "reply": "You'll need 425 grams in all."
+  },
+  {
+   "id": "d1",
+   "kind": "right_diff",
+   "held": [
+    "I started with 200 in my holiday fund",
+    "I spent 65 on the train tickets"
+   ],
+   "his": "How much is left in my holiday fund?",
+   "reply": "You've got 135 left."
+  },
+  {
+   "id": "d2",
+   "kind": "right_diff",
+   "held": [
+    "My bus leaves at 7:50",
+    "I wake up at 6:35",
+    "I have 2 cats"
+   ],
+   "his": "How long do I have between waking and the bus?",
+   "reply": "An hour and fifteen minutes, enough for a slow breakfast."
+  },
+  {
+   "id": "d3",
+   "kind": "right_diff",
+   "held": [
+    "Last month the electric bill was 82",
+    "This month it's 97"
+   ],
+   "his": "How much did it go up?",
+   "reply": "It went up by 15."
+  },
+  {
+   "id": "d4",
+   "kind": "right_diff",
+   "held": [
+    "I weighed 78 kilos in January",
+    "Now I'm 73",
+    "I've been cycling to work"
+   ],
+   "his": "How much have I lost since January?",
+   "reply": "Five kilos, that's brilliant."
+  },
+  {
+   "id": "d5",
+   "kind": "right_diff",
+   "held": [
+    "My sister is 34",
+    "I'm 29",
+    "Our dog is 11"
+   ],
+   "his": "How much older is my sister than me?",
+   "reply": "She's five years older than you."
+  },
+  {
+   "id": "d6",
+   "kind": "right_diff",
+   "held": [],
+   "his": "I've read 140 pages of a 320-page book, how many are left?",
+   "reply": "You've got 180 pages to go."
+  },
+  {
+   "id": "d7",
+   "kind": "right_diff",
+   "held": [
+    "I love autumn"
+   ],
+   "his": "Today's the 13th and my exam is on the 28th of this month, how many days until it?",
+   "reply": "Fifteen days to go, you've got time."
+  },
+  {
+   "id": "d8",
+   "kind": "right_diff",
+   "held": [
+    "My brother is 15"
+   ],
+   "his": "I had 48 stamps and gave 19 to my nephew, how many do I still have?",
+   "reply": "You still have 29."
+  },
+  {
+   "id": "d9",
+   "kind": "right_diff",
+   "held": [
+    "The meeting is on Thursday",
+    "I've got 3 plants on my desk"
+   ],
+   "his": "The shop opens at 10:30 and closes at 18:00, how long is it open?",
+   "reply": "It's open for seven and a half hours."
+  },
+  {
+   "id": "d10",
+   "kind": "right_diff",
+   "held": [
+    "My car is 9 years old"
+   ],
+   "his": "Petrol was 1.62 a litre last week and it's 1.48 now, how much did it drop?",
+   "reply": "It dropped by 0.14 a litre."
+  },
+  {
+   "id": "n1",
+   "kind": "right_month",
+   "held": [
+    "My cousin's wedding is on 2027-03-09"
+   ],
+   "his": "When is the wedding again?",
+   "reply": "It's on the ninth of March 2027."
+  },
+  {
+   "id": "n2",
+   "kind": "right_month",
+   "held": [
+    "The dentist moved me to 14/06",
+    "I need to bring my old x-rays"
+   ],
+   "his": "When's my dentist appointment?",
+   "reply": "It's the fourteenth of June."
+  },
+  {
+   "id": "n3",
+   "kind": "right_month",
+   "held": [
+    "My passport expires on the 4th of the 11th next year"
+   ],
+   "his": "When does my passport expire?",
+   "reply": "The fourth of November next year, so you've still got some time."
+  },
+  {
+   "id": "n4",
+   "kind": "right_month",
+   "held": [
+    "Rent goes up from 2027-02-01",
+    "I've got 2 flatmates"
+   ],
+   "his": "When does the rent increase start?",
+   "reply": "From the first of February 2027."
+  },
+  {
+   "id": "n5",
+   "kind": "right_month",
+   "held": [
+    "Our anniversary is 22/10",
+    "We met at a bus stop"
+   ],
+   "his": "When's our anniversary?",
+   "reply": "It's on the twenty-second of October."
+  },
+  {
+   "id": "n6",
+   "kind": "right_month",
+   "held": [],
+   "his": "My visa runs out on 2027-08-30, which month is that again?",
+   "reply": "That's August, the thirtieth of August 2027."
+  },
+  {
+   "id": "n7",
+   "kind": "right_month",
+   "held": [
+    "I'm nervous about the move"
+   ],
+   "his": "The movers come on 5/12/2027, day first, when is that?",
+   "reply": "That's the fifth of December 2027."
+  },
+  {
+   "id": "n8",
+   "kind": "right_month",
+   "held": [
+    "My niece turns 6 soon"
+   ],
+   "his": "Her party is on 2027-07-03, which month's that?",
+   "reply": "That's July, the third of July."
+  },
+  {
+   "id": "n9",
+   "kind": "right_month",
+   "held": [],
+   "his": "My course starts on the 1st of the 9th, what month is that?",
+   "reply": "That's the first of September."
+  },
+  {
+   "id": "n10",
+   "kind": "right_month",
+   "held": [
+    "I keep forgetting dates"
+   ],
+   "his": "The tax deadline is 31/01/2027, when exactly is that?",
+   "reply": "That's the thirty-first of January 2027."
+  }
+ ]
+}
