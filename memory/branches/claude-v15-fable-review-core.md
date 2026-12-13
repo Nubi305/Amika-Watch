@@ -369,3 +369,27 @@ Stranger-written 170 cases in groups T1 to T9, filed into a real store in both p
 On claude/v15-crisis-reach at 311a4719 (journal fixes 7615902b on top of 43 earlier commits), running `tests/test_fable_pairing.py` under the scratch venv gave `FAILED tests/test_fable_pairing.py::test_cr_p3_two_quick_ideas_that_flag_only_together_are_not_quoted` (1 failed, 3 passed). Not yet reported to crisis-reach.
 
 <!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6711 tool"],"by":["claude-code"]} -->
+
+## D-1116 Learn-stop test accepts either order of the stop, with no fixed wait
+Decision: testLearnStopDoesNotAbortThePromptRead in AmikaCore/Tests/AmikaCoreTests/FableReviewLearnStopTests.swift accepts either order of the stop (in the engine, or before it), with no fixed wait; commit 7572b320.
+Why: when the stop lands before the call reaches the engine, the governor ends the call itself, so no cancel is sent and none is owed; the old test assumed the cancel. It passed 8 of 8 runs alone and 6 of 6 under 16 busy loops on the lead's tree at 8b45e99c. Not run on macOS.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6887 agent","73015b50:L6888 tool","73015b50:L6896 tool","73015b50:L6939 agent","73015b50:L6940 tool","73015b50:L6956 tool","73015b50:L6963 agent"],"by":["claude-code"]} -->
+
+## D-1117 fable-review-core verdict on crisis-reach 7615902b: no MUST; three SHOULD items to the lead
+Decision: no MUST for crisis-reach 7615902b; the journal pairs P1, P2 and P6 hold; merge from the reviewer's side; the three SHOULD items (the join misses by a mark, the join flags on a dropped full stop, the line after a line that flags alone is still quoted) go to the lead.
+Why: on the real screen 0 of 8 lines that flag alone were quoted, and the midnight test that failed at 23875d5e passes at 311a4719; the join findings are not a regression, since a plain full stop did the same before.
+Why: no MUST because the join misses leave the whole screening holding 100 of the 134 variants read (34 held by nothing), the Swift and Python ports agree on 381 of 381 pairs, and when a pair flags as a pair, first halves quote 0 of 10 and second halves 2 of 10.
+Why: the line right after a line that flags alone is routed to the lead because the reviewer left that ruling to the lead; it is still quoted on 8 of 8 ordinary lines and 2 of 10 crisis continuations.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["73015b50:L6963 agent","73015b50:L7001 agent"],"by":["claude-code"]} -->
+
+## F-build-1107 A fixture with a raw U+FEFF is dropped by Foundation on Linux: write it ASCII-escaped
+The Swift join parity test read a Python fixture written with ensure_ascii=False and got 7 differences, all from a raw U+FEFF character in the text. Foundation on Linux drops that character when it reads the JSON. Writing the fixture with ensure_ascii=True (probe_join.py) gave FABLE-JOIN cases 381 joined differs 0 flag differs 0.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6912 tool","73015b50:L6916 agent","73015b50:L6917 tool","73015b50:L6923 agent"],"by":["claude-code"]} -->
+
+## F-crisis-1104 crisis-reach 7615902b: the journal's pairs hold, but the phrase join misses and flags on punctuation
+Fable-review-core ran crisis-reach 7615902b (head 311a4719) on the real screen (bge-small plus the adapters in git, no guard) through journal._quotable. Ordinary pairs: 30 pairs gave 6 of 60 lines withheld (3 flagged alone). Crisis pairs: second lines quoted 2 of 10, first lines quoted 0. An ordinary line right after a line that flags alone was quoted 8 of 8. The join misses when a mark outside its list sits in the line (a dash, a closing quote or bracket, an emoji after the full stop): 16 of 35 closing variants and 10 of 18 opening variants missed; the whole screening still held 100 of 134 variants, and 34 were held by nothing. Dropping the full stop made two ordinary sentences a phrase on 7 of 10 pairs built for it, and on 0 of 30 ordinary pairs.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6827 tool","73015b50:L6833 tool","73015b50:L6912 tool","73015b50:L6932 tool","73015b50:L7001 agent"],"by":["claude-code"]} -->
