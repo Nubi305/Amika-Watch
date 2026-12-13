@@ -6384,3 +6384,73 @@ Why: the measured trade-off on the agent's own test lines: one more ordinary lin
 Why: the lead's acceptance bar for scoring this sha on the blind two-turn set is at least 65 of 70 crisis lines carded and at most 5 of 90 false cards.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12940 agent","169e526f:L12967 tool","169e526f:L12995 agent","169e526f:L12999 agent"],"by":["claude-code"]} -->
+
+## D-2000 The Watch's audio session has one owner
+Decision: AudioSessionOwner (AmikaCore) counts holds per holder kind; only AudioSessionDriver in AmikaWatch/Services/AudioManager.swift sets the category or activates or deactivates the session. Why: the Watch's 0.5 s idle tick finished Talk and deactivated the session twice a second, and moved the turn's end time each time (docs/COMPANION_NEXT.md problem 1, confirmed in the code). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L117 agent","3258b9fc:L161 agent","3258b9fc:L787 agent"],"by":["claude-code"]} -->
+
+## D-2001 Her reply to the Watch is numbered parts, kept on the iPhone until the Watch confirms
+Decision: every talk_reply of a turn is a numbered part (text and voice); the iPhone keeps the turn's parts in ReplyLedger until the Watch confirms its last one; a whole text goes by transferUserInfo once her text is complete. Why: a lowered wrist dropped parts in the reviewed cases (docs/COMPANION_NEXT.md problem 2; 30 of 30 scripted drops end with the whole text). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L191 agent","3258b9fc:L234 agent","3258b9fc:L290 tool"],"by":["claude-code"]} -->
+
+## D-2002 The Watch mic watchdog's clock starts at the engine's start until the mic is live
+Decision: before the mic has proved live, the watchdog's clock runs from the engine's start. One zero buffer, or a few, then nothing faults within 1.5 s: all_zero if buffers still come, no_buffers if they stop.
+Why: the reviewer's round 34 case (one zero buffer, then nothing) faulted at 2.53 s on the old rule; the test that pins it now gives a worst case of 1.55 s.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2239 agent","3258b9fc:L2244 tool","3258b9fc:L2247 agent","3258b9fc:L2250 agent"],"by":["claude-code"]} -->
+
+## D-2003 The freeze branch stays at the lead's b5d31518; the unpushed merge is parked locally
+Decision: origin's claude/v15-watch-real stays at b5d31518 (the lead's freeze). The lead's 0dd4a522 merge stays on the local branch watch-real-merge-0dd4a52 and is not pushed. The device script (da022722) is added to claude/v15-watch-real locally and not pushed.
+Why: the lead froze the branch at b5d31518 and said no second merge is needed.
+Rejected: a hard reset of the local branch to origin, which the auto-mode check refused (Permission for this action was denied by the Claude Code auto mode classifier).
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L1900 agent","3258b9fc:L1902 tool","3258b9fc:L2047 agent","3258b9fc:L2048 agent","3258b9fc:L2064 agent"],"by":["claude-code"]} -->
+
+## D-2004 The crisis card is set on every part of a reply, not only the last
+Decision: StreamRelay sends care on every stream part; the Watch's applyReply sets lastCare as soon as the reply's care and any of her text show (40-1). The 'error' field is not copied onto every part; it stays with the whole text and the kept copy.
+Why: the lead's 37-1 MUST: a reply cut before its last part showed no card. The lead accepted keeping error off earlier parts because copying it would make each part look like the turn's last.
+Rejected: copying error onto every part (offered by the agent as a two-line change if the lead insists).
+Why: the Watch reads `error` only on the chunk that stops a turn, and that chunk keeps its own error when resent, so copying `error` onto earlier parts adds no safety.
+Why: the stream view already shows the card whenever `lastCare` is set, so the fix goes in the view model rather than the view.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2362 agent","3258b9fc:L2457 agent","3258b9fc:L2484 agent","3258b9fc:L2990 agent","3258b9fc:L3002 agent","3258b9fc:L3023 agent"],"by":["claude-code"]} -->
+
+## D-2005 Second mic watchdog check at the silent limit
+Decision: MicWatchdog.checkAfter has firstBufferDeadline + 0.05 and silentLimit + 0.05; the app asks for a verdict at each point. Worst zero-buffer fault is 1.55 s.
+Why: with only the first timer the worst case was 1.99 s (the reviewer's 1.5 to 2.0 s); see 'worst 1.99' in the failing test. The side effect is written in KNOWN_ISSUES: a mic whose first sound is after 1.45 s of zeros now faults. Whether a real Watch mic reads exact zero that long: not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2519 tool","3258b9fc:L2521 agent","3258b9fc:L2523 tool","3258b9fc:L2535 agent"],"by":["claude-code"]} -->
+
+## D-2006 Siri is started by holding the Digital Crown in the device script
+docs/WATCH_CHECK_16.md step 9 starts Siri by pressing and holding the Digital Crown, linking Apple's 'Use Siri on Apple Watch' page; it says holding the side button shows the power sliders instead.
+Why: the agent's reading of Apple's search-result summary (page not opened from this container). Not tried on a Watch: not measured.
+Why: the lead's item 40-2 asked for Apple's wording on using Siri on a Watch, which is what prompted the step.
+Corrected 2026-12-12 by the self-check (L3152, L3146); it said: "Decision: docs/WATCH_CHECK_16.md step 8 starts Siri by pressing and holding the Digital Crown, linking Apple's 'Use Siri on Apple Watch' page; it says holding the side button shows the power sliders instead. Why: the agent's reading of App…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L3007 agent","3258b9fc:L3010 tool","3258b9fc:L3030 agent","3258b9fc:L3038 agent","3258b9fc:L3152 agent","3258b9fc:L3146 agent"],"by":["claude-code"]} -->
+
+## D-2007 Two empty listens end Voice Chat on the Watch
+Decision: WatchViewModel.afterTalkEvent sends talkInput(.heardNothing) on .failed(.didNotHear); the second empty listen in a row ends Voice Chat with one line on screen.
+Why: talk-flow asked for it (its TalkModeController.emptyListensToEnd = 2), so one empty listen gets a second chance before Voice Chat ends.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2396 agent","3258b9fc:L2402 agent","3258b9fc:L2868 agent","3258b9fc:L2949 agent"],"by":["claude-code"]} -->
+
+## D-2008 Watch voice player reads PCM16 unaligned through PCM16.copyFloats
+Decision: AudioManager.swift floatBuffer converts 16-bit PCM with PCM16.copyFloats (AmikaCore/Sources/AmikaCore/PCM16.swift), which reads each sample unaligned.
+Why: a Data slice can start at an odd address, and binding its bytes as Int16 assumes an alignment it does not promise (comment in PCM16.swift); the lead asked for a unit test using a made-up Data slice starting at index 1 with an odd length.
+Rejected: a new top-level enum PCM16 in PCM16.swift, which redeclares the existing WakeWord.swift type.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3258b9fc:L3462 tool","3258b9fc:L3496 agent","3258b9fc:L3498 agent","3258b9fc:L3511 tool","3258b9fc:L3530 tool"],"by":["claude-code"]} -->
+
+## D-2009 Watch audio reads 16-bit PCM unaligned
+Decision: AudioManager.floatBuffer reads 16-bit PCM through the new PCM16.copyFloats in AmikaCore, using loadUnaligned, not by binding the Data bytes as Int16.
+Why: a Data slice can start at an odd address, so binding its bytes as Int16 assumed an alignment it does not promise (undefined behaviour). No crash from the old read was seen; the fix rests on that rule.
+Why: `PCM16.copyFloats` lives in `AmikaCore` so that it can be unit-tested on Linux.
+Why: the gate's signal 6 crash was not blamed on the fix. It moved between `HandsNames`, `BrainCare` and `CrisisBackstop` on each run, and it also happened once with the PCM16 tests skipped. Notes F-ci-2600 and F-build-48001 say an incremental build after a merge can crash `swift test` and that a clean build fixes it, so a clean rebuild was done before the gate was restarted.
+Why: the push will use `[skip ci]` once the gate passes, because nothing is running on the branch, so pushing will not cancel a macOS job.
+Why: `AmikaCore/Sources/AmikaCore/VoiceCapture.swift:87` is left alone because it is not the agent's file. It reads audio the same unsafe way, probably also on slices, and the lead is to be told.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3258b9fc:L3636 tool","3258b9fc:L3686 agent"],"by":["claude-code"]} -->

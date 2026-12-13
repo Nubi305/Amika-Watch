@@ -1157,3 +1157,10 @@ On 2026-12-13 the merge of the lead's ce1639ba (2e29eda1) was pushed as b19aa238
 **Retired 2026-12-13:** Duplicate of E165, which covers the same b19aa238 push and now carries the push guard.
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12692 tool","169e526f:L12695 agent"],"by":["claude-code"]} -->
+
+## F-build-23607 AmikaCore swift test crashed the process on merge 2e29eda1
+On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's AmikaCore swift test step crashed the process, not a failing test: `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed: (unsigned long) (size) >= (unsigned long) (nb)` with signal 6. No test was named. Every Python suite passed in the same run. Not repeated: a standalone `swift test` on the same tree passed 3036 tests in 552 suites (130 s), and a second full check_all.sh on the same code exited 0. Cause not found; the lead is running the AmikaCore suite under the address and thread sanitizers.
+
+**Superseded 2026-12-13:** replaced by F-build-2002 (from branch claude/v15-watch-real)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12696 agent","169e526f:L12706 agent","169e526f:L12709 agent"],"by":["claude-code"]} -->

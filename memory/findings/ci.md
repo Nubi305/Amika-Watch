@@ -1247,3 +1247,14 @@ The lead's Mac build run failed on the Watch device build: a number in BrainCare
 Appending one line to docs/compile/REQUEST.md, committing it and pushing to a claude/** branch without `[skip ci]` started a Compile run: on claude/v15-needs-you, push 31831d0c queued run 49083050482 (Compile) at once. The point of that run is the Watch's build-for-testing step for the Watch UI test. Keep `[skip ci]` off only when a Compile is wanted.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L3276 agent","1417de36:L3279 agent","1417de36:L3280 tool"],"by":["claude-code"]} -->
+
+## F-ci-2000 The KeepMemoryUITests probe is red on the lead's 0dd4a522 and on watch-real's freeze b5d31518
+Compile 47713549396 (2a525a7), 47717517358 (lead, 0dd4a522) and 47717584130 (b5d31518) all fail the probe step on AmikaPhoneUITests KeepMemoryUITests testBothSheetsPassTheAuditAtTheLargestSize (phone-memory's test). The error says 'Audit failed to complete in time' and no element matches the identifier keepMemoryChoose. The watch-real code does not touch that screen. Every other step passed in those runs.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L1753 tool","3258b9fc:L1988 tool","3258b9fc:L1998 tool","3258b9fc:L2001 tool"],"by":["claude-code"]} -->
+
+## F-ci-2001 A push to a branch cancels its queued Compile run on the earlier sha
+Compile 47736480851 on 793cd494 was queued, and its result was 'completed cancelled' after the push of 1e9001d9 landed on the same branch. The lead then dispatched the Compile for 1e9001d9 itself. Do not push to a branch while its Compile is queued unless its result no longer matters.
+Unsure (self-check): The note says the cancellation came after the push of 1e9001d9 and that the lead then dispatched that Compile; the transcript shows the cancelled result was read at L3093, before the push at L3109, and that the lead was only asked to dispatch (L3312) with no sign it happened, while the agent itself  The transcript: "run 47736480851 on claude/v15-watch-real @ 793cd49: completed cancelled" (L3093, L3109, L3343).
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2812 tool","3258b9fc:L2943 agent","3258b9fc:L3093 tool","3258b9fc:L3110 tool","3258b9fc:L3109 agent","3258b9fc:L3343 agent"],"by":["claude-code"]} -->

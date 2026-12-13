@@ -651,3 +651,13 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 check_all.sh's Swift step keeps output in a mktemp file and removes it after tail -3, so a failing suite's name is lost. The lead is adding a print of the last 40 lines and the crashed thread on failure.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12861 agent","169e526f:L12905 tool"],"by":["claude-code"]} -->
+
+## F-tools-2000 Apple support pages cannot be fetched from this container; WebSearch with an allowed domain works
+A web-fetch agent asked to read support.apple.com/en-us/105093 and support.apple.com/en-us/guide/watch/apda1bf1a95b/watchos could not read either page: the container's allowed network domains do not include them. WebSearch with allowed_domains set to support.apple.com returned results with quoted Apple wording, which is what the device script used. Say in any doc that the page was not opened.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2554 subagent","3258b9fc:L2542 tool","3258b9fc:L2598 tool","3258b9fc:L3010 tool"],"by":["claude-code"]} -->
+
+## F-tools-2001 git merge refuses while memory/.records.jsonl has local changes
+Running git merge with a modified memory/.records.jsonl stopped with: error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge. Fix that worked: commit memory/ first (git add memory && git commit), then merge.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2671 tool","3258b9fc:L2673 agent"],"by":["claude-code"]} -->

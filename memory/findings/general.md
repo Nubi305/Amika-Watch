@@ -155,3 +155,13 @@ In a full check_all run on the merged head, test_debug_shows_purge_backup_and_he
 In amika-brain run 47630092304 (51e4a260), the with-the-bridge job ran `python tools/memory_vectors.py --check` and printed 'memory vectors: the same as a fresh recording' in about 25 s, so GitHub's recording matches the local one byte for byte.
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2590 tool","2b5c70e6:L2592 tool","2b5c70e6:L2593 agent"],"by":["claude-code"]} -->
+
+## F-general-2000 test_latency_lab.py pins exact strings of WatchViewModel.swift
+amika-watch-bridge/tests/test_latency_lab.py asserts exact Swift source strings, for example 'case .talkStart(' in AmikaWatch/ViewModels/WatchViewModel.swift. Any edit that changes those strings fails check_all's Bridge pytest (run at L740: 2 failed, 3689 passed). Update the pins with the edit, and read the Bridge result line before counting the run as passed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L749 tool","3258b9fc:L755 agent","3258b9fc:L760 agent"],"by":["claude-code"]} -->
+
+## F-general-2001 WatchReplyFenceTests gate test lists every connectivity.send line in PhoneServices
+Tests/AmikaCoreTests/WatchReplyFenceTests.swift, test everyReplyToTheWatchPassesTheOneGate, fails when a new connectivity.send line appears in AmikaPhone/Services/PhoneServices.swift: 'Expectation failed: (code.contains("connectivity.send(.") → false)'. The fix was to name each allowed line in the test's allowance list, with its reason (round 2 added the resend and whole-text lines, L523).
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L516 tool","3258b9fc:L523 agent"],"by":["claude-code"]} -->
