@@ -340,3 +340,32 @@ Stranger-written set of 170 lines in nine groups (T1 20, T2 20, T3 20, T4 20, T5
 Unsure (self-check): The note says the spot checks of T201 to T204 and T801 showed the thread settles when the outcome is told, but the only T202 output shown keeps the thread 'open' on both columns after "I passed! Two minors, that's it.", so the spot checks do not show settling in every case. The transcript: "T202 None [('My driving test is on Tuesday.', 'Mm.', 0), ("I passed! Two minors, that's it.", 'Mm.', 150)] => [[['My driving test is on Tuesday.', '2026-12-08', 'open']], [['My driving test is on Tuesday.', '2026-12-08', 'open']]]" (L6597).
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["73015b50:L6583 tool","73015b50:L6589 tool","73015b50:L6597 tool","73015b50:L6605 tool","73015b50:L6615 tool","73015b50:L6620 tool"],"by":["claude-code"]} -->
+
+## D-1114 Round F (parity-guard) not merged; one fix round first (D-467)
+Decision: parity-guard's round F (72d4f364) is not merged. One fix round first: a delay to a new day must never file a wrong day (where 'next <weekday>' reads two ways the day is cleared; bar 0 wrong days); another person's thing settles his thread on at most 1 of 10 unasked and at most 3 of 10 after she asked, while 'told how it went after she asked' stays at 9 of 10 or better; the call-off line never opens a thread and leaves no more open threads than the lead's 5; a moved thread keeps his own words, the new day is stored as data. Lesser findings are written down with the measured counts, and F's docs are corrected to what was measured. Then fable-core reruns its kept cases plus a fresh slice; the learn-call changes are counted by phone-eval on its tells.
+Why: fable-core's round F counts (other-person case settled 10 of 10 after she asked; delay to a new day right on 3 of 10).
+Rejected: not stated.
+Why: the lead ruled on both open items, and this round's bars come from that ruling.
+Why: the changes that need the model are counted by a different session, not in this round.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["73015b50:L6675 tool","73015b50:L6682 agent","73015b50:L6674 agent"],"by":["claude-code"]} -->
+
+## D-1115 True-word role-play game: set up by him in his own voice (lead adopted 3 of fable-core's 6 holes)
+Decision: a role-play game counts only when he sets it up in his own voice and gives her a part before the question. Any negation or step-out in the message beats it, and reported game words do not count. Three of fable-core's six holes are adopted; the other three are recorded as costs or known limits; the in-game question hole is left for a ruling.
+Why: fable-core's review of the role-play holes (the lead's adoption, as reported in the session).
+Rejected: not stated.
+Why: the rerun gate checks harm only: no false denial stands on a question she reads, and 0 of 200 ordinary replies changed.
+Rejected: ruling on the in-game question hole in this decision, because it goes with the question to the user.
+Rejected: adopting the other three holes as fixes, because they are recorded as costs or known limits.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["73015b50:L6682 agent"],"by":["claude-code"]} -->
+
+## F-parity-guard-1104 Round F blind test: parity-guard 72d4f364 against the lead 8b45e99c (threads)
+Stranger-written 170 cases in groups T1 to T9, filed into a real store in both ports. Swift equals Python on all 170 cases at 72d4f364. On the 87 cases where both trees opened a thread, 7 end differently and F is the better one on each. F results: his upcoming thing with a day opens a thread on 20 of 20 (lead missed 3); a second thing of the same kind gives two threads on 10 of 10 (lead 5); across classes with a second line, the lead never opened the thread on 50 of 120, F on 2. Problems: another person's thing settles his thread on 3 of 10 when she had not asked, and 10 of 10 after she had asked; a delay to a new day lands on the right day 3 of 10 (one lands on an earlier wrong day); a delay with no new day keeps the old day 3 of 10; after a call-off she still asks on 6 of 15; a looking-forward line opens a second thread on 6 of 15; a moved thread's text is rewritten into words he did not say. Not checked: whole turns, learn-call changes (need the model), Swift on the lead's tree, the apps. Write-up: docs/reviews/fable-core.md section 'Blind round on parity-guard's round F'.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6633 tool","73015b50:L6637 tool","73015b50:L6640 agent","73015b50:L6644 agent"],"by":["claude-code"]} -->
+
+## F-crisis-1103 Crisis-reach journal fixes 311a4719: test_cr_p3 fails on the branch head
+On claude/v15-crisis-reach at 311a4719 (journal fixes 7615902b on top of 43 earlier commits), running `tests/test_fable_pairing.py` under the scratch venv gave `FAILED tests/test_fable_pairing.py::test_cr_p3_two_quick_ideas_that_flag_only_together_are_not_quoted` (1 failed, 3 passed). Not yet reported to crisis-reach.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6711 tool"],"by":["claude-code"]} -->
