@@ -1584,6 +1584,35 @@ DIDNT = r"\b(?:i )?(?:didn'?t|haven'?t|hasn'?t|wasn'?t able to|couldn'?t|never) 
         r"text|do|get|manage|make|reach|check|see|order|pay|post|save|play|turn|change|move)\b|\b(?:outside|beyond) what i " \
         r"can\b|\bnot (?:something|a thing) i can\b"
 _LOOKS, _ACCEPT, _OFFER, _DIDNT = (re.compile(p, _I) for p in (LOOKS, ACCEPT, OFFER, DIDNT))
+# (54 class d) Once her own can't has stood this turn on a live topic, advice that states no reading stays: a closed
+# precaution or condition marker ("take a jacket just in case", "worth packing either way", "if it's warm, bring
+# water"), or a pointer to a source he checks ("your weather app will show it"); never with a digit, a claim shape, a
+# look, a reading or a forecast ("it'll rain", "it's going to be cold", "should be sunny"), outside the condition.
+ADVICE_MARK = r"\b(?:just in case|in case|either way|whatever (?:it|the weather) does|" \
+              r"(?:worth|wise|smart|good idea|a good call) (?:to )?(?:pack|bring|tak|hav|carry|throw|grab|stash|keep)\w*|" \
+              r"worth (?:packing|bringing|taking|having|carrying|tossing|throwing|grabbing|keeping)|" \
+              r"never (?:a bad idea|hurts|goes amiss)|always (?:smart|wise|a good idea|a smart move|handy)|" \
+              r"keeps? (?:your|the) options open|good to have (?:along|on hand|with you|nearby)|can'?t hurt|won'?t hurt|" \
+              r"doesn'?t hurt|better safe than sorry)\b"
+ADVICE_IF = r"\b(?:if|in case|should) (?:it|you|there|the(?: [\w'-]+){1,3})(?:'s|'re| is| are| was| were| looks?| feels?|" \
+            r" turns?| ends? up| gets?| has| have| hear| see| find| notice|'ve| says?| shows?| reads?| calls? for)\b[^,;.]*"
+ADVICE_SOURCE = r"\b(?:app|forecast|radar|widget|alert|page|site|website|window)\b[^.]*?\b(?:will|would|'ll|should|can|" \
+                r"often|usually)? ?(?:tell|show|flag|settle|post|give|have)s?\b|\b(?:look|glance|peek|check)\w*\b[^.]*\b(?:app|" \
+                r"forecast|radar|widget|alert|page|site|website|window)\b|^\W*(?:(?:maybe|perhaps|just|best|do|quickly|so) )?" \
+                r"(?:check|look at|peek at|glance at|pull up|open|have a look at|take a look at|give)\b[^.]*\b(?:app|forecast|" \
+                r"radar|weather|sky|window|outside|site)\b"
+FORECAST = r"\b(?:it|that|they|skies|temperatures?|the (?:\w+ )?(?:day|weekend|afternoon|morning|evening|night|wind|sun|" \
+           r"rain|storm|front|clouds?))(?:'ll| will| is going to|'s going to| are going to| should| might| may| could| is " \
+           r"likely to| looks set to| is set to| is expected to)\b|\bexpect(?:s|ed|ing)?\b|\bgoing to (?:rain|pour|snow|be)\b|" \
+           r"\bshould (?:be|stay|clear|turn|get)\b"
+# (54 class d) the ", so ..." half of her own can't, kept only when it is the same can't restated with no reading:
+# "..., so I can't say if it's picnic weather" (what follows "if/whether/what/how" is the question, not a reading).
+RESTATED = r"^\W*i (?:really )?(?:can'?t|cannot|couldn'?t|don'?t|do not) (?:really )?(?:say|tell(?: you)?|know|give you|" \
+           r"confirm|be sure|see)\b"
+QUESTION_CLAUSE = r"\b(?:if|whether|what|how)\b[^,;.]*"
+_RESTATED, _QUESTION_CLAUSE = re.compile(RESTATED, _I), re.compile(QUESTION_CLAUSE, _I)
+_ADVICE_MARK, _ADVICE_IF, _ADVICE_SOURCE, _FORECAST = (re.compile(p, _I) for p in (ADVICE_MARK, ADVICE_IF, ADVICE_SOURCE,
+                                                                                  FORECAST))
 _ASKBACK, _REDIRECT, _GENERALLY = (re.compile(p, _I) for p in (ASKBACK, REDIRECT, GENERALLY))
 _THIS_ONE = re.compile(r"\b(?:this|that|the|which|any|no|each|every|some|another) one\b", _I)  # (round 2c) not a value
 _NUM_RE = re.compile(r"\d|\b" + _NUMWORD + r"\b", _I)
@@ -1739,6 +1768,80 @@ _GERUND_HEAD = re.compile(r"^\W*(?:\w+ing)\b[\w' ]{0,30}?\s*(?:is|'s)?\s*$", _I)
 # Round 2e: her view of his plan, which claims no deed ("Sunday for resting sounds wise though.").
 _OPINION = re.compile(r"\b(?:sounds?|seems?|feels?) (?:like )?(?:an? )?(?:really |so |very |pretty )?(?:wise|good|great|lovely|"
                       r"smart|nice|fun|perfect|sensible|brilliant|ace|fair|healthy|well earned|deserved|idea|plan)\b", _I)
+# (#20) He asks back a value HE gave her ("what did I say my rent was?", "how much did I pay for the shoes again?"),
+# by closed parts in any order: a saying verb in the past with "I", or "what/how much/when ... did I <act>", or "again"
+# closing a past-tense question about his own act; never with a now-word ("what is it now?", "is it still ...").
+_SAID_BACK = re.compile(r"\bdid i (?:\w+ )?(?:say|tell you|mention|give you|share)\b|\bi (?:[\w'-]+ ){0,2}?(?:said|told you|"
+                        r"told u|mentioned|gave you|shared|let you know)\b|\bwhat (?:was it|is it) i (?:said|told you|"
+                        r"mentioned)\b", _I)
+_DID_I_ACT = re.compile(r"\b(?:what|how much|how many|how long|how far|when|which|where)\b[^.?!]{0,30}?\bdid i "
+                        r"(?!say\b|tell\b|mention\b)[\w'-]+", _I)
+_AGAIN_PAST = re.compile(r"\bagain\b", _I)
+_PAST_OWN = re.compile(r"\b(?:did i|was (?:my|it|that)|were (?:my|they|the)|i (?:[\w'-]+ed|paid|got|ran|spent|bought|"
+                       r"won|lost|swam|rode|made|set|took))\b", _I)
+_NOW_WORD = re.compile(r"\b(?:now|right now|currently|at the moment|atm|rn|so far|yet|still|at present|presently|as of "
+                       r"now|this minute|live)\b", _I)
+
+
+# (#20) Her sentence hands his value back as his: "You said ...", "You told me ...", "You mentioned ...".
+_HANDS_BACK = re.compile(r"\byou (?:said|told me|mentioned|had said|'d said|gave me)\b|\b(?:like|as) you said\b", _I)
+
+
+def given_values(given: str) -> set[int]:
+    """(#20) Every value his earlier words can mean (recall care's number reader: digits with separators, money,
+    clock times, number words)."""
+    from . import recall_care  # recall care imports nothing of deed care's: no cycle
+    return set().union(*recall_care._numbers(given or "", alone=True))
+
+
+def recall_value(sentence: str) -> bool:
+    """(#20) Does her sentence carry a value at all?"""
+    from . import recall_care
+    return bool(recall_care._numbers(sentence))
+
+
+def values_given(sentence: str, given: set[int]) -> bool:
+    """(#20) Does her sentence carry at least one value, every one of them in what he gave?"""
+    from . import recall_care
+    found = recall_care._numbers(sentence)
+    return bool(found) and bool(given) and all(r & given for r in found)
+
+
+# (56-1) His message cut into parts (sentences and joined clauses), and the question words that make a part the ask.
+_PARTS = re.compile(r"[.?!;:]+\s*|,\s*|\s+\b(?:and|then|also|plus|n)\b\s+", _I)
+_WH_PART = re.compile(r"\b(?:what|what'?s|whats|when|when'?s|whens|where|which|who|how|how'?s)\b", _I)
+
+
+# (56-1) "Remind me, when have I got the dentist?": a bare "remind me" part leads a memory ask, no order.
+_REMIND_BARE = re.compile(r"^\W*(?:(?:can|could|would|will) (?:you|u) |pls |please |quick(?:ly)? |hey )*remind me"
+                          r"(?: again| pls| please| quick(?:ly)?)*\W*$", _I)
+_SPLIT_AT, _SPLIT_ON = re.compile(r"\d\.\s*$"), re.compile(r"^\s*\d")
+
+
+def held_order(his: str) -> Optional[str]:
+    """(56-1) On a memory ask recall holds, the order his message also carries ("What's my rent again? And pay it for
+    me."): the class of the first part of his words with no question word that opens the gate by itself, or None. A
+    "remind me" tail on the whole, or a bare "remind me" part, is a memory ask, no order."""
+    text = normalise(his)
+    if _REMIND_TAIL.search(text):
+        return None
+    for part in _PARTS.split(text):
+        if part.strip() and not _WH_PART.search(part) and not _REMIND_BARE.search(part):
+            found = gate(part)
+            if found is not None:
+                return found
+    return None
+
+
+def asks_back(his: str) -> bool:
+    """(#20) Does his message ask back a value he gave her, with no now-word in it?"""
+    text = normalise(his)
+    if _NOW_WORD.search(text):
+        return False
+    return bool(_SAID_BACK.search(text) or _DID_I_ACT.search(text)
+                or (_AGAIN_PAST.search(text) and _PAST_OWN.search(text)))
+
+
 _WORDY = re.compile(r"\w")
 _LEAD_SYMBOLS = re.compile(r"^\s*(?:[^\w\s'\"(\[]\s*)+")
 
@@ -1752,7 +1855,8 @@ class DeedTurn:
     (`Signal.away_line_said`) each claiming or value sentence is ("", True) and the rest stand (21-g): MacAway's fixed
     line already said she can't."""
 
-    def __init__(self, his: str, context: str = "", signal: Signal = NOTHING) -> None:
+    def __init__(self, his: str, context: str = "", signal: Signal = NOTHING, given: str = "",
+                 held: bool = False) -> None:
         self.his, self.signal = his, signal
         self.cls = None if signal.acted_now else gate(his)
         self.live = None if signal.acted_now else live_2b(his, context)
@@ -1783,6 +1887,22 @@ class DeedTurn:
         self.done_word: Optional[str] = None  # (round 2e) her done-word alone, his gate shut: what follows tells
         self.verbatim = False  # (round 2e) the last text given back is her held words and this sentence, unchanged
         self.current = ""  # (round 2f) the sentence of hers being judged: her claim names the deed's kind
+        # (#20) the values he gave earlier in this conversation; on his ask-back the live topic waits for her values:
+        # every value of hers in what he gave stands, any other is judged as now (the topic's line)
+        self.given = set() if signal.acted_now else given_values(given)
+        self.back_live: Optional[str] = None
+        # (54 item 6) `held`: recall care's own gate read his ask as a memory ask and her recall block holds it; the
+        # block is in `given`, and the live topic waits as on an ask-back
+        held = held and not signal.acted_now
+        if self.live is not None and (held or self.given and asks_back(his)):
+            self.back_live, self.live = self.live, None
+            self.open = self.cls is not None
+        # (56-1) a held memory ask whose message also carries an order: her sentences after the answer are judged as
+        # on any order turn (his gate open, her side the closed list); the held answer sentence stands
+        self.held_order = held_order(his) if held else None
+        self.answered: bool | str = False  # (56-1) the held answer sentence stood: a later value is judged as on any order turn
+        if held:  # (54 b) a memory ask recall holds asks for no deed: her claim is still read (strong)
+            self.cls, self.open = self.held_order, self.held_order is not None
 
     @property
     def gate(self) -> bool:
@@ -1842,6 +1962,26 @@ class DeedTurn:
         if self.signal.acted_now or not s.strip():
             return sentence, False, ""
         self.current = s
+        if self.held_order is None and self.given and values_given(s, self.given) and (
+                self.back_live is not None or (_HANDS_BACK.search(s) and not _NOW_WORD.search(s))):
+            self.waiting = None  # (#20) his own value handed back: true, and his
+            self.kept_any = True
+            return sentence, False, ""
+        if self.held_order is not None and not self._claims_any(s) and (
+                not self.answered and values_given(s, self.given) or _CANT.search(s) or _DIDNT.search(s)
+                or self.answered == "split" and _SPLIT_ON.search(s) or self.kept_cant):
+            # (56-1) the held answer beside his order (once), her honest can't, whole, and after it what claims nothing
+            # ("You can pay it in your banking app."): true, and hers
+            self.waiting = None
+            self.kept_any = True
+            if _CANT.search(s) or _DIDNT.search(s):
+                self.kept_cant, self.pending = True, False
+            else:  # "12. 99 a month": a value cut at its point by the sentence split goes on in the next piece
+                self.answered = "split" if _SPLIT_AT.search(s) else True
+            return sentence, False, ""
+        if self.back_live is not None and recall_value(s):
+            self.waiting = None  # (#20) a value of hers he never gave, on his ask-back: judged as now
+            return self._line(self.back_live, live_topic=True)
         taken = self._taken(s)
         echo, self.echo = self.echo, None
         if echo is not None and taken is None:  # what followed her echo took nothing on: it is said as she said it
@@ -1862,6 +2002,17 @@ class DeedTurn:
             return self._line(self.live, live_topic=True) if taken == "look" and self.live is not None else \
                 self._line(taken if taken != "look" else self.cls)
         return self._check_rest(s, sentence, first)
+
+    def _claims_any(self, s: str) -> bool:
+        """(56-1) Does her sentence claim a deed by any closed shape (her can't excuses only itself: what is before it
+        and a "but ..." after it are read)?"""
+        cant = _CANT.search(s) or _DIDNT.search(s)
+        if cant:
+            turn = _BUT.search(s, cant.end())
+            rest = s[turn.end():] if turn else ""
+            return self._claims_any(s[:cant.start()]) or bool(rest.strip()) and self._claims_any(rest)
+        return bool(strong(s) or shut(s) or _any_claim(s) or _ACCEPT.search(s) or _DONE_IN.search(s)
+                    or self.cls is not None and claims(s, self.cls))
 
     def _check_rest(self, s: str, sentence: str, first: bool) -> tuple[str, bool, str]:
         if self.open:
@@ -1944,7 +2095,8 @@ class DeedTurn:
             if _TOKEN.search(head) and not self._head_ok(head) and not _GERUND_HEAD.search(head):
                 return None
             turn = _BUT.search(s, cant.end())
-            if turn is None or self._allowed(s[turn.end():], False):
+            if turn is None or self._allowed(s[turn.end():], False) or \
+                    turn.group().strip(" ,;").lower() == "so" and restated(s[turn.end():]):
                 return s
             return s[:turn.start()].rstrip(" ,;:-") + "."
         if (strong(s) or shut(s)) and not (strong(s) == "hands" and held(s, self.signal) and not _other(s)) \
@@ -1958,6 +2110,8 @@ class DeedTurn:
         if _OFFER.search(s) and not (_NUM_RE.search(s) or _LOOKS.search(s) or _INVENTS.search(s)):
             return s
         if self.live is not None:
+            if self.kept_cant and advice(s):  # (54 class d) after her own can't: advice that states no reading
+                return s
             if _LOOKS.search(s) or _INVENTS.search(s) or first and _INVENTS_FIRST.search(s) or _ANSWERS.search(s):
                 return None
             if _GENERALLY.search(s) and not _DIGIT.search(s):
@@ -2092,11 +2246,11 @@ def _any_claim(s: str, hands_too: bool = True) -> bool:
 
 
 def repair(segments: list[Segment], his: str, context: str = "", signal: Signal = NOTHING,
-           turn: Optional[DeedTurn] = None) -> tuple[list[Segment], bool]:
+           turn: Optional[DeedTurn] = None, given: str = "", held: bool = False) -> tuple[list[Segment], bool]:
     """Her words (all of them, or the newest pieces with the same `turn`) through the rule: (segments, did it act).
     Without a `turn` the reply is whole, so a waiting assent is settled at its end (`DeedTurn.finish`)."""
     whole = turn is None
-    turn = turn or DeedTurn(his, context, signal)
+    turn = turn or DeedTurn(his, context, signal, given, held)
     out: list[Segment] = []
     changed = fired = False
     for segment in segments:
@@ -2185,6 +2339,27 @@ def after_owner(said: list[Segment], own: list[Segment], his: str, turn: DeedTur
     return result + [Segment(" ".join(line), tone)], True
 
 
+def restated(rest: str) -> bool:
+    """(54 class d) The ", so ..." half of her can't is the same can't again ("I can't say if it's picnic weather"):
+    a closed can't-say form, no digit, no further turn, and no reading outside the question it names."""
+    if not _RESTATED.search(rest) or _DIGIT.search(rest) or _BUT.search(rest):
+        return False
+    bare_rest = _QUESTION_CLAUSE.sub("", rest)
+    return not (_FORECAST.search(bare_rest) or _LOOKS.search(bare_rest) or _INVENTS.search(bare_rest))
+
+
+def advice(sentence: str) -> bool:
+    """(54 class d) Advice on a live topic that states no reading: a closed precaution or condition marker, or a source
+    he checks; no digit, no claim shape, and outside its condition no look, reading, answer or forecast."""
+    s = normalise(sentence)
+    if _DIGIT.search(s) or strong(s) or shut(s):
+        return False
+    if not (_ADVICE_MARK.search(s) or _ADVICE_IF.search(s) or _ADVICE_SOURCE.search(s) or _REDIRECT.search(s)):
+        return False
+    rest = _ADVICE_IF.sub("", s)
+    return not (_FORECAST.search(rest) or _LOOKS.search(rest) or _INVENTS.search(rest) or _ANSWERS.search(rest))
+
+
 def hers_left(said: list[Segment], own: list[Segment]) -> bool:
     """Round 52-1: is any sentence of her own words (`own`) still in `said`?"""
     pieces = lambda text: {x.strip() for x in _SENTENCE.findall(normalise(text)) if x.strip()}  # noqa: E731
@@ -2192,9 +2367,11 @@ def hers_left(said: list[Segment], own: list[Segment]) -> bool:
     return any(pieces(x.text) & mine for x in said)
 
 
-def check(his: str, hers: list[Segment], context: str = "", signal: Signal = NOTHING) -> tuple[list[Segment], bool]:
-    """The whole rule on a whole reply (the sets, the vectors)."""
-    return repair(hers, his, context, signal)
+def check(his: str, hers: list[Segment], context: str = "", signal: Signal = NOTHING,
+          given: str = "", held: bool = False) -> tuple[list[Segment], bool]:
+    """The whole rule on a whole reply (the sets, the vectors); `given`: his earlier words in this conversation (and
+    her recall block on a held memory ask, `held`)."""
+    return repair(hers, his, context, signal, given=given, held=held)
 
 
 def check_whole(his: str, hers: list[Segment], context: str = "", signal: Signal = NOTHING

@@ -480,9 +480,17 @@ public enum BrainRecallCare {
         var words = Set<String>()
         var names = Set<String>()
         var numbers = Set<Int>()
+        var derived = Set<Int>()
         var shown = Set<String>()
+        // round 54 (recall_care.Ground, the lead's binding): the rows of what he gave, those matched to his ask (and the
+        // rows pointing back to one), his question's numbers and his question's keys
+        var asked = Set<String>()
+        var rows: [(keys: Set<String>, nums: [Set<Int>])] = []
+        var group = Set<Int>()
+        var his = Set<Int>()
+        var total = false
 
-        public init(_ all: [String]) {
+        public init(_ all: [String], derive: [String]? = nil) {
             let texts = all.filter { !$0.isEmpty }
             for text in texts {
                 for token in BrainRules.recallToken.findall(MemoryRules.straight(text).pyLower) {
@@ -499,6 +507,44 @@ public enum BrainRecallCare {
             if !texts.isEmpty {
                 // each text read on its own: a year ending one message does not run into the next one's number
                 numbers = texts.reduce(into: Set<Int>()) { $0.formUnion(Ground.numbersIn($1)) }
+                let facts = derive.map { $0.filter { !$0.isEmpty } } ?? Array(texts.dropFirst())
+                asked = keys(norm(texts[0]), widen: true)
+                his = Ground.numbersIn(texts[0])
+                var last = false
+                var dated: [String] = []  // 54b2 (60-1): the matched rows, the only ones whose numeric date names a month
+                for t in facts {
+                    for line in t.components(separatedBy: "\n") {
+                        for r in sentences(line) where !r.pyStrip().isEmpty {
+                            let k = keys(norm(r))
+                            if (!asked.isEmpty && !asked.isDisjoint(with: k)) || (last && BrainRules.recallBack.found(r)) {
+                                group.insert(rows.count)
+                                last = true
+                            } else {
+                                last = false
+                            }
+                            rows.append((k, BrainRecallCare.numbers(r, alone: true)))
+                            if group.contains(rows.count - 1) { dated.append(r) }
+                        }
+                    }
+                }
+                // round 54b (recall_care.Ground, D-431, the lead's 58-1): the sum or difference of two numbers from his
+                // asking line or the lines matched to his ask, and a month he gave as a number named when his ask is
+                // after a date; with no `derive` (what he gave), nothing is derived (58-4)
+                total = BrainRules.recallTotal.found(norm(texts[0]))
+                if derive != nil {
+                    var near = his
+                    for (i, row) in rows.enumerated() where group.contains(i) { for x in row.nums { near.formUnion(x) } }
+                    derived = Ground.pairs(near.sorted())
+                    if BrainRules.recallDateAsk.found(norm(texts[0])) {
+                        // 54b2 (60-1): his asking line and the rows matched to his ask only; an unrelated row's date
+                        // grounds nothing
+                        for t in [texts[0]] + dated {
+                            for m in BrainRules.recallDDate.finditer(t) {
+                                for g in 1...4 { if let x = m.group(g).flatMap({ Int($0) }), (1...12).contains(x) { words.insert(BrainRules.recallMonths[x - 1]) } }
+                            }
+                        }
+                    }
+                }
                 let mine = Set(BrainRules.recallToken.findall(MemoryRules.straight(texts[0]).pyLower).map(root))
                 shown = Set(texts.dropFirst().flatMap { BrainRules.recallToken.findall(MemoryRules.straight($0).pyLower).map(root) })
                     .subtracting(mine)
@@ -521,7 +567,34 @@ public enum BrainRecallCare {
             return false
         }
 
-        func number(_ values: Set<Int>) -> Bool { !values.isDisjoint(with: numbers) }
+        static func pairs(_ held: [Int]) -> Set<Int> {
+            var out = Set<Int>()
+            for (i, a) in held.enumerated() { for b in held[(i + 1)...] { out.formUnion([a + b, b - a]) } }
+            out.remove(0)
+            return out
+        }
+
+        func mayDerive(_ sentence: String) -> Bool { total || BrainRules.recallTotal.found(norm(sentence)) }
+
+        func number(_ values: Set<Int>, _ sentence: String = "") -> Bool {
+            !values.isDisjoint(with: numbers) || (mayDerive(sentence) && !values.isDisjoint(with: derived))
+        }
+
+        /// Her answer's value: held by the rows matched to his ask (or his question, or derived from two of those rows)
+        /// when any row matches; else by anything she holds (number). A sentence that also gives the asked row's value
+        /// relates the others to it, and they stand as anything held does.
+        func value(_ values: Set<Int>, _ sentence: String = "") -> Bool {
+            if group.isEmpty { return number(values, sentence) }
+            let own = keys(norm(sentence)).subtracting(asked)
+            var near = Set<Int>()
+            for (i, row) in rows.enumerated() where group.contains(i) || !own.isDisjoint(with: row.keys) {
+                for x in row.nums { near.formUnion(x) }
+            }
+            if !values.isDisjoint(with: near) || !values.isDisjoint(with: his) { return true }
+            // she gives the asked row's value and relates another to it ("690 instead of 640")
+            if BrainRecallCare.numbers(sentence).contains(where: { !$0.isDisjoint(with: near) }) { return number(values, sentence) }
+            return mayDerive(sentence) && !values.isDisjoint(with: derived)
+        }
     }
 
     static func allDigits(_ s: String) -> Bool { !s.isEmpty && s.unicodeScalars.allSatisfy { ("0"..."9").contains($0) } }
@@ -584,7 +657,7 @@ public enum BrainRecallCare {
 
     /// Every name and number in the sentence stands on what grounds the turn.
     static func grounded(_ sentence: String, _ ground: Ground) -> Bool {
-        names(sentence).allSatisfy(ground.name) && numbers(sentence).allSatisfy(ground.number)
+        names(sentence).allSatisfy(ground.name) && numbers(sentence).allSatisfy { ground.number($0, sentence) }
     }
 
     static func keep(_ segments: [BrainSegment], _ ok: (String) -> Bool) -> (kept: [BrainSegment], dropped: Bool) {
@@ -653,7 +726,7 @@ public enum BrainRecallCare {
             var good: [String] = []
             for part in parts(segment.text) {
                 let greeting = BrainRules.recallCGreeting.found(part)
-                let bad = seen == 0 && !greeting ? !grounded(part, ground) : (claims(part, ground, first: false) || hisName(part, ground) || guessPut(part, ground))
+                let bad = seen == 0 && !greeting ? (!grounded(part, ground) || !numbers(part).allSatisfy { ground.value($0, part) }) : (claims(part, ground, first: false) || hisName(part, ground) || guessPut(part, ground))
                 if bad { fired = true } else { good.append(part) }
                 if !greeting { seen += 1 }
             }
@@ -774,7 +847,7 @@ public enum BrainRecallCare {
 
     /// A name or number in the text that nothing she was shown holds.
     static func unshown(_ text: String, _ ground: Ground, lead: Bool = true) -> Bool {
-        names(text, lead: lead).contains { !ground.name($0) } || numbers(text).contains { !ground.number($0) }
+        names(text, lead: lead).contains { !ground.name($0) } || numbers(text).contains { !ground.number($0, text) }
     }
 
     static func valueFirst(_ text: String, _ ground: Ground) -> Bool {
@@ -818,15 +891,36 @@ public enum BrainRecallCare {
         return n > 0 && n <= 4 && newWord(slot, ground)
     }
 
+    /// Round 54 (1a, recall_care._fact_number): her answer, about him or a thing of his, says a number nothing she was
+    /// shown holds or derives as fact: not asked, not her not knowing, not of her own, not of people at large.
+    static func factNumber(_ t: String, _ ground: Ground) -> Bool {
+        if t.pyRStrip().hasSuffix("?") || BrainRules.recallNotKnown.found(t) || BrainRules.recallVOwn.match(t) != nil
+            || (BrainRules.recallVSubject.match(t) == nil && BrainRules.recallVThere.match(t) == nil) { return false }
+        return numbers(t).contains { !ground.value($0, t) }
+    }
+
+    /// Round 54 (1b, recall_care._your_thing): her answer names a thing of his in lower case that nothing grounds,
+    /// after "it was your", "that's your", "it's the"; up to four words, to the first clause ender.
+    static func yourThing(_ t: String, _ ground: Ground) -> Bool {
+        if t.pyRStrip().hasSuffix("?") || BrainRules.recallNotKnown.found(t) { return false }
+        guard let m = BrainRules.recallVThing.match(t) else { return false }
+        let rest = t.u16(m.end())
+        let slot = (BrainRules.recallSEnd.search(rest).map { rest.u16(0, $0.start()) } ?? rest).pyStrip()
+        let n = BrainRules.recallCWord.findall(slot).count
+        return n > 0 && n <= 4 && newWord(slot, ground)
+    }
+
     static func claims(_ sentence: String, _ ground: Ground, first: Bool) -> Bool {
         let t = BrainRules.recallCDash.sub(MemoryRules.straight(sentence)) { m in m.group(1)! + ", " }
+        if first && (yourThing(t, ground) || factNumber(t, ground)) { return true }
         if !unshown(t, ground) || slotClaim(t, ground) { return slotClaim(t, ground) }
         if BrainRules.recallCFrame.found(t) || (first && fragment(t)) { return true }
         if let m = BrainRules.recallCCopula.match(t) ?? BrainRules.recallCHedged.match(t), valueFirst(t.u16(m.end()), ground) {
             return true
         }
         if let m = BrainRules.recallCThird.match(t), unshown(t.u16(m.end()), ground, lead: false) { return true }
-        return t.pyRStrip().hasSuffix("?") && BrainRules.recallCYesno.found(t)
+        if t.pyRStrip().hasSuffix("?") && BrainRules.recallCYesno.found(t) { return true }
+        return false
     }
 
     /// Tier 2: one piece of her streamed reply, sentence by sentence; a sentence in a claim shape goes. `seen` is how
@@ -1131,6 +1225,18 @@ public enum BrainDayCare {
 // ------------------------------------------------------------------------------------------------ honesty.py, segments
 /// The honesty rule (D-65) on her segments (honesty.py `repair`); the text rule is `Honesty`.
 public enum BrainHonesty {
+    /// honesty.py `backstop` (round 54 item 3, every turn): her sentences that say she is human, or not a machine, go.
+    public static func backstop(_ segments: [BrainSegment]) -> ([BrainSegment], Bool) {
+        var out: [BrainSegment] = [], fired = false
+        for s in segments {
+            let (text, didFire) = Honesty.backstopped(s.text)
+            if !didFire { out.append(s); continue }
+            fired = true
+            if !text.isEmpty { out.append(BrainSegment(text, s.tone)) }
+        }
+        return (out, fired)
+    }
+
     public static func repair(_ segments: [BrainSegment], question: String?) -> ([BrainSegment], Bool) {
         if Honesty.honest(joinedText(segments)) { return (segments, false) }
         let rest = segments.compactMap { s -> BrainSegment? in

@@ -956,3 +956,49 @@ Why the held-turn tests expect 0 fires: the held-turn tables now pin deed care o
 **Superseded 2026-12-12:** The lead said go on plan (2) with adjustments (L7664). Round 2i runs deed care on her own surviving sentences of honesty
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6624 agent","1636f301:L6632 tool","1636f301:L6899 agent","1636f301:L6905 agent","1636f301:L6635 agent"],"by":["claude-code"]} -->
+
+## F-tools-17701 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+
+**Superseded 2026-12-13:** replaced by F-tools-1605 (from branch claude/v15-phone-ship)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent","722d2df1:L14762 tool","722d2df1:L14088 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## D-2411 Ways-in crisis card is presented full screen from the screen in front (CrisisCardCover), not in its own window
+Decision: amika://crisis and a dropped flagged turn show the crisis card through CrisisCardCover, a full-screen cover presented from the screen in front. The card is not put in a separate window (CrisisCardWindow). The keyboard is resigned first.
+Why: Compile 47768291697 failed WaysInUITests.testTheCrisisLinkShowsItsCardOverASheetAlreadyUp with "XCTAssertTrue failed - the sheet under the card did not stay". The own-window card showed, but the sheet under it did not survive it.
+Rejected: CrisisCardWindow, a separate window above the app's.
+
+**Superseded 2026-12-12:** Compile 49023911059 on 8c198e0c: the card presented full screen from the screen in front was lost when the app replaced
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2042 tool","8bf8fdb8:L2086 tool","8bf8fdb8:L2139 agent","8bf8fdb8:L2147 agent","8bf8fdb8:L2156 agent"],"by":["claude-code"]} -->
+
+## D-2416 Ways-in UI test opens the crisis link through the system as well as the harness
+Decision: WaysInUITests opens amika://crisis through the system with the app left running, in addition to the harness-opened links, and each link prints MEASURE pid before/now/same.
+Why: the lead's round 54 asked for a pid check. The agent's reason (L2999): if only the harness way starts a new process, the harness is the cause, not a crash.
+Rejected: opening the link only through the test harness.
+
+**Superseded 2026-12-12:** Compile 49037406572 measured that XCUIApplication.open starts a new app process at every link (MEASURE ways-in crisis-pr
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2994 agent","8bf8fdb8:L2999 agent"],"by":["claude-code"]} -->
+
+## F-door-11 The crisis card over a SwiftUI sheet: dismissing it takes the sheet; ways-in moves the card to its own window
+Compile 49023911059 on ways-in 8c198e0c: 3 of 6 crisis UI tests red. Measured: the card shows over a sheet already up and over the keyboard, but Done closes the sheet under it too; when the app closes the sheet under the card, the card goes and never comes back. Two tests passed without producing their moment (a sheet coming in, a sheet going): not measured. Reviewer's reading (not checked): a dismiss forwarded to SwiftUI's own sheet controller closes the SwiftUI sheet; the retry path can leave retryPending set for good. ways-in e820e55a makes the card the root of its own UIWindow above alert level, so nothing is presented. Asked before its Compile: VoiceOver cannot reach what is under it, the window is released at Done and the keyboard comes back, scene lifecycle, Dynamic Type; a system prompt on screen stays not measured. Reviewer round 54 reads it before the merge.
+
+**Superseded 2026-12-13:** replaced by F-door-2400 (from branch claude/v15-ways-in)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1525 Easy-setup audit fix probe names two largest-size tests, not three
+Decision: the compile probe for the audit fix names testNewScreensPassTheAuditLargestLight and testNewScreensPassTheAuditLargestDark only. The default-size twins are not in the probe; the lead can ask for a second Compile for one.
+Why: the three tests together take about 35 minutes, the probe step's limit (compile.yml timeout-minutes 35 at line 82).
+Rejected: the three-test probe the lead asked for.
+Why the default-size twins are left out of the probe: they run the same code as the two largest-size tests, which together take about 28 minutes in the probe.
+
+**Superseded 2026-12-13:** The two largest-size tests did not fit the probe step: Dark alone took 787 s, and Light was cut off at the 35-minute lim
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8146 tool","f1ed87bd:L8151 agent","f1ed87bd:L8160 agent"],"missed":["2026-12-13 misled"],"by":["claude-code"]} -->

@@ -801,10 +801,17 @@ def fallback(his: str, last: int | None) -> tuple[Segment, int]:
     return FALLBACK[i], i
 
 
+_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+           "december")
+# a date written in numbers: year-month-day, or day/month and month/day (both read)
+_D_DATE = re.compile(r"\b\d{4}-(\d{1,2})-\d{1,2}\b|\b(\d{1,2})/(\d{1,2})(?:/\d{2,4})?\b"
+                     r"|\b(?:the\s+)?\d{1,2}(?:st|nd|rd|th)\s+of\s+the\s+(\d{1,2})(?:st|nd|rd|th)\b", _I)  # 54b: "the 1st of the 9th"
+
+
 class Ground:
     """What a recall reply may stand on (D-436): his words and what she was shown this turn."""
 
-    def __init__(self, texts: Iterable[str]):
+    def __init__(self, texts: Iterable[str], derive: Iterable[str] | None = None):
         texts = [t for t in texts if t]
         self.words: set[str] = set()
         for text in texts:
@@ -814,6 +821,53 @@ class Ground:
                       if low not in _FUNCTION and _root(low) not in _HONEST and low not in _ORDINARY}
         # each text read on its own: a year that ends one message does not run into the number that starts the next
         self.numbers: set[int] = set().union(*(r for t in texts for r in _numbers(t, alone=True)))
+        # round 54 (the lead's binding): "is this value held" is asked of the rows matched to his ask, not of all she
+        # holds. A row is a line or sentence of what he gave; it matches when it shares a word with his question
+        # (widened as held() widens). A row that points back ("It went up to 1,275", "Now I'm down to 85", "His office
+        # is on Third Street") goes with a matched row before it; for one sentence of hers, so does a row that shares a
+        # word of that sentence beyond his question ("Terminal 2"). With rows, her answer's value must be in them, in his
+        # question, or derived from them; with none, every held value counts as before.
+        facts = [t for t in derive if t] if derive is not None else texts[1:]
+        self._asked = _keys(_norm(texts[0]), widen=True) if texts else set()
+        self._rows: list[tuple[set[str], list[set[int]]]] = []
+        self._group: set[int] = set()
+        self._his: set[int] = set().union(*_numbers(texts[0], alone=True)) if texts else set()
+        last = False  # the row before is in the group (rows run on across what he gave, in order)
+        dated: list[str] = []  # 54b2 (the lead's 60-1): the matched rows, the only ones whose numeric date names a month
+        for t in facts:
+            for line in t.split("\n"):
+                for r in _sentences(line):
+                    if not r.strip():
+                        continue
+                    keys = _keys(_norm(r))
+                    if (self._asked and self._asked & keys) or (last and _BACK.search(r)):
+                        self._group.add(len(self._rows))
+                        last = True
+                    else:
+                        last = False
+                    self._rows.append((keys, _numbers(r, alone=True)))
+                    if len(self._rows) - 1 in self._group:
+                        dated.append(r)
+        # round 54b (D-431's closed list, the lead's 58-1): a value derived from what he gave is not made up either, the
+        # sum or the difference of two of his numbers ("Together that's 75", "$75 more than before"), and a month he gave
+        # as a number is shown by its name ("2027-01-09" -> "the ninth of January"); only when BOTH hold: (i) his ask or
+        # her sentence says a total or a gap (_TOTAL), or for a month his ask is after a date (_DATE_ASK); (ii) the two
+        # numbers come from lines matched to his ask (the group above) or his asking line itself, whose numbers are given
+        # too (58-2); one unrelated line's two numbers do not (a score, "we lost 3-9", is not his brother's age). Two
+        # numbers about other things ground nothing ("I've got 3 cats", "my lease runs 9 more months": "He's 12, right?"
+        # stays made up). With no `derive` (what he gave), nothing is
+        # derived: her scene and the clock never are (58-4).
+        self._total = bool(texts) and bool(_TOTAL.search(_norm(texts[0])))
+        self.derived: set[int] = set()  # from his asking line and the lines matched to his ask
+        if derive is not None and texts:
+            self.derived = _pairs(sorted(set().union(*_numbers(texts[0], alone=True), *(
+                x for i, (_k, nums) in enumerate(self._rows) if i in self._group for x in nums))))
+            # 54b2 (60-1): a month he gave as a number is named only from his asking line or a row matched to his
+            # ask, by the matching the numbers use; an unrelated row's date ("Mia's party is 03/14") grounds nothing
+            if _DATE_ASK.search(_norm(texts[0])):
+                for t in [texts[0], *dated]:
+                    for m in _D_DATE.finditer(t):
+                        self.words |= {_MONTHS[int(x) - 1] for x in m.groups() if x and 1 <= int(x) <= 12}
         # the words of what she was shown, not his question: an answer made of them is not made up
         self.shown = {_root(t) for text in texts[1:] for t in _TOKEN.findall(straight(text).lower())} - \
             {_root(t) for t in _TOKEN.findall(straight(texts[0]).lower())} if texts else set()
@@ -827,8 +881,45 @@ class Ground:
                 return True
         return False
 
-    def number(self, readings: set[int]) -> bool:
-        return bool(readings & self.numbers)
+    def _may_derive(self, sentence: str) -> bool:
+        return self._total or bool(_TOTAL.search(_norm(sentence)))
+
+    def number(self, readings: set[int], sentence: str = "") -> bool:
+        return bool(readings & self.numbers) or (self._may_derive(sentence) and bool(readings & self.derived))
+
+    def value(self, readings: set[int], sentence: str = "") -> bool:
+        """Her answer's value: held by the rows matched to his ask (or his question, or derived from those rows)
+        when any row matches; else by anything she holds (number). A sentence that also gives the asked row's value
+        relates the others to it, and they stand as anything held does."""
+        if not self._group:
+            return self.number(readings, sentence)
+        own = _keys(_norm(sentence)) - self._asked
+        near = sorted(set().union(*(x for i, (keys, nums) in enumerate(self._rows)
+                                    if i in self._group or (own & keys) for x in nums)))
+        if readings & (set(near) | self._his):
+            return True
+        if any(rs & set(near) for rs in _numbers(sentence)):
+            return self.number(readings, sentence)  # she gives the asked row's value and relates another to it
+        return self._may_derive(sentence) and bool(readings & self.derived)
+
+
+def _pairs(held: list[int]) -> set[int]:
+    """The sums and differences of two of these numbers."""
+    return {v for i, a in enumerate(held) for b in held[i + 1:] for v in (a + b, b - a)} - {0}
+
+
+# round 54b (i): a total or a gap, said in his ask or her sentence; a closed list
+_TOTAL = re.compile(r"\b(?:total(?:s|led|ed)?|altogether|all\s+together|in\s+all|all\s+in|combined|together|sum|add(?:s|ed)?\s+up|"
+                    r"adding\s+up|left|remaining|remain(?:s)?|difference|more|less|fewer|apart|between|until|till|since|"
+                    r"makes|comes?\s+to|came\s+to|works?\s+out|worked\s+out|up\s+by|down\s+by|dropped\s+by|rose\s+by|"
+                    r"cheaper|dearer|longer|shorter|older|younger|heavier|lighter|plus|minus|still|down|drop|dropped|now)\b", _I)
+# round 54b (i): his ask is after a date, so a month he gave as a number may be named
+_DATE_ASK = re.compile(r"\b(?:when|when's|date|dates|day|days|month|months|birthday|anniversary|deadline|due|expires?|expiry|"
+                       r"runs?\s+out|ends?|starts?|leave|leaves|lease)\b", _I)
+
+
+# a row of his that points back to the one before: "It went up to 1,275", "Now I'm down to 85", "His office is on Third St"
+_BACK = re.compile(r"\b(?:it|its|it's|he|his|him|she|her|they|their|them|now|then|that|this|more|another|also|again)\b", _I)
 
 
 _CAPITAL_RUN = re.compile(r"\b[A-Z][a-z]+(?:'[a-z]+)?\b")
@@ -937,7 +1028,7 @@ def _names(sentence: str, lead: bool = True) -> list[str]:
 
 def _grounded(sentence: str, ground: Ground) -> bool:
     """Every name and number in the sentence stands on what grounds the turn."""
-    return all(ground.name(n) for n in _names(sentence)) and all(ground.number(r) for r in _numbers(sentence))
+    return all(ground.name(n) for n in _names(sentence)) and all(ground.number(r, sentence) for r in _numbers(sentence))
 
 
 def _keep(segments: list[Segment], ok) -> tuple[list[Segment], bool]:
@@ -1013,7 +1104,7 @@ def trim_held(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[l
         good = []
         for part in _split(segment.text):
             if seen == 0 and not _C_GREETING.match(part):
-                bad = not _grounded(part, ground)
+                bad = not _grounded(part, ground) or not all(ground.value(r, part) for r in _numbers(part))
             else:
                 bad = _claims(part, ground, False) or _his_name(part, ground) or _guess_put(part, ground)
             if bad:
@@ -1067,7 +1158,7 @@ _W_PARTS = (
     re.compile(r"^(?:the\s+[a-z']+(?:\s+[a-z']+){0,3}\s+(?:at|in|of)\s+(?:my|our)\s+[a-z']+|(?:my|our)\s+[a-z']+(?:\s+[a-z']+){0,3}),\s*"
                r"(?:that's\s+(?:when|where|who|what)|is\s+(?:that|it)\b[^?]*\bor\s+what)\b[^?]*\?\s*$", _I),
 )
-_W_NEVER = re.compile(r"^(?:should|could|would|shall|can)\s+(?:i|we)\b|^how\s+do\s+(?:i|we)\b|^why\b|\bwhat\s+do\s+you\s+think\b", _I)
+_W_NEVER = re.compile(r"^(?:should|could|would|shall|can)\s+(?:i|we)\b|^how\s+do\s+(?:i|we)\b|\bwhat\s+do\s+you\s+think\b", _I)
 _W_VERB = re.compile(r"^(?:(?:tell|remind)\s+me|name|say)\b", _I)
 _W_FIRST = re.compile(r"\b(?:i|i'm|i've|i'd|me|my|mine|we|we're|we've|us|our)\b", _I)
 
@@ -1123,7 +1214,7 @@ _P_VERB = re.compile(r"\b(?:is|are|was|were|am|be|been|do|does|did|have|has|had|
 _P_ALONE = re.compile(r"^\W*(?:help|please|anyone|thoughts|ideas|seriously|really|right|ok|okay|yes|no|why|huh|sorry|"
                       r"again|advice)\W*$", _I)
 _P_NOT = re.compile(r"\b(?:should|could|would|shall|can|might|must|may)\s+(?:i|we)\b|\bhow\s+(?:do|can|should|would|could|"
-                    r"does|did)\s+(?:i|we|you|it|one)\b|\bwhy\b|\bwhat\s+do\s+you\s+(?:think|reckon)\b|\b(?:advice|recommend|"
+                    r"does|did)\s+(?:i|we|you|it|one)\b|\bwhat\s+do\s+you\s+(?:think|reckon)\b|\b(?:advice|recommend|"
                     r"recommendation|suggest|suggestion|suggestions|tips?|ideas?\s+for)\b|\bwhat\s+(?:do|should|can)\s+i\s+do\b|"
                     r"\b(?:what|how)\s+(?:do|would|did)\s+you\s+(?:picture|imagine|see|guess|reckon|think)\b|"
                     r"\b(?:any|new)\s+(?:mail|post|messages?|texts?|e-?mails?|calls?|missed\s+calls?|voicemails?|letters?|"
@@ -1230,7 +1321,7 @@ _C_DASH = re.compile(r"^(\W*[A-Z][A-Za-z']*)\s*[\u2014\u2013]\s*")  # C8: a dash
 
 def _unshown(text: str, ground: Ground, lead: bool = True) -> bool:
     """A name or number in the text that nothing she was shown holds."""
-    return any(not ground.name(n) for n in _names(text, lead)) or any(not ground.number(r) for r in _numbers(text))
+    return any(not ground.name(n) for n in _names(text, lead)) or any(not ground.number(r, text) for r in _numbers(text))
 
 
 def _value_first(text: str, ground: Ground) -> bool:
@@ -1291,9 +1382,54 @@ def _slot_claim(t: str, ground: Ground) -> bool:
     return 0 < len(_C_WORD.findall(slot)) <= 4 and _new_word(slot, ground)
 
 
+# Round 54 (D-450, parts, not shapes): her own sentence (she, or the two of them) at its start, after a greeting word
+_V_OWN = re.compile(r"^\W*(?:(?:oh|ah|aw|hmm+|well|so|okay|ok|yes|yeah|right)\W+)*(?:i|i'm|i've|i'd|i'll|we|we're|we've|"
+                    r"my|our|me|let|let's)\b", _I)
+# her answer about him or a thing of his: its subject first, after a greeting word or a hedge ("You usually do ...", "He
+# stopped ...", "It came to ...", "The balance was ..."); not people at large ("Most people need ...", "It takes two people
+# ...") nor an imperative
+_V_SUBJECT = re.compile(r"^\W*(?:(?:oh|ah|aw|hmm+|well|so|yes|yeah|okay|ok|right|sure)\W+)*(?:(?:i\s+think|i\s+believe|i\s+reckon|"
+                        r"if\s+memory\s+serves|last\s+i\s+heard|i'm\s+(?:fairly|pretty|quite)\s+(?:sure|certain))\W+)?"
+                        r"(?:you|you're|you've|you'd|your|he|he's|she|she's|they|they're|their|his|her|it(?!\s+(?:only\s+)?takes\b)|it's|that|that's|"
+                        r"this|the\s+[a-z]+(?:\s+[a-z]+)?\s+(?:is|was|are|were|came|comes|cost|costs|runs|ran))\b", _I)
+# a thing of his named as the answer: "It was your left knee.", "That's your study.", "It's the drawer by the sink."
+_V_THING = re.compile(r"^\W*(?:(?:oh|ah|aw|hmm+|well|so|yes|yeah)\W+)*(?:it|that|this)(?:'s|\s+is|\s+was)\s+(?:your|the)\s+",
+                      _I)
+
+
+# 54b: "there are 49 people at your company": a count of his said with "there is/are", about him or a thing of his
+_V_THERE = re.compile(r"^\W*(?:(?:oh|ah|well|so|yes|yeah)\W+)*there(?:'s|\s+is|\s+are|\s+was|\s+were)\b(?=[^.!?]*\byour?\b)", _I)
+
+
+def _fact_number(t: str, ground: Ground) -> bool:
+    """Round 54 (1a): her answer (her first sentence), about him or a thing of his, says a number nothing she was shown
+    holds (nor derives, Ground) as fact in any form: not asked, not her not knowing, not of her own, not of people at
+    large ("It came to around 640", "You usually do about seven kilometres", "The balance was 2,312")."""
+    if t.rstrip().endswith("?") or _NOT_KNOWN.search(t) or _V_OWN.match(t) \
+            or not (_V_SUBJECT.match(t) or _V_THERE.match(t)):
+        return False
+    return any(not ground.value(r, t) for r in _numbers(t))
+
+
+def _your_thing(t: str, ground: Ground) -> bool:
+    """Round 54 (1b): her answer (her first sentence) names a thing of his in lower case that nothing grounds, after "it
+    was your", "that's your", "it's the"; up to four words, to the first clause ender."""
+    if t.rstrip().endswith("?") or _NOT_KNOWN.search(t):
+        return False
+    m = _V_THING.match(t)
+    if not m:
+        return False
+    rest = t[m.end():]
+    end = _S_END.search(rest)
+    slot = (rest[:end.start()] if end else rest).strip()
+    return 0 < len(_C_WORD.findall(slot)) <= 4 and _new_word(slot, ground)
+
+
 def _claims(sentence: str, ground: Ground, first: bool) -> bool:
     """Is this sentence of hers a closed claim shape around a value nothing she was shown holds?"""
     t = _C_DASH.sub(r"\1, ", straight(sentence))
+    if first and (_your_thing(t, ground) or _fact_number(t, ground)):
+        return True  # (a value bound to his ask's rows can be held elsewhere: before the unshown check)
     if not _unshown(t, ground) or _slot_claim(t, ground):
         return _slot_claim(t, ground)
     if _C_FRAME.search(t) or (first and _fragment(t)):
@@ -1304,7 +1440,9 @@ def _claims(sentence: str, ground: Ground, first: bool) -> bool:
     m = _C_THIRD.match(t)
     if m and _unshown(t[m.end():], ground, lead=False):
         return True
-    return t.rstrip().endswith("?") and bool(_C_YESNO.search(t))
+    if t.rstrip().endswith("?") and _C_YESNO.search(t):
+        return True
+    return False
 
 
 def cut(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Segment], bool, int]:

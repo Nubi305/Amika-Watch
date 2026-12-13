@@ -149,3 +149,13 @@ Tried: git merge --no-edit FETCH_HEAD failed with: error: Your local changes to 
 Merging the lead's b3734078 into claude/v15-phone-ship stopped with `You have unmerged paths` on memory/REPORT.md. Checks run on that half-merged tree are not valid. What worked: `git merge --abort`, then `git merge --no-edit` of the lead's newer head 3fde9b16, which merged cleanly. Run check_all again after the clean merge.
 
 <!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L6429 tool","5e21f526:L6437 agent","5e21f526:L6438 agent","5e21f526:L6439 tool"],"by":["claude-code"]} -->
+
+## F-merge-1602 Merging the lead when the lead deleted a branch note gives a modify/delete conflict
+Merging origin/claude/epic-brown-wgr4lg (35a8ad6e) into claude/v15-phone-ship failed with 'CONFLICT (modify/delete): memory/branches/claude-v15-phone-ship.md deleted in origin/claude/epic-brown-wgr4lg and modified in HEAD.' The fix was to keep the HEAD copy with git add, then commit the merge (1c34b034). An earlier merge attempt had not completed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6648 tool","5e21f526:L6654 agent","5e21f526:L6646 agent"],"by":["claude-code"]} -->
+
+## F-merge-48000 memory/REPORT.md conflicts on every lead merge; take the lead's copy
+Merging the lead (b3734078) into claude/v15-phone-eval conflicted only in `memory/REPORT.md`, a file the notes tool generates. Worked: `git checkout --theirs memory/REPORT.md && git add memory/REPORT.md memory && git commit`. Expect the same conflict on later lead merges.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12703 tool","8072da25:L12710 tool","8072da25:L12718 agent"],"by":["claude-code"]} -->

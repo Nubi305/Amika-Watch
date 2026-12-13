@@ -61,3 +61,19 @@ The user's words, 2026-12-05: "be unreasonably ambitious use as many agents as y
 Per the lead's direction, as restated by the assistant at L4731: when a deed-care check never ran because it did not recognise the user's request, that kind of failure goes to the system note or the known-issues list rather than to a wider rule. The lead's own words are not in this transcript; only this restatement is shown.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L4731 agent"],"by":["claude-code"]} -->
+
+## R-014 Run the brief at the start of each day's work; open several notes with one show
+The user, 2026-12-13: "From now on: run node .context-librarian/cli.mjs brief at the start of each day's work, and open several notes at once with node .context-librarian/cli.mjs show <ID> <ID>." Installed with it: context-librarian 0.2.0+ef00e06530 (from 0.2.0+897a37282d) by `update`, which changed .context-librarian/cli.mjs and AGENTS.md; workers get it when they next merge the lead.
+Why: The user's instruction when the tool's new version was installed (2026-12-13)
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L55593 person"],"by":["agent"]} -->
+
+## R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
+Lead's rule, as restated by the assistant at L5862 and L5877: every test wait ends when the thing it waits for appears (it polls for its event), with a 600 s limit, never a fixed few-second wait. Reason given: CI runners can leave a task unscheduled for over a minute (F-ci-113). The lead's own words are not in this transcript; only this restatement is shown. Open point: a 3-second wait in the Dynamic Type test was left unchanged because it is a quick look inside a scroll that has its own time limit and asserts nothing; the assistant noted the lead may see it differently.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L5862 agent","01e77706:L5877 agent"],"by":["claude-code"]} -->
+
+## R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
+Lead's rule (F-ci-113), as restated by the assistant at L6887, not quoted from the lead directly: "a test that waits on another thread or task must poll for the event and allow up to 600 s, never just a few seconds." Reason given: CI runners can leave a task unscheduled for over a minute.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L6887 agent"],"by":["claude-code"]} -->

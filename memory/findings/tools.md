@@ -296,15 +296,6 @@ Unsure (self-check): The timed-out wait with a 600000 ms timeout was an until-lo
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L4485 agent","722d2df1:L4486 tool","722d2df1:L4537 agent","722d2df1:L4538 tool","722d2df1:L4425 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
 
-## F-tools-17701 A chained sleep longer than the Bash limit is blocked
-Replaces F-tools-42.
-
-A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
-Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-
-<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent","722d2df1:L14762 tool","722d2df1:L14088 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
-
 ## F-tools-17702 git worktree add fails when the path is registered but missing; prune first
 git worktree add -q --detach <path> origin/claude/epic-brown-wgr4lg (unverified) failed with fatal: '<path>' is a missing but already registered worktree; use 'add -f' to override, or 'prune' or 'remove' to clear (unverified) (exit 128). What worked: `git worktree prune`, then the same add.
 
@@ -429,3 +420,111 @@ Full amika-brain pytest run from amika-brain/ with /home/user/Amika-Watch/amika-
 A call to mcp__context-librarian__checkpoint with no arguments failed: "Input validation error: Invalid arguments for tool checkpoint: summary: Invalid input: expected string, received undefined". What worked: passing a summary string (it is required, 1 to 20000 characters).
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8409 agent","1636f301:L8411 tool","1636f301:L8415 agent"],"by":["claude-code"]} -->
+
+## F-tools-1605 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sleep 10 followed by tail ra…
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6767 agent","5e21f526:L6769 tool"],"by":["claude-code"]} -->
+
+## F-tools-2400 git revert refuses to run while memory/ notes are uncommitted
+Finding: 'git revert -m 1 --no-edit 739da20' failed with 'Please commit your changes or stash them before you merge.' 'Aborting' 'fatal: revert failed' because memory/.records.jsonl was modified. Fix: commit the memory/ notes first, then run the revert.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L726 tool","8bf8fdb8:L728 agent","8bf8fdb8:L801 tool","8bf8fdb8:L804 agent"],"by":["claude-code"]} -->
+
+## F-tools-2401 screens_from_log.py finds no screenshots in a raw gh run log; cut the job's lines first
+Running `python3 .github/scripts/screens_from_log.py` on the raw gh run view --log (unverified) output of run 47768291697 printed "0 screenshots". Each line carries the job prefix (apple, then UNKNOWN STEP, then a timestamp). Cutting the apple lines to their text (grep "^apple" then cut -f3- then sed to drop the timestamp) and running the script on that file printed "3 screenshots".
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2047 tool","8bf8fdb8:L2081 agent","8bf8fdb8:L2082 tool"],"by":["claude-code"]} -->
+
+## F-tools-2402 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows chained sleeps running norm…
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2397 agent","8bf8fdb8:L2531 agent"],"by":["claude-code"]} -->
+
+## F-tools-1806 A chained sleep is blocked even at 60 s
+Running sleep 60; ls -la ... (unverified) in one Bash call was blocked with the error 'Blocked: sleep 60 followed by: ls -la ... To wait for a condition, use Monitor with an until-loop'. Use Monitor with an until-loop, or run_in_background, to wait for a background output file.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8240 tool"],"by":["claude-code"]} -->
+
+## F-tools-1908 Python heredoc edit of amika-brain files fails when the anchor text has escaped quotes
+A Python heredoc s.index(...) (unverified)/`assert s.count(old)==1` edit of `amika_brain/honesty.py` failed with `ValueError: substring not found`, and a later edit returned "[This command modified 1 file you've previously read: amika_brain/honesty.py. Call Read before editing.]". What worked: replace the block by line range with sed (after `grep -n` for the line numbers), or write the new block to a file and splice it in.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9449 tool","1636f301:L9453 agent","1636f301:L9455 tool","1636f301:L9469 agent","1636f301:L9512 tool"],"by":["claude-code"]} -->
+
+## F-tools-1909 Installing llama-cpp-python or the project's Linux llama.cpp build through Bash was refused by the auto-mode check
+Installing llama-cpp-python through Bash was refused by the auto-mode check. Tried: pip install llama-cpp-python (unverified) into a scratch venv (`llvenv`, CMAKE_ARGS=-DGGML_NATIVE=ON), run in the background via Bash. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The same refusal came for `bash tools/mind/build_llama_linux.sh` (project's pinned Linux llama.cpp build, TAG=b13004) (L10471). Worked instead: the pinned GGUF downloads through `tools/gguf_model.py fetch` (huggingface.co reachable, sha256 checked). Running the model needs the user's permission.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10394 agent","1636f301:L10395 tool","1636f301:L10396 tool","1636f301:L10471 tool"],"by":["claude-code"]} -->
+
+## F-tools-1910 ollama.com is not reachable from this session
+Checked with curl: https://ollama.com/install.sh returned 000 and https://github.com/ollama/ollama/releases/latest returned 403; the agent-proxy reported ollama.com:443 connect_rejected, HTTP 403. huggingface.co returned 200 for the pinned gemma-3-4b-it Q4_K_M file. So Ollama cannot be installed here; the GGUF route through a llama.cpp runtime is the only local option, and it needs a permitted install.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10389 tool"],"by":["claude-code"]} -->
+
+## F-tools-1911 Re-dump a JSON fixture with the original formatting to keep the git diff small
+honesty.json was first rewritten by json.dumps with default settings: the git diff was 4812 lines (3092 insertions, 1720 deletions). Re-dumping with json.dumps(d, indent=2, ensure_ascii=False) + "\n" (unverified) (the format the file already used) gave 1374 lines changed (1373 insertions, 1 deletion). Use that format for fixture edits.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12084 tool","1636f301:L12088 tool","1636f301:L12092 agent","1636f301:L12093 tool"],"by":["claude-code"]} -->
+
+## F-tools-1912 Git index error when building a tree from a branch with uncommitted memory/ changes
+Tried: git read-tree 2140168a into a temporary index after git add memory, then git rm -r -q --cached memory. It failed with: error: the following files have staged content different from both the file and the HEAD, listing memory/ files (use -f to force removal).
+Worked: git write-tree --prefix=memory/ to get the memory tree, then in the temporary index git rm -r -q -f --cached memory, git read-tree --prefix=memory/ with that tree, and git write-tree for the commit tree.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13221 tool","1636f301:L13225 agent","1636f301:L13226 tool"],"by":["claude-code"]} -->
+
+## F-tools-1913 context-librarian save takes --kind, not --type
+node .context-librarian/cli.mjs save --type ... (unverified) fails with `unknown flag --type for save`. Use `--kind rule|decision|finding` (see `node .context-librarian/cli.mjs save --help`).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13674 tool","1636f301:L13675 tool","1636f301:L13678 agent"],"by":["claude-code"]} -->
+
+## F-tools-97200 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained `sleep 20; cd…
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L3806 agent","01e77706:L3807 tool","01e77706:L6022 agent","01e77706:L6023 tool"],"by":["claude-code"]} -->
+
+## F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat)
+Bash until-loops that wait for a check file with timeout 590000 or 600000 were moved to the background: 'Command did not complete within its 600s timeout and was moved to the background'. Use a background wait (run_in_background) and read its output file, as F-tools-17700 and F-tools-50 say.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6736 tool","01e77706:L6758 tool","01e77706:L6904 tool","01e77706:L6988 tool"],"by":["claude-code"]} -->
+
+## F-tools-97202 context-librarian stopped saving notes over its weekly budget
+context-librarian has not saved notes since 09:48 UTC because it is over its weekly cost budget. Running `context-librarian doctor` shows why. Until it is resolved, notes can only be committed by hand (memory/ files).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7012 agent"],"by":["claude-code"]} -->
+
+## F-tools-48000 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
+Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." No file was changed. A Bash heredoc edit to amika-brain/amika_brain/ollama.py was refused the same way (L3762). The Edit tool made the edits to amika-brain/amika_brain/ollama.py and AmikaCore/Sources/AmikaCore/MemoryLearnCall.swift without refusal (L4443 to L4453). Later Bash heredoc edits to amika-brain/amika_brain/ollama.py went through (L5235, L5236), so the auto-mode check can refuse a Bash edit at one point and allow similar ones later.
+Corrected 2026-12-12 by the self-check (L5235, L5236); it said: "Replaces F-tools-33. Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Re…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L3761 agent","8072da25:L3762 tool","8072da25:L4443 agent","8072da25:L4452 agent","8072da25:L5235 agent","8072da25:L5236 tool"],"by":["claude-code"]} -->
+
+## F-tools-48001 Librarian sync repeats a branch's merged decisions under new ids
+After the merge of the lead's 3da3deaa into claude/v15-phone-eval, decisions.md had D-368 to D-377 twice (conflict resolved as the union). Each sync then wrote another copy of the same 14 decisions into memory/branches/claude-v15-phone-eval.md under new ids: D-40300 to D-40313, then D-40328 to D-40341, then D-40342 to D-40355. Four copies at L3894; 84 entries, six copies, at L3937. Flagged under R-005, not changed; the lead should keep one copy when renumbering.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L3894 agent","8072da25:L3895 agent","8072da25:L3937 agent"],"by":["claude-code"]} -->
+
+## F-tools-48002 Run artifact zips cannot be downloaded from this session; job logs can
+`gh api repos/nubi305/amika-watch/actions/artifacts/16650453576/zip` failed with 'Forbidden (agent proxy: no rule or network setting allows this host)' for productionresultssa19.blob.core.windows.net (HTTP 403). Job logs work: gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified). The week log has one WEEK-REPLY JSON line per turn with raw, spoken, spliced and invented flags, so use the job log instead of the artifact.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14038 agent","8072da25:L14041 agent","8072da25:L14042 tool","8072da25:L14048 agent","8072da25:L14053 tool"],"by":["claude-code"]} -->

@@ -191,3 +191,8 @@ Apple's developer.apple.com doc pages are rendered by JavaScript, so a plain fet
 Tried: curl without -L on developer.apple.com/help/app-store-connect/reference/app-review-information returned 301 Moved Permanently. What worked: curl -sSL follows to the page. Apple DocC pages (metrickit, xcode crash pages, bundleresources) return their text from developer.apple.com/tutorials/data/documentation/<path>.json.
 
 <!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4791 tool","5e21f526:L4792 agent","5e21f526:L4763 agent"],"by":["claude-code"]} -->
+
+## F-apps-97200 Lite banner is about 406 pt tall at XXXL on every tab
+At accessibility XXXL the Lite banner is about 406 pt tall on every tab. It is recorded in KNOWN_ISSUES; a fix is proposed but not built.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
