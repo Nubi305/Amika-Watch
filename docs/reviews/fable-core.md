@@ -2753,3 +2753,50 @@ and opening. By the rule as ruled (letters and digits are kept); recorded as wha
 the 13 that are letters or digits in Unicode behave the same way in both ports.
 
 Not checked: the guard's path, the lead's blind sets, the 500-line cap, the tools' join (db5c817a, not read).
+
+## Review: phone-turn's Lite draft 5d42aa78 (LiteDraft), on streams of my own
+
+Set: `docs/reviews/tests-on-phone-turn/lite-draft/FableLiteDraftTests.swift`, pushed (446a9846) before any run; two
+counters (claim, stuck) and a switch for the spaced-dots line were added after the first run, the streams unchanged.
+5,600 seeded streams of made-up text, each cut four ways (a character, uneven chunks, a word, a sentence mark at a
+time), one in four with the crisis flag, one in three with an earlier message. Finished answer =
+`Honesty.said(LiteBudget.clip(stream), ...)`. Run on Linux, Swift 6.2, tree 5d42aa78.
+
+| class | streams | a shown sentence the finished answer lacks | her false claim's words visible, absent from the finished answer | added honest line visible | draft shrank | draft froze |
+|---|---|---|---|---|---|---|
+| A ordinary sentences and denials | 1200 | 0 | 0 | 0 | 0 | 0 |
+| B odd end marks | 1200 | 61 (0 without the spaced-dots line) | 0 | 0 | 0 | 14 |
+| C longer than the 400 clip | 600 | 38 (0 without the spaced-dots line) | 0 | 0 | 0 | 17 |
+| D quoted speech with marks inside | 1200 | 0 | 0 | 0 | 0 | 0 |
+| E a quote with a mark inside, then her denial in the same sentence | 400 | 333 | 0 | 0 | 0 | 162 |
+| F a denial excused only until a quote closes | 400 | 355 | 355 | 0 | 0 | 10 |
+| G her own "I'm an AI." beside a denial | 600 | 0 | 0 | 0 | 0 | 0 |
+
+Holds: the added honest line never shows early (0 of 5,600); a sentence the backstop reads as a denial on its own
+never shows (0); the draft never shrinks (0); the clip edge, doubled marks, three dots, decimals, abbreviations,
+full-width marks and an emoji before the mark lose nothing (0 of 1,800 in B and C without the spaced-dots line).
+
+Findings:
+
+- **LD-1 (the lead's second bar, 0, is missed on a built class): a false claim is visible in the draft and gone from
+  the finished answer, 355 of 400.** `LiteDraft.swift` judges each prefix with `Honesty.said`; `Honesty.backstopped`
+  blanks quoted spans over the whole text it is given. While a quote is still open in the prefix the words inside it
+  count, and can excuse the claim before them; once the closing quote arrives in a later sentence they are blanked and
+  the same sentence is dropped as a denial. The draft has already shown it and never takes it back. Shape: a claim, an
+  opening quote, an excusing phrase, a sentence mark, the closing quote later. How often a model writes this shape:
+  not measured.
+- **LD-2 (the first bar, 0, is missed on a built class): the first half of a quoted span is shown and the finished
+  answer lacks it, 333 of 400.** A sentence mark inside a quote ends a "sentence" for the draft; the rest of that
+  sentence then carries her denial, so the finished answer drops the whole of it. What showed is the harmless half (no
+  claim words, 0 of 400). In 162 of those 400 the draft then froze: no later candidate holds the shown half, so
+  "never shrinks" keeps the old text to the end of the stream.
+- **LD-3 (NIT): spaced dots (". . .")**: the finished answer loses one of the dots when the backstop rewrites, so the
+  shown sentence differs by a dot: 61 of 1,200 and 38 of 600; all of it this one line (0 without it). The draft
+  froze in 31 of those.
+
+Verdict: LD-1 before merge (a bar of 0 the lead set); LD-2 with it (same cause: the draft's prefix and the finished
+answer disagree about what is inside a quote); LD-3 may wait. Not fixed here.
+
+Not checked: a real phone; Foundation Models' real snapshots (whether they ever revise earlier text); macOS; the
+PhoneModel wiring beyond reading the diff; held replies beyond the "shows nothing" path the mixed streams reach by
+chance (A: 154 of 1,200 streams showed no draft; not split by cause).
