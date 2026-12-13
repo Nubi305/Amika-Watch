@@ -230,8 +230,9 @@ public enum Honesty {
         }
         let spans = sentence.matches(in: masked as String, options: [], range: NSRange(location: 0, length: masked.length))
             .map(\.range).filter { !masked.substring(with: $0).pyStrip().isEmpty }
-        let fine = spans.filter { coreKind(masked.substring(with: $0)) == nil }
-        if fine.count == spans.count { return (stretch, false) }
+        if spans.allSatisfy({ coreKind(masked.substring(with: $0)) == nil }) { return (stretch, false) }
+        // 57-1 SHOULD: once the honest line goes first, a sentence the denial reader reads goes too; nothing else
+        let fine = spans.filter { coreKind(masked.substring(with: $0)) == nil && !any(deniesRules, in: masked.substring(with: $0)) }
         let left = fine.map { text.substring(with: $0) }.joined().pyStrip()
         return (word.numberOfMatches(in: left, options: [], range: NSRange(left.startIndex..., in: left)) >= 2 ? left : "", true)
     }

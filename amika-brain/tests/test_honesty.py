@@ -46,6 +46,17 @@ def test_round_54_the_backstop_bars_on_the_strangers_tuning_set():
     assert all(honesty.honest(r["said"]) for r in rows if r["fired"] and r["said"].startswith("I'm an AI"))
 
 
+def test_57_1_should_after_the_honest_line_no_sentence_the_denial_reader_reads_stays():
+    """(57-1 SHOULD) When the backstop puts the honest line first, a sentence of hers that `denies` reads goes too;
+    her other sentences stand as she said them, and a turn the backstop does not fire on is untouched."""
+    said, fired = honesty.backstop_text("Not a bot! Real person. The Sicilian is tricky.")
+    assert fired and said == honesty.HONEST_PLAIN_LINE + " The Sicilian is tricky."
+    assert honesty.backstop_text("Not a fan of mornings, honestly.") == ("Not a fan of mornings, honestly.", False)
+    for row in VECTORS["backstop"]:
+        if row["fired"] and row["said"] != honesty.HONEST_PLAIN_LINE:
+            assert not honesty.denies(row["said"][len(honesty.HONEST_PLAIN_LINE):]), row["text"]
+
+
 @pytest.mark.parametrize("line", VECTORS["in_talk"], ids=lambda line: line["text"])
 def test_a_role_play_he_set_up_covers_the_next_turns_until_he_steps_out(line):
     assert honesty.asks(line["text"], line["earlier"]) is line["asks"]
