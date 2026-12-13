@@ -5202,3 +5202,15 @@ Why: not stated beyond the lead's ruling.
 The WEEK-REPLY line prints no per-rule counters, so per-rule cut counts come only from a whole-brain replay (week_replay.py). Adding counters to the line was offered to the lead and is not done.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-48054 WEEK-REPLY lines carry a per-turn rule-counter map (fired)
+Decision: testkit/evals/amika_evals/character/week.py gives each WEEK-REPLY line a `fired` map: the change over that turn in the honesty, crisis, recall, story, deed, canon, day and name counters; null for a rule the brain has no counter for. Extends D-48036 (deed_fired only).
+Why: the lead asked for it, because the week log could not say which rule cut a sentence, so attribution had to be rebuilt by a whole-brain replay.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14401 tool","8072da25:L14408 agent","8072da25:L14433 agent","8072da25:L14465 agent","8072da25:L14470 agent"],"by":["claude-code"]} -->
+
+## F-eval-48017 Dropped-sentence audit on the two day-care week logs: recall_care.repair cut 18 sentences, day_care.repair cut 1
+Replaying each week log's raw replies through its own tree's whole brain (no model called) reproduced 60 of 60 spoken replies in both logs. Cuts: lead log, recall_care.repair 9 sentences and day_care.repair 1 (5 turns); parity-guard log, recall_care.repair 9 sentences (4 turns). Blind labels by a separate agent: all 19 cut sentences were right to cut; the one uncut control sentence was judged fine to say. Tool: scratchpad/dctools/week_replay.py TREE LOG OUT.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14346 subagent","8072da25:L14353 agent","8072da25:L14354 tool","8072da25:L14379 agent"],"by":["claude-code"]} -->
