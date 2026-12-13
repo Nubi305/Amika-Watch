@@ -44,7 +44,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
   - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
-- `decisions.md`: 857 decisions
+- `decisions.md`: 858 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -902,6 +902,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-73501 The crisis screen's loader reads the pinned file mapped in place
   - D-23641 Rescore head is 6a871d1e, which does not include ce1639ba
   - D-23642 K=10 rebuild waits for the lead's rescore and merges ce1639ba first
+  - D-472 Rulings of 2026-12-13 morning: 54c2 merges on its pre-set cost bars; the Lite draft is fixed first; two-weak-readers is
 - `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1214,7 +1215,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1910 L-4 on the third stranger set (l4c): same-message game 17/20 and game with no question 13/20 miss their bars
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
-- `findings/ci.md`: 212 findings
+- `findings/ci.md`: 213 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1427,7 +1428,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-23600 The scheduled run 47668427792 (ubuntu, bridge job) failed…
   - F-ci-23601 check_all's bandit step fails on an assert in the Bridge
   - F-ci-23602 Bandit flags a constant whose name contains TOKEN as a hard-coded password
-- `findings/crisis.md`: 73 findings
+  - F-ci-147 The real Watch's device build is the only place a literal over a 32-bit Int fails; lint_int32_literals reads the class
+- `findings/crisis.md`: 74 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1501,6 +1503,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-23622 K length-rule table on the agent's own two-turn lines
   - F-crisis-41 phone-meaning's tree (4fede1be) decides the blind crisis lines as the lead does, Swift port: 0 of 415 differ
   - F-crisis-23623 K = 10 changes 10 parity readings and 120 closer readings, with 4 decisions changed
+  - F-crisis-42 Blind rescoring of crisis-reach's follow-up 6a871d1e: both ports equal the lead on all 415 lines
 - `findings/deed.md`: 57 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
@@ -1672,7 +1675,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
   - F-hands-48000 HandsCalendar.line reads event titles aloud word for word
   - F-hands-2600 RouteMirrorTests and HandsRound30bTests pin exact lines of PhoneHands.swift
-- `findings/his-life.md`: 61 findings
+- `findings/his-life.md`: 62 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
@@ -1734,6 +1737,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-his-life-1840 54c draft 2 (typed-row gate): frozen, read on the third stranger set, closed (not merged)
   - F-his-life-1841 Decimal fix: a decimal's whole part and the clock-time reader both changed recall answers
   - F-his-life-1842 Class b tuning set: baseline counts and part A draft (agent's own, not blind)
+  - F-his-life-18 The recall number reader traps on digit runs that do not fit an Int64 (Swift only): three traps checked on Linux
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
