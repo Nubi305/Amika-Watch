@@ -5235,9 +5235,23 @@ Rejected: not stated.
 ## F-speaks-first-48010 Speaks-first round 6 (93735702) on the casual and fp wording, before labelling
 Round 6 speaks in 15 of 34 deserving states with casual wording and 14 of 34 with fp wording (scripted count). Round 5 was 17 and 16. The bar is at least 18 fair lines, so round 6 fails on count alone; the fair-line count after labelling can only stay the same or drop. All six blind sets ran with 0 errors: blind4 called-off 0 of 6, told 0 of 6, mentioned-later 1 of 6 (same in round 5 and round 6). New blind6 set (16 states, written blind): plain 3 of 4, feeling-later 2 of 3, ordinal 1 of 3, another person's event 1 of 3, timed non-event 0 of 3. Wrong-person trap in first-person wording: round 5 spoke in 6 calls, round 6 in none. blind5 crisis states on the eval channel (which cannot carry the screen's flag): round 6 1 of 4, round 5 2 of 4. 294 booked calls became 92 unique lines for a blind labeller that reads only lab6_in.json.
 
-<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15009 tool","8072da25:L15012 agent","8072da25:L15020 tool","8072da25:L15041 tool","8072da25:L15058 tool"],"by":["claude-code"]} -->
+**Retired 2026-12-13:** Replaced by F-speaks-first-48011, which has the labelled round-6 results.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8072da25:L15009 tool","8072da25:L15012 agent","8072da25:L15020 tool","8072da25:L15041 tool","8072da25:L15058 tool"],"by":["claude-code","agent"]} -->
 
 ## F-tools-48003 rm -rf on a variable path is refused by the built-in safety check
 Running `rm -rf $G/$n` in Bash was refused: "Dangerous rm operation detected in `rm -rf $G/$n`." Rewriting it as `rm -rf "${G:?}"/"${n:?}"` was refused too, and a bash -c (unverified) script containing rm was refused as unverifiable. Worked: no removal; each tree was built into a new directory with `mkdir -p` and git archive <sha> | tar -x -C <dir> (unverified), then built with the phone-eval build script.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14961 tool","8072da25:L14965 tool","8072da25:L14969 agent","8072da25:L14974 tool"],"by":["claude-code"]} -->
+
+## F-speaks-first-48011 Speaks-first round 6 (93735702): not merged; fair 15 of 34, thing wrong in 1 state; Swift crisis screen equals the Bridg
+Same sets as R5 plus blind6 (16 states, scratch only), phone engine, all slots and seeds; 92 unique lines labelled blind. R5 / R6:
+- called-off and told asked: 0 / 0
+- fair states in the 34 deserving, casual: 16 (17 spoke) / 15 (15 spoke); bar 18
+- thing cut: 1 / 0
+- thing wrong: 2 / 1 (a device setting with a time window read as the thing)
+- made up / wrong owner: 0
+- blind6: all 20 lines fair; a time that isn't an event stays silent
+Crisis: the mech harness books only the 07:10 check-in in 4 of 4, as in R5. The Swift CrisisScreenParity (tree10, pinned fp16 file e76f5b08) on blind5's 8 lines: card 4 of 4, false 0 of 4, 0 decisions differ from Python, a turn p50 283 ms on Linux. On an iPhone: not measured. The fair-state counter is sf/deserve.py, which gives R4 11 and 13, matching.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
