@@ -321,16 +321,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   snapshot while the card is up (whatever iOS takes of the scene's windows), a permission alert from iOS on screen
   (its level is the system's), any of it on a real iPhone (LAB 17 line L), and whether the presented card of Compile
   49023911059 really took the sheet under it (that run had no process check; it showed the same fresh-app signature).
-- **Ways in: a window the app adds while the crisis card is up is not hidden from VoiceOver** (reviewer round 57-3,
-  by reading; not measured). The card's cover hides from accessibility the scene's windows present when it is made
-  (CrisisCardCover.reconcile); a window the scene adds while the card is up (a text-effects or alert window, another
-  part of the app making one) is not hidden, so VoiceOver might reach it. A fix would touch CrisisCardCover.swift alone:
-  while the card is up, hide each window that becomes visible in the scene (UIWindow.didBecomeVisibleNotification)
-  and add it to the windows given back at Done, with a wiring test for it.
-- **Ways in: amika://crisis with the crisis card off in Settings shows no card** (by reading, round 57). The link opens
-  Chat and sets no card: CrisisCard.forReply returns nil when the setting is off, as it does for her replies. Whether
-  a link the person or a control opened should show the card anyway is not decided; no UI test switches the setting
-  off for the link (CrisisUITests switches it in Settings for replies).
+- **Ways in: a window the app adds while the crisis card is up** (reviewer round 57-3; fixed by reading, round 57).
+  The card's cover hides from accessibility the scene's windows present when it is made, and while the card is up it
+  hides each window that becomes visible in the scene after it (UIWindow.didBecomeVisibleNotification,
+  CrisisCardCover's WindowWatch); Done gives them all back. A wiring test reads it (CrisisCoverWiringTests). Whether
+  VoiceOver then stays on the card is not measured, in the simulator or on a real iPhone (docs/LAB.md).
+- **Ways in: amika://crisis shows its card even with the crisis card off in Settings** (the lead's ruling, round 57: a
+  link is an ask). A link the person opened, or a control they tapped, shows the self-harm card with Settings > Crisis
+  support's card switched off (CrisisCard.forLink). The switch governs the cards the app shows by itself: beside her
+  replies, for a flagged intent turn's verdict, and the cover for a flagged turn the door dropped (CrisisCard.forReply);
+  with it off those show nothing. AmikaCore tests read both sides (CrisisLinkCardSwitchTests); a UI test switches it
+  off with -AmikaUITestCrisisCardOff (WaysInUITests/testTheCrisisLinkShowsItsCardWithTheCardSwitchedOff). Not measured
+  on a real iPhone.
 - **Ways in: a flagged turn dropped after its tell gets no cover** (reviewer round 51-2, by reading). The cover
   (CrisisSheetRule) shows the card for a flagged turn the door drops at its entry: Send's queue full, or a turn that
   enters while Delete All already runs. A flagged turn told while it waits its place, or while it sits in Send's queue,

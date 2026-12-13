@@ -347,13 +347,16 @@ final class AppNavigator {
     /// card. A link never starts the microphone (D-447): amika://talk opens the Amika tab, where the Talk button is.
     /// Before first run is finished a link changes no tab (first run stays on screen); the crisis card still shows.
     /// `care`: the verdict when the link comes from a flagged intent turn in this process (its own card: harm to others
-    /// has its own); a bare link has none and shows the self-harm card.
+    /// has its own); a bare link has none and shows the self-harm card,
+    /// even with the card off in Settings (the lead's ruling, round 57).
     func open(_ link: AmikaLink, care: CareNotice? = nil) {
         let action = link.action(firstRunDone: PhoneOnboarding.shared.firstRunDone)
         if let tab = action.tab { self.tab = tab }
-        // The card the app shows for a crisis verdict, with the person's settings (country, card on or off).
+        // A bare link is the person's ask: its card shows even with the card switched off in Settings (the lead's
+        // ruling, round 57; CrisisCard.forLink). A flagged intent turn's own verdict is the app's screening: its card
+        // keeps to the switch (forReply), as every card the app shows by itself does.
         if action.showsCrisisCard, let settings = PhoneIntentDoor.model?.settings,
-           let card = CrisisCard.forReply(care ?? CareNotice(categories: [.selfHarm]), settings: settings) {
+           let card = CrisisCard.forLinkOpened(care: care, settings: settings) {
             showCrisis(ShownCrisisCard(card: card))
         }
     }
