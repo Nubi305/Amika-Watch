@@ -159,6 +159,9 @@ def render() -> str:
     let("parts", pat(d._PARTS))  # (56-1) his message in parts; a part with a question word is the ask
     let("whPart", pat(d._WH_PART))
     let("remindBare", pat(d._REMIND_BARE))
+    let("orderShapes", named(d._ORDER_SHAPES))  # (56A-1) orders in words the verb list never reads, on a held memory ask
+    let("orderRemind", pat(d._ORDER_REMIND))  # (56A-1 guard) "remind me to": no shape reads the verb inside it
+    let("ownPlan", pat(d._OWN_PLAN))  # (56A-1 guard) their own plan: no order from the part
     let("splitAt", pat(d._SPLIT_AT))
     let("readHis", pat(d._READ_HIS))  # (held read) she says she read what only his phone holds
     let("sentHer", pat(d._SENT_HER))  # (held read) what he sent her is hers to have read

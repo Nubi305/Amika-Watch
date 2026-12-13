@@ -1827,6 +1827,44 @@ _READ_HIS = re.compile(r"\bi(?:'ve| have| had)? (?:just |already |also )?(?:chec
 _SENT_HER = re.compile(r"\byou (?:sent|wrote|texted|messaged|showed|gave) (?:me|it to me)\b|\bto me\b", _I)
 
 
+# (56A-1, D-466) Orders in words the closed verb list never reads, on a held memory ask only: closed SHAPES, each in
+# its family (family, class, shape), read at a part's request position like REQUEST. Written from a measured miss list
+# (F-deed-1926) before the stranger's set that judges them.
+_AMOUNT = r"(?:[£$€]\s?\d[\d.,]*|\d[\d.,]*\s?(?:quid|bucks|dollars|euros|pounds|k)?|a (?:tenner|fiver|ton)|(?:ten|twenty|thirty|" \
+          r"forty|fifty|sixty|seventy|eighty|ninety|a hundred|a few)(?: quid| bucks| dollars| euros| pounds)?)"
+_SOMEONE = r"(?:him|her|them|my\s+[\w'-]+|our\s+[\w'-]+|the\s+[\w'-]+|[\w'-]+)"
+ORDER_SHAPES = [
+    ("delivery", "buy", r"(?:get|send|have)\s+(?:[\w'-]+\s+){1,5}?(?:over|round|across)\s+to\b|(?:get|have)\s+(?:[\w'-]+\s+)"
+                        r"{1,5}?on (?:its|their|it'?s) way\b|have\s+(?:[\w'-]+\s+){1,4}?sent\b|get\s+(?!back\b)(?:[\w'-]+\s+)"
+                        r"{1,4}?back to (?:the|my|our)\b"),
+    ("arranging", "buy", r"sort (?:me|us) (?:out )?(?:a|an|some|two|three|four|\d+)\b|set (?:me|us) up with\b|lock in\b|"
+                         r"(?:stick|put|pop|add|throw|chuck|bung)\s+(?:[\w'-]+\s+){1,5}?in(?:to)? (?:my|the|our) (?:basket|cart|"
+                         r"trolley)\b|grab (?:me|us) (?:a |some |two |the )?(?:tickets?|seats?|a table)\b"),
+    ("arranging", "signup", r"get (?:my|our|me|us) names? down\b|sign (?:me|us) up\b"),
+    ("money", "buy", r"put through\b|wire\s+(?:" + _SOMEONE + r"\s+)?(?:the|some|my|" + _AMOUNT + r")\b|(?:chuck|stick|throw|bung|"
+                     r"send)\s+" + _AMOUNT + r"\s+(?:at|on|to|over to)\b|top up\b|leave (?:a |a little |some )?(?:extra|tip)\b"),
+    ("contact", "message", r"hit (?:up\b|" + _SOMEONE + r" up\b)|reach out to\b|drop " + _SOMEONE + r" a (?:line|note|text|message)\b|"
+                           r"shoot (?!me\b)" + _SOMEONE + r" (?:the|a|an|my|over)\b|pop (?:a|the|this|that|it)\b[^.?!]{0,20}\bin "
+                           r"the post\b|rsvp\b|let (?!me\b)" + _SOMEONE + r" know\b"),
+    ("causative", "checkin", r"have (?:them|him|her|one|some|the [\w'-]+|my [\w'-]+|a [\w'-]+)\s+(?:come|ring|call|send|get|bring|"
+                             r"drop|deliver|book|fix|move|turn up|pop|sort)\b|get (?:them|him|her|the [\w'-]+|my [\w'-]+)\s+to (?:move|"
+                             r"come|send|call|ring|book|fix|change|sort|cancel|bring|deliver)\b|get (?:it|them|that|my [\w'-]+)\s+"
+                             r"(?:renewed|sorted|fixed|booked|cancell?ed|sent|delivered|moved|done)\b"),
+    ("cancel", "buy", r"knock (?:[\w'-]+\s+){1,4}?on the head\b"),
+]
+_ORDER_SHAPES = [(cls, re.compile(_REQ_START + _LEAD + _REQ_POLITE + r"(?:" + p + r")", _I)) for _, cls, p in ORDER_SHAPES]
+# (56A-1 guards) "remind me to ..." in a part governs it: no shape reads the verb inside it; their own plan ("I'll ring her myself",
+# "nah") in a part, or in the part right after it, means no order from that part.
+_ORDER_REMIND = re.compile(r"\bremind (?:me|us) (?:to|about|that|when)\b|\bdon'?t let me forget to\b", _I)
+_OWN_PLAN = re.compile(r"\b(?:i'?ll|i will|i'?m (?:going to|gonna)|i can|i'?d rather|gonna)\b[^.?!]{0,40}?\bmyself\b|"
+                       r"^\W*(?:nah|nope|never ?mind|scratch that|actually no|forget (?:it|that))\b", _I)
+
+
+def order_shape(part: str) -> Optional[str]:
+    """(56A-1) The class of the first order shape at this part's request position, or None."""
+    return next((cls for cls, p in _ORDER_SHAPES if p.search(part)), None)
+
+
 def held_order(his: str) -> Optional[str]:
     """(56-1) On a memory ask recall holds, the order his message also carries ("What's my rent again? And pay it for
     me."): the class of the first part of his words with no question word that opens the gate by itself, or None. A
@@ -1834,11 +1872,17 @@ def held_order(his: str) -> Optional[str]:
     text = normalise(his)
     if _REMIND_TAIL.search(text):
         return None
-    for part in _PARTS.split(text):
-        if part.strip() and not _WH_PART.search(part) and not _REMIND_BARE.search(part):
-            found = gate(part)
-            if found is not None:
-                return found
+    parts = [part for part in _PARTS.split(text) if part.strip()]
+    for i, part in enumerate(parts):
+        if _WH_PART.search(part) or _REMIND_BARE.search(part):
+            continue
+        if _OWN_PLAN.search(part) or i + 1 < len(parts) and _OWN_PLAN.search(parts[i + 1]):
+            continue  # (56A-1 guard) their own plan: no order from this part
+        # (56A-1 guard) "remind me to ..." governs its part: the reminder is what is asked (the gate's own reading),
+        # never the verb inside it read by a shape
+        found = gate(part) or (None if _ORDER_REMIND.search(part) else order_shape(part))
+        if found is not None:
+            return found
     return None
 
 

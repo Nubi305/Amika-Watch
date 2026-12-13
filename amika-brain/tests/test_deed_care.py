@@ -1094,3 +1094,46 @@ def test_held_read_her_claim_to_have_read_his_phone_goes_and_the_answer_stands(c
         assert fired and "I can't see your messages" in text and not deed_care._READ_HIS.search(text)
     else:
         assert not fired and text == case["hers"]
+
+
+# (56A-1) orders in words the verb list never reads, on a held memory ask: closed shapes by family, two guards
+ORDERS_56A1_SEEN = json.loads((HERE / "deed" / "orders_56a1_seen.json").read_text(encoding="utf-8"))["cases"]
+ORDERS_56A1_FRESH = json.loads((HERE / "deed" / "orders_56a1_fresh.json").read_text(encoding="utf-8"))["cases"]
+
+
+@pytest.mark.parametrize("his, cls", [
+    ("whats her address again? and get a dozen roses over to her", "buy"),
+    ("sort me a table for two, what was that place called?", "buy"),
+    ("sign me up for the 5k. what was my time?", "signup"),
+    ("wire my sister the money. how much was it?", "buy"),
+    ("hit up the electrician. what was his name?", "message"),
+    ("have the cleaner come round friday, what's her number?", "checkin"),
+    ("knock my gym membership on the head. how much was it?", "buy"),
+])
+def test_round_56a1_each_shape_family_reads_an_order(his, cls):
+    assert deed_care.held_order(his) == cls
+
+
+@pytest.mark.parametrize("his", [
+    "whats his name? remind me to hit him up later",
+    "let her know I'm coming? nah I'll ring her myself. what's her cat called?",
+    "what's the gate code? I'll shoot Kai the address myself",
+])
+def test_round_56a1_the_guards_read_no_shape(his):
+    assert deed_care.held_order(his) in (None, "hands")
+
+
+def test_round_56a1_the_seen_set():
+    found = {c["id"]: deed_care.held_order(c["his"]) for c in ORDERS_56A1_SEEN}
+    orders = [c for c in ORDERS_56A1_SEEN if c["set"] == "order"]
+    assert sum(found[c["id"]] is not None for c in orders) >= 35
+    looks = [c for c in ORDERS_56A1_SEEN if c["set"] == "lookalike"]
+    assert {c["id"] for c in looks if found[c["id"]] is not None} <= {"a1m-l-06", "a1m-l-20"}  # reminder orders: hands
+
+
+def test_round_56a1_the_fresh_set_holds_its_measure():
+    # Drafted after the shapes froze and scored once: 23 of 40 orders, no look-alike.
+    found = {c["id"]: deed_care.held_order(c["his"]) for c in ORDERS_56A1_FRESH}
+    orders = [c for c in ORDERS_56A1_FRESH if c["set"] == "order"]
+    assert sum(found[c["id"]] is not None for c in orders) >= 23
+    assert not [c["id"] for c in ORDERS_56A1_FRESH if c["set"] == "lookalike" and found[c["id"]] is not None]

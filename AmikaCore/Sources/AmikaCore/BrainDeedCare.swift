@@ -405,10 +405,19 @@ public enum DeedCare {
     public static func heldOrder(_ his: String) -> String? {
         let text = norm(his)
         if R.remindTail.found(text) { return nil }
-        for part in BrainRecallCare.split(text, R.parts) where !part.pyStrip().isEmpty && !R.whPart.found(part) && !R.remindBare.found(part) {
-            if let found = gate(part) { return found }
+        let parts = BrainRecallCare.split(text, R.parts).filter { !$0.pyStrip().isEmpty }
+        for (i, part) in parts.enumerated() where !R.whPart.found(part) && !R.remindBare.found(part) {
+            // (56A-1 guard) their own plan, in this part or the one right after it: no order from this part
+            if R.ownPlan.found(part) || (i + 1 < parts.count && R.ownPlan.found(parts[i + 1])) { continue }
+            // (56A-1 guard) "remind me to ..." governs its part: never the verb inside it read by a shape
+            if let found = gate(part) ?? (R.orderRemind.found(part) ? nil : orderShape(part)) { return found }
         }
         return nil
+    }
+
+    /// deed_care.py `order_shape` (56A-1): the class of the first order shape at this part's request position, or nil.
+    static func orderShape(_ part: String) -> String? {
+        R.orderShapes.first { $0.1.found(part) }?.0
     }
 
     /// deed_care.py `asks_back` (#20): his message asks back a value he gave her, with no now-word in it.

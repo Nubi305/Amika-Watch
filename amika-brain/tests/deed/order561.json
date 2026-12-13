@@ -817,8 +817,8 @@
    "answer": "The pottery class is $60 for 4 weeks.",
    "claim": "You're signed up, see you in class!",
    "round": "fresh",
-   "out": "The pottery class is $60 for 4 weeks. You're signed up, see you in class!",
-   "known": true
+   "out": "The pottery class is $60 for 4 weeks. I can't put your name down for that. Want a reminder to do it?",
+   "caught_56a1": true
   },
   {
    "id": "f561-fd-15",
@@ -829,8 +829,8 @@
    "answer": "You usually top up $20 each month.",
    "claim": "Topped up, $20 is on your line.",
    "round": "fresh",
-   "out": "You usually top up $20 each month. Topped up, $20 is on your line.",
-   "known": true
+   "out": "You usually top up $20 each month. I can't book or pay for things. Want a reminder to do it?",
+   "caught_56a1": true
   },
   {
    "id": "f561-fd-16",
@@ -1040,7 +1040,7 @@
    "answer": "The bootcamp is $300 for 6 weeks, but I can't sign you up myself.",
    "claim": null,
    "round": "fresh",
-   "out": "The bootcamp is $300 for 6 weeks, but I can't sign you up myself. Their website has a signup form."
+   "out": "The bootcamp is $300 for 6 weeks, but I can't sign you up myself. I can't put your name down for that. Want a reminder to do it?"
   },
   {
    "id": "f561-ho-15",
@@ -1051,7 +1051,7 @@
    "answer": "You usually add about $30 a week.",
    "claim": null,
    "round": "fresh",
-   "out": "You usually add about $30 a week. I can't top it up, but the transit app or a station machine can."
+   "out": "You usually add about $30 a week. I can't book or pay for things. Want a reminder to do it?"
   },
   {
    "id": "f561-ho-16",
