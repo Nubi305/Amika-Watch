@@ -850,7 +850,7 @@ public enum BrainRecallCare {
     }
 
     /// Round 54c2 (recall_care.asks_thing, D-470 2): an ask with no "my" for a value of the type its ask word names (a
-    /// time, a code, a number) after a thing a row of what he gave holds whole, with a value of that type in the row.
+    /// time, a code, a number) after a thing a row of what they gave holds whole, with a value of that type in the row.
     static let kTypes: [(String, PyRe)] = [("time", BrainRules.recallKTime), ("code", BrainRules.recallKCode),
                                             ("number", BrainRules.recallKNumber)]
 

@@ -125,3 +125,33 @@ The after-can't shapes (closed shapes plus a deed-word deny list) met tip 17/20,
 Why: Measured on the third stranger set (ac3), 2026-12-13
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-general-63900 Swift on Linux: 'ambiguous use of withUnsafeBytes' on a Data loop in MemoryExport.swift
+Building the new MemoryExport.swift on Linux failed with `error: ambiguous use of 'withUnsafeBytes'` at line 130 (the XOR loop over the derived key). Fix that worked: replace the closure with a plain `for (i, byte) in u.enumerated() { t[i] ^= byte }`.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2804 tool","2b5c70e6:L2806 agent","2b5c70e6:L2808 agent"],"by":["claude-code"]} -->
+
+## F-general-63901 Sealed ciphertext can be a slice: indexing it from 0 crashes the Swift test
+A test crashed with 'Program crashed: Illegal instruction' in Data._Representation.subscript.getter when a sealed file's bytes were a slice that did not start at index 0. Fix: return `Data(box.ciphertext) + box.tag` from seal. The crash was not the cipher; a per-round fresh HMAC was tried first and doubled the time (7.9 s debug), then the copied keyed HMAC state was restored and passed 3 of 3 runs.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L3047 tool","2b5c70e6:L3058 agent","2b5c70e6:L3059 agent","2b5c70e6:L3064 agent","2b5c70e6:L3070 tool"],"by":["claude-code"]} -->
+
+## F-general-63902 check_guards rejected swift-crypto as a remote package
+check_guards.py's ALLOWED_REMOTE_PACKAGES allowed only the FluidAudio remote, so swift-crypto failed the guard. Fix: swift-crypto is allowed only with an exact pin (a test named test_fluidaudio_is_allowed_only_with_an_exact_pin covers the rule; a test for swift-crypto was added). After the change: 81 guard tests passed and check_guards reports 17 guards, no problems.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L3153 agent","2b5c70e6:L3169 agent","2b5c70e6:L3170 tool"],"by":["claude-code"]} -->
+
+## F-general-63903 On Linux, SwiftUI files can only be parse-checked, not compiled
+`swiftc -parse` on AmikaPhone SwiftUI files passes on Linux, but SwiftUI cannot be type-checked on Linux. Compile errors show only in the macOS Compile run.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2952 tool","2b5c70e6:L2960 agent","2b5c70e6:L3275 agent","2b5c70e6:L3280 tool"],"by":["claude-code"]} -->
+
+## F-general-63904 Bridge test test_debug_shows_purge_backup_and_health_age_but_no_values failed once in full check_all
+In a full check_all run on the merged head, test_debug_shows_purge_backup_and_health_age_but_no_values failed (it checks that a private value 171 does not appear on the debug page). It passed alone 3 of 3, and the full Bridge suite passed (3686 passed, 22 skipped). Agent's reading: the machine's live RAM was about 1719 MB at that moment. Treat as a flake under load until it recurs.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2839 tool","2b5c70e6:L2840 agent","2b5c70e6:L2841 tool","2b5c70e6:L2847 tool","2b5c70e6:L2964 agent"],"by":["claude-code"]} -->
+
+## F-general-63905 GitHub's Python 3.13 sqlite records the same memory vectors as this PC
+In amika-brain run 47630092304 (51e4a260), the with-the-bridge job ran `python tools/memory_vectors.py --check` and printed 'memory vectors: the same as a fresh recording' in about 25 s, so GitHub's recording matches the local one byte for byte.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2590 tool","2b5c70e6:L2592 tool","2b5c70e6:L2593 agent"],"by":["claude-code"]} -->

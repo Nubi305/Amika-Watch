@@ -159,11 +159,6 @@ After restoring memory/STATE.md from commit 9327779, `node .context-librarian/cl
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1530 agent","01e77706:L1531 tool","01e77706:L1541 agent","01e77706:L1542 tool"],"by":["claude-code"]} -->
 
-## F-tools-39 Bash tool moves commands past 120 s to background
-A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
-
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"missed":["2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
-
 ## F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
 Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folders was refused: "Dangerous rm operation detected: '*/'". Removals through a glob like `*/` are not run; name the exact files or leave the removal to the user.
 
@@ -481,20 +476,6 @@ After the merge of the lead's 3da3deaa into claude/v15-phone-eval, decisions.md 
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14038 agent","8072da25:L14041 agent","8072da25:L14042 tool","8072da25:L14048 agent","8072da25:L14053 tool"],"by":["claude-code"]} -->
 
-## F-tools-2403 A chained sleep longer than the Bash limit is blocked
-Replaces F-tools-1605.
-
-Replaces F-tools-17701.
-
-Replaces F-tools-42.
-
-A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
-Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
-
-<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4052 agent","8bf8fdb8:L4053 tool"],"by":["claude-code"]} -->
-
 ## F-tools-2600 check_all's AmikaCore step keeps only the last three lines of a failing swift test
 When AmikaCore's swift test aborts, the gate log keeps only the last three lines (Exited with unexpected signal code 6 and FAILED: AmikaCore swift test), so the crashing test is not named. Find it by running the full swift test with its output saved to a file and reading the backtrace (the crash was in HandsLedger.add, via RouteMirrorTests).
 Unsure (self-check): The note says the crash was in HandsLedger.add via RouteMirrorTests, but that was a first reading; the backtrace shown (L611) has UploadFormatTests and ReviewFindingsInTheLab frames, and the later clean rebuild passing points to a stale incremental build (L663), which the transcript never proves was The transcript: "The crash is mine: `HandsLedger.add` (my new fired-keeping code), hit from `RouteMirrorTests`." (L614, L663).
@@ -620,3 +601,32 @@ p='amika_brain/deed_care.py'" (L14454, L14600).
 Unsure (self-check): The note says the user must allow Bash edits to amika-brain files, but Bash heredoc Python edits to amika_brain/honesty.py and amika_brain/deed_care.py ran and changed those files, so the refusal does not show a rule covering all such edits. The transcript: "p='amika_brain/honesty.py'; s=open(p).read()" (L14947, L14958, L15211).
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14454 agent","1636f301:L14600 agent","1636f301:L14947 agent","1636f301:L14958 tool","1636f301:L15211 agent"],"by":["claude-code"]} -->
+
+## F-tools-63900 The auto-mode classifier refuses memory.py edits even after the user approved them
+A Bash Python heredoc editing amika-brain/amika_brain/memory.py was denied: 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight].' The user's 'Yes to all' (D-88727) was relayed through the lead and did not satisfy it. Work on the file is held until the user allows edits to it in this session's permission settings or approves the prompt. The agent stopped and reported rather than trying another route.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L1218 tool","2b5c70e6:L1228 agent","2b5c70e6:L1503 agent"],"by":["claude-code"]} -->
+
+## F-tools-63901 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other…
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5505 agent","2b5c70e6:L5564 agent","2b5c70e6:L5783 agent","2b5c70e6:L6466 agent"],"by":["claude-code"]} -->
+
+## F-tools-97205 Bash tool moves commands past 120 s to background
+Replaces F-tools-39.
+
+Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8583 tool"],"by":["claude-code"]} -->

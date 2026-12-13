@@ -237,7 +237,7 @@ public final class BrainSession {
         // unheld, her reply is held until whole and only what is honest or grounded stays (BrainRecallCare.repair).
         // Nothing left: a FALLBACK line, never the one said last.
         let recallGiven = given.map(\.0) + [recall.block]
-        // round 54c2 (D-470 2): or an ask with no "my" after a thing a row he gave holds whole (recall_care.asks_thing)
+        // round 54c2 (D-470 2): or an ask with no "my" after a thing a row they gave holds whole (recall_care.asks_thing)
         let recalled = !proactive && !asked && !crisis
             && (BrainRecallCare.asks(text) || BrainRecallCare.asksThing(text, said: recallGiven))
         let unheld = recalled && !BrainRecallCare.held(text, said: recallGiven, context: fullContext)

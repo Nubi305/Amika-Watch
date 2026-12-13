@@ -892,3 +892,69 @@ testkit/evals/amika_evals/character/brains.py takes DEFAULT_SWIFT = AmikaCore/.b
 On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's AmikaCore swift test step crashed the process, not a failing test: `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed: (unsigned long) (size) >= (unsigned long) (nb)` with signal 6. No test was named. Every Python suite passed in the same run. Not yet known whether it repeats; a rerun of swift test alone was started (background task b3ui9hh3z).
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12696 agent","169e526f:L12706 agent","169e526f:L12709 agent"],"by":["claude-code"]} -->
+
+## F-build-63900 Copying a .build folder into a worktree breaks the Swift build
+Copying `AmikaCore/.build` into a new git worktree and building there failed with `<unknown>:0: error: missing required module 'SwiftShims'` and `PCH was compiled with module cache path`, because Swift's module cache records absolute paths. Use a fresh build in the worktree instead (the check_all rerun on a30c620 did this).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2196 agent","2b5c70e6:L2235 tool","2b5c70e6:L2238 agent"],"by":["claude-code"]} -->
+
+## F-build-63901 A private struct in another file is not visible to a view in a different file
+`private struct CardSecondaryButton` in AmikaPhone/Views/SetupViews.swift is not in scope from KeepMemoryViews.swift. Compile 47641222902 on f003add7 failed with find 'CardSecondaryButton' in scope. Fixed by removing private (f912e7bf).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L3625 tool","2b5c70e6:L3633 tool","2b5c70e6:L3637 agent"],"by":["claude-code"]} -->
+
+## F-build-63902 SwiftUI fileExporter with FileDocument has no onCancellation
+A cancelled save arrives as a failure. Match it with `case .failure(let error as CocoaError) where error.code == .userCancelled`. Compile 47651002157 on 3101b415 failed with extra trailing closure passed in call at KeepMemoryViews.swift:357.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4534 agent","2b5c70e6:L4535 agent","2b5c70e6:L4539 agent","2b5c70e6:L4550 tool"],"by":["claude-code"]} -->
+
+## F-build-63903 A local named relay hides the relay method inside the turn function
+Compile 47651002157 and IPA 47651003880 on 3101b415 failed at PhoneModel.swift:1644 with cannot call value of non-function type 'StreamRelay'. Fix: call self.relay(...) (77e1f9f4).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4529 agent","2b5c70e6:L4531 tool","2b5c70e6:L4550 tool"],"by":["claude-code"]} -->
+
+## F-build-63904 checkipa prints installed sizes in MB rounded to 0.1, so a size difference between two IPAs can be…
+check_ipa prints installed sizes in MB rounded to 0.1, so a size difference between two IPAs can be off by about 0.1 MB either way. Compare two runs for a feature's own share; the limit is 200.0 MB, and each feature's bar is 0.2 MB.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4882 tool","2b5c70e6:L4888 agent"],"by":["claude-code"]} -->
+
+## F-build-63905 App sizes on feab1aee and the lead's newest build
+IPA run 47691565165 on feab1aee: .ipa 171.1 MB; iPhone app 199.3 MB installed (157.2 MB compressed); Watch app 30.6 MB installed. The lead's newest IPA run 47690350070 on 1302cd52: .ipa 171.0 MB; iPhone 199.1 MB installed; Watch 30.5 MB; rest of the iPhone app 22.6 MB. Models and llama.framework did not change size.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6190 tool","2b5c70e6:L6205 tool","2b5c70e6:L6207 agent"],"by":["claude-code"]} -->
+
+## F-build-63906 MemoryValue.blob takes [UInt8], not Data
+Passing Data to a MemoryValue blob fails: `cannot convert value of type 'Data' to expected argument type '[UInt8]'`. Fixed by writing `[.blob([UInt8](vector))]` in MeaningKeepMemoryTests.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7003 tool","2b5c70e6:L7014 agent"],"by":["claude-code"]} -->
+
+## F-build-63907 Watch-compiled Swift: a decimal literal over 2,147,483,647 breaks the real-Watch device build
+The lead's Mac run was red at the real-Watch device build: a decimal literal over the Watch's 32-bit Int in BrainCare.swift. The lead is adding lint_int32_literals.py to check_all: a decimal literal over 2,147,483,647 in Watch-compiled Swift needs a 64-bit type on its line.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7051 tool"],"by":["claude-code"]} -->
+
+## F-build-112 The swift test death with glibc's malloc assertion is a stale incremental build after a merge: 6 of 15 on a stale folder
+his-life, 2026-12-13: on its incremental AmikaCore/.build after merging the lead (a 279-commit merge, 17 AmikaCore source files changed; it had also relinked one product by hand), swift test --filter RouteMirrorTests in parallel aborted 6 of 15 times (signal 6, 'malloc assertion' or 'free(): invalid pointer'; with --no-parallel the tests passed and the process aborted at teardown). On clean builds: daef3245 0 of 15, daef3245 + 54c2 0 of 12, + its fix 0 of 12, its own tree after rm -rf .build 0 of 12; the lead's clean build of b438e069 0 of 10. The address sanitizer over the whole suite on a clean daef3245 build: 0 memory errors (F-ci-148); the core reviewer ran MeaningSharesAThreadTests 200 times clean: 0 deaths; both the core reviewer and phone-meaning read the new shared state and raw-pointer code and found nothing unlocked. speaks-first saw it twice in a row on one stale folder. So: objects built before the merge stay in use after it and corrupt the heap; no defect in the code is shown. Mechanism not proven (the stale folder was deleted before it could be examined). Fix on the lead: check_all.sh runs swift_build_fresh.py before its first Swift build (a merge since the folder's recorded commit that changed the package's sources or manifest removes .build; 3b69a5b5), and prints the crashed thread when the Swift step dies (a4986565). A swift test by hand after a merge is not covered: remove the folder. The thread sanitizer: a whole-suite run starves (2172 tests started, 0 finished in 11 minutes, the pool's four threads inside three link simulations and a 600,000-round key stretch); a run without those suites is in progress.
+Why: Four sessions met it on 2026-12-13 (crisis-reach, speaks-first, phone-ship, his-life); his-life made it repeat and compa
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-build-1802 A plain rebuild of amika-phone-turn does not relink; the check fails on mtime
+check_all's Python stage failed with: "AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainRules.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)". The source had been rewritten by a recorder with identical content, so `swift build --product amika-phone-turn` reported the product as up to date ("Build of product 'amika-phone-turn' complete! (2.05s)") and did not relink. What worked: `rm .build/debug/amika-phone-turn` then `swift build --product amika-phone-turn`, after which the binary is newer and the full gate passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11913 tool","3534add4:L11916 agent","3534add4:L11927 tool","3534add4:L11933 agent","3534add4:L11956 tool"],"by":["claude-code"]} -->
+
+## F-build-97200 Main-actor isolation error in UITestStart passes Linux parse and fails only on macOS
+Compile 49068910898 (f6987678) failed at build on AmikaPhone/Onboarding/UITestStart.swift:19:52: "main actor-isolated static property 'consentKey' can not be referenced from a nonisolated context". Linux `/opt/swift/usr/bin/swiftc -parse` had passed the file. Fixed by making MindDownload.consentKey `nonisolated static let` and marking enum UITestStart @MainActor. Only the macOS apple job catches this.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8367 tool","01e77706:L8377 agent","01e77706:L8384 tool","01e77706:L8390 tool"],"by":["claude-code"]} -->
+
+## F-build-63908 Linux swiftc rejects -sanitize=undefined; -sanitize=address works
+Tried: swiftc -Onone -sanitize=undefined on the probe for x86_64-unknown-linux-gnu failed with `error: unsupported option '-sanitize=undefined' for target 'x86_64-unknown-linux-gnu'`. Worked instead: swiftc -Onone -sanitize=address builds and runs; it reported only LeakSanitizer leaks in the probe.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7251 tool"],"by":["claude-code"]} -->
+
+## F-build-63909 Clearing AmikaCore.build before a gate can break the amika-phone-turn build step
+In check_all on 4533cab5 the 'amika-phone-turn build' step failed with 'missing inputs: .../debug/AmikaCore.build/DerivedSources/resource_bundle_accessor.swift' after the F-build-103 cleanup (rm -rf .build/debug/AmikaCore*.build) in a worktree whose previous gate had been stopped mid-build. The evals pytest then failed on a stale amika-phone-turn (F-build-89 guard). swift test later regenerated the derived sources; rerunning swift build --product amika-phone-turn and the evals pytest at the same sha passed (411). After the cleanup, run swift build --build-tests (or swift test) before check_all, or rerun those two steps.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

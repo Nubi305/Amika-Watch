@@ -1349,7 +1349,7 @@ def _k_thing_words(text: str) -> list[str]:
 
 def asks_thing(text: str, said: Iterable[str]) -> bool:
     """Round 54c2: does he ask, with no "my", for a value of a type the ask word names (a time, a code, a number) after
-    a thing a row of what he gave holds whole, with a value of that type in the row?"""
+    a thing a row of what they gave holds whole, with a value of that type in the row?"""
     text = _norm(text)
     if asks(text) or _HIS.search(text) or _COUNT.search(text) or _P_RHET.search(text) or _P_NOT.search(text) \
             or not _k_ask(text):
