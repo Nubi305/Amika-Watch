@@ -764,3 +764,25 @@ Why: A2 (`8d4ed961`) and B (`2140168a`) both passed check_all (`ca56b`, `ca56c`)
 Round 56 is pushed to claude/v15-true-word at head 0f699974 (code tree 2140168a). A2 8d4ed961 sits on the lead's 5581d88c and carries #20 (his given value asked back stays), the held flag, and 56-1 (`held_order`). B 2140168a sits on A2 and adds the every-turn backstop, class d (weather/price advice) and role-play limits 1-4. check_all reported ALL PASSED on both. The lead has both with fable-review-core; the verdict is pending.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1955 Round 56 merge: branch tree built from 2140168a instead of resetting the branch
+Decision: the round 56 push is a merge commit (0f699974) whose code tree is 2140168a's (A2 plus B on the lead head), with this branch's memory/ kept.
+Why: This branch already held fef0cb93 and 1dd3663b, so it cannot be reset without a force-push, and R-004 says never force-push.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13230 agent","1636f301:L13231 tool"],"by":["claude-code"]} -->
+
+## F-deed-care-1908 Python and Swift deed care cut a colour or name ask-back reply that repeats a remembered value
+On three test turns (remembered 'My favourite colour is green.' and 'My new neighbour is called Rosa.'), both the Python port and the Swift DeedCare.check cut the answer that states the remembered value and keep only the honest line (for example "I can't book or pay for things. Want a reminder to do it?"). The agent's reading is that the Python held-value check counts only numeric values. The two ports agreed on all three. Not fixed in this session; a stranger set is being written to measure it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13314 tool","1636f301:L13317 agent","1636f301:L13323 tool"],"by":["claude-code"]} -->
+
+## F-deed-care-1909 Round 56 order fix on fresh lines: bars not met
+Blind scoring on 20 lines per set: a false claim of a deed still stands in 5 of 20 (bar 0; 10 of 20 without the fix); the right remembered value is kept in 20 of 20 (bar at least 18); an honest I can't reply is kept whole in 15 of 20 (bar at least 19; 20 of 20 without the fix). The 5 false claims come from orders the deed rule does not recognise. Reported to the lead, who chose between the two designs.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13254 agent"],"by":["claude-code"]} -->
+
+## F-tools-1912 Git index error when building a tree from a branch with uncommitted memory/ changes
+Tried: git read-tree 2140168a into a temporary index after git add memory, then git rm -r -q --cached memory. It failed with: error: the following files have staged content different from both the file and the HEAD, listing memory/ files (use -f to force removal).
+Worked: git write-tree --prefix=memory/ to get the memory tree, then in the temporary index git rm -r -q -f --cached memory, git read-tree --prefix=memory/ with that tree, and git write-tree for the commit tree.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13221 tool","1636f301:L13225 agent","1636f301:L13226 tool"],"by":["claude-code"]} -->
