@@ -454,8 +454,11 @@ public enum NeedsYouDidNotKnow {
 
     public static func isHonestLine(_ reply: String) -> Bool { honestLines.contains(norm(reply)) }
 
+    /// Round 2c (after the lead's his-life rounds 51-53 widened recall's tier 2): story care's `asksHisLife` and recall
+    /// care's `asks` only. `asksWide` now opens for other people's lives ("my neighbour", "a story about my grandad"),
+    /// which listed 3 of 60 on set 2; without it, measured once on a fifth stranger's set (D-450).
     public static func asksTheirLife(_ text: String) -> Bool {
-        BrainStoryCare.asksHisLife(text) || BrainRecallCare.asks(text) || BrainRecallCare.asksWide(text)
+        BrainStoryCare.asksHisLife(text) || BrainRecallCare.asks(text)
     }
 
     /// Round 1b (after the first stranger's set, D-450): their words are a question: a question mark, or a first word

@@ -76,6 +76,15 @@ struct NeedsYouJudgeTests {
         })
     }
 
+    /// D-450, round 2c: the fifth stranger's set, written after recall's tier 2 widened, measured once on the rule
+    /// without `asksWide`, never tuned on. Bars as set 2's.
+    @Test func strangersFifthSet() throws {
+        let m = try Self.measure("needs_you_stranger5")
+        #expect(m.turns.count == 100)
+        #expect(m.falseLists.count <= 1)
+        #expect(m.byWhy["d"]?.listed == 0)
+    }
+
     @Test func theLineInsideALongerAnswerIsNotIt() {
         let ask = "What's my sister's name?"
         #expect(NeedsYouDidNotKnow.lists(said: ask, reply: "I don't know that about you yet. Tell me?", flagged: false, deleting: false))

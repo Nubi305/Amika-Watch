@@ -159,3 +159,23 @@ Why: speaks-first already declares an `enum LockScreenWords` in AmikaCore/Source
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1605 agent","1417de36:L1631 agent","1417de36:L1664 agent","1417de36:L1619 agent"],"by":["claude-code"]} -->
+
+## D-2612 The narrower needs-you rule is measured once on a fresh blind stranger set before it is adopted
+Decision: the needs-you didNotKnow rule without asksWide is measured once on a new stranger set (set 5, written by a fresh agent with no sight of the code or sets 1 and 2). If it meets the bar (≤ 1 of 60 wrongly listed, 0 crisis-flagged listed) it is adopted; if it misses, the agent stops and reports to the lead.
+Why: the gate failed on set 2 after the merge; D-450 requires the rule to be measured on a set nobody has tuned on, and sets 1 and 2 were already looked at for the probe.
+Rejected: adopting the narrower rule on the basis of the probe over sets 1 and 2, since both had been seen.
+Why: the gate failure is specific. The "she didn't know" judge on stranger set 2 wrongly lists 3 of 60 turns, and the bar is at most 1. Every other gate part passed.
+Why the narrower rule leaves out `asksWide`: the lead's newer recall rules, brought in by the merge, have `asksWide` also count some questions about other people as about the person. Two of the wrong lists pass on that rule alone: "Where did my neighbour Mr Okafor grow up?" and "Tell me a story about my grandad".
+Why sets 1 and 2 do not count for the narrower rule: leaving `asksWide` out brings both within the bar (set 1: 35 of 40 should-list turns listed, 1 of 60 should-not-list turns listed; set 2: 35 of 40 and 0 of 60), but both sets were already looked at, so those results cannot be used as the measurement.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1417de36:L1812 tool","1417de36:L1826 agent","1417de36:L1837 agent"],"by":["claude-code"]} -->
+
+## F-merge-2600 A git merge is refused while memory/.records.jsonl has local changes
+Tried: git merge --no-edit FETCH_HEAD on claude/v15-needs-you failed with "error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl Please commit your changes or stash them before you merge. Aborting". What worked: commit the local changes first (git add -A && git commit as "Notes [skip ci]"), then merge; the merge then went through with no conflicts (8effcf56).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1714 tool","1417de36:L1720 agent","1417de36:L1728 tool"],"by":["claude-code"]} -->
+
+## F-needs-you-2601 needs-you judge fails on stranger set 2 once the lead's recall rules are merged
+After merging the lead's f71a2bfb, NeedsYouJudgeTests.strangersSecondSet fails with "Expectation failed: (m.falseLists.count → 3) <= 1". Stranger set 2 lists 3 of 60 wrongly (s2-008, s2-072, s2-078). The cause is BrainRecallCare.asksWide in the lead's recall rules, which counts questions about other people (Jodie's husband, Mr Okafor, grandad) as about her. Dropping asksWide from the needs-you rule gives set 1 should-list lost 3 and set 2 should-list lost 4 with 3 false lists gone, but both sets had already been looked at, so that result is not a measurement.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1758 tool","1417de36:L1771 tool","1417de36:L1780 tool","1417de36:L1783 agent","1417de36:L1799 tool"],"by":["claude-code"]} -->

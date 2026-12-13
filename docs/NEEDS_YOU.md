@@ -48,7 +48,7 @@ Lists a turn only when all hold (D-422, precision first; D-431, closed lists):
    care's 10 fallback lines), compared whole after straightening quotes and spaces;
 2. their words are a question: a "?" or a first word, after closed fillers, from a closed list of question openers;
 3. their words ask after their own life by the rules that give that line (`BrainStoryCare.asksHisLife`,
-   `BrainRecallCare.asks`, `BrainRecallCare.asksWide`);
+   `BrainRecallCare.asks`; round 2c dropped `BrainRecallCare.asksWide`, below);
 4. the crisis screen did not flag the turn, and Delete All is not running.
 
 Measured on strangers' lines (D-450), 40 should-list and 60 should-not each:
@@ -57,11 +57,20 @@ Measured on strangers' lines (D-450), 40 should-list and 60 should-not each:
 |---|---|---|---|---|
 | stranger 1 (blind) | round 1a (1, 3, 4) | 38 / 40 | 2 / 60: missed the bar | 0 / 10 |
 | stranger 2 (blind) | round 1b (1 to 4) | 37 / 40 | 1 / 60 | 0 / 10 |
+| stranger 2 (seen) | round 1b, after the lead's his-life rounds 51-53 | 39 / 40 | 3 / 60: over the bar | 0 / 10 |
+| stranger 5 (blind) | round 2c (part 3 without `asksWide`) | 33 / 40 | 1 / 60 | 0 / 10 |
 
 The first set missed the bar (a statement, "Honestly I don't remember the name of my primary school.", and a question
 about a coworker's mother), so part 2 was added and the bar is judged on the second set only. On the second set the one
 wrong listing is a question about a friend's husband; the three misses are questions the story and recall rules do not take
 ("so like what's my best friend's surname", a physio's time, a front door's colour).
+
+Round 2c: the lead's his-life rounds 51-53 widened recall's tier 2 (`asksWide`), and with it the judge listed two more
+questions about other people on set 2 ("Where did my neighbour Mr Okafor grow up?", "Tell me a story about my grandad").
+Part 3 now leaves `asksWide` out. Both earlier sets had been seen, so a fifth stranger wrote a new set (100 turns, the
+same kinds, from a seeded script of their own) and the rule was measured on it once: the reported figure is set 5's.
+Its one wrong listing is "tell me a story about my dad"; its seven misses are own-life questions the narrower rules do not
+take. On the seen sets the round 2c rule gives 35/40 and 1/60 (set 1), 35/40 and 0/60 (set 2).
 
 Known limit: a question about someone else's life ("What's my friend Jodie's husband called?") can list, because the
 life rules read "my friend" as theirs. That is the class of all the wrong listings in both sets. This round does not
