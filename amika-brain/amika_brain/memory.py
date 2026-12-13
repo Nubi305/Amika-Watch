@@ -1825,7 +1825,7 @@ class MemoryStore:
         threads = [t for t in self.threads() if t.said_at <= at]
         if not threads:
             return False
-        last = max(threads, key=lambda t: max(t.said_at, t.asked_at or 0))
+        last = max(reversed(threads), key=lambda t: max(t.said_at, t.asked_at or 0))  # a tie: the newest one
         with self.lock:
             assert self.db is not None
             words = [last.text] + [r[0] for r in self.db.execute("SELECT text FROM facts WHERE key = ? UNION ALL "

@@ -1046,7 +1046,7 @@ public final class MemoryStore: @unchecked Sendable {
         let at = at ?? clockFunction()
         let threads = try self.threads().filter { $0.saidAt <= at }
         guard var last = threads.first else { return false }
-        for t in threads.dropFirst() where max(t.saidAt, t.askedAt ?? 0) > max(last.saidAt, last.askedAt ?? 0) { last = t }
+        for t in threads.dropFirst() where max(t.saidAt, t.askedAt ?? 0) >= max(last.saidAt, last.askedAt ?? 0) { last = t }  // a tie: the newest one
         // memory.py forget_thread: nothing of it kept, not its older words in history, not his words since that moved
         // or called it off (reviewer 11-2), not a new job or a move a sentence of it made (with what that replaced back).
         let words = [last.text] + (try read("SELECT text FROM facts WHERE key = ? UNION ALL SELECT text FROM fact_history WHERE key = ?",
