@@ -108,6 +108,12 @@ import Testing
                 }
                 rec["group"] = group.count; rec["rest"] = rest.count; rec["ticked"] = also.count
                 rec["group_tags"] = group.map { tagOf[$0] ?? "?" }
+                rec["group_detail"] = try plan.saysGroup.filter { tagOf[$0.id] == "from:src" }.map { g in "\(g.id) \(g.text ?? "") | src \(try store.sourceTurns(ofKey: String(g.id.dropFirst(5))))" }
+                var textOf: [String: String] = [:]
+                for r in try store.read("SELECT turn_id, user_text FROM turns") { textOf["turn:" + (r[0].text ?? "")] = r[1].text ?? "" }
+                for r in try store.read("SELECT key, text FROM facts") { textOf["fact:" + (r[0].text ?? "")] = (r[0].text ?? "") + " := " + (r[1].text ?? "") }
+                for r in try store.read("SELECT id, key, text FROM fact_history") { textOf["history:\(r[0].int ?? -1)"] = (r[1].text ?? "") + " (key " + (r[1].text == key ? "anchor's" : "other") + ") := " + (r[2].text ?? "") }
+                rec["anchor_key"] = key
                 let before = try Self.ids(store), snapshot = try Self.dump(store), theirs = try T.allRows(store).sorted()
                 guard case .forgotten(let gone) = try store.forget(key: key, shown: plan, also: also) else {
                     rec["skipped"] = "changed"; out.append(rec); continue
@@ -118,6 +124,7 @@ import Testing
                 rec["removed"] = removed.count
                 rec["untied_strict"] = untied.sorted().map { "\($0)=\(tagOf[$0] ?? "?")\(lenient.contains($0) ? " (repeat of the source line)" : "")" }
                 rec["untied"] = untied.subtracting(lenient).count
+                rec["removed_detail"] = removed.sorted().map { "\($0) [\(tagOf[$0] ?? "?")]\(tied.contains($0) ? " TIED" : "") \(textOf[$0] ?? "")" }
                 rec["ticked_not_removed"] = also.intersection(after).count
                 rec["tied_not_removed"] = tied.intersection(after).sorted().map { "\($0)=\(tagOf[$0] ?? "?")" }
                 let n = plan.groupLeft(plan.listed(also)).count

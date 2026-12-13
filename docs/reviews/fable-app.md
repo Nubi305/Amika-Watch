@@ -4383,3 +4383,46 @@ reads only the recall and deed counters.
   word): so it depends on the hour's scene and on sentence length. A longer advice sentence has more chances to
   share two common words.
 - Not run in Swift for this follow-up (the round's 105 rows agree in both ports, this row among them).
+
+## Round 71: memory-see 1dd8db46 (the structural Forget sheet, D-472), a MUST-check on stores of my own
+
+Reproduced on Linux, Swift core only, a clean build folder (a new worktree, no `.build` carried over). Stores: a
+stranger's 24 (`tests-on-lead/fable_round71_memory_see_structural_stores.json`, written without the repo, pushed at
+1c7b47b4 with the probe before the run; run once; two later runs of the same rows only add printed detail, the
+probe's last form is `fable_round71_probe.swift.txt`). Each store is filed as the app files it: the line he said
+(`addTurn` + `learnFrom` with its turn id), then her mind's fact from that turn (`learnInferred(said:turnId:)`), in
+8 stores with a second fact for a second thing told in the same line, then 17 tagged rows (lines the same way,
+facts by `learnInferred`). Four tick modes per store (nothing ticked; the whole first group; every other row of
+it; three rows under the lower heading): 96 runs, none "changed". The app's views and the ten-second timer were
+read, not run.
+
+| bar | result |
+| --- | --- |
+| (a) the default tap removes a row that is not tied: 0 | **0 of 24 stores** (and 0 in the other three modes beyond what was ticked) |
+| (b) "N lines … stayed" equals what stayed, every store | **equal in 96 of 96 runs** (`plan.groupLeft(plan.listed(also)).count` against the first group's rows still in the store) |
+| (c) Undo brings back every removed row and nothing else | **96 of 96**: every table of the store row for row as before (my dump of all tables, and the suite's `allRows`) |
+
+What the default tap removed, all 24 stores (98 rows): the fact; its source turn; facts and a thread made from that
+same turn that hold the line's words (the rule's copy of the line, one "He said: …" copy); and history rows holding
+the line's words. The closest call, counted as tied: in 5 stores a history row whose text is the source line said
+again later (equal after fold: capitals and end marks only), 4 of them under a fact that itself stays. Ticked rows
+all went (0 left); no tied row stayed.
+
+Also met: a row stating the fact in the same words is listed in every store (first group, 24 of 24). The second
+thing told in the same line: her fact for it stays in 8 of 8 (the line itself and its copy go, as source).
+
+**MUSTs: none. The three bars hold on these stores.**
+
+SHOULDs, for later (not blockers by the lead's bars):
+- **71-1** "Tick all of these" reaches someone else's rows: a row about another person's same thing with the same
+  value sits in the first group in 5 of 24 stores (5 of 48 such rows; 43 under the lower heading). Unticked by
+  default, so the default tap is safe; the one control is not.
+- **71-2** After the default Forget the value is still held in 4 of 24 stores by a fact her rules made from the
+  same line and later lines rewrote (its sources include the forgotten turn); it is offered in the first group and
+  counted in "N stayed", so the count is true, but its history is gone while it stays.
+- **71-3** The source line said again word for word (capitals or end marks differ) is never tied: first group in
+  10 of 24, lower heading in 14.
+- **71-4** A restatement in his own way listed nowhere: 1 of 48 rows (and 2 facts made from such lines); 42 under
+  the lower heading, 5 in the first group.
+- Not run: Fix's "N stayed" (the view uses the same `groupLeft`; read only), the ten-second window (the screen's
+  timer; core `restore` has no clock, only the Delete All epoch), the screen itself.
