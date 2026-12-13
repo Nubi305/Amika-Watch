@@ -1173,6 +1173,25 @@ struct FirstReplyWithNoMacTests {
         #expect(OnboardingText.firstReplyWithNoMac(reply: reply, mind: .notDownloaded)
             == "Her mind isn't on this iPhone yet. Download it in Setup and she'll answer here.")
     }
+    /// The lead's Task #4: Home's Show all sheet at the largest size, its Mac section, audited in the open (no
+    /// firstGroupOnly, no ignore) and measured (MEASURE lines), in light and dark.
+    @Test func showAllsMacSectionIsAuditedAndMeasuredAtTheLargestSize() throws {
+        let url = DeleteAllTests.repo.appendingPathComponent("AmikaPhoneUITests/EasySetupUITests.swift")
+        let ui = try String(contentsOf: url, encoding: .utf8)
+        #expect(ui.contains("func testShowAllsMacSectionPassesTheAuditAtTheLargestSizeLight() throws { try auditShowAllsMac(scheme: \"light\") }"))
+        #expect(ui.contains("func testShowAllsMacSectionPassesTheAuditAtTheLargestSizeDark() throws { try auditShowAllsMac(scheme: \"dark\") }"))
+        let start = try #require(ui.range(of: "    private func auditShowAllsMac("))
+        let end = try #require(ui.range(of: "    func testNewScreensPassTheAuditLight()", range: start.upperBound..<ui.endIndex))
+        let body = String(ui[start.upperBound..<end.lowerBound])
+        #expect(body.contains("Self.largest"))
+        #expect(body.contains("showAll.tap()"))
+        #expect(body.contains("try auditInGroups(app, [title], through: addMac, tag,"))
+        #expect(!body.contains("firstGroupOnly"), "the Mac section is audited, not skipped")
+        #expect(!body.contains("AUDIT-IGNORED"))
+        #expect(body.contains("AUDIT-EASYSETUP-MEASURE"))
+        #expect(body.contains("budget = (600, 500)"))
+        #expect(body.contains("addMac.isHittable"))
+    }
 }
 
 /// The lead's gap check, problem 7 (c): the crisis card's helpline country is asked in first run, one screen, skippable,

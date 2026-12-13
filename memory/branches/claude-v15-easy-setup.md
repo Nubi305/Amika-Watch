@@ -407,3 +407,20 @@ Why: the lead: "a drag plus 2 s of quiet, and a 6 s first wait after a reveal. T
 Rejected: a further sha with fewer, longer drags now.
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8961 tool","f1ed87bd:L8964 agent","f1ed87bd:L9002 agent"],"by":["claude-code"]} -->
+
+## D-1531 Task #4 (Show all sheet at XXXL, Mac section) follows the lead's ruling
+Decision: Merge the lead first; write a failing test before any fix; run the audit in the open with no new ignore rule; print measured heights or clips as MEASURE lines; run the full gate; push with a [skip ci] head; send the sha to the lead, who confirms ONE Compile with the probe named. If the sheet fits at XXXL, say so with the measurement and close it.
+Why: The lead's direction in the cross-session message: 'If the sheet turns out to be fine at XXXL, say so with the measurement and close it; do not invent work.'
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9054 agent"],"by":["claude-code"]} -->
+
+## F-setup-1504 Home's Show all sheet: the existing XXXL test does not measure the Mac section
+testHomesSetupCardIsShortAtTheLargestSize (AmikaPhoneUITests/EasySetupUITests.swift:895) opens Show all with `setupCardShowAll` (AmikaPhone/Views/SetupViews.swift:74) at the largest text size and taps Add my Mac, but it never audits the sheet or measures the Mac section's height or clipping.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9074 agent","f1ed87bd:L9079 agent"],"by":["claude-code"]} -->
+
+## D-1532 Home's Show all sheet Mac section is audited at accessibility XXXL in the open
+Decision: the two new tests in AmikaPhoneUITests/EasySetupUITests.swift audit Home's Show all sheet's Mac section from 'Mac (optional)' to Add my Mac at the largest text size, with no firstGroupOnly and no ignore. They print MEASURE lines for each part's frame and the section's height, in Light and Dark, with a 600 s budget each.
+Why: the lead's Task #4 ruling (D-1531). The existing XXXL test never audited the sheet or measured the Mac section (F-setup-1504).
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9160 agent","f1ed87bd:L9175 agent","f1ed87bd:L9193 agent","f1ed87bd:L9210 tool"],"by":["claude-code"]} -->

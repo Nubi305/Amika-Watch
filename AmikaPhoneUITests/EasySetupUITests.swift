@@ -941,6 +941,71 @@ final class EasySetupUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["setupLine-watch"].firstMatch.exists, "Show all's sheet not left open: one row on Home")
     }
 
+    // Home's Show all sheet at the largest size, its Mac section (the lead's Task #4). Nothing audited it there: Home's
+    // short card shows only the row the user is on, and Settings > Setup audits only its first group at this size (the
+    // navigation bar's fade over the text above every later group, decision (b)). The sheet is the same card, so its
+    // Mac section, from 'Mac (optional)' to Add my Mac, is placed and audited with no new rule, and measured.
+    func testShowAllsMacSectionPassesTheAuditAtTheLargestSizeLight() throws { try auditShowAllsMac(scheme: "light") }
+    func testShowAllsMacSectionPassesTheAuditAtTheLargestSizeDark() throws { try auditShowAllsMac(scheme: "dark") }
+
+    private func auditShowAllsMac(scheme: String) throws {
+        budgetStarted = Date()
+        budgetSteps = []
+        budget = (600, 500)
+        executionTimeAllowance = budget.fail + 60
+        let tag = "\(scheme)-xxxl-show-all-mac"
+        let app = launch(["-AmikaScheme", scheme, "-UIPreferredContentSizeCategoryName", Self.largest])
+        waitForTitle(app, "Meet Amika on your wrist")
+        tap(app, "onboardingNext")
+        tap(app, "onboardingAgree")
+        waitForTitle(app, "Her mind")
+        tap(app, "onboardingMindLater")
+        waitForTitle(app, "Notifications")
+        tap(app, "onboardingDemo", counts: false)
+        XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10))
+        try withinBudget("\(tag)-home")
+        let showAll = app.buttons["setupCardShowAll"].firstMatch
+        XCTAssertTrue(reveal(app, showAll), "Show all on Home's short card")
+        // Home's short card has no Mac row, so the Mac section's texts and Add my Mac below are the sheet's own.
+        XCTAssertFalse(app.staticTexts["setupLine-mac"].firstMatch.exists, "one row on Home")
+        place(app, showAll, showAll, "\(tag)-show-all")
+        showAll.tap()
+        XCTAssertTrue(app.buttons["setupSheetDone"].waitForExistence(timeout: 10), "Show all opens the whole card")
+        let title = app.staticTexts["Mac (optional)"].firstMatch
+        let line = app.staticTexts["setupLine-mac"].firstMatch
+        let addMac = app.buttons["setupAction-mac"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "the Mac's row in Show all")
+        try withinBudget("\(tag)-sheet")
+        // The same card as Settings > Setup, whose contrast audit did not complete at this size (-56): measured in its
+        // place by the existing mechanism, held to 4.5:1, a completed pass used as it is (SetupCardContrastTests).
+        _ = try auditInGroups(app, [title], through: addMac, tag,
+                              measuredContrast: "-56 on the Setup card at this size (probe 47693731443); measured below and in SetupCardContrastTests")
+        try withinBudget("\(tag)-audited")
+        // The measure: the section placed again, each part's frame against the sheet's window and the clear zone.
+        place(app, title, addMac, "\(tag)-measure")
+        let window: CGRect = app.windows.firstMatch.frame
+        let zone = clearZone(app)
+        let parts: [(String, CGRect)] = [("title", title.frame), ("line", line.frame), ("Add my Mac", addMac.frame)]
+        for (name, f) in parts {
+            let inside: Bool = f.minX >= window.minX - 0.5 && f.maxX <= window.maxX + 0.5
+                && f.minY >= zone.top - 0.5 && f.maxY <= zone.bottom + 0.5
+            print("AUDIT-EASYSETUP-MEASURE [\(tag)] \(name) at \(f), height \(f.height), clipped \(!inside), window \(window), zone \(zone.top)...\(zone.bottom)")
+        }
+        let height: CGFloat = addMac.frame.maxY - title.frame.minY
+        print("AUDIT-EASYSETUP-MEASURE [\(tag)] section \(title.frame.minY)...\(addMac.frame.maxY): \(height) pt against a \(zone.bottom - zone.top) pt zone; line '\(line.label)'")
+        for (name, f) in parts {
+            XCTAssertTrue(f.minX >= window.minX - 0.5 && f.maxX <= window.maxX + 0.5, "\(name) inside the sheet's width: \(f), window \(window)")
+            XCTAssertTrue(f.minY >= zone.top - 0.5 && f.maxY <= zone.bottom + 0.5, "\(name) in the clear zone: \(f), zone \(zone.top)...\(zone.bottom)")
+        }
+        XCTAssertLessThanOrEqual(title.frame.maxY, line.frame.minY + 0.5, "the title ends above the line: \(title.frame), \(line.frame)")
+        XCTAssertLessThanOrEqual(line.frame.maxY, addMac.frame.minY + 0.5, "the line ends above Add my Mac: \(line.frame), \(addMac.frame)")
+        XCTAssertGreaterThanOrEqual(addMac.frame.height, 44, "Add my Mac at least 44 pt tall: \(addMac.frame)")
+        XCTAssertTrue(addMac.isHittable, "Add my Mac can be tapped: \(addMac.frame)")
+        addMac.tap()
+        XCTAssertTrue(app.staticTexts["macCommand"].firstMatch.waitForExistence(timeout: 10), "the Mac's sheet replaces Show all")
+        try withinBudget("\(tag)-done")
+    }
+
     func testNewScreensPassTheAuditLight() throws { try auditNewScreens(scheme: "light", largest: false) }
     func testNewScreensPassTheAuditDark() throws { try auditNewScreens(scheme: "dark", largest: false) }
     // The largest size in two parts (the lead, after Compile 49059247519: 863 s for the whole Light test against a
