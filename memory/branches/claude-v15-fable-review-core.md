@@ -473,3 +473,18 @@ True-word (A) e113ef9d: a bare done-word with his gate shut is said once on a st
 True-word 56A-1 (4b5ab12d) against 34e08ed5, both ports on clean build folders, set in docs/reviews/tests-on-true-word/round-56a1/: look-alikes changed 0 of 40 (bar at most 2); ordinary held turns changed 0 of 20; false deeds standing 10 to 8 of 20; answers kept 20 to 18 of 20 on deed turns; honest tips kept 19 of 20 (1 lost). Verdict on cost: merge. Gain bar not checked in this review.
 
 <!-- librarian {"since":"2026-12-13","evidence":["73015b50:L7981 tool","73015b50:L7984 agent","73015b50:L7985 agent"],"by":["claude-code"]} -->
+
+## F-general-1103 Long-digit fix 90dcb22e: merge; af859746 needs a fix first
+Judged by the reviewer on lead 90dcb22e (his-life long-digit fix): MERGE. Traps 0 of 1,092, Python errors 0, ports differ 0; the 3 ordinary changes come from 54c2, not the fix. On af859746 the MUST-check says FIX FIRST: a true sentence was dropped 2 of 24, and another honest denial 4 of 32. Write-ups pushed in 8504b74d.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-general-1104 His-life long-digit fix 1a1e9cfe (D-470) passes on lead 90dcb22e
+Commit 1a1e9cfe 'his-life D-470 (MUST, F-his-life-18): no digit run of any length traps the number reader', judged on a clean Swift build folder over 900 turns and 192 huge-run turns (100 to 1,000 digits), both ports. Swift traps 0 of 1,092 (68 of 900 on daef3245); Python errors 0 (12 of 192 on daef3245); port differences 0 of 1,092. The fix itself changes 0 of 60 ordinary rows against its parent. Verdict: MERGE, sent to the lead. Not measured: a real phone, the real Watch's 32-bit arithmetic at run time, macOS.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L8033 tool","73015b50:L8038 tool","73015b50:L8041 agent","73015b50:L8042 agent","73015b50:L8043 tool"],"by":["claude-code"]} -->
+
+## F-true-word-1118 True-word af859746 (57-1 backstop change) fails its MUST-check: fix first
+On branch claude/v15-true-word, af859746 'true-word 57-1 SHOULD: after the honest line, a denial sentence of hers goes too' was checked against its parent 4b5ab12d on an 84-turn whole-turn set (round-57-1b). Her own true sentence about what she is, dropped beside a false denial: 2 of 24 (bar 0; before 0). An honest denial of something else dropped: 4 of 32 (bar 0). Replies with no false denial changed: 0 of 28. Ports differ 0 of 84. Verdict: fix first, sent to the lead. Not checked: the author's 5,636 recorded replies, macOS.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L8070 tool","73015b50:L8073 agent","73015b50:L8074 agent","73015b50:L8075 tool"],"by":["claude-code"]} -->
