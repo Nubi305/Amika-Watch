@@ -153,11 +153,17 @@ import Testing
         let late = door.wipeAssemblers(at: 1_001)
         #expect(late.map(\.id) == ["ended"])
         #expect(door.finished.contains("ended") && door.dropped == ["half"] && door.assemblers.isEmpty)
-        // The dropped one's last chunk is answered; the set is empty once the last run ends.
+        // The dropped one's last chunk is answered. 63-1: the rest stay dropped for droppedFor after the last run
+        // ends (counted from the first door event after it), then go: bounded.
         let s18 = door.chunk(Self.chunk("half", 1, final: true, at: 1_002), at: 1_000); #expect(s18 == .dropped(refuse: true))
         door.talkStart(id: "x", sessionId: "watch-s1", startedAt: 999, at: 1_002)
         #expect(door.dropped == ["x"])
         let s19 = door.wipeEnds(); #expect(s19)
+        _ = door.poll(at: 1_010)
+        #expect(door.dropped == ["x"], "63-1: still dropped after the wipe ended")
+        let resent = door.chunk(Self.chunk("x", 1, at: 1_011), at: 1_011)  // stamped after the wipe began
+        #expect(resent == .dropped(refuse: false), "63-1: a resend of it is not taken")
+        _ = door.poll(at: 1_011 + WatchTurnDoor.droppedFor)
         #expect(door.dropped.isEmpty, "49-3: bounded")
     }
 

@@ -313,17 +313,17 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   ProcessInfo.systemUptime instead, while wipeStartedAt and the Watch's stamps stay wall-clock; not built (more than
   three lines), and systemUptime does not count the time the phone sleeps; it stays unbuilt for now (lead). (e) What
   the Watch shows when a fixed line arrives after it has given up on the turn (40 s, Retry): not checked. (f) A Talk
-  from before the wipe whose chunk the iPhone asked for during it: if the Watch's resend (stamped with its send time,
-  after the wipe began) lands after the wipe has ended and emptied droppedTalks, the door takes it as a new Talk. A
-  lone chunk with a gap below it is held as audio in memory only, in its assembler, for about 6 to 7 s: three gap
-  requests, the first 0.3 s after the gap is seen and the next two 2 s apart, then 2 s more, at the 0.5 s timer's
-  ticks (ChunkAssembler.iPhone and ChunkAssembler.next, AmikaCore/Sources/AmikaCore/AudioChunks.swift:135). The
-  Watch does not answer those requests (its own wipe emptied its talkId). It then goes to answerAudio with the gaps,
-  which runs nothing of her answer: the wipe fenced every turn heard before it (WatchReplyFence, which remembers 64
-  ids), so gone(id) skips answerAudioSteps. Nothing is transcribed, answered, sent or stored, and the audio is dropped.
-  The lines before that check still run: the busy notice ends (busyNotice.turnTaken, as any turn taken does, 48-3),
-  and a report entry begins and ends. Left as it is (lead): keeping dropped ids after the wipe would take away 49-3's
-  late line for a dropped Talk's last chunk. Found with the replay (WatchTurnInterleavingTests), not run on a device. Linux tests that cover the door: WatchTurnInterleavingTests, WatchTurnDoorOneLineTests,
+  from before the wipe whose chunk the iPhone asked for during it: the Watch's resend is stamped with its send time,
+  after the wipe began, so its stamp does not say "before the wipe". Since reviewer 63-1 the door still drops it: the
+  Talks the wipe dropped stay dropped for WatchTurnDoor.droppedFor after the last run ends (60 s:
+  TalkMachine.giveUpAfter, 40 s, + 20 s; counted from the first door event after the end, the 0.5 s timer's at the
+  latest while the app runs), so no chunk of one is taken and no audio of one is handed out; its last chunk gets 49-3's
+  late line once. As a second fence, answerAudio returns before anything (no busy notice ended, no report opened) for
+  a turn the wipe fenced (gone(id)). After those 60 s a resend of such a Talk would be taken as a new one, and the
+  fence (WatchReplyFence, 64 ids) is then what stops her answering it. By reading, a Watch resend cannot come that
+  late: the Watch resends only for its current Talk (WatchViewModel: chunkMissing where id == talkId), and its own
+  wipe, which the iPhone sends at the end of its run, empties talkId; a resend sent just before that and delivered
+  more than 60 s later is not measured (sendMessage delivers or fails; how late it can deliver is not measured). Linux tests that cover the door: WatchTurnInterleavingTests, WatchTurnDoorOneLineTests,
   WatchTurnDoorMoveTests, Round42/46/48/49WipeTests, Round52KeptReplyTests, Round53FixedLineAgainTests.
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A

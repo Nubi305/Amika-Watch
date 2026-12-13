@@ -14,7 +14,8 @@ public struct WatchTurnDoor {
     public private(set) var assemblers: [String: Entry] = [:]
     public private(set) var finished = FinishedTalks()
     /// 48-2: the Talks from before the wipe's start, each with when its last chunk came (sha 2, find 2: one that
-    /// comes back after the wipe ended leaves at a door event once that is `droppedFor` old; no timer).
+    /// comes back after the wipe ended leaves at a door event once that is `droppedFor` old; no timer). 63-1: those
+    /// the wipe dropped stay for `droppedFor` after the last run ends, counted from the first door event after it.
     public private(set) var droppedAt: [String: TimeInterval] = [:]
     public var dropped: Set<String> { Set(droppedAt.keys) }
     /// TalkMachine.giveUpAfter + 20 s: by then the Watch has given up on that Talk long ago.
@@ -130,7 +131,7 @@ public struct WatchTurnDoor {
     public mutating func poll(at now: TimeInterval) -> [Due] {
         letGoOfDropped(at: now)
         var due: [Due] = []
-        for (id, entry) in assemblers {
+        for (id, entry) in assemblers where droppedAt[id] == nil {  // 63-1: a dropped Talk's audio is never handed out
             var assembler = entry.assembler
             let next = assembler.next(at: now)
             assemblers[id]?.assembler = assembler
@@ -165,8 +166,18 @@ public struct WatchTurnDoor {
     /// Find 2: a Talk from before the wipe whose last chunk came `droppedFor` ago is let go (bounded, no timer).
     private mutating func letGoOfDropped(at now: TimeInterval) {
         guard !wiping else { return }
+        if droppedAgeFromNextEvent {  // 63-1: the first door event after the last run ends starts their age again
+            droppedAgeFromNextEvent = false
+            for id in droppedAt.keys { droppedAt[id] = now }
+            return
+        }
         droppedAt = droppedAt.filter { now - $0.value < Self.droppedFor }
     }
+
+    /// Reviewer 63-1 (lead's ruling): the Talks the wipe dropped stay dropped for `droppedFor` after the last run
+    /// ends, not forgotten at its end: a resend of one, stamped with the resend's time (after the wipe began), is then
+    /// still dropped (its last chunk gets 49-3's late line), never taken as a new turn.
+    private var droppedAgeFromNextEvent = false
 
     // MARK: - Delete All
 
@@ -180,7 +191,8 @@ public struct WatchTurnDoor {
     public mutating func wipeEnds() -> Bool {
         guard runs.end() else { return false }
         wiping = false
-        droppedAt = [:]
+        for id in droppedAt.keys { assemblers[id] = nil }  // wipeAssemblers has done this in the app; not left to it alone
+        droppedAgeFromNextEvent = !droppedAt.isEmpty
         return true
     }
 

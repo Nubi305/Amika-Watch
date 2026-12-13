@@ -50,7 +50,7 @@ import Testing
     @Test func theDroppedTalkSetIsBounded() throws {
         // After round 53 the set is the door's (WatchTurnDoor.dropped); behaviour in WatchTurnDoorMoveTests.
         let door = try WatchTurnDoorMoveTests.door()
-        #expect(try PhoneHandsTurnBeginsWiringTests.body(of: "wipeEnds", in: door).contains("droppedAt = [:]"), "emptied when the last run returns")
+        #expect(try PhoneHandsTurnBeginsWiringTests.body(of: "wipeEnds", in: door).contains("droppedAgeFromNextEvent = !droppedAt.isEmpty"), "63-1: kept for droppedFor after the last run returns")
         #expect(try PhoneHandsTurnBeginsWiringTests.body(of: "stopped", in: door).contains("droppedAt[id] = nil"), "and when its talk is stopped")
         #expect(try PhoneHandsTurnBeginsWiringTests.body(of: "chunk", in: door).contains("droppedAt[chunk.id] = nil"), "and when its last chunk comes")
         // Sha 2, find 2: and at the next door event once its last chunk is older than droppedFor (no timer).

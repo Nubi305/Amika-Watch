@@ -626,6 +626,9 @@ final class PhoneModel {
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
         // 42-1, 46-1: a Watch Talk while Delete All runs is not answered by her: the fixed line, so it does not wait
         guard !refusesTurns else { return refuseDuringWipe(id: id, sessionId: sessionId, typed: nil) }
+        // 63-1 (lead): a turn the wipe fenced (from before Delete All) ends no busy notice and opens no report; nothing
+        // of it was transcribed, so there is nothing to screen. The door refuses it too (dropped past the wipe's end).
+        guard !gone(id) else { return }
         busyNotice.turnTaken()  // 48-3: a turn taken on the Watch ends the notice too
         reports.begin(id, .watch)
         watchTurns.begin(id, now: Date())

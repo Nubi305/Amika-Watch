@@ -64,6 +64,12 @@ import Testing
         let refused = try PhoneHandsTurnBeginsWiringTests.body(of: "refused", in: source)
         #expect(refused.contains("guard chunk.isFinal else {\n            refusing[chunk.id] = (now, chunk.sessionId)\n            return .refused(refuse: false)\n        }"))
         #expect(!refused.contains("add(") && !refused.contains("ChunkAssembler"))
+        // 63-1: answerAudio returns for a fenced turn before the busy notice ends or a report opens.
+        let audio = try PhoneHandsTurnBeginsWiringTests.body(of: "answerAudio", in: model)
+        let fenced = try #require(audio.range(of: "guard !gone(id) else { return }"))
+        let taken = try #require(audio.range(of: "busyNotice.turnTaken()"))
+        let report = try #require(audio.range(of: "reports.begin(id, .watch)"))
+        #expect(fenced.lowerBound < taken.lowerBound && fenced.lowerBound < report.lowerBound)
         #expect(model.contains("for talk in watchDoor.refusedDue(at: now) {\n            refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil)\n        }"))
         #expect(rest.contains("refuseDuringWipe(id: chunk.id, sessionId: chunk.sessionId, typed: nil)"))
     }

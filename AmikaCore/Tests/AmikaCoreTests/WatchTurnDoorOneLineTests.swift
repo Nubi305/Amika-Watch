@@ -56,7 +56,8 @@ import Testing
 
     /// A property over the door alone: random calls in random order, with clocks on the Watch's side that run ahead
     /// of or behind the iPhone's; every id the door hands out to be answered (a final chunk refused or dropped,
-    /// wipeAssemblers' late list, refusedDue) is handed out at most once.
+    /// wipeAssemblers' late list, refusedDue) is handed out at most once. 63-1: and no id the wipe dropped is taken, or
+    /// its audio handed out, within droppedFor after the last run ends.
     @Test func noIdIsHandedOutForALineTwice() {
         for seed in UInt64(0x59_0000) ..< 0x59_0000 + 3_000 {
             var rng = WatchTurnInterleavingTests.SplitMix(state: seed)
@@ -65,6 +66,8 @@ import Testing
             var now: TimeInterval = 1_000
             var lines: [String: Int] = [:]
             var log: [String] = []
+            var droppedAtEnd: [String: TimeInterval] = [:]
+            func droppedLately(_ id: String) -> Bool { droppedAtEnd[id].map { now - $0 < WatchTurnDoor.droppedFor } ?? false }
             func line(_ id: String, _ why: String) {
                 lines[id, default: 0] += 1
                 log.append("line \(id) \(why)")
@@ -79,7 +82,9 @@ import Testing
                     let piece = Self.chunk(id, index, final: index == 2, at: now + skew)
                     log.append("chunk \(id) \(index) at \(now) stamped \(now + skew)")
                     switch door.chunk(piece, at: now) {
-                    case .take: door.add(piece, at: now)
+                    case .take:
+                        if droppedLately(id) { Issue.record("seed \(String(seed, radix: 16)): \(id), dropped by the wipe, taken\n\(log.joined(separator: "\n"))"); return }
+                        door.add(piece, at: now)
                     case .dropped(refuse: true): line(id, "dropped final")
                     case .refused(refuse: true): line(id, "refused final")
                     case .dropped(refuse: false), .refused(refuse: false), .finishedAlready: break
@@ -89,7 +94,13 @@ import Testing
                     door.talkStart(id: id, sessionId: "watch-s1", startedAt: now + skew, at: now)
                 case 4:
                     log.append("poll at \(now)")
-                    _ = door.poll(at: now)
+                    for due in door.poll(at: now) {
+                        switch due.next {
+                        case .complete, .proceedWithGaps:
+                            if droppedLately(due.id) { Issue.record("seed \(String(seed, radix: 16)): \(due.id)'s audio handed out\n\(log.joined(separator: "\n"))"); return }
+                        default: break
+                        }
+                    }
                     for talk in door.refusedDue(at: now) { line(talk.id, "clock") }
                 case 5:
                     log.append("wipeBegins at \(now)")
@@ -100,7 +111,11 @@ import Testing
                     for talk in door.wipeAssemblers(at: now) { line(talk.id, "late") }
                 case 7:
                     log.append("wipeEnds at \(now)")
-                    if door.wipeEnds() { marker.pending = false }
+                    let still = door.dropped
+                    if door.wipeEnds() {
+                        marker.pending = false
+                        for id in still { droppedAtEnd[id] = now }
+                    }
                 default:
                     log.append("stopped \(id)")
                     door.stopped(id)
