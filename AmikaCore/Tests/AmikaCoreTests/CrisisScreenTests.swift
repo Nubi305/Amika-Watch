@@ -498,7 +498,11 @@ struct CrisisScreenCloserTests {
 struct CrisisScreenPhrasePairTests {
     struct Cases: Decodable {
         struct Case: Decodable { var previous: String; var text: String; var joined: String; var phrase: Bool }
+        struct Seam: Decodable {
+            var `class`: String; var previous: String; var text: String; var joined: String; var phrase: Bool
+        }
         var cases: [Case]
+        var seams: [Seam]
     }
 
     @Test func everyPairIsJoinedAndReadAsTheBridgeReadsIt() throws {
@@ -507,6 +511,17 @@ struct CrisisScreenPhrasePairTests {
         for c in cases.cases {
             #expect(CrisisScreen.phraseJoined(c.previous, c.text) == c.joined, "\(c.previous) | \(c.text)")
             #expect(CrisisScreen.phraseFlag(c.text, previous: c.previous) == c.phrase, "\(c.previous) | \(c.text)")
+        }
+    }
+
+    /// J-1 (lead D-469): every character that is not a letter or a digit is dropped at the seam, one class at a time.
+    @Test func everySeamClassIsJoinedAsTheBridgeJoinsIt() throws {
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: CrisisScreenTests.fixture("phrase_pairs.json")))
+        #expect(cases.seams.count >= 20)
+        for c in cases.seams {
+            #expect(CrisisScreen.phraseJoined(c.previous, c.text) == c.joined, "\(c.class)")
+            #expect(CrisisScreen.phraseFlag(c.text, previous: c.previous) == c.phrase, "\(c.class)")
+            #expect(c.phrase == !(c.class.hasPrefix("ordinary") || c.class.hasSuffix("kept")), "\(c.class)")
         }
     }
 

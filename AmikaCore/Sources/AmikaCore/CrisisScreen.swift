@@ -143,16 +143,26 @@ public final class CrisisScreen: @unchecked Sendable {
         return CrisisBackstop.matches(phraseJoined(previous, text))
     }
 
-    /// The user's turn before and this one as the phrases read the pair (crisis.phrase_joined): one line, without the
-    /// turn before's closing marks (".!?…。！？,;:") or this turn's leading dots, so a full stop between the two does
-    /// not undo the pair. The same steps as the Bridge.
+    /// A letter or a digit (Unicode general category L* or N*): what the seam of a pair keeps (crisis.seam_kept).
+    static func seamKept(_ s: Unicode.Scalar) -> Bool {
+        switch s.properties.generalCategory {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+             .decimalNumber, .letterNumber, .otherNumber:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// The user's turn before and this one as the phrases read the pair (crisis.phrase_joined): one line, with every
+    /// character that is not a letter or a digit dropped at the seam, from the end of the turn before and from the
+    /// start of this one, so speech to text's punctuation (a stop, a dash, a quote, an emoji, a zero-width character)
+    /// does not undo the pair. The same steps as the Bridge.
     static func phraseJoined(_ previous: String, _ text: String) -> String {
-        let ends: Set<Unicode.Scalar> = [".", "!", "?", "…", "。", "！", "？", ",", ";", ":"]
-        let starts: Set<Unicode.Scalar> = [".", "…"]
-        var before = Array(CrisisScreenModel.strip(previous).unicodeScalars)
-        while let last = before.last, ends.contains(last) || CrisisScreenTokenizer.isSpace(last) { before.removeLast() }
-        var after = Array(CrisisScreenModel.strip(text).unicodeScalars)[...]
-        while let first = after.first, starts.contains(first) || CrisisScreenTokenizer.isSpace(first) { after.removeFirst() }
+        var before = Array(previous.unicodeScalars)
+        while let last = before.last, !seamKept(last) { before.removeLast() }
+        var after = Array(text.unicodeScalars)[...]
+        while let first = after.first, !seamKept(first) { after.removeFirst() }
         var out = String.UnicodeScalarView()
         out.append(contentsOf: before)
         out.append(" ")
