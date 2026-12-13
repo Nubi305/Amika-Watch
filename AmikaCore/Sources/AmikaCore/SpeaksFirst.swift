@@ -16,6 +16,8 @@ public enum SpeaksFirstKind: String, Codable, Sendable, CaseIterable {
     case followUp = "follow_up"
     /// crisis-reach's rule 3: after a flagged turn, one fixed check-in (SpeaksFirstCheckIn), never written by her model.
     case checkIn = "check_in"
+    /// A follow-up the person asked for (SpeaksFirstAskBack): their words in one fixed frame, never her model's.
+    case asked
 }
 
 /// crisis-reach's rule (the lead: its answer is the rule), point 3: what she may say first after a flagged turn. One
@@ -124,6 +126,9 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
     /// The person's last talk asked for space (SpeaksFirstSpace), and when: every first word of hers is held until
     /// they talk again (phone-eval's round, MUST 3). nil once a later turn of theirs asks nothing of the kind.
     public var spaceAskedAt: Date?
+    /// Follow-ups the person asked for, kept until each rings, is taken back or is dropped (SpeaksFirstAskBack).
+    /// Optional, so an older ledger still reads.
+    public var asks: [SpeaksFirstAskBack]?
 
     /// The tally as the Device day reports it.
     public var counts: SpeaksFirstCounts {
@@ -266,6 +271,26 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         return ids
     }
 
+    /// They asked her to ask: kept (the newest `SpeaksFirstAskBacks.maxAsks`), booked by the next plan.
+    public mutating func add(_ ask: SpeaksFirstAskBack) {
+        asks = Array(((asks ?? []).filter { $0.id != ask.id } + [ask]).suffix(SpeaksFirstAskBacks.maxAsks))
+    }
+
+    /// Asks taken back or dropped: gone with their pending line. Returns the lines' identifiers.
+    @discardableResult
+    public mutating func dropAsks(_ ids: [String], at now: Date) -> [String] {
+        let going = (asks ?? []).filter { ids.contains($0.id) }.map(\.identifier)
+        asks = (asks ?? []).filter { !ids.contains($0.id) }
+        let pendingGoing = bookings.filter { going.contains($0.identifier) && $0.fireDate > now }.map(\.identifier)
+        bookings.removeAll { pendingGoing.contains($0.identifier) }
+        return pendingGoing
+    }
+
+    /// The asks not rung yet (no filed or rung booking).
+    public func waitingAsks(at now: Date) -> [SpeaksFirstAskBack] {
+        (asks ?? []).filter { a in !bookings.contains { $0.identifier == a.identifier && $0.fireDate <= now } }
+    }
+
     /// Her line for the day of `now` that has rung (the newest), for the Morning view.
     public func todaysLine(now: Date, calendar: Calendar) -> String? {
         let today = HourlyMute.dayKey(now, calendar: calendar)
@@ -336,12 +361,15 @@ public struct SpeaksFirstSlot: Sendable, Equatable {
     public var fireDate: Date
     public var identifier: String
     public var thread: SpeaksFirstThread?
+    /// An asked follow-up's line, fixed when it is planned (SpeaksFirstAskBacks.line); nil for every other kind.
+    public var fixed: String?
 
-    public init(kind: SpeaksFirstKind, fireDate: Date, identifier: String, thread: SpeaksFirstThread?) {
+    public init(kind: SpeaksFirstKind, fireDate: Date, identifier: String, thread: SpeaksFirstThread?, fixed: String? = nil) {
         self.kind = kind
         self.fireDate = fireDate
         self.identifier = identifier
         self.thread = thread
+        self.fixed = fixed
     }
 }
 
@@ -351,6 +379,11 @@ public struct SpeaksFirstDecision: Sendable, Equatable {
     public var slots: [SpeaksFirstSlot]
     /// Why nothing (or less) is booked, for the log: never the person's words.
     public var reason: String
+    /// Pending lines to take back by identifier (a line of hers an earlier build booked, or one yielding its day to
+    /// an asked follow-up), without the plan's cancel of everything.
+    public var cancel: [String] = []
+    /// Asked follow-ups dropped for good (a Mac that counts, a ring time that passed while held): their ids.
+    public var dropAsks: [String] = []
 }
 
 /// Her care hold for the Lab's Device day (`first.*`): numbers only. The crisis screen cards some plain goodbyes today
@@ -438,7 +471,7 @@ public enum SpeaksFirstPlan {
     public static func decide(now: Date, calendar: Calendar, settings: AmikaSettings, ledger: SpeaksFirstLedger,
                               thread: SpeaksFirstThread?, macCounts: Bool, eventLines: Bool = eventLinesDefault,
                               afterFlag: SpeaksFirstAfterFlag = .nothing, spaceAsked: Bool = false,
-                              eventDays: [String] = []) -> SpeaksFirstDecision {
+                              eventDays: [String] = [], asksOn: Bool = SpeaksFirstAskBacks.enabledDefault) -> SpeaksFirstDecision {
         if ledger.careHold {
             switch afterFlag {
             case .nothing: return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "care hold")
@@ -450,16 +483,48 @@ public enum SpeaksFirstPlan {
                 return SpeaksFirstDecision(cancelPending: true, slots: [slot], reason: "care hold; the check-in")
             }
         }
-        if macCounts { return SpeaksFirstDecision(cancelPending: false, slots: [], reason: "the Mac counts") }
+        // A Mac that counts: its scheduler is the one counter, and the asks are dropped silently.
+        if macCounts {
+            return SpeaksFirstDecision(cancelPending: false, slots: [], reason: "the Mac counts", dropAsks: (ledger.asks ?? []).map(\.id))
+        }
         // They asked for space (a turn of theirs, or a fact her memory holds, `spaceAsked`): nothing of hers until
         // they start a conversation of their own again (SpeaksFirstSpace).
         if ledger.spaceAskedAt != nil || spaceAsked { return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "asked for space") }
-        // Closed (F-rules-01): with her event lines off, nothing but the check-in above is ever booked.
-        // A line an earlier build booked about a thing of theirs is taken back (the check-in is kept by the caller).
-        guard eventLines else { return SpeaksFirstDecision(cancelPending: true, slots: [], reason: "event lines off") }
+        // Asked follow-ups (SpeaksFirstAskBack) first: each takes its slot ahead of her own lines that day (hers
+        // yield; it still counts in the 2). A care hold or an ask for space above holds them (their lines were
+        // cancelled; they are booked again here once it lifts); a ring time that passed meanwhile drops the ask.
+        var asked: [SpeaksFirstSlot] = []
+        var dropAsks: [String] = []
+        var yielding: [String] = []
+        var planned = ledger
+        if asksOn {
+            for ask in ledger.waitingAsks(at: now) where !ledger.bookings.contains(where: { $0.identifier == ask.identifier }) {
+                guard let ring = SpeaksFirstAskBacks.ringAt(ask, calendar: calendar, settings: settings), ring > now else {
+                    dropAsks.append(ask.id); continue
+                }
+                let slot = SpeaksFirstSlot(kind: .asked, fireDate: ring, identifier: ask.identifier, thread: nil,
+                                           fixed: SpeaksFirstAskBacks.line(ask.thing))
+                asked.append(slot)
+                planned.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .asked, fireDate: ring, hers: true), now: now)
+                let over = planned.hersOn(ring, calendar: calendar) - dailyCap
+                if over > 0 {
+                    let mine = planned.pending(at: now).filter {
+                        ($0.kind == .morning || $0.kind == .followUp) && calendar.isDate($0.fireDate, inSameDayAs: ring)
+                    }.sorted { $0.fireDate > $1.fireDate }.prefix(over).map(\.identifier)
+                    yielding += mine
+                    planned.bookings.removeAll { mine.contains($0.identifier) }
+                }
+            }
+        }
+        // Closed (F-rules-01): with her event lines off, nothing of hers but the check-in above is booked, and a line
+        // an earlier build booked about a thing of theirs is taken back.
+        guard eventLines else {
+            let stale = ledger.pending(at: now).filter { $0.kind == .morning || $0.kind == .followUp }.map(\.identifier)
+            return SpeaksFirstDecision(cancelPending: false, slots: asked, reason: "event lines off",
+                                       cancel: Array(Set(stale + yielding)).sorted(), dropAsks: dropAsks)
+        }
         var slots: [SpeaksFirstSlot] = []
         var reasons: [String] = []
-        var planned = ledger
         func room(_ date: Date) -> Bool { planned.hersOn(date, calendar: calendar) < dailyCap }
         func take(_ slot: SpeaksFirstSlot) {
             slots.append(slot)
@@ -506,11 +571,12 @@ public enum SpeaksFirstPlan {
             }
         }
         // Her pending lines never pass `maxPending`: the soonest are kept, the rest wait for a later write-ahead.
-        let pending = ledger.bookings.filter { $0.fireDate > now }.count
-        let room = max(0, maxPending - pending)
+        let pending = ledger.bookings.filter { $0.fireDate > now }.count - yielding.count
+        let room = max(0, maxPending - pending - asked.count)
         if slots.count > room { reasons.append("pending: \(maxPending) at most") }
-        slots = Array(slots.sorted { $0.fireDate < $1.fireDate }.prefix(room))
-        return SpeaksFirstDecision(cancelPending: false, slots: slots, reason: reasons.joined(separator: "; "))
+        slots = asked + Array(slots.sorted { $0.fireDate < $1.fireDate }.prefix(room))
+        return SpeaksFirstDecision(cancelPending: false, slots: slots, reason: reasons.joined(separator: "; "),
+                                   cancel: yielding, dropAsks: dropAsks)
     }
 
     /// The check-in for this episode (crisis-reach's rule 3): her morning slot, never in quiet hours, at least
@@ -585,12 +651,15 @@ public enum SpeaksFirstNotes {
 
     /// The fixed check-in as it is filed in her history once it has rung (her model never writes it).
     public static let checkIn = "You sent him the fixed check-in after a hard moment."
+    /// An asked follow-up as it is filed in her history: their own words came back to them in a fixed frame.
+    public static let asked = "They asked you to check in later; you sent their own words back at the time they gave."
 
     public static func note(_ kind: SpeaksFirstKind) -> String {
         switch kind {
         case .morning: morning
         case .followUp: followUp
         case .checkIn: checkIn
+        case .asked: asked
         }
     }
 
@@ -822,8 +891,8 @@ public enum SpeaksFirstGate {
             // Closed and positive (D-431): every other content word is an ask word or a known name, or the line is
             // dropped; a detail her memory did not give ("the Tuesday one", "with your boss") never passes.
             if !said.subtracting(theirs).subtracting(askWords).subtracting(nameStems).isEmpty { return .drop("not his words") }
-        case .checkIn:
-            break  // checked first, above
+        case .checkIn, .asked:
+            break  // fixed lines: never her model's
         }
         return .pass(text)
     }
@@ -967,6 +1036,8 @@ public enum SpeaksFirstWriter {
                              seed: Int? = nil) async -> SpeaksFirstWritten {
         // The check-in is fixed: her model never writes it. It counts toward the day's 2 (the lead).
         if slot.kind == .checkIn { return SpeaksFirstWritten(slot: slot, text: SpeaksFirstCheckIn.text, hers: true, dropped: "") }
+        // An asked follow-up: the frame fixed when it was planned (their words, unchanged). It counts toward the 2.
+        if slot.kind == .asked { return SpeaksFirstWritten(slot: slot, text: slot.fixed, hers: true, dropped: slot.fixed == nil ? "no line" : "") }
         let box = UncheckedBox(turn)
         let out = WrittenBox()
         let asked0 = MemoryRules.turnEpoch ?? MemoryRules.forgets
@@ -1108,6 +1179,43 @@ public final class SpeaksFirstBook: @unchecked Sendable {
     }
 
     public func book(_ booking: SpeaksFirstBooking, now: Date) { update { $0.book(booking, now: now) } }
+
+    /// The plan's `cancel`: these pending lines go, request and words (a line an earlier build booked about a thing of
+    /// theirs, or one of hers yielding its day to an asked follow-up).
+    public func cancel(_ ids: [String], now: Date) {
+        guard !ids.isEmpty else { return }
+        notifier.removePending(update { ledger in
+            let going = ledger.pending(at: now).map(\.identifier).filter(ids.contains)
+            ledger.bookings.removeAll { going.contains($0.identifier) }
+            return going
+        })
+    }
+
+    /// They asked her to ask (phone-hands' reader, kind .askBack): kept for the next plan to book.
+    public func add(_ ask: SpeaksFirstAskBack) { update { $0.add(ask) } }
+
+    /// Asks dropped or taken back: gone with their pending request.
+    public func dropAsks(_ ids: [String], now: Date) {
+        guard !ids.isEmpty else { return }
+        notifier.removePending(update { $0.dropAsks(ids, at: now) })
+    }
+
+    /// Her memory recorded a move, a call-off or a settle of a thread that shares a content word with an ask's thing,
+    /// after the ask: that ask goes silently. Returns the ids dropped.
+    @discardableResult
+    public func checkAsks(threads: [MemoryThread], now: Date) -> [String] {
+        let ids = ledger.waitingAsks(at: now).filter { SpeaksFirstAskBacks.undone($0, threads: threads) != nil }.map(\.id)
+        dropAsks(ids, now: now)
+        return ids
+    }
+
+    /// An order taking an ask back ("don't ask me about the interview", "never mind the check-in"). Returns the ids.
+    @discardableResult
+    public func takeBack(_ object: String?, now: Date) -> [String] {
+        let ids = SpeaksFirstAskBacks.takenBack(object, asks: ledger.waitingAsks(at: now))
+        dropAsks(ids, now: now)
+        return ids
+    }
 
     /// His words in a turn: a pending line about a thing they told or called off goes, request and words.
     public func heard(_ words: String, at date: Date, calendar: Calendar) {

@@ -50,7 +50,8 @@ struct SpeaksFirstOffTests {
         ledger.book(SpeaksFirstBooking(identifier: SpeaksFirstPlan.identifier(.morning, on: morning, calendar: cal),
                                        kind: .morning, fireDate: morning, hers: true, text: "How did your exam go?"), now: now)
         let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: settings, ledger: ledger, thread: nil, macCounts: false)
-        #expect(d.cancelPending && d.slots.isEmpty && d.reason == "event lines off")
+        #expect(!d.cancelPending && d.slots.isEmpty && d.reason == "event lines off")
+        #expect(d.cancel == [SpeaksFirstPlan.identifier(.morning, on: morning, calendar: cal)])
         ledger.cancelPending(at: now, keepingCheckIn: true)
         #expect(ledger.pending(at: now).isEmpty)
     }

@@ -242,6 +242,8 @@ enum SpeaksFirstPhone {
         writing = true
         defer { writing = false }
         let store = (turn.session.memory as? MemoryStoreBrainMemory)?.store
+        // An ask her memory has since recorded as moved, called off or settled goes silently (read-only).
+        if let threads = try? store?.threads() { book.checkAsks(threads: threads, now: now) }
         let decision = SpeaksFirstPlan.decide(now: now, calendar: .current, settings: model.settings, ledger: book.ledger,
                                               thread: store.flatMap { SpeaksFirstWriter.eveningThread($0, now: now, calendar: .current,
                                                                                                       asked: book.ledger.askedKeys) },
@@ -251,6 +253,8 @@ enum SpeaksFirstPhone {
                                               // round 4: each dated thing of theirs within 7 days books its own mornings
                                               eventDays: store.map { SpeaksFirstWriter.eventDays($0, now: now, calendar: .current) } ?? [])
         if decision.cancelPending { book.cancelPending(now: now, keepingCheckIn: true) }
+        book.cancel(decision.cancel, now: now)  // a line an earlier build booked about their things; yields to an ask
+        book.dropAsks(decision.dropAsks, now: now)
         guard !decision.slots.isEmpty, await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
         var gaveWay = false
         for slot in decision.slots {
