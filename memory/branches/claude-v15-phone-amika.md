@@ -242,3 +242,60 @@ Compile 49053448595 on d22c1a24 (4c195a48): all four probes passed inside the 35
 Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-amika conflicted only in docs/compile/REQUEST.md (conflict markers at lines 71 to 81). Resolved by deleting the marker lines and keeping every request line, with the probe line last; then committed as b5972c5e.
 
 <!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7694 tool","01e77706:L7706 tool","01e77706:L7709 agent","01e77706:L7710 tool"],"by":["claude-code"]} -->
+
+## D-97211 Lite line shows on Home only at the accessibility text sizes
+Decision: at accessibility sizes the Lite line ("Lite for now. Download her mind to hear her properly." with Download) is shown on Home only, stacked. At the other sizes it stays above every tab.
+Why: Compile 49060850008 measured the stacked line at 308 pt of an 874 pt window (35%) on Home, Settings root and Pair, over the one-third bar (291 pt), and it left Settings' screens a 341 pt band.
+Rejected: the stacked line on every tab at accessibility sizes (KNOWN_ISSUES' earlier proposal). The Home-only build is not yet measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7829 tool","01e77706:L7867 agent","01e77706:L7874 agent","01e77706:L7887 agent"],"by":["claude-code"]} -->
+
+## D-97212 Named UI-test starting states, Debug builds only
+Decision: the iPhone UI tests start from a named state through `-AmikaStartState` (plain, lite, mindReady), read by AmikaPhone/Onboarding/UITestStart.swift inside #if DEBUG, with the state logic in AmikaCore UITestStartState. check_guards' start_state_only_in_debug fails any app-side mention outside Debug.
+Why: a plain launch shows the Lite line only when an earlier test left that state behind, so the Lite-state walk could not reach it reliably; the Release .ipa is archived where DEBUG is not set.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8055 agent","01e77706:L8089 agent","01e77706:L8112 agent","01e77706:L8151 agent","01e77706:L8169 agent"],"by":["claude-code"]} -->
+
+## D-97213 Crisis contrast prints: measure the person's line and stamp, no ignore rule
+Decision: the 'not her reply or the card' contrast prints on the person's own line and the '3:15 AM' time stamp are measured, not ignored. CrisisUITests' measureTheirLine drags each wholly into the open band and prints AuditRules.measure (ratio, text and background, line count) as AUDIT-CRISIS-PERSON. It is evidence only; if under 4.5:1 the bubble colours get a fix in the queue.
+Why: the lead ruled no ignore rule ("your plan (drag both labels into the open band and print the measured ratios, no ignore rule) is right").
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7905 tool","01e77706:L7918 agent","01e77706:L7923 agent","01e77706:L7937 agent","01e77706:L7944 agent"],"by":["claude-code"]} -->
+
+## F-ci-97208 Compile 49060850008: DynamicType at XXXL fails with the stacked Lite line up
+On Compile 49060850008 (9fa5874c on 45cf0616) DynamicTypeUITests testKeyTextsAtAccessibilityXXXL failed with: 'Chat: tab not reachable at accessibilityXXXL', 'Settings did not show its root list', and 'Pair: text clipped at accessibilityXXXL (top): Looking for your Bridge on this Wi-Fi...'. The Lite line measured 308 pt of 874 pt (35%) on the window. KeepMemoryUITests testBothSheetsPassTheAuditAtTheLargestSize (245 s) and AuditEvidence Pair crossing (46 s) passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7829 tool","01e77706:L7834 tool"],"by":["claude-code"]} -->
+
+## F-ci-97209 Crisis contrast prints come from a judge outside her reply and card
+Compile 49059212581 printed AUDIT-CRISIS-1 and AUDIT-CRISIS-2 '(not her reply or the card) [phone chat] Contrast failed' on the person's line 'Everything feels like too much today.' and on the time stamp '3:15 AM'. The print comes from the judge in CrisisUITests.swift (line 163); the test passes because these labels sit outside what it audits.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7918 agent","01e77706:L7914 tool"],"by":["claude-code"]} -->
+
+## F-tools-97203 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2402.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows ch…
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8128 agent"],"by":["claude-code"]} -->
+
+## F-tools-97204 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8128 agent"],"by":["claude-code"]} -->
