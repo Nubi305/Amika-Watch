@@ -223,3 +223,8 @@ On 1a1e9cfe (on the merged daef3245), `swift test` in AmikaCore/ aborted with `e
 Unsure (self-check): The note says serial runs (--no-parallel) pass, but the serial run's tests passed and then the process still aborted at teardown with signal 6 (free(): invalid pointer), so a serial run is not a clean pass. The transcript: "Swift Testing passed every one of its 3043 tests serially, but the process still aborted afterwards." (L12452, L12461, L12471).
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12407 tool","3534add4:L12424 tool","3534add4:L12435 agent","3534add4:L12498 tool","3534add4:L12529 tool","3534add4:L12541 agent","3534add4:L12545 agent","3534add4:L12452 agent","3534add4:L12461 tool","3534add4:L12471 agent"],"by":["claude-code"]} -->
+
+## F-tests-97201 EasySetupTests Lite-line count breaks when Home's liteBanner call gains an argument
+`laterIsLiveOnLiteAndOnlySkipIsDemoMode` (AmikaCore/Tests/AmikaCoreTests/EasySetupTests.swift:826) counts the text `.liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)` in AmikaPhone/Views/PhoneViews.swift and expects 6. After Home's call gained `, home: true`, the count was 5: 'Expectation failed: (tabs.components(separatedBy: ".liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)").count → 5) == 6'. Fix used: match the text without its closing parenthesis, keep the count of 6, and also assert Home's `home: true` and the slot's accessibility-size rule. Passed on re-run of check_all (EXIT=0).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8230 tool","01e77706:L8234 tool","01e77706:L8237 agent","01e77706:L8243 agent","01e77706:L8244 tool"],"by":["claude-code"]} -->

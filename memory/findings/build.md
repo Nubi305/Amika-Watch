@@ -943,3 +943,8 @@ Why: Four sessions met it on 2026-12-13 (crisis-reach, speaks-first, phone-ship,
 check_all's Python stage failed with: "AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainRules.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)". The source had been rewritten by a recorder with identical content, so `swift build --product amika-phone-turn` reported the product as up to date ("Build of product 'amika-phone-turn' complete! (2.05s)") and did not relink. What worked: `rm .build/debug/amika-phone-turn` then `swift build --product amika-phone-turn`, after which the binary is newer and the full gate passed.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11913 tool","3534add4:L11916 agent","3534add4:L11927 tool","3534add4:L11933 agent","3534add4:L11956 tool"],"by":["claude-code"]} -->
+
+## F-build-97200 Main-actor isolation error in UITestStart passes Linux parse and fails only on macOS
+Compile 49068910898 (f6987678) failed at build on AmikaPhone/Onboarding/UITestStart.swift:19:52: "main actor-isolated static property 'consentKey' can not be referenced from a nonisolated context". Linux `/opt/swift/usr/bin/swiftc -parse` had passed the file. Fixed by making MindDownload.consentKey `nonisolated static let` and marking enum UITestStart @MainActor. Only the macOS apple job catches this.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8367 tool","01e77706:L8377 agent","01e77706:L8384 tool","01e77706:L8390 tool"],"by":["claude-code"]} -->

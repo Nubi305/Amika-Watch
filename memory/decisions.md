@@ -6197,3 +6197,74 @@ Decision: run check_all on a clean AmikaCore build, send the lead the sha, and p
 Why: the parallel RouteMirror run aborted on the incremental build (L12498), so the gate was rerun clean (L12534) before any push, per R-003 and the lead's push rule.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12534 agent","3534add4:L12541 agent","3534add4:L12498 tool"],"by":["claude-code"]} -->
+
+## D-97209 KeepMemory export sheet is reached with Reach, not swipeUp
+Decision: in AmikaPhoneUITests/KeepMemoryUITests.swift the export sheet's confirm, failure line and cancel are reached with Reach (short drags either way), not a swipeUp loop.
+Why: the commit says it is the same one-way swipeUp fault as SettingsNav (nightly 49032989540), inside the export sheet at the largest size. The lead approved it as a test-only follow-up (L7626).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7564 agent","01e77706:L7621 agent","01e77706:L7626 agent"],"by":["claude-code"]} -->
+
+## D-97210 Lite line stacks at accessibility sizes; LiteLineReport prints its height
+Decision: at accessibility text sizes the Lite line in AmikaPhone/Views/SetupViews.swift stacks: the line takes the full width and Download sits under it. AmikaPhoneUITests/LiteLineReport.swift prints AUDIT-LITE-LINE (the line's height against the window, and the drawn text lines against its frame) in DynamicType's clipped audits and in SettingsNav's miss dump.
+Why: side by side, the line wrapped in half the width and took 406 pt above every tab at accessibilityXXXL (nightly 49032989540, Pair).
+Rejected: not stated.
+Not measured: no run on this code yet.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7631 agent","01e77706:L7632 tool","01e77706:L7635 agent"],"by":["claude-code"]} -->
+
+## D-97211 Lite line shows on Home only at the accessibility text sizes
+Decision: at accessibility sizes the Lite line ("Lite for now. Download her mind to hear her properly." with Download) is shown on Home only, stacked. At the other sizes it stays above every tab.
+Why: Compile 49060850008 measured the stacked line at 308 pt of an 874 pt window (35%) on Home, Settings root and Pair, over the one-third bar (291 pt), and it left Settings' screens a 341 pt band.
+Rejected: the stacked line on every tab at accessibility sizes (KNOWN_ISSUES' earlier proposal). The lead accepted 35% against the 33% bar (L8697); the test asserts at most 0.355 (L8741).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7829 tool","01e77706:L7867 agent","01e77706:L7874 agent","01e77706:L7887 agent","01e77706:L8697 tool","01e77706:L8741 agent"],"by":["claude-code"]} -->
+
+## D-97212 Named UI-test starting states, Debug builds only
+Decision: the iPhone UI tests start from a named state through `-AmikaStartState` (plain, lite, mindReady), read by AmikaPhone/Onboarding/UITestStart.swift inside #if DEBUG, with the state logic in AmikaCore UITestStartState. check_guards' start_state_only_in_debug fails any app-side mention outside Debug.
+Why: a plain launch shows the Lite line only when an earlier test left that state behind, so the Lite-state walk could not reach it reliably; the Release .ipa is archived where DEBUG is not set.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8055 agent","01e77706:L8089 agent","01e77706:L8112 agent","01e77706:L8151 agent","01e77706:L8169 agent"],"by":["claude-code"]} -->
+
+## D-97213 Crisis contrast prints: measure the person's line and stamp, no ignore rule
+Decision: the 'not her reply or the card' contrast prints on the person's own line and the '3:15 AM' time stamp are measured, not ignored. CrisisUITests' measureTheirLine drags each wholly into the open band and prints AuditRules.measure (ratio, text and background, line count) as AUDIT-CRISIS-PERSON. It is evidence only; if under 4.5:1 the bubble colours get a fix in the queue.
+Why: the lead ruled no ignore rule ("your plan (drag both labels into the open band and print the measured ratios, no ignore rule) is right").
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7905 tool","01e77706:L7918 agent","01e77706:L7923 agent","01e77706:L7937 agent","01e77706:L7944 agent"],"by":["claude-code"]} -->
+
+## D-97214 Tests that set a start state reset it afterwards; Crisis starts plain
+Decision: CrisisUITests launches with -AmikaStartState plain, and LiteStateUITests resets to plain after its Lite test (launch plain, wait up to 600 s for the tab bar, terminate).
+Why: the Lite state persisted across tests in the simulator (see the Lite-state finding), so the Crisis test's band was too short for the card's last line on Compile 49071874209.
+Rejected: not stated.
+Not measured: no run on this code yet.
+Unsure (self-check): The decision's reason says the Lite state persisted across tests and caused the Crisis band, but the transcript only calls the leftover Lite state a possibility; it was not confirmed. The transcript: "a test before this one may leave the Lite state behind (AuditEvidence's Lite-line test runs just before)" (L8541).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8541 agent","01e77706:L8582 agent","01e77706:L8589 agent"],"by":["claude-code"]} -->
+
+## D-97215 Crisis UI test starts from the plain state; Lite-state tests reset to plain afterwards
+Decision: CrisisUITests starts from the plain (non-Lite) state, and the Lite-state tests (LiteStateUITests, AuditEvidence's Lite test) reset to plain in teardown. The time stamp in the Crisis test is matched by its form, not by the clock.
+Why: Compile 49071874209's Crisis probe failed because a Lite state left by the test before it leaked into Crisis. The lead's ruling: "Your three fixes (Crisis names its state; the Lite-state tests reset to plain in teardown; the stamp matched by its form under their line) are the right ones."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8608 agent","01e77706:L8697 tool"],"by":["claude-code"]} -->
+
+## D-97216 Largest-size test asserts Home's Lite line at most 35.5% of the window and absent on Settings root and Pair
+Decision: testLiteLineAndPairAtTheLargestSize (AmikaPhoneUITests/AuditEvidenceUITests.swift) fails if the Lite line on Home at accessibilityXXXL takes more than LiteLineReport.homeShareAtXXXL (0.355) of the window, or if the line shows on Settings' root or on Pair at that size. LiteLineReport.log returns the line's share, nil when absent.
+Why: the lead accepted the Home-only Lite line at 35% (bar 33%) in the lead's ruling, and the agent asked the test to enforce that acceptance (2 pt of slack on the measured 308 of 874 pt, 35.2%).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8715 agent","01e77706:L8736 tool","01e77706:L8741 agent"],"by":["claude-code"]} -->
+
+## D-97217 WakeVerifier reads each audio sample unaligned
+Decision: WakeVerifier reads each Int16 sample of the Data buffer unaligned, so a Data slice that starts at an odd address is safe.
+Why: the lead's ask; binding the slice as Int16 was undefined behaviour. Neither sanitizer sees the old read on Linux x86_64, so the fix rests on the language rule, not on a crash.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8962 agent","01e77706:L8983 agent","01e77706:L8997 agent"],"by":["claude-code"]} -->
+
+## D-97218 WakeVerifier test goes in its own Compile
+Decision: the WakeVerifierBufferTests probe runs in its own Compile (REQUEST.md line alone), with nothing riding along.
+Why: the lead's instruction to send one small Compile for the WakeVerifier test, with nothing riding along.
+Rejected: waiting for the agent's next Compile to carry it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8997 agent","01e77706:L9040 agent"],"by":["claude-code"]} -->
