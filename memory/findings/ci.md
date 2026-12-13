@@ -888,3 +888,15 @@ ways-in's instrumented Compile 49037406572 (ac4aa3f5): at every link opened with
 Why: A whole class of link tests measured a relaunch, not the state they built
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-133 DeleteAllUITests.testTheWrongWordDeletesNothing was stale, not slow: the footer is one Text of two sentences since Keep
+The test asked for a static text whose label is exactly DeleteAll.confirmation. Since 4e006219 the footer is Text(DeleteAll.confirmation + ' ' + DeleteAll.exportedFiles) (PhoneViews.swift, DeleteAllSection), so no element has the first sentence alone and no wait or drag can find it (Compiles 49033008384 and 49043247179 on phone-turn, both read as a lazy-list wait). Fixed on the lead in 9f1415c7: the footer is matched by a predicate (label BEGINSWITH the confirmation) and must contain the exported-files sentence; the lead's Compile 49046635612 probes the class. Lesson for UI tests: when an exact-label query fails, print the labels on screen before adding waits; two sentences joined in one Text are one element.
+Why: A UI test red on the lead for weeks was read as a wait problem twice
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-134 ways-in Compile 49044898314 green: links in UI tests go through the system with a pid check; 12 tests passed
+Compile 49044898314 on d435ea1a (ways-in round 54c, code 070c3602): apple and core-mac green. In the apple log: KeepMemoryUITests.testOpenInAmikaWithTheExportSheetUpShowsTheFile and 11 WaysInUITests passed (flagged ask gets the crisis reply; a link that starts the app shows the card with nothing under it reachable; ask runs once; card stays when the app closes the sheet under it; audit and audit at the largest size; card over the keyboard; through the background and two links; over a sheet already up; while a sheet comes in; while a sheet goes). Log saved in the lead's scratch as waysin_49044898314.log. Not merged yet: at fable-review-app for its read (D-447 pins, the pid check, ways past lint_ui_links.py).
+Why: The run that settles F-ci-132 on a simulator
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
