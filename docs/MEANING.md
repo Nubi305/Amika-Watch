@@ -424,6 +424,20 @@ MemoryStore's file and not mine: in the snapshot copy, next to `DROP TABLE IF EX
 Today the export copies `facts` whole, `vec` included. That is harmless while `vec` is always NULL, but the line
 must land before the first vector is written. A restored file's facts are then read again in the background.
 
+The lead's ruling (round 3): the export line is phone-memory's (it owns "Keep her memory" in MemoryStore.swift). It
+lands as its own sha after this merge, with three tests: an export holds no vec bytes; after a restore every vec is
+NULL and the next fill starts from nothing; the export's size does not grow with a filled store. Until it lands,
+**a tripwire holds the fill shut**: `MeaningFillTripwireTests` reads every app and core source and fails if any
+calls `MeaningNear.fill` or writes a value other than NULL into `vec` while `exportMemory` lacks
+`UPDATE facts SET vec = NULL`. Its message says what to do: land the export line first. Its own test checks that
+it sees a made-up fill call and a made-up vector write, and does not see SwiftUI's `.fill(Color…)`, a
+`vec = NULL` write or a comment.
+
+**Where the `vec` column comes from.** Not from this branch: it is MemoryStore's own. `MemoryStore.addedColumns`
+adds `vec BLOB` to `facts` (beside `event_on` and `person`), the take-back table saves and restores it, and every
+write that changes a fact's text sets it to NULL. It came in with d3d03b4, already on the lead. This
+branch reads and would write it, and adds no column.
+
 **What a store of 2,000 rows costs once.** On Linux, one thread, release: 104 s of one core, about 3 MB of vectors
 (2,000 × 1,536 bytes), and 5.5 MB of memory while the encoder is loaded. **On the phone: not measured.** It runs
 once, in the background, in small batches, and a new row afterwards costs one row's time. A query is one vector
