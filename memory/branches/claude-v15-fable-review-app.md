@@ -283,3 +283,13 @@ phone-turn fb4eb843 (round 59, item 59-1, SHOULD): if a Talk's last chunk has co
 On the lead tree 9fda6f61 (round 60 'ld' set, 309 rows), the Swift probe's outputs (out, deed, recall) matched the Python probe's on every row: 0 differ on each field. The his-life 91414f61 (54b) Swift probe was still building at L8499, so its parity is not yet known. Not measured on the phone.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8452 tool","dc57bcd2:L8499 tool"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1213 Round 60: his-life 91414f61 (54b) loses 15 of 30 right derived values, by gate
+Round 60 on his-life 91414f61 (54b): right derived values lost 15 of 30 (bar at most 8; the lead loses 18). Gate breakdown of the 15: deed care alone (recall did not fire) 2; no total-or-gap word in his ask or her sentence 5; the two numbers not both in rows that share a word with his ask 6; both gates 2. Dropping gate (i) alone leaves 8 recall losses; dropping gate (ii) leaves 7; plus deed care's 2 either way. Made-up values from unrelated numbers: 1 of 5 (bar 0), a month named from a numeric date. Swift matches Python on 309 of 309 rows on both trees. Run once, Python counts.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8502 agent","dc57bcd2:L8507 agent","dc57bcd2:L8511 agent","dc57bcd2:L8558 agent","dc57bcd2:L8559 agent"],"by":["claude-code"]} -->
+
+## F-phone-1207 Ways-in 11e85b56 (head 9196cd01): a bare amika://crisis link shows its card with the Settings switch off
+Read only, not compiled or run. A bare amika://crisis link takes CrisisCard.forLinkOpened (forLink, switch not read); a flagged verdict on the link takes forReply, which keeps to the switch. The only non-test makers of the crisis link are the person's own URL and IntentDoor.answer, which gives it only when the switch already allowed a card. Windows that appear while the card is up are hidden from accessibility and given back at Done (reviewer 57-3, CrisisCardCover WindowWatch). VoiceOver, simulator and second scene not measured. Two nits: hidden windows held strongly until Done; the wiring test matches source text only.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8640 agent","dc57bcd2:L8646 agent","dc57bcd2:L8647 agent","dc57bcd2:L8658 agent"],"by":["claude-code"]} -->
