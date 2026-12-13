@@ -82,6 +82,207 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   streams the first sentence showed later than before the quote fix in 94, by 24 to 72 characters (median 30). In
   72 of them nothing showed before the finished answer. With spaced dots (". . .") the draft and the answer can
   still differ by one dot (LD-3, not fixed). The finished answer is never affected.
+
+- **Forget, Fix and a fact's source are iPhone-only (memory-see, open until parity-guard's Python twin lands):**
+  `AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift` adds `fact_source` and `flagged_turns`/`forgotten_turns`,
+  `forget(key:)`, `restore`, `fix(key:text:)`, `entries()`, `limits()`, and makes "Forget that" (`forgetThread`)
+  delete the turns that held the thread's words (`forgetsTranscript`, on by default). memory.py has none of it yet:
+  its `forget_thread` still keeps those turns, so a Mac brain still quotes them back, and the parity replay runs
+  with `forgetsTranscript` off. The Python twin is parity-guard's (never edited from memory-see).
+  Also known: Undo of a Forget puts back the fact, its turns, its take-back record and owed mark, and Chat's lines,
+  but not a learn call that was still waiting on them; `forgotten_turns` and orphan `fact_source` rows (ids only,
+  no words) are never pruned. (Fix re-keys since f2fc59a: the blind review's finding 4 is closed.)
+  `lowLately` (no follow-up thread after a hard day) also holds when the crisis screen flagged a turn in the last
+  day (`flaggedLately`, FlaggedLatelyTests; with no flagged turn it is as before, so the memory vectors do not
+  change). memory.py's `_low_lately` reads only the words: parity-guard's, open until it lands.
+
+- **Where the person's words rest, and what Forget reaches (memory-see, the lead's inventory, 2026-12-06).** Forget
+  is one path for the screen and for "Forget that" in talk: `MemoryStore.onForgot` hands each committed Forget to
+  `PhoneForget.forgot` (AmikaPhone/Services/PhoneForget.swift). What goes (the lead's rule, 21:45): the fact's own
+  turns always; another turn when it says the fact, that is at least two of one of the fact's texts' content words,
+  one of them distinctive ("Ottoline" and "cousin"), or that one word when the text has one content word in all
+  (`ForgetNeedles`); a turn that only names the same person or thing stays. Another fact goes only when it copies a
+  sentence of the fact's own turns (review finding 2), or when it was filed again from a line that says it (every
+  source it has is a turn going now and its words say the fact); a fact that only names it stays. The confirm
+  (`MemoryStore.forgetPlan`, worked out by the Forget itself in a rolled-back savepoint) lists every line and fact
+  that goes before the tap, each row opening to them, and says what stays ("2 other things she remembers mention
+  Ottoline. They stay."). The She learned card's one-tap Forget asks with the same sheet when it would take more
+  than the fact and its own turns. Freeze bars (`ForgetBarsTests`, 30 made-up cases): turns that say the fact
+  removed 30 of 30, turns that only name it 0 of 30, other facts without a shared source 0, removals not shown first
+  0, byte hits 0, copies filed again from a line that says it left 0 (15 of 30 seen). A copy of a line elsewhere goes when its turn id is a removed turn's, or it says the fact as above.
+  A Chat line carries its turn id since the door's round 32 (CachedChatLine.turnId): it goes by that and by saying
+  the fact only (`ChatCacheForgetTests.linesWithTurnIdGoByIt`). A copy with no turn id (Chat lines from before round
+  32, Demo, the Watch hand-off, the wake path, the Bridge's lines) goes when it says a removed turn's distinctive
+  words within an hour, or ordinary words within 10 s (not measured on a device). Fix re-keys a fact a rule keyed from its words to the key the new words give (F4), so the fixed sentence said
+  again is one fact (`MemoryForgetReviewTests.fixedFactSaidAgain`).
+  fable-review-core's round on fe54d8b, fixed (`SameValueBarsTests`, 30 made-up stores, each fact said again two or
+  three times and each saying filed as a fact of its own): words are matched by stem and everyday synonym; a number
+  of two digits or more, a time and a day of a month are distinctive, and a number of three digits or more that is
+  not a year says the fact alone; a line whose shared words are only a person's or pet's name and role ("my cousin
+  Ottoline") names them and stays (MS-3: the person fact "Ottoline is his cousin." now stays, listed). Forget: facts
+  still stating the value 0 of 30, other facts about the same person or thing removed 0, name-only lines removed 0,
+  shown first 30 of 30, a staying fact that shares the value never unlisted. Fix applies to every entry stating the
+  old value (a term the new words drop, none they bring): those facts and the lines that say them go, listed first
+  on a Fix confirm when there are any ("Change this?"; `MemoryStore.fixPlan`, worked out by the Fix itself in a
+  rolled-back savepoint); old value recalled 0 of 30, new 30 of 30. A retired sentence in her history that says the
+  fact goes under any key (MS-5). Delete All and wipe end the Undo window (MS-6). A crisis verdict that takes a turn
+  back removes its She learned card, and nothing from a flagged turn is offered (MS-4). Still open: a saying that
+  shares no term but the value with a two-digit number, time or date ("the code is 38" against "my bus is the 38")
+  stays and is listed as staying; a reworded saying with no shared term at all is not found (not measured on real
+  speech). Round 3 (the lead's plan, approved 2026-12-07), "the code proposes, the person disposes": the same value
+  in another form is one value (`MemoryForms`, Swift, and `amika-brain/amika_brain/forms.py`, its Python twin, both
+  read `Fixtures/forms/forms.json`, 234 rows): a number as a word or with its comma, "52k", a time in either
+  notation, a day of a month, a unit and its short form, money; two small closed tables, named as such, for a diet
+  and its plain description and a colloquial name (they are not grown to pass a set). A slashed date or a time with
+  no am/pm is read both ways and says it only where the fact itself was written that way. A name that is the value
+  ("a dog called Biscuit") says it wherever it is held alone. The Forget and Fix sheets have two headings: what says
+  it (it goes) and "These might say it too" (a score over the memory's own terms, with no model: the phone's store
+  holds no vectors; each row stays unless ticked; the nearest 12 show and "Show N more" opens the rest). The sheet
+  counts what goes ("4 things go."), the Undo row says "Removed N.", and the sheet and the screen say "She may
+  still hold this in other words. If it comes back, say 'forget that' again and that goes too." Stated limit: a
+  saying reworded with no shared term, form or name is not found (`FormsLimitTests.rewordedIsCounted`). forms.py
+  is not wired into memory.py yet (parity-guard's), so Forget stays iPhone-only. Round 4 (the lead, 2026-12-12): the
+  first heading is exact (every value term held, part of what follows "is", no name of the fact's inside a longer
+  foreign name); typos, short names and converted units only reach the second heading, never ticked. More closed
+  forms (275 table rows on both sides): digits said one at a time ("3 8 1 7", "3-8-1-7"), phone-style groups of seven
+  digits or more, half and a quarter as amounts, money in parts, cents and pence; at the word level (Swift only, the
+  terms are not in memory.py) a closed list of UK/US spellings and of one-meaning abbreviations; an abbreviation with
+  two meanings ("Dr", "St") is only a reading, so it reaches the second heading at most. "Pounds" stays a weight and
+  money both, so "3 pounds 50" is not "£3.50". The second heading sits behind one seam, `MemoryNearRanking` ("rows
+  near this text, with closeness, at most N"; `MemoryStore.nearRanker`), today only `WordNear`; phone-meaning's
+  `MeaningRank` plugs in there; the nearest 8 show. The plan and the tap run off the main actor
+  (`MemoryPlanLoad`): the sheet is up at once with a progress row; the tap uses the plan that was shown, checked
+  against the store (`fingerprint`), and when the store changed nothing goes and the sheet shows the new plan,
+  saying so. On Linux one Forget's plan took 0.22 s at 200 rows, 2.1 s at 2,000 (2,200 turns and facts) and 4.1 s at
+  10,000, the tap 0.11, 1.6 and 3.6 s (`ForgetTimingTests`, AMIKA_FORGET_TIMING=1), none of it on the main actor
+  now; the phone is not measured. A saying reworded with no shared term is still not found (unlisted, reported as it
+  stands until phone-meaning merges). Next (the lead, round 4, not this round): each row's forms are worked out per
+  plan; they should be worked out once per row and kept by the store's fingerprint. After a tap the sheets say only
+  what is true: "Removed N." and "She may still know it from other things you said. Search what she remembers to
+  check."; after a Fix, "Changed. The old words may still stand in other things you said." Round 4d, heading 1 by
+  construction (the lead, after a stranger's third set got heading 1 wrong in 6 of 20 stores, reported as
+  measured): what the store ties by link goes under heading 1 (the fact's own rows by key, its source turns in
+  `fact_source` and `takeback`; another row that copies a sentence of a source turn whole); everything else is
+  found by words, and is ticked only when one sentence holds the fact's whole value (after "is", else its numbers,
+  codes, days and times, else its distinctive words) with its anchor (every word before "is"; every anchor word
+  when the value is one common word, a bare number or a single name). A number stands whole ("4417", not
+  "4417-22"), an ordinal is never the number (except before birthday or anniversary), a code or plate matches
+  whole as written, a synonym counts only as a form of the same word, and a name of the fact inside a longer name,
+  as a possessive or as a shop's is another thing. A weak value with nothing it is of ("Tea.") is ticked by link
+  only. Everything else that shares anything is under heading 2, unticked: a line that says the fact in other
+  words is now offered there, not ticked (`ForgetBarsTests` counts it as offered and, ticked, gone; reviewer
+  finding 1's line, "the pottery exam at the granary", still goes because it holds the whole value). The judge is
+  a seeded property test over made-up stores (`HeadingOnePropertyTests`: 3,000 facts in the suite, 20,000 checked
+  once; heading-1 wrong 0). A stranger's fourth set, written blind and measured once on this rule (reported as it
+  stands, not tuned on): heading 1 wrong in 0 of 20 stores. The limit, in plain words: in 11 of 20 stores, ticking
+  everything the sheet offers still leaves a row that states the thing in other words, sharing no word of its value
+  ("quarter to six" for 5:45, "Morty" for Mortimer), and Show more adds none of them (of 36 such rows heading 1 does
+  not hold, heading 2 offers 20 on its first screen and the same 20 after Show more). That is the limit of matching by
+  words, not a bug to add forms for (F-rules-01). The sheets do not claim more: after a Forget, "Removed N." and "She
+  may still know it from other things you said. Search what she remembers to check."; after a Fix, "Changed. The old
+  words may still stand in other things you said. Search what she remembers to check."; under the tap and on the
+  list, "She may still hold this in other words." The fix is an offer by meaning (phone-meaning's seam, D-451: it
+  ranks and offers, never removes), not built here; set #4 is to be measured again once, with it in. Unrelated rows
+  heading 2 offered: median 2, max 5 per store, of 15 unrelated rows in each store.
+  Spoken "Forget that" stays strict (links and whole-value rows). Only when the whole utterance is a Forget in a
+  closed grammar (`ForgetSpoken.isStrict`: an opener, the ask, a closer, nothing else) does she say one closed line in
+  place of her reply, on her own mind, from the iPhone or the Watch alike: "Okay, I've forgotten that.", and when the
+  second heading would have offered rows, "N other things you said may still mention it. You can check in Memory on
+  your iPhone." A look-alike ("I can't wait for Friday", "I told him to forget about it") gets her own reply; a turn
+  the crisis screen flags keeps her own reply. Her turn still runs and files the Forget, and every kept copy holds the
+  line she said, not the reply she did not (her session history and her memory's turn through `BrainSession.said`,
+  then Chat, the Watch's reply, the outbox and the learn call from the kept turn): `ForgetSpokenTests`. Limits: the
+  rows she counted are not shown as offered when Memory is next opened for that fact; the Mac and Lite paths
+  (memory.py) are unchanged. The request to phone-meaning for an offer by meaning, unbuilt:
+  `offer(value:anchor:rows:excluding:) -> [(id, closeness)]`, the rows close in meaning to the value in its anchor
+  sentence, closest first, closeness 0...1 above a floor phone-meaning pins on its own set, at most 20, about 100 ms
+  at 2,000 rows, deterministic, on device, and it never removes or ticks (D-451). After a Forget, "She may still
+  know it from other things you said" stays on the Memory screen after the 10 s Undo closes, on an empty list too.
+  Blind round 64 (a stranger's 24 stores): a fact giving a time, date, number or price through a verb other than
+  "is" ("The bakery opens at 7 am") ticked every other row giving the same value. Now, by structure: with no "is"
+  and a quantity value, no piece of the value is taken for the thing it is of, and the whole thing is needed (its
+  verb too) (`HeadingOneTests`). The reviewer's rerun (round 69, 24 fresh stores) left 1 of 24: a value of words
+  (a firm) and their line about a relation, named by an everyday word no list held, doing the fact's verb there.
+  Three more blind rounds each left heading 1 wrong in 1 or 2 of 12 stores, so the lead made it structural: heading
+  1 (what the default tap removes) holds only rows the store itself ties to the fact: its own row, the same key, the
+  turns it was filed from, and a row whose whole text is the same after the store's normalising. Nothing reaches
+  heading 1 by reading words (`DefaultTapTiesTests`, a property over 240 seeded stores). The word rules (only the
+  person before the fact's verb, the person's own thing, a counted value, the same words in the first person:
+  `onlyThePersonBeforeTheVerbTicks`) now only choose the second heading's first group, "These seem to say the same
+  thing": shown first, unticked, with one control that ticks them all. After a Forget or Fix, the list says how many
+  of that group stayed and opens to them. Its cost: a row restating the fact in other words now stays unless ticked
+  (on the three spoiled sets 7-9, all 24 restating rows of each stay after the default tap alone; the same-words row
+  is on the first screen in 12 of 12 stores; 12, 15 and 14 of 24 restating rows are in the first group). The spoken
+  "Forget that" still takes what the closed side matches. Not changed by this: the She learned card's one-tap Forget
+  asks first whenever the group is not empty, and it says no count after. Also by the review, written down as it stands: their-own-
+  way rows listed nowhere in 6 of 44 (digits said one by one, a dd/mm date, a 24-hour time for a pm time, the
+  value's word as a verb, a short first-person line); heading 2's first screen offers 86 of 144 near misses,
+  unticked; 33 of 40 plain spoken Forget asks file nothing and 34 get no closed line (no look-alike got it, 0 of
+  40). Only the sheet's tap and the strict closed line take transcript turns: when the learn rule files a Forget
+  from talk that is not a strict ask ("Oh forget that, it's nothing."), the thread goes from her memory as
+  memory.py's rule says, and the turns stay (`ForgetRuleTurnsTests`); the rule itself is parity-guard's to narrow.
+  Reached, with the test that shows it:
+  - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
+    `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
+  - The learn queue file and a learn call in flight: `MemoryStoreForgetTests` (learner, queue file); spoken
+    "Forget that" too, through the listener; a queue file loaded at launch is rewritten without forgotten turns.
+  - Chat's cache file and Chat on screen: `ChatCacheForgetTests.cacheFileForgets` (bytes absent from the file;
+    Undo brings the lines back, in RAM only).
+  - Her session's history in RAM (a forgotten thing must not come back in the same talk):
+    `BrainSessionForgetTests.nextPromptForgets` (the next prompt holds none of its words).
+  - The turns waiting for the Mac (`PhoneTurnOutbox`), the Lite turns waiting for the Bridge (`LiteHistory`, in
+    UserDefaults), the cached core facts (`PhoneMemoryCache`): `ForgetCopiesTests.copiesForget`; the honesty rule's
+    list of his messages in RAM (`PhoneBrain.said`) is filtered by the same match (no test of its own).
+  - Logs: hold none of the words. Checked by grep over AmikaPhone, AmikaWatch, Shared and AmikaCore/Sources for a
+    log call interpolating text/userText/reply/said/words/prompt/transcript/line/answer/raw/fact/entry (0 hits),
+    and for print/NSLog/os_log (only the AmikaSim command-line tool); the new files log nothing.
+  - App Group defaults (widgets, complication, Live Activity): hold no words (pet snapshot, quiet hours, calendar
+    events; the Live Activity's line is fixed text): nothing to reach.
+  - Spotlight: nothing is donated (no CoreSpotlight, NSUserActivity or intent donation): nothing to reach.
+  Not reached (open):
+  - The Watch's own copies: `WatchViewModel.transcript` (her lines, RAM), `amika.lastText` (her last reply, in the
+    Watch's defaults), `ReplyReplay` (300 s), the Watch's last Look (7 days). There is no message from the iPhone that
+    tells the Watch to drop a line yet, so the confirm does not say the Watch is cleared. Not measured on a Watch.
+    Spec for watch-real (the iPhone → Watch drop message, not built):
+    - Sent by `PhoneForget.forgot` after each committed Forget, by WCSession `transferUserInfo` (queued, delivered
+      when the Watch next connects) with `{"kind": "forget", "turnIds": [...], "before": <stamp>}`: the removed turn
+      ids, and when a Watch line carries no turn id, a stamp meaning "drop all talk older than now". Never the words.
+    - The Watch clears, for each id (or everything older than the stamp): its transcript lines, `amika.lastText`,
+      `ReplyReplay`'s held reply, the last Look, and the kept OpenTurn of a turn not yet finished
+      (`amika.replyOpenTurn`). The iPhone clears its own kept reply text for that turn (`amika.replyKept` in
+      ReplyLedger; moving to PhonePrivateFiles in watch-real's next sha). Undo on the iPhone does not bring them
+      back to the Watch.
+    - Tests to write with it: each of the six stores above, by turn id and by the stamp; a Watch that was away gets
+      the queued message and clears on its next connection; no words in the message.
+    - Only once that is built and tested does the confirm add "Your Watch may still show it until it next talks to
+      your iPhone."
+  - Notifications: the Watch's background reply (`amika-reply-<talkId>`, her reply up to 140 characters), hands
+    reminders (his words, by booking id), Send to Phone and Moments carry words; nothing maps a forgotten turn or fact
+    to them. speaks-first's booked lines: `HOOK(speaks-first)` in PhoneForget.forgot, its test disabled with the
+    reason, until speaks-first names its call.
+  - The hands' ledger (`Private/hands-ledger.json`): stays by design, said in the confirm. Forget never cancels a
+    booking (D-434): when a booked reminder, alarm or timer's words hold one of the fact's distinctive words, the
+    confirm says so ("1 reminder mentions it. It stays.") and its row opens them. Hands history lines
+    (`HandsHistory`, RAM, the last 3 lines, read once, filed into the turn by phone-turn): stays by design, said in
+    the confirm, once phone-turn files them; until then a turn whose reply is one goes by the rule above like any turn.
+  - RAM copies cleared only all at once: the Apple model's session transcript (Lite, up to 6 turns or 5 min idle),
+    the crisis screen's last two turns, MemoryRules' stem caches (the store calls `forgetWords` after each Forget).
+  - The Watch's retry queue (`amika.retryQueue`: reply, Send to Phone, quick ideas, 24 h) and the idea outboxes:
+    his words, not talk turns.
+  - A copy the person exported or shared earlier (Keep her memory's sealed `.amikamemory` file, which they keep
+    wherever they saved it; Export My Data from the Mac): cannot be reached; the memory screen says so in one line
+    (`MemoryScreenText.exportNote`). Importing an older file does not bring back what was forgotten here since: the
+    forgotten turns, and the facts that came only from them, are taken out again in the import's transaction
+    (`importForget`, MemoryForgetKeepTests). A fact the file holds with no recorded source (kept before sources were)
+    is not known to come from a forgotten turn and comes back; so does one with at least one source turn not
+    forgotten here (it was said again in a turn that was kept). The import screen's words, once phone-memory's line
+    is on the lead: "A file brings back what she knew when it was exported. Anything you've asked her to forget on
+    this iPhone stays forgotten, except things she learned before an update let her forget for real." memory-see's tables (`MemoryStore.forgetTables`: ids
+    and keys only) travel in the file; the sweep of SQLite files beside her memory takes none of hers (they are inside
+    memory.sqlite3; the learn queue is JSON).
+  - The Mac's copy, when one is paired: parity-guard's Python twin (above), open until it lands.
+  - Flash storage under a rewritten file: not measured (the files are in the data-protected folder).
+
 - **Spoken stop phrases miss some closers (talk-flow item 2, AmikaCore `StopPhrase`; round 3 widened the closed lists
   on a new dev set, blind count after it: not measured yet, the lead scores it):**
   on the lead's blind set (release build, counts only), the closed grammar alone takes 34 of 40 stop and end

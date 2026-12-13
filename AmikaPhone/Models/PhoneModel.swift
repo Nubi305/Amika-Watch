@@ -975,6 +975,11 @@ extension PhoneModel {
         return saved
     }
 
+    /// memory-see: a Forget takes its turns from the Lite turns waiting for the Bridge (PhoneForget).
+    func forgetLite(_ gone: MemoryForgotten) {
+        if liteHistory.forget(gone) > 0 { saveLiteHistory() }
+    }
+
     private func saveLiteHistory() {
         if let data = try? JSONEncoder().encode(liteHistory) { UserDefaults.standard.set(data, forKey: LiteKeys.history) }
     }
@@ -1948,7 +1953,13 @@ extension PhoneModel {
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
             // NothingDone (off by default): the hands answered nothing on this path, so nothing acted.
+            // memory-see round 4d: a strict spoken Forget (the whole utterance, ForgetSpoken.isStrict) gets one closed
+            // true line, worked out before it goes: how many rows may still mention it, never "all gone" when some may.
+            // Her turn still runs and files the Forget; the line is what she says and what every kept copy holds (her
+            // history, her memory's turn, Chat, the Watch, the outbox: BrainSession.said). A flagged turn keeps her reply.
+            let offered = verdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(heard)) ?? nil)
             snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
+                                          closed: offered.map(ForgetSpoken.line(offered:)),
                                           extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)

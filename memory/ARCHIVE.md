@@ -1164,3 +1164,63 @@ On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's
 **Superseded 2026-12-13:** replaced by F-build-2002 (from branch claude/v15-watch-real)
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12696 agent","169e526f:L12706 agent","169e526f:L12709 agent"],"by":["claude-code"]} -->
+
+## D-454 Forget and Fix: heading 1 is by link or the whole value with its anchor; everything else is only offered
+A row is under heading 1 only by a tie the store has (the fact's own row, the same key, the words it was filed from) or because it holds the whole value, every term, with the fact's anchor word in the same sentence when the value is one common word, a bare number or a single name. An ordinal is never the cardinal; a name in another role is another thing; a code or plate matches whole or not at all. The judge before a stranger is a seeded property test over generated near-miss rows (heading-1 wrong 0), then a fourth stranger's set measured once. Unlisted rows are heading 2's and MeaningRank's, through MemoryStore.nearRanker. The texts after Forget and Fix say what was removed by count and that she may still know it from other things they said.
+Why: memory-see's three stranger sets gave heading-1 wrong 1, then a first-word case, then 6 of 20 stores (ordinals, one shar
+
+**Superseded 2026-12-13:** Replaced by the lead's structural ruling (06:37): heading 1 is by store ties only; word and whole-value matches are no l (D-2341, from branch claude/v15-memory-see)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-2321 memory-see round 4d: heading 1 is strict by construction
+Decision: Forget and Fix's heading 1 ticks a row only when the store links it to the fact (its key, fact_source or takeback turn) or one sentence holds the fact's whole value together with its anchor. Numbers stay whole, ordinals apart, codes whole as written; a name in another role is another thing; a paraphrase that leaves out part of the value goes under heading 2, unticked. The judge is the seeded property test HeadingOnePropertyTests (heading-1 wrong 0 over 3000 facts).
+Why: the lead asked for heading 1 wrong 0; stranger set #3 on da0c8243 had heading-1 wrong 6 (F-memory-2312), and the lead's message at L5440 set the order.
+Rejected: the round 4c patch (9105a55c), which the lead turned down; spoken 'Forget that' keeps no second heading, pending the lead's answer.
+Corrected 2026-12-13 by the self-check (L7804); it said: "Decision: Forget and Fix's heading 1 ticks a row only when the store links it to the fact (its key, fact_source or takeback turn) or one sentence holds the fact's whole value together with its anchor. Numbers stay whole, ordinals apart, co…"
+
+**Superseded 2026-12-13:** The lead's structural ruling (06:37) replaces the link-or-whole-value heading 1 rule: heading 1 ticks only rows the stor
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5440 tool","4bb13d23:L5638 tool","4bb13d23:L5755 tool","4bb13d23:L5914 agent","4bb13d23:L7804 tool"],"by":["claude-code"]} -->
+
+## D-2323 Spoken 'Forget that' says one closed line, with the count of rows that may still mention it
+Decision: on the iPhone's own mind, a spoken 'Forget that' that is not a crisis-flagged turn replaces her reply with one closed line from ForgetSpoken.line(offered:) (AmikaCore/Sources/AmikaCore/ForgetSpoken.swift, wired in AmikaPhone/Models/PhoneModel.swift). With no rows the second heading would have offered, the line is "Okay, I've forgotten that." With N >= 1 rows, it adds the count and says the rest can be checked in Memory on this iPhone. The Forget itself is unchanged; a crisis-flagged turn keeps her own reply.
+Why: the lead's round 4d point 4: spoken 'Forget that' must say when heading 2 had rows she did not remove.
+Rejected: not stated. Earlier state: no count in spoken Forget (D-2321), pending the lead's answer.
+
+**Superseded 2026-12-13:** Narrowed: the closed line is said only when the whole utterance is a strict Forget, and every kept copy of her turn hold
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6175 agent","4bb13d23:L6418 agent","4bb13d23:L6482 agent"],"by":["claude-code"]} -->
+
+## D-2330 memory-see round 69: the fact's verb done by someone a possessive names is their thing
+Decision: when the fact's subject is the person (he/she/they/I/we) and the fact has no 'is', its first content word is the person's verb. A row where my/his/her/their/our plus a someone the fact does not name sits right before that verb is about another person: it is offered under heading 2, not ticked. The check needs no list of who. Rows like 'I work at Pellow and Strade' are still ticked. Code: ForgetNeedles.personalSubjectWords in AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift (line 790); test theFactsVerbDoneBySomeoneElse in AmikaCore/Tests/AmikaCoreTests/HeadingOneTests.swift.
+Why: fable-review-app's rerun on fresh stores left 1 of 24 wrong (was 4), a firm's name as the value and his line about a relation named by an everyday word. The new test failed first: 'My old man worked at Pellow and Strade for thirty years.' gave strength .says, and the test expects .says < .says to fail.
+Rejected: a longer list of relation words (the fix needs no list of who).
+Why not pushed: the fix is committed locally (723092cb) but held, because the macOS UI test run on 286ae67d is still going and nothing may be pushed while it runs (R-010); the lead decides whether it goes in the next push or waits.
+
+**Superseded 2026-12-13:** The lead's closed-side ruling (only the person before the fact's verb or thing ticks) replaces the possessive-only check
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8193 agent","4bb13d23:L8200 agent","4bb13d23:L8209 agent","4bb13d23:L8217 tool","4bb13d23:L8236 agent","4bb13d23:L8240 agent"],"by":["claude-code"]} -->
+
+## D-2341 Forget and Fix: heading 1 is by link or the whole value with its anchor; everything else is only offered
+Replaces D-454.
+
+**Superseded 2026-12-13:** Replaced by the lead's structural ruling (06:37): heading 1 is by store ties only; word and whole-value matches are no l
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["claude-code"]} -->
+
+## F-memory-2315 Stranger set #4 on memory-see round 4d (cecaad6a): heading 1 wrong 0
+Stranger set #4 (20 stores, written blind, read through StrangerSetTests with AMIKA_STRANGER) measured once on the round 4d rule, not tuned: heading 1 wrong 0 of 20; unlisted 11 of 20 (a stating line or fact under neither heading, saying the value in other words, e.g. 'quarter to six' for 5:45, 'Morty' for Mortimer, "Class of '09"); all ticked still leaves it in 11; of 40 stating rows 36 are not under heading 1; heading 2 offers 20 on its first screen and 20 after Show more; heading 2 unrelated offered median 2, max 5.
+
+**Retired 2026-12-13:** Duplicate of F-general-2300: both record stranger set #4 with heading 1 wrong 0/20, 11 of 20 unlisted, and heading-2 unr
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L6036 agent","4bb13d23:L6064 agent","4bb13d23:L6152 agent"],"by":["claude-code"]} -->
+
+## F-tools-61 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
+Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions].' Also refused: a single Bash call that appended a line to docs/compile/REQUEST.md, committed it and pushed without [skip ci] to start compile.yml. Worked: nothing; the agent stopped and reported to the lead and the user instead of trying another route. The user must allow these Bash actions, or someone else runs them.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1266 tool","5e21f526:L1376 tool","5e21f526:L1272 agent","5e21f526:L1388 agent"],"by":["claude-code"]} -->
+
+**Superseded 2026-12-13:** replaced by F-tools-2306 (from branch claude/v15-memory-see)
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-13","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"],"by":["claude-code"]} -->

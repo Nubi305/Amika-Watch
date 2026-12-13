@@ -1258,3 +1258,54 @@ Compile 47736480851 on 793cd494 was queued, and its result was 'completed cancel
 Unsure (self-check): The note says the cancellation came after the push of 1e9001d9 and that the lead then dispatched that Compile; the transcript shows the cancelled result was read at L3093, before the push at L3109, and that the lead was only asked to dispatch (L3312) with no sign it happened, while the agent itself  The transcript: "run 47736480851 on claude/v15-watch-real @ 793cd49: completed cancelled" (L3093, L3109, L3343).
 
 <!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2812 tool","3258b9fc:L2943 agent","3258b9fc:L3093 tool","3258b9fc:L3110 tool","3258b9fc:L3109 agent","3258b9fc:L3343 agent"],"by":["claude-code"]} -->
+
+## F-ci-2300 Compile on be9dd5a: core-mac failed on the names-list tests under swift test on a Mac
+Compile 47720239677 on be9dd5a: apple success; core-mac failed with all 64 issues in parity-guard's round 18 names-list tests (MemoryRound18Tests, the brain memory parity whatHeSaysIsFiled). The names list was not found under swift test on a Mac. The lead's 426af8f fixes it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2064 tool","4bb13d23:L2066 tool","4bb13d23:L2073 tool","4bb13d23:L2101 agent"],"by":["claude-code"]} -->
+
+## F-ci-2301 KeepMemory audit timed out on the apple probe in Compile 47726361573
+Compile 47726361573 on fe54d8b: core-mac success, apple BUILD SUCCEEDED. The apple probe ran KeepMemoryUITests and testBothSheetsPassTheAuditAtTheDefaultSize failed with 'Audit failed to complete in time' (job exit code 65). The audit reported no accessibility issue. Cause not confirmed; read as a runner timeout.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2136 tool","4bb13d23:L2139 agent","4bb13d23:L2159 agent"],"by":["claude-code"]} -->
+
+## F-ci-2302 A green ci.yml run can have its Apple jobs skipped
+Run 47755550927 on 9767df0 finished success, but its apple and apple-watch jobs were skipped; only the Linux jobs and phone-memory ran. The UI tests (the Fix sheet, the Forget sheet, the She learned card and their audits) were therefore not run on 9767df0. Check the job list, not only the run's conclusion.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2956 agent","4bb13d23:L2960 tool","4bb13d23:L2964 agent"],"by":["claude-code"]} -->
+
+## F-ci-2303 A push to a claude branch starts compile.yml itself; a dispatch on the same sha is cancelled
+Pushing 9767df0 to claude/v15-memory-see started Compile 47755550858 by itself. A workflow_dispatch of compile.yml on the same sha started 47755548684, which was cancelled by the workflow's own concurrency rule. So a push is enough for one Compile run; do not dispatch a second.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2839 agent","4bb13d23:L2840 tool","4bb13d23:L2844 tool","4bb13d23:L2847 tool"],"by":["claude-code"]} -->
+
+## F-ci-2304 compile_probe.py reads probe lines in docs/compile/REQUEST.md
+A line in docs/compile/REQUEST.md that ends with 'probe: AmikaPhoneUITests/Class/testMethod ...' is read by .github/scripts/compile_probe.py, which prints one -only-testing:AmikaPhoneUITests/Class/testMethod argument per named test. Running `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md` checked the memory-see round 3 line: rc=0 with six -only-testing arguments.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L3613 agent","4bb13d23:L3625 agent","4bb13d23:L3626 tool"],"by":["claude-code"]} -->
+
+## F-ci-2305 Probe runs stop xcodebuild at 31 minutes; named tests that have not started never run
+A probe shell line (sleep 1860, then pkill -INT -x xcodebuild) stopped xcodebuild at 31 minutes with SIGINT on Compile 49017989965. The probe log then printed 'named but never started' for AmikaPhoneUITests/MemoryUITests/testMemoryAccessibilityAudit, and a test that had started (testLearnedCardShowsBothAndForgetLeavesOne) got no passed or failed line. Read the apple job log with gh api jobs logs and grep for 'Test Case' lines.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4102 agent","4bb13d23:L4107 tool"],"by":["claude-code"]} -->
+
+## F-ci-2306 A contrast audit that runs while the large title collapses fails on text that is not there yet
+Run 49017989965 and the Easy setup audit failed contrast on texts the evidence showed were not on screen at audit, because the large title collapsed mid-audit and moved the content. The fix pattern the lead asked for: run contrast on its own first, then the other checks, each through AuditRules.steadyAudit (reads frames before and after, scrolls back and re-audits when content moved, fails what is left by name with AUDIT-STEADY lines). No rule is widened. Bound the time of the test; 821 s for one test was too long.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5937 agent","4bb13d23:L5957 tool","4bb13d23:L6003 tool"],"by":["claude-code"]} -->
+
+## F-ci-2307 Compile 49045527626 on cc9ffeb5: build passed, learned-card test red
+Compile 49045527626 on cc9ffeb5 (claude/v15-memory-see): apple job build succeeded; 4 tests passed; the learned-card accessibility audit passes in about 32 s (it was 821 s). One test failed: testLearnedCardShowsBothAndForgetLeavesOne, with `Failed to not hittable` for the button identifier learnedKeep (label 'Keep: He is restoring an old canoe.') at MemoryUITests.swift:261. Read the apple job log with gh api jobs logs and grep for 'Test Case' lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6980 tool","4bb13d23:L6988 agent","4bb13d23:L6990 tool","4bb13d23:L6994 tool"],"by":["claude-code"]} -->
+
+## F-ci-2308 memory-see sheet UI tests take about 190 to 220 s on the Mac
+Compile 49053438121 on fbf6e0e2 (claude/v15-memory-see) was green. Per-test seconds: testForgetSheetShowsBeforeItRemoves 220.833; testFixSheetShowsBeforeItChanges 192.689; testLearnedCardAccessibilityAudit 193.080 (each audit step 5 to 10 s); testForgetThenUndoWithinTenSeconds 76.309; testForgetWithoutUndoStaysForgotten 83.680; testLearnedCardShowsBothAndForgetLeavesOne 22.967. The sheet tests are the ones that break the 115-minute nightly budget (F-ci-135), so they need cutting.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7533 tool","4bb13d23:L7538 tool"],"by":["claude-code"]} -->
+
+## F-ci-2309 Sheet-test step timings print only with the MEASURE prefix
+The Compile workflow's grep dropped the TIMING lines from the memory-see sheet tests, so they were renamed to start with `MEASURE ` and will print on the next Compile run. Read them there to find the slow steps of the sheet tests (F-ci-2308).
+Why: the timing lines from Compile 49053438121 were filtered out by the workflow grep.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

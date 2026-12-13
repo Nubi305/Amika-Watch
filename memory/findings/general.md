@@ -165,3 +165,8 @@ amika-watch-bridge/tests/test_latency_lab.py asserts exact Swift source strings,
 Tests/AmikaCoreTests/WatchReplyFenceTests.swift, test everyReplyToTheWatchPassesTheOneGate, fails when a new connectivity.send line appears in AmikaPhone/Services/PhoneServices.swift: 'Expectation failed: (code.contains("connectivity.send(.") → false)'. The fix was to name each allowed line in the test's allowance list, with its reason (round 2 added the resend and whole-text lines, L523).
 
 <!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L516 tool","3258b9fc:L523 agent"],"by":["claude-code"]} -->
+
+## F-general-2300 memory-see set #4: word matching's limit on Forget/Fix
+Stranger set #4 (blind, measured once on the strict heading-1 rule at cc9ffeb5's heading code): heading 1 wrong 0/20. In 11 of 20 stores, ticking everything the sheet offers still leaves a row that states the thing in other words with no shared value word (e.g. 'quarter to six' for 5:45, 'Morty' for Mortimer); Show more adds none (36 such rows not under heading 1; heading 2 offers 20 on its first screen, the same 20 after Show more). That is the limit of word matching, not a bug to add forms for (F-rules-01). The fix is an offer by meaning in phone-meaning's seam (D-451: ranks and offers, never removes); set #4 is measured again once with it in. Heading-2 unrelated offered per store: median 2, max 5, of 15 unrelated rows.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
