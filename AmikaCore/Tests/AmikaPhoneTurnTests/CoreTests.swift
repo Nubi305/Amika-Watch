@@ -148,11 +148,16 @@ import Testing
         let none = await ask(c, ["id": 11, "op": "speaks_first", "kind": "follow_up", "fire_at": "2026-12-10T18:10"])
         #expect(none["ran"] == false && none["reason"] == "no thread" && none["booked_by"] == "none", "\(none.line())")
         #expect(await ask(c, ["id": 5, "op": "speaks_first", "kind": "evening", "fire_at": "2026-12-08T18:10"])["ok"] == false)
-        // round 4: kind "plan" books in one call what the app would: the day's morning (a wish), its evening (an ask)
-        // and the morning after, which asks nothing more (one ask per thing, both slots)
+        // F-rules-01: as the app has it, her lines about their things are off: the plan books nothing
+        let off = await ask(c, ["id": 14, "op": "speaks_first", "kind": "plan", "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600],
+                                "seed": 0])
+        #expect(off["lines"]?.array?.isEmpty == true && off["reason"] == "event lines off", "\(off.line())")
+        // round 4, the closed path opened (event_lines): kind "plan" books in one call the day's morning (a wish), its
+        // evening (an ask) and the morning after, which asks nothing more (one ask per thing, both slots)
         let plan = await ask(c, ["id": 12, "op": "speaks_first", "kind": "plan", "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600],
-                                 "seed": 0])
+                                 "seed": 0, "event_lines": true])
         let lines = plan["lines"]?.array ?? []
+        try #require(lines.count == 3, "\(plan.line())")
         #expect(lines.map { $0["kind"]?.string ?? "" } == ["morning", "follow_up", "morning"], "\(plan.line())")
         #expect(lines.map { $0["booked"]?.string ?? "" } == ["Good morning. Thinking of you today, with your job interview.",
                                                               "How did your job interview go today?", ""], "\(plan.line())")
