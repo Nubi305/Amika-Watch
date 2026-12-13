@@ -367,14 +367,15 @@ Compile 49050320424 on 4dc869a8 (claude/v15-easy-setup): build steps and core-ma
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8276 tool","f1ed87bd:L8281 tool","f1ed87bd:L8291 tool","f1ed87bd:L8295 agent","f1ed87bd:L8297 tool","f1ed87bd:L8332 agent"],"by":["claude-code"]} -->
 
 ## D-1528 Easy-setup largest-size placement: snapshot reads, waits only after a move, 900 s budget, Light alone in the probe
-Decision: EasySetupUITests places the notice from one frame snapshot, waits only after it has moved, prints TIMING lines, and fails a test past 900 s. The compile probe names only testNewScreensPassTheAuditLargestLight.
+Decision: EasySetupUITests places the notice from one frame snapshot, waits only after it has moved, prints TIMING lines, and the largest-size Light audit is split into two parts (notice and setup), each failing past 600 s with a 500 s target. The compile probe names both Light parts: testNewScreensPassTheAuditLargestLightNotice and testNewScreensPassTheAuditLargestLightSetup.
 Why: Lead's read of cancelled Compile 49050320424: LargestDark passed in 787 s, and both Largest tests cannot fit the 31-minute probe stop together. The lead said to split the test if Light still needs more than 15 minutes after the fix.
 Rejected: asking for a longer probe step (the lead's line was a split, not a longer stop).
 Why: The lead's read of the 150 s per placement was the cause to find. The likely cause is the edge check querying each text's and button's position separately, about 50 queries per round while the notice was up; this is a best explanation, not yet confirmed on a Mac. The fix reads every position from one snapshot of the screen.
 Why placement waits only after it has scrolled: each "wait until the page stops moving" costs at least 6 s, so a notice that didn't move costs one wait instead of three.
-Why TIMING lines are printed: they show how each placement's time splits between waiting, reading the screen and scrolling, against the lead's 20 s target per placement, and will confirm whether the suspected cause was right.
+Why TIMING lines are printed: they show how each placement's time splits between waiting, reading the screen and scrolling, against the lead's 20 s target per placement.
+Corrected 2026-12-13 by the self-check (L8685, L8631); it said: "Decision: EasySetupUITests places the notice from one…
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8344 agent","f1ed87bd:L8435 agent","f1ed87bd:L8355 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8344 agent","f1ed87bd:L8435 agent","f1ed87bd:L8355 agent","f1ed87bd:L8685 agent","f1ed87bd:L8631 agent"],"by":["claude-code"]} -->
 
 ## F-tests-1507 Easy-setup notice placement at XXXL: about 150 s per place or restore (suspected per-element frame queries)
 In Compile 49050320424 (4dc869a8) the lead read each place or restore of Home's notice at accessibilityXXXL as taking about 150 s. Suspected cause: clearTheEdges read each text's and button's frame with a separate query, about 50 per round. Fix in 32aa074f: frames come from one snapshot, waits run only after a move, TIMING lines print per step. Not confirmed until a Mac run prints the TIMING lines.
@@ -382,6 +383,15 @@ In Compile 49050320424 (4dc869a8) the lead read each place or restore of Home's 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8361 tool","f1ed87bd:L8371 tool","f1ed87bd:L8426 agent"],"by":["claude-code"]} -->
 
 ## F-tests-1508 Easy-setup largest-size audit: one screen read per placement cut the notice time, but waiting for stillness and the setu
-Compile 49059247519 on ff1604d2 (code 32aa074f; CI simulator, not a phone): testNewScreensPassTheAuditLargestLight passed in 862.8 s (budget 900 s, target 600 s). Reads from one snapshot take 0.1 to 1.2 s; the agent reported the notice part of the test fell from over 400 s to 170 s. Placement steps still over the lead's 20 s bar: notice place 58.3 s (44.1 s waiting for stillness), notice restore 29.6 s, Home setup card part 1 33.5 s, part 2 102.2 s (47.7 s waiting), Settings setup card 13.9 s (12.4 s waiting). The 6 s quiet after each scroll is the main wait; auditInGroups still reads positions one element at a time (about 90 s on Home before its first placement). Proposed, not decided: a 2 s calm from one read, one-snapshot reads in auditInGroups, and a split into two tests if it still runs over 600 s.
+Compile 49059247519 on ff1604d2 (code 32aa074f; CI simulator, not a phone): testNewScreensPassTheAuditLargestLight passed in 862.8 s (budget 900 s, target 600 s). Reads from one snapshot take 0.1 to 1.2 s. In that run no frame moved during any wait (no 'moved' line at all), so the app kept still; the cost was the test's own 6 s quiet after each scroll. Notice placement was 58.3 s, 44.1 s of it waiting for stillness; setup card part 2 was 102.2 s, 47.7 s waiting. Handled in ec1f2603 (split into two parts, 2 s rest after the test's own drag) and 4cc3bff4 (waits and auditInGroups read from one snapshot). Not confirmed until the next Compile prints the TIMING lines.
 
-<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8521 tool","f1ed87bd:L8530 agent","f1ed87bd:L8539 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8521 tool","f1ed87bd:L8530 agent","f1ed87bd:L8539 agent","f1ed87bd:L8557 tool","f1ed87bd:L8563 tool","f1ed87bd:L8631 agent","f1ed87bd:L8695 agent"],"by":["claude-code"]} -->
+
+## D-1529 Easy-setup largest Light audit: split into two parts, 2 s rest after the test's own drag, one-snapshot frame reads
+Decision: AmikaPhoneUITests/EasySetupUITests.swift runs the largest-size Light audit as two tests, testNewScreensPassTheAuditLargestLightNotice (first-run screens, Home and the notice) and testNewScreensPassTheAuditLargestLightSetup (Home's setup card and Settings > Setup, which taps through first run and closes the notice unaudited). Each fails past 600 s with a 500 s target. After the test's own drag, waitStill rests 2 s; the first wait after a page appears keeps 6 s. waitStill and auditInGroups read frames from one snapshot, with a printed fallback to per-element reads when positions disagree. The audit rules and their tolerances are unchanged.
+Why: Compile 49059247519 passed in 862.8 s against a 900 s budget, 37 s of margin, and no frame moved during any wait; the lead said to split the test rather than widen the budget.
+Rejected: an ignore rule or a wider tolerance (the lead's terms: 'No ignore rule and no wider tolerance to get there').
+Why the 2 s rest is safe to try: if a late 25 to 32 pt shift gets through, the rule is to go back to 6 s for that placement, not widen a tolerance.
+Why the wait is shortened to 2 s: the log line for a moving watched element never appeared in the green run, so the app stood still the whole time. The 6 s stillness demand was after every scroll the test made, and a placement made 3 to 7 scrolls; for the notice, that waiting was 44 s of its 58 s.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8547 agent","f1ed87bd:L8579 tool","f1ed87bd:L8631 agent","f1ed87bd:L8695 agent"],"by":["claude-code"]} -->
