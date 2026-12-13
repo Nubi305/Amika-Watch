@@ -244,7 +244,7 @@ public final class BrainSession {
         // take()). Nothing left: a FALLBACK line.
         let wide = !proactive && !asked && !crisis && !recalled && BrainRecallCare.asksWide(text)
         // what she was shown this turn: his earlier turns in her prompt, her recall block, her context
-        let ground = recalled || wide ? BrainRecallCare.Ground([text] + recallGiven + [fullContext]) : nil
+        let ground = recalled || wide ? BrainRecallCare.Ground([text] + recallGiven + [fullContext], derive: recallGiven) : nil
         var trimmed = false
         var seen = 0  // her sentences tier 2 has read so far (an answer fragment is only her first)
         let story = !proactive && !asked && !crisis && !unheld && BrainStoryCare.asksHisLife(text)

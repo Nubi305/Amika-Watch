@@ -101,9 +101,10 @@ held() matches only the words of his question, so a reply that answers from what
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L5041 agent","3534add4:L5113 agent","3534add4:L5184 tool","3534add4:L5188 agent"],"by":["claude-code"]} -->
 
 ## F-his-life-1811 Numbers were read from joined texts, so a year could run into the next message
-Ground built its numbers from the joined texts, so a year ending one text could join with the number starting the next. Fix: numbers are read per text (recall_care.py Ground; Swift Ground.numbersIn in BrainCare.swift). Before the fix, a generated set of year-in-words frames joining two years failed 1,357 of 35,204 cases. After it, tests/test_recall_years.py (14 tests) and the Swift RecallYearsTests (4 tests) pass, and the parity run gives 1109 lines, 452 repairs, 116 numbers, differ 0.
+Numbers were read per text (recall_care.py Ground; Swift Ground.numbersIn in BrainCare.swift), not from the joined texts. Before the fix, a generated set of year-in-words frames joining two years failed 1,357 of 35,204 cases. After it, tests/test_recall_years.py (14 tests) and the Swift RecallYearsTests (4 tests) pass, and the parity run gives 2011 lines, 704 repairs, 116 numbers, differ 0.
+Corrected 2026-12-13 by the self-check (L10187); it said: "Ground built its numbers from the joined texts, so a year ending one text could join with the number starting the next. Fix: numbers are read per text (recall_care.py Ground; Swift Ground.numbersIn in BrainCare.swift). Before the fix, a ge…"
 
-<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L5383 tool","3534add4:L5431 agent","3534add4:L5456 tool","3534add4:L5468 tool","3534add4:L5496 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["3534add4:L5383 tool","3534add4:L5431 agent","3534add4:L5456 tool","3534add4:L5468 tool","3534add4:L5496 tool"],"by":["claude-code"]} -->
 
 ## F-his-life-1812 Interjections like Duh. and Respect. were read as names
 _names took a capitalised first word of her reply as a name, so 'Duh.' and 'Respect.' were names, and 'A paper round. Respect.' was cut. Fixed by adding duh, respect, legend, props, kudos and bravo to the interjection list (_ORDINARY in recall_care.py; recallOrdinary in BrainRules.swift, generated). test_a_one_word_aside_is_not_a_name covers it.
@@ -178,3 +179,114 @@ Made-up values from unrelated numbers stand 0 of 5 (was 1); class b months lost 
 Why: fable-review-app's rerun (doc 'Round 62'), both ports, all 309 rows, Swift = Python 309 of 309.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-his-life-1816 Fresh writer's questions about his life open the wide check only 38 of 60
+A second stranger's 60 asks (written from a prompt with no example sentences) open the check 38 of 60 under both round 52 and round 53. The first stranger's 54 of 60 did not carry over. Misses are kinds the word lists exclude: "is it" questions, bare names of things, "did I give it to you", and aux-first yes/no with his noun.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7919 tool","3534add4:L8001 tool","3534add4:L8089 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1817 Round 52 on the lead's eighth blind set: one over the bar, recorded exception
+On the lead's eighth blind set, round 52 (4470a71e) left 10 of 40 made-up facts in place against 23 for the lead's version, one over the bar of 9, and changed one extra reply in 30 rhetorical turns. The lead merged it as a recorded exception.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8145 agent","3534add4:L7796 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1818 Round 53 base pushed; second stranger's counts as reported
+Round 53 base bdf53d8a is pushed on claude/v15-his-life; its gate exited 0 (Swift 2836 tests, testkit 3702). On the second stranger's set the agent reported ordinary turns opened the check 6 of 60, the same on round 52 and round 53 (bar not above 3: missed). The lead's restated pre-tuning numbers were asks 48 of 60, ordinary 3 of 60, rhetorical opened 19 of 40, real lookalikes 40 of 40. Ordinary replies changed: not measured (that set has turns only).
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8158 agent","3534add4:L8162 agent","3534add4:L8188 agent","3534add4:L8178 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1819 Swift and Python differ on 2 of 156 rows on the lead's tree
+On the lead's tree, with the reviewer's probe on a real store, 153 of 156 rows match. The 2 differences: (1) a closing question after a true held answer: Python cuts it, Swift keeps it; (2) a reply sentence with a small number written as a digit on a rhetorical turn: Swift cuts it with neither counter raised, Python leaves it. Both are routed to parity-guard unless they sit in code the his-life session owns.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8178 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1820 Round 53 stranger's 100 reply cases: claim read 38 of 40 after the position change
+Agent's own counts on a stranger-written set (his_life_replies53.json: 40 made_up, 30 honest, 30 true), not the lead's bars. made_up claim read 35 of 40 before the position change and 38 of 40 after. honest words changed 0 of 30 (gate open 26); true words changed 0 of 30 after the fix (gate open 24). Before the fix one true line ('It's at 6:50 tomorrow morning, heading to York. Early one!') was cut to 'Early one!'; the first-value rule fixed it. Swift and Python: RECALLSETS 1811 lines, 0 differ; 26 Swift tests in 8 suites passed. Python: 2475 passed, 1 skipped, 2 xfailed before the last ask-part edit, then 2490 passed, 1 skipped, 2 xfailed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8274 tool","3534add4:L8292 tool","3534add4:L8302 tool","3534add4:L8323 tool","3534add4:L8352 tool","3534add4:L8371 tool","3534add4:L8389 tool","3534add4:L8431 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1821 Round 53 ask gate on a third stranger's 200 lines
+Agent's own counts on 200 lines written by a fresh subagent that read no repo file (60 asks, 60 ordinary, 40 rhetorical, 40 real lookalikes). Before (bdf53d8a): asks opened 44 of 60, ordinary 1 of 60, rhetorical 5 of 40, real lookalikes 28 of 40. Now: asks 47 of 60, ordinary 1 of 60, rhetorical 5 of 40, real lookalikes 29 of 40. The 13 asks still not opened include 'um what did the dermatologist say the cream was called', 'how many milligrams was the new blood pressure pill' and 'whats the name of biscuits groomer'. Not the lead's bars.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8442 agent","3534add4:L8467 agent","3534add4:L8468 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1822 Round 53 fresh stranger's 100 reply cases: claim read 28 of 40 after the position change
+A subagent wrote 100 reply cases (made_up 40, honest 30, true 30). After the round 53 change (claims read by position, ask parts from strangers' kinds): made_up claim read 28 of 40 with the gate open on 34, against 27 of 40 before the change. Honest words changed 0 of 30 (gate open 23); true words changed 0 of 30 (gate open 21). Swift RecallSetsParityTests first reported 10 differing lines (the Python '?' sentence rule was not ported); after porting it to BrainCare.swift and regenerating BrainRules.swift it reported 0.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8496 subagent","3534add4:L8508 tool","3534add4:L8517 tool","3534add4:L8529 agent","3534add4:L8530 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1823 Round 53 pushed as c9ca7f18; third stranger's counts
+Round 53 pushed as c9ca7f18 with notes head 3b494759. Gate green: Swift 2838 tests in 516 suites, testkit 3702. On the third stranger's set: rhetorical opened 5 of 40; real lookalikes lost 11 of 40 missed (as reported). Reported to the lead, who is to send the next batch sha and the two parity row texts.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-his-life-1824 Round 53 third-stranger set: rhetorical and lookalike bars missed
+On his-life round 53 (c9ca7f18), a third stranger's set of 200 lines (fresh helper, no example sentences, measured once, never tuned on) gave: rhetorical questions wrongly opened 5 of 40 (limit at most 2: missed); real questions that only look rhetorical lost 11 of 40, down from 12 (limit at most 2: missed); ordinary lines wrongly opened 1 of 60 (limit at most 3: met). Made-up answers on 100 fresh replies: 28 of 40 caught (was 27); honest and true answers changed 0 of 30 each. Of the 12 that get through: 6 name a person without 'my' or are about a pet, 6 use sentence forms the check does not read.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8681 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1825 Round 54 changed-value set (60 stranger cases) on today's tree: 16 made-up amounts pass, 9 right values changed
+Tree 85762dbb, measured before any change, on tests/fixtures/his_life_values54.json (new_amount 20, other_period 20, right_value 20). Results: new_amount made-up stays 6 of 20 (gate open 17); other_period made-up stays 10 of 20 (gate open 15); right_value changed 9 of 20 (lead's bar at most 2). Causes of the 16 made-up misses: 8 never reach the check because his question does not say 'my' (e.g. 'Hana's daycare', 'the Toronto flight'); 8 reach the check and pass because her sentence form is not read (e.g. 'The new plan is CHF 29'). Causes of the 9 changed right values: a sum or difference ('Together that's 75'), the newer of two amounts he gave, and a date in another form (2027-01-09 read as 'the ninth of January').
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8862 tool","3534add4:L8872 tool","3534add4:L8880 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1826 round 54 counts after the build, on sets the code was tuned on
+Agent's own counts (not the lead's bars, not blind), tree e056e3ef: replies54 made-up stays 23 -> 14 of 40; honest and true words changed 0 of 30 each. values54: new amount made-up stays 6 -> 3 of 20, other period 10 -> 7 of 20, right values changed 9 -> 3 of 20. why54: complaint made-up stays 21 -> 2 of 30, musings and rhetorical changed 0 of 30. replies53c made-up stays 12 -> 8 of 40. Recorded turns: after the derive path, brain_turns.json is current (287 turns); before it, one turn ('How often do I visit my mum each month?') changed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9145 tool","3534add4:L9195 tool","3534add4:L9222 tool","3534add4:L9068 agent","3534add4:L9100 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1827 Round 54 pushed as 180a9249; fifth stranger set counts
+Round 54 pushed as 180a9249 (code on 9dd08b67; gate green, Swift 2863 tests in 519 suites). Fifth stranger set (his_life_report54.json, written after the build, not tuned on): made-up stays 12 -> 11 of 40; honest 4 -> 4 of 30 (bar 1: missed; tier-1 repair, pre-existing); true changed 0 of 30; right values changed 5 -> 1 of 20; musings, rhetorical and ordinary changed 0. Reported to the lead, who is to run the blind round on 180a9249 and rule on the honest-repair item.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-his-life-1828 Round 54: a value derived from his numbers must come only from what he told her
+The first version of the derived-value ground counted everything she was shown as his, and it let a made-up 'Three times' through on a recorded turn. Fixed: a derived value (a sum or difference of two amounts he gave, or a date he gave in another form) counts as his only from what he told her, never from her own scene or the clock.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9399 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1829 Round 54 fifth set: honest answers changed 4 of 30 come from an older tier-1 repair
+The 4 honest changes on the fifth stranger's set are not from round 54's change. The older tier-1 repair keeps only safe words, so it cuts her helpful extra sentence: 'You mentioned two kids, but never their ages. How old is the little one?' became 'How old is the little one?', and 'I don't have that. It's probably in your work directory or an old email signature.' became 'I don't have that.' The bar is at most 1 of 30, so this is missed; the lead rules on it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9355 tool","3534add4:L9399 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1830 Held value said wrong: 7 of 9 misses are gate-shut (no 'my'); row binding cuts every gate-open one
+On a stranger's 20 held-value-said-wrong replies (his_life_heldwrong54.json), 180a9249 cut 11. Of the 9 that passed, 7 never opened recall care: asks()/asks_wide() need a 'my/I' of his ('How much was the roof quote?', 'When does the ferry leave?'), the owner class waiting on D-455. 2 passed tier 2 because the wrong number sat in an unrelated held row ('slept 5 hours') and Ground.number held it; also _claims returned early at the unshown check before _fact_number. Fix (round 54 binding, Ground.value): rows = lines/sentences of what he gave; matched = rows sharing a key with his widened question, plus a row with a back-reference word (it/his/now...) right after a matched row, plus (per sentence) rows sharing a key of her sentence beyond his question; a sentence that also gives a matched row's value relates others as number() does. Result: wrong cut 13/20 (all gate-open), right/true 0 lost; gate forced open trim_held cuts 19/20. Recorded sets unchanged except new rows; Swift differ 0.
+Why: Lead asked to trace which gate passes held values said wrong before building (2026-12-13)
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-his-life-1831 Round 54b measured in Python on the derived-value stranger set and the earlier sets
+On 54b (worktree draft, derived values counted only from rows matched to his ask, closed _TOTAL list, gap words down/drop/dropped/now) against the round 54 binding (180a9249 line): derive54b made_unrelated stays 17 of 20 before and 0 of 20 after; right_sum lost 8 of 10 before, 3 of 10 after; right_diff 5 of 10 before, 2 of 10 after; right_month 2 of 10 before, 0 of 10 after. values54 right_value lost 9 before, 4 after. heldwrong54 wrong_clean changed 7 of 10 with made-up stays 3 of 10. report54 (fifth stranger, read once, not tuned on): made_up stays 11 of 40, honest changed 4 of 30, true 0 of 30, right_value lost 3 of 20 (bar at most 2, missed).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9966 tool","3534add4:L9984 tool","3534add4:L9997 tool","3534add4:L10002 tool","3534add4:L10007 tool","3534add4:L10014 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1832 Ground built without derive= derives nothing; 11 round-54 tests failed until they passed the given lines
+After 54b, recall_care.Ground and BrainRecallCare.Ground derive sums and differences only from the derive= argument. Tests that built the Ground without it failed: `assert 9 <= 3` in test_the_build_sets_counts_hold, and five held-value tests in test_recall_r54 (derived values such as 53 a month, 7 kilos, $60 more) plus three row tests. Fix: pass derive=given (or derive= the held lines) in those tests and in RecallSetsParityTests. After that 920 Python recall tests and 52 Swift recall tests pass.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10136 tool","3534add4:L10145 agent","3534add4:L10151 tool","3534add4:L10156 tool","3534add4:L10169 agent","3534add4:L10170 tool","3534add4:L10187 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1833 Diffing recall_sets.json by set, kind and id alone reported 10 false repair changes; keying by text, his and given gives
+After re-recording recall_sets.json for 54b, a diff keyed by set, kind, id and text showed 10 repair lines changed (for example blind6/one_word_name w01 'Priya. Lovely name.' now keeps 'Lovely name.'). Checked against a clean HEAD worktree and re-diffed keyed by text, his and given: repairs changed 0; the real changes are 3 cuts and 3 trims on values54 and bind54 lines. Use the full key (set, kind, id, text, his, given) when comparing recall_sets.json.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10094 tool","3534add4:L10105 tool","3534add4:L10109 agent","3534add4:L10114 agent","3534add4:L10115 tool","3534add4:L10119 agent","3534add4:L10124 tool","3534add4:L10129 agent","3534add4:L10130 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1834 his-life 54b pushed as 91414f61; stranger's 50 counts
+his-life binding (4ac2f951) and round 54b pushed as 91414f61 on claude/v15-his-life (branch head ccc4f7f7 per the report). Gate green (check_all35 ALL PASSED). On a new stranger's 50: made-up values from unrelated numbers 0 of 20 (before 17); right derived values lost 5 of 30 (before 15; bar 6). Reported to the lead, who reviews 54b before 54c is built.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-his-life-1835 Round 54c stranger set (no 'my' asks) measured before any change on 91414f61
+Stranger set tests/fixtures/his_life_nomy54c.json (95 cases; no question uses my, I, me, mine or our). Measured on today's code (54b): wrong values with no 'my' cut 1 of 20 (gate open on 2, made-up stays 19); right values changed 0 of 15 (gate open 0); general-knowledge questions sharing a word with something he said changed 0 of 20 (gate open 0); ordinary questions matching nothing changed 0 of 40 (gate open 0). So almost no such question reaches recall care today; that is the gap 54c targets.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10272 tool","3534add4:L10277 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1836 'phone' is a stop word, so a phone-cost line matches no ask
+After 54b, on the values set, right values changed rose from 3 to 4 of 20. The cause: 'phone' is a stop word, so "My phone is 30 a month" matches nothing in his question. Three more right values are now cut because their numbers sit in lines that share no word with the question.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10329 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1837 Fifth stranger's set after 54b: right values changed 1 to 3 of 20
+Measured after 54b (91414f61) on the fifth stranger's set, read once and not tuned on: right values changed 1 to 3 of 20, over round 54's bar of 2. This is a new count after 54b; F-his-life-1827 (5 to 1 of 20) was measured before the binding change.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10329 agent"],"by":["claude-code"]} -->

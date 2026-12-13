@@ -454,3 +454,8 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows chained sleeps running norm…
 
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2397 agent","8bf8fdb8:L2531 agent"],"by":["claude-code"]} -->
+
+## F-tools-1806 A chained sleep is blocked even at 60 s
+Running sleep 60; ls -la ... (unverified) in one Bash call was blocked with the error 'Blocked: sleep 60 followed by: ls -la ... To wait for a condition, use Monitor with an until-loop'. Use Monitor with an until-loop, or run_in_background, to wait for a background output file.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8240 tool"],"by":["claude-code"]} -->

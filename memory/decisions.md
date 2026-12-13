@@ -4440,3 +4440,95 @@ Replaces D-464 item 2's window. 1. When asks() reads their message as the questi
 Why: true-word's first L-4 try missed its bars on a blind set: people step out of a game in words no closed list holds, and h
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1822 Round 53: rhetorical self-questions are kept out of tier 2's wide check
+Decision: Questions with nothing of his to recall ("what was I thinking", "where does all my time go", "who am I kidding") are excluded from tier 2's closed-parts gate (recall_care._wide_parts), so the wide check stays shut on them. Round 53 also opens the check on forgetting cues ("blanking on my landlord's name"), either-ors ("was it june or july"), "quick," before a phrase of his, and "how tall / big / heavy" questions.
+Why: round 52 opened 19 of 40 rhetorical lines on the first stranger's set (L7950) and 12 of 40 on the second (L8089); the bar is at most 2 of 40. Round 53 gives 0 of 40 on the first set and 8 of 40 on the second, which still misses.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7950 tool","3534add4:L8089 tool","3534add4:L8101 agent","3534add4:L8133 tool","3534add4:L8139 agent"],"by":["claude-code"]} -->
+
+## D-1823 His-life round 53: build order and bars set by the lead
+Decision: Round 53 is built in this order: (1) claim side first: read the value slot by position after a copula or hedge, closed claim shapes, numbers in words, measured on the stranger reply cases; (2) ask parts from the stranger53b kinds; (3) a closed rhetorical part for unholdable things (money, motivation, life, point, knees) and 'when did I become' / 'how many more times'; (4) check the 2 parity rows in BrainCare recall; (5) a third stranger's 200 lines, measured once; (6) one sha, gate, push, then the lead sends it to the reviewer. Bars: made-up stays at most 6 of 40; true kept no fewer; ordinary replies changed 0.
+Why: Lead's round 53 order after round 52 (the rhetorical and ask-frame misses).
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1824 His-life round 53: claim read by position
+Decision: her claim is read by position. A closed shape (copula, hedge on her memory, one of his people or things with a copula, or her question 'could it be') is followed by the value slot up to the clause's end; a value nothing in his words or what she was shown grounds is a claim, whatever its case. The first value after the shape is the claim (so '6:50 tomorrow' counts as 6:50). Question words are closed in `_QUESTION_WORDS`.
+Why: a fresh stranger's 40 made-up replies were read on 35 of 40 before the change; the closed-case version missed the lowercase and plain forms. After the change, 38 of 40 are read, and honest and true replies changed 0 of 30 each.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8291 agent","3534add4:L8297 agent","3534add4:L8302 tool","3534add4:L8307 agent","3534add4:L8323 tool","3534add4:L8332 agent"],"by":["claude-code"]} -->
+
+## D-1825 Round 54 order: claim replies, then the 'why' measure, then the value check; one code sha, then its blind round; no code
+Decision: measure each stranger set on today's tree before any change. Order: (1) fourth stranger's claim replies, (2) 'why' measurement with and without D-438's exclusion, (3) value check. One sha after all three, then its blind round. Code is not pushed until the lead's Compile of c9ca7f18 is merged; notes-only pushes are allowed.
+Why: not stated in the transcript beyond the lead's order (the lead's cross-session message), and the lead's request to leave c9ca7f18 untouched while their Mac build runs.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8766 tool","3534add4:L8804 agent","3534add4:L8840 agent"],"by":["claude-code"]} -->
+
+## D-1826 Round 54 build plan after the measures on tree 85762dbb
+Decision: after the three round 54 measures (F-his-life-1825), build the claim-side parts for the 14 gate-open replies54 misses; retire the D-438 'why' exclusion (_P_NOT \bwhy\b, _W_NEVER ^why); add a value-level part that spares derived values. Then measure a fifth stranger set for reported numbers; one code sha, then the gate, then push. Code waits for the lead's Compile of c9ca7f18 to be merged.
+Why: the measured causes in F-his-life-1825: 8 of 16 made-up amounts never reach the check because the question lacks 'my', 8 pass because her sentence form is not read, and the 9 changed right values come from sums, newer-of-two amounts and other date forms.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1827 his-life round 54: a value derived from his numbers stands
+Decision: the recall cut stands down for a closed list of derivations (D-431): a sum or difference of two numbers from what she was shown (Ground.derive (unverified), passed from brain.py and BrainTurn.swift), and a month name for a numeric date (2027-01-09 reads as 'ninth of January'). Rejected: products of two numbers (no gain on the set; 'twice' is not read as 2).
+Why: on the shipped tree right values were changed 9 of 20 (bar 2). The lead ruled that this is harm in shipped code and goes first.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L8970 agent","3534add4:L9003 tool","3534add4:L9008 agent","3534add4:L9176 agent"],"by":["claude-code"]} -->
+
+## D-1828 his-life round 54: D-438's 'why' exclusion retired
+Decision: a 'why' in his line no longer keeps tier 2's wide gate shut. The `\bwhy\b` and `^why` shapes are removed from recall_care.py and BrainCare.swift.
+Why: with the exclusion, complaint lines with a real ask had 21 of 30 made-up replies get through; without it, 3 of 30. Musing and rhetorical lines changed 0 of 30 either way.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L8924 tool","3534add4:L9101 agent","3534add4:L9102 tool"],"by":["claude-code"]} -->
+
+## D-1829 his-life round 54: two closed parts on her answer (D-450)
+Decision: two parts read on her own sentence. `_fact_number` cuts a number nothing she was shown holds and that is not derived, said as fact. `_your_thing` cuts a lowercase thing of his after 'it was your', 'that's your' or 'it's the', read on her first sentence only. A sentence starting 'It takes' is not a subject (narrowed, L9217).
+Why: on replies54 made-up stays fell 23 -> 14 of 40, with honest and true words changed 0 of 30 each; values54 made-up stays fell 6 -> 3 (new amount) and 10 -> 7 (other period).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9145 tool","3534add4:L9195 tool","3534add4:L9217 agent","3534add4:L9222 tool"],"by":["claude-code"]} -->
+
+## D-1830 his-life round 54: merge bars on the fifth stranger's set (lead's ruling)
+Decision: bars for the fifth stranger's set: honest words changed at most 1 of 30; true at most 1 of 30; right values changed at most 2 of 20; musings and rhetorical changed at most 1 of 30 each; ordinary changed no more than today. Made-up stays are reported, with D-442 as the merge rule. One sha, then its blind round at the reviewer. Reported numbers come from the fifth set only, never from sets (1) to (3).
+Why: lead's ruling in a cross-session message: the agent's built-on sets cannot report the numbers.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L8963 tool"],"by":["claude-code"]} -->
+
+## D-1831 His-life round 54: a held value is checked against the rows matched to his ask
+Decision: Ground.value (recall_care.py and BrainCare.swift) takes her value as held only if it is in the rows matched to his question (a shared word; a row pointing back, such as 'it' or 'now', right after a matched row; or a row sharing a word of her sentence), in his question, or derived from two of those rows. A sentence that gives the asked row's value relates the other values to it ('690 instead of 640').
+Why: the lead's binding. On a stranger's 20 held-value-said-wrong replies, the shipped code (180a9249) cut 11; 7 misses never reached recall care and 2 passed on an unrelated held row (F-his-life-1830).
+Rejected: opening the gate for questions with no 'my' or 'I' (the owner class, which waits on D-455); not done in this round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9759 agent","3534add4:L9801 agent","3534add4:L9815 agent"],"by":["claude-code"]} -->
+
+## D-1832 Round 54b: a derived value counts only from rows matched to his ask, with a closed total list
+Decision: in Ground, a value derived from two of his numbers counts only when the two come from rows matched to his ask (not from all of what he gave); the total-word list is closed and narrowed (after, before, now, still removed; down, drop, dropped, now added as gap words); two numbers on one unrelated line do not count; 'the 1st of the 9th' style dates are read. Why: the lead's round 54b ask (one sha on top of 180a9249, closed parts measured on a new stranger's lines before the next); on the binding the derived stranger set stood 17 of 20 made-up values. Rejected: deriving from all rows (lets unrelated sums pass, 17 of 20 stand). Not in 54b: 58-3.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9966 tool","3534add4:L9988 agent","3534add4:L10001 agent","3534add4:L10005 agent"],"by":["claude-code"]} -->
+
+## D-1833 his-life round 54b: a derived value counts only from his asking line or the rows matched to his ask, with a total or gap
+Decision: Ground.derived (recall_care.py and BrainCare.swift) builds sums and differences of numbers, and a month given as a number, only from his asking line or the rows matched to his ask; a total or gap word (altogether, left, more, down) must be said, or for a month he must ask about a date. If the code does not say what he gave, nothing is derived (derive=[] fails closed). Python and Swift agree on every recorded line (differ 0).
+Why: the lead's ruling on blind round 58 (right derived values lost 18 to 4 of 30; made-up values from unrelated numbers stood) and the lead's 58-4 instruction that nothing is derived unless the code says what he gave. 54b measured on a new stranger's 50: made-up from unrelated numbers 17 to 0 of 20; right derived lost 15 to 5 of 30 (bar 6).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10094 tool","3534add4:L10136 tool","3534add4:L10145 agent","3534add4:L10187 tool","3534add4:L10194 agent"],"by":["claude-code"]} -->
+
+## D-1834 54c is built only after the lead reviews 54b
+Decision: 54c (D-461, no-'my' value asks) is not built until the lead says the 54b review is back; 54b's code sha 91414f61 is reviewed and rerun first.
+Why: the lead set the order: "finish 54b first, and its sha goes to the reviewer" and "54c comes after 54b is reviewed".
+Rejected: building 54c on the same branch before the review.
+Why: the lead counts questions with and without "my" together, so 54c is judged on its new set (all without "my") together with the earlier set of 20, which has "my" in every question.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10247 agent","3534add4:L10285 agent"],"by":["claude-code"]} -->
+
+## D-1835 Two numbers on one unrelated line no longer count as a derived value
+Decision: in the 54b binding, two numbers on a single line that shares no key with his ask do not count, so the made-up value is not allowed to stand.
+Why: a score like "lost 3-9" would let "He's 12 now" pass.
+Rejected: not stated beyond the agent's own choice; the lead's rule did not cover it (flagged to the lead as a choice beyond the rule).
+Why: the reviewer flagged made-up values built from unrelated numbers as a must-fix; before this change 17 of 20 such values stood, and now none do (0 of 20).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10329 agent"],"by":["claude-code"]} -->

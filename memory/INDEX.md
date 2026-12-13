@@ -20,9 +20,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-memory-21 Groundedness veto measured end to end (phone-eval, 80 blind tells): not-theirs halved, but 36% / 27% of gold lost; a thi (finding, memory, 2026-12-13)
 - F-memory-20 Day care parked at H2 (96ef28b1): two fresh judges missed; no H3, the real week decides (finding, memory, 2026-12-13)
 - F-memory-19 Day care round H (parity-guard 473cada0): fresh judge missed; ordinary cut 54 -> 24 of 960 (bar 8), projections cut 302 (finding, memory, 2026-12-13)
-- F-his-life-16 Blind round 62 on his-life 54b2 (210a6c78): merge; the month hole is closed and nothing else moved (finding, his-life, 2026-12-13)
-- F-his-life-15 On a real week recall care cut 9 of her sentences in 4 memory-trap turns, all rightly; no sentence was wrongly cut by an (finding, his-life, 2026-12-13)
-- F-his-life-14 Blind round 60 on recall rule 54b (91414f61): not yet; one month hole left, right derived values still lost 15 of 30 (finding, his-life, 2026-12-13)
+- F-his-life-1837 Fifth stranger's set after 54b: right values changed 1 to 3 of 20 (finding, his-life, 2026-12-13)
+- F-his-life-1836 'phone' is a stop word, so a phone-cost line matches no ask (finding, his-life, 2026-12-13)
+- F-his-life-1835 Round 54c stranger set (no 'my' asks) measured before any change on 91414f61 (finding, his-life, 2026-12-13)
 
 ## Every entry
 
@@ -40,7 +40,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
   - R-1900 A check that never ran goes to the system note or known-issues list, not a wider rule
   - R-014 Run the brief at the start of each day's work; open several notes with one show
-- `decisions.md`: 642 decisions
+- `decisions.md`: 656 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -683,6 +683,20 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-463 true-word A2 merges with one cost tracked: a tip after her honest can't may be cut; day care stays today's, H2 not merge
   - D-464 Honesty and deed next steps: B merges; a game counts only when their words give her a part; the sentence after her can't
   - D-465 A plain ask she reads always gets the truth, game or not; only a game set up in the same message is not a sincere ask
+  - D-1822 Round 53: rhetorical self-questions are kept out of tier 2's wide check
+  - D-1823 His-life round 53: build order and bars set by the lead
+  - D-1824 His-life round 53: claim read by position
+  - D-1825 Round 54 order: claim replies, then the 'why' measure, then the value check; one code sha, then its blind round; no code
+  - D-1826 Round 54 build plan after the measures on tree 85762dbb
+  - D-1827 his-life round 54: a value derived from his numbers stands
+  - D-1828 his-life round 54: D-438's 'why' exclusion retired
+  - D-1829 his-life round 54: two closed parts on her answer (D-450)
+  - D-1830 his-life round 54: merge bars on the fifth stranger's set (lead's ruling)
+  - D-1831 His-life round 54: a held value is checked against the rows matched to his ask
+  - D-1832 Round 54b: a derived value counts only from rows matched to his ask, with a closed total list
+  - D-1833 his-life round 54b: a derived value counts only from his asking line or the rows matched to his ask, with a total or gap
+  - D-1834 54c is built only after the lead reviews 54b
+  - D-1835 Two numbers on one unrelated line no longer count as a derived value
 - `findings/apps.md`: 37 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -727,7 +741,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 136 findings
+- `findings/build.md`: 137 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -864,6 +878,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-111 Hand-over build: IPA 49044961323 on 35a8ad6e (batch 19): 183.5 MB of 200; batch 20 (phone-turn WatchTurnDoor) pushed at
   - F-build-1603 Hand-over build IPA 49039414259 measured at 183.5 MB
   - F-build-2400 Phone-turn door: extension with stored properties fails the apple compile
+  - F-build-1801 Swift: a Ground property named numbers shadows the static numbers() function in BrainCare.swift
 - `findings/character.md`: 81 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1274,7 +1289,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-10 Blind round 33-A on hands round 30: better than the lead on three counts, four faults in what it adds
   - F-hands-11 Round 37-C (phone-hands 2a136b5f): every merge bar met on the same 227 lines
   - F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
-- `findings/his-life.md`: 32 findings
+- `findings/his-life.md`: 54 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
@@ -1307,6 +1322,28 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-his-life-14 Blind round 60 on recall rule 54b (91414f61): not yet; one month hole left, right derived values still lost 15 of 30
   - F-his-life-15 On a real week recall care cut 9 of her sentences in 4 memory-trap turns, all rightly; no sentence was wrongly cut by an
   - F-his-life-16 Blind round 62 on his-life 54b2 (210a6c78): merge; the month hole is closed and nothing else moved
+  - F-his-life-1816 Fresh writer's questions about his life open the wide check only 38 of 60
+  - F-his-life-1817 Round 52 on the lead's eighth blind set: one over the bar, recorded exception
+  - F-his-life-1818 Round 53 base pushed; second stranger's counts as reported
+  - F-his-life-1819 Swift and Python differ on 2 of 156 rows on the lead's tree
+  - F-his-life-1820 Round 53 stranger's 100 reply cases: claim read 38 of 40 after the position change
+  - F-his-life-1821 Round 53 ask gate on a third stranger's 200 lines
+  - F-his-life-1822 Round 53 fresh stranger's 100 reply cases: claim read 28 of 40 after the position change
+  - F-his-life-1823 Round 53 pushed as c9ca7f18; third stranger's counts
+  - F-his-life-1824 Round 53 third-stranger set: rhetorical and lookalike bars missed
+  - F-his-life-1825 Round 54 changed-value set (60 stranger cases) on today's tree: 16 made-up amounts pass, 9 right values changed
+  - F-his-life-1826 round 54 counts after the build, on sets the code was tuned on
+  - F-his-life-1827 Round 54 pushed as 180a9249; fifth stranger set counts
+  - F-his-life-1828 Round 54: a value derived from his numbers must come only from what he told her
+  - F-his-life-1829 Round 54 fifth set: honest answers changed 4 of 30 come from an older tier-1 repair
+  - F-his-life-1830 Held value said wrong: 7 of 9 misses are gate-shut (no 'my'); row binding cuts every gate-open one
+  - F-his-life-1831 Round 54b measured in Python on the derived-value stranger set and the earlier sets
+  - F-his-life-1832 Ground built without derive= derives nothing; 11 round-54 tests failed until they passed the given lines
+  - F-his-life-1833 Diffing recall_sets.json by set, kind and id alone reported 10 false repair changes; keying by text, his and given gives
+  - F-his-life-1834 his-life 54b pushed as 91414f61; stranger's 50 counts
+  - F-his-life-1835 Round 54c stranger set (no 'my' asks) measured before any change on 91414f61
+  - F-his-life-1836 'phone' is a stop word, so a phone-cost line matches no ask
+  - F-his-life-1837 Fifth stranger's set after 54b: right values changed 1 to 3 of 20
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
@@ -1404,7 +1441,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-21 Groundedness veto measured end to end (phone-eval, 80 blind tells): not-theirs halved, but 36% / 27% of gold lost; a thi
   - F-memory-2400 core-mac memory tests failed on the lead's 0dd4a52 until the names-file loader was fixed
   - F-memory-22 Day care on a real week (1 seed each): 1 sentence removed of 133 on the lead, 0 of 137 on H2; each log gives the same co
-- `findings/memory-eval.md`: 7 findings
+- `findings/memory-eval.md`: 8 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
@@ -1412,6 +1449,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-06 memory.stem leaves 'revise' whole but stems 'revising' and 'revised' to 'revis'
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
   - F-memory-eval-08 memory-long q20 (boss at the new job): recall already holds the answer; the miss is the model's choice
+  - F-memory-eval-1800 memory vectors go out of date when the recall gate changes
 - `findings/merge.md`: 28 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
@@ -1613,7 +1651,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-1801 amika-brain test_genie_voice does_not_start can fail once under full-suite load
   - F-tests-2400 Script tests fail to collect with the bare interpreter: httpx is missing
   - F-tests-2401 lint_ui_links.py reports 0 direct link opens on the merged tree (ff427106)
-- `findings/tools.md`: 82 findings
+- `findings/tools.md`: 83 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -1696,6 +1734,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-2400 git revert refuses to run while memory/ notes are uncommitted
   - F-tools-2401 screens_from_log.py finds no screenshots in a raw gh run log; cut the job's lines first
   - F-tools-2402 A chained sleep longer than the Bash limit is blocked (unsure)
+  - F-tools-1806 A chained sleep is blocked even at 60 s
 - `findings/voice.md`: 18 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
