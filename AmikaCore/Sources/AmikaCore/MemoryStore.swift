@@ -46,6 +46,9 @@ public struct MemoryProposal: Equatable, Sendable {
     public let key: String
     public let closeness: Float
     public init(key: String, closeness: Float) { (self.key, self.closeness) = (key, closeness) }
+
+    /// At most this many proposed rows are taken beyond the rows words chose (docs/MEANING.md: K = 3, measured).
+    public static let most = 3
 }
 
 /// What recall gives her context for one message (memory.py `Recall`).
@@ -1314,7 +1317,7 @@ public final class MemoryStore: @unchecked Sendable {
     /// false looks without marking the thread asked.
     public func recall(_ message: String, skipRecent: Int = 12, maxFacts: Int = 12, maxMoments: Int = 2,
                        budgetTokens: Int? = nil, note: Bool = false, mark: Bool = true,
-                       proposed: [MemoryProposal] = []) throws -> MemoryRecall {
+                       proposed: [MemoryProposal] = [], proposedMost: Int = MemoryProposal.most) throws -> MemoryRecall {
         lock.lock(); defer { lock.unlock() }
         let budget = budgetTokens ?? self.budgetTokens
         let now = clockFunction()
@@ -1498,11 +1501,14 @@ public final class MemoryStore: @unchecked Sendable {
             }
         }
         // Meaning's proposals (docs/MEANING.md): only from the budget the word ranking and the moments leave, never in
-        // a word row's place (a proposed line that holds a chosen one is left out); none, the default, is today's recall.
+        // a word row's place (a proposed line that holds a chosen one is left out), and at most `proposedMost` of them
+        // beyond what words chose (the measured K), closest first; none, the default, is today's recall.
+        var added = 0
         for p in proposed.sorted(by: { $0.closeness != $1.closeness ? $0.closeness > $1.closeness : $0.key < $1.key }) {
             guard let id = index.byKey[p.key], !out.contains(id), !index.core.contains(id), let f = entries[id]?.fact,
                   !chosen.contains(where: { Py.contains(bare(f.text), $0.bare) }) else { continue }
-            _ = take(f)
+            if added >= proposedMost { break }
+            if take(f) { added += 1 }
         }
         // Asked about food, what he can't eat comes first, then what he only dislikes
         let ordered = chosen.map(\.fact).enumerated().sorted { a, b in
