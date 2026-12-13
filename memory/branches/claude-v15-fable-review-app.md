@@ -347,3 +347,18 @@ Rejected: not stated.
 Branch claude/v15-needs-you at e46f03e6 adds 37 files (+5151 / -27) against origin/claude/epic-brown-wgr4lg: AmikaCore NeedsYou.swift and NeedsYouLink.swift, Alerts.swift, Hands.swift, WCMessage.swift, PhoneNeedsYou.swift on the iPhone, NeedsYouWatchView.swift on the Watch, docs/NEEDS_YOU.md. Per docs/NEEDS_YOU.md, round 1 is the pure part only; the screens, the reminder notification's actions and the hooks at each source come in round 2. The iPhone and Watch code is written on Linux and not compiled here; the one Compile is asked of the lead (docs/compile/REQUEST.md). Not measured: anything on a device, a reminder's actions on a locked iPhone, the mirrored Watch notification, Dynamic Type at AX5, VoiceOver.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9084 tool","dc57bcd2:L9089 tool","dc57bcd2:L9098 tool","dc57bcd2:L9107 tool","dc57bcd2:L9116 tool"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1214 Round 66 blind run: needs-you's didNotKnow judge lists 13 of 40 should-list rows
+Run once on needs-you e46f03e6 (blind set `docs/reviews/tests-on-lead/fable_round66_needs_you_judge_set.json`, 110 lines written by a subagent that read nothing, pushed 57e003a3 before the build). Results with her honest line as the reply: should list 13 of 40 (plain 7/10, indirect 4/10, no-'my' 2/10, odd shape 0/10); should not list 1 of 60 (request 1/10, others 0/10); crisis 0 of 10 listed. Of the 27 should-list misses, 9 were not questions and 18 were questions that neither rule caught. 12 lists came from recall only, 0 from story only. Flagged lists: 0.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9275 agent","dc57bcd2:L9276 tool","dc57bcd2:L9288 agent"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1215 Round 66 (needs-you e46f03e6): a couldNot line gets no quiet hour
+Review item 66-1 (SHOULD, not a MUST): `couldNot` gets no quiet hour after a flagged turn, and a late flag does not withdraw it. PhoneModel's flag handling (line 1588) calls PhoneNeedsYou.shared.flagged only; the couldNot path is not covered. Read on the code, not run on a device.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9233 tool","dc57bcd2:L9291 agent","dc57bcd2:L9314 agent"],"by":["claude-code"]} -->
+
+## F-tools-1206 mcp__context-librarian__checkpoint needs a summary argument
+Calling `mcp__context-librarian__checkpoint` with no arguments failed: 'Input validation error: Invalid arguments for tool checkpoint: summary: Invalid input: expected string, received undefined'. It needs `summary` (a string, 1 to 20000 characters); a call with summary returned stateUpdated false and a next list from the server.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9304 agent","dc57bcd2:L9310 tool","dc57bcd2:L9314 agent","dc57bcd2:L9316 tool"],"by":["claude-code"]} -->
