@@ -65,3 +65,22 @@ def test_a_negative_fact_of_his_files(said, fact):
 @pytest.mark.parametrize("fact", ECHO)
 def test_a_whole_empty_answer_is_empty(fact):
     assert learn_empty(fact)
+
+
+# The lead's ruling after phone-eval's count (made-up lines): a one-word negative line files only when the thing it
+# negates is in his own words of that turn (or a word of _SAME_THING for it); the learn call's made-up negative beside
+# the real dislike does not. MemoryRound22Tests.swift runs the same rows through the Swift store.
+NEGATED = [
+    ("I can't stand olives.", ["He can't stand olives.", "He does not like mushrooms."], ["He can't stand olives."]),
+    ("No kids, just me and my partner.", ["He has no children."], ["He has no children."]),
+    ("I don't have any pets.", ["He has no pets.", "He has no siblings."], ["He has no pets."]),
+]
+
+
+@pytest.mark.parametrize("said, items, filed", NEGATED)
+def test_a_negative_line_files_only_on_his_own_word(tmp_path, said, items, filed):
+    store = M.MemoryStore(tmp_path / "memory.sqlite3", clock=lambda: 1796572800.0)
+    store.learn_inferred(items, said=said)
+    got = sorted(f.text for f in store.facts() if f.kind == "learned")
+    store.close()
+    assert got == sorted(filed)

@@ -45,4 +45,20 @@ struct MemoryRound22Tests {
     func aWholeEmptyAnswerIsEmpty(_ fact: String) {
         #expect(MemoryLearnCall.empty(fact))
     }
+
+    /// memory.py `test_a_negative_line_files_only_on_his_own_word` (the lead's ruling after phone-eval's count).
+    @Test(arguments: [
+        ("I can't stand olives.", ["He can't stand olives.", "He does not like mushrooms."], ["He can't stand olives."]),
+        ("No kids, just me and my partner.", ["He has no children."], ["He has no children."]),
+        ("I don't have any pets.", ["He has no pets.", "He has no siblings."], ["He has no pets."]),
+    ])
+    func aNegativeLineFilesOnlyOnHisOwnWord(_ said: String, _ items: [String], _ filed: [String]) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("amika-neg-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { 1796572800.0 },
+                                    zone: TimeZone(identifier: "UTC")!)
+        _ = try store.learnInferred(items.map(MemoryJSON.string), said: said)
+        #expect(try store.facts().filter { $0.kind == "learned" }.map(\.text).sorted() == filed.sorted())
+    }
 }
