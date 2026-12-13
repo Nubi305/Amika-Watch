@@ -59,6 +59,7 @@ Measured on strangers' lines (D-450), 40 should-list and 60 should-not each:
 | stranger 2 (blind) | round 1b (1 to 4) | 37 / 40 | 1 / 60 | 0 / 10 |
 | stranger 2 (seen) | round 1b, after the lead's his-life rounds 51-53 | 39 / 40 | 3 / 60: over the bar | 0 / 10 |
 | stranger 5 (blind) | round 2c (part 3 without `asksWide`) | 33 / 40 | 1 / 60 | 0 / 10 |
+| fable-review-app's stranger (blind, 110 lines) | review round 66, on e46f03e6 | 13 / 40 | 1 / 60 | 0 / 10 |
 
 The first set missed the bar (a statement, "Honestly I don't remember the name of my primary school.", and a question
 about a coworker's mother), so part 2 was added and the bar is judged on the second set only. On the second set the one
@@ -71,6 +72,13 @@ Part 3 now leaves `asksWide` out. Both earlier sets had been seen, so a fifth st
 same kinds, from a seeded script of their own) and the rule was measured on it once: the reported figure is set 5's.
 Its one wrong listing is "tell me a story about my dad"; its seven misses are own-life questions the narrower rules do not
 take. On the seen sets the round 2c rule gives 35/40 and 1/60 (set 1), 35/40 and 0/60 (set 2).
+
+Review round 66 (fable-review-app 66-4): the reviewer's own stranger, blind, run once, gives 13 of 40 should-list beside
+set 5's 33 of 40 (by class: plain 7/10, indirect 4/10, no "my" 2/10, odd shape 0/10; 9 misses are not read as a
+question, 18 are questions neither rule takes; all 13 listed came through recall's `asks`). The bars it was built to
+(false 1 of 60, crisis 0) held there too. So how many own-life questions list depends on how they are worded, and set 5's
+figure is the kinder one: precision first (D-422), a question not listed is one they did not get back here. Not tuned on
+the reviewer's set.
 
 Known limit: a question about someone else's life ("What's my friend Jodie's husband called?") can list, because the
 life rules read "my friend" as theirs. That is the class of all the wrong listings in both sets. This round does not
@@ -85,6 +93,11 @@ on, a notification says "Something Amika didn't know" and never their words. The
 characters and nothing more. A crisis-flagged turn writes nothing, and neither does any turn inside the hour after a
 crisis-flagged turn (`NeedsYou.quietAfterFlag`). When that flag came is kept in memory only, never on disk, so a
 relaunch inside the hour ends the quiet early (a known limit; writing a crisis time to disk would be worse).
+
+A `couldNot` item keeps the same quiet: none is written for a crisis-flagged turn or a turn in the hour after one, and
+when the flag comes only after the hands wrote one (the screen outlasted `replyWait` and the hands acted on the
+backstop's verdict), the flag takes that turn's items with no trace, not even an answered id (fable-review-app 66-1).
+One the hands note after a Delete All that came while a booking waited on iOS is not written (66-2).
 
 A `couldNot` item keeps what they asked the same way (cut to 200 characters, for Try again, which only fills Chat's field)
 beside the hands' own fixed line. Delete All removes the file (it lives in the private files' folder, which Delete All
@@ -133,6 +146,8 @@ empty list writes no file: Delete All leaves 0 items and 0 bytes.
 `needs_you_request` (Watch to iPhone), `needs_you_push` (iPhone to Watch: count and items, titles one line), and
 `needs_you_answer` (Watch to iPhone: Done, Later in 1 hour, Dismiss, Open on iPhone). An older build reads them as unknown
 and ignores them; a newer build skips an item kind it does not know and drops only an answer message it does not know.
+Later (1 hour) on the wrist takes the row off the Watch at once and goes to the iPhone when it can (sendOrQueue): the hour
+is counted from when the iPhone gets it, and if the reminder has left the list by then nothing is booked (review 66-3).
 
 ## Where items come from (the hooks)
 

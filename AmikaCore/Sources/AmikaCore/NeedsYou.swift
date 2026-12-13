@@ -286,10 +286,14 @@ public struct NeedsYouList: Codable, Sendable, Equatable {
 
     /// The hands could not set what was asked (their refusal outcome). `line`: the hands' own fixed line; `title`:
     /// the thing's title; `asked`: what they asked, for Try again (never sent: it fills the field).
+    /// As with didNotKnow (fable-review-app 66-1): nothing is written for a turn inside the hour after a crisis-flagged
+    /// turn (`lastFlagged`).
     @discardableResult
-    public mutating func couldNot(turn: String, title: String, line: String, asked: String, now: Date) -> Bool {
+    public mutating func couldNot(turn: String, title: String, line: String, asked: String, now: Date,
+                                  lastFlagged: Date? = nil) -> Bool {
+        if let lastFlagged, now.timeIntervalSince(lastFlagged) < NeedsYou.quietAfterFlag { return false }
         // What they asked is kept as a question is: cut to `NeedsYou.questionKept` characters, in the private file only.
-        add(NeedsYouItem(id: "couldNot:\(turn)", kind: .couldNot, title: title,
+        return add(NeedsYouItem(id: "couldNot:\(turn)", kind: .couldNot, title: title,
                          detail: line + "\n" + NeedsYou.cut(asked, NeedsYou.questionKept),
                          at: now.timeIntervalSince1970, source: turn), now: now)
     }
@@ -400,6 +404,12 @@ public struct NeedsYouList: Codable, Sendable, Equatable {
     public mutating func wipe() {
         items = []
         answered = [:]
+    }
+
+    /// The crisis screen flagged turn `turn` after its items were written (fable-review-app 66-1): they go with no
+    /// trace, not even an answered id, so nothing kept says a message was flagged.
+    public mutating func forget(turn: String) {
+        items.removeAll { ($0.kind == .couldNot || $0.kind == .didNotKnow) && $0.source == turn }
     }
 
     private mutating func close(_ i: Int, now: Date) {

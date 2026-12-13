@@ -220,6 +220,45 @@ struct NeedsYouStoreTests {
         }
     }
 
+    /// fable-review-app 66-1: a couldNot keeps the quiet hour after a flag, and a flag that comes after the hands wrote
+    /// one takes it with no trace (no answered id).
+    @Test func aFlagKeepsCouldNotQuietAndTakesWhatWasWritten() {
+        var list = NeedsYouList()
+        let flag = day0
+        let inTheHour = list.couldNot(turn: "t1", title: "Remind me to call Pim", line: "I couldn't set that reminder.",
+                                      asked: "Remind me to call Pim", now: flag.addingTimeInterval(600), lastFlagged: flag)
+        let after = list.couldNot(turn: "t2", title: "Remind me to call Pim", line: "I couldn't set that reminder.",
+                                  asked: "Remind me to call Pim", now: flag.addingTimeInterval(3700), lastFlagged: flag)
+        #expect(!inTheHour)
+        #expect(after)
+        list.couldNot(turn: "t3", title: "Remind me to water the made-up fern", line: "I couldn't set that reminder.",
+                      asked: "Remind me to water the made-up fern", now: flag.addingTimeInterval(3800))
+        list.forget(turn: "t3")
+        #expect(list.visible(now: flag.addingTimeInterval(3900)).map(\.source) == ["t2"])
+        #expect(list.answered.isEmpty)
+        let dir = tempDir()
+        NeedsYouFile(directory: dir).write(list)
+        let text = (try? String(contentsOf: NeedsYouFile(directory: dir).url, encoding: .utf8)) ?? ""
+        #expect(!text.contains("t3") && !text.contains("fern"))
+    }
+
+    /// The app's side of 66-1 and 66-2 (app source, read as text): a flag drops that turn's items, a flagged turn and
+    /// one in the quiet hour write no couldNot, and a Delete All between the hands' start and their note writes nothing.
+    @Test func theAppKeepsTheFlagAndDeleteAllFromCouldNot() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let store = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneNeedsYou.swift"), encoding: .utf8)
+        let hands = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
+        #expect(store.contains("list.forget(turn: id)"))
+        #expect(store.contains("wipes == self.wipes, !flaggedTurns.contains(turn)"))
+        #expect(store.contains("now: now, lastFlagged: lastFlagged)"))
+        #expect(store.contains("wipes += 1"))
+        #expect(hands.contains("let wipes = PhoneNeedsYou.shared.wipes"))
+        let begin = try #require(hands.range(of: "let wipes = PhoneNeedsYou.shared.wipes")).lowerBound
+        let act = try #require(hands.range(of: "if let failed = await act(reply)")).lowerBound
+        #expect(begin < act)  // read before the booking waits on iOS
+    }
+
     @Test func theInventoryOfPrivateFilesNamesIt() {
         #expect(PrivateFiles.all.contains(NeedsYouFile.name))
         #expect(PrivateFiles.needsYou == "needs-you.json")

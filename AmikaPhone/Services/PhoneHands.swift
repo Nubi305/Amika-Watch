@@ -79,7 +79,8 @@ final class PhoneHands {
         }
         // needs-you: a booking iOS did not take lists a couldNot item, with the hands' own line for it (from `act`'s tries).
         triedLast = []
-        defer { noteCouldNot(turn: turnId ?? id, asked: text, byTheirWords: read != nil, ifNotAllowed: reply.ifBookingFails) }
+        let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it
+        defer { noteCouldNot(turn: turnId ?? id, asked: text, byTheirWords: read != nil, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
         if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }
         outcomes.record(turnId, HandsOutcome.of(reply, intent: read?.0))
         // "Which one should I cancel?": his next turn may answer it (round 6).
@@ -218,12 +219,12 @@ final class PhoneHands {
     private var triedLast: [(HandsBooking, HandsBookResult)] = []
 
     /// needs-you: when a booking their own words asked for (not a confirm or an undo) was not taken, it waits on them.
-    private func noteCouldNot(turn: String, asked text: String, byTheirWords asked: Bool, ifNotAllowed: String?) {
+    private func noteCouldNot(turn: String, asked text: String, byTheirWords asked: Bool, ifNotAllowed: String?, wipes: Int) {
         defer { triedLast = [] }
         guard asked, triedLast.contains(where: { $0.1 != .booked }),
               let line = HandsLine.acted(triedLast.filter { $0.1 != .booked }, cancelRefused: [], cancelledToo: 0,
                                          ifNotAllowed: ifNotAllowed, clock: HandsClock(now: Date(), timeZone: .current)) else { return }
-        PhoneNeedsYou.shared.couldNot(turn: turn, asked: text, line: line)
+        PhoneNeedsYou.shared.couldNot(turn: turn, asked: text, line: line, wipes: wipes)
     }
 
     /// needs-you: the reminders whose time passed, still in the ledger (HandsLedger.fired), read when the list is read.

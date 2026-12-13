@@ -49,7 +49,7 @@ import Testing
             .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
         // needs-you: a refused booking also lists a couldNot item, from a defer before the unchanged line (noteCouldNot).
         #expect(s.contains("if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }"))
-        #expect(s.contains("PhoneNeedsYou.shared.couldNot(turn: turn, asked: text, line: line)"))  // needs-you: noteCouldNot
+        #expect(s.contains("PhoneNeedsYou.shared.couldNot(turn: turn, asked: text, line: line, wipes: wipes)"))  // needs-you: noteCouldNot
         #expect(s.contains("func outcome(turnId: String) -> HandsOutcome? { outcomes.take(turnId) }"))
         #expect(s.contains("outcomes = HandsOutcomes()"))
     }

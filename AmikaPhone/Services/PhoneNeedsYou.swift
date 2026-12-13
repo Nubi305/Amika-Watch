@@ -31,6 +31,8 @@ final class PhoneNeedsYou {
     /// When the crisis screen last flagged a turn: no didNotKnow is written for the hour after (NeedsYou.quietAfterFlag).
     @ObservationIgnored private var lastFlagged: Date?
     @ObservationIgnored private var flaggedTurns: Set<String> = []
+    /// How many Delete Alls this run has seen: what began before one writes nothing after it.
+    @ObservationIgnored private(set) var wipes = 0
 
     private init() {
         // A UI test starts from nothing and leaves no file: one test's items never reach the next (Compile 49053342535).
@@ -97,9 +99,11 @@ final class PhoneNeedsYou {
     // MARK: - Hooks at the sources
 
     /// The hands could not set what they asked (HandsOutcome.refused). `line`: the hands' own fixed line.
-    func couldNot(turn: String, asked: String, line: String, now: Date = Date()) {
-        guard !DeleteAll.Unfinished.pending(.standard) else { return }
-        list.couldNot(turn: turn, title: NeedsYou.oneLine(asked), line: line, asked: asked, now: now)
+    /// `wipes`: `wipes` when the hands began; a Delete All since (a booking waiting on iOS across it) writes nothing
+    /// (fable-review-app 66-2). A flagged turn, or one in the hour after a flag, writes nothing (66-1).
+    func couldNot(turn: String, asked: String, line: String, wipes: Int, now: Date = Date()) {
+        guard !DeleteAll.Unfinished.pending(.standard), wipes == self.wipes, !flaggedTurns.contains(turn) else { return }
+        list.couldNot(turn: turn, title: NeedsYou.oneLine(asked), line: line, asked: asked, now: now, lastFlagged: lastFlagged)
         save(now: now)
     }
 
@@ -107,6 +111,8 @@ final class PhoneNeedsYou {
     func flagged(_ id: String, now: Date = Date()) {
         lastFlagged = now
         flaggedTurns.insert(id)
+        list.forget(turn: id)  // a couldNot the hands wrote before the flag came (66-1)
+        save(now: now)
     }
 
     /// Turn `id` ended (PhoneModel.screenEnds): when her whole reply is her honest line to their question about their
@@ -206,6 +212,7 @@ final class PhoneNeedsYou {
 
     /// Delete All: nothing is left (the file goes with PhonePrivateFiles.deleteAll as well).
     func wipe() {
+        wipes += 1
         list.wipe()
         items = []
         askedAbove = nil
