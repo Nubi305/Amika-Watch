@@ -450,3 +450,40 @@ the parity rules that file sets.
 ### PRIVACY.md
 
 Placed in PRIVACY.md's table ("Where each kind of data lives") on this branch, marked as not made by the app yet.
+
+## Recall by meaning: the wiring (part 2)
+
+Her turn's recall can take rows meaning proposes. `MemoryStore.recall(…, proposed:)` is phone-memory's hook (on the
+lead at b438e069): proposed rows only come from the budget that words and moments leave, never in a word row's place,
+and a proposed line that holds a chosen one is left out. This branch adds the proposer and the app's side.
+
+- `MeaningRecall.proposals(for:near:store:within:)` (AmikaCore). It proposes facts at closeness 0.60 or more whose
+  owners the ask names, or that name none, best first. The owner check uses her memory's own people (`store.people()`)
+  and `MemoryRules.relation` and synonyms, with no new word list. It never sends NaN.
+  - It waits `within` at most. A query not read by then is dropped and recall goes by words alone. The turn waits
+    `BrainSession.meaningWait`, 60 ms (phone-turn's line).
+  - It offers the best 3. The measured setup takes K = 3 rows beyond what words chose; until recall caps that itself
+    (asked of phone-memory: `MemoryProposal.most`), a row words chose uses one of the 3.
+- It is chosen on blind set A before held-back set B's one run: `union@0.60,K3,own` in
+  `tools/meaning_recall_probe.py`. On set B it meets "no shared word" exactly (16/30), keeps "shared" at 20/20 and
+  "nothing on topic" at 4/20, and misses "near-miss look-alikes ≤ words" by 1 (15 vs 14). The reviewer's set judges
+  once. If it misses a bar, the hook ships with no proposer.
+- The Swift proposer gives the probe's rows: sets A and B, 90 asks each, 0 differ, largest closeness gap 6e-05
+  (`MeaningRecallRealFilesTests`, real files only, not in git). One quirk is kept from the probe: memory.py's
+  synonyms put "mum" and "mother" in different owner groups.
+- `MeaningEncoder.query` is `@concurrent async` and waits with Task.sleep (68-6). No synchronous query remains, so a
+  query never runs on, or sleeps on, its caller's actor (`aQueryNeverHoldsItsCallersActor`).
+- `PhoneMeaning`: `proposer(store:)` for the turn, `atLaunch` and `afterTurn` (one fill at a time, at utility priority,
+  saved with `saveVectors`), and `forgetAll` (it ends the fill and drops every vector). A ranker rebuilt for a new
+  screen model is seeded again from the store.
+- Two tripwires.
+  - `MeaningFillTripwireTests`: no vector is made while the export carries them; the export line is on the lead.
+  - `MeaningForgetTripwireTests`: once an app file calls PhoneMeaning's proposer, afterTurn or atLaunch, PhoneModel
+    must call `PhoneMeaning.forgetAll()` after `PhoneHerMind.shared.wipe()` in Delete All's `wipeThisPhone`, and in
+    `memoryReplaced()`.
+  - The callers and those lines are phone-turn's, in `docs/meaning-hooks/`.
+- Not measured yet:
+  - fill time per fact and facts per turn;
+  - MeaningNear's memory at 2000 rows;
+  - first sound with and without meaning;
+  - battery and heat on the iPhone (only the phone can show that).
