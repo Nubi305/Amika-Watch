@@ -107,7 +107,7 @@ struct ForgetSpokenTests {
         var said: [String] = []
         var kept: BrainKeptTurn?
         let box = KeptBox()
-        for try await text in turn.snapshots("Forget that.", verdict: nil, context: context, turnId: "k2", closed: line,
+        for try await text in turn.snapshots("Forget that.", verdict: nil, context: context, closed: line, turnId: "k2",
                                              finished: { box.set($0.turn.kept) }) { said.append(text) }
         await turn.settled()
         kept = box.value

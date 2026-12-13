@@ -1923,8 +1923,8 @@ extension PhoneModel {
             // history, her memory's turn, Chat, the Watch, the outbox: BrainSession.said). A flagged turn keeps her reply.
             let offered = verdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(heard)) ?? nil)
             snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
-                                          extra: NothingDone.extra(route.path, acted: false), turnId: id,
-                                          closed: offered.map(ForgetSpoken.line(offered:))) { ending.kept = $0.turn.kept }
+                                          closed: offered.map(ForgetSpoken.line(offered:)),
+                                          extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)
             guard !gone(id) else { brain.untimed(id); return true }

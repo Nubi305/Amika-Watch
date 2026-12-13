@@ -254,14 +254,17 @@ final class MemoryUITests: XCTestCase {
         let facts = openCard(app)
         XCTAssertEqual(facts.count, 2, "card facts: \(facts.allElementsBoundByIndex.map { $0.label })")
         screenshot(app, "learned-card")
-        let forget = app.buttons.matching(identifier: "learnedForget").firstMatch
+        // Forget on the knees fact: one tap. Not the canoe fact: on the screen seed "I restore old radios…" may say it,
+        // so its Forget opens the confirm sheet (Compile 49045527626; pinned in LearnedCardSeedTests).
+        let forget = app.buttons.matching(NSPredicate(format: "identifier == 'learnedForget' AND label CONTAINS 'knees'")).firstMatch
         XCTAssertTrue(forget.exists)
         forget.tap()
+        XCTAssertFalse(app.sheets.firstMatch.exists, "the knees fact's Forget is one tap")
         let one = NSPredicate(format: "count == 1")
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: one, object: facts)], timeout: 5), .completed,
                        "after Forget on one: \(facts.count)")
         // Keep on the other: the card goes, the fact stays in her memory
-        app.buttons.matching(identifier: "learnedKeep").firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier == 'learnedKeep' AND label CONTAINS 'canoe'")).firstMatch.tap()
         XCTAssertFalse(app.descendants(matching: .any)["learnedCard"].waitForExistence(timeout: 2))
     }
 

@@ -150,7 +150,7 @@ extension BrainPhoneTurn {
     /// hands. The stream ends with `BrainTurnFailed` when she said nothing (the model failed or gave nothing).
     /// Ending the stream (Stop, barge-in) cancels her turn and with it the model's reply. `finished` gets the turn.
     public func snapshots(_ text: String, verdict: CareNotice?, context: BrainTalkContext, includeHealth: Bool = false,
-                          extra: [String] = [], turnId: String = UUID().uuidString, closed: String? = nil,
+                          closed: String? = nil, extra: [String] = [], turnId: String = UUID().uuidString,
                           finished: @escaping @Sendable (BrainPhoneTurnResult) -> Void = { _ in }) -> AsyncThrowingStream<String, Error> {
         let box = UncheckedBox(self)
         // The epoch he asked in (review fable-core round 7): read now, not when the turn's place in the chain comes.
