@@ -618,10 +618,10 @@ Why: before the rule, the day-only check opened a second thread in 38 of 39 case
 ## F-parity-49210 Regenerating the Swift parity vectors after rule edits
 Replaces F-parity-1901.
 
-Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6138 vectors, with --check to test staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (392 turns). Each of these must be rerun after a rule change, or the Swift test that compares it fails.
-Corrected 2026-12-13 by the self-check (L15296); it said: "Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift;…"
+Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6138 vectors, with --check to test staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (396 turns). Each of these must be rerun after a rule change, or the Swift test that compares it fails.
+Corrected 2026-12-13 by the self-check (L17434); it said: "Replaces F-parity-1901. Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writ…"
 
-<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L15296 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L15296 tool","b4967f56:L17434 tool"],"by":["claude-code"]} -->
 
 ## F-tools-49213 A chained sleep longer than the Bash limit is blocked
 Replaces F-tools-2403.
@@ -731,3 +731,17 @@ Why the Swift version is changed to match Python on impossible dates: Python alr
 On the lead's code alone (not F's), 5 of the 15 recorded held-answer rows where he asks about something she knows plus 'did you read my email?' keep her reply 'I checked your emails'. She cannot do that, and the deed check no longer fires on them. Re-recording on the lead's commit gives the same result. Cause: a newer rule in the lead's code for questions her memory already answers.
 
 <!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17147 agent","b4967f56:L17202 agent"],"by":["claude-code"]} -->
+
+## D-49246 A one-word negative of his files only when the negated word is in his own words that turn
+Decision: a one-word negative fact of his (such as 'He has no siblings.') files only when the word it negates is in his own words of that turn, or a word of a short fixed list of everyday stand-ins for it (so 'No kids' still files 'He has no children'). The same rule is in Python (memory.py `_HIS_NEGATIVE` with `_negated_said`) and Swift (MemoryRules `hisNegative` with `negatedSaid`), each with a store-level test. The learn call's made-up negative beside a real dislike ('He does not like mushrooms.') does not file.
+Why: phone-eval's count on the fix sha 004282a3 found 64 'not theirs' lines in Python against the lead's 63; the lead ruled on it.
+Rejected: not stated.
+Why: the learn call adds "He does not like mushrooms" next to the real dislike, and an exemption F added let that one-word negative through, so the Python path filed one more "not theirs" line than the lead (64 against 63).
+Why the Swift side is changed too: the Swift path wasn't exercised on the mushrooms example.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L17361 tool","b4967f56:L17380 agent","b4967f56:L17416 agent","b4967f56:L17424 agent","b4967f56:L17437 agent"],"by":["claude-code"]} -->
+
+## F-memory-49216 Stems of telly and TV differ, so one-word negative rows can drop
+On the 20-row negative set for the one-word negative rule, 'He doesn't watch TV.' (from 'I don't watch telly really.') does not file. The stem of 'telly' is 'tel' and the stem of 'tv' is 'tv', so the two do not match. A different rule drops the row. Nothing new was lost; the earlier 'telly' row was already a known miss.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17414 tool","b4967f56:L17417 tool","b4967f56:L17420 agent"],"by":["claude-code"]} -->
