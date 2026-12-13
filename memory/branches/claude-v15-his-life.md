@@ -665,3 +665,24 @@ Of the made-up values that stand with the gate shut, none has her sentence say w
 Deed care's own sentence splitter (which the agent may not change) cuts "$38.50" into "$38." and "50.". The recall care check now reads a decimal like 58.20 as one sentence and one number in both Python and Swift. When a decimal is in what was said earlier, the part after the point counts as its own number again. A decimal in her own reply still reads as one number, so a wrong "6.4" cannot pass on a 6. This was the one failing deed-care test before the full run passed (pushed as 09da6edd).
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11974 agent"],"by":["claude-code"]} -->
+
+## D-1845 Digit runs are capped at 15 digits in both recall care ports; Python first, Swift after the lead's fix sha
+Decision: a digit run longer than 15 digits is not read as a number, in recall_care.py and the Swift BrainCare.swift. The Python side (decimal whole and fraction, k form, number-word runs) is done and tested first; the Swift side waits for the lead's fix sha, because it edits the same lines.
+Why: the lead's MUST item (no digit run traps in recall care); the audit found four unbounded sites (decimal whole and fraction, k form, number-word hundred multiplication), and the Python long-run tests fail 32 without the cap.
+Rejected: writing the Swift side now, since it would collide with the lead's fix on the same lines (agent's reasoning, L12229).
+Why: the other digit sites are already safe, so only four need the cap. The `BrainCare` times are `\d{1,2}`, the short year (`'98`) is `\d{2}`, plain digits are already filtered at 15 digits, the canon reader (1107) and the month and day reads (554, 1122) return an optional, and the deed `number()` helper is fed only by `\d{1,2}` / `\d{2}`.
+Why: with the cap in place the Python tests pass (840), so the Python side is finished and tested before the Swift side.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L12187 agent","3534add4:L12189 agent","3534add4:L12220 tool","3534add4:L12229 agent","3534add4:L12223 agent"],"by":["claude-code"]} -->
+
+## D-1846 54c2 merges on the lead's ruling; no draft 3
+Decision: 54c2 merges, with both blind counts written as they are in KNOWN_ISSUES and 70-1 as the named cost. No draft 3. The real-week count decides the next step (F-rules-01).
+Why: the lead's ruling: "54c2 MERGES, with both blind counts written as they are in KNOWN_ISSUES ... No draft 3." The lead's order: the lead's fix sha first, then merge the lead into 54c2, gate, push, send the sha.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12107 tool","3534add4:L12111 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1847 54c2 blind round: wrong values cut 10 of 20 with and without 54c2; one new general-knowledge loss
+Reviewer's blind round on his-life 54c2 (95 made-up cases): wrong values cut 10 of 20 with 54c2 and 10 of 20 without it (no gain on this set). General-knowledge answers changed 2 of 20, inside the bar of 2; one of those is new with 54c2 (a question about a month's days, where an earlier line of his holds the month's name next to an unrelated number). Right answers lost 1 of 15 on both versions, inside the bar of 1. Ordinary lines changed 2 of 40 on both versions, over the bar of 0; the reviewer says recall care caused neither.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12069 agent","3534add4:L12107 tool"],"by":["claude-code"]} -->
