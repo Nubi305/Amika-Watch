@@ -888,3 +888,27 @@ ways-in's instrumented Compile 49037406572 (ac4aa3f5): at every link opened with
 Why: A whole class of link tests measured a relaunch, not the state they built
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-133 DeleteAllUITests.testTheWrongWordDeletesNothing was stale, not slow: the footer is one Text of two sentences since Keep
+The test asked for a static text whose label is exactly DeleteAll.confirmation. Since 4e006219 the footer is Text(DeleteAll.confirmation + ' ' + DeleteAll.exportedFiles) (PhoneViews.swift, DeleteAllSection), so no element has the first sentence alone and no wait or drag can find it (Compiles 49033008384 and 49043247179 on phone-turn, both read as a lazy-list wait). Fixed on the lead in 9f1415c7: the footer is matched by a predicate (label BEGINSWITH the confirmation) and must contain the exported-files sentence; the lead's Compile 49046635612 probes the class. Lesson for UI tests: when an exact-label query fails, print the labels on screen before adding waits; two sentences joined in one Text are one element.
+Why: A UI test red on the lead for weeks was read as a wait problem twice
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-134 ways-in Compile 49044898314 green: links in UI tests go through the system with a pid check; 12 tests passed
+Compile 49044898314 on d435ea1a (ways-in round 54c, code 070c3602): apple and core-mac green. In the apple log: KeepMemoryUITests.testOpenInAmikaWithTheExportSheetUpShowsTheFile and 11 WaysInUITests passed (flagged ask gets the crisis reply; a link that starts the app shows the card with nothing under it reachable; ask runs once; card stays when the app closes the sheet under it; audit and audit at the largest size; card over the keyboard; through the background and two links; over a sheet already up; while a sheet comes in; while a sheet goes). Log saved in the lead's scratch as waysin_49044898314.log. Not merged yet: at fable-review-app for its read (D-447 pins, the pid check, ways past lint_ui_links.py).
+Why: The run that settles F-ci-132 on a simulator
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-135 Nightly 49032989540 apple (rest): first run in days to reach the iPhone UI tests; 4 tests red and a 115-minute timeout
+Nightly CI 49032989540 on 177c8231, job apple (rest) (150821253557): 27 tests passed, 4 failed twice, then the step timed out at 115 minutes, so later tests never ran. (1) and (2) AuditEvidenceUITests testMindDownloadAskAtTheLargestSizeNamedElementsAuditedWhole and testVoiceFooterHeightsAtTheDefaultAndTheLargestSize: SettingsNav.swift:56 could not tap settingsGroup.mind / settingsGroup.voice ('no Her Mind row', 'no Voice & Listening row'). Reading, not verified on a simulator: SettingsNav.open swipes up only, a full swipe can carry rows 3 and 4 past the visible zone at the largest size. Sent to phone-amika (print the rows on failure per F-ci-133, short drags both ways, one Compile). (3) DeleteAllUITests.testTheWrongWordDeletesNothing: the stale exact-label footer match, fixed on the lead in 9f1415c7 (F-ci-133), measured by Compile 49046635612. (4) EasySetupUITests.testNewScreensPassTheAuditLargestLight at :888 'OK closes her mind's ready notice', 623 s then 2157 s: the audit's second pass moved Home by a median 527 pt and left OK at y 796 under the tab bar (791), hittable false; the tap did nothing. Sent to easy-setup (place OK and assert hittable before the tap; bound the test's time). The nightlies of 2026-12-08 to 2026-12-11 (787b986f) failed this job at the AmikaCore swift test step, so they never ran these. apple (dynamic) in the same run: the Pair screen at the largest size (D-416). Log saved in the lead's scratch as nightly_rest_49032989540.log.
+Why: main needs a fully green lead run; these reds are new beside D-416 and were hidden while the job stopped at the swift te
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-136 Lead Compile 49046635612 green on f71a2bfb (batch 20): the Delete All footer test passes; phone-turn's WatchTurnDoor mov
+Compile 49046635612 on f71a2bfb: apple and core-mac green; BUILD SUCCEEDED and TEST BUILD SUCCEEDED with phone-turn's merge 285b3764 (WatchTurnDoor out of PhoneModel) in the tree. Probe AmikaPhoneUITests/DeleteAllUITests: testTheWrongWordDeletesNothing passed (51 s) with the footer matched by how its label begins plus the exported-files sentence (9f1415c7); testABusyAmikaOffersDeleteAnywayWithAWarning passed (85 s). This test was red in the nightly 49032989540 and in phone-turn's Compiles 49033008384 and 49043247179. No IPA was built for batch 20 (no user-visible change); the hand-over build stays 49044961323. Log saved in the lead's scratch as lead_49046635612.log.
+Why: Closes the weeks-old Delete All red (F-ci-133) with a measurement, and is the first compile of the merged WatchTurnDoor
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
