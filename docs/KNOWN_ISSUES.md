@@ -318,8 +318,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   background and two links give one card, which stays through the background and back; a link that starts the app
   shows the card with nothing under it reachable; Apple's audit at the default and largest sizes. Not measured: VoiceOver's focus landing on the card and coming
   back where it was at Done (the app posts a screen change; a UI test cannot run VoiceOver), the app switcher's
-  snapshot while the card is up (whatever iOS takes of the scene's windows), and a permission alert from iOS on screen
-  (its level is the system's).
+  snapshot while the card is up (whatever iOS takes of the scene's windows), a permission alert from iOS on screen
+  (its level is the system's), any of it on a real iPhone (LAB 17 line L), and whether the presented card of Compile
+  49023911059 really took the sheet under it (that run had no process check; it showed the same fresh-app signature).
 - **Ways in: a flagged turn dropped after its tell gets no cover** (reviewer round 51-2, by reading). The cover
   (CrisisSheetRule) shows the card for a flagged turn the door drops at its entry: Send's queue full, or a turn that
   enters while Delete All already runs. A flagged turn told while it waits its place, or while it sits in Send's queue,
