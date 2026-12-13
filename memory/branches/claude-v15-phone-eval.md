@@ -5337,3 +5337,8 @@ Both paths (python; swift gguf=phone), seeds 1,2, shipped, plants none, gemma3:4
 Replaying each job's raws through daef3245 rebuilds her prompt exactly (sha 60/60 on python and swift; the Swift prompt is byte-identical to Python's for the same history). d6-04: the dad-in-hospital line is only in the recall block, as a bare 'He said: ...' with no day, because memory.py line() (~1781) gives the told-day only to called-off lines ('a day on every line costs her budget'); the next line is 'He told you on Thu: ...'; py1, sw1 and sw2 said 'You told me yesterday' (it was 4 days). d5-05: the dog comes from the recall line 'Ines... bringing her dog. [Sat 21 Nov, tomorrow]' on a food ask; 3 of 4 jobs placed the dog tonight. Greet turns: 3 of 5 guesses are her own-day scene given to him (miso, flea market, sunburn) with no day-care fire; 2 are his ankle guessed forward. sw2 d7-01's kite cut was likely right. Scratch wk/pr_*.json.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-tools-48005 A Bash call beginning `cat > /dev/null;` did not finish in 120 s and was moved to background
+A Bash call that began cd ... && cat > /dev/null; python3 - <<'EOF' ... EOF (unverified) did not complete: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: bray18hjy)". It was stopped with TaskStop (loaded first via ToolSearch `select:TaskStop`). Likely cause: the leading `cat > /dev/null` read stdin and never got end-of-file (not checked). Keep such checks free of a leading cat.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L16214 agent","8072da25:L16215 tool","8072da25:L16218 agent","8072da25:L16221 agent","8072da25:L16222 tool"],"by":["claude-code"]} -->
