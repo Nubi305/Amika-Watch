@@ -3738,3 +3738,34 @@ true whole 17 of 20** (c9ca7f18: 18), the same as the old lead 129402db. It is 5
 target gets deed care's "can't see prices" line, from the lead's deed care. Every other count is the same: made-up
 stays 6 of 40, honest whole 29 of 30, ordinary changed 2 of 36, rhetorical changed 3 of 30, why complaint 8 of 10
 stay, why musing 0 of 10 changed.
+
+## Round 56: phone-turn b5bc7485..dc121666 (58ae4209 the WatchTurnDoor move; dc121666 the footer check and 54-1)
+
+Reproduced on Linux at dc121666 (AmikaCore: WatchTurnDoorMove, Round42/46/48/49 wipe, AppReviewRound13Watch,
+Round52KeptReply, Round53FixedLineAgain and my round 54 tests: 65 tests in 10 suites, all pass; my 54-1 test, which
+failed on b5bc7485, passes). PhoneModel and the UI test are read only; its Compile 49043247179 was not read here.
+
+**No MUST. No SHOULD. Two NIT. From this read it can merge on a green Compile.**
+
+1. **58ae4209 is a move, by reading every call site against the old code** (talk_request chunk, text_request,
+   talk_start, talk_interrupted, the assemblers' clock, Delete All's begin, end and its walk over the assemblers,
+   the idea arrival, `phoneSpeaks`). The guards and their order are the same in each; nothing became async and
+   nothing left the main actor; the marker closure reads the same `DeleteAll.Unfinished.pending(.standard)` at
+   each ask. What differs, none of it visible by reading:
+   - three loops now change the door's state for every id first and run the model's side effects after (the
+     assemblers' clock, Delete All's walk over the assemblers, the end of the wipe where the dropped ids are
+     cleared before the marker is cleared rather than after); none of those side effects reads the door's state;
+   - a chunk that is taken reads the clock once where the old code read it twice (start and arrival of a first
+     chunk are now the same instant);
+   - **56-1 (NIT)** `assemblers` and `finishedTalks` were observed properties of the model and now sit inside
+     `@ObservationIgnored watchDoor`. No view could read them (both were private, read only in the model's own
+     methods), so no view loses an update; it is still a change the commit's "no change of behaviour" does not name.
+2. **The UI test still tests the same thing.** The same footer string, by exact match, and the final
+   `XCTAssertTrue(footer.exists)` stands: with the footer absent the loop ends after 3 drags and 11 s of waiting and
+   the assert fails. **56-2 (NIT)**: each drag moves the list up a fifth of the screen, up to three fifths; the test
+   then relies on the tap in `ask` finding the field wherever it now is. Not measured here.
+3. **54-1 is fixed, and no resend gets silence or the line twice, by reading and by test.** `fixedLineAgain` answers
+   nil when the ledger says gone, so the manager falls to the usual path and sends reply_gone; when it answers
+   parts the manager delivers them and breaks, so the usual path does not send them again. An empty answer remains
+   only where the Watch already has every part and has not confirmed, as for any turn. The line is one text part,
+   so the part filter cannot drop a piece of it.
