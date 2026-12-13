@@ -121,6 +121,9 @@ final class MemoryUITests: XCTestCase {
         // The window passes: Undo goes, and the fact stays gone.
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: undo)
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 20), .completed, "Undo still offered after its 10 s")
+        // What is true after a Forget does not depend on the 10 s window (the lead, round 4d): the sentence stays.
+        XCTAssertTrue(app.descendants(matching: .any)["memoryAfterForgetStays"].waitForExistence(timeout: 5),
+                      "the after-Forget sentence went with the Undo window")
         XCTAssertFalse(facts(app).matching(NSPredicate(format: "label == %@", label)).firstMatch.exists)
         XCTAssertEqual(labels(app, scrollBack: false).count, 11)
     }
