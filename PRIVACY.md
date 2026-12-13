@@ -54,7 +54,7 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
 | Meaning vectors (not made by the app yet: this row says how they will be kept). To find memories that say the same thing in other words, the iPhone turns each of her facts about you into 384 numbers, with a model already inside the app (the crisis screen's, without its crisis part). They are not your words, but they are made from them. | iPhone: in that fact's own row in her memory's file, in app files excluded from backup. Read again after a launch for chat lines. Never sent anywhere; not in "Keep her memory" files. | As long as the fact | Forget or Fix of the fact removes its numbers. Delete All removes all of them. | <!-- AmikaCore/Sources/AmikaCore/MeaningEncoder.swift; AmikaCore/Sources/AmikaCore/MeaningRank.swift; docs/MEANING.md -->
 | Crash and hang reports (Apple's MetricKit) | iPhone: `Application Support/Diagnostics`, excluded from backups | Until you delete them | Settings > Debug Info > Delete Diagnostics, or Delete All. They leave only when you tap Share Diagnostics. | <!-- AmikaPhone/Services/DeviceDiagnostics.swift; AmikaCore/Sources/AmikaCore/DeviceDiagnostics.swift -->
 | Settings, your helpline country, the lite persona | iPhone and Watch app storage (UserDefaults) | Until you change them | Delete All resets them; Settings > Lite Amika > Delete Lite Data clears the persona | <!-- AmikaCore/Sources/AmikaCore/Settings.swift (crisisCountry); AmikaPhone/Models/PhoneModel.swift (wipeThisPhone, wipeLite) -->
-| The Mac's address and Face ID lock switch; the Bridge API key | iPhone app storage; the key in the Keychain | Until you change them | Kept by Delete All, so a paired Mac stays paired. Remove the app to remove them. | <!-- AmikaCore/Sources/AmikaCore/DeleteAll.swift (keptKeys, keychain) -->
+| The Mac's address and Face ID lock switch, the Watch's record of the last Delete All it carried out (id and time), the "Keep downloaded model files" choice, when diagnostics were last deleted, the wipe's own unfinished mark; the Bridge API key | iPhone app storage; the key in the Keychain | Until you change them | Kept by Delete All, so a paired Mac stays paired. Remove the app to remove them. | <!-- AmikaCore/Sources/AmikaCore/DeleteAll.swift (keptKeys, keychain) -->
 | Model files: her voice (Kokoro), Silero VAD, her mind (downloaded once, with your consent) and the crisis screen. They hold no data about you. | Bridge: `MODEL_DIR`. iPhone: inside the app (bundled), or app storage (LiteModels, PhoneModels), excluded from backup, never sent anywhere. | Until deleted | Delete All and Delete Lite Data keep the iPhone's downloaded files by default, so they are not downloaded again; Settings > Her mind on this iPhone > "Keep downloaded model files" decides. Your consent to her mind's download always goes with Delete All, so it asks again. Delete `MODEL_DIR` by hand on the PC. | <!-- bridge/model_files.py; AmikaPhone/Services/LiteVoice.swift; AmikaPhone/Services/ModelDownloads.swift; AmikaCore/Sources/AmikaCore/ModelFetch.swift (ModelKeep) -->
 | Amika's art (her look, made on your PC; not data about you) | PC: `ART_PACK_DIR` (never in git). iPhone and Watch: app storage (ArtPack), excluded from backup. Served only on your LAN or tailnet. | Until deleted, or two checks in a row find no art on the PC | Delete All or Settings > Amika > Remove Downloaded Art clears the iPhone and Watch copies. The PC keeps it, so the devices fetch it again at the next connection; to remove it for good, delete the folder on the PC. | <!-- bridge/art_pack.py; AmikaPhone/Services/ArtPackSync.swift; AmikaWatch/Services/ArtPackReceiver.swift; docs/ALIVE.md -->
 | Reminders, timers and alarms she sets on the iPhone (Mac away, or the iPhone as her mind) | iPhone: its own notifications and AlarmKit alarms, and a list of up to 64 of them (time, kind, the words of the reminder) in an app file excluded from backup so she can list and cancel them. An alarm's notification shows "Alarm", not your words | Until it rings, you cancel it, or Delete All | Delete All removes the list, her alarms and timers, and her pending notifications | <!-- AmikaPhone/Services/PhoneHands.swift; AmikaCore/Sources/AmikaCore/Hands.swift (HandsLedger) -->
@@ -146,7 +146,10 @@ line, without content, when a message to the Watch fails. <!-- bridge/logging_se
 
 ## Who else sees anything
 
-- **Hugging Face**, for her mind's download (above), and for the Bridge's voice files if you fetch them there.
+- **Hugging Face**, for plain downloads of public files at pinned versions; nothing of yours is sent:
+  (1) her mind's download on the iPhone, with your consent (above); (2) the Bridge's Lite Amika voice files, when you tap
+  "Download the Kokoro voice from your PC" or run `python -m bridge.model_files fetch`; (3) model weights, only if you
+  run the art tools (your reference image stays on your machine). <!-- PhoneModels/phone_models.json; bridge/model_files.py; art/generate.py; art/README.md -->
 - **Google and Microsoft**, only if you connect Gmail or Outlook. The Bridge reads recent mail metadata and sends a
   reply only after you confirm it. You sign in on your PC with your own OAuth app. <!-- bridge/mail_sources.py; bridge/connect.py -->
 - **OpenAmika** runs on your PC, but which model its brain uses is set in OpenAmika, not here. If you give it a cloud
@@ -160,18 +163,16 @@ line, without content, when a message to the Watch fails. <!-- bridge/logging_se
   the pairing code. <!-- bridge/config.py; bridge/pairing.py -->
 - **Your home network:** on home Wi-Fi the iPhone may use plain HTTP, with a warning. Anyone on that network could
   read it, the API key included. The iPhone refuses plain HTTP to any address outside your LAN. <!-- AmikaCore/Sources/AmikaCore/BridgeClient.swift -->
-- **Hugging Face**, when the Bridge first fetches Lite Amika's voice files (after you tap "Download the Kokoro voice from
-  your PC", or `python -m bridge.model_files fetch`): plain downloads of public files at pinned commits; nothing of
-  yours is sent. <!-- bridge/model_files.py -->
-- **Hugging Face**, only if you run the art tools, to download pinned model weights. Your reference image stays on
-  your machine. <!-- art/generate.py; art/README.md -->
 - **Open-Meteo**, only with a Mac and Weather on: the Bridge sends your location rounded to about 1 km and gets the
   forecast; no account and no key. <!-- amika-watch-bridge/bridge/weather.py -->
 - **Bark**, only if you list it in `ALERT_CHANNELS`: alerts go to your own bark-server or the public `api.day.app`.
   With `BARK_ENCRYPTION_KEY` the whole alert is encrypted; on the public server without a key it says only "Amika" and
   the kind of alert. <!-- amika-watch-bridge/bridge/alerts.py; docs/BARK.md -->
-- **Your own Home Assistant**, through OpenAmika, only if you set it up and turn Home on (off by default). Whether
-  every action waits for your Yes: not re-read for this page (D-38). <!-- amika-watch-bridge/bridge/day_context.py; amika-watch-bridge/bridge/home.py -->
+- **Your own Home Assistant**, only if you set it up. The Bridge never talks to it and never holds its token: OpenAmika
+  reaches it, with the token in OpenAmika's own config. Every action that changes a device waits for your Yes on the
+  Watch. Its two read tools (what is on, the date and time) run without asking, as would a tool whose name marks it
+  as a read (list, get, read, search, query, describe); the Bridge's config check refuses any other tool set to run on
+  its own. With the Home switch on (off by default), her context says whether the home is connected. <!-- amika-watch-bridge/bridge/home.py; amika-watch-bridge/bridge/approvals.py; amika-watch-bridge/bridge/day_context.py -->
 
 ## Amika is an AI
 
