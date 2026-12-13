@@ -309,7 +309,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   written; each line is read alone and with his lines just before and after it (the same conversation, within 10
   minutes), and when a pair flags neither half is quoted. The other half is looked up in all of his kept chat
   history (500 lines at most), across midnight and across the page's end; a line whose other half is no longer kept
-  is read without it. Quick Ideas are read one at a time, never paired. Checked by tests with made-up lines only.
+  is read without it. The line right after a flagged line in the same conversation and window is not quoted either
+  (an ordinary one too). Quick Ideas are read one at a time, never paired. A crisis phrase split over three turns
+  is not read as one, by the live screening or by Our Story: only pairs are. Checked by tests with made-up lines only.
   Whether the words are removed when the conversation ends is the person's choice and is open
   (docs/drafts/PRIVACY_phone_first.md, OPEN 1). Builds before this date say "Nothing about it is saved." in
   Settings > Crisis support; that sentence was not true of the words.
