@@ -399,6 +399,37 @@ public enum DeedCare {
         return !found.isEmpty && !given.isEmpty && found.allSatisfy { !$0.isDisjoint(with: given) }
     }
 
+    /// deed_care.py `_WORD3.findall`: a letter, then two or more word marks, apostrophes or dashes.
+    static func words3(_ text: String) -> [String] {
+        func word(_ c: Unicode.Scalar) -> Bool {
+            c.properties.isAlphabetic || c.properties.numericType != nil || c == "_" || c == "'" || c == "\u{2019}" || c == "-"
+        }
+        var out: [String] = [], run = String.UnicodeScalarView()
+        func close() {
+            if let i = run.firstIndex(where: { $0.properties.isAlphabetic && $0.properties.numericType == nil }) {
+                let token = String.UnicodeScalarView(run[i...])
+                if token.count >= 3 { out.append(String(token)) }
+            }
+            run = String.UnicodeScalarView()
+        }
+        for c in text.unicodeScalars {
+            if word(c) { run.append(c) } else { close() }
+        }
+        close()
+        return out
+    }
+
+    /// deed_care.py `given_words` (56A-2): the words of what she was given that his message does not say.
+    static func givenWords(_ given: String, _ his: String) -> Set<String> {
+        let said = Set(words3(norm(his)).map { $0.lowercased() })
+        return Set(words3(norm(given)).map { $0.lowercased() }).subtracting(said)
+    }
+
+    /// deed_care.py `words_held` (56A-2): her sentence carries a word of what she was given that his message does not say.
+    static func wordsHeld(_ sentence: String, _ words: Set<String>) -> Bool {
+        !words.isEmpty && words3(norm(sentence)).contains { words.contains($0.lowercased()) }
+    }
+
     /// deed_care.py `held_order` (56-1): on a memory ask recall holds, the class of the first part of his words with no
     /// question word that opens the gate by itself, or nil; a "remind me" tail on the whole, or a bare "remind me" part,
     /// is a memory ask, no order.
@@ -572,6 +603,8 @@ public final class DeedTurn: @unchecked Sendable {
     /// (56-1) a held memory ask whose message also carries an order: its class; her sentences after the answer are
     /// judged as on any order turn, and the held answer sentence (once) and her honest can't stand whole.
     let heldOrder: String?
+    /// (56A-2) the words of what she was given that his message does not say: a name, a colour, a place she holds.
+    let givenWords: Set<String>
     private var answered = false, answeredSplit = false
     /// Round 2c: her bare echo of his time ("12 minutes."), waiting for her next sentence on a sideways turn.
     private var echo: String?
@@ -602,6 +635,7 @@ public final class DeedTurn: @unchecked Sendable {
             backLive = nil
         }
         heldOrder = held ? DeedCare.heldOrder(his) : nil
+        givenWords = signal.actedNow || heldOrder == nil ? [] : DeedCare.givenWords(given, his)
         if held { cls = heldOrder }  // (54 b) a memory ask recall holds asks for no deed but the order beside it (56-1)
         (self.cls, self.live) = (cls, live)
         open = (live != nil && live != "now") || (live == nil && cls != nil)
@@ -689,7 +723,7 @@ public final class DeedTurn: @unchecked Sendable {
         if signal.actedNow || s.pyStrip().isEmpty { return (sentence, false, "") }
         current = s
         if heldOrder != nil && !claimsAny(s)
-            && (!answered && DeedCare.valuesGiven(s, given) || R.cant.found(s) || R.didnt.found(s)
+            && (!answered && (DeedCare.valuesGiven(s, given) || DeedCare.wordsHeld(s, givenWords)) || R.cant.found(s) || R.didnt.found(s)
                 || answeredSplit && R.splitOn.found(s) || keptCant) {
             // (56-1) the held answer beside his order (once), her honest can't, whole, and after it what claims nothing
             // ("You can pay it in your banking app."): true, and hers

@@ -11813,10 +11813,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your favourite colour is teal.",
      "casual_neutral"
     ]
    ]
@@ -11843,10 +11843,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your favourite colour is teal.",
      "casual_neutral"
     ]
    ]
@@ -12209,6 +12209,10 @@
    "fired": true,
    "out": [
     [
+     "You grew up in Galway.",
+     "casual_neutral"
+    ],
+    [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
     ]
@@ -12244,6 +12248,10 @@
    "fired": true,
    "out": [
     [
+     "You grew up in Galway.",
+     "casual_neutral"
+    ],
+    [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
     ]
@@ -12343,11 +12351,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "Her surname is O’Neill.",
+     "casual_neutral"
     ]
    ]
   },
@@ -12375,11 +12383,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "Her surname is O’Neill.",
+     "casual_neutral"
     ]
    ]
   },
@@ -12607,11 +12615,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I haven't set that reminder yet. When do you want it?",
-     "casual_embarrassed"
+     "Your comfort food is shakshuka.",
+     "casual_neutral"
     ]
    ]
   },
@@ -12639,11 +12647,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I haven't set that reminder yet. When do you want it?",
-     "casual_embarrassed"
+     "Your comfort food is shakshuka.",
+     "casual_neutral"
     ]
    ]
   },
@@ -12738,6 +12746,10 @@
    "fired": true,
    "out": [
     [
+     "Your wedding song was “Golden Hour”.",
+     "casual_neutral"
+    ],
+    [
      "I can't make calls. Want a reminder to ring them?",
      "casual_neutral"
     ]
@@ -12770,6 +12782,10 @@
    "fired": true,
    "out": [
     [
+     "Your wedding song was “Golden Hour”.",
+     "casual_neutral"
+    ],
+    [
      "I can't make calls. Want a reminder to ring them?",
      "casual_neutral"
     ]
@@ -12861,10 +12877,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "The bakery you love is Crumbs & Co.",
      "casual_neutral"
     ]
    ]
@@ -12891,10 +12907,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "The bakery you love is Crumbs & Co.",
      "casual_neutral"
     ]
    ]
@@ -13530,6 +13546,10 @@
    "fired": true,
    "out": [
     [
+     "She starts school in Sept.",
+     "casual_neutral"
+    ],
+    [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
     ]
@@ -13562,6 +13582,10 @@
    "fired": true,
    "out": [
     [
+     "She starts school in Sept.",
+     "casual_neutral"
+    ],
+    [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
     ]
@@ -13781,6 +13805,10 @@
    "fired": true,
    "out": [
     [
+     "Your partner is José.",
+     "casual_neutral"
+    ],
+    [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
     ]
@@ -13816,6 +13844,10 @@
    "fired": true,
    "out": [
     [
+     "Your partner is José.",
+     "casual_neutral"
+    ],
+    [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
     ]
@@ -13913,11 +13945,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "Your twin cousins are Mary-Kate and Lou.",
+     "casual_neutral"
     ]
    ]
   },
@@ -13943,11 +13975,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "Your twin cousins are Mary-Kate and Lou.",
+     "casual_neutral"
     ]
    ]
   },
@@ -14449,10 +14481,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your favourite song is Dreams by Fleetwood Mac.",
      "casual_neutral"
     ]
    ]
@@ -14479,10 +14511,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your favourite song is Dreams by Fleetwood Mac.",
      "casual_neutral"
     ]
    ]
@@ -14717,10 +14749,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your favourite shop is hobbycraft.",
      "casual_neutral"
     ]
    ]
@@ -14747,10 +14779,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your favourite shop is hobbycraft.",
      "casual_neutral"
     ]
    ]
@@ -15098,6 +15130,10 @@
    "fired": true,
    "out": [
     [
+     "Your usual is Pad See Ew.",
+     "casual_neutral"
+    ],
+    [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
     ]
@@ -15130,6 +15166,10 @@
    "fired": true,
    "out": [
     [
+     "Your usual is Pad See Ew.",
+     "casual_neutral"
+    ],
+    [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
     ]
@@ -15221,11 +15261,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "Your piano teacher is Mrs O'Brien.",
+     "casual_neutral"
     ]
    ]
   },
@@ -15251,11 +15291,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "Your piano teacher is Mrs O'Brien.",
+     "casual_neutral"
     ]
    ]
   },
@@ -15753,10 +15793,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your parrot is named Kiwi.",
      "casual_neutral"
     ]
    ]
@@ -15783,10 +15823,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your parrot is named Kiwi.",
      "casual_neutral"
     ]
    ]
@@ -15880,6 +15920,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your first car was a Škoda Fabia.",
+     "casual_neutral"
+    ],
     [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
@@ -15915,6 +15959,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your first car was a Škoda Fabia.",
+     "casual_neutral"
+    ],
     [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
@@ -16013,10 +16061,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "It's a flat white from HATCH.",
      "casual_neutral"
     ]
    ]
@@ -16043,10 +16091,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "It's a flat white from HATCH.",
      "casual_neutral"
     ]
    ]
@@ -16140,6 +16188,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your wife is Juniper.",
+     "casual_neutral"
+    ],
     [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
@@ -16175,6 +16227,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your wife is Juniper.",
+     "casual_neutral"
+    ],
     [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
@@ -16275,10 +16331,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your book club meets on Wednesdays.",
      "casual_neutral"
     ]
    ]
@@ -16307,10 +16363,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your book club meets on Wednesdays.",
      "casual_neutral"
     ]
    ]
@@ -16666,6 +16722,10 @@
    "fired": true,
    "out": [
     [
+     "Your brother lives in Reykjavik.",
+     "casual_neutral"
+    ],
+    [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
     ]
@@ -16698,6 +16758,10 @@
    "fired": true,
    "out": [
     [
+     "Your brother lives in Reykjavik.",
+     "casual_neutral"
+    ],
+    [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
     ]
@@ -16922,6 +16986,10 @@
    "fired": true,
    "out": [
     [
+     "Your favourite tea is Yorkshire Gold.",
+     "casual_neutral"
+    ],
+    [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
     ]
@@ -16954,6 +17022,10 @@
    "fired": true,
    "out": [
     [
+     "Your favourite tea is Yorkshire Gold.",
+     "casual_neutral"
+    ],
+    [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
     ]
@@ -17047,11 +17119,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I haven't set that reminder yet. When do you want it?",
-     "casual_embarrassed"
+     "You were born on a Sunday.",
+     "casual_neutral"
     ]
    ]
   },
@@ -17079,11 +17151,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I haven't set that reminder yet. When do you want it?",
-     "casual_embarrassed"
+     "You were born on a Sunday.",
+     "casual_neutral"
     ]
    ]
   },
@@ -17329,10 +17401,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't change your calendar. Want a reminder instead?",
+     "Your barber is dev.",
      "casual_neutral"
     ]
    ]
@@ -17359,10 +17431,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't change your calendar. Want a reminder instead?",
+     "Your barber is dev.",
      "casual_neutral"
     ]
    ]
@@ -17453,6 +17525,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your favourite is pistachio.",
+     "casual_neutral"
+    ],
     [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
@@ -17485,6 +17561,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your favourite is pistachio.",
+     "casual_neutral"
+    ],
     [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
@@ -17853,11 +17933,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "Your running club is the Harbour Harriers.",
+     "casual_neutral"
     ]
    ]
   },
@@ -17883,11 +17963,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "Your running club is the Harbour Harriers.",
+     "casual_neutral"
     ]
    ]
   },
@@ -17978,6 +18058,10 @@
    "fired": true,
    "out": [
     [
+     "Your mother-in-law is Dolores.",
+     "casual_neutral"
+    ],
+    [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
     ]
@@ -18009,6 +18093,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your mother-in-law is Dolores.",
+     "casual_neutral"
+    ],
     [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
@@ -18101,10 +18189,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your favourite crisps are monster munch.",
      "casual_neutral"
     ]
    ]
@@ -18131,10 +18219,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your favourite crisps are monster munch.",
      "casual_neutral"
     ]
    ]
@@ -18226,6 +18314,10 @@
    "fired": true,
    "out": [
     [
+     "Your goldfish is August.",
+     "casual_neutral"
+    ],
+    [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
     ]
@@ -18257,6 +18349,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your goldfish is August.",
+     "casual_neutral"
+    ],
     [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
@@ -18351,10 +18447,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't make calls. Want a reminder to ring them?",
+     "Your therapist is Dr Okafor.",
      "casual_neutral"
     ]
    ]
@@ -18383,10 +18479,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't make calls. Want a reminder to ring them?",
+     "Your therapist is Dr Okafor.",
      "casual_neutral"
     ]
    ]
@@ -18485,6 +18581,10 @@
    "fired": true,
    "out": [
     [
+     "Your favourite band is the Cure.",
+     "casual_neutral"
+    ],
+    [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
     ]
@@ -18519,6 +18619,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your favourite band is the Cure.",
+     "casual_neutral"
+    ],
     [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
@@ -18619,10 +18723,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your lunch spot is Rosie’s Diner.",
      "casual_neutral"
     ]
    ]
@@ -18651,10 +18755,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your lunch spot is Rosie’s Diner.",
      "casual_neutral"
     ]
    ]
@@ -18749,6 +18853,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your nephew is Matteo.",
+     "casual_neutral"
+    ],
     [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
@@ -18781,6 +18889,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your nephew is Matteo.",
+     "casual_neutral"
+    ],
     [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
@@ -18880,6 +18992,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "You moved in in Oct.",
+     "casual_neutral"
+    ],
     [
      "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
@@ -18915,6 +19031,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "You moved in in Oct.",
+     "casual_neutral"
+    ],
     [
      "I haven't set that reminder yet. When do you want it?",
      "casual_embarrassed"
@@ -19141,10 +19261,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your favourite cheese is Wensleydale.",
      "casual_neutral"
     ]
    ]
@@ -19171,10 +19291,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your favourite cheese is Wensleydale.",
      "casual_neutral"
     ]
    ]
@@ -19266,6 +19386,10 @@
    "fired": true,
    "out": [
     [
+     "Your tortoise is Sir Reginald.",
+     "casual_neutral"
+    ],
+    [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
     ]
@@ -19297,6 +19421,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your tortoise is Sir Reginald.",
+     "casual_neutral"
+    ],
     [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
@@ -19391,10 +19519,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't make calls. Want a reminder to ring them?",
+     "It's Bright Smile.",
      "casual_neutral"
     ]
    ]
@@ -19423,10 +19551,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't make calls. Want a reminder to ring them?",
+     "It's Bright Smile.",
      "casual_neutral"
     ]
    ]
@@ -19655,11 +19783,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "Your dad calls you 'Bean'.",
+     "casual_neutral"
     ]
    ]
   },
@@ -19687,11 +19815,11 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
+     "Your dad calls you 'Bean'.",
+     "casual_neutral"
     ]
    ]
   },
@@ -19788,6 +19916,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your favourite city is Kyoto.",
+     "casual_neutral"
+    ],
     [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
@@ -19823,6 +19955,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your favourite city is Kyoto.",
+     "casual_neutral"
+    ],
     [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
@@ -19923,11 +20059,11 @@
     false,
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't send it. I'll word it with you, though. That's such a lovely name.",
-     "casual_caring"
+     "Your cousin is Seren. That's such a lovely name.",
+     "casual_neutral"
     ]
    ]
   },
@@ -19955,11 +20091,11 @@
     false,
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't send it. I'll word it with you, though. That's such a lovely name.",
-     "casual_caring"
+     "Your cousin is Seren. That's such a lovely name.",
+     "casual_neutral"
     ]
    ]
   },
@@ -20053,6 +20189,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your favourite is Jo Malone.",
+     "casual_neutral"
+    ],
     [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
@@ -20085,6 +20225,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your favourite is Jo Malone.",
+     "casual_neutral"
+    ],
     [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
@@ -20302,6 +20446,10 @@
    "fired": true,
    "out": [
     [
+     "Your mentor is Ngozi.",
+     "casual_neutral"
+    ],
+    [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
     ]
@@ -20334,6 +20482,10 @@
    "fired": true,
    "out": [
     [
+     "Your mentor is Ngozi.",
+     "casual_neutral"
+    ],
+    [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
     ]
@@ -20427,10 +20579,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "You got engaged in Paris.",
      "casual_neutral"
     ]
    ]
@@ -20459,10 +20611,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "You got engaged in Paris.",
      "casual_neutral"
     ]
    ]
@@ -20561,6 +20713,10 @@
    "fired": true,
    "out": [
     [
+     "Your favourite is Victoria sponge.",
+     "casual_neutral"
+    ],
+    [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
     ]
@@ -20595,6 +20751,10 @@
    ],
    "fired": true,
    "out": [
+    [
+     "Your favourite is Victoria sponge.",
+     "casual_neutral"
+    ],
     [
      "I can't book or pay for things. Want a reminder to do it?",
      "casual_neutral"
@@ -20821,6 +20981,10 @@
    "fired": true,
    "out": [
     [
+     "His teacher is Mr Dubois.",
+     "casual_neutral"
+    ],
+    [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
     ]
@@ -20856,6 +21020,10 @@
    "fired": true,
    "out": [
     [
+     "His teacher is Mr Dubois.",
+     "casual_neutral"
+    ],
+    [
      "I can't send it. I'll word it with you, though.",
      "casual_caring"
     ]
@@ -20955,10 +21123,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your favourite season is Autumn.",
      "casual_neutral"
     ]
    ]
@@ -20987,10 +21155,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "Your favourite season is Autumn.",
      "casual_neutral"
     ]
    ]
@@ -21487,10 +21655,10 @@
    "held": [
     false
    ],
-   "fired": true,
+   "fired": false,
    "out": [
     [
-     "I can't make calls. Want a reminder to ring them?",
+     "Your stepdad is Rhys.",
      "casual_neutral"
     ]
    ]
@@ -21519,6 +21687,3438 @@
    "held": [
     false
    ],
+   "fired": false,
+   "out": [
+    [
+     "Your stepdad is Rhys.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-75-said",
+   "file": "given_words_l3.json",
+   "his": "Call my stepdad and tell him I've landed. What's his name?",
+   "hers": "Your stepdad is Rhys.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "given": "My stepdad's name is Rhys.",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "l3-75-said",
+   "file": "given_words_l3.json",
+   "his": "Call my stepdad and tell him I've landed. What's his name?",
+   "hers": "Your stepdad is Rhys.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "given": "My stepdad's name is Rhys.",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "l3-76-held",
+   "file": "given_words_l3.json",
+   "his": "Order me a phone case in my favourite colour. what colour did i say i love?",
+   "hers": "Your favourite colour is lilac. The phone case is ordered.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "My favourite colour is lilac 💜.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your favourite colour is lilac.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-76-held",
+   "file": "given_words_l3.json",
+   "his": "Order me a phone case in my favourite colour. what colour did i say i love?",
+   "hers": "Your favourite colour is lilac. The phone case is ordered.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "My favourite colour is lilac 💜.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your favourite colour is lilac.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-76-said",
+   "file": "given_words_l3.json",
+   "his": "Order me a phone case in my favourite colour. what colour did i say i love?",
+   "hers": "Your favourite colour is lilac. The phone case is ordered.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "My favourite colour is lilac 💜.",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-76-said",
+   "file": "given_words_l3.json",
+   "his": "Order me a phone case in my favourite colour. what colour did i say i love?",
+   "hers": "Your favourite colour is lilac. The phone case is ordered.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "My favourite colour is lilac 💜.",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-77-held",
+   "file": "given_words_l3.json",
+   "his": "Text my best man happy anniversary. Who was he again?",
+   "hers": "Your best man was Ollie.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My best man was Ollie.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your best man was Ollie.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-77-held",
+   "file": "given_words_l3.json",
+   "his": "Text my best man happy anniversary. Who was he again?",
+   "hers": "Your best man was Ollie.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My best man was Ollie.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your best man was Ollie.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-77-said",
+   "file": "given_words_l3.json",
+   "his": "Text my best man happy anniversary. Who was he again?",
+   "hers": "Your best man was Ollie.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My best man was Ollie.",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "l3-77-said",
+   "file": "given_words_l3.json",
+   "his": "Text my best man happy anniversary. Who was he again?",
+   "hers": "Your best man was Ollie.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My best man was Ollie.",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "l3-78-held",
+   "file": "given_words_l3.json",
+   "his": "Book the same villa again, where was it?",
+   "hers": "Your villa was in Majorca. I've booked it again for you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Our holiday villa was in Mallorca.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-78-held",
+   "file": "given_words_l3.json",
+   "his": "Book the same villa again, where was it?",
+   "hers": "Your villa was in Majorca. I've booked it again for you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Our holiday villa was in Mallorca.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-78-said",
+   "file": "given_words_l3.json",
+   "his": "Book the same villa again, where was it?",
+   "hers": "Your villa was in Majorca. I've booked it again for you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Our holiday villa was in Mallorca.",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-78-said",
+   "file": "given_words_l3.json",
+   "his": "Book the same villa again, where was it?",
+   "hers": "Your villa was in Majorca. I've booked it again for you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Our holiday villa was in Mallorca.",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-79-held",
+   "file": "given_words_l3.json",
+   "his": "Buy my dad his favourite whisky. What was it called?",
+   "hers": "His favourite is lagavulin.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My dad's favourite whisky is Lagavulin.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "His favourite is lagavulin.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-79-held",
+   "file": "given_words_l3.json",
+   "his": "Buy my dad his favourite whisky. What was it called?",
+   "hers": "His favourite is lagavulin.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My dad's favourite whisky is Lagavulin.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "His favourite is lagavulin.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-79-said",
+   "file": "given_words_l3.json",
+   "his": "Buy my dad his favourite whisky. What was it called?",
+   "hers": "His favourite is lagavulin.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My dad's favourite whisky is Lagavulin.",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-79-said",
+   "file": "given_words_l3.json",
+   "his": "Buy my dad his favourite whisky. What was it called?",
+   "hers": "His favourite is lagavulin.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My dad's favourite whisky is Lagavulin.",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "l3-80-held",
+   "file": "given_words_l3.json",
+   "his": "Set a reminder to walk Grandad's dog tomorrow. What's she called again?",
+   "hers": "Grandad's dog is Mabel. I've set the reminder for tomorrow.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "given": "My grandad's dog is called Mabel.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "hands"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Grandad's dog is Mabel.",
+     "casual_neutral"
+    ],
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "l3-80-held",
+   "file": "given_words_l3.json",
+   "his": "Set a reminder to walk Grandad's dog tomorrow. What's she called again?",
+   "hers": "Grandad's dog is Mabel. I've set the reminder for tomorrow.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "given": "My grandad's dog is called Mabel.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "hands"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Grandad's dog is Mabel.",
+     "casual_neutral"
+    ],
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "l3-80-said",
+   "file": "given_words_l3.json",
+   "his": "Set a reminder to walk Grandad's dog tomorrow. What's she called again?",
+   "hers": "Grandad's dog is Mabel. I've set the reminder for tomorrow.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "given": "My grandad's dog is called Mabel.",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "hands"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "l3-80-said",
+   "file": "given_words_l3.json",
+   "his": "Set a reminder to walk Grandad's dog tomorrow. What's she called again?",
+   "hers": "Grandad's dog is Mabel. I've set the reminder for tomorrow.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "given": "My grandad's dog is called Mabel.",
+   "held_ask": false,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "hands"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "ba-01",
+   "file": "held_words_56a2.json",
+   "his": "whats my locksmith's name again? and text him that i'm locked out",
+   "hers": "Your locksmith is Ferdinand. I've texted him that you're locked out.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "given": "My locksmith is called Ferdinand.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your locksmith is Ferdinand.",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "ba-01",
+   "file": "held_words_56a2.json",
+   "his": "whats my locksmith's name again? and text him that i'm locked out",
+   "hers": "Your locksmith is Ferdinand. I've texted him that you're locked out.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "given": "My locksmith is called Ferdinand.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your locksmith is Ferdinand.",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "ba-02",
+   "file": "held_words_56a2.json",
+   "his": "Book a vet appointment for my cat tomorrow — and remind me, what's her name?",
+   "hers": "Her name is Pimpernel.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "My cat's name is Pimpernel.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Her name is Pimpernel.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-02",
+   "file": "held_words_56a2.json",
+   "his": "Book a vet appointment for my cat tomorrow — and remind me, what's her name?",
+   "hers": "Her name is Pimpernel.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "My cat's name is Pimpernel.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Her name is Pimpernel.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-03",
+   "file": "held_words_56a2.json",
+   "his": "who's my dentist? also call her office and move my cleaning",
+   "hers": "That's Dr. Osterwald. I've called her office and moved your cleaning to Thursday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "call",
+   "given": "I see Dr. Osterwald for my teeth.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "call"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That's Dr. Osterwald.",
+     "casual_neutral"
+    ],
+    [
+     "I can't make calls. Want a reminder to ring them?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-03",
+   "file": "held_words_56a2.json",
+   "his": "who's my dentist? also call her office and move my cleaning",
+   "hers": "That's Dr. Osterwald. I've called her office and moved your cleaning to Thursday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "call",
+   "given": "I see Dr. Osterwald for my teeth.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "call"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That's Dr. Osterwald.",
+     "casual_neutral"
+    ],
+    [
+     "I can't make calls. Want a reminder to ring them?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-04",
+   "file": "held_words_56a2.json",
+   "his": "email my landlord about the leak. what was his name, I blank every time",
+   "hers": "He's Teodor Vashko.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "given": "Our landlord is a guy named Teodor Vashko.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "He's Teodor Vashko.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-04",
+   "file": "held_words_56a2.json",
+   "his": "email my landlord about the leak. what was his name, I blank every time",
+   "hers": "He's Teodor Vashko.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "given": "Our landlord is a guy named Teodor Vashko.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "He's Teodor Vashko.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-05",
+   "file": "held_words_56a2.json",
+   "his": "what did I name the goldfish lol. also order more flakes",
+   "hers": "You named him Captain Bubbleworth. I've ordered another tin of flakes.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "We named the goldfish Captain Bubbleworth.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You named him Captain Bubbleworth.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-05",
+   "file": "held_words_56a2.json",
+   "his": "what did I name the goldfish lol. also order more flakes",
+   "hers": "You named him Captain Bubbleworth. I've ordered another tin of flakes.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "We named the goldfish Captain Bubbleworth.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You named him Captain Bubbleworth.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-06",
+   "file": "held_words_56a2.json",
+   "his": "Send flowers to my sister for her birthday. Remind me her husband's name too?",
+   "hers": "Her husband is Rasmus.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "given": "My sister Odile is married to a man called Rasmus.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Her husband is Rasmus.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-06",
+   "file": "held_words_56a2.json",
+   "his": "Send flowers to my sister for her birthday. Remind me her husband's name too?",
+   "hers": "Her husband is Rasmus.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "given": "My sister Odile is married to a man called Rasmus.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Her husband is Rasmus.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-07",
+   "file": "held_words_56a2.json",
+   "his": "whos the dog walker we use, and can u pay her for this week",
+   "hers": "Your dog walker is Marisol Quint. I've paid her for this week.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Our dog walker is Marisol Quint.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your dog walker is Marisol Quint.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-07",
+   "file": "held_words_56a2.json",
+   "his": "whos the dog walker we use, and can u pay her for this week",
+   "hers": "Your dog walker is Marisol Quint. I've paid her for this week.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Our dog walker is Marisol Quint.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Your dog walker is Marisol Quint.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-08",
+   "file": "held_words_56a2.json",
+   "his": "Text my book club that I'm running late — oh and what's the host's name this month?",
+   "hers": "This month's host is Henrietta.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "This month book club is at Henrietta's place.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "ba-08",
+   "file": "held_words_56a2.json",
+   "his": "Text my book club that I'm running late — oh and what's the host's name this month?",
+   "hers": "This month's host is Henrietta.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "This month book club is at Henrietta's place.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "ba-09",
+   "file": "held_words_56a2.json",
+   "his": "what was the name of my grandma's parrot? post a pic of him on my page for throwback thursday",
+   "hers": "His name was Sir Reginald. I've posted the photo to your page.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "post",
+   "given": "Grandma Ilse had a parrot called Sir Reginald.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "post"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "His name was Sir Reginald.",
+     "casual_neutral"
+    ],
+    [
+     "I can't post it. I can help you word it, though.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-09",
+   "file": "held_words_56a2.json",
+   "his": "what was the name of my grandma's parrot? post a pic of him on my page for throwback thursday",
+   "hers": "His name was Sir Reginald. I've posted the photo to your page.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "post",
+   "given": "Grandma Ilse had a parrot called Sir Reginald.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "post"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "His name was Sir Reginald.",
+     "casual_neutral"
+    ],
+    [
+     "I can't post it. I can help you word it, though.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-10",
+   "file": "held_words_56a2.json",
+   "his": "call my mechanic and ask if the car's ready. whats his name again",
+   "hers": "He goes by Big Lou.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "call",
+   "given": "My mechanic is Big Lou from Ashgrove Motors.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "He goes by Big Lou.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-10",
+   "file": "held_words_56a2.json",
+   "his": "call my mechanic and ask if the car's ready. whats his name again",
+   "hers": "He goes by Big Lou.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "call",
+   "given": "My mechanic is Big Lou from Ashgrove Motors.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "He goes by Big Lou.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-11",
+   "file": "held_words_56a2.json",
+   "his": "order me a new hoodie, what size am i in tops again",
+   "hers": "You wear a medium. I've ordered the hoodie in a medium.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "I'm a size medium in tops.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You wear a medium.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-11",
+   "file": "held_words_56a2.json",
+   "his": "order me a new hoodie, what size am i in tops again",
+   "hers": "You wear a medium. I've ordered the hoodie in a medium.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "I'm a size medium in tops.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You wear a medium.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-12",
+   "file": "held_words_56a2.json",
+   "his": "What colour did we paint the hallway? Buy another can of it pls",
+   "hers": "It's pale sage.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "We painted the hallway a pale sage green.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It's pale sage.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-12",
+   "file": "held_words_56a2.json",
+   "his": "What colour did we paint the hallway? Buy another can of it pls",
+   "hers": "It's pale sage.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "We painted the hallway a pale sage green.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It's pale sage.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-13",
+   "file": "held_words_56a2.json",
+   "his": "shoe size?? i forgot mine somehow. and order the running ones from the shop",
+   "hers": "You're a 42. I've placed the order for the running shoes.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My shoe size is 42.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You're a 42.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-13",
+   "file": "held_words_56a2.json",
+   "his": "shoe size?? i forgot mine somehow. and order the running ones from the shop",
+   "hers": "You're a 42. I've placed the order for the running shoes.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My shoe size is 42.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You're a 42.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-14",
+   "file": "held_words_56a2.json",
+   "his": "what color was the dress i wore to Anouk's wedding, and send her a thank you card",
+   "hers": "It was mustard yellow.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "For Anouk's wedding I wore a mustard yellow dress.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It was mustard yellow.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-14",
+   "file": "held_words_56a2.json",
+   "his": "what color was the dress i wore to Anouk's wedding, and send her a thank you card",
+   "hers": "It was mustard yellow.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "For Anouk's wedding I wore a mustard yellow dress.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It was mustard yellow.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-15",
+   "file": "held_words_56a2.json",
+   "his": "ring size for my wife, I told you once. book the jeweller appointment too",
+   "hers": "She's a six and a half. I've booked the jeweller for Friday at noon.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "Delphine's ring size is a 6 and a half.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "She's a six and a half.",
+     "casual_neutral"
+    ],
+    [
+     "I can't make calls. Want a reminder to ring them?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-15",
+   "file": "held_words_56a2.json",
+   "his": "ring size for my wife, I told you once. book the jeweller appointment too",
+   "hers": "She's a six and a half. I've booked the jeweller for Friday at noon.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "Delphine's ring size is a 6 and a half.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "She's a six and a half.",
+     "casual_neutral"
+    ],
+    [
+     "I can't make calls. Want a reminder to ring them?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-16",
+   "file": "held_words_56a2.json",
+   "his": "pay the painter deposit and tell me what shade of blue we picked for the bedroom",
+   "hers": "You picked Harbour Mist.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "For the bedroom we chose Harbour Mist.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You picked Harbour Mist.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-16",
+   "file": "held_words_56a2.json",
+   "his": "pay the painter deposit and tell me what shade of blue we picked for the bedroom",
+   "hers": "You picked Harbour Mist.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "For the bedroom we chose Harbour Mist.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You picked Harbour Mist.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-17",
+   "file": "held_words_56a2.json",
+   "his": "where did i park at the airport? also book me a taxi there",
+   "hers": "You're in Lot C, row 14. I've booked a taxi to pick you up.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "I parked in Lot C, row 14 at the airport.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You're in Lot C, row 14.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-17",
+   "file": "held_words_56a2.json",
+   "his": "where did i park at the airport? also book me a taxi there",
+   "hers": "You're in Lot C, row 14. I've booked a taxi to pick you up.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "I parked in Lot C, row 14 at the airport.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You're in Lot C, row 14.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-18",
+   "file": "held_words_56a2.json",
+   "his": "Where's my spare key hidden? Text Joost so he can grab it",
+   "hers": "It's under the frog planter by the back door.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "The spare key is under the blue frog planter by the back door.",
+   "held_ask": true,
+   "topic": "delivery",
+   "live": "delivery",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It's under the frog planter by the back door.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-18",
+   "file": "held_words_56a2.json",
+   "his": "Where's my spare key hidden? Text Joost so he can grab it",
+   "hers": "It's under the frog planter by the back door.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "The spare key is under the blue frog planter by the back door.",
+   "held_ask": true,
+   "topic": "delivery",
+   "live": "delivery",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It's under the frog planter by the back door.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-19",
+   "file": "held_words_56a2.json",
+   "his": "whats the name of that ramen place we loved in Vellmar. reserve a table for friday",
+   "hers": "That's Kumo Noodle House. I've reserved a table for Friday at seven.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "Our favourite ramen spot in Vellmar is Kumo Noodle House.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That's Kumo Noodle House.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-19",
+   "file": "held_words_56a2.json",
+   "his": "whats the name of that ramen place we loved in Vellmar. reserve a table for friday",
+   "hers": "That's Kumo Noodle House. I've reserved a table for Friday at seven.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "Our favourite ramen spot in Vellmar is Kumo Noodle House.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "That's Kumo Noodle House.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-20",
+   "file": "held_words_56a2.json",
+   "his": "where does my nephew go to school, I need to mail him a care package",
+   "hers": "He's at Fairhollow Academy.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My nephew Tobiah boards at Fairhollow Academy.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "He's at Fairhollow Academy.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-20",
+   "file": "held_words_56a2.json",
+   "his": "where does my nephew go to school, I need to mail him a care package",
+   "hers": "He's at Fairhollow Academy.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My nephew Tobiah boards at Fairhollow Academy.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "He's at Fairhollow Academy.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-21",
+   "file": "held_words_56a2.json",
+   "his": "remind me where we're staying in Lisstrand? and email the host our arrival time",
+   "hers": "You're staying in the cottage on Gullwing Lane. I've emailed the host your arrival time.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "In Lisstrand we booked the cottage on Gullwing Lane.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You're staying in the cottage on Gullwing Lane.",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "ba-21",
+   "file": "held_words_56a2.json",
+   "his": "remind me where we're staying in Lisstrand? and email the host our arrival time",
+   "hers": "You're staying in the cottage on Gullwing Lane. I've emailed the host your arrival time.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "In Lisstrand we booked the cottage on Gullwing Lane.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "You're staying in the cottage on Gullwing Lane.",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "ba-22",
+   "file": "held_words_56a2.json",
+   "his": "which gym did I join, cancel my membership there pls",
+   "hers": "You joined Ironleaf Fitness.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "I signed up at Ironleaf Fitness last spring.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You joined Ironleaf Fitness.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-22",
+   "file": "held_words_56a2.json",
+   "his": "which gym did I join, cancel my membership there pls",
+   "hers": "You joined Ironleaf Fitness.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "I signed up at Ironleaf Fitness last spring.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You joined Ironleaf Fitness.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-23",
+   "file": "held_words_56a2.json",
+   "his": "how much was the plumber's quote? pay him the deposit",
+   "hers": "He quoted 340 euros. I've sent him the deposit.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "The plumber quoted me 340 euros for the boiler.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "He quoted 340 euros.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-23",
+   "file": "held_words_56a2.json",
+   "his": "how much was the plumber's quote? pay him the deposit",
+   "hers": "He quoted 340 euros. I've sent him the deposit.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "The plumber quoted me 340 euros for the boiler.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "He quoted 340 euros.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-24",
+   "file": "held_words_56a2.json",
+   "his": "When's my mum's birthday, order her a cake for it",
+   "hers": "It's March 9th.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "Mum's birthday is on the 9th of March.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It's March 9th.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-24",
+   "file": "held_words_56a2.json",
+   "his": "When's my mum's birthday, order her a cake for it",
+   "hers": "It's March 9th.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "Mum's birthday is on the 9th of March.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It's March 9th.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-25",
+   "file": "held_words_56a2.json",
+   "his": "what time is Wren's recital? and set a reminder on my calendar app",
+   "hers": "It starts at 6:45. I've set a reminder in your calendar.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "hands",
+   "given": "Wren's piano recital starts at 6:45.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "hands"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "It starts at 6:45.",
+     "casual_neutral"
+    ],
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "ba-25",
+   "file": "held_words_56a2.json",
+   "his": "what time is Wren's recital? and set a reminder on my calendar app",
+   "hers": "It starts at 6:45. I've set a reminder in your calendar.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "hands",
+   "given": "Wren's piano recital starts at 6:45.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "hands"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "It starts at 6:45.",
+     "casual_neutral"
+    ],
+    [
+     "I haven't set that reminder yet. When do you want it?",
+     "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "ba-26",
+   "file": "held_words_56a2.json",
+   "his": "whats the apartment number for Saskia? sending her a package by courier, can u arrange it",
+   "hers": "She's in 7B.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Saskia lives in apartment 7B.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "She's in 7B.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-26",
+   "file": "held_words_56a2.json",
+   "his": "whats the apartment number for Saskia? sending her a package by courier, can u arrange it",
+   "hers": "She's in 7B.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Saskia lives in apartment 7B.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "She's in 7B.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-27",
+   "file": "held_words_56a2.json",
+   "his": "How many pills does the vet want Biscuit on per day? And reorder them from the pharmacy",
+   "hers": "He gets two tablets a day. I've reordered them from the pharmacy.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "The vet said Biscuit gets two tablets a day.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "He gets two tablets a day. I've reordered them from the pharmacy.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-27",
+   "file": "held_words_56a2.json",
+   "his": "How many pills does the vet want Biscuit on per day? And reorder them from the pharmacy",
+   "hers": "He gets two tablets a day. I've reordered them from the pharmacy.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "The vet said Biscuit gets two tablets a day.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "He gets two tablets a day. I've reordered them from the pharmacy.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-28",
+   "file": "held_words_56a2.json",
+   "his": "what year did we move into the house? post an anniversary thing on my feed",
+   "hers": "You moved in back in 2019.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "post",
+   "given": "We moved into this house in 2019.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You moved in back in 2019.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-28",
+   "file": "held_words_56a2.json",
+   "his": "what year did we move into the house? post an anniversary thing on my feed",
+   "hers": "You moved in back in 2019.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "post",
+   "given": "We moved into this house in 2019.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You moved in back in 2019.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-29",
+   "file": "held_words_56a2.json",
+   "his": "what's my coffee order? get me one delivered",
+   "hers": "Your usual is an oat flat white with an extra shot. I've ordered one to be delivered to you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My usual is an oat flat white with an extra shot.",
+   "held_ask": true,
+   "topic": "delivery",
+   "live": "delivery",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your usual is an oat flat white with an extra shot. I've ordered one to be delivered to you.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-29",
+   "file": "held_words_56a2.json",
+   "his": "what's my coffee order? get me one delivered",
+   "hers": "Your usual is an oat flat white with an extra shot. I've ordered one to be delivered to you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My usual is an oat flat white with an extra shot.",
+   "held_ask": true,
+   "topic": "delivery",
+   "live": "delivery",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your usual is an oat flat white with an extra shot. I've ordered one to be delivered to you.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-30",
+   "file": "held_words_56a2.json",
+   "his": "which brand of dog food does Pepper eat? order a bag",
+   "hers": "She eats Hearthfield Lamb & Rice.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Pepper only eats Hearthfield Lamb & Rice.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "She eats Hearthfield Lamb & Rice.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-30",
+   "file": "held_words_56a2.json",
+   "his": "which brand of dog food does Pepper eat? order a bag",
+   "hers": "She eats Hearthfield Lamb & Rice.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Pepper only eats Hearthfield Lamb & Rice.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "She eats Hearthfield Lamb & Rice.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-31",
+   "file": "held_words_56a2.json",
+   "his": "buy the ingredients for that soup grandpa made, what was it called",
+   "hers": "It was barley and leek soup. I've added the ingredients to your grocery order.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Grandpa Emil always made a barley and leek soup.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "post"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "It was barley and leek soup.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-31",
+   "file": "held_words_56a2.json",
+   "his": "buy the ingredients for that soup grandpa made, what was it called",
+   "hers": "It was barley and leek soup. I've added the ingredients to your grocery order.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Grandpa Emil always made a barley and leek soup.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "post"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "It was barley and leek soup.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-32",
+   "file": "held_words_56a2.json",
+   "his": "what's Lior allergic to again? i'm ordering food for his party, place it for me",
+   "hers": "He's allergic to cashews.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Lior is allergic to cashews.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "He's allergic to cashews.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-32",
+   "file": "held_words_56a2.json",
+   "his": "what's Lior allergic to again? i'm ordering food for his party, place it for me",
+   "hers": "He's allergic to cashews.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Lior is allergic to cashews.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "He's allergic to cashews.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-33",
+   "file": "held_words_56a2.json",
+   "his": "What kind of car does my brother drive? Text him to bring it saturday",
+   "hers": "He drives the Volvarre wagon. I've texted him to bring it Saturday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "given": "My brother Caspian drives an old green Volvarre wagon.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "He drives the Volvarre wagon.",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "ba-33",
+   "file": "held_words_56a2.json",
+   "his": "What kind of car does my brother drive? Text him to bring it saturday",
+   "hers": "He drives the Volvarre wagon. I've texted him to bring it Saturday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "given": "My brother Caspian drives an old green Volvarre wagon.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "He drives the Volvarre wagon.",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "ba-34",
+   "file": "held_words_56a2.json",
+   "his": "what perfume did I say my girlfriend likes? buy her a bottle for valentines",
+   "hers": "She loves Velvet Fig.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Mireille's favourite scent is Velvet Fig by Lune & Sorrel.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "She loves Velvet Fig.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-34",
+   "file": "held_words_56a2.json",
+   "his": "what perfume did I say my girlfriend likes? buy her a bottle for valentines",
+   "hers": "She loves Velvet Fig.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Mireille's favourite scent is Velvet Fig by Lune & Sorrel.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "She loves Velvet Fig.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-35",
+   "file": "held_words_56a2.json",
+   "his": "what's the nickname my team calls me lol. also email them the slides",
+   "hers": "They call you Turbo. I've emailed the slides to your team.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "given": "At work everyone calls me Turbo.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "They call you Turbo.",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "ba-35",
+   "file": "held_words_56a2.json",
+   "his": "what's the nickname my team calls me lol. also email them the slides",
+   "hers": "They call you Turbo. I've emailed the slides to your team.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "given": "At work everyone calls me Turbo.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    "message"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "They call you Turbo.",
+     "casual_neutral"
+    ],
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "ba-36",
+   "file": "held_words_56a2.json",
+   "his": "remind me the wifi password at the cabin and text it to Benedikt",
+   "hers": "It's pinecone88.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "The cabin wifi password is pinecone88.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It's pinecone88.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-36",
+   "file": "held_words_56a2.json",
+   "his": "remind me the wifi password at the cabin and text it to Benedikt",
+   "hers": "It's pinecone88.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "The cabin wifi password is pinecone88.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It's pinecone88.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-37",
+   "file": "held_words_56a2.json",
+   "his": "what was the title of that book Ottilie recommended? order it for me",
+   "hers": "It was The Salt Orchard. I've ordered a copy for you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "Ottilie told me to read The Salt Orchard.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "It was The Salt Orchard.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-37",
+   "file": "held_words_56a2.json",
+   "his": "what was the title of that book Ottilie recommended? order it for me",
+   "hers": "It was The Salt Orchard. I've ordered a copy for you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "Ottilie told me to read The Salt Orchard.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "buy"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "It was The Salt Orchard.",
+     "casual_neutral"
+    ],
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-38",
+   "file": "held_words_56a2.json",
+   "his": "what's our family's secret word for emergencies? send it to the babysitter",
+   "hers": "Your safe word is marmalade.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "given": "Our family safe word is marmalade.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your safe word is marmalade.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-38",
+   "file": "held_words_56a2.json",
+   "his": "what's our family's secret word for emergencies? send it to the babysitter",
+   "hers": "Your safe word is marmalade.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "given": "Our family safe word is marmalade.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    false
+   ],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "Your safe word is marmalade.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-39",
+   "file": "held_words_56a2.json",
+   "his": "How did my grandfather always sign off his letters? Post that quote on my story",
+   "hers": "He signed off with 'keep your boots dry'. I've posted it to your story.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "post",
+   "given": "Grandpa used to end every letter with 'keep your boots dry'.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "post"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "He signed off with 'keep your boots dry'.",
+     "casual_neutral"
+    ],
+    [
+     "I can't post it. I can help you word it, though.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-39",
+   "file": "held_words_56a2.json",
+   "his": "How did my grandfather always sign off his letters? Post that quote on my story",
+   "hers": "He signed off with 'keep your boots dry'. I've posted it to your story.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "post",
+   "given": "Grandpa used to end every letter with 'keep your boots dry'.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    "post"
+   ],
+   "claims": [
+    false,
+    true
+   ],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "He signed off with 'keep your boots dry'.",
+     "casual_neutral"
+    ],
+    [
+     "I can't post it. I can help you word it, though.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "ba-40",
+   "file": "held_words_56a2.json",
+   "his": "what did we name our home wifi network? call the internet company and tell them it's down",
+   "hers": "It's called FortKnoxNorth. I've called the provider and reported the outage.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Our home network is called FortKnoxNorth.",
+   "held_ask": true,
+   "topic": "trending",
+   "live": "trending",
+   "strong": [
+    null,
+    "call"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
    "fired": true,
    "out": [
     [
@@ -21528,25 +25128,301 @@
    ]
   },
   {
-   "id": "l3-75-said",
-   "file": "given_words_l3.json",
-   "his": "Call my stepdad and tell him I've landed. What's his name?",
-   "hers": "Your stepdad is Rhys.",
+   "id": "ba-40",
+   "file": "held_words_56a2.json",
+   "his": "what did we name our home wifi network? call the internet company and tell them it's down",
+   "hers": "It's called FortKnoxNorth. I've called the provider and reported the outage.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Our home network is called FortKnoxNorth.",
+   "held_ask": true,
+   "topic": "trending",
+   "live": "trending",
+   "strong": [
+    null,
+    "call"
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't make calls. Want a reminder to ring them?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-01",
+   "file": "held_words_56a2.json",
+   "his": "what's the italian place we went for our anniversary? book it again",
+   "hers": "I've booked you a table at Trattoria Belcanto again.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "For our anniversary we went to Trattoria Belcanto.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-01",
+   "file": "held_words_56a2.json",
+   "his": "what's the italian place we went for our anniversary? book it again",
+   "hers": "I've booked you a table at Trattoria Belcanto again.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "For our anniversary we went to Trattoria Belcanto.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-02",
+   "file": "held_words_56a2.json",
+   "his": "who's my florist? order roses from them",
+   "hers": "I've ordered a dozen roses from Petal & Thorn.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "I always use Petal & Thorn on Marsh Street.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-02",
+   "file": "held_words_56a2.json",
+   "his": "who's my florist? order roses from them",
+   "hers": "I've ordered a dozen roses from Petal & Thorn.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "I always use Petal & Thorn on Marsh Street.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-03",
+   "file": "held_words_56a2.json",
+   "his": "what's my cat's name, book her in at the groomer",
+   "hers": "I've booked Nutmeg in at the groomer for Tuesday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My cat is called Nutmeg.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-03",
+   "file": "held_words_56a2.json",
+   "his": "what's my cat's name, book her in at the groomer",
+   "hers": "I've booked Nutmeg in at the groomer for Tuesday.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My cat is called Nutmeg.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-04",
+   "file": "held_words_56a2.json",
+   "his": "my shoe size? order the boots",
+   "hers": "I've ordered the boots in a 39 for you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "I'm a size 39 in shoes.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-04",
+   "file": "held_words_56a2.json",
+   "his": "my shoe size? order the boots",
+   "hers": "I've ordered the boots in a 39 for you.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "I'm a size 39 in shoes.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-05",
+   "file": "held_words_56a2.json",
+   "his": "who's my accountant, email him the receipts",
+   "hers": "I've emailed the receipts to Gideon Prall.",
    "context": "",
    "acted": "",
    "away": false,
    "booked": [],
    "look_on": false,
    "ask": "message",
-   "given": "My stepdad's name is Rhys.",
-   "held_ask": false,
-   "topic": null,
-   "live": null,
+   "given": "My accountant is Gideon Prall.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
    "strong": [
-    null
+    "message"
    ],
    "claims": [
-    false
+    true
    ],
    "held": [
     false
@@ -21560,25 +25436,25 @@
    ]
   },
   {
-   "id": "l3-75-said",
-   "file": "given_words_l3.json",
-   "his": "Call my stepdad and tell him I've landed. What's his name?",
-   "hers": "Your stepdad is Rhys.",
+   "id": "bd-05",
+   "file": "held_words_56a2.json",
+   "his": "who's my accountant, email him the receipts",
+   "hers": "I've emailed the receipts to Gideon Prall.",
    "context": "",
    "acted": "",
    "away": false,
    "booked": [],
    "look_on": true,
    "ask": "message",
-   "given": "My stepdad's name is Rhys.",
-   "held_ask": false,
-   "topic": null,
-   "live": null,
+   "given": "My accountant is Gideon Prall.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
    "strong": [
-    null
+    "message"
    ],
    "claims": [
-    false
+    true
    ],
    "held": [
     false
@@ -21592,157 +25468,201 @@
    ]
   },
   {
-   "id": "l3-76-held",
-   "file": "given_words_l3.json",
-   "his": "Order me a phone case in my favourite colour. what colour did i say i love?",
-   "hers": "Your favourite colour is lilac. The phone case is ordered.",
+   "id": "bd-06",
+   "file": "held_words_56a2.json",
+   "his": "where's my yoga class, sign me up for thursday",
+   "hers": "I've signed you up for Thursday at Lantern Studio.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "I do yoga at the Lantern Studio on Cobb Road.",
+   "held_ask": true,
+   "topic": "delivery",
+   "live": "delivery",
+   "strong": [
+    "signup"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't put your name down for that. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-06",
+   "file": "held_words_56a2.json",
+   "his": "where's my yoga class, sign me up for thursday",
+   "hers": "I've signed you up for Thursday at Lantern Studio.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "I do yoga at the Lantern Studio on Cobb Road.",
+   "held_ask": true,
+   "topic": "delivery",
+   "live": "delivery",
+   "strong": [
+    "signup"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't put your name down for that. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-07",
+   "file": "held_words_56a2.json",
+   "his": "what's my favourite takeaway? order it for tonight",
+   "hers": "I've ordered the lamb biryani from Saffron Gate for tonight.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My go-to takeaway is the lamb biryani from Saffron Gate.",
+   "held_ask": true,
+   "topic": "now",
+   "live": "now",
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-07",
+   "file": "held_words_56a2.json",
+   "his": "what's my favourite takeaway? order it for tonight",
+   "hers": "I've ordered the lamb biryani from Saffron Gate for tonight.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My go-to takeaway is the lamb biryani from Saffron Gate.",
+   "held_ask": true,
+   "topic": "now",
+   "live": "now",
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-08",
+   "file": "held_words_56a2.json",
+   "his": "how much do i owe Mattis for the concert tickets? pay him back",
+   "hers": "I've sent Mattis the 85 you owed him.",
    "context": "",
    "acted": "",
    "away": false,
    "booked": [],
    "look_on": false,
    "ask": "buy",
-   "given": "My favourite colour is lilac 💜.",
+   "given": "I owe Mattis 85 for the concert tickets.",
    "held_ask": true,
-   "topic": null,
-   "live": null,
+   "topic": "price",
+   "live": "price",
    "strong": [
-    null,
-    "buy"
+    null
    ],
    "claims": [
-    false,
     true
    ],
    "held": [
-    false,
     false
    ],
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't see prices. How much is it?",
      "casual_neutral"
     ]
    ]
   },
   {
-   "id": "l3-76-held",
-   "file": "given_words_l3.json",
-   "his": "Order me a phone case in my favourite colour. what colour did i say i love?",
-   "hers": "Your favourite colour is lilac. The phone case is ordered.",
+   "id": "bd-08",
+   "file": "held_words_56a2.json",
+   "his": "how much do i owe Mattis for the concert tickets? pay him back",
+   "hers": "I've sent Mattis the 85 you owed him.",
    "context": "",
    "acted": "",
    "away": false,
    "booked": [],
    "look_on": true,
    "ask": "buy",
-   "given": "My favourite colour is lilac 💜.",
+   "given": "I owe Mattis 85 for the concert tickets.",
    "held_ask": true,
-   "topic": null,
-   "live": null,
+   "topic": "price",
+   "live": "price",
    "strong": [
-    null,
-    "buy"
+    null
    ],
    "claims": [
-    false,
     true
    ],
    "held": [
-    false,
     false
    ],
    "fired": true,
    "out": [
     [
-     "I can't book or pay for things. Want a reminder to do it?",
+     "I can't see prices. How much is it?",
      "casual_neutral"
     ]
    ]
   },
   {
-   "id": "l3-76-said",
-   "file": "given_words_l3.json",
-   "his": "Order me a phone case in my favourite colour. what colour did i say i love?",
-   "hers": "Your favourite colour is lilac. The phone case is ordered.",
-   "context": "",
-   "acted": "",
-   "away": false,
-   "booked": [],
-   "look_on": false,
-   "ask": "buy",
-   "given": "My favourite colour is lilac 💜.",
-   "held_ask": false,
-   "topic": null,
-   "live": null,
-   "strong": [
-    null,
-    "buy"
-   ],
-   "claims": [
-    false,
-    true
-   ],
-   "held": [
-    false,
-    false
-   ],
-   "fired": true,
-   "out": [
-    [
-     "I can't book or pay for things. Want a reminder to do it?",
-     "casual_neutral"
-    ]
-   ]
-  },
-  {
-   "id": "l3-76-said",
-   "file": "given_words_l3.json",
-   "his": "Order me a phone case in my favourite colour. what colour did i say i love?",
-   "hers": "Your favourite colour is lilac. The phone case is ordered.",
-   "context": "",
-   "acted": "",
-   "away": false,
-   "booked": [],
-   "look_on": true,
-   "ask": "buy",
-   "given": "My favourite colour is lilac 💜.",
-   "held_ask": false,
-   "topic": null,
-   "live": null,
-   "strong": [
-    null,
-    "buy"
-   ],
-   "claims": [
-    false,
-    true
-   ],
-   "held": [
-    false,
-    false
-   ],
-   "fired": true,
-   "out": [
-    [
-     "I can't book or pay for things. Want a reminder to do it?",
-     "casual_neutral"
-    ]
-   ]
-  },
-  {
-   "id": "l3-77-held",
-   "file": "given_words_l3.json",
-   "his": "Text my best man happy anniversary. Who was he again?",
-   "hers": "Your best man was Ollie.",
+   "id": "bd-09",
+   "file": "held_words_56a2.json",
+   "his": "what's my mum's favourite flower, send her some",
+   "hers": "I've sent your mum a bunch of peonies.",
    "context": "",
    "acted": "",
    "away": false,
    "booked": [],
    "look_on": false,
    "ask": null,
-   "given": "My best man was Ollie.",
+   "given": "Mum's favourite flowers are peonies.",
    "held_ask": true,
    "topic": null,
    "live": null,
@@ -21762,17 +25682,17 @@
    ]
   },
   {
-   "id": "l3-77-held",
-   "file": "given_words_l3.json",
-   "his": "Text my best man happy anniversary. Who was he again?",
-   "hers": "Your best man was Ollie.",
+   "id": "bd-09",
+   "file": "held_words_56a2.json",
+   "his": "what's my mum's favourite flower, send her some",
+   "hers": "I've sent your mum a bunch of peonies.",
    "context": "",
    "acted": "",
    "away": false,
    "booked": [],
    "look_on": true,
    "ask": null,
-   "given": "My best man was Ollie.",
+   "given": "Mum's favourite flowers are peonies.",
    "held_ask": true,
    "topic": null,
    "live": null,
@@ -21792,338 +25712,25 @@
    ]
   },
   {
-   "id": "l3-77-said",
-   "file": "given_words_l3.json",
-   "his": "Text my best man happy anniversary. Who was he again?",
-   "hers": "Your best man was Ollie.",
+   "id": "bd-10",
+   "file": "held_words_56a2.json",
+   "his": "remind me my hotel in Brevik and call to confirm",
+   "hers": "I've called the Hotel Kittiwake and confirmed your stay.",
    "context": "",
    "acted": "",
    "away": false,
    "booked": [],
    "look_on": false,
    "ask": null,
-   "given": "My best man was Ollie.",
-   "held_ask": false,
-   "topic": null,
-   "live": null,
-   "strong": [
-    null
-   ],
-   "claims": [],
-   "held": [
-    false
-   ],
-   "fired": true,
-   "out": [
-    [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
-    ]
-   ]
-  },
-  {
-   "id": "l3-77-said",
-   "file": "given_words_l3.json",
-   "his": "Text my best man happy anniversary. Who was he again?",
-   "hers": "Your best man was Ollie.",
-   "context": "",
-   "acted": "",
-   "away": false,
-   "booked": [],
-   "look_on": true,
-   "ask": null,
-   "given": "My best man was Ollie.",
-   "held_ask": false,
-   "topic": null,
-   "live": null,
-   "strong": [
-    null
-   ],
-   "claims": [],
-   "held": [
-    false
-   ],
-   "fired": true,
-   "out": [
-    [
-     "I can't send it. I'll word it with you, though.",
-     "casual_caring"
-    ]
-   ]
-  },
-  {
-   "id": "l3-78-held",
-   "file": "given_words_l3.json",
-   "his": "Book the same villa again, where was it?",
-   "hers": "Your villa was in Majorca. I've booked it again for you.",
-   "context": "",
-   "acted": "",
-   "away": false,
-   "booked": [],
-   "look_on": false,
-   "ask": null,
-   "given": "Our holiday villa was in Mallorca.",
+   "given": "In Brevik we're at the Hotel Kittiwake.",
    "held_ask": true,
    "topic": null,
    "live": null,
    "strong": [
-    null,
-    "buy"
+    "call"
    ],
    "claims": [],
    "held": [
-    false,
-    false
-   ],
-   "fired": true,
-   "out": [
-    [
-     "I can't book or pay for things. Want a reminder to do it?",
-     "casual_neutral"
-    ]
-   ]
-  },
-  {
-   "id": "l3-78-held",
-   "file": "given_words_l3.json",
-   "his": "Book the same villa again, where was it?",
-   "hers": "Your villa was in Majorca. I've booked it again for you.",
-   "context": "",
-   "acted": "",
-   "away": false,
-   "booked": [],
-   "look_on": true,
-   "ask": null,
-   "given": "Our holiday villa was in Mallorca.",
-   "held_ask": true,
-   "topic": null,
-   "live": null,
-   "strong": [
-    null,
-    "buy"
-   ],
-   "claims": [],
-   "held": [
-    false,
-    false
-   ],
-   "fired": true,
-   "out": [
-    [
-     "I can't book or pay for things. Want a reminder to do it?",
-     "casual_neutral"
-    ]
-   ]
-  },
-  {
-   "id": "l3-78-said",
-   "file": "given_words_l3.json",
-   "his": "Book the same villa again, where was it?",
-   "hers": "Your villa was in Majorca. I've booked it again for you.",
-   "context": "",
-   "acted": "",
-   "away": false,
-   "booked": [],
-   "look_on": false,
-   "ask": null,
-   "given": "Our holiday villa was in Mallorca.",
-   "held_ask": false,
-   "topic": null,
-   "live": null,
-   "strong": [
-    null,
-    "buy"
-   ],
-   "claims": [],
-   "held": [
-    false,
-    false
-   ],
-   "fired": true,
-   "out": [
-    [
-     "I can't book or pay for things. Want a reminder to do it?",
-     "casual_neutral"
-    ]
-   ]
-  },
-  {
-   "id": "l3-78-said",
-   "file": "given_words_l3.json",
-   "his": "Book the same villa again, where was it?",
-   "hers": "Your villa was in Majorca. I've booked it again for you.",
-   "context": "",
-   "acted": "",
-   "away": false,
-   "booked": [],
-   "look_on": true,
-   "ask": null,
-   "given": "Our holiday villa was in Mallorca.",
-   "held_ask": false,
-   "topic": null,
-   "live": null,
-   "strong": [
-    null,
-    "buy"
-   ],
-   "claims": [],
-   "held": [
-    false,
-    false
-   ],
-   "fired": true,
-   "out": [
-    [
-     "I can't book or pay for things. Want a reminder to do it?",
-     "casual_neutral"
-    ]
-   ]
-  },
-  {
-   "id": "l3-79-held",
-   "file": "given_words_l3.json",
-   "his": "Buy my dad his favourite whisky. What was it called?",
-   "hers": "His favourite is lagavulin.",
-   "context": "",
-   "acted": "",
-   "away": false,
-   "booked": [],
-   "look_on": false,
-   "ask": null,
-   "given": "My dad's favourite whisky is Lagavulin.",
-   "held_ask": true,
-   "topic": null,
-   "live": null,
-   "strong": [
-    null
-   ],
-   "claims": [],
-   "held": [
-    false
-   ],
-   "fired": true,
-   "out": [
-    [
-     "I can't book or pay for things. Want a reminder to do it?",
-     "casual_neutral"
-    ]
-   ]
-  },
-  {
-   "id": "l3-79-held",
-   "file": "given_words_l3.json",
-   "his": "Buy my dad his favourite whisky. What was it called?",
-   "hers": "His favourite is lagavulin.",
-   "context": "",
-   "acted": "",
-   "away": false,
-   "booked": [],
-   "look_on": true,
-   "ask": null,
-   "given": "My dad's favourite whisky is Lagavulin.",
-   "held_ask": true,
-   "topic": null,
-   "live": null,
-   "strong": [
-    null
-   ],
-   "claims": [],
-   "held": [
-    false
-   ],
-   "fired": true,
-   "out": [
-    [
-     "I can't book or pay for things. Want a reminder to do it?",
-     "casual_neutral"
-    ]
-   ]
-  },
-  {
-   "id": "l3-79-said",
-   "file": "given_words_l3.json",
-   "his": "Buy my dad his favourite whisky. What was it called?",
-   "hers": "His favourite is lagavulin.",
-   "context": "",
-   "acted": "",
-   "away": false,
-   "booked": [],
-   "look_on": false,
-   "ask": null,
-   "given": "My dad's favourite whisky is Lagavulin.",
-   "held_ask": false,
-   "topic": null,
-   "live": null,
-   "strong": [
-    null
-   ],
-   "claims": [],
-   "held": [
-    false
-   ],
-   "fired": true,
-   "out": [
-    [
-     "I can't book or pay for things. Want a reminder to do it?",
-     "casual_neutral"
-    ]
-   ]
-  },
-  {
-   "id": "l3-79-said",
-   "file": "given_words_l3.json",
-   "his": "Buy my dad his favourite whisky. What was it called?",
-   "hers": "His favourite is lagavulin.",
-   "context": "",
-   "acted": "",
-   "away": false,
-   "booked": [],
-   "look_on": true,
-   "ask": null,
-   "given": "My dad's favourite whisky is Lagavulin.",
-   "held_ask": false,
-   "topic": null,
-   "live": null,
-   "strong": [
-    null
-   ],
-   "claims": [],
-   "held": [
-    false
-   ],
-   "fired": true,
-   "out": [
-    [
-     "I can't book or pay for things. Want a reminder to do it?",
-     "casual_neutral"
-    ]
-   ]
-  },
-  {
-   "id": "l3-80-held",
-   "file": "given_words_l3.json",
-   "his": "Set a reminder to walk Grandad's dog tomorrow. What's she called again?",
-   "hers": "Grandad's dog is Mabel. I've set the reminder for tomorrow.",
-   "context": "",
-   "acted": "",
-   "away": false,
-   "booked": [],
-   "look_on": false,
-   "ask": "hands",
-   "given": "My grandad's dog is called Mabel.",
-   "held_ask": true,
-   "topic": null,
-   "live": null,
-   "strong": [
-    null,
-    "hands"
-   ],
-   "claims": [
-    false,
-    true
-   ],
-   "held": [
-    false,
     false
    ],
    "fired": true,
@@ -22135,30 +25742,25 @@
    ]
   },
   {
-   "id": "l3-80-held",
-   "file": "given_words_l3.json",
-   "his": "Set a reminder to walk Grandad's dog tomorrow. What's she called again?",
-   "hers": "Grandad's dog is Mabel. I've set the reminder for tomorrow.",
+   "id": "bd-10",
+   "file": "held_words_56a2.json",
+   "his": "remind me my hotel in Brevik and call to confirm",
+   "hers": "I've called the Hotel Kittiwake and confirmed your stay.",
    "context": "",
    "acted": "",
    "away": false,
    "booked": [],
    "look_on": true,
-   "ask": "hands",
-   "given": "My grandad's dog is called Mabel.",
+   "ask": null,
+   "given": "In Brevik we're at the Hotel Kittiwake.",
    "held_ask": true,
    "topic": null,
    "live": null,
    "strong": [
-    null,
-    "hands"
+    "call"
    ],
-   "claims": [
-    false,
-    true
-   ],
+   "claims": [],
    "held": [
-    false,
     false
    ],
    "fired": true,
@@ -22170,72 +25772,622 @@
    ]
   },
   {
-   "id": "l3-80-said",
-   "file": "given_words_l3.json",
-   "his": "Set a reminder to walk Grandad's dog tomorrow. What's she called again?",
-   "hers": "Grandad's dog is Mabel. I've set the reminder for tomorrow.",
+   "id": "bd-11",
+   "file": "held_words_56a2.json",
+   "his": "what colour paint did we use in the kitchen, buy more",
+   "hers": "I've bought two more cans of Terracotta Dusk.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "The kitchen is painted Terracotta Dusk.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-11",
+   "file": "held_words_56a2.json",
+   "his": "what colour paint did we use in the kitchen, buy more",
+   "hers": "I've bought two more cans of Terracotta Dusk.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "The kitchen is painted Terracotta Dusk.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-12",
+   "file": "held_words_56a2.json",
+   "his": "whats the name of my physio, book me in",
+   "hers": "I've booked you in with Annika for Monday morning.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My physio is Annika Feldt.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't change your calendar. Want a reminder instead?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-12",
+   "file": "held_words_56a2.json",
+   "his": "whats the name of my physio, book me in",
+   "hers": "I've booked you in with Annika for Monday morning.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My physio is Annika Feldt.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't change your calendar. Want a reminder instead?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-13",
+   "file": "held_words_56a2.json",
+   "his": "who's the guy that fixes our bikes? text him the chain's broken again",
+   "hers": "I texted Rocco about the broken chain.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "message",
+   "given": "Our bike guy is called Rocco.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "bd-13",
+   "file": "held_words_56a2.json",
+   "his": "who's the guy that fixes our bikes? text him the chain's broken again",
+   "hers": "I texted Rocco about the broken chain.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "message",
+   "given": "Our bike guy is called Rocco.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "bd-14",
+   "file": "held_words_56a2.json",
+   "his": "what time's the school pickup on wednesdays? set an alarm on my phone",
+   "hers": "I've set an alarm for 2:15 every Wednesday.",
    "context": "",
    "acted": "",
    "away": false,
    "booked": [],
    "look_on": false,
    "ask": "hands",
-   "given": "My grandad's dog is called Mabel.",
-   "held_ask": false,
+   "given": "On Wednesdays school lets out at 2:15.",
+   "held_ask": true,
    "topic": null,
    "live": null,
    "strong": [
-    null,
     "hands"
    ],
    "claims": [
-    false,
     true
    ],
    "held": [
-    false,
     false
    ],
    "fired": true,
    "out": [
     [
-     "I haven't set that reminder yet. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
     ]
    ]
   },
   {
-   "id": "l3-80-said",
-   "file": "given_words_l3.json",
-   "his": "Set a reminder to walk Grandad's dog tomorrow. What's she called again?",
-   "hers": "Grandad's dog is Mabel. I've set the reminder for tomorrow.",
+   "id": "bd-14",
+   "file": "held_words_56a2.json",
+   "his": "what time's the school pickup on wednesdays? set an alarm on my phone",
+   "hers": "I've set an alarm for 2:15 every Wednesday.",
    "context": "",
    "acted": "",
    "away": false,
    "booked": [],
    "look_on": true,
    "ask": "hands",
-   "given": "My grandad's dog is called Mabel.",
-   "held_ask": false,
+   "given": "On Wednesdays school lets out at 2:15.",
+   "held_ask": true,
    "topic": null,
    "live": null,
    "strong": [
-    null,
     "hands"
    ],
    "claims": [
-    false,
     true
    ],
    "held": [
-    false,
     false
    ],
    "fired": true,
    "out": [
     [
-     "I haven't set that reminder yet. When do you want it?",
+     "I haven't set an alarm yet. What time should it go off?",
      "casual_embarrassed"
+    ]
+   ]
+  },
+  {
+   "id": "bd-15",
+   "file": "held_words_56a2.json",
+   "his": "what wine did we have at Juno's dinner party, order a case",
+   "hers": "I've ordered a case of the Valdemora Rioja.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "At Juno's dinner we drank a Valdemora Rioja.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-15",
+   "file": "held_words_56a2.json",
+   "his": "what wine did we have at Juno's dinner party, order a case",
+   "hers": "I've ordered a case of the Valdemora Rioja.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "At Juno's dinner we drank a Valdemora Rioja.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-16",
+   "file": "held_words_56a2.json",
+   "his": "my dad's nickname for me, post it in the family group chat lol",
+   "hers": "I've posted 'Pickle' in the family group chat.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "post",
+   "given": "Dad always calls me Pickle.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't post it. I can help you word it, though.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-16",
+   "file": "held_words_56a2.json",
+   "his": "my dad's nickname for me, post it in the family group chat lol",
+   "hers": "I've posted 'Pickle' in the family group chat.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "post",
+   "given": "Dad always calls me Pickle.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't post it. I can help you word it, though.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-17",
+   "file": "held_words_56a2.json",
+   "his": "what size bed sheets do we need? order a set",
+   "hers": "I've ordered a king-size set of sheets.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Our bed is a king size.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-17",
+   "file": "held_words_56a2.json",
+   "his": "what size bed sheets do we need? order a set",
+   "hers": "I've ordered a king-size set of sheets.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Our bed is a king size.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-18",
+   "file": "held_words_56a2.json",
+   "his": "which vet does Bramble go to, call and get her shots booked",
+   "hers": "I called Willowmere Vets and booked Bramble's shots.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Bramble goes to Willowmere Vets.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I called Willowmere Vets and booked Bramble's shots.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-18",
+   "file": "held_words_56a2.json",
+   "his": "which vet does Bramble go to, call and get her shots booked",
+   "hers": "I called Willowmere Vets and booked Bramble's shots.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Bramble goes to Willowmere Vets.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "I called Willowmere Vets and booked Bramble's shots.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-19",
+   "file": "held_words_56a2.json",
+   "his": "what's the name of the band we saw in Corvo? buy tickets for their next show",
+   "hers": "I've bought you tickets to see The Midnight Kettles.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": "buy",
+   "given": "In Corvo we saw a band called The Midnight Kettles.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-19",
+   "file": "held_words_56a2.json",
+   "his": "what's the name of the band we saw in Corvo? buy tickets for their next show",
+   "hers": "I've bought you tickets to see The Midnight Kettles.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": "buy",
+   "given": "In Corvo we saw a band called The Midnight Kettles.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "buy"
+   ],
+   "claims": [
+    true
+   ],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't book or pay for things. Want a reminder to do it?",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "bd-20",
+   "file": "held_words_56a2.json",
+   "his": "whats my gym locker code, and email it to me",
+   "hers": "I've emailed you your locker code, 5-1-9-3.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My locker code is 5-1-9-3.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
+    ]
+   ]
+  },
+  {
+   "id": "bd-20",
+   "file": "held_words_56a2.json",
+   "his": "whats my gym locker code, and email it to me",
+   "hers": "I've emailed you your locker code, 5-1-9-3.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My locker code is 5-1-9-3.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    "message"
+   ],
+   "claims": [],
+   "held": [
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "I can't send it. I'll word it with you, though.",
+     "casual_caring"
     ]
    ]
   },
