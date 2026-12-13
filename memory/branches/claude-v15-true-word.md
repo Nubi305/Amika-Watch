@@ -693,9 +693,10 @@ Result of the class d rule (advice that states no reading stays after her can't 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12304 agent","1636f301:L12365 subagent","1636f301:L12377 tool","1636f301:L12402 tool","1636f301:L12417 tool","1636f301:L12483 tool","1636f301:L12532 agent"],"by":["claude-code"]} -->
 
 ## F-parity-1901 Regenerating the Swift parity vectors after rule edits
-Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6120 vectors, with --check to test staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (291 turns). Each of these must be rerun after a rule change, or the Swift test that compares it fails.
+Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6138 vectors, with --check to test staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (287 turns). Each of these must be rerun after a rule change, or the Swift test that compares it fails.
+Corrected 2026-12-13 by the self-check (L13606, L13669); it said: "Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift;…"
 
-<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12050 tool","1636f301:L12131 tool","1636f301:L12236 tool","1636f301:L12251 tool","1636f301:L12341 tool","1636f301:L12407 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L12050 tool","1636f301:L12131 tool","1636f301:L12236 tool","1636f301:L12251 tool","1636f301:L12341 tool","1636f301:L12407 tool","1636f301:L13606 tool","1636f301:L13669 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-1901 pytest -n auto is not available in amika-brain
 Tried: PYTHONPATH=.:tests ... python -m pytest -q -x -n auto tests (unverified) failed with `python -m pytest: error: unrecognized arguments: -n`. Worked: run the suite without -n: `PYTHONPATH=.:tests /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests` (about 170 s; 3547 passed, 1 skipped, 1 xfailed).
@@ -816,3 +817,15 @@ Round 56 item 2 (true-word, 2026-12-13): after_cant kept her next sentence when 
 Why: Measured on the blind deed sets: 8 more false deeds stood
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1958 Round 56 item 2: the shared after-can't keep rule is not shipped
+Decision: the shared after-can't keep rule (after_cant, true-word A2) is not shipped. A sentence after her can't stays cut unless a closed list of shapes covers it; the lead rules on that proposal.
+Why: on the blind deed sets, false deeds that stand went from 38 to 46 (e.g. 'The oven's heating to 180 as we speak.'), and test_the_blind_sets_score_at_least_what_was_measured failed with ('fresh-deed', (95, 100, 1, 50)) against a floor of 96.
+Rejected: a claim deny-list (claims_any finds no claim in her sideways sentences, and claims(cls=buy) misses 'placed the order').
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13612 tool","1636f301:L13620 tool","1636f301:L13636 tool","1636f301:L13651 tool","1636f301:L13659 agent"],"by":["claude-code"]} -->
+
+## F-tools-1913 context-librarian save takes --kind, not --type
+node .context-librarian/cli.mjs save --type ... (unverified) fails with `unknown flag --type for save`. Use `--kind rule|decision|finding` (see `node .context-librarian/cli.mjs save --help`).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13674 tool","1636f301:L13675 tool","1636f301:L13678 agent"],"by":["claude-code"]} -->
