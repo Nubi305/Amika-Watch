@@ -103,7 +103,7 @@ Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sl
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained `sleep 20; cd…
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["01e77706:L3806 agent","01e77706:L3807 tool","01e77706:L6022 agent","01e77706:L6023 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["01e77706:L3806 agent","01e77706:L3807 tool","01e77706:L6022 agent","01e77706:L6023 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## D-97203 Element-less 'Text clipped' audit issues stay failures until the user decides; no audit rule changed
 Decision: Element-less 'Text clipped' issues are not ignored. The lead's proposed exception (log as ignored when text crosses the band's edge and passes when scrolled whole) is drafted only in stash@{0}, not committed or pushed.
@@ -232,3 +232,13 @@ Rejected: not stated.
 Not measured: no run on this code yet.
 
 <!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7631 agent","01e77706:L7632 tool","01e77706:L7635 agent"],"by":["claude-code"]} -->
+
+## F-ci-97206 Probe durations on Compile 49053448595 (d22c1a24)
+Compile 49053448595 on d22c1a24 (4c195a48): all four probes passed inside the 35-minute probe step: AuditEvidenceUITests.testMindDownloadAskAtTheLargestSizeNamedElementsAuditedWhole 362.432 s; AuditEvidenceUITests.testVoiceFooterHeightsAtTheDefaultAndTheLargestSize 255.116 s; ListeningUITests.testSwitchShowsConsentScreen 74.756 s; LiteChatUITests.testSettingsExplainsLiteAmika 53.891 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7652 tool","01e77706:L7657 agent"],"by":["claude-code"]} -->
+
+## F-ci-97207 Merging the lead into a branch whose probe request conflicts in docs/compile/REQUEST.md
+Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-amika conflicted only in docs/compile/REQUEST.md (conflict markers at lines 71 to 81). Resolved by deleting the marker lines and keeping every request line, with the probe line last; then committed as b5972c5e.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7694 tool","01e77706:L7706 tool","01e77706:L7709 agent","01e77706:L7710 tool"],"by":["claude-code"]} -->
