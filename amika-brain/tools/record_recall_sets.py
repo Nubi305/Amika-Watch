@@ -151,7 +151,8 @@ def cuts() -> list[dict]:
     rows += [(f"r53/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r53["cases"]]
     r53c = json.loads((ROOT / "tests/fixtures/his_life_replies53c.json").read_text())  # round 53: the reported replies
     rows += [(f"r53c/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r53c["cases"]]
-    for name in ("replies54", "values54", "why54"):  # round 54: a fourth stranger's replies, changed values, why-lines
+    for name in ("replies54", "values54", "why54", "heldwrong54"):  # round 54: a fourth stranger's replies, changed
+        # values, why-lines; and held values said wrong (the binding to his ask's rows)
         r54 = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
         rows += [(f"{name}/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r54["cases"]]
     r52 = json.loads((ROOT / "tests/fixtures/his_life_r52.json").read_text())  # round 52 (3): the lowercase guess
@@ -186,6 +187,20 @@ def numbers() -> list[dict]:
             for t in NUMBER_TEXTS for a in (False, True)]
 
 
+# round 54 (the binding): one recall block of many lines, as the brain gives it; a row pointing back goes with the one
+# before it, and a value held only by an unrelated line does not answer his ask
+BIND54 = [
+    ("Your train leaves at 6:40.", "When does my train leave?",
+     "- My train leaves at 7:15.\n- I ran 6 km in 40 minutes.\n- The 6:40 bus is always late."),
+    ("It's 1,275 now.", "What's my rent now?", "- My rent was 1,200.\n- It went up to 1,275 in June.\n- I'm 41."),
+    ("You owe him 70.", "How much do I owe Kasimir?", "- I owe Kasimir 60 from poker.\n- My dad turns 70 in March."),
+    ("Your flight is KR 318 from Terminal 2.", "What's my flight number?",
+     "- My flight is KR 318.\n- The hotel is 3 nights.\n- Terminal 2."),
+    ("It's 50 more, 690 instead of 640.", "How much more is my season ticket?",
+     "- My season ticket was 640 last year.\n- The renewal is 690."),
+]
+
+
 def trims() -> list[dict]:
     """recall_care.trim_held (round 44, 2a) on her replies to a held recall question, sentence by sentence from no count:
     every reply of blind round 5 and the sixth and seventh blind sets (ground: his question and what he had said)."""
@@ -197,6 +212,10 @@ def trims() -> list[dict]:
         blind = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
         rows += [(f"{name}/{part}", c["id"], c["reply"], c["his"], c.get("said", [])) for part, cases in blind.items()
                  if isinstance(cases, list) for c in cases if isinstance(c, dict) and "reply" in c and "his" in c]
+    for name in ("values54", "heldwrong54"):  # round 54: changed values and held values said wrong, on a held turn
+        r54 = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
+        rows += [(f"{name}/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r54["cases"]]
+    rows += [("bind54/block", f"b{i}", text, his, [block]) for i, (text, his, block) in enumerate(BIND54)]
     out = []
     for part, cid, text, his, given in rows:
         kept, fired, seen = recall_care.trim_held([Segment(text, "casual_neutral")], recall_care.Ground([his, *given]))

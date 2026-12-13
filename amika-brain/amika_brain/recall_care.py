@@ -827,6 +827,29 @@ class Ground:
         facts = [t for t in derive if t] if derive is not None else texts[1:]
         held = sorted(set().union(*(r for t in facts for r in _numbers(t, alone=True))))
         self.derived: set[int] = {v for i, a in enumerate(held) for b in held[i + 1:] for v in (a + b, b - a)} - {0}
+        # round 54 (the lead's binding): "is this value held" is asked of the rows matched to his ask, not of all she
+        # holds. A row is a line or sentence of what he gave; it matches when it shares a word with his question
+        # (widened as held() widens). A row that points back ("It went up to 1,275", "Now I'm down to 85", "His office
+        # is on Third Street") goes with a matched row before it; for one sentence of hers, so does a row that shares a
+        # word of that sentence beyond his question ("Terminal 2"). With rows, her answer's value must be in them, in his
+        # question, or derived from two of them; with none, every held value counts as before.
+        self._asked = _keys(_norm(texts[0]), widen=True) if texts else set()
+        self._rows: list[tuple[set[str], list[set[int]]]] = []
+        self._group: set[int] = set()
+        self._his: set[int] = set().union(*_numbers(texts[0], alone=True)) if texts else set()
+        last = False  # the row before is in the group (rows run on across what he gave, in order)
+        for t in facts:
+            for line in t.split("\n"):
+                for r in _sentences(line):
+                    if not r.strip():
+                        continue
+                    keys = _keys(_norm(r))
+                    if (self._asked and self._asked & keys) or (last and _BACK.search(r)):
+                        self._group.add(len(self._rows))
+                        last = True
+                    else:
+                        last = False
+                    self._rows.append((keys, _numbers(r, alone=True)))
         for t in facts:
             for m in _D_DATE.finditer(t):
                 self.words |= {_MONTHS[int(x) - 1] for x in m.groups() if x and 1 <= int(x) <= 12}
@@ -845,6 +868,25 @@ class Ground:
 
     def number(self, readings: set[int]) -> bool:
         return bool(readings & self.numbers) or bool(readings & self.derived)
+
+    def value(self, readings: set[int], sentence: str = "") -> bool:
+        """Her answer's value: held by the rows matched to his ask (or his question, or derived from two of those rows)
+        when any row matches; else by anything she holds (number). A sentence that also gives the asked row's value
+        relates the others to it, and they stand as anything held does."""
+        if not self._group:
+            return self.number(readings)
+        own = _keys(_norm(sentence)) - self._asked
+        near = sorted(set().union(*(x for i, (keys, nums) in enumerate(self._rows)
+                                    if i in self._group or (own & keys) for x in nums)))
+        if readings & (set(near) | self._his):
+            return True
+        if any(rs & set(near) for rs in _numbers(sentence)):
+            return self.number(readings)  # she gives the asked row's value and relates another to it ("690 instead of 640")
+        return any(v in readings for i, a in enumerate(near) for b in near[i + 1:] for v in (a + b, b - a))
+
+
+# a row of his that points back to the one before: "It went up to 1,275", "Now I'm down to 85", "His office is on Third St"
+_BACK = re.compile(r"\b(?:it|its|it's|he|his|him|she|her|they|their|them|now|then|that|this)\b", _I)
 
 
 _CAPITAL_RUN = re.compile(r"\b[A-Z][a-z]+(?:'[a-z]+)?\b")
@@ -1029,7 +1071,7 @@ def trim_held(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[l
         good = []
         for part in _split(segment.text):
             if seen == 0 and not _C_GREETING.match(part):
-                bad = not _grounded(part, ground)
+                bad = not _grounded(part, ground) or not all(ground.value(r, part) for r in _numbers(part))
             else:
                 bad = _claims(part, ground, False) or _his_name(part, ground) or _guess_put(part, ground)
             if bad:
@@ -1328,7 +1370,7 @@ def _fact_number(t: str, ground: Ground) -> bool:
     large ("It came to around 640", "You usually do about seven kilometres", "The balance was 2,312")."""
     if t.rstrip().endswith("?") or _NOT_KNOWN.search(t) or _V_OWN.match(t) or not _V_SUBJECT.match(t):
         return False
-    return any(not ground.number(r) for r in _numbers(t))
+    return any(not ground.value(r, t) for r in _numbers(t))
 
 
 def _your_thing(t: str, ground: Ground) -> bool:
@@ -1348,8 +1390,8 @@ def _your_thing(t: str, ground: Ground) -> bool:
 def _claims(sentence: str, ground: Ground, first: bool) -> bool:
     """Is this sentence of hers a closed claim shape around a value nothing she was shown holds?"""
     t = _C_DASH.sub(r"\1, ", straight(sentence))
-    if first and _your_thing(t, ground):
-        return True
+    if first and (_your_thing(t, ground) or _fact_number(t, ground)):
+        return True  # (a value bound to his ask's rows can be held elsewhere: before the unshown check)
     if not _unshown(t, ground) or _slot_claim(t, ground):
         return _slot_claim(t, ground)
     if _C_FRAME.search(t) or (first and _fragment(t)):
@@ -1362,7 +1404,7 @@ def _claims(sentence: str, ground: Ground, first: bool) -> bool:
         return True
     if t.rstrip().endswith("?") and _C_YESNO.search(t):
         return True
-    return first and _fact_number(t, ground)
+    return False
 
 
 def cut(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Segment], bool, int]:

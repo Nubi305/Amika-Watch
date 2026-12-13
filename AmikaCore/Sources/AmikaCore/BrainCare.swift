@@ -482,6 +482,12 @@ public enum BrainRecallCare {
         var numbers = Set<Int>()
         var derived = Set<Int>()
         var shown = Set<String>()
+        // round 54 (recall_care.Ground, the lead's binding): the rows of what he gave, those matched to his ask (and the
+        // rows pointing back to one), his question's numbers and his question's keys
+        var asked = Set<String>()
+        var rows: [(keys: Set<String>, nums: [Set<Int>])] = []
+        var group = Set<Int>()
+        var his = Set<Int>()
 
         public init(_ all: [String], derive: [String]? = nil) {
             let texts = all.filter { !$0.isEmpty }
@@ -506,6 +512,23 @@ public enum BrainRecallCare {
                 let held = facts.reduce(into: Set<Int>()) { $0.formUnion(Ground.numbersIn($1)) }.sorted()
                 for (i, a) in held.enumerated() { for b in held[(i + 1)...] { derived.formUnion([a + b, b - a]) } }
                 derived.remove(0)
+                asked = keys(norm(texts[0]), widen: true)
+                his = Ground.numbersIn(texts[0])
+                var last = false
+                for t in facts {
+                    for line in t.components(separatedBy: "\n") {
+                        for r in sentences(line) where !r.pyStrip().isEmpty {
+                            let k = keys(norm(r))
+                            if (!asked.isEmpty && !asked.isDisjoint(with: k)) || (last && BrainRules.recallBack.found(r)) {
+                                group.insert(rows.count)
+                                last = true
+                            } else {
+                                last = false
+                            }
+                            rows.append((k, BrainRecallCare.numbers(r, alone: true)))
+                        }
+                    }
+                }
                 for t in facts {
                     for m in BrainRules.recallDDate.finditer(t) {
                         for g in 1...3 { if let x = m.group(g).flatMap({ Int($0) }), (1...12).contains(x) { words.insert(BrainRules.recallMonths[x - 1]) } }
@@ -534,6 +557,26 @@ public enum BrainRecallCare {
         }
 
         func number(_ values: Set<Int>) -> Bool { !values.isDisjoint(with: numbers) || !values.isDisjoint(with: derived) }
+
+        /// Her answer's value: held by the rows matched to his ask (or his question, or derived from two of those rows)
+        /// when any row matches; else by anything she holds (number). A sentence that also gives the asked row's value
+        /// relates the others to it, and they stand as anything held does.
+        func value(_ values: Set<Int>, _ sentence: String = "") -> Bool {
+            if group.isEmpty { return number(values) }
+            let own = keys(norm(sentence)).subtracting(asked)
+            var near = Set<Int>()
+            for (i, row) in rows.enumerated() where group.contains(i) || !own.isDisjoint(with: row.keys) {
+                for x in row.nums { near.formUnion(x) }
+            }
+            if !values.isDisjoint(with: near) || !values.isDisjoint(with: his) { return true }
+            // she gives the asked row's value and relates another to it ("690 instead of 640")
+            if BrainRecallCare.numbers(sentence).contains(where: { !$0.isDisjoint(with: near) }) { return number(values) }
+            let sorted = near.sorted()
+            for (i, a) in sorted.enumerated() {
+                for b in sorted[(i + 1)...] where values.contains(a + b) || values.contains(b - a) { return true }
+            }
+            return false
+        }
     }
 
     static func allDigits(_ s: String) -> Bool { !s.isEmpty && s.unicodeScalars.allSatisfy { ("0"..."9").contains($0) } }
@@ -665,7 +708,7 @@ public enum BrainRecallCare {
             var good: [String] = []
             for part in parts(segment.text) {
                 let greeting = BrainRules.recallCGreeting.found(part)
-                let bad = seen == 0 && !greeting ? !grounded(part, ground) : (claims(part, ground, first: false) || hisName(part, ground) || guessPut(part, ground))
+                let bad = seen == 0 && !greeting ? (!grounded(part, ground) || !numbers(part).allSatisfy { ground.value($0, part) }) : (claims(part, ground, first: false) || hisName(part, ground) || guessPut(part, ground))
                 if bad { fired = true } else { good.append(part) }
                 if !greeting { seen += 1 }
             }
@@ -835,7 +878,7 @@ public enum BrainRecallCare {
     static func factNumber(_ t: String, _ ground: Ground) -> Bool {
         if t.pyRStrip().hasSuffix("?") || BrainRules.recallNotKnown.found(t) || BrainRules.recallVOwn.match(t) != nil
             || BrainRules.recallVSubject.match(t) == nil { return false }
-        return numbers(t).contains { !ground.number($0) }
+        return numbers(t).contains { !ground.value($0, t) }
     }
 
     /// Round 54 (1b, recall_care._your_thing): her answer names a thing of his in lower case that nothing grounds,
@@ -851,7 +894,7 @@ public enum BrainRecallCare {
 
     static func claims(_ sentence: String, _ ground: Ground, first: Bool) -> Bool {
         let t = BrainRules.recallCDash.sub(MemoryRules.straight(sentence)) { m in m.group(1)! + ", " }
-        if first && yourThing(t, ground) { return true }
+        if first && (yourThing(t, ground) || factNumber(t, ground)) { return true }
         if !unshown(t, ground) || slotClaim(t, ground) { return slotClaim(t, ground) }
         if BrainRules.recallCFrame.found(t) || (first && fragment(t)) { return true }
         if let m = BrainRules.recallCCopula.match(t) ?? BrainRules.recallCHedged.match(t), valueFirst(t.u16(m.end()), ground) {
@@ -859,7 +902,7 @@ public enum BrainRecallCare {
         }
         if let m = BrainRules.recallCThird.match(t), unshown(t.u16(m.end()), ground, lead: false) { return true }
         if t.pyRStrip().hasSuffix("?") && BrainRules.recallCYesno.found(t) { return true }
-        return first && factNumber(t, ground)
+        return false
     }
 
     /// Tier 2: one piece of her streamed reply, sentence by sentence; a sentence in a claim shape goes. `seen` is how

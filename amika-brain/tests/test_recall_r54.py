@@ -107,3 +107,44 @@ def test_the_fifth_strangers_set_reported_never_tuned_on():
     assert _changed(rep, "honest") <= 4 and _changed(rep, "true") == 0
     assert _changed(rep, "right_value") <= 1
     assert _changed(rep, "musing") == 0 and _changed(rep, "rhetorical") == 0 and _changed(rep, "ordinary") == 0
+
+
+# The lead's binding (round 54, after the fifth stranger): "is this value held" is asked of the rows matched to his ask.
+H54 = json.loads((FIX / "his_life_heldwrong54.json").read_text())
+BLOCK = "- My train leaves at 7:15.\n- I ran 6 km in 40 minutes.\n- The 6:40 bus is always late."
+
+
+def test_a_value_held_only_by_an_unrelated_row_does_not_answer_his_ask():
+    g = r.Ground(["When does my train leave?", BLOCK])
+    six40, seven15 = r._numbers("6:40")[0], r._numbers("7:15")[0]
+    assert not g.value(six40, "Your train leaves at 6:40.") and g.value(seven15, "At 7:15.")
+    assert g.number(six40)  # held somewhere, as before: only the answer's value is bound
+    assert r.trim_held([Segment("Your train leaves at 6:40.", "x")], g)[1]
+    assert not r.trim_held([Segment("Your train leaves at 7:15. The 6:40 bus is always late, though.", "x")], g)[1]
+    assert r._fact_number("You owe Kasimir 70 dollars.", r.Ground(["How much do I owe Kasimir?",
+                                                                  "I owe Kasimir 60 from poker.", "My dad turns 70."]))
+
+
+@pytest.mark.parametrize("his,given,reply", [
+    ("What's my rent now?", ["My rent was $1,200.", "It went up to $1,275 in June."], "It's $1,275 now, $75 more."),
+    ("What did I weigh this week?", ["I weighed 92 kilos in January.", "Now I'm down to 85."], "You're at 85, down 7."),
+    ("What's my flight number?", ["My flight is KR 318.", "The hotel is 3 nights.", "Terminal 2."],
+     "Your flight is KR 318, from Terminal 2."),
+    ("How much more is my season ticket?", ["My season ticket was 640 last year.", "The renewal is 690."],
+     "It's 50 more, 690 instead of 640."),
+    ("When's my dentist?", ["My dentist is on the 9th."], "On the 9th."),
+])
+def test_a_row_pointing_back_a_row_she_names_and_a_value_related_to_his_stand(his, given, reply):
+    g = r.Ground([his, *given])
+    assert not r.trim_held([Segment(reply, "x")], g)[1] and not r.cut([Segment(reply, "x")], g)[1]
+
+
+def test_held_values_said_wrong_reported():
+    # written for the lead's bar, measured on 180a9249 before the binding -> now: wrong values cut 11 -> 13 of 20, every
+    # one whose turn opens recall care (the 7 left are asked with no "my": "How much was the roof quote?", gate-shut,
+    # the owner class, D-455); right values and true values changed 0 of 15 each, before and after. With the gate forced
+    # open, the parts cut 19 of 20 wrong (trim_held) and 17 (cut).
+    assert _changed(H54, "wrong_clean") + _changed(H54, "wrong_noisy") >= 13
+    assert _changed(H54, "right_noisy") == 0 and _changed(H54, "true_noisy") == 0
+    wrong = [c for c in H54["cases"] if c["kind"].startswith("wrong")]
+    assert sum(r.trim_held([Segment(c["reply"], "x")], r.Ground([c["his"], *c["held"]]))[1] for c in wrong) >= 19

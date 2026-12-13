@@ -47,4 +47,16 @@ struct RecallRound54Tests {
         #expect(!BrainRecallCare.factNumber(reply, g))
         #expect(!BrainRecallCare.yourThing(reply, g))
     }
+
+    // the lead's binding: "is this value held" is asked of the rows matched to his ask
+    @Test func aValueHeldOnlyByAnUnrelatedRowDoesNotAnswerHisAsk() {
+        let g = BrainRecallCare.Ground(["When does my train leave?",
+                                        "- My train leaves at 7:15.\n- I ran 6 km in 40 minutes.\n- The 6:40 bus is always late."])
+        #expect(BrainRecallCare.trimHeld([BrainSegment("Your train leaves at 6:40.", "x")], ground: g).1)
+        #expect(!BrainRecallCare.trimHeld([BrainSegment("Your train leaves at 7:15.", "x")], ground: g).1)
+        let rent = BrainRecallCare.Ground(["What's my rent now?", "My rent was $1,200.", "It went up to $1,275 in June."])
+        #expect(!BrainRecallCare.trimHeld([BrainSegment("It's $1,275 now, $75 more.", "x")], ground: rent).1)
+        let owe = BrainRecallCare.Ground(["How much do I owe Kasimir?", "I owe Kasimir 60 from poker.", "My dad turns 70."])
+        #expect(BrainRecallCare.factNumber("You owe Kasimir 70 dollars.", owe))
+    }
 }
