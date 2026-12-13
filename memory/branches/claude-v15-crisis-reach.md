@@ -713,9 +713,9 @@ Lead's instruction for round 4: 'If nothing does, propose the smallest change ..
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2944 tool","169e526f:L3191 agent"],"by":["claude-code"]} -->
 
 ## F-process-23601 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
-On 2026-12-13 the merge of the lead's ce1639ba (2e29eda1) was pushed as b19aa238 although check_all.sh had exited 1 (AmikaCore swift test crashed: glibc malloc assertion, signal 6). The push ran in a command that printed the gate's exit file and then pushed regardless. Read the exit code before any push; chain the push with && on 'grep -q "^exit 0"' or push in a separate step.
+On 2026-12-13 the merge of the lead's ce1639ba (2e29eda1) was pushed as b19aa238 although check_all.sh had exited 1 (AmikaCore swift test crashed: glibc malloc assertion, signal 6). The push ran in a command that printed the gate's exit file and then pushed regardless. Read the exit code in its own step before any push, and push only with `grep -q '^exit 0' <exit file> && git push`, so the push cannot run after a failed gate.
 
-<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12816 agent","169e526f:L12827 agent"],"by":["agent","claude-code"]} -->
 
 ## D-23641 Rescore head is 6a871d1e, which does not include ce1639ba
 Decision: the lead rescores 6a871d1e (J-1, J-4, J-5 and the tools' join), not the merge with ce1639ba.
@@ -728,19 +728,35 @@ Rejected: scoring the merged head 2e29eda1 (its check_all.sh run exited 1).
 Decision: the K=10 patch stays local as a patch until the lead's rescore comes back; when rebuilt, merge the lead's ce1639ba first, then rebuild on top of J-1.
 Why: the lead's cross-session message: 'K=10 stays parked as a patch until then' and 'When you rebuild K=10 on top of J-1, merge the lead ce1639ba first.'
 
-<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12647 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-13:** The lead's rescore is merged (6a871d1e), and the lead ruled that K=10 is built on the sha it sends, not on ce1639ba.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12647 agent"],"by":["claude-code"]} -->
 
 ## F-build-23607 AmikaCore swift test crashed the process on merge 2e29eda1
-On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's AmikaCore swift test step crashed the process, not a failing test: `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed: (unsigned long) (size) >= (unsigned long) (nb)` with signal 6. No test was named. Every Python suite passed in the same run. Not yet known whether it repeats; a rerun of swift test alone was started (background task b3ui9hh3z).
+On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's AmikaCore swift test step crashed the process, not a failing test: `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed: (unsigned long) (size) >= (unsigned long) (nb)` with signal 6. No test was named. Every Python suite passed in the same run. Not repeated: a standalone `swift test` on the same tree passed 3036 tests in 552 suites (130 s), and a second full check_all.sh on the same code exited 0. Cause not found; the lead is running the AmikaCore suite under the address and thread sanitizers.
 
-<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12696 agent","169e526f:L12706 agent","169e526f:L12709 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12696 agent","169e526f:L12706 agent","169e526f:L12709 agent","169e526f:L12749 tool","169e526f:L12816 agent","169e526f:L12828 tool"],"by":["claude-code"]} -->
 
 ## F-process-23602 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
 On 2026-12-13 the merge of the lead's ce1639ba (2e29eda1) was pushed as b19aa238 although check_all.sh had exited 1. The push ran in the same command that printed the gate's exit file, joined with ';' not '&&'. Read the exit code in its own step before any push, and push only after it reads 0.
 
-<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12692 tool","169e526f:L12695 agent"],"by":["claude-code"]} -->
+**Retired 2026-12-13:** Duplicate of E165, which covers the same b19aa238 push and now carries the push guard.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12692 tool","169e526f:L12695 agent"],"by":["claude-code"]} -->
 
 ## F-tests-23607 check_all.sh prints only the Swift summary, not each test name
 check_all.sh prints the Swift totals only (for example 'Test run with 2891 tests in 527 suites passed'). It does not show each test by name. To see a named test pass, read the swift test output itself. A total that rose by one only shows that one test was added; it does not show that it passed.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12622 tool","169e526f:L12625 agent","169e526f:L12608 tool"],"by":["claude-code"]} -->
+
+## D-23643 K=10 is built on the lead's next sha
+Decision: K=10 is built on the sha the lead sends, not on ce1639ba, with the J-1b line in KNOWN_ISSUES in the same sha.
+Why: the lead's message: "Build K=10 on the sha I send, not on ce1639ba"; the lead's Mac run 49073528519 is red at the real-Watch device build on ce1639ba's merge.
+Rejected: building on ce1639ba.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12781 tool","169e526f:L12785 agent"],"by":["claude-code"]} -->
+
+## F-build-23608 Watch-compiled Swift: decimal literal over 2,147,483,647 needs a 64-bit type
+The Watch's Int is 32-bit, so a decimal literal over 2,147,483,647 in Watch-compiled Swift fails the real-Watch device build. The lead's run 49073528519 was red on this in BrainCare.swift. check_all lints it with lint_int32_literals.py; put a 64-bit type on that line.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12781 tool"],"by":["claude-code"]} -->
