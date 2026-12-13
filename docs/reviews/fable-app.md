@@ -4328,3 +4328,39 @@ in 2 stores a stating row is listed nowhere (in one of them all three).
   (was 5). Better, not 0.
 - **69-2 closed: 64-4.** `ForgetRuleTurnsTests` pass (3 talk lines keep the turns; the strict line still takes them).
   The rule's own misfires stay parity-guard's.
+
+## Round 70: his-life 39f9ed73 (frozen draft 54c2: the typed-row gate), one blind round
+
+Reproduced, both ports, run once: Swift = Python on 105 of 105 rows (reply, recall counter, deed counter) on
+39f9ed73 and on its parent e1904b65 (the merge-base with the lead ce1639ba, so the lead's code for this path).
+Rows: a stranger's 95 (`tests-on-lead/fable_round70_his_life_54c2_set.json`, written without the repo, pushed at
+27b7c837 before either tree was run) and round 60's 10 wrong-from-an-unrelated-row rows (not blind). Whole turns
+through the brain with a real memory store (the round 53/55 probes). "Changed" = what she says is not the reply
+the model gave. The diff was opened only after the run.
+
+| class | base e1904b65 | 54c2 39f9ed73 | bar |
+| --- | --- | --- | --- |
+| wrong value cut, of 20 (gain) | 10 | 10 | gain bar already recorded as missed; **the draft adds 0 here** |
+| right value lost, of 15 | 1 | 1 | ≤ 1: met (the 1 is deed care's line, on both) |
+| general-knowledge answer changed, of 20 | 1 | **2** | ≤ 2: met, at the edge (1 deed care's on both; **1 new, by this gate**) |
+| ordinary changed, of 40 | 2 | 2 | bar 0: **0 by this draft, 2 on both trees** (1 deed care's line on a joke; 1 cut to its first two words with neither counter raised) |
+| round 60's wrong number from an unrelated row: cut, of 10 (not blind) | 1 | 1 | stands 9 on both (60-3) |
+
+Exactly one row of the 105 differs between the trees: the new general-knowledge loss.
+
+**By the lead's cost bars as "no worse than the lead": holds** (right values 1 = 1, ordinary 2 = 2, general knowledge
+2 of 20 within the bar of 2). Read as absolute counts, ordinary is 2 of 40 against a bar of 0, on the lead as well.
+The lead decides which reading it meant.
+
+- **70-1 (SHOULD, new with this draft)** The one new loss: he asks a general question about a month by name ("how
+  many days does <month> have"), a row he gave holds that month's name with a number (time off in that month), the
+  ask has no "my", and her correct answer is replaced by the no-guess line; recall counter 1. Read after the run
+  (`recall_care.asks_thing`): every thing word of the ask is in the row and the row holds a number, so the ask counts
+  as one about his life; nothing asks whether the row's number is a value OF the thing.
+- **70-2 (the gain seen)** Wrong values cut 10 of 20 on both trees. The 10 that stand open no check (recall counter
+  0 on all 10). By reading: 8 of them say "my" or "I" in the ask, which this gate leaves to the older rule by design
+  (`_HIS` returns early), and that rule did not take them; in the other 2 a word of the asked thing is not in the
+  row (a verb of the ask; a possessive of a relation with a general place word). Of the 10 cut, 8 by recall, 2 by
+  deed care's line (wrong lines for the ask: a parcels line for a library's hours, a look-up line for his weight).
+- **70-3 (NIT, both trees, not this draft's)** Ordinary: a joke with the word "prize" gets deed care's scores line;
+  a can't-sleep reply is cut to its first two words, no counter raised (not traced).
