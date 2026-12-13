@@ -54,6 +54,33 @@ def test_told_outcome(text, topic, named, told):
     assert M.told_outcome(text, frozenset(M.stems(" ".join(topic))), named) is told
 
 
+# F-1 (lead, MUST): the told sentence's owner. Another person's possessive before the thing never settles his thread; a
+# first-person word in the clause keeps it his. MemoryRound24Tests.swift holds the same cases.
+F1 = [
+    ("Dev's interview went well.", 'My interview is on Thursday.', False),  # a friend's same-named thing
+    ('Her exam went fine.', 'My exam is on Friday.', False),  # her: the thread names nobody but him
+    ("My sister's exam went fine.", 'My exam is on Friday.', False),  # my sister's is hers
+    ("Dev's job interview went well.", 'My job interview is Friday.', False),  # one word between
+    ("Dev's interview went well, and mine went great too.", 'My interview is on Thursday.', True),  # his mine beside it
+    ("Dev's interview went well for me too.", 'My interview is on Thursday.', True),  # a first-person word in the clause
+    ('I told her the interview went great.', 'My interview is on Thursday.', True),  # her before a determiner owns nothing
+    ("Today's interview went well.", 'My interview is on Thursday.', True),  # a day before 's is no person
+    ("Monday's interview went well.", 'My interview is on Thursday.', True),  # a weekday before 's is no person
+    ('The interview went well.', 'My interview is on Thursday.', True),  # no owner
+    ("Dev's interview went well.", "Dev's interview is on Friday.", True),  # the thread's own person
+    ('Her exam went fine.', 'My sister has her exam on Friday.', True),  # her may be the thread's person
+    ("Mum's scan was clear.", 'Mum has a scan on Wednesday.', True),  # Mum's scan, Mum's thread
+    ("My sister's exam went fine.", "My sister's exam is on Friday.", True),  # the thread is the sister's
+    ('Their wedding was beautiful.', "My cousin's wedding is Saturday.", True),  # their may be the thread's people
+    ('Their wedding was beautiful.', 'Our wedding is Saturday.', False),  # their against his own wedding
+]
+
+
+@pytest.mark.parametrize("text, thread, told", F1)
+def test_f1_anothers_thing_never_settles_his_thread(text, thread, told):
+    assert M.told_outcome(text, M._topic(thread), False, thread) is told
+
+
 @pytest.mark.parametrize("change", ["Actually the interview at the cannery is on Monday now.",
                                     "I'm not going to the interview at the cannery anymore."])
 def test_a_change_after_the_day_is_his_word_on_the_thread_not_a_new_one(tmp_path, change):

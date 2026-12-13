@@ -837,12 +837,15 @@ public enum MemoryRules {
     static let person = PyRegex(#"(?i:\bmy\s+(?:(?:little|big|older|younger|old|new|lovely)\s+)?("# + relation + #"))(?:\s+(?i:there|here|at work|now))?(?:\s+(?i:is called|is named|'s name is|is|called|named),?)?\s+("# + nameWord + ")")
     static let personIs = PyRegex(#"\b("# + nameWord + #")\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?("# + relation + #")\b"#)
     static let child = PyRegex(#"\b("# + nameWord + #")\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+("# + nameWord + ")")
-    static let change = PyRegex(#"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more)\b"#, ignoreCase: true)
+    static let change = PyRegex(#"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more|rescheduled|delayed|put off|pushed(?:\s+back)?|bumped|brought forward)\b"#, ignoreCase: true)
     static let cancel = PyRegex(#"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|(?:is|was|'s) off\b|isn'?t happening|not happening|can'?t (?:make it|go|do it|run|race|come|play)|won'?t be (?:going|doing|running|racing|coming|able))\b"#, ignoreCase: true)
     static let cancelWords: Set<String> = Set("out pulled pull dropped drop called call off cancelled canceled cancel can't cannot won't make able going doing coming happening isn't not"
         .split(separator: " ").map { stem(String($0)) })
-    static let changeWords: Set<String> = Set("moved move change changed switch switched quit resigned longer anymore instead actually used sold broke split cancelled canceled postponed now"
+    static let changeWords: Set<String> = Set("moved move change changed switch switched quit resigned longer anymore instead actually used sold broke split cancelled canceled postponed now rescheduled delayed put off pushed back bumped brought forward"
         .split(separator: " ").map { stem(String($0)) })
+    static let another = PyRegex(#"\b(?:another|second|other|one more|also)\b"#, ignoreCase: true)
+    /// F-3 (lead; memory.py `_DELAY`): a thing put off with no new day stays one thread, open and undated.
+    static let delay = PyRegex(#"\b(?:postponed|rescheduled|delayed|put\s+off|pushed(?:\s+back)?|bumped|moved)\b"#, ignoreCase: true)
     static let feelsRule = PyRegex(#"\bi(?:\s?'?m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)"#, ignoreCase: true)
 
     public static func isDiet(_ text: String) -> Bool { diet.test(text) || (dislike.test(text) && food.test(text)) }
@@ -1122,10 +1125,80 @@ public enum MemoryRules {
     static let notOutcome = PyRegex(#"\b(?:moved|pushed|put\s+off|postponed|rescheduled|brought\s+forward|(?:'?ve|have|has)\s+got)\b"#, ignoreCase: true)
     static let outcomePronoun = PyRegex(#"^\W*(?:(?:oh|well|yeah|yes|so|honestly)\W+)*(?:it|we|they|he|she)\b"#, ignoreCase: true)
 
-    static func toldOutcome(_ text: String, topic: Set<String>, named: Bool) -> Bool {
+    // Owner parts (the lead's F-1; memory.py `anothers_thing`): a possessive of another person right before a word of
+    // the thread ("Dev's interview", "my sister's exam", "her exam"; one word may stand between, not a determiner or a
+    // verb) makes it theirs, unless the clause holds a first-person word of his own once "my sister" is read as her name.
+    static let ownerPronouns: Set<String> = ["his", "her", "their"]
+    static let ownerKin: Set<String> = Set(relation.components(separatedBy: "|").filter { !$0.contains(" ") })
+    static let notOwner: Set<String> = notAName.union("""
+        Here What Who Where How Today Tonight Tomorrow Yesterday Last Next Everyone Everybody Everything Nothing Nobody \
+        Something Someone Somebody Let
+        """.split(separator: " ").map(String.init))
+    static let gapWords: Set<String> = Set("""
+        the a an this that these those my your our its no some any is was were has had got gets went been being going not
+        """.split(separator: " ").map(String.init))
+    static let token = PyRegex(#"[A-Za-z][\w'-]*"#)
+    static let clauseBreak = PyRegex(#"[,;:]|\b(?:and|but|so|because|while|though)\b"#, ignoreCase: true)
+    static let namingKin = PyRegex(#"\b(?i:my|our)\s+(?i:"# + relation + #")\b"#)
+    static let firstPerson = PyRegex(#"\b(?:i|me|my|mine|we|us|our)\b"#, ignoreCase: true)
+    static let nameOnly = PyRegex(nameWord)
+    static let mine = PyRegex(#"\b(?:mine|ours)\b"#, ignoreCase: true)
+    static let kinWord = PyRegex(#"\b(?i:"# + relation + #")\b"#)
+
+    /// ("pronoun" | "kin" | "name", the owner) when `word` is a possessive of another person.
+    static func ownerOf(_ word: String) -> (kind: String, owner: String)? {
+        let w = straight(word)
+        if ownerPronouns.contains(w.lowercased()) { return ("pronoun", w.lowercased()) }
+        guard w.lowercased().hasSuffix("'s") else { return nil }
+        let base = String(w.dropLast(2))
+        if ownerKin.contains(base.lowercased()) { return ("kin", base.lowercased()) }
+        if nameOnly.fullmatch(base) != nil && !notOwner.contains(base) { return ("name", base) }
+        return nil
+    }
+
+    /// A thread's words name someone besides him: a kin word or a name (memory.py `_has_person`).
+    static func hasPerson(_ text: String) -> Bool {
+        if kinWord.test(text) { return true }
+        for sentence in sentences(text) {
+            let words = token.finditer(sentence).map { $0.group(0) ?? "" }
+            for (i, word) in words.enumerated() {
+                let base = straight(word).hasSuffix("'s") ? String(word.dropLast(2)) : word
+                if nameOnly.fullmatch(base) != nil && !notOwner.contains(base)
+                    && (i > 0 || base != word || givenNames.contains(folded(base))) { return true }
+            }
+        }
+        return false
+    }
+
+    /// F-1: each word of the thread in `sentence` is another person's thing (memory.py `anothers_thing`).
+    static func anothersThing(_ sentence: String, topic: Set<String>, thread: String = "") -> Bool {
+        var hits = 0, owned = 0
+        let alone = !hasPerson(thread)
+        for clause in clauseBreak.sub(sentence, "\n").components(separatedBy: "\n") {
+            let isMine = firstPerson.test(namingKin.sub(clause, " "))
+            let words = token.finditer(clause).map { $0.group(0) ?? "" }
+            var others = Set<Int>()
+            for (i, word) in words.enumerated() {
+                guard let owner = ownerOf(word), !isMine else { continue }
+                if owner.kind == "pronoun" ? !alone : !stems(owner.owner).isDisjoint(with: topic) { continue }
+                if i + 1 < words.count {
+                    others.insert(i + 1)
+                    if i + 2 < words.count && !gapWords.contains(straight(words[i + 1]).lowercased()) { others.insert(i + 2) }
+                }
+            }
+            for (i, word) in words.enumerated() where !stems(word).isDisjoint(with: topic) {
+                hits += 1
+                if others.contains(i) { owned += 1 }
+            }
+        }
+        return hits > 0 && owned == hits && !mine.test(sentence)
+    }
+
+    static func toldOutcome(_ text: String, topic: Set<String>, named: Bool, thread: String = "") -> Bool {
         for sentence in sentences(text) {
             if Py.rstrip(sentence).pyEndsWith("?") || !outcome.test(sentence) || notOutcome.test(sentence) { continue }
-            if !topic.isDisjoint(with: stems(sentence)) || (named && outcomePronoun.test(sentence)) { return true }
+            if (!topic.isDisjoint(with: stems(sentence)) && !anothersThing(sentence, topic: topic, thread: thread))
+                || (named && outcomePronoun.test(sentence)) { return true }
         }
         return false
     }
@@ -1133,11 +1206,17 @@ public enum MemoryRules {
     public enum ThreadKind: String, Sendable { case dated, undated }
 
     /// (day or nil, why) when this part of what he said is something a friend would ask about later.
+    /// F-4 (lead; memory.py `_MY_THING`): his own thing ("my exam") is something in a day even as the one word beside it.
+    static let myThing = PyRegex(#"\b(?:my|our)\s+([A-Za-z][\w'-]*)"#, ignoreCase: true)
+
     public static func threadOf(_ chunk: String, saidOn: MemoryDay) -> (day: MemoryDay?, why: ThreadKind)? {
         if chunk.isEmpty || distress.test(chunk) { return nil }
         if let day = eventDay(chunk, said: saidOn) {
             if day < saidOn || (day == saidOn && past.test(chunk)) { return nil }
-            if stems(chunk).subtracting(whenWords).subtracting(smallTalk).count < 2 { return nil }
+            let content = stems(chunk).subtracting(whenWords).subtracting(smallTalk)
+            if content.count < 2 && content.isDisjoint(with: myThing.finditer(chunk).reduce(into: Set<String>()) { $0.formUnion(stems($1.group(1) ?? "")) }) {
+                return nil  // "Tomorrow then." names a day and nothing in it; "My exam is on Friday." names his thing (F-4)
+            }
             return (day, .dated)
         }
         if ongoing.test(chunk) && !longAgo.test(chunk) { return (nil, .undated) }

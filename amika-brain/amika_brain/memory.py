@@ -653,7 +653,8 @@ _PERSON = _Rule(rf"(?i:\bmy\s+(?:(?:little|big|older|younger|old|new|lovely)\s+)
 _PERSON_IS = _Rule(rf"\b({_NAME_WORD})\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?({_RELATION})\b")
 _CHILD = _Rule(rf"\b({_NAME_WORD})\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+({_NAME_WORD})")
 _CHANGE = _Rule(r"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|"
-                     r"from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more)\b", re.I)
+                     r"from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more|rescheduled|delayed|put off|"
+                     r"pushed(?:\s+back)?|bumped|brought forward)\b", re.I)
 # He is out of something he planned ("I'm out of the 10k", "the dinner's off", "I can't make it on Saturday"): the
 # event is over before it happened (week run 47288326401: "Am I running today?" got "You are. The Riverside 10k.").
 _CANCEL = _Rule(r"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|"
@@ -663,7 +664,11 @@ _CANCEL = _Rule(r"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|d
 _CANCEL_WORDS = frozenset(stem(w) for w in "out pulled pull dropped drop called call off cancelled canceled cancel can't "
                           "cannot won't make able going doing coming happening isn't not".split())
 _CHANGE_WORDS = frozenset(stem(w) for w in "moved move change changed switch switched quit resigned longer anymore instead "
-                          "actually used sold broke split cancelled canceled postponed now".split())
+                          "actually used sold broke split cancelled canceled postponed now rescheduled delayed put off "
+                          "pushed back bumped brought forward".split())
+# F-3 (lead): a thing he says was put off with no new day stays one thread, open and undated (not retired, not two).
+_ANOTHER = _Rule(r"\b(?:another|second|other|one more|also)\b", re.I)  # "another exam on Monday" is a thing of its own
+_DELAY = _Rule(r"\b(?:postponed|rescheduled|delayed|put\s+off|pushed(?:\s+back)?|bumped|moved)\b", re.I)
 
 
 def _values(text: str) -> set[str]:
@@ -835,15 +840,94 @@ _NOT_OUTCOME = _Rule(r"\b(?:moved|pushed|put\s+off|postponed|rescheduled|brought
 _OUTCOME_PRONOUN = _Rule(r"^\W*(?:(?:oh|well|yeah|yes|so|honestly)\W+)*(?:it|we|they|he|she)\b", re.I)
 
 
-def told_outcome(text: str, topic: frozenset[str], named: bool) -> bool:
+# Owner parts (the lead's F-1; D-455 builds on them): whose thing a word of his is. A possessive of another person
+# right before it ("Dev's interview", "my sister's exam", "her exam"; one word may stand between, "Dev's job interview",
+# but not a determiner or a verb, "I told her the exam went fine") makes it theirs, unless the clause holds a first-person
+# word of his own once "my sister" is read as her name ("Dev's interview went well for me too"). A capital before "'s"
+# is a person only when it is no day or common word ("Today's interview", "Monday's exam", "What's").
+_OWNER_PRONOUNS = frozenset({"his", "her", "their"})
+_OWNER_KIN = frozenset(r for r in _RELATIONS if " " not in r)
+_NOT_OWNER = _NOT_A_NAME | frozenset("Here What Who Where How Today Tonight Tomorrow Yesterday Last Next Everyone Everybody "
+                                     "Everything Nothing Nobody Something Someone Somebody Let".split())
+_GAP_WORDS = frozenset("the a an this that these those my your our its no some any is was were has had got gets went been "
+                       "being going not".split())
+_TOKEN = _Rule(r"[A-Za-z][\w'-]*")
+_CLAUSE_BREAK = _Rule(r"[,;:]|\b(?:and|but|so|because|while|though)\b", re.I)
+_NAMING_KIN = _Rule(rf"\b(?i:my|our)\s+(?i:{_RELATION})\b")
+_FIRST_PERSON = _Rule(r"\b(?:i|me|my|mine|we|us|our)\b", re.I)
+_NAME_ONLY = _Rule(_NAME_WORD)
+_MINE = _Rule(r"\b(?:mine|ours)\b", re.I)
+
+
+def _owner_of(word: str) -> Optional[tuple[str, str]]:
+    """("pronoun" | "kin" | "name", the owner) when `word` is a possessive of another person: his/her/their, a kin's
+    ("sister's"), a name's ("Dev's"). None otherwise."""
+    w = straight(word)
+    if w.lower() in _OWNER_PRONOUNS:
+        return "pronoun", w.lower()
+    if not w.lower().endswith("'s"):
+        return None
+    base = w[:-2]
+    if base.lower() in _OWNER_KIN:
+        return "kin", base.lower()
+    if _NAME_ONLY.fullmatch(base) and base not in _NOT_OWNER:
+        return "name", base
+    return None
+
+
+def _has_person(text: str) -> bool:
+    """A thread's words name someone besides him: a kin word ("my sister", "Mum") or a name ("Dev has an interview")."""
+    if _Rule(rf"\b(?i:{_RELATION})\b").search(text):
+        return True
+    for sentence in _sentences(text):
+        words = [m.group(0) for m in _TOKEN.finditer(sentence)]
+        for i, word in enumerate(words):
+            base = word[:-2] if straight(word).endswith("'s") else word
+            if _NAME_ONLY.fullmatch(base) and base not in _NOT_OWNER and (i > 0 or base != word or _folded(base) in _given_names()):
+                return True
+    return False
+
+
+def anothers_thing(sentence: str, topic: frozenset[str], thread: str = "") -> bool:
+    """F-1: True when each word of the thread (`topic`) in `sentence` is another person's thing by the owner parts, so
+    the sentence tells nothing of his own thread ("Dev's interview went well" against "My interview is on Thursday"). A
+    possessive owner the thread itself names ("Dev's interview" against "Dev's interview is Friday") is the thread's own;
+    a his/her/their is another's only when the thread (`thread`) names nobody but him. His "mine"/"ours" beside it
+    keeps the sentence his."""
+    hits = owned = 0
+    alone = not _has_person(thread)
+    for clause in _CLAUSE_BREAK.sub("\n", sentence).split("\n"):
+        mine = bool(_FIRST_PERSON.search(_NAMING_KIN.sub(" ", clause)))
+        words = [m.group(0) for m in _TOKEN.finditer(clause)]
+        others: set[int] = set()
+        for i, word in enumerate(words):
+            owner = _owner_of(word)
+            if owner is None or mine or (owner[0] == "pronoun" and not alone) or (owner[0] != "pronoun" and stems(owner[1]) & topic):
+                continue
+            if i + 1 < len(words):
+                others.add(i + 1)
+                if i + 2 < len(words) and straight(words[i + 1]).lower() not in _GAP_WORDS:
+                    others.add(i + 2)
+        for i, word in enumerate(words):
+            if stems(word) & topic:
+                hits += 1
+                owned += i in others
+    return hits > 0 and owned == hits and not _MINE.search(sentence)  # "Dev's went well, and mine went great too."
+
+
+def told_outcome(text: str, topic: frozenset[str], named: bool, thread: str = "") -> bool:
     """True when a sentence of `text` tells how the thread whose topic words are `topic` went (round 24); `named`: the
-    turn right before this one named the thread's thing."""
+    turn right before this one named the thread's thing; `thread`: its words, for whose thing a sentence tells (F-1)."""
     for sentence in _sentences(text):
         if sentence.rstrip().endswith("?") or not _OUTCOME.search(sentence) or _NOT_OUTCOME.search(sentence):
             continue
-        if topic & stems(sentence) or (named and _OUTCOME_PRONOUN.search(sentence)):
+        if (topic & stems(sentence) and not anothers_thing(sentence, topic, thread)) or (named and _OUTCOME_PRONOUN.search(sentence)):
             return True
     return False
+
+
+# F-4 (lead): his own thing ("my exam", "our gig") is something in a day even as the one word beside it.
+_MY_THING = _Rule(r"\b(?:my|our)\s+([A-Za-z][\w'-]*)", re.I)
 
 
 def thread_of(chunk: str, said_on: date) -> Optional[tuple[Optional[date], str]]:
@@ -857,8 +941,9 @@ def thread_of(chunk: str, said_on: date) -> Optional[tuple[Optional[date], str]]
     if day is not None:
         if day < said_on or (day == said_on and _PAST.search(chunk)):
             return None
-        if len(stems(chunk) - _WHEN_WORDS - _SMALL_TALK) < 2:
-            return None  # "Tomorrow then." names a day and nothing in it
+        content = stems(chunk) - _WHEN_WORDS - _SMALL_TALK
+        if len(content) < 2 and not (content & frozenset().union(*(stems(m.group(1)) for m in _MY_THING.finditer(chunk)))):
+            return None  # "Tomorrow then." names a day and nothing in it; "My exam is on Friday." names his thing (F-4)
         return day, "dated"
     if _ONGOING.search(chunk) and not _LONG_AGO.search(chunk):
         return None, "undated"
@@ -1498,6 +1583,14 @@ class MemoryStore:
                 return False
             if not _CHANGE.search(text):
                 return False  # out of something that is no event of his ("I'm out of milk"): nothing else changes
+        if day is None and not cancel and _DELAY.search(text):
+            today = date.fromtimestamp(before).isoformat()
+            coming = [(len(topic & stems(f.text)), f) for f in facts if f.event_on and f.event_on >= today]
+            top = max((n for n, _f in coming), default=0)
+            best = [f for n, f in coming if n == top]
+            if top and len(best) == 1:
+                self._undate_event(best[0], before)
+                return True
         scored = [(len(topic & stems(f.text)), f) for f in facts]
         top = max((n for n, _f in scored), default=0)
         if top == 0:
@@ -1515,6 +1608,16 @@ class MemoryStore:
             return True
         self.retire(old.key, before)
         return False
+
+    def _undate_event(self, fact: Fact, at: float) -> None:
+        """An event he put off with no new day (F-3): kept, with no day, its words saying so; its thread stays open,
+        undated, counted from now."""
+        text = f"{fact.text.rstrip().rstrip('.')} (put off, no new day yet)"
+        self.learn(fact.key, fact.kind, text, at=at, event_on=None, person=fact.person)
+        with self.lock:
+            assert self.db is not None
+            self.db.execute("UPDATE threads SET event_on = NULL, text = ?, said_at = ? WHERE key = ? AND state = 'open'",
+                            (one_line(text), at, fact.key))
 
     def _move_event(self, fact: Fact, day: date, at: float) -> None:
         """An event he moved: its words with the new day in place of the old one (the old words go to history), its day
@@ -1561,7 +1664,8 @@ class MemoryStore:
             count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None)
             keys.add(key)
             found = thread_of(chunk, said_on)
-            if found is not None and not moved and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled + spoken):
+            if found is not None and not moved and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled + spoken) \
+                    and not self._same_thread(chunk, at, found[0]):
                 self._open_thread(key, chunk, at, found[0])  # not his answer to the one it settles ("it went well on Friday")
         return count
 
@@ -1582,6 +1686,30 @@ class MemoryStore:
                             (key, one_line(text), at, day.isoformat() if day else None))
             self.db.execute("DELETE FROM threads WHERE id IN (SELECT id FROM threads ORDER BY state = 'open', said_at "
                             "LIMIT max(0, (SELECT COUNT(*) FROM threads) - ?))", (MAX_THREADS,))
+
+    def _same_thread(self, chunk: str, at: float, day: Optional[date]) -> bool:
+        """F-3 (lead): never two open threads for one thing. True when an open thread is the thing `chunk` tells of (its
+        one topic word, or two of them, and not another person's by the owner parts, `anothers_thing`; not "another
+        exam"); one with a day other than `day` moves to it ("My recital is now on Sunday.")."""
+        said = _topic(chunk)
+        if _ANOTHER.search(chunk):
+            return False
+        for thread in self.threads():
+            if thread.said_at >= at or thread.state != "open":
+                continue
+            topic = _topic(thread.text)
+            if not topic or len(topic & said) < min(2, len(topic)) or anothers_thing(chunk, topic, thread.text):
+                continue
+            if day is not None and day.isoformat() != thread.event_on:
+                fact = next((f for f in self.facts() if f.key == thread.key), None)
+                if fact is not None:
+                    self._move_event(fact, day, at)
+                else:
+                    with self.lock:
+                        assert self.db is not None
+                        self.db.execute("UPDATE threads SET event_on = ? WHERE key = ?", (day.isoformat(), thread.key))
+            return True
+        return False
 
     def _settle(self, key: str, at: float) -> None:
         with self.lock:
@@ -1623,7 +1751,7 @@ class MemoryStore:
             elif thread.state == "open":
                 started = date.fromisoformat(thread.event_on) if thread.event_on else date.fromtimestamp(thread.said_at) + timedelta(days=1)
                 topic = _topic(thread.text)
-                if today >= started and topic and told_outcome(user_text, topic, bool(topic & named)):
+                if today >= started and topic and told_outcome(user_text, topic, bool(topic & named), thread.text):
                     settled.append(thread)
         for thread in settled:
             self._settle(thread.key, at)

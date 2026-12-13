@@ -737,6 +737,19 @@ public final class MemoryStore: @unchecked Sendable {
             }
             if !MemoryRules.change.test(text) { return false }
         }
+        if newDay == nil && !cancel && MemoryRules.delay.test(text) {
+            let today = day(before).iso
+            let coming = facts.compactMap { f -> (Int, MemoryFact)? in
+                guard let on = f.eventOn, !on.isEmpty, on >= today else { return nil }
+                return (topic.intersection(MemoryRules.stems(f.text)).count, f)
+            }
+            let top = coming.map(\.0).max() ?? 0
+            let best = coming.filter { $0.0 == top }.map(\.1)
+            if top > 0 && best.count == 1 {
+                try undateEvent(best[0], at: before)
+                return true
+            }
+        }
         let scored = facts.map { (topic.intersection(MemoryRules.stems($0.text)).count, $0) }
         let top = scored.map(\.0).max() ?? 0
         if top == 0 { return false }
@@ -756,6 +769,38 @@ public final class MemoryStore: @unchecked Sendable {
         }
         try retire(key: old.key, at: before)
         return false
+    }
+
+    /// F-3 (lead; memory.py `_same_thread`): never two open threads for one thing. True when an open thread is the thing
+    /// `chunk` tells of; one with another day moves to `newDay`.
+    private func sameThread(_ chunk: String, at: Double, day newDay: MemoryDay?) throws -> Bool {
+        let said = MemoryRules.topic(chunk)
+        if MemoryRules.another.test(chunk) { return false }
+        for thread in try threads() {
+            if thread.saidAt >= at || thread.state != "open" { continue }
+            let topic = MemoryRules.topic(thread.text)
+            if topic.isEmpty || topic.intersection(said).count < min(2, topic.count)
+                || MemoryRules.anothersThing(chunk, topic: topic, thread: thread.text) { continue }
+            if let newDay, newDay.iso != (thread.eventOn ?? "") {
+                if let fact = try facts().first(where: { $0.key == thread.key }) {
+                    try moveEvent(fact, to: newDay, at: at)
+                } else {
+                    _ = try write("UPDATE threads SET event_on = ? WHERE key = ?", [.text(newDay.iso), .text(thread.key)])
+                }
+            }
+            return true
+        }
+        return false
+    }
+
+    /// An event he put off with no new day (F-3; memory.py `_undate_event`): kept with no day, its thread open and undated.
+    private func undateEvent(_ fact: MemoryFact, at: Double) throws {
+        var trimmed = Py.rstrip(fact.text)
+        while trimmed.hasSuffix(".") { trimmed.removeLast() }
+        let text = "\(trimmed) (put off, no new day yet)"
+        try learn(key: fact.key, kind: fact.kind, text: text, at: at, eventOn: nil, person: fact.person)
+        _ = try write("UPDATE threads SET event_on = NULL, text = ?, said_at = ? WHERE key = ? AND state = 'open'",
+                      [.text(MemoryRules.oneLine(text)), .real(at), .text(fact.key)])
     }
 
     /// An event he moved: its words with the new day in place of the old one, its day and its thread's day the new one.
@@ -808,7 +853,8 @@ public final class MemoryStore: @unchecked Sendable {
                 count += try learn(key: key, kind: "said", text: chunk, at: at, eventOn: eventDay?.iso) ? 1 : 0
                 keys.insert(key)
                 if let found = MemoryRules.threadOf(chunk, saidOn: saidOn), !moved,
-                   !(settled + spoken).contains(where: { MemoryRules.topic(chunk).intersection(MemoryRules.topic($0.text)).count >= 2 }) {
+                   !(settled + spoken).contains(where: { MemoryRules.topic(chunk).intersection(MemoryRules.topic($0.text)).count >= 2 }),
+                   try !sameThread(chunk, at: at, day: found.day) {
                     try openThread(key: key, text: chunk, at: at, day: found.day)
                 }
             }
@@ -880,7 +926,7 @@ public final class MemoryStore: @unchecked Sendable {
                     started = day(thread.saidAt).adding(days: 1)
                 }
                 let topic = MemoryRules.topic(thread.text)
-                if today >= started && !topic.isEmpty && MemoryRules.toldOutcome(userText, topic: topic, named: !topic.isDisjoint(with: named)) {
+                if today >= started && !topic.isEmpty && MemoryRules.toldOutcome(userText, topic: topic, named: !topic.isDisjoint(with: named), thread: thread.text) {
                     settled.append(thread)
                 }
             }

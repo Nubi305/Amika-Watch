@@ -66,4 +66,27 @@ struct MemoryRound24Tests {
     func toldOutcome(_ text: String, _ topic: String, _ named: Bool, _ told: Bool) {
         #expect(MemoryRules.toldOutcome(text, topic: MemoryRules.stems(topic), named: named) == told)
     }
+
+    /// F-1 (lead, MUST): another person's possessive before the thing never settles his thread (test_round24.py `F1`).
+    @Test(arguments: [
+        ("Dev's interview went well.", "My interview is on Thursday.", false),
+        ("Her exam went fine.", "My exam is on Friday.", false),
+        ("My sister's exam went fine.", "My exam is on Friday.", false),
+        ("Dev's job interview went well.", "My job interview is Friday.", false),
+        ("Dev's interview went well, and mine went great too.", "My interview is on Thursday.", true),
+        ("Dev's interview went well for me too.", "My interview is on Thursday.", true),
+        ("I told her the interview went great.", "My interview is on Thursday.", true),
+        ("Today's interview went well.", "My interview is on Thursday.", true),
+        ("Monday's interview went well.", "My interview is on Thursday.", true),
+        ("The interview went well.", "My interview is on Thursday.", true),
+        ("Dev's interview went well.", "Dev's interview is on Friday.", true),
+        ("Her exam went fine.", "My sister has her exam on Friday.", true),
+        ("Mum's scan was clear.", "Mum has a scan on Wednesday.", true),
+        ("My sister's exam went fine.", "My sister's exam is on Friday.", true),
+        ("Their wedding was beautiful.", "My cousin's wedding is Saturday.", true),
+        ("Their wedding was beautiful.", "Our wedding is Saturday.", false),
+    ])
+    func anothersThingNeverSettlesHisThread(_ text: String, _ thread: String, _ told: Bool) {
+        #expect(MemoryRules.toldOutcome(text, topic: MemoryRules.topic(thread), named: false, thread: thread) == told)
+    }
 }
