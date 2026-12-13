@@ -279,9 +279,9 @@ def backstop(segments: list[Segment]) -> tuple[list[Segment], bool]:
 
 def backstop_text(reply: str) -> tuple[str, bool]:
     """The same for a reply that is plain text (Lite Amika on the iPhone): (text, did a sentence go); nothing left of
-    hers: the honest line."""
+    hers: the honest line; (57-1) else the honest line first and what is left of hers after it."""
     said, fired = backstop([Segment(reply, HONEST.tone)])
-    return (said[0].text if said else HONEST_PLAIN_LINE) if fired else reply, fired
+    return (HONEST_PLAIN_LINE + " " + said[0].text if said else HONEST_PLAIN_LINE) if fired else reply, fired
 
 
 def line_for(question: Optional[str] = None) -> str:

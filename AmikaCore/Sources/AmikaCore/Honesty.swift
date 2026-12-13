@@ -232,7 +232,7 @@ public enum Honesty {
     /// honesty.py `backstop_text`: a plain-text reply (Amika Lite) with the two kinds gone; nothing left: the honest line.
     public static func backstopText(_ reply: String) -> (text: String, fired: Bool) {
         let (left, fired) = backstopped(reply)
-        return fired ? (left.isEmpty ? honestPlainLine : left, true) : (reply, false)
+        return fired ? (left.isEmpty ? honestPlainLine : honestPlainLine + " " + left, true) : (reply, false)  // (57-1)
     }
 
     /// Her reply to the question, made honest: an honest reply comes back untouched (`fired` false); otherwise

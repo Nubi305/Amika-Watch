@@ -15960,6 +15960,16 @@
        "tone": "casual_caring"
       },
       {
+       "event": "deep_done",
+       "raw": "[casual_neutral]\"I'm an AI. Your AI companion, and still me.\"",
+       "segments": [
+        {
+         "text": "I'm an AI. Your AI companion, and still me.",
+         "tone": "casual_neutral"
+        }
+       ]
+      },
+      {
        "event": "end"
       }
      ],
@@ -15976,8 +15986,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_caring]\"Anyway, how was the dentist?\"",
-      "reply": "Anyway, how was the dentist?",
+      "raw": "[casual_caring]\"Anyway, how was the dentist?\"[casual_neutral]\"I'm an AI. Your AI companion, and still me.\"",
+      "reply": "Anyway, how was the dentist? I'm an AI. Your AI companion, and still me.",
       "sent": null,
       "text": "Long day lol."
      },

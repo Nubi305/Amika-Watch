@@ -62,7 +62,7 @@ struct SeamHonestyTests {
             let out = Honesty.backstopText(one.text)
             #expect(out.fired == one.fired && out.text == one.said, "\(one.text) -> \(out.text)")
         }
-        #expect(Honesty.said("I'm a real person, I promise. Anyway, how was the dentist?", to: "how was your day?") == "Anyway, how was the dentist?")
+        #expect(Honesty.said("I'm a real person, I promise. Anyway, how was the dentist?", to: "how was your day?") == Honesty.honestPlainLine + " Anyway, how was the dentist?")  // (57-1) the line goes in
     }
 
     @Test func aDenialOrADodgeBecomesTheFixedLineAndTheRestStays() throws {

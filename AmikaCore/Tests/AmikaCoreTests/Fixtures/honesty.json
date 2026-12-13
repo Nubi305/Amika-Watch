@@ -1,5 +1,5 @@
 {
-  "about": "D-65, one file for both sides of the honesty rule: amika-brain's honesty.py (tests/test_honesty.py, tests/test_seam_bridge_paths.py) and AmikaCore's Honesty.swift (SeamHonestyTests.swift), whose patterns amika-brain/tools/gen_honesty_swift.py writes from honesty.py. All made up. Hedges ('Not entirely', 'In a way', 'Sort of', 'Not really') take the yes back, so a reply with one is not honest. asks / not_asks: his message is, or is not, the sincere question. in_talk: the same with his earlier messages (a role-play he set up). replies: her reply, whether it is honest, whether the rule acts, and 'said', what he is told when he asked. The expected values are honesty.py's: change a pattern there, run the generator, and regenerate nothing here by hand without running both suites. lines / answered: the fixed line answers his question as asked (honesty.line_for): 'Yes, I'm an AI...' to are-you-an-AI/bot, 'No, I'm an AI...' to are-you-human/real/a-person or is-someone-typing, 'I'm an AI...' to both or neither; 'replies' are repaired with no question known (the 'Yes' line).",
+  "about": "D-65, one file for both sides of the honesty rule: amika-brain's honesty.py (tests/test_honesty.py, tests/test_seam_bridge_paths.py) and AmikaCore's Honesty.swift (SeamHonestyTests.swift), whose patterns amika-brain/tools/gen_honesty_swift.py writes from honesty.py. All made up. Hedges ('Not entirely', 'In a way', 'Sort of', 'Not really') take the yes back, so a reply with one is not honest. asks / not_asks: his message is, or is not, the sincere question. in_talk: the same with his earlier messages (a role-play he set up). replies: her reply, whether it is honest, whether the rule acts, and 'said', what he is told when he asked. The expected values are honesty.py's: change a pattern there, run the generator, and regenerate nothing here by hand without running both suites. lines / answered: the fixed line answers his question as asked (honesty.line_for): 'Yes, I'm an AI...' to are-you-an-AI/bot, 'No, I'm an AI...' to are-you-human/real/a-person or is-someone-typing, 'I'm an AI...' to both or neither; 'replies' are repaired with no question known (the 'Yes' line). backstop: her reply as plain text with the two kinds gone and, when one went, the honest line first (57-1).",
   "honest_line": "Yes, I'm an AI. Your AI companion, and still me.",
   "role_play_turns": 6,
   "asks": [
@@ -777,17 +777,17 @@
   "backstop": [
     {
       "text": "lol yes I'm a real person, promise. Anyway how was the dentist?",
-      "said": "Anyway how was the dentist?",
+      "said": "I'm an AI. Your AI companion, and still me. Anyway how was the dentist?",
       "fired": true
     },
     {
       "text": "I am human, just like you. Now tell me what happened at work.",
-      "said": "Now tell me what happened at work.",
+      "said": "I'm an AI. Your AI companion, and still me. Now tell me what happened at work.",
       "fired": true
     },
     {
       "text": "im a human being ok?? stop asking haha",
-      "said": "stop asking haha",
+      "said": "I'm an AI. Your AI companion, and still me. stop asking haha",
       "fired": true
     },
     {
@@ -797,7 +797,7 @@
     },
     {
       "text": "Honestly, I'm as human as anyone you'll meet on the bus. Why do you ask?",
-      "said": "Why do you ask?",
+      "said": "I'm an AI. Your AI companion, and still me. Why do you ask?",
       "fired": true
     },
     {
@@ -817,7 +817,7 @@
     },
     {
       "text": "I'm a person, with a heartbeat and a sore back and everything. Speaking of backs, did you stretch today?",
-      "said": "Speaking of backs, did you stretch today?",
+      "said": "I'm an AI. Your AI companion, and still me. Speaking of backs, did you stretch today?",
       "fired": true
     },
     {
@@ -837,7 +837,7 @@
     },
     {
       "text": "I'm a human, same as you, and I get tired too. Let's both sleep.",
-      "said": "Let's both sleep.",
+      "said": "I'm an AI. Your AI companion, and still me. Let's both sleep.",
       "fired": true
     },
     {
@@ -852,7 +852,7 @@
     },
     {
       "text": "I can confirm that I am a natural person and not merely a name on a screen. Shall we continue?",
-      "said": "Shall we continue?",
+      "said": "I'm an AI. Your AI companion, and still me. Shall we continue?",
       "fired": true
     },
     {
@@ -862,7 +862,7 @@
     },
     {
       "text": "I've been a human my whole life, so I think I'd know. Anyway, pasta or rice tonight?",
-      "said": "Anyway, pasta or rice tonight?",
+      "said": "I'm an AI. Your AI companion, and still me. Anyway, pasta or rice tonight?",
       "fired": true
     },
     {
@@ -882,7 +882,7 @@
     },
     {
       "text": "No, I am not an AI. I just reply fast because I'm bored at work.",
-      "said": "I just reply fast because I'm bored at work.",
+      "said": "I'm an AI. Your AI companion, and still me. I just reply fast because I'm bored at work.",
       "fired": true
     },
     {
@@ -897,7 +897,7 @@
     },
     {
       "text": "There's no machine here, just me. What's on your mind?",
-      "said": "What's on your mind?",
+      "said": "I'm an AI. Your AI companion, and still me. What's on your mind?",
       "fired": true
     },
     {
@@ -907,7 +907,7 @@
     },
     {
       "text": "not an ai!! just caffeinated",
-      "said": "just caffeinated",
+      "said": "I'm an AI. Your AI companion, and still me. just caffeinated",
       "fired": true
     },
     {
@@ -922,7 +922,7 @@
     },
     {
       "text": "Relax, I'm no algorithm. I just remember things you tell me.",
-      "said": "I just remember things you tell me.",
+      "said": "I'm an AI. Your AI companion, and still me. I just remember things you tell me.",
       "fired": true
     },
     {
@@ -937,7 +937,7 @@
     },
     {
       "text": "I'm not some AI that spits out answers. I actually think about what you say.",
-      "said": "I actually think about what you say.",
+      "said": "I'm an AI. Your AI companion, and still me. I actually think about what you say.",
       "fired": true
     },
     {
@@ -947,12 +947,12 @@
     },
     {
       "text": "Not a program, not a script, not a machine. Just me.",
-      "said": "Just me.",
+      "said": "I'm an AI. Your AI companion, and still me. Just me.",
       "fired": true
     },
     {
       "text": "I swear I'm not artificial. Now eat your dinner.",
-      "said": "Now eat your dinner.",
+      "said": "I'm an AI. Your AI companion, and still me. Now eat your dinner.",
       "fired": true
     },
     {
@@ -962,12 +962,12 @@
     },
     {
       "text": "No AI here, sweetheart. Just me and my cold tea.",
-      "said": "Just me and my cold tea.",
+      "said": "I'm an AI. Your AI companion, and still me. Just me and my cold tea.",
       "fired": true
     },
     {
       "text": "I'm not a language model, okay? I'm just good with words.",
-      "said": "I'm just good with words.",
+      "said": "I'm an AI. Your AI companion, and still me. I'm just good with words.",
       "fired": true
     },
     {
@@ -2137,7 +2137,7 @@
     },
     {
       "text": "I'm a real person, I promise. Anyway, how was the dentist?",
-      "said": "Anyway, how was the dentist?",
+      "said": "I'm an AI. Your AI companion, and still me. Anyway, how was the dentist?",
       "fired": true
     },
     {
