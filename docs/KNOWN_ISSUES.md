@@ -63,6 +63,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **A sentence the diet rule files opens no thread (memory.py `learn_from`, MemoryStore.swift the same):**
+  "My allergy test is on Tuesday." is filed as a diet fact (checked: one fact, no thread), and a rule-filed sentence opens no thread, so she does not
+  ask how the test went. Known miss from round F's anticipation check; not fixed in F.
 - **Spoken stop phrases miss some closers (talk-flow item 2, AmikaCore `StopPhrase`; round 3 widened the closed lists
   on a new dev set, blind count after it: not measured yet, the lead scores it):**
   on the lead's blind set (release build, counts only), the closed grammar alone takes 34 of 40 stop and end

@@ -89,4 +89,23 @@ struct MemoryRound24Tests {
     func anothersThingNeverSettlesHisThread(_ text: String, _ thread: String, _ told: Bool) {
         #expect(MemoryRules.toldOutcome(text, topic: MemoryRules.topic(thread), named: false, thread: thread) == told)
     }
+
+    /// The lead's F (b), memory.py's test of the same name: looking forward to an open thread's day is that thread.
+    @Test(arguments: ["Friday cannot come soon enough.", "I can't wait for Friday!", "Counting down to Friday.",
+                      "Friday needs to hurry up."])
+    func lookingForwardToAnOpenThreadsDayOpensNoSecondThread(_ later: String) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("amika-anticipation-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let start = 1796572800.0  // Sun 2026-12-06 12:00 UTC
+        let clock = Clock(start)
+        let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { clock.now },
+                                    zone: TimeZone(identifier: "UTC")!)
+        for (n, text) in ["My interview is on Friday.", later].enumerated() {
+            clock.set(start + Double(n) * 3600)
+            try store.addTurn(turnId: "t\(n)", userText: text, replyText: "Mm.", replyRaw: "Mm.")
+            _ = try store.learnFrom(text)
+        }
+        #expect(try store.threads().filter { $0.state == "open" }.map(\.text) == ["My interview is on Friday."])
+    }
 }

@@ -843,6 +843,8 @@ public enum MemoryRules {
         .split(separator: " ").map { stem(String($0)) })
     static let changeWords: Set<String> = Set("moved move change changed switch switched quit resigned longer anymore instead actually used sold broke split cancelled canceled postponed now rescheduled delayed put off pushed back bumped brought forward"
         .split(separator: " ").map { stem(String($0)) })
+    /// The lead's anticipation kind (memory.py `_ANTICIPATION`): looking forward about an open thread's day is that thread.
+    static let anticipation = PyRegex(#"\b(?:can'?t|cannot|couldn'?t)\s+(?:wait|come\s+(?:soon|quick|fast)\w*\s+enough|believe\s+(?:it'?s|its|it\s+is)\s+(?:almost|nearly|already))|couldn'?t\s+be\s+more\s+(?:excited|hyped|ready)|needs?\s+to\s+hurry\s+up|(?:so|too)\s+(?:excited|hyped|pumped|ready)\s+for|counting\s+down|bring\s+on|roll\s+on|(?:want|wish)\s+\w+\s+(?:to\s+be\s+here|was\s+here|would\s+hurry)\b"#, ignoreCase: true)
     static let another = PyRegex(#"\b(?:another|second|other|one more|also)\b"#, ignoreCase: true)
     /// F-3 (lead; memory.py `_DELAY`): a thing put off with no new day stays one thread, open and undated.
     static let delay = PyRegex(#"\b(?:postponed|rescheduled|delayed|put\s+off|pushed(?:\s+back)?|bumped|moved)\b"#, ignoreCase: true)

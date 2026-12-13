@@ -667,6 +667,12 @@ _CHANGE_WORDS = frozenset(stem(w) for w in "moved move change changed switch swi
                           "actually used sold broke split cancelled canceled postponed now rescheduled delayed put off "
                           "pushed back bumped brought forward".split())
 # F-3 (lead): a thing he says was put off with no new day stays one thread, open and undated (not retired, not two).
+# The lead's anticipation kind: a closed form of looking forward ("Friday can't come soon enough", "can't wait for
+# Thursday") about an open thread's day or thing is that thread, not one of its own.
+_ANTICIPATION = _Rule(r"\b(?:can'?t|cannot|couldn'?t)\s+(?:wait|come\s+(?:soon|quick|fast)\w*\s+enough|believe\s+(?:it'?s|its|it\s+is)\s+"
+                      r"(?:almost|nearly|already))|couldn'?t\s+be\s+more\s+(?:excited|hyped|ready)|needs?\s+to\s+hurry\s+up|"
+                      r"(?:so|too)\s+(?:excited|hyped|pumped|ready)\s+for|counting\s+down|bring\s+on|roll\s+on|"
+                      r"(?:want|wish)\s+\w+\s+(?:to\s+be\s+here|was\s+here|would\s+hurry)\b", re.I)
 _ANOTHER = _Rule(r"\b(?:another|second|other|one more|also)\b", re.I)  # "another exam on Monday" is a thing of its own
 _DELAY = _Rule(r"\b(?:postponed|rescheduled|delayed|put\s+off|pushed(?:\s+back)?|bumped|moved)\b", re.I)
 
@@ -1748,6 +1754,9 @@ class MemoryStore:
         said = _topic(chunk)
         if _ANOTHER.search(chunk):
             return False
+        if day is not None and _ANTICIPATION.search(chunk) and any(
+                t.state == "open" and t.said_at < at and t.event_on == day.isoformat() for t in self.threads()):
+            return True  # "Friday can't come soon enough" after "My interview is on Friday"
         for thread in self.threads():
             if thread.said_at >= at or thread.state != "open":
                 continue

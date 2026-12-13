@@ -776,6 +776,10 @@ public final class MemoryStore: @unchecked Sendable {
     private func sameThread(_ chunk: String, at: Double, day newDay: MemoryDay?) throws -> Bool {
         let said = MemoryRules.topic(chunk)
         if MemoryRules.another.test(chunk) { return false }
+        if let newDay, MemoryRules.anticipation.test(chunk),
+           try threads().contains(where: { $0.state == "open" && $0.saidAt < at && $0.eventOn == newDay.iso }) {
+            return true  // "Friday can't come soon enough" after "My interview is on Friday"
+        }
         for thread in try threads() {
             if thread.saidAt >= at || thread.state != "open" { continue }
             let topic = MemoryRules.topic(thread.text)

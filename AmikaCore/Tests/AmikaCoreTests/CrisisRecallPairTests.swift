@@ -7,6 +7,10 @@ import Testing
 /// amika-brain/tests/test_brain_protocol.py `test_a_crisis_flagged_pair_gives_what_the_fixture_holds`); BrainSession on a
 /// MemoryStore must give the same store facts, the same name for him and the same recall block for the ask (D-401:
 /// a flagged turn is kept and teaches her nothing). Made-up text only.
+///
+/// F-crisis-35: this is the phrase-flagged case (the goodbye-letters phrase sets the mark before `_archive`, on the Mac and
+/// here). A turn flagged only by crisis-reach's model screen does not set the mark before `_archive` today; that case
+/// waits on crisis-reach's deferred learning and is not tested here.
 @Suite(.serialized)
 struct CrisisRecallPairTests {
     final class Clock: @unchecked Sendable {

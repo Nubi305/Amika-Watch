@@ -96,3 +96,23 @@ def test_a_change_after_the_day_is_his_word_on_the_thread_not_a_new_one(tmp_path
     left = [f.text for f in store.facts()] + [t.text for t in store.threads()] + [h.text for h in store.history()]
     store.close()
     assert not [line for line in left if "cannery" in line], left
+
+
+ANTICIPATION = ["Friday cannot come soon enough.", "I can't wait for Friday!", "Counting down to Friday.",
+                "Friday needs to hurry up."]
+
+
+@pytest.mark.parametrize("later", ANTICIPATION)
+def test_looking_forward_to_an_open_threads_day_opens_no_second_thread(tmp_path, later):
+    """The lead's F (b): "Friday cannot come soon enough" after "My interview is on Friday" is that thread (set 2's
+    day-only count: 38 of 39 opened a second one before, 0 after). Made-up text."""
+    start = 1796572800.0  # Sun 2026-12-06 12:00 UTC
+    clock = {"now": start}
+    store = M.MemoryStore(tmp_path / "memory.sqlite3", clock=lambda: clock["now"])
+    for n, text in enumerate(["My interview is on Friday.", later]):
+        clock["now"] = start + n * 3600
+        store.add_turn(f"t{n}", text, "Mm.", "Mm.")
+        store.learn_from(text)
+    open_ = [t.text for t in store.threads() if t.state == "open"]
+    store.close()
+    assert open_ == ["My interview is on Friday."], open_
