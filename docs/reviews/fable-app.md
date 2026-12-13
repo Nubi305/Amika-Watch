@@ -3882,3 +3882,55 @@ that is not blind, so my word is: not yet; the lead decides.**
   clock. A default of nothing is safer.
 - The two one-argument changes (brain.py :667, BrainTurn.swift :247) are the same on both ports. memory-see's change
   to BrainTurn.swift (30a81dd1: one method added at :173) is in another hunk: no merge hazard seen.
+
+## Round 59: phone-turn fb4eb843 (sha 2: a Talk first heard during Delete All gets its line within 5 s; a dropped Talk leaves at an age; the interleaving test)
+
+Reproduced on Linux at fb4eb843: its door, wipe and interleaving suites with my round 54 tests and two new ones
+(`tests-on-lead/fable_round59_one_line.swift.txt`): 78 tests in 8 suites, 76 pass, **my 2 fail as written**. The
+2000 seeds pass. PhoneModel is read only.
+
+**CAN MERGE by the brief's scale (no crisis, privacy or data-loss finding). One SHOULD with two failing tests, which
+I would fix before the Compile; three NIT.**
+
+1. **What moved in the door beyond the two finds: nothing.** `dropped` became `droppedAt` (an id and when its last
+   chunk came; let go at `droppedFor` = the Watch's give-up + 20 s, at a door event, never while a wipe runs);
+   `refusing` is new (a Talk first heard during a wipe: its line at its last chunk or 5 s after the last of it was
+   heard); `chunk` and `wipeAssemblers` take the time. PhoneModel: three call sites and five lines in
+   `checkAssemblers`. The 0.5 s timer runs always (set in `init`), so the new clock is polled with no Talk half
+   arrived.
+2. **59-1 (SHOULD, reproduced, 2 failing tests)** A Talk can get the fixed line twice. An id can be in `assemblers`
+   and in `refusing` at once, and `wipeAssemblers` answers it (49-3, the late line) without clearing `refusing`, so
+   `refusedDue` answers it again 5 s later. The way in without any odd clock: the Talk's last chunk has come and it
+   waits for a missing one; the iPhone has asked for it; Delete All begins; the Watch's resend arrives after
+   `wipeBegins` and before `wipeThisPhone` reaches `wipeAssemblers` (`DeleteAll.run` awaits in between, longer with
+   a Mac paired). A resend is stamped with the time it is sent (WatchViewModel :662, `timestamp: now`), so it is not
+   "said before" and takes the refused path. The second test reaches it through a talk_start. The model then calls
+   `sendFixedLine` twice for one turn; what the Watch shows for the second is not checked. A fix by reading: clear
+   `refusing[id]` wherever `finished` gains the id (`wipeAssemblers`, `poll`), or have `refusedDue` skip finished ids.
+3. **The interleaving test: the order of calls on the real pieces, not the order of awaits in the app.**
+   `WatchTurnDoor`, the fence, the keeper on a real file and the notice are the real ones. PhoneModel's glue
+   (`handle`, `checkAssemblers`, `refuseDuringWipe`, an answer's four stages, a wipe's five) is a hand-written
+   replay in `World`; its stages stand for the awaits. If PhoneModel's order changes, these tests still pass; only
+   the source-text pins (rounds 42, 46, 48 and the move tests, which do pin `refusedDue` in `checkAssemblers`) would
+   notice. **59-2 (NIT, why 59-1 passed 2000 seeds)**: the replay's resent chunk carries the Talk's first time;
+   the Watch's carries the time of the resend. Other things the replay leaves out, by reading: a lost talk_start or
+   Text (only chunks are lost), chunks out of order within a Talk, the crisis card switched off (always on), an
+   answer with more than four points to come between, and the 60 s age is reached only at the end of a run (a step
+   is 0.01 s; a tick at most 6 s).
+   A failing seed prints enough to replay: the seed in hex, the check and step, and the shortest script as Swift
+   literals that paste into `run([...])`; `script(seed:length:)` uses its own generator. **59-3 (NIT)**: the script
+   from a seed also depends on the standard library's `Int.random(in:using:)`, so the printed script, not the seed,
+   is the durable record.
+4. **KNOWN_ISSUES ("not measured on a device or in the simulator job, covered by the Linux tests only")**: not the
+   whole of it. Also unmeasured, by reading:
+   - PhoneModel's own glue is not run by any test, on Linux or the simulator: the Linux tests run the door and a
+     replay of the glue, and pin some of its lines as text. "Covered by the Linux tests" is true of the door.
+   - The 5 s line and the 60 s age hang on the app's 0.5 s timer: with the app suspended (a locked phone, in the
+     background) it does not fire, and the line comes at the next wake. The test's header says "timing on a locked
+     phone: not measured"; KNOWN_ISSUES should too.
+   - "Said before the wipe" compares the Watch's clock (a chunk's time) with the iPhone's (the wipe's start): a
+     difference between the two clocks is not measured.
+   - **59-4 (NIT)** the new clocks use the wall clock (`Date().timeIntervalSince1970`): a clock set back while a
+     Talk is in `refusing` delays its line; set forward, it comes early.
+   - What the Watch shows on a second fixed line for one turn (59-1), and in general on a fixed line after it has
+     given up: not checked here.

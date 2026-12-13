@@ -1,0 +1,43 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// Reviewer round 59 (phone-turn fb4eb843). Made-up data only.
+@Suite struct FableRound59OneLine {
+    static func chunk(_ id: String, _ index: Int, final: Bool = false, at timestamp: TimeInterval) -> TalkChunk {
+        TalkChunk(id: id, sessionId: "watch-s1", audioData: Data(repeating: UInt8(index + 1), count: 320), chunkIndex: index,
+                  totalChunks: -1, isFinal: final, timestamp: timestamp, context: WatchContext())
+    }
+
+    /// A Talk whose last chunk came before Delete All and waits for a gap (49-3) gets the late line from
+    /// wipeAssemblers. If a chunk of it stamped after the wipe's start (a resend with a new time, or a Watch clock
+    /// ahead) arrives between the wipe's begin and wipeAssemblers, find 1's clock must not give it a second line.
+    @Test func aTalkAnsweredLateByTheWipeGetsNoSecondLineFromTheClock() {
+        var door = WatchTurnDoor(marker: { false })
+        for c in [Self.chunk("t1", 0, at: 1_000), Self.chunk("t1", 2, final: true, at: 1_000)] {
+            let step = door.chunk(c, at: 1_000); #expect(step == .take)
+            door.add(c, at: 1_000)
+        }
+        door.wipeBegins(at: Date(timeIntervalSince1970: 1_001))
+        let step = door.chunk(Self.chunk("t1", 1, at: 1_001.5), at: 1_001.5)  // the missing chunk, stamped after the start
+        #expect(step == .refused(refuse: false))
+        let late = door.wipeAssemblers(at: 1_002)
+        #expect(late.map(\.id) == ["t1"], "the late line, once (49-3)")
+        let again = door.refusedDue(at: 1_010)
+        #expect(again.isEmpty, "a second fixed line for the same Talk: \(again.map(\.id))")
+    }
+
+    /// The same through talk_start: a talk_start for a Talk already half arrived, during the wipe.
+    @Test func aTalkStartDuringTheWipeForATalkAnsweredLateGetsNoSecondLine() {
+        var door = WatchTurnDoor(marker: { false })
+        for c in [Self.chunk("t1", 0, at: 1_000), Self.chunk("t1", 2, final: true, at: 1_000)] {
+            _ = door.chunk(c, at: 1_000); door.add(c, at: 1_000)
+        }
+        door.wipeBegins(at: Date(timeIntervalSince1970: 1_001))
+        door.talkStart(id: "t1", sessionId: "watch-s1", startedAt: 1_001.5, at: 1_001.5)
+        let late = door.wipeAssemblers(at: 1_002)
+        #expect(late.map(\.id) == ["t1"])
+        let again = door.refusedDue(at: 1_010)
+        #expect(again.isEmpty, "a second fixed line for the same Talk: \(again.map(\.id))")
+    }
+}
