@@ -231,3 +231,23 @@ Why: the lead read round 55 (fef0cb93) and ruled it not merged; the measurement 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-13","evidence":["73015b50:L5673 agent","73015b50:L5677 agent"],"by":["claude-code"]} -->
+
+## F-tools-1106 Round 56 case generator's child mode fails on story_care.NOT_HIS
+Running gen_cases56.py in child mode failed with `TypeError: Object of type Segment is not JSON serializable`, because story_care.NOT_HIS is a Segment object. Fix that worked: write the text attribute of NOT_HIS into the case file instead of the object.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L5772 tool","73015b50:L5776 agent"],"by":["claude-code"]} -->
+
+## F-true-word-1105 True-word blind round 56 on 1dd3663b against the lead's 53dc38c9: results and the must-fix
+Blind round 56 ran on 170 whole turns: 155 from a stranger (lines56.json, sha256 08849a9fb91eee96) and 15 the reviewer's own for the owner-order class. Held values replaced or cut: 6 of 30 on the lead 53dc38c9, 1 of 30 on 1dd3663b (right answers replaced). Must-fix: when the user asks a remembered sum back and orders it paid in the same message, her false 'I have just transferred the money' stands on 1 of 10 for 1dd3663b (lead 0 of 10). Right answer kept beside a cut claim: 11 of 20 vs 6 on the lead. Wrong value still stands 16 of 30 on both trees. Swift equals Python on all 170 turns for 53dc38c9, 1dd3663b and the local merge (c0f2f6da). Not checked: honesty turns from fef0cb93 (round 55 measured those), a value corrected later, proactive turns, a Look, the phone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L5841 agent","73015b50:L5842 tool","73015b50:L5852 agent","73015b50:L5861 tool","73015b50:L5868 tool","73015b50:L5877 agent"],"by":["claude-code"]} -->
+
+## F-true-word-1106 Blind round 56: 'owner-order class' lines were written by the reviewer, not the stranger
+Seen in the transcript, not stated as a rule. For blind round 56 on true-word 1dd3663b, the reviewer wrote 15 of its own lines for the owner-order class, because the stranger's lines never triggered the his-life rule. D-1104 says blind sets are written by a stranger agent before the branch is fetched, so this class departs from that. Any count for this class mixes the reviewer's lines with the stranger's.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L5877 agent"],"by":["claude-code"]} -->
+
+## F-true-word-1107 Round 56 verdict on 1dd3663b: merge proposed, one must-fix; the call is the lead's
+As of 2026-12-13 the reviewer sent blind round 56 on true-word 1dd3663b to the lead with a verdict to merge and one must-fix carried into the next commit. The must-fix: when a user asks a remembered sum back and orders it paid in the same message, her false 'I have just transferred the money' stands (1 of 10; lead 0 of 10). One count is worse than the lead by one row, so the merge call is the lead's by the merge rule. The 1dd3663b commit is local and unpushed as a merge onto the lead's 53dc38c9.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L5877 agent"],"by":["claude-code"]} -->
