@@ -448,3 +448,23 @@ Rejected: not stated.
 Compile 49082925229 (claude/v15-easy-setup at c63634ca) ran core-mac success and apple failed at the Probe step. testShowAllsMacSectionPassesTheAuditAtTheLargestSizeLight failed in 166.974 s and ...Dark in 181.997 s, against a 600 s budget. Both stopped at the audit: 'Contrast failed | label='Apple Watch' id='' frame=(40.66666793823242, 31.33333396911621, 217.6666717529297, 125.33333587646484)'. Measured 3.27:1 in Light and 4.92:1 in Dark. The heading crosses the sheet's top bar. The audit ran before the measure, so no MEASURE line printed.
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9555 tool","f1ed87bd:L9559 agent","f1ed87bd:L9569 tool","f1ed87bd:L9586 agent"],"by":["claude-code"]} -->
+
+## D-1535 Show all at XXXL: a contrast failure on an element crossing the top bar's lower edge is set aside, by geometry only
+Decision: AmikaCore/Sources/AmikaCore/AuditBarEdge.swift (commit d40e3e25) sets aside, and logs as AUDIT-IGNORED with its measured ratio and frame, only a contrast failure on an element whose frame crosses the sheet's navigation bar's lower edge (top < edge - 0.5 and bottom > edge + 0.5). The whole audit still runs. Only the Show all test uses it; AmikaCore pins one caller and contrast only, with no label check. An element wholly below the edge still fails.
+Why: the lead's ruling after Compile 49082925229: one exception, by geometry only. Text under the bar is blurred by the system bar's fade (measured 3.27:1 light, 4.92:1 dark on the part under the bar).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9618 tool","f1ed87bd:L9621 agent","f1ed87bd:L9667 agent","f1ed87bd:L9683 agent","f1ed87bd:L9690 tool","f1ed87bd:L9707 agent","f1ed87bd:L9713 tool","f1ed87bd:L9716 agent"],"by":["claude-code"]} -->
+
+## D-1536 Show all's Mac section measures before it audits
+Decision: in the Show all Mac-section test, the measurement and its asserts run before the audit, and Add my Mac is placed again before its tap (commit a2add505, local, with [skip ci]). AmikaCore pins the order.
+Why: Compile 49082925229 stopped at the audit (the Watch row's title across the sheet's navigation bar edge, the decision (b) limit) and printed no MEASURE line.
+Rejected: not stated.
+Why the commit stays local for now: the project rule is that tests pass before a push, so it is pushed with `[skip ci]` only once the full test run passes.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L9606 agent","f1ed87bd:L9607 tool"],"by":["claude-code"]} -->
+
+## F-tests-1509 Show all title under the top bar at XXXL is blurred by the bar's fade
+At the largest text size, a title passing under Show all's top bar while scrolling is blurred by the system bar for that moment. Measured on the part under the bar: 3.27:1 light, 4.92:1 dark. Recorded as a known issue (docs/KNOWN_ISSUES.md). Related: F-tests-1504.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9618 tool","f1ed87bd:L9707 agent"],"by":["claude-code"]} -->
