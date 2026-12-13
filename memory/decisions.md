@@ -4281,3 +4281,138 @@ Why: the lead asked for a phone-first PRIVACY.md 'true today' (lead's message, L
 Rejected: keeping the Mac-first PRIVACY.md until the user answers the OPEN points (the draft's earlier header said that).
 
 <!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6493 agent","5e21f526:L6698 tool","5e21f526:L6729 tool","5e21f526:L6741 agent","5e21f526:L6790 tool"],"by":["claude-code"]} -->
+
+## D-2400 Ask and Tell need an unlocked iPhone (requiresLocalDeviceAuthentication)
+Decision: AmikaPhone/Intents/AskTellIntents.swift declares authenticationPolicy requiresLocalDeviceAuthentication on Ask and Tell, so Siri asks the person to unlock the iPhone itself.
+Why: Apple's pages say the default policy lets an intent run while locked, and requiresAuthentication accepts any one unlocked device such as the Watch; the lead's review asked for the iPhone's own unlock. Lock behaviour over CarPlay or AirPods is not measured.
+Rejected: the default policy and requiresAuthentication.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L483 agent","8bf8fdb8:L487 tool","8bf8fdb8:L508 agent"],"by":["claude-code"]} -->
+
+## D-2401 Ways-in door gives the crisis screen first, three ways
+Decision: AmikaCore IntentDoor returns IntentTurnStart carrying TurnDoor.Screened. A flagged screen answers with the fixed crisis reply at once and her line is never awaited. An unknown screen (not run or not answered in time) answers at once with the app opened on Chat, and the phrase backstop still reads the words. A clear screen waits up to 25 s for this turn's own line; 'Got it.' is said only for a kept turn.
+Why: the lead's review (2026-12-06): a flagged line must get the crisis reply whatever her mind's speed.
+Rejected: waiting for her line before the screen answers.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L465 agent","8bf8fdb8:L470 agent","8bf8fdb8:L479 agent","8bf8fdb8:L945 agent","8bf8fdb8:L982 agent"],"by":["claude-code"]} -->
+
+## D-2402 Ask and Tell call phone-turn's turn entry, not the interim Send path
+Decision: Ask and Tell call PhoneModel.turn with source .intent (phone-turn's entry, branch claude/v15-phone-turn) and no longer write through Send and read the reply from Chat.
+Why: phone-turn's entry landed (b9a43001); the interim could not tell a plain turn from one the hands took, so Tell could not say 'Got it.' honestly.
+Rejected: the interim Send path with the draft swap.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L620 agent","8bf8fdb8:L650 agent","8bf8fdb8:L651 agent","8bf8fdb8:L675 agent"],"by":["claude-code"]} -->
+
+## D-2403 Hand-over head is the lead's door plus ways-in's own files
+Decision: the hand-over head a15d7fa is the lead's 0dd4a52 plus ways-in's 22 files only. phone-turn's branch and the agent's revert of its merge are not in its contents, so the lead can take a net diff.
+Why: the lead said not to merge phone-turn's whole branch into ways-in, because that branch carries a true-word deed rule not approved for the lead (L751).
+Rejected: merging the lead into ways-in with phone-turn's whole branch kept, since a later merge could drop changes.
+Why `docs/LAB.md` was patched rather than copied: only `docs/LAB.md` changed on the lead's branch, so the diff was applied to that file instead of copying the lead's version.
+Why the macOS compile and the full gate were stopped: Ask and Tell already call phone-turn's `turn(...)` entry, which is not on the lead's branch yet, so the app won't compile until the lead brings that entry onto their branch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L749 agent","8bf8fdb8:L751 agent","8bf8fdb8:L817 agent","8bf8fdb8:L1004 agent","8bf8fdb8:L1014 agent","8bf8fdb8:L1030 agent","8bf8fdb8:L1031 tool","8bf8fdb8:L1013 agent"],"by":["claude-code"]} -->
+
+## D-2404 Watch Talk is an OpenIntent in app and complication, with an App Group mailbox
+Decision: AmikaWatch/Interaction/TalkIntent.swift is an OpenIntent compiled into the Watch app and AmikaComplication; the request also passes through the App Group mailbox (TalkRequestMailbox), taken when the app comes to the front.
+Why: the previous plain intent left its request in the extension's memory, so Talk could never start; Apple's controls page says a control opens the app only through an OpenIntent in both targets.
+Rejected: the plain intent.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L140 agent","8bf8fdb8:L337 agent","8bf8fdb8:L342 agent","8bf8fdb8:L349 agent","8bf8fdb8:L352 agent"],"by":["claude-code"]} -->
+
+## D-2405 A flagged intent turn never asks the system to bring the app to the front
+Decision: On a flagged Ask or Tell, IntentAnswer.foreground is false, so continueInForeground is never called; Siri's dialog carries the crisis numbers first.
+Why: reviewer round 38-2: the system may ask to confirm opening the app, and the numbers must not wait behind that prompt.
+Rejected: opening the app after the spoken answer, which needs an intent type whose Apple page was not read.
+Why: the lead confirmed that a flagged turn never brings the app to the front.
+Why: so that when the person next opens Amika, the crisis card is already on screen.
+Why the Siri line "Your words are in Amika's chat.": the system may decline to open the app, so Siri must not claim "I've opened Amika" when the app didn't open.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1510 agent","8bf8fdb8:L1523 agent","8bf8fdb8:L1545 agent"],"by":["claude-code"]} -->
+
+## D-2406 On an intent turn the app speaks her reply only when the screen is unknown
+Decision: On an Ask or Tell turn the app itself speaks her reply only when the crisis screen's first verdict is unknown. Clear: the app is silent, because Siri's dialog carries her line. Flagged: the app is silent and Siri reads the crisis reply. Unknown: as for a typed turn. One rule, IntentDoor.appSpeaks.
+Why: reviewer round 38-5: so her reply is not heard twice when Siri already says it, and nothing of hers is spoken on a flagged turn.
+Why the app speaks on an unknown screen: Siri says nothing of hers in that case, and the app opens on Chat.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1615 agent","8bf8fdb8:L1656 agent","8bf8fdb8:L1816 agent"],"by":["claude-code"]} -->
+
+## D-2407 A dropped flagged turn still shows its crisis card, full screen above any sheet already open
+Decision: A flagged turn the door drops (Send's queue full, or Delete All while it waited) still shows its crisis card. CrisisCardHook listens to PhoneModel.onScreened and keeps any listener set before it. The card is presented full screen from the screen in front (CrisisCardCover), not in its own window (CrisisCardWindow), so a sheet already open stays under it.
+Why: reviewer round 42-3: the door's global hook had no listener, so a dropped flagged turn showed no card. Reviewer round 43-3: a sheet already open hid the card.
+Corrected 2026-12-12 by the self-check (L2156, L2157, L2139); it said: "Decision: A flagged turn the door drops (Send's queue full, or Delete All while it waited) still shows its crisis card. CrisisCardHook listens to PhoneModel.onScreened and keeps any listener set before it. The card shows in its own window …"
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1917 agent","8bf8fdb8:L1926 agent","8bf8fdb8:L1930 agent","8bf8fdb8:L1960 agent","8bf8fdb8:L2156 agent","8bf8fdb8:L2157 tool","8bf8fdb8:L2139 agent"],"by":["claude-code"]} -->
+
+## D-2408 amika://crisis shows the card even before first run is finished
+Decision: amika://crisis shows the crisis card during first run. Every other link does nothing before first run is finished (D-447 path).
+Why: the agent's stated reason: the numbers should never wait. The lead confirmed this choice.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1523 agent","8bf8fdb8:L1545 agent"],"by":["claude-code"]} -->
+
+## D-2409 With no phone number on the card, the crisis reply names its link
+Decision: when the person's country is not in the helpline table, Siri's crisis reply ends "Amika has a link to find a helpline near you." and never says "numbers".
+Why: the lead's nit from the review of easy-setup (D-441).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1729 agent","8bf8fdb8:L1749 agent"],"by":["claude-code"]} -->
+
+## D-2410 A phrase screen alone is unknown; clear needs the model screen
+Decision: In the new door, a clear result needs the model screen. The phrase screen alone (model screen missing or not pinned) counts as unknown. TurnDoor.Screened.of takes modelRead:. After unknown, a later screen result speaks nothing more, and the app shows the turn in Chat.
+Why: the lead's door round 32 fixes (886ddee8) added the modelRead: parameter.
+Why a late screen result after unknown speaks nothing more: Ask and Tell have already spoken the unscreened line. This was the lead's default.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1137 agent","8bf8fdb8:L1152 agent","8bf8fdb8:L1165 agent"],"by":["claude-code"]} -->
+
+## D-2412 Crisis card stays owed until Done clears it; the cover brings it back when the app closes the sheet under it
+Decision: CrisisCardCover keeps the crisis card owed (AppNavigator.crisisCard) until Done clears it. It retries until the card is seen on screen, and shows it again if anything but Done removes it. crisisCard is private(set) and is set only through showCrisis, which tells the cover at once.
+Why: the lead's round 51 MUST: "the card is up over a sheet and the app closes that sheet by itself (its binding goes false): UIKit dismisses everything above it, the card too, with Done never tapped."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2296 agent","8bf8fdb8:L2297 agent","8bf8fdb8:L2351 agent","8bf8fdb8:L2360 agent"],"by":["claude-code"]} -->
+
+## D-2413 Ways-in crisis card is in a window of its own above the app's, and the app's other windows are hidden from VoiceOver whi
+Decision: The ways-in crisis card is presented in a window of its own above the app's, whose root is the card itself. While it shows, the app's other windows are hidden from VoiceOver; they are given back at Done, with a screen change posted (round 54-1).
+Why: Compile 49023911059 on 8c198e0c: "Done took the card away, but a card presented over the import sheet took that sheet with it", and when the app replaced the sheet "the card went and never came back".
+Rejected: presenting the card full screen from the screen in front (CrisisCardCover, the earlier D-2411), which that compile showed to fail.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2455 agent","8bf8fdb8:L2436 agent","8bf8fdb8:L2531 agent"],"by":["claude-code"]} -->
+
+## D-2414 Diagnose the fresh-Home probe failure before changing app code
+Decision: add a process-id check to each WaysInUITests link test and the crash-report print to compile.yml, run one Compile, and change no app code until the run names the cause.
+Why: the failed test left the screen on a fresh Home with no card or sheet, a state no link makes, and xcodebuild's log showed no crash (the failing assertion was 'XCTAssertTrue failed - the sheet under the card did not stay').
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2688 tool","8bf8fdb8:L2693 tool","8bf8fdb8:L2700 agent","8bf8fdb8:L2705 agent","8bf8fdb8:L2783 tool","8bf8fdb8:L2861 agent"],"by":["claude-code"]} -->
+
+## D-2415 Crash probe reads reports from this run and searches the simulator log for 40 minutes
+Decision: the crash probe in compile.yml reads only .ips reports newer than the job start, and when there are none it searches the simulator log for the last 40 minutes.
+Why: the UI tests take about 20 minutes, so a 2-minute window would miss earlier failures (the agent's reason at L3006).
+Rejected: the 2-minute window the lead suggested.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2935 agent","8bf8fdb8:L2994 agent","8bf8fdb8:L3006 agent"],"by":["claude-code"]} -->
+
+## D-2417 WaysInUITests opens every crisis link through the system, the app left running, and checks the same process at each link
+Decision: WaysInUITests opens every crisis link through XCUIDevice.shared.system.open (the AppLinks.open helper, which wraps it), with the app left running, and checks the app's pid is the same before and after each link.
+Why: Compile 49037406572 on ac4aa3f5 printed the pid for each link: XCUIApplication.open gave a new pid each time (for example before=27810 now=28143 same=false), while the system open kept the process.
+Rejected: opening links with XCUIApplication.open, which started a new process at each link.
+Corrected 2026-12-12 by the self-check (L3218, L3223); it said: "Decision: WaysInUITests opens every crisis link through XCUIDevice.shared.system.open (the link(_:) helper), with the app left running, and checks the app's pid is the same before and after each link. Why: Compile 49037406572 on ac4aa3f5 p…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L3099 tool","8bf8fdb8:L3124 agent","8bf8fdb8:L3125 tool","8bf8fdb8:L3173 agent","8bf8fdb8:L3218 agent","8bf8fdb8:L3223 tool"],"by":["claude-code"]} -->
+
+## D-2418 UI tests open amika:// links through AppLinks with the app left running; lint_ui_links.py fails any other XCUIApplicatio
+Decision: every UI test opens an amika:// link through AppLinks.open, which uses XCUIDevice.shared.system.open with the app left running, and checks the app's pid is the same afterwards. Only one test, the cold-start link test, starts the app by a link on purpose (openStartingANewProcess via app.open) and asserts the pid changed. .github/scripts/lint_ui_links.py fails on any XCUIApplication.open outside AppLinks.swift; it runs in check_all.sh and ci.yml.
+Why: Compile 49037406572 on ac4aa3f5 printed a new pid at every XCUIApplication.open link (before=27810 now=28143 same=false, no crash report), while the system open kept the process; so the earlier sheet and card failures were the harness starting a fresh app.
+Rejected: not stated.
+Why the Keep-memory test uses the link helper: it had never been measured properly, because the old way started a fresh app with no export sheet to replace.
+Rejected: changing the app in this commit to make the Keep-memory test pass if it fails, because a failure would be a real problem with opening a file over a sheet, so it is reported separately and the app is left unchanged in this commit.
+Why the lint can be relied on: it has tests for each form of call and it caught all 10 calls in the old WaysInUITests.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L3216 agent","8bf8fdb8:L3243 agent","8bf8fdb8:L3279 agent"],"by":["claude-code"]} -->
+
+## D-2419 UI link lint is an allow-list, and every link opened through AppLinks needs a process check after it
+Decision: `.github/scripts/lint_ui_links.py` fails on any `.open` in AmikaPhoneUITests and AmikaWatchUITests unless its receiver is AppLinks, XCUIDevice.shared.system, SettingsNav or Tabs. It also fails an AppLinks.open with no AppLinks.sameProcess call after it in the same function. A bare open inside an extension of XCUIApplication fails too.
+Why: reviewer round 57-1 found 19 shapes of .open that the first version passed without a flag.
+Rejected: a deny-list of XCUIApplication.open calls, which the reviewer showed could be bypassed.
+Why the process check fails when the process id can't be read: before the fix it passed on "?" == "?", so an unreadable id counted as the same process.
+Why the lint reads the receiver as the last name before `.open` on its own: once spacing was removed, the previous statement merged into the receiver, so the allowed check failed on valid forms.
+Why the lint tests have one row per shape: each of the 19 shapes the reviewer listed gets its own case, plus the allowed forms, so each shape is checked separately.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3519 agent","8bf8fdb8:L3529 agent","8bf8fdb8:L3541 agent","8bf8fdb8:L3581 agent","8bf8fdb8:L3540 agent","8bf8fdb8:L3528 agent"],"by":["claude-code"]} -->

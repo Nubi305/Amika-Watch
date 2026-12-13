@@ -967,3 +967,28 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 **Superseded 2026-12-13:** replaced by F-tools-1605 (from branch claude/v15-phone-ship)
 
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent","722d2df1:L14762 tool","722d2df1:L14088 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## D-2411 Ways-in crisis card is presented full screen from the screen in front (CrisisCardCover), not in its own window
+Decision: amika://crisis and a dropped flagged turn show the crisis card through CrisisCardCover, a full-screen cover presented from the screen in front. The card is not put in a separate window (CrisisCardWindow). The keyboard is resigned first.
+Why: Compile 47768291697 failed WaysInUITests.testTheCrisisLinkShowsItsCardOverASheetAlreadyUp with "XCTAssertTrue failed - the sheet under the card did not stay". The own-window card showed, but the sheet under it did not survive it.
+Rejected: CrisisCardWindow, a separate window above the app's.
+
+**Superseded 2026-12-12:** Compile 49023911059 on 8c198e0c: the card presented full screen from the screen in front was lost when the app replaced
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2042 tool","8bf8fdb8:L2086 tool","8bf8fdb8:L2139 agent","8bf8fdb8:L2147 agent","8bf8fdb8:L2156 agent"],"by":["claude-code"]} -->
+
+## D-2416 Ways-in UI test opens the crisis link through the system as well as the harness
+Decision: WaysInUITests opens amika://crisis through the system with the app left running, in addition to the harness-opened links, and each link prints MEASURE pid before/now/same.
+Why: the lead's round 54 asked for a pid check. The agent's reason (L2999): if only the harness way starts a new process, the harness is the cause, not a crash.
+Rejected: opening the link only through the test harness.
+
+**Superseded 2026-12-12:** Compile 49037406572 measured that XCUIApplication.open starts a new app process at every link (MEASURE ways-in crisis-pr
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2994 agent","8bf8fdb8:L2999 agent"],"by":["claude-code"]} -->
+
+## F-door-11 The crisis card over a SwiftUI sheet: dismissing it takes the sheet; ways-in moves the card to its own window
+Compile 49023911059 on ways-in 8c198e0c: 3 of 6 crisis UI tests red. Measured: the card shows over a sheet already up and over the keyboard, but Done closes the sheet under it too; when the app closes the sheet under the card, the card goes and never comes back. Two tests passed without producing their moment (a sheet coming in, a sheet going): not measured. Reviewer's reading (not checked): a dismiss forwarded to SwiftUI's own sheet controller closes the SwiftUI sheet; the retry path can leave retryPending set for good. ways-in e820e55a makes the card the root of its own UIWindow above alert level, so nothing is presented. Asked before its Compile: VoiceOver cannot reach what is under it, the window is released at Done and the keyboard comes back, scene lifecycle, Dynamic Type; a system prompt on screen stays not measured. Reviewer round 54 reads it before the merge.
+
+**Superseded 2026-12-13:** replaced by F-door-2400 (from branch claude/v15-ways-in)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":[],"by":["agent"]} -->
