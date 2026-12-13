@@ -572,9 +572,9 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
 
-<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8344 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L8344 tool","4bb13d23:L9567 agent","4bb13d23:L9568 tool"],"by":["claude-code"]} -->
 
 ## D-2333 Memory-see 64-1: the relation-word owner check is removed; personFirst alone decides
 Decision: the list of relation words said before a value (for example "Her brother pays...") no longer makes a row someone else's thing. The closed-side check personFirst (D-431) decides alone.
@@ -677,3 +677,34 @@ Why: the spoken path moves to ties only so that finding 1's later question becom
 Why: her line points to Memory instead of a needs-you line, because there is no needs-you in this tree. Her line will say how many things went and how many lines that seem to say the same stayed, and those stayed lines are chosen in Memory's Forget.
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L9412 tool","4bb13d23:L9419 agent","4bb13d23:L9484 agent"],"by":["claude-code"]} -->
+
+## D-2343 Offer-only detector for plain forget asks (proposal, not built)
+Decision: a plain forget ask only offers the Forget sheet; the detector deletes nothing. Bars: at least 32 of 40 asks offered, at most 4 of 40 look-alikes offered. The detector file is frozen (sha256 e3d67d67670aa56865e4c230e4448bc30e548e669f3d7ad2bd3826887068b1f48a) before a writer who cannot see it writes the set. Why: not stated beyond the bars in task #19.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9499 agent","4bb13d23:L9645 agent","4bb13d23:L9653 agent"],"by":["claude-code"]} -->
+
+## D-2344 Spoken "Forget that" removes only tied rows (lead ruling D-473)
+Decision: spoken "Forget that" removes only rows the store ties to the fact, the same shape as the sheet; look-alikes are offered and counted. Her line says how many things went and where to choose the rest. Why: the lead's ruling at 07:03, recorded as D-473.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9511 tool"],"by":["claude-code"]} -->
+
+## F-memory-2329 memory-see gate on e155163a passed
+Gate on claude/v15-memory-see at e155163a passed: AmikaCore swift test 3007 tests in 551 suites passed (Test run with 3007 tests); check_all printed ALL PASSED and CHECKALL rc=0; memory vectors printed VECTORS rc=0; forms tests 4 passed (FORMS rc=0). Run as a script with log g17.log in the scratchpad.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9587 tool","4bb13d23:L9602 agent"],"by":["claude-code"]} -->
+
+## F-tools-2310 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9567 agent","4bb13d23:L9568 tool"],"by":["claude-code"]} -->
