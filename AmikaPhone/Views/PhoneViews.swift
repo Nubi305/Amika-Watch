@@ -136,7 +136,8 @@ struct HomeView: View {
             }
             ListeningHomeLine(model: model)  // Always Listening status, only when it is on (D-007)
             HelpersRow(phone: model)  // v1.5 approvals and jobs (HelpersRow.swift)
-            if !HomeBisect.hides("journal") {
+            // Our Story is the Mac's journal: no row while no Mac is paired (PhoneOnlyWording; the seeded UI test shows it).
+            if !HomeBisect.hides("journal"), PhoneOnlyWording.showsOurStory(macPaired: model.macPaired || JournalModel.seeded) {
                 JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
             }
         }
@@ -177,6 +178,7 @@ struct ChatView: View {
                     }
                     ForEach(lines) { line in
                         ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
+                        if line.fromAmika, line.id == lines.last?.id { HandsUndoButton(model: model, line: line.text, turnId: line.turnId) }  // round 30: Undo, 10 s
                         if line.mode.madeOnIPhone && line.fromAmika {
                             LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -190,8 +192,9 @@ struct ChatView: View {
                         HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
                     }
                     StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
-                    if model.showsLite, let reason = model.liteSwitch.reason {
-                        Text(reason.banner).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                    if model.showsLite, let reason = model.liteSwitch.reason,
+                       let line = PhoneOnlyWording.liteBanner(reason, macPaired: model.macPaired, herMindReady: PhoneHerMind.shared.ready) {
+                        Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(.horizontal, AmikaSpacing.l)
@@ -468,7 +471,7 @@ struct PhoneSettingsView: View {
                     NavigationLink { SetupScreen(model: model) } label: { Text("Setup") }
                         .accessibilityIdentifier("settingsSetup")
                     ForEach(SettingsGroup.allCases) { group in
-                        NavigationLink(value: group) { Text(group.title) }
+                        NavigationLink(value: group) { Text(group.title(macPaired: !model.apiKey.isEmpty)) }
                             .accessibilityIdentifier(group.identifier)
                     }
                 }
@@ -522,7 +525,7 @@ struct DeleteAllSection: View {
                 }
             }
         } footer: {
-            Text(DeleteAll.confirmation).foregroundStyle(.amikaText)  // full contrast for the audit (D-25)
+            Text(DeleteAll.confirmation + " " + DeleteAll.exportedFiles).foregroundStyle(.amikaText)  // full contrast (D-25)
         }
         .listRowBackground(Color(palette.surface))
         .alert("Delete All My Amika Data?", isPresented: $asking) {

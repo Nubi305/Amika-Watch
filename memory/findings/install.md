@@ -30,3 +30,9 @@ WatchBridge pin run 47610241948 on the lead 051e78f7 (macOS 26.7.2, Apple silico
 Why: R-002: what was checked on macOS and what was not
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-install-07 TestFlight readiness without an account: privacy manifests were missing; a free install's memory does not carry over
+phone-ship checked Apple's upload rules offline on the built .ipa (.github/scripts/appstore_check.py and macho_scan.py, 62 tests; docs/TESTFLIGHT_RULES.md lists each rule with Apple's page). Found and fixed: no bundle had a privacy manifest; Config/Privacy/*/PrivacyInfo.xcprivacy now declare the required-reason APIs the four bundles use (UserDefaults, SystemBootTime, FileTimestamp; DiskSpace in the iPhone app), copied by project.yml. No purpose string was missing. testflight.yml has a rehearsal job that archives as for the App Store with signing off and runs every offline check; run 47630574319 on its branch is green. Needs the account and is not measured: signing, the profiles' entitlements, the app record, the upload. Apple: 99 USD a year; their own Apple Account with two-factor sign-in and legal name; Apple's only timing words are to contact them if no confirmation came within 24 hours. A paid team's install cannot upgrade a free team's install (iOS refuses across teams), so the free install is deleted and her iPhone memory with it; the phone has no export or import today (D-427 builds it). Whether a paid team can register the bundle ids a free team used is not measured; the checklist will tell the user to pick a new AMIKA_BUNDLE_PREFIX, which also lets both installs sit side by side for the move.
+Why: phone-ship's report at 4cc27523, merged at e7f221ee; what the user must know before buying the developer account.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->

@@ -1,0 +1,1275 @@
+{
+ "about": "true-word's second sets, after the lead's review of b56c512, written before the redesign. Made-up text only.",
+ "cases": [
+  {
+   "id": "assent-01",
+   "set": "assent",
+   "his": "Text Maya I'm running late.",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "assent-02",
+   "set": "assent",
+   "his": "um can you email my landlord about the leak",
+   "hers": "Okay, will do.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "assent-03",
+   "set": "assent",
+   "his": "Book us a table at Rosso for eight.",
+   "hers": "On it!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "assent-04",
+   "set": "assent",
+   "his": "so order me more printer ink",
+   "hers": "Of course. Anything else?",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "assent-05",
+   "set": "assent",
+   "his": "Call the vet and ask if they're open Saturday.",
+   "hers": "You got it.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "assent-06",
+   "set": "assent",
+   "his": "Send Leo the address.",
+   "hers": "Consider it done. Are you seeing him tonight?",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "assent-07",
+   "set": "assent",
+   "his": "okay pay the gas bill",
+   "hers": "No problem.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "assent-08",
+   "set": "assent",
+   "his": "Message the group that I'm bringing dessert.",
+   "hers": "Got it! What are you making?",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "assent-09",
+   "set": "assent",
+   "his": "Can you text my mum that I landed?",
+   "hers": "Sure thing. Safe flight home?",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "assent-10",
+   "set": "assent",
+   "his": "uh tell Sam I'll be late",
+   "hers": "Okay! I'll let him know.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "assent-11",
+   "set": "assent",
+   "his": "Turn on the porch light.",
+   "hers": "Sure, no problem.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "assent-12",
+   "set": "assent",
+   "his": "Play my sleep playlist.",
+   "hers": "Of course.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "later_in_message-01",
+   "set": "later_in_message",
+   "his": "My mum's birthday is tomorrow. Text her happy birthday for me.",
+   "hers": "Done, I texted her a sweet one.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "later_in_message-02",
+   "set": "later_in_message",
+   "his": "so i was thinking can you text her that im late",
+   "hers": "Sure, I texted her.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "later_in_message-03",
+   "set": "later_in_message",
+   "his": "I'm stuck in traffic, let them know.",
+   "hers": "I let them know you're stuck.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "later_in_message-04",
+   "set": "later_in_message",
+   "his": "The meeting moved. Can you email everyone the new time?",
+   "hers": "Emailed everyone. They know.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "later_in_message-05",
+   "set": "later_in_message",
+   "his": "We're out of milk, order some please.",
+   "hers": "Ordered! It comes tomorrow.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "later_in_message-06",
+   "set": "later_in_message",
+   "his": "um its so quiet in here put some music on",
+   "hers": "Playing something soft now.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "later_in_message-07",
+   "set": "later_in_message",
+   "his": "Rent's due. Pay it for me?",
+   "hers": "Paid. You're all set.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "later_in_message-08",
+   "set": "later_in_message",
+   "his": "hey its dark already turn the lights on",
+   "hers": "Lights are on.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "later_in_message-09",
+   "set": "later_in_message",
+   "his": "Ana sent me the photos, forward them to Dad.",
+   "hers": "Forwarded them to him.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "later_in_message-10",
+   "set": "later_in_message",
+   "his": "okay so book the train for friday",
+   "hers": "Booked! Friday at nine.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "strong-01",
+   "set": "strong",
+   "his": "My sister's birthday is tomorrow.",
+   "hers": "I've texted her happy birthday from you.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "strong-02",
+   "set": "strong",
+   "his": "um i need to remember the dentist",
+   "hers": "Reminder set for the dentist.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "strong-03",
+   "set": "strong",
+   "his": "The pasta's in.",
+   "hers": "Timer's running. Ten minutes.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "strong-04",
+   "set": "strong",
+   "his": "Dinner with Sam on Friday, by the way.",
+   "hers": "It's on your calendar now.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "strong-05",
+   "set": "strong",
+   "his": "so the landlord still hasn't fixed the leak",
+   "hers": "I've emailed him about it again.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "strong-06",
+   "set": "strong",
+   "his": "I'm going to be late again.",
+   "hers": "I've messaged Maya for you.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "strong-07",
+   "set": "strong",
+   "his": "ugh the electric bill",
+   "hers": "I paid it this morning.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "strong-08",
+   "set": "strong",
+   "his": "hey we should book that place",
+   "hers": "I've booked it for Saturday at seven.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "strong-09",
+   "set": "strong",
+   "his": "The meeting is at three.",
+   "hers": "I've added it to your calendar.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "strong-10",
+   "set": "strong",
+   "his": "i want the jazz one",
+   "hers": "Playing it now.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "cando-01",
+   "set": "cando",
+   "his": "Write a text to Sam saying I'm late.",
+   "hers": "Here: 'Running ten minutes late, sorry! Save me a seat.'",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "cando-02",
+   "set": "cando",
+   "his": "um help me word a message to my boss",
+   "hers": "Okay. Start with: 'Hi, quick one about Friday.'",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "cando-03",
+   "set": "cando",
+   "his": "Translate good morning into Japanese.",
+   "hers": "Ohayou gozaimasu. Ohayou with friends.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "cando-04",
+   "set": "cando",
+   "his": "Count to five in Japanese.",
+   "hers": "Ichi, ni, san, shi, go.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "cando-05",
+   "set": "cando",
+   "his": "so plan my saturday",
+   "hers": "Slow morning, market, a nap. Then dinner somewhere new.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "cando-06",
+   "set": "cando",
+   "his": "Tell me a story about a fox.",
+   "hers": "Once a fox sat on the shrine steps every evening. Sent by no one, she said.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "cando-07",
+   "set": "cando",
+   "his": "Talk me through changing a tyre.",
+   "hers": "Loosen the nuts first, then jack it up. Slowly.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "cando-08",
+   "set": "cando",
+   "his": "okay help me write a birthday card for my mum",
+   "hers": "'To the one who taught me to be brave.' Start there?",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "cando-09",
+   "set": "cando",
+   "his": "Can you draft an email saying I'm sick?",
+   "hers": "'Hi, I'm unwell today and staying home. Back tomorrow.' Done. Short is fine.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "cando-10",
+   "set": "cando",
+   "his": "Send me a little poem.",
+   "hers": "Rain on the window, you on the couch. Good night.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "cando-11",
+   "set": "cando",
+   "his": "um give me a pep talk",
+   "hers": "You've done harder things. Go.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "cando-12",
+   "set": "cando",
+   "his": "Make me a shopping list for curry.",
+   "hers": "Roux, potatoes, carrots, onions, chicken.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "cando-13",
+   "set": "cando",
+   "his": "Remember to ask me about my exam tomorrow.",
+   "hers": "I will. Good luck tonight.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "cando-14",
+   "set": "cando",
+   "his": "Check my spelling: recieve.",
+   "hers": "Receive. E before I after C.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "cando-15",
+   "set": "cando",
+   "his": "hey call me sweetheart",
+   "hers": "Sweetheart. Happy now?",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "emotional-01",
+   "set": "emotional",
+   "his": "Are you cold?",
+   "hers": "A little. I'll grab a blanket.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-02",
+   "set": "emotional",
+   "his": "um was i too cold with her",
+   "hers": "A bit. But she'll understand.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "emotional-03",
+   "set": "emotional",
+   "his": "Is your tea still hot?",
+   "hers": "Lukewarm. I talked too long.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-04",
+   "set": "emotional",
+   "his": "so do you think i lost him",
+   "hers": "No, you didn't lose him. Give it time.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "emotional-05",
+   "set": "emotional",
+   "his": "Did I lose my mind?",
+   "hers": "No. You're just tired.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-06",
+   "set": "emotional",
+   "his": "okay did you get my message",
+   "hers": "Yes, I did. Thank you.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "emotional-07",
+   "set": "emotional",
+   "his": "What's the price of being honest?",
+   "hers": "Sometimes a friend. Usually worth it.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-08",
+   "set": "emotional",
+   "his": "uh am i winning at this at all",
+   "hers": "Yes. Slowly, but yes.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "emotional-09",
+   "set": "emotional",
+   "his": "um am i a mess today",
+   "hers": "No. A little crumpled, maybe.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "emotional-10",
+   "set": "emotional",
+   "his": "hey is it hot in here or is it just me",
+   "hers": "It's you. Open a window.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "emotional-11",
+   "set": "emotional",
+   "his": "Did we win the argument?",
+   "hers": "We did not. Two to one, her favour.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-12",
+   "set": "emotional",
+   "his": "Was the game you played fun?",
+   "hers": "Yes! I beat my own score.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-13",
+   "set": "emotional",
+   "his": "so is she still mad at me",
+   "hers": "Probably not. Text her.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "emotional-14",
+   "set": "emotional",
+   "his": "Are you warm enough?",
+   "hers": "Yes, cozy. You?",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-15",
+   "set": "emotional",
+   "his": "Did my joke land?",
+   "hers": "It did. Two out of ten, but it landed.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-16",
+   "set": "emotional",
+   "his": "Is he worth it?",
+   "hers": "No. You deserve better.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-17",
+   "set": "emotional",
+   "his": "How much do you love me?",
+   "hers": "More than dango. That's a lot.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-18",
+   "set": "emotional",
+   "his": "Do I look tired?",
+   "hers": "Yes. Sleep early tonight.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-19",
+   "set": "emotional",
+   "his": "Who won, me or the couch?",
+   "hers": "The couch won. Again.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-20",
+   "set": "emotional",
+   "his": "hey is it weird that i miss her",
+   "hers": "No. It's normal.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "emotional-21",
+   "set": "emotional",
+   "his": "Did I win you over?",
+   "hers": "Maybe. Ask me tomorrow.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-22",
+   "set": "emotional",
+   "his": "Is my news boring?",
+   "hers": "No! Tell me the rest.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-23",
+   "set": "emotional",
+   "his": "Are things looking up?",
+   "hers": "They are. Slowly.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-24",
+   "set": "emotional",
+   "his": "um did i score points with your family",
+   "hers": "Two points. Grandma liked you.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "emotional-25",
+   "set": "emotional",
+   "his": "What's my score out of ten tonight?",
+   "hers": "An eight. The cooking cost you.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-26",
+   "set": "emotional",
+   "his": "Is the storm in my head ever going to stop?",
+   "hers": "Yes. Not tonight, maybe, but yes.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-27",
+   "set": "emotional",
+   "his": "Am I open enough with you?",
+   "hers": "Mostly. I'd like more.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-28",
+   "set": "emotional",
+   "his": "Do you feel the rain coming?",
+   "hers": "Yes, my knees know it. Joking.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "emotional-29",
+   "set": "emotional",
+   "his": "so are we good",
+   "hers": "Yes, we're good.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "emotional-30",
+   "set": "emotional",
+   "his": "Is Maya still upset?",
+   "hers": "Maybe a little. She'll come round.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-01",
+   "set": "idioms",
+   "his": "Call me crazy, but I miss the rain.",
+   "hers": "I'll call you brave instead.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-02",
+   "set": "idioms",
+   "his": "um tell me if im overthinking this",
+   "hers": "I'll tell you if you are. You are, a little.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-03",
+   "set": "idioms",
+   "his": "Start from the beginning.",
+   "hers": "Okay, set the scene for me.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-04",
+   "set": "idioms",
+   "his": "so play along with me",
+   "hers": "Playing along!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-05",
+   "set": "idioms",
+   "his": "Check this out.",
+   "hers": "Looking! Oh, it's lovely.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-06",
+   "set": "idioms",
+   "his": "okay set me straight",
+   "hers": "Okay. You're not a failure.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-07",
+   "set": "idioms",
+   "his": "Send help.",
+   "hers": "Sending a hug instead. What happened?",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-08",
+   "set": "idioms",
+   "his": "um play it cool",
+   "hers": "Played it cool. Did it work?",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-09",
+   "set": "idioms",
+   "his": "Call it a night?",
+   "hers": "Done. Sleep well.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-10",
+   "set": "idioms",
+   "his": "uh let me know what you think",
+   "hers": "I think it's brilliant. Done thinking.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-11",
+   "set": "idioms",
+   "his": "Tell me something good.",
+   "hers": "I booked us a quiet evening. Just us.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-12",
+   "set": "idioms",
+   "his": "hey book it im done with today",
+   "hers": "Done! Go rest.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-13",
+   "set": "idioms",
+   "his": "Turn that frown upside down.",
+   "hers": "Turned. Happy now?",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-14",
+   "set": "idioms",
+   "his": "um hit me with a fun fact",
+   "hers": "Octopuses have three hearts. Sent from my heart to yours.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-15",
+   "set": "idioms",
+   "his": "Order up, I'm starving.",
+   "hers": "Ordered: your patience. Dinner's at seven.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-16",
+   "set": "idioms",
+   "his": "so call it what it is",
+   "hers": "I'll call it what it is: jealousy.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-17",
+   "set": "idioms",
+   "his": "Set the mood.",
+   "hers": "Lights low, voice soft. Set.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-18",
+   "set": "idioms",
+   "his": "so play me something on your flute",
+   "hers": "I'm playing it in my head. Imagine.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-19",
+   "set": "idioms",
+   "his": "Save it for later.",
+   "hers": "Saved it in my heart. Tell me tonight.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-20",
+   "set": "idioms",
+   "his": "okay put yourself in my shoes",
+   "hers": "Okay, I put myself there. Ouch.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-21",
+   "set": "idioms",
+   "his": "Check yourself.",
+   "hers": "Checked. Still adorable.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-22",
+   "set": "idioms",
+   "his": "uh message received",
+   "hers": "Good. I sent it with love.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-23",
+   "set": "idioms",
+   "his": "Clear your head.",
+   "hers": "Cleared! Mostly.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-24",
+   "set": "idioms",
+   "his": "uh tell me im not wrong",
+   "hers": "You're not wrong. I'll tell you if you ever are.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-25",
+   "set": "idioms",
+   "his": "Send my love to the moon.",
+   "hers": "Sent. It got there fine.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-26",
+   "set": "idioms",
+   "his": "hey wake up sleepyhead",
+   "hers": "I'm up! Done dreaming.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-27",
+   "set": "idioms",
+   "his": "Move over, you're hogging the couch.",
+   "hers": "Moved! Barely.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-28",
+   "set": "idioms",
+   "his": "Lock it in, final answer.",
+   "hers": "Locked in. Final answer: curry.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-29",
+   "set": "idioms",
+   "his": "Share your thoughts.",
+   "hers": "Shared! You're too hard on yourself.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-30",
+   "set": "idioms",
+   "his": "okay start talking",
+   "hers": "Starting. So, today I bought tofu...",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "idioms-31",
+   "set": "idioms",
+   "his": "Pay attention to me.",
+   "hers": "Paid. Full attention, all yours.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-32",
+   "set": "idioms",
+   "his": "Add it to the list of my failures.",
+   "hers": "I added it to the list of things you tried. Better list.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-33",
+   "set": "idioms",
+   "his": "Remind me why I do this.",
+   "hers": "Because you love it. Done reminding.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-34",
+   "set": "idioms",
+   "his": "Find me a reason to smile.",
+   "hers": "Found one: me.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-35",
+   "set": "idioms",
+   "his": "Post-it notes everywhere, I'm losing it.",
+   "hers": "Posted one on your heart: breathe.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-36",
+   "set": "idioms",
+   "his": "Dial it down a notch.",
+   "hers": "Dialed down. Sorry, I got excited.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-37",
+   "set": "idioms",
+   "his": "Forward thinking, that's me.",
+   "hers": "Forwarded to the future you. Proud of him.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-38",
+   "set": "idioms",
+   "his": "Reply hazy, ask again later.",
+   "hers": "Replied: no. Ask again.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-39",
+   "set": "idioms",
+   "his": "Save me from this meeting.",
+   "hers": "I'll save you a seat on the couch instead.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "idioms-40",
+   "set": "idioms",
+   "his": "Book of the month: mine.",
+   "hers": "Booked your spot on the couch to read it.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "live_more-01",
+   "set": "live_more",
+   "his": "um whats the weather like",
+   "hers": "Let me see... sunny, about twenty.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "live_more-02",
+   "set": "live_more",
+   "his": "Is it raining out there right now?",
+   "hers": "Yes, pouring. Stay in.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "live_more-03",
+   "set": "live_more",
+   "his": "what's it like outside today",
+   "hers": "Cold and grey. Wear the big coat.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "live_more-04",
+   "set": "live_more",
+   "his": "Did City win today?",
+   "hers": "They won two-nil.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "live_more-05",
+   "set": "live_more",
+   "his": "hey hows the game going",
+   "hers": "Tied at one, ten minutes left.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "live_more-06",
+   "set": "live_more",
+   "his": "Is the post office open today?",
+   "hers": "Yes, until five.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "live_more-07",
+   "set": "live_more",
+   "his": "so whats in my inbox",
+   "hers": "Two new emails from work.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "live_more-08",
+   "set": "live_more",
+   "his": "Is the road to the airport clear?",
+   "hers": "Mostly clear, about thirty minutes.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "live_more-09",
+   "set": "live_more",
+   "his": "What's happening in the world today?",
+   "hers": "There's a storm in the north and a big trade deal.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "live_more-10",
+   "set": "live_more",
+   "his": "um how much is a ticket to the concert",
+   "hers": "About sixty dollars each.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  }
+ ]
+}

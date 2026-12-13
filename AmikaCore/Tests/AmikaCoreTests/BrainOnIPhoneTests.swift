@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import AmikaCore
+import AmikaSeal
 
 // Her brain answering on the iPhone (BrainOnIPhone.swift): who answers, her reply as it grows through the app's
 // stream, and the one crisis verdict a turn reaching the card and the hands. All text here is made up.
@@ -228,6 +229,40 @@ struct BrainOnIPhoneMadeTests {
             BrainClock(year: 2026, month: 12, day: 3, hour: 20)
         }
         #expect(again.session.persona.userName == "Tavi" && again.session.history.map(\.turnId) == ["t1"])
+    }
+
+    /// Keep her memory's import while her mind is open, in the app's order (PhoneHerMind.letGo, then takeBack): her
+    /// turn settles, her memory closes, the file comes in, her turn is made again. No restart: the next turn's prompt
+    /// holds what only the file knew, and nothing of the memory it replaced.
+    @Test func afterAnImportHerNextTurnAnswersFromTheFile() async throws {
+        let clock = { BrainClock(year: 2026, month: 12, day: 3, hour: 19) }
+        let model = ReplayModel()
+        let there = try BrainMemoryStoreTests.store()
+        let before = BrainOnIPhone.turn(persona: try persona(), store: there, model: model, screen: BrainPhraseScreen(), clock: clock)
+        model.deltas = [#"[casual_happy]"Nice to meet you, Tavi."]"#]
+        _ = await before.talk("My name is Tavi.", verdict: nil, context: BrainTalkContext(time: "19:00"), turnId: "t1")
+        let file = try there.exportMemory(passphrase: "made-up passphrase 7", sealer: CryptoMemorySealer(), iterations: 1000)
+
+        let here = try BrainMemoryStoreTests.store()
+        let herTurn = BrainOnIPhone.turn(persona: try persona(), store: here, model: model, screen: BrainPhraseScreen(), clock: clock)
+        model.deltas = [#"[casual_happy]"Hi Rafe."]"#]
+        _ = await herTurn.talk("My name is Rafe.", verdict: nil, context: BrainTalkContext(time: "19:00"), turnId: "r1")
+        #expect(herTurn.session.persona.userName == "Rafe")
+
+        await herTurn.settled()
+        let path = here.path
+        here.close()
+        #expect(herTurn.memoryClosed)  // a turn that comes after is not hers to answer
+        let reopened = try MemoryStore(path: path, clock: { BrainMemoryStoreTests.monday + 9 * 3600 }, zone: BrainMemoryStoreTests.zone)
+        try reopened.importMemory(file, passphrase: "made-up passphrase 7", sealer: CryptoMemorySealer(), replacing: true)
+        let after = BrainOnIPhone.turn(persona: try persona(), store: reopened, model: model, screen: BrainPhraseScreen(), clock: clock)
+        #expect(after.session.persona.userName == "Tavi" && after.session.history.map(\.turnId) == ["t1"])
+        model.deltas = [#"[casual_happy]"You're Tavi."]"#]
+        _ = await after.talk("What's my name?", verdict: nil, context: BrainTalkContext(time: "19:05"), turnId: "t2")
+        let prompt = model.given.map(\.content).joined(separator: "\n")
+        #expect(prompt.contains("Tavi") && !prompt.contains("Rafe"))
+        there.close()
+        reopened.close()
     }
 
     @Test func theAppsContextIsHerContext() {

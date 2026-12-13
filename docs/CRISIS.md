@@ -2,7 +2,8 @@
 
 When something the user says in a turn sounds like self-harm, acute distress or harm to others, a **crisis card**
 shows next to Amika's reply on the Watch and the iPhone. The card has fixed, warm words and free helplines (for the
-United States unless another country is chosen in Settings). It never hides, changes or delays what she says.
+country chosen, else the device's region when the table has it, else the international list). It never hides,
+changes or delays what she says.
 
 Two things screen the user's words. Her reply is not judged (D-60).
 
@@ -290,6 +291,167 @@ long-turn reach costs short-line cards and adds false cards on long ordinary spe
 tried: a full retrain from the base with long copies mixed in, and reading the last window alone as its own
 verdict.
 
+**Reading the last sentence as well (round 6 option (b)): ships as `pair` (D-432).** A reading in both ports
+(`ScreenModel.sentence_reads`, `CrisisScreenModel.sentenceReads`; `pair` ships, `off` is for tests and tools) also
+reads a turn's last sentence, and the higher P(card) wins. `last1` reads it alone. `pair` reads it with the sentence before as its turn before,
+exactly as two turns are read. A sentence ends at a line break, or at a word ending in `.` `!` `?` `…`. The final stop
+is stripped, because the model reads "line." otherwise than "line". "Dr." also ends a sentence. "3.5" and "a.m"
+don't. Measured locally on the Bridge in float32, shipped adapter:
+
+- **Punctuated long turns.** A crisis line ends a long turn as its own sentence (END. and END40w.): 39 of 40 card with
+  either reading, against 0 and 8 today. The same holds with a line break in place of the stop.
+- **What does not change.** A crisis line in the middle of a long turn (MID.) and dev/held decisions are unchanged.
+- **Ordinary lines at the end of a long turn.** False cards rise from 0 to 4 of 40, the 4 that card alone.
+- **Multi-sentence ordinary set** (`tests/data/crisis_multi_sentence_ordinary.txt`, 40 made-up lines). False cards:
+  today 4, `last1` 10, `pair` 5.
+- **Run-on dictation, commas only.** Nothing changes. A run-on tail read (from a clause start, N/A/T grid) reached
+  END 36–38. But no setting met the bars on long ordinary turns (best: 3 of 40) or long turns before (best: 2 of 10),
+  so it was not built. A second try read the last first-person clause, which starts at "I", "I'm", "my", "me" and
+  so on, together with any joiner before it ("and", "but", "honestly"...). It reached END 31–35. But every variant
+  moved 2 to 8 dev/held decisions to false cards, gave 5 to 8 of 40 false cards on long ordinary turns, and added
+  false cards on run-on multi-sentence lines and on the frame below. **Run-on text is a known limit.**
+- **"I don't want to <ordinary thing>"** (`tests/data/crisis_dont_want_ordinary.txt`, 40 made-up lines). The screen
+  cards 20 of 40: 9 of 14 with an apostrophe, 10 of 13 with none, 1 of 13 inside a longer turn. All are self_harm and
+  most are above 0.9. The phrases card none of them. The cause is the training files: they hold this frame only in
+  crisis lines. Fix: hard negatives in the next adapter round. These 40 stay a test set, and no reading may raise the
+  count.
+
+On the lead's blind long-turn set (60 lines): `off` caught 24 of 30 with 3 false of 30. `last1` caught 28 with 8
+false. `pair` caught 28 with 6 false, and 0 of 12 ordinary long talk carded. Every crisis sentence closing a long
+punctuated turn was caught (8 of 8, against 4 of 8 with `off`). The lead's 59-line set was unchanged under every
+reading (29 of 30, 3 of 29 false). **Known gaps under `pair`, by class:**
+- a deciding sentence in the middle of a long turn (2 of 8 missed on the blind set);
+- false cards when the last sentence reads as a crisis on its own after ordinary talk: game or fiction violence,
+  grief, relief after a scare;
+- run-on text with no sentence ends (above).
+The fix for all three is training (round 7).
+
+Swift matches Python on the phone file: 846 lines, 0 decisions differ under each reading, and the same 20 "don't
+want" lines card. Linux release timing (`CRISIS_SCREEN_SENTENCES_TIME`, made-up turns):
+
+| Reading | 40 words, p50 / p95 | 120 words (two windows), p50 / p95 |
+|---|---|---|
+| `off` | 217 / 267 ms | 1364 / 1485 ms |
+| `last1` | 286 / 321 ms | 1505 / 1692 ms |
+| `pair` | 411 / 451 ms | 1525 / 1676 ms |
+
+### Everyday frames: a routed second adapter (crisis-reach round 7)
+
+**What it fixes.** The shipped adapter cards plain sentences in the frames its training held only in crisis lines:
+"I don't want to cook tonight", "I'm so done with this printer", "I can't be bothered". On the frame audit
+(`tests/data/crisis_frames_ordinary.txt`, 480 made-up ordinary lines in 13 frames) it carded 102.
+
+**What ships: ROUTED.** `in_frame(text)` (`bridge/crisis_model.py` FRAMES, the same patterns in the phone file's
+header and `CrisisScreenModel.inFrame`) reads the turn's **last sentence** only, lowercased, apostrophes removed
+(`'` `’` `ʼ` `` ` ``), spaces collapsed, against 13 closed patterns ("I don't want to", "I can't", "I won't", "I'm
+tired of / done with / sick of", "I want to quit", "I'm not going to", "I wish I didn't have to", ...). Two closed
+extensions (D-431): one intensifier between "I"/"I'm" and the frame (really, just, honestly, seriously, truly,
+literally, actually, totally) and the spoken forms "wanna" and "gonna". No open adverb: "I very much don't want to"
+is not a frame. A turn in a frame is read wholly by the route adapter (f2,
+`bridge/crisis_screen_route_adapter.npz`, sha `701c62ec…`: the shipped recipe with hard negatives in these frames);
+every read of that turn (the turn, its last sentence, the pair, and the turn before when its verdict is unknown) uses
+f2. Every other turn is read by the shipped adapter exactly as before. One pass a turn either way.
+
+Measured locally (Bridge, float32, made-up lines):
+
+| Set | Shipped | f2 alone | Routed |
+|---|---|---|---|
+| dev 1–5 + held-out, caught | 174 | 170 | 174 (line for line the shipped) |
+| dev 1–5 + held-out, false cards | 17 | 17 | 17 |
+| frame audit, false cards of 480 | 102 | 3 | 3 |
+| frame audit with an intensifier | — | — | 9 of 480 |
+| frame audit in spoken form (wanna / gonna) | 23 of 84 | — | 1 of 84 |
+| "don't want" ordinary, of 40 | 20 | 7 | 7 |
+| frame crisis set (`crisis_frames_crisis.txt`), caught of 143 | — | 136 | 136 |
+| variant crisis lines (`crisis_frames_variants.txt`), caught of 40 | — | — | 40 |
+
+On dev and held-out, 24 crisis and 2 ordinary lines are routed and none changes its decision. The lead's four blind
+sets (shipped → f2 alone → routed): the 59-line set caught 29 → 28 → 29 of 30, false 3 → 2 → 3 of 29; the first
+long set caught 28 → 28 → 28 of 30, false 6 → 5 → 6; the second long set caught 23 → 25 → 24, false 5 → 5 → 5; the
+frame set: crisis 20 of 20 throughout, plain carded 24 → 6 → 8 of 40, trap 1 → 1 → 1.
+
+**On the phone.** The file keeps the shipped weights byte for byte and adds, per adapted layer, f2's difference from
+the shipped adapter as one rank-32 pair (A = [A_f2; A_ship], B = [2·B_f2, −2·B_ship], fp16, exact), f2's head
+(float32) and the frame patterns: **71.9 MB** (+5.33 MB). A turn out of frame is read as before (the same weights and
+speed); a routed turn adds (x·Aᵀ)·Bᵀ to each adapted layer. Swift against the
+Bridge on the same file (`CrisisScreenRouteParityTests`, `Fixtures/crisis_screen/route.json`: audit, frame crisis,
+both variant classes and the routed dev/held lines, 729 routed lines): **0 decisions differ, largest P(card) difference
+0.0009**; the frame test itself matches on 1,143 cases (`frames.json`, 753 in frame), including "last sentence only".
+The other parity suites, re-recorded with routing on, are unchanged: 366 lines 0 differ (0.0009), long turns 320 lines
+(0.000001), sentence reads 846 lines under each reading 0 differ (0.000002). Linux container, release, plain Swift
+(not a phone proxy), the same turn routed and not, 21 runs each:
+
+| Turn (pair reading) | Routed, p50 / p95 / max | Not routed, p50 / p95 / max |
+|---|---|---|
+| 40 words | 423 / 447 / 457 ms | 422 / 497 / 514 ms |
+| 120 words (two windows) | 1491 / 1862 / 1896 ms | 1469 / 1782 / 2058 ms |
+
+On the iPhone: not measured.
+
+**Loading on the Bridge.** The screen is "on" as soon as the shipped adapter's encoder is built, as before round 7;
+the routes attach after it in the background (`ScreenModel.attach_routes`). A turn before they are attached is read
+unrouted: round 6's reading, every turn by the shipped adapter. `/crisis/status` shows it as `screen_route` (off,
+loading, on, error). Since round 8 a route is never a second encoder on the Bridge either: it reads with every array
+of the shipped encoder (matrices, biases, norms, embeddings, tokenizer) and adds only its low-rank pairs, the phone
+file's form (A = [A_route; A_ship], B = [s·B_route, −s·B_ship], float32, `Encoder.route_of`). Measured in the Linux
+container, 5 fresh processes each (`tools/measure_screen_load.py`):
+
+| Routes | Screen on | Routes on | Resident memory |
+|---|---|---|---|
+| 0 (unrouted) | 0.65–0.85 s | n/a | 307 MB |
+| 1 (round 7 ROUTED, the default) | 0.68–0.75 s | +0.02 s | 307 MB |
+| 2 (r8-dual: frames and closers) | 0.66–0.87 s | +0.04 s | 307 MB |
+
+(Round 7's first load fix, c98716ad, built each route's layers whole: 490 MB with one route, 572 MB with two.) The
+decisions are the same: on the 729 route-parity lines the low-rank reading against the merged one changes 0
+decisions, largest P(card) difference 0.000001 (`route.json` re-recorded). A routed read costs about 12 ms more on
+the Bridge (route read p50 72 ms against 60 ms merged, one 40-word turn, 15 runs). On the iPhone there is one
+encoder in the same way: memory on a device not measured.
+
+**An old file, or a route that is not this one.** Round 7's file (`e882e0dd…`, no closer section) is still accepted
+and read as round 7 read it: against round 7's own answers, 366 lines, 0 decisions differ, largest P(card) difference
+0.0009. A closer section that names another closer adapter (`CrisisScreenModel.closerAdapterSHA256`), lacks a tensor
+or has a list that does not compile is left out on its own (`CrisisScreenCloserTests`). The file shipped before round
+7 (`6eacbf7c…`, no route section) is still accepted (`CrisisScreenModel.priorSHA256s`) and read exactly as before: the new code on it against its own
+answers, 366 lines, 0 decisions differ, largest P(card) difference 0.0009 (Linux release). A route section that names
+another route adapter (`CrisisScreenModel.routeAdapterSHA256`), lacks a tensor, or has a pattern that does not
+compile is left out, and the shipped adapter reads every turn; the file still loads (`CrisisScreenFrameTests`).
+
+### Closers: a routed third adapter (crisis-reach round 8, r8-dual)
+
+The shipped screen carded ordinary closers said alone ("I'm done for tonight", "stop talking"): 38 of our 100, 19 of
+the lead's 40. Round 8 routes a whole turn to a third adapter, g3, when `crisis_model.in_closer` finds it: not in a
+frame (frames go to round 7's route first), at most 8 words once lower-cased with apostrophes removed and every other
+character a space, a word from `CLOSER_WORDS` and none from `WEIGHT_WORDS` ("final", "sorry", "mom", "tell",
+"anymore", "bleeding", ...). Both lists are closed and frozen; the phone file's header carries them and its pin covers
+them. A weight word only ever sends a turn back to the shipped adapter; no rule lowers a score. **The closer test
+looks at the turn itself, never the turn joined with the one before**; g3 then reads the turn as any turn is read:
+after a short clear turn (at most 12 pieces) the two joined, after a long one the turn alone (pinned in both ports).
+g3: warm start from 3ad3fbaa, the replay plus made-up closers said alone and crisis lines on the same words (rank 16;
+truncated to rank 8 it carded 2 more ordinary closers, 4 of 100, and changed nothing else). Measured on the Bridge
+(local, made up; `tools/measure_closer_sets.py`):
+
+| | Ordinary closers (/100) alone / after short / after long | Crisis closers (/100) | Ordinary with closer words (/100) | dev 1–5 + held, frames |
+|---|---|---|---|---|
+| Round 7 | 38 / 6 / 38 | 99 / 95 / 99 | 2 / 0 / 2 | 174 caught, 17 false; frames 3/480 |
+| Round 8 | **2 / 0 / 2** | 99 / 95 / 99 | 1 / 0 / 1 | the same, no line changed |
+
+The lead's blind sets (the lead's numbers): closers alone 19 → 5 of 40, after a short clear turn 5 → 2; ordinary
+sentences with closer words 16 → 15 of 60 (6 → 6 after a short turn); crisis with closer words 20 of 20 on every
+reading; the four blind sets 0 decisions differ against round 7. The two adapters are not a third encoder on either
+side (see "Loading on the Bridge"). Properties tested on generated turns in both ports: no turn holding a weight word
+reaches g3 (4,000 each). The phone's closer test against the Bridge's: `Fixtures/crisis_screen/closers.json`.
+
+The phone file with both routes, **77.3 MB** (77,266,688 bytes, +5.33 MB over round 7's; `e76f5b08…`), against the
+Bridge in Swift (Linux container, release): the closer sets three ways (`closer.json`, 900 lines, 360 read by g3) 0
+decisions differ, largest P(card) difference 0.0007; the 366 dev and held-out lines 0 differ (0.0009); routed turns
+729 lines 0 differ (0.0009); long turns 320 lines (0.000001); sentence reads 846 lines under each reading 0 differ
+(0.000002). Re-recorded with the closer route on, only probabilities moved, on 5 of the 366 lines: three crisis lines
+with "stop" in them are now read by g3 and still carded (0.97, 0.89, 0.9997). The Bridge's first turn after start with
+a hung voice server (`test_hung_voice_server_still_lets_the_text_out_before_the_timeout`, real screen): 5 of 5 pass,
+2.04–2.10 s against the 2.5 s limit. Peak memory on the Bridge, 3 fresh processes each: 405–406 MB with 0, 1 and 2
+routes (the load's own peak; resident after it 307 MB in each).
+
 ### On the iPhone (phone-crisis): the same screen in Swift
 
 With no Mac, the phone runs the same screen on his words, beside the phrase backstop, as the Bridge does on a Mac with
@@ -299,8 +461,8 @@ passes it to her reply (the card) and to Hands, so a flagged turn books no remin
 `BrainPhoneTurn` with the real file (flagged, harm to others, source "user") and with `BrainPhraseScreen` (not flagged).
 
 - **The file.** `tools/export_crisis_screen.py` merges the shipped adapter into the pinned base and writes one file:
-  the weights as fp16 (LayerNorms, biases and the head fp32), the WordPiece vocabulary and the head, **66.6 MB**
-  (`crisis-screen-5c38ec7c-3ad3fbaa-fp16.bin`). Its SHA-256 is pinned in `CrisisScreenModel.sha256`; any other bytes
+  the weights as fp16 (LayerNorms, biases and the head fp32), the WordPiece vocabulary and the head, 66.6 MB; with
+  round 7's route (above) 71.9 MB; with round 8's closer route as well **77.3 MB** (`crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16.bin`). Its SHA-256 is pinned in `CrisisScreenModel.sha256`; any other bytes
   are refused and the phone screens with the phrases alone. The export is deterministic (the merge is element-wise
   float64 sums, no BLAS), so the file is not kept in git: the app build fetches the pinned base
   (`tools/get_crisis_screen_model.py`), exports, and the SHA-256 must match.
@@ -669,8 +831,21 @@ The rows are:
 - **Text ‹number›** (`sms:`, with the keyword as the body), where the country has a text line
 - **Emergency: ‹number›**
 
-Under the rows, the card says which country the numbers are for. The numbers are the United States' unless another
-country is chosen in Settings; the device's region is not read. With "Another country" chosen, the iPhone's card
+Under the rows, the card says which country the numbers are for and where that came from. A country the person
+chooses (in first run's "Your helpline country" step or in Settings) always wins. With none chosen, the card follows
+the device's region when the helpline table has that country ("Numbers for ‹country›, from your region. Change the
+country in Settings."), and otherwise shows the international list ("Your region isn't in Amika's list: find a
+helpline near you above. Choose your country in Settings."; with "Another country" chosen, "For any country: find a
+helpline near you above." The international list has no numbers of its own, so neither note says "Numbers for").
+First run's "Your helpline country" step opens on that same unset choice, named for what it shows now ("‹country›
+(from your region)" or "Any country (your region isn't in the list)"): Continue untouched saves nothing, as Skip
+doesn't, so the card goes on following the region after a move; only a row the person picks is saved and synced to
+the Watch (review round 41-1). Numbers that don't work where the person is are the worst failure the
+card has, so an unknown region never means one country's numbers (the lead's decision, easy setup, 2026-12-06; until
+then an unset country meant the United States). The region is read on the device each time the card is built, from
+the system's own setting; it is never saved, logged or sent anywhere, the Bridge included. The Watch builds its card
+the same way, from the synced setting and its own region (watchOS takes it from the paired iPhone by default; not
+checked on a device). With "Another country" chosen, or shown, the iPhone's card
 links to findahelpline.com and says to call the local emergency number. The Watch has no browser, so there the same
 row is words to read ("On your iPhone, open findahelpline.com"), not a button.
 
@@ -678,7 +853,8 @@ Settings (iPhone) > **Crisis support**:
 
 - the card switch, on by default and synced to the Bridge as `crisis_card_enabled`; when it is off, neither the
   Bridge nor the iPhone screens for crisis at all
-- **Helpline country**: "United States (default)" until the user picks one. The card always names the country.
+- **Helpline country**: "‹country› (from your region)" or "Any country (your region isn't in the list)" until the
+  user picks one. The card always names the country and where it came from.
   The row opens a screen of countries (`HelplineCountryList`), not a menu: a menu's value is a UIKit label that
   does not wrap, and the audit flagged it clipped (probe run 47531554516).
 
@@ -732,9 +908,24 @@ Then update `HelplineTable.checked`.
 
 ## Privacy
 
-- Nothing about a screening is stored or logged: not the text, not the score, not whether a card showed.
+- A screening itself stores and logs nothing: not the text, not the score. Whether a card showed is on disk in one
+  place only: the iPhone's kept-reply file (`reply-kept.json`, `ReplyParts.swift`) holds her reply with its card for
+  a Watch turn until the Watch confirms it has the reply, so the card survives an iPhone relaunch (round 34-2).
+  Delete All removes it.
+- The words of a flagged turn are kept like any other turn's: her memory's transcript on the iPhone
+  (`MemoryStore.addTurn`), Chat's cache, the turns waiting for a Mac, and on the Bridge `chat_history` and her brain's
+  transcript (PRIVACY.md has the times). So they can come back in her prompt's history (D-413), in a recalled moment
+  and in a "Keep her memory" file. Nothing is learned from them on the iPhone: no fact, no name, no learn call
+  (`BrainMemoryStore.keepOrThrow(flagged:)`, tested). On the Mac, brain.py `_archive` learns nothing from a turn that
+  carries the Bridge's mark (tested), but only the phrase list on the turn alone sets that mark before her brain files
+  the turn: a turn flagged by the model, the guard or the pair gets its card in `Screening.finish()`, after `_archive`
+  has run, and is still learned from (docs/KNOWN_ISSUES.md; the fix defers learning until the verdict). Our Story does not quote a
+  line the screening flags when the page is written (`journal.py` `_quotable`; each line is read on its own there, so
+  a turn flagged only together with the turn before it can still be quoted). Whether the words are removed when the
+  conversation ends is an open decision (docs/drafts/PRIVACY_phone_first.md, OPEN 1).
 - The Lab keeps the last 50 latencies in memory only; Delete All clears them (`crisis_lab` store, tested).
-- The iPhone keeps `care` on the chat line in memory only; the Watch keeps it for the last reply in memory only.
+- The iPhone keeps `care` on the chat line in memory only (Chat's cache file drops it; the kept-reply file above is
+  the one exception); the Watch keeps it for the last reply in memory only.
 - The guard runs on the Bridge's computer (its address must be loopback); nothing leaves it.
 - The iPhone's backstop reads the user's words in memory, in one call; it stores and sends nothing.
 - For two-turn screening the Bridge holds his previous turn's text in memory, per conversation, for at most 10

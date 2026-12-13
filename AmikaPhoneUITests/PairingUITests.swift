@@ -40,6 +40,39 @@ final class PairingUITests: XCTestCase {
         if app.state != .runningForeground { app.activate() }
     }
 
+    /// No text or button wholly or partly in the tab bar's edge band (the bar's height above it, AuditRules'
+    /// bottomEdgeBand): scheduled run 47668427792 failed contrast on 'Enter the address and key by hand' at y 735.7 to
+    /// 787.7 (measured 6.61:1, both iterations) with the bar at 791, as Easy setup's 'Hide' (16.84:1, run 47668832631)
+    /// before its placement rule. The texts there move wholly above the band, else wholly under the bar; when the
+    /// screen does not move, the line says so and the audit runs as it is. Not an ignore.
+    private func clearTheTabBarsBand(_ app: XCUIApplication) {
+        let bar: CGRect = AuditRules.tabBarFrame(app)
+        guard !bar.isEmpty else { return }
+        let bandTop: CGFloat = bar.minY - AuditRules.bottomEdgeBand
+        for _ in 0..<3 {
+            var band: CGRect?
+            for f in (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex).map({ $0.frame }) {
+                let inBand: Bool = f.height > 0 && f.maxY > bandTop && f.minY < bar.minY && f.maxY <= bar.minY + 1
+                if inBand { if let u = band { band = u.union(f) } else { band = f } }
+            }
+            guard let f = band else { return }
+            let up: CGFloat = bandTop - f.maxY - 2      // < 0: the content moves up, the texts wholly above the band
+            let under: CGFloat = bar.minY - f.minY + 2  // > 0: the content moves down, the texts wholly under the bar
+            let shift: CGFloat = abs(up) <= abs(under) ? up : under
+            let slop: CGFloat = shift > 0 ? 12 : -12    // the first ~10 pt of a drag go to touch slop
+            let step: CGFloat = max(-300, min(300, shift + slop))
+            let x: CGFloat = app.windows.firstMatch.frame.maxX - 12
+            let y0: CGFloat = app.windows.firstMatch.frame.midY - step / 2
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            origin.withOffset(CGVector(dx: x, dy: y0)).press(
+                forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: x, dy: y0 + step)),
+                withVelocity: .slow, thenHoldForDuration: 0.3)
+            AuditRules.settle(app, timeout: 3)
+            print("AUDIT-PAIR-PLACE [Pair Bridge] texts at \(f) in the tab bar's band (\(bandTop)...\(bar.minY)): shift \(shift)")
+        }
+        print("AUDIT-PAIR-PLACE [Pair Bridge] still a text in the tab bar's band after 3 moves: the screen may not scroll")
+    }
+
     func testSettingsPairBridgeOpensTheScanner() throws {
         let app = launch()
         SettingsNav.open(.bridge, in: app)
@@ -72,6 +105,7 @@ final class PairingUITests: XCTestCase {
         // issue fails, including ones on the navigation bar (lead, merging pairing with design).
         XCTAssertEqual(app.state, .runningForeground, "Amika must be in front for the audit (Safari was, run 47208824525)")
         AuditRules.settle(app)
+        clearTheTabBarsBand(app)
         let tabBar = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame : .zero
         // Full resolution (ci.yml prints "fullres-" shots unscaled): the audit reported "Text clipped" on
         // "No camera on this device" at the default size (CI run 47076194160) while the accessibilityXXXL check

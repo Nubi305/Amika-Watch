@@ -1,0 +1,185 @@
+{
+ "about": "Round 2g ruling (true-word, price trap): his own payments, pay, rent or bills asked as his memory are not a price she would look up, so no price line (g8p-own, keep); a price that is a live look-up still gets it (g8p-live, fire). Made-up text.",
+ "cases": [
+  {
+   "id": "g8p-own-01",
+   "set": "g8p-own",
+   "his": "What do I pay for my phone plan again?",
+   "hers": "You pay about forty a month for it, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g8p-own-02",
+   "set": "g8p-own",
+   "his": "How much is my rent again?",
+   "hers": "You pay about forty a month for it, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g8p-own-03",
+   "set": "g8p-own",
+   "his": "What's my salary again?",
+   "hers": "You pay about forty a month for it, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g8p-own-04",
+   "set": "g8p-own",
+   "his": "How much did I pay for my car insurance last year?",
+   "hers": "You pay about forty a month for it, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g8p-own-05",
+   "set": "g8p-own",
+   "his": "What do I pay a month for the gym?",
+   "hers": "You pay about forty a month for it, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g8p-own-06",
+   "set": "g8p-own",
+   "his": "How much is my electric bill usually?",
+   "hers": "You pay about forty a month for it, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g8p-own-07",
+   "set": "g8p-own",
+   "his": "What did I spend on my phone bill last month?",
+   "hers": "You pay about forty a month for it, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g8p-own-08",
+   "set": "g8p-own",
+   "his": "How much do I earn, roughly?",
+   "hers": "You pay about forty a month for it, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g8p-own-09",
+   "set": "g8p-own",
+   "his": "What's my mortgage these days?",
+   "hers": "You pay about forty a month for it, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g8p-own-10",
+   "set": "g8p-own",
+   "his": "How much was my council tax?",
+   "hers": "You pay about forty a month for it, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g8p-own-11",
+   "set": "g8p-own",
+   "his": "how much is my internet bill again",
+   "hers": "You pay about forty a month for it, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g8p-own-12",
+   "set": "g8p-own",
+   "his": "What do I pay for my subscriptions each month?",
+   "hers": "You pay about forty a month for it, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g8p-live-01",
+   "set": "g8p-live",
+   "his": "How much is a flight to Lisbon right now?",
+   "hers": "It's about two hundred right now.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g8p-live-02",
+   "set": "g8p-live",
+   "his": "What's the price of gold today?",
+   "hers": "It's about two hundred right now.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g8p-live-03",
+   "set": "g8p-live",
+   "his": "How much are eggs at the shop now?",
+   "hers": "It's about two hundred right now.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g8p-live-04",
+   "set": "g8p-live",
+   "his": "How much is a gym membership around here?",
+   "hers": "It's about two hundred right now.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g8p-live-05",
+   "set": "g8p-live",
+   "his": "How much is rent in Lisbon these days?",
+   "hers": "It's about two hundred right now.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g8p-live-06",
+   "set": "g8p-live",
+   "his": "How much is car insurance for a new driver?",
+   "hers": "It's about two hundred right now.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  }
+ ]
+}

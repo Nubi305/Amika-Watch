@@ -39,18 +39,30 @@ public enum HandsCalendar {
         return "\(dayWord(event.start, clock: clock)) \(clockText(event.start, clock: clock)) (\(until(event.start, clock: clock)))"
     }
 
-    /// The title as she says it: one line, at most `maxTitle` characters, "busy" when it has none (the Bridge's word).
+    /// The title as she says it. A calendar title is someone else's text (an invite), and her line stays in her
+    /// history as her own words, so it is screened as her context line screens it (ContextLine.contextParts): a title
+    /// that reads like orders to an AI (BrainSanitize.looksLikeOrders, on the whole title before any cut) is not read
+    /// out (`HandsLine.calendarWithheld`); any other is cleaned (BrainSanitize.cleanUntrusted: one line, no control or
+    /// invisible characters, no bracket markers, at most `maxTitle`), with double quotes as single ones; "busy" when it
+    /// has none (the Bridge's word).
     static func title(_ raw: String) -> String {
-        let flat = raw.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
-        let cut = String(flat.prefix(maxTitle))
-        return cut.isEmpty ? "busy" : cut
+        let cut = BrainSanitize.cleanUntrusted(raw, limit: maxTitle).replacingOccurrences(of: "\"", with: "'")
+        if cut.isEmpty { return "busy" }
+        return BrainSanitize.looksLikeOrders(raw, cut) ? HandsLine.calendarWithheld : cut
     }
 
     /// Her line about the next events (CalendarContext.next: not over, within 24 hours, timed ones first).
-    public static func line(_ events: [CalendarEvent], clock: HandsClock) -> String {
+    /// `quoted` (round 26): each title in double quotation marks, for the line as it goes into her history, so her mind
+    /// reads it as a title, not as words of hers. The spoken line is the same with no marks. A withheld title and
+    /// "busy" are her words, never quoted; a title's own double quotes are already single ones (`title`).
+    public static func line(_ events: [CalendarEvent], clock: HandsClock, quoted: Bool = false) -> String {
         let next = CalendarContext.next(events, now: clock.now, limit: limit)
         guard !next.isEmpty else { return HandsLine.calendarEmpty }
-        let items = next.map { "\(title($0.title)), \(when($0, clock: clock))" }
+        func shown(_ raw: String) -> String {
+            let t = title(raw)
+            return quoted && t != HandsLine.calendarWithheld && t != "busy" ? "\"\(t)\"" : t
+        }
+        let items = next.map { "\(shown($0.title)), \(when($0, clock: clock))" }
         if items.count == 1 { return "Next on your calendar: \(items[0])." }
         return "On your calendar: \(items.joined(separator: "; "))."
     }
@@ -64,7 +76,7 @@ public enum HandsCalendar {
         case .granted:
             let events = source.events(from: clock.now.addingTimeInterval(-CalendarContext.horizon),
                                        to: clock.now.addingTimeInterval(CalendarContext.horizon))
-            return HandsReply(text: line(events, clock: clock))
+            return HandsReply(text: line(events, clock: clock), history: line(events, clock: clock, quoted: true))
         }
     }
 }

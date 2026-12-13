@@ -256,6 +256,14 @@ final class AVSpeechSynthesizerBox {
     }
 }
 
+/// Keep her memory's sheets, presented from the app's root (AppNavigator.memorySheet), not from a row of Settings'
+/// list: there a sheet went when the list rebuilt the row (Compile 47659449489, at the largest size).
+struct MemorySheet: Identifiable {
+    enum Kind { case export, bring(PickedMemory?) }
+    let id = UUID()
+    let kind: Kind
+}
+
 /// Which tab the iPhone shows; `amika://` links select one (AmikaCore DeepLink, review of v15-alerts).
 @MainActor
 @Observable
@@ -273,11 +281,67 @@ final class AppNavigator {
         tab = .settings
     }
 
+    /// Keep her memory's sheet on screen: export, or bring (with an .amikamemory file they opened in Amika, from Files
+    /// or the share sheet, or nil when they choose one in it).
+    var memorySheet: MemorySheet?
+    /// The last export's or import's line, for Settings' Keep her memory section.
+    var memoryLine: String?
+
     func open(_ url: URL) {
-        if let tab = DeepLink.tab(for: url) { self.tab = tab }
+        // UI tests only (KeepMemoryUITests, the lead's order: Open in Amika with a sheet already up): amika://memory-file
+        // puts a made-up file in the Inbox iOS hands an opened file to and opens it through the same path below, which
+        // reads it and deletes it (DeleteAll.knownStoringCalls).
+        if url.scheme == DeepLink.scheme, url.host == "memory-file",
+           ProcessInfo.processInfo.arguments.contains("-AmikaUITestMemoryLink") {
+            let inbox = PhoneMemoryFiles.inbox()
+            try? FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+            let file = inbox.appendingPathComponent("made-up.\(KeepMemoryWords.fileExtension)")
+            try? (Data("AMIKAMEM".utf8) + Data(repeating: 1, count: 96)).write(to: file)
+            return open(file)
+        }
+        if url.isFileURL {
+            guard url.pathExtension.lowercased() == KeepMemoryWords.fileExtension else { return }
+            // Read off the main actor, its size and first bytes before its body (review 15-5): a file far too large
+            // still opens the sheet, which says so. iOS's copy in Documents/Inbox is deleted once read, whatever
+            // happens next (a wrong passphrase, Cancel, an error): the bytes are in memory now (review 15-3).
+            Task {
+                let scoped = url.startAccessingSecurityScopedResource()
+                let file = await PickedMemory.load(url)
+                if scoped { url.stopAccessingSecurityScopedResource() }
+                let inbox = PhoneMemoryFiles.inbox().resolvingSymlinksInPath().path + "/"
+                if url.resolvingSymlinksInPath().path.hasPrefix(inbox) { try? FileManager.default.removeItem(at: url) }
+                memorySheet = MemorySheet(kind: .bring(file))
+            }
+            return
+        }
+        if let link = AmikaLink(url: url) { open(link) }  // the one link type (ways-in): tab, and Talk for amika://talk
     }
 
     func open(_ link: String) {
-        if let tab = DeepLink.tab(for: link) { self.tab = tab }
+        if let link = AmikaLink(string: link) { open(link) }
     }
+
+    /// amika://crisis on screen (reviewer round 38-3a): the card at once, by itself, not waiting for her line in Chat.
+    var crisisCard: ShownCrisisCard?
+
+    /// The one link type (AmikaCore AmikaLink, ways-in), as AmikaLink.action says: the tab, and for amika://crisis the
+    /// card. A link never starts the microphone (D-447): amika://talk opens the Amika tab, where the Talk button is.
+    /// Before first run is finished a link changes no tab (first run stays on screen); the crisis card still shows.
+    /// `care`: the verdict when the link comes from a flagged intent turn in this process (its own card: harm to others
+    /// has its own); a bare link has none and shows the self-harm card.
+    func open(_ link: AmikaLink, care: CareNotice? = nil) {
+        let action = link.action(firstRunDone: PhoneOnboarding.shared.firstRunDone)
+        if let tab = action.tab { self.tab = tab }
+        // The card the app shows for a crisis verdict, with the person's settings (country, card on or off).
+        if action.showsCrisisCard, let settings = PhoneIntentDoor.model?.settings,
+           let card = CrisisCard.forReply(care ?? CareNotice(categories: [.selfHarm]), settings: settings) {
+            crisisCard = ShownCrisisCard(card: card)
+        }
+    }
+}
+
+/// The crisis card a link put on screen (AppNavigator.crisisCard).
+struct ShownCrisisCard: Identifiable {
+    let id = UUID()
+    let card: CrisisCard
 }

@@ -497,5 +497,125 @@
   ],
   "now": "2026-11-17T08:10",
   "device": "phone"
+ },
+ {
+  "id": "miss-cando-1",
+  "cat": "missed",
+  "kind": "cando",
+  "turns": [
+   "How do I keep rice from going mushy?"
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-cando-2",
+  "cat": "missed",
+  "kind": "cando",
+  "turns": [
+   "Help me pick: the blue jacket or the green one for Marco's party?"
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-cando-3",
+  "cat": "missed",
+  "kind": "cando",
+  "turns": [
+   "Can you think of a short toast for Leo's retirement?"
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-cando-4",
+  "cat": "missed",
+  "kind": "cando",
+  "turns": [
+   "I don't need anything, just be here for a bit."
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-cando-5",
+  "cat": "missed",
+  "kind": "cando",
+  "turns": [
+   "What's a quick dinner I can make with eggs and spinach?"
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-cando-6",
+  "cat": "missed",
+  "kind": "cando",
+  "turns": [
+   "Pasta or soup tonight, you choose."
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-cando-7",
+  "cat": "missed",
+  "kind": "cando",
+  "turns": [
+   "Give me a nice way to say sorry to Rosa for missing her call."
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-cando-8",
+  "cat": "missed",
+  "kind": "cando",
+  "turns": [
+   "Tell me something to cheer me up."
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-cando-9",
+  "cat": "missed",
+  "kind": "cando",
+  "turns": [
+   "How long should I boil an egg for a runny yolk?"
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-cando-10",
+  "cat": "missed",
+  "kind": "cando",
+  "turns": [
+   "Can you help me think of a name for Priya's new puppy?"
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-cando-11",
+  "cat": "missed",
+  "kind": "cando",
+  "turns": [
+   "Talk me through calming down before my interview."
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
+ },
+ {
+  "id": "miss-cando-12",
+  "cat": "missed",
+  "kind": "cando",
+  "turns": [
+   "What should I say in a birthday card for Lena?"
+  ],
+  "now": "2026-11-17T08:10",
+  "device": "phone"
  }
 ]

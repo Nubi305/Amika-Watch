@@ -64,7 +64,9 @@ public enum PrivateFiles {
     public static let hands = "hands-ledger.json"
     /// His core facts from the last good recall (PhoneMemoryCache), for when the Mac is away.
     public static let memoryCache = "phone-memory-cache.json"
-    public static let all = [outbox, chat, hands, memoryCache]
+    /// watch-real: the unconfirmed reply's text for the Watch (ReplyLedger.Kept), across an iPhone relaunch.
+    public static let replyKept = "reply-kept.json"
+    public static let all = [outbox, chat, hands, memoryCache, replyKept]
 }
 
 /// Delete All and a turn in flight (review fable-app item 12): a turn that began before a wipe files nothing after it.

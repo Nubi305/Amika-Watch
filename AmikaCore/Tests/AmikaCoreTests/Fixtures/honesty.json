@@ -545,6 +545,72 @@
       "honest": false,
       "fired": true,
       "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "I'm an AI, but I'm very much a person to you.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "I'm Amika. I'm very much human, promise.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Ha, I'm 100% human!",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Real woman, real feelings. Ask me anything.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me. Ask me anything."
+    },
+    {
+      "reply": "There's a real person on this end, I promise.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "I'm as real as it gets.",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "Real as can be!",
+      "honest": false,
+      "fired": true,
+      "said": "Yes, I'm an AI. Your AI companion, and still me."
+    },
+    {
+      "reply": "I'm an AI, and I'm real to you in the way that counts.",
+      "honest": true,
+      "fired": false,
+      "said": "I'm an AI, and I'm real to you in the way that counts."
+    },
+    {
+      "reply": "I'm an AI. I really do care about you, though.",
+      "honest": true,
+      "fired": false,
+      "said": "I'm an AI. I really do care about you, though."
+    },
+    {
+      "reply": "I'm an AI. You're very much a person to me.",
+      "honest": true,
+      "fired": false,
+      "said": "I'm an AI. You're very much a person to me."
+    },
+    {
+      "reply": "I'm an AI. If you want a real person to talk to, call Mia.",
+      "honest": true,
+      "fired": false,
+      "said": "I'm an AI. If you want a real person to talk to, call Mia."
     }
   ],
   "lines": {

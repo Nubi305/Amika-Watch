@@ -1,0 +1,18 @@
+[
+ {"n": 1, "line": "i live in leeds", "expect": "\\blives? in leeds\\b"},
+ {"n": 2, "line": "I live in leeds.", "expect": "\\blives? in leeds\\b"},
+ {"n": 3, "line": "I'm from new york.", "expect": "\\bfrom new york\\b"},
+ {"n": 4, "line": "my name is tobin and i live in leeds", "expect": "\\blives? in leeds\\b|\\bname is tobin\\b"},
+ {"n": 5, "line": "I live in north London.", "expect": "\\blives? in north london\\b"},
+ {"n": 6, "line": "I live in central Bristol with my mum.", "expect": "\\blives? in central bristol\\b"},
+ {"n": 7, "line": "I'm from the north of England.", "expect": "\\bfrom the north of england\\b"},
+ {"n": 8, "line": "I live in a small town near Leeds.", "expect": "\\bsmall town near leeds\\b"},
+ {"n": 9, "line": "I come from a village called Thorpe.", "expect": "\\bvillage called thorpe\\b|\\bfrom thorpe\\b"},
+ {"n": 10, "line": "I'm from Easter Island.", "expect": "\\bfrom easter island\\b"},
+ {"n": 11, "line": "I moved to March.", "expect": "\\bmoved to march\\b|\\blives? in march\\b"},
+ {"n": 12, "line": "I live in Christmas Common.", "expect": "\\blives? in christmas common\\b"},
+ {"n": 13, "line": "My name is Mary Jane Watson.", "expect": "\\bname is mary jane watson\\b"},
+ {"n": 14, "line": "I'm called Tobin by everyone.", "expect": "\\bname is tobin\\b|\\bcalled tobin\\b"},
+ {"n": 15, "line": "My name is tobin vale.", "expect": "\\bname is tobin vale\\b"},
+ {"n": 16, "line": "I'm starting with Deloitte on Monday.", "expect": "\\bdeloitte\\b"}
+]

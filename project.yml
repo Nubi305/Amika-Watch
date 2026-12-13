@@ -34,6 +34,9 @@ targets:
     sources:
       - AmikaPhone
       - Shared
+      # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
+      - path: Config/Privacy/AmikaPhone/PrivacyInfo.xcprivacy
+        buildPhase: resources
       # Her persona as amika-brain reads it (docs/briefs/phone-turn.md): the same files, copied whole into the app's
       # resources at build time as the folder "persona" (AmikaCore BrainPersona.bundled), never retyped.
       - path: amika-brain/amika_brain/persona
@@ -44,8 +47,12 @@ targets:
       - path: PhoneModels
         type: folder
         buildPhase: resources
+      - path: THIRD_PARTY_NOTICES.md  # Settings > About > Licenses (check_ipa.py fails a build without it)
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
+      - package: AmikaCore
+        product: AmikaSeal  # Keep her memory's ciphers: CryptoKit on iOS (swift-crypto is Linux only, links nothing here)
       - package: AmikaVoiceKit
       - package: MindLlama
         product: MindLlama
@@ -65,7 +72,12 @@ targets:
   AmikaWatch:
     type: application
     platform: watchOS
-    sources: [AmikaWatch, Shared]
+    sources:
+      - AmikaWatch
+      - Shared
+      # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
+      - path: Config/Privacy/AmikaWatch/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - target: AmikaComplication
@@ -92,6 +104,21 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.uitests
         TEST_TARGET_NAME: AmikaPhone
+  # Unit tests hosted in the iPhone app (Bundle.main is Amika.app): what only the app bundle can show, such as
+  # AmikaCore's names list being copied into it (lead, round 20; GivenNamesShipTests).
+  AmikaPhoneTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [AmikaPhoneTests]
+    dependencies:
+      - target: AmikaPhone
+      - package: AmikaCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(AMIKA_BUNDLE_PREFIX).amikawatch.tests
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Amika.app/Amika
+        BUNDLE_LOADER: $(TEST_HOST)
   AmikaWatchUITests:
     type: bundle.ui-testing
     platform: watchOS
@@ -111,6 +138,9 @@ targets:
       - AmikaComplication
       - Shared
       - AmikaWatch/Interaction/TalkIntent.swift  # the Talk control's intent (TalkControl.swift)
+      # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
+      - path: Config/Privacy/AmikaComplication/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - sdk: WidgetKit.framework
@@ -125,7 +155,13 @@ targets:
   AmikaWidgets:
     type: app-extension
     platform: iOS
-    sources: [AmikaWidgets, Shared]
+    sources:
+      - AmikaWidgets
+      - Shared
+      - AmikaPhone/Intents/PhoneTalkIntent.swift  # the Talk control's OpenIntent, in the app and here (TalkControlPhone.swift)
+      # Its privacy manifest (required-reason APIs; docs/TESTFLIGHT_RULES.md), copied to the bundle's root.
+      - path: Config/Privacy/AmikaWidgets/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: AmikaCore
       - sdk: WidgetKit.framework
@@ -190,7 +226,7 @@ schemes:
         AmikaPhone: all
         AmikaWatch: all
     test:
-      targets: [AmikaPhoneUITests]
+      targets: [AmikaPhoneTests, AmikaPhoneUITests]
   AmikaWatch:
     build:
       targets:

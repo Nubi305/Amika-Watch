@@ -15,12 +15,12 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from .persona import Segment
+from .persona import NOT_AN_END, Segment
 
 _I = re.IGNORECASE
 # a sentence; an ellipsis that runs on in small letters is inside it ("Just... nineteen." is one sentence, so leaving
 # out the other value leaves no "Just..." behind: week run 47384609642, seed 1, d1-05)
-_SENTENCE = re.compile(r"(?:[^.!?…]|(?:\.{2,}|…)(?=\s*[a-z]))+[.!?…]*")
+_SENTENCE = re.compile(rf"(?:{NOT_AN_END}|[^.!?…]|(?:\.{{2,}}|…)(?=\s*[a-z]))+[.!?…]*")
 # what is left of a sentence that only led into the one left out: "Just...", "Well—"
 _LEAD = re.compile(r"^\W*\w+(?:\W+\w+)?\s*(?:\.{2,}|…|—|-)\s*$")
 _HERS = re.compile(r"\b(?:i|i'm|i've|i'd|i'll|my|me|mine)\b", _I)

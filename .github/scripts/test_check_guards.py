@@ -135,6 +135,11 @@ def test_fluidaudio_is_allowed_only_with_an_exact_pin(repo):
     assert any("must be pinned with exact:" in p for p in g.no_remote_packages_or_analytics(repo))
 
 
+def test_swift_crypto_is_allowed_only_with_an_exact_pin(repo):
+    edit(repo, "AmikaCore/Package.swift", 'exact: "4.5.2"', 'from: "4.5.2"')
+    assert any("swift-crypto.git must be pinned with exact:" in p for p in g.no_remote_packages_or_analytics(repo))
+
+
 def test_an_analytics_import_fails(repo):
     plant(repo, "AmikaPhone/Track.swift", "import FirebaseAnalytics")
     assert any("Track.swift" in p for p in g.no_remote_packages_or_analytics(repo))

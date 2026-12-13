@@ -109,6 +109,21 @@ struct LearnQueueFileTests {
         #expect(await Self.learner(T.FakeLearnMind { T.answer($0) }, store, file).queued == 0)
     }
 
+    @Test("An import: what waited from the memory before it is dropped, on disk too, and nothing of it reaches the new one")
+    func importDropsTheQueue() async throws {
+        let store = try BrainMemoryStoreTests.store(), file = LearnQueueFile(folder: try Self.folder())
+        let mind = T.FakeLearnMind { T.answer($0) }
+        let learner = Self.learner(mind, store, file, idle: .seconds(60))
+        await T.talk(T.sister, store, learner)
+        #expect(file.load().map(\.turnId) == ["t1"])
+        await learner.wipe()  // PhoneHerMind.letGo, before the import
+        #expect(!FileManager.default.fileExists(atPath: file.url.path))
+        let again = Self.learner(mind, store, file)  // takeBack: her learner made again on the same folder
+        await again.resume()
+        await again.settled()
+        #expect(await again.queued == 0 && mind.prompts.isEmpty)
+    }
+
     @Test("At most `cap` wait; the oldest go and are counted")
     func capped() async throws {
         let store = try BrainMemoryStoreTests.store(), file = LearnQueueFile(folder: try Self.folder())

@@ -123,13 +123,16 @@ enum LiteListener {
         do {
             let texts = try await AnalyzerSpeech.transcripts(pcm: pcm, sampleRate: sampleRate, timeout: 10)
             guard let best = texts.first else { throw LiteError.nothingHeard }
+            await PhoneDeviceDay.heard(best, path: .analyzer)  // counts only, for the Device day report
             return best
         } catch let error as LiteError {
             throw error
         } catch {
             // unavailable, model not installed yet, or failed: the SFSpeechRecognizer path below
         }
-        return try await transcribeWithSFSpeech(pcm, sampleRate: sampleRate)
+        let heard = try await transcribeWithSFSpeech(pcm, sampleRate: sampleRate)
+        await PhoneDeviceDay.heard(heard, path: .recognizer)  // counts only, for the Device day report
+        return heard
     }
 
     static func transcribeWithSFSpeech(_ pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async throws -> String {
@@ -138,6 +141,7 @@ enum LiteListener {
         guard let buffer = floatBuffer(pcm, sampleRate: sampleRate) else { throw LiteError.nothingHeard }
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = true
+        request.addsPunctuation = true  // sentence ends for the crisis screen's last-sentence read (the lead, crisis-reach)
         request.shouldReportPartialResults = false
         request.append(buffer)
         request.endAudio()

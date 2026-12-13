@@ -104,14 +104,37 @@ final class HourVoice: NSObject {
         // Missed until the audio is known to have started: if the clip never plays or the synthesizer never starts
         // (in the background: not measured), the hour still has its line in the Lab (review B2).
         record(VoiceAtHourSample(hour: hour.timeIntervalSince1970, audioStart: nil, route: route))
-        if !keepSession {
-            // .playback with the default policy: the speaker is allowed (not .longFormAudio, which needs a Bluetooth
-            // route on older watchOS and never plays on the speaker while charging). Spike a2 in docs/VOICE.md.
-            let session = AVAudioSession.sharedInstance()
-            try? session.setCategory(.playback, mode: .spokenAudio)
-            try? session.setActive(true)
-            ownsSession = true
+        // watch-real: her hour line holds the session through its one owner (AudioSessionDriver). Under the open wake
+        // mic (`keepSession`) the owner keeps its play-and-record session unchanged, so the mic keeps running; alone,
+        // the session is .playback with the default policy: the speaker is allowed (not .longFormAudio, which needs a
+        // Bluetooth route on older watchOS and never plays on the speaker while charging). Spike a2 in docs/VOICE.md.
+        _ = keepSession
+        let clipURL = HourlyRuntime.clip(for: hour, in: HourlyVoiceClips.shared.clips)
+            .map { HourlyVoiceClips.directory.appendingPathComponent($0.fileName) }
+        let hasClip = clipURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+        guard hasClip || !text.isEmpty else { return false }  // nothing can play: a lost hour
+        // watch-real (reviewer round 30): the session is acquired with a callback, never waited for on the main
+        // actor; her line plays in it. If it cannot play there, the hour stays missed in the Lab (its sample above).
+        lineGeneration += 1
+        let generation = lineGeneration
+        let play: @MainActor @Sendable () -> Void = { [weak self] in
+            guard let self, self.lineGeneration == generation else { return }
+            self.playLine(hour: hour, text: text, route: route, speed: speed)
         }
+        if ownsSession {
+            play()
+        } else {
+            ownsSession = true
+            AudioSessionDriver.shared.acquire(.hourLine, done: { _ in play() })
+        }
+        return true
+    }
+
+    /// Bumped by each line: a session callback for an older line plays nothing.
+    private var lineGeneration = 0
+
+    /// In the session callback: the clip, else the system voice.
+    private func playLine(hour: Date, text: String, route: VoiceRoute, speed: VoiceSpeed) {
         let now = Date().timeIntervalSince1970
         let clipURL = HourlyRuntime.clip(for: hour, in: HourlyVoiceClips.shared.clips)
             .map { HourlyVoiceClips.directory.appendingPathComponent($0.fileName) }
@@ -127,14 +150,14 @@ final class HourVoice: NSObject {
                 // play() returned: the audio is queued. The output latency after this is not measured.
                 record(VoiceAtHourSample(hour: hour.timeIntervalSince1970, audioStart: Date().timeIntervalSince1970, route: route,
                                          voice: HourlyVoiceLabel(clipVoice: clip.voice)))
-                return true
+                return
             }
             VoiceMouth.shared.stop(owner: ObjectIdentifier(player))
             self.player = nil
         }
         guard !text.isEmpty else {
             finished()
-            return false
+            return
         }
         // System voice: the sample is taken when the synthesizer says it started (didStart). Its length is not known
         // ahead: the wake mic is deaf until didFinish, for at most AlwaysListeningPolicy.ownVoiceMax.
@@ -154,7 +177,6 @@ final class HourVoice: NSObject {
             self.speech.stopSpeaking(at: .immediate)
             self.finished()
         }
-        return true
     }
 
     private static let startWatchdog: TimeInterval = 5
@@ -169,8 +191,8 @@ final class HourVoice: NSObject {
         }
         if ownsSession {
             ownsSession = false
-            guard talkActive?() != true else { return }
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            // watch-real: deactivated by the owner only if no Talk turn, wake mic or clip still holds it.
+            AudioSessionDriver.shared.release(.hourLine)
         }
     }
 

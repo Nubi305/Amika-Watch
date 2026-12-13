@@ -127,7 +127,7 @@ struct ForgetThatTests {
     }
 }
 
-/// One message that writes the same fact twice ("I am from nowhere. I live in hope!" sets home twice; "My sister Nora is
+/// One message that writes the same fact twice ("I am from Leeds. I live in Bristol!" sets home twice; "My sister Nora is
 /// my best friend. Nora's my sister" relabels Nora twice) is learned, not thrown away: the take-back record keeps the
 /// first old value of each row per write (the judge found UNIQUE(wid, tbl, key) failing on 134 such turns).
 struct TakeBackTwiceInOneWriteTests {
@@ -163,7 +163,7 @@ struct PlaceEndsAtThePlaceTests {
         ("I moved to Stoke on Trent.", "He lives in Stoke on Trent (he moved there)."),
         ("I live in Leeds with my girlfriend.", "He said he lives in or comes from Leeds."),
         ("I live in Newcastle upon Tyne now.", "He said he lives in or comes from Newcastle upon Tyne."),
-        ("I am from nowhere and proud of it.", "He said he lives in or comes from nowhere."),
+        ("I am from Leeds and proud of it.", "He said he lives in or comes from Leeds."),
         ("I'm starting at Halden and I'm scared.", "He works at Halden now (a new job)."),
         ("I'm starting at Marlow Foods in two weeks.", "He works at Marlow Foods now (a new job)."),
         ("I've moved to Brighton and Hove.", "He lives in Brighton and Hove (he moved there)."),

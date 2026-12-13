@@ -21,16 +21,18 @@ def test_the_measure_is_started_by_hand_only_and_a_push_runs_only_the_tests():
     jobs = load()["jobs"]
     assert jobs["tests"]["if"] == "github.event_name == 'push'"
     assert "ollama" not in str(jobs["tests"]["steps"]).replace("test_ollama.py", "").lower()
-    assert jobs["plan"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week'"
+    assert jobs["plan"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week' && inputs.set != 'learn-shapes'"
     assert jobs["run"]["needs"] == "plan" and jobs["plan"]["needs"] == "pick"
-    assert jobs["report"]["if"].endswith("github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week'")
+    assert jobs["report"]["if"].endswith("github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set != 'memory-long' && inputs.set != 'follow-up' && inputs.set != 'week' && inputs.set != 'learn-shapes'")
     assert jobs["week"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'week'"
     assert jobs["memory"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'memory-long'"
     assert jobs["follow"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'follow-up'"
     assert "follow-up" in load()["on"]["workflow_dispatch"]["inputs"]["set"]["options"]
+    assert jobs["learn"]["if"] == "github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'learn-shapes'"
+    assert "learn-shapes" in load()["on"]["workflow_dispatch"]["inputs"]["set"]["options"]
     assert "paths" in load()["on"]["push"] and "testkit/evals/**" in load()["on"]["push"]["paths"]
     assert set(load()["on"]["workflow_dispatch"]["inputs"]) == {"set", "variants", "seeds", "shards", "cost", "models", "week_plants",
-                                                                       "brains", "gguf"}
+                                                                       "brains", "gguf", "at"}
     assert load()["on"]["workflow_dispatch"]["inputs"]["models"]["default"] == "gemma3:4b"  # her shipped model unless asked
     assert load()["on"]["workflow_dispatch"]["inputs"]["cost"]["default"] is False
     assert jobs["cost"]["if"] == "github.event_name == 'workflow_dispatch' && inputs.cost" and "!inputs.cost" in jobs["plan"]["if"]

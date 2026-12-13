@@ -294,7 +294,7 @@ struct PresenceWiringTests {
 
     @Test func theIPhoneTurnAcknowledgesFadesAndStops() throws {
         let phone = "AmikaPhone/Models/PhoneModel.swift"
-        let turn = try body(phone, of: "phoneTurn")
+        let turn = try body(phone, of: "phoneTurnSteps")
         #expect(turn.contains("PhonePresence.shared.acknowledge(") && turn.contains("PhonePresence.shared.heard(id, $0)"))
         #expect(turn.contains("PhonePresence.shared.turnEnded()"))
         #expect(try body(phone, of: "stopAmika").contains("PhonePresence.shared.stopped()"))

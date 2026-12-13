@@ -1,0 +1,2654 @@
+{
+ "name_a": {
+  "talk": [
+   {
+    "said": "call me when you get home",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me back when you can",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me later tonight",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me crazy but i think it might snow tomorrow",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me old-fashioned, but i still like writing letters",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me a romantic, i cried at the wedding",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me maybe, haha",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "you can call me out if i'm being grumpy",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my mom said she would call me after dinner",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me tomorrow morning before work",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "did you call me earlier? i missed something",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me a fool but i bought the truck anyway",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "nobody ever seems to call me anymore",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "the dentist is supposed to call me about the appointment",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me when the game starts",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me lazy, but i'm staying in bed today",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "they said they'd call me back with an offer",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me if you need anything",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "i wish my son would call me more often",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me in an hour, i'm driving",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me paranoid but i locked the door twice",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "why did the bank call me three times today",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "just call me whenever you're free",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me stubborn, i'm not selling the house",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "the recruiter is going to call me on friday",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me on my cell, not the landline",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me a nerd but i love spreadsheets",
+    "expect": "",
+    "got": {
+     "facts": [
+      [
+       "likes:247f3c836767326f",
+       "said",
+       "He said: \"I love spreadsheets\""
+      ]
+     ],
+     "name": ""
+    }
+   },
+   {
+    "said": "don't call me before nine, i sleep late on weekends",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me an optimist, i think the team wins this year",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "she didn't even call me on my birthday",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me once you land",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me biased but my dog is the best dog",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "can you remind me that the plumber will call me at noon",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me cheap, i'm not paying twelve dollars for a beer",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "if the school rings, tell them to call me at work",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me a dreamer i guess",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me sentimental but i kept all her postcards",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "the garage will call me when the car is ready",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me up sometime, that's what he always said",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me tired, call me cranky, just don't call me early",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   }
+  ],
+  "refused_lower": [
+   {
+    "said": "don't call me bobby",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my sister used to call me jojo",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "never call me tim",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my boss said call me dave",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "please stop calling me kev",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "i hate it when people call me richie",
+    "expect": "",
+    "got": {
+     "facts": [
+      [
+       "likes:006cb82372284f9a",
+       "said",
+       "He said: \"I hate it when people call me richie\""
+      ]
+     ],
+     "name": ""
+    }
+   },
+   {
+    "said": "my grandma would always call me teddy, i couldn't stand it",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "do not call me mikey, ever",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "the guys at work keep calling me chuck for some reason",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "he told her to call me frank, which isn't even my name",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my ex used to call me benny and i never liked it",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "nobody should call me junior anymore",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "the new neighbor said call me walt, nice guy",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "quit calling me donnie",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my old coach called me ace, but that was years ago",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   }
+  ],
+  "refused_cap": [
+   {
+    "said": "Don't call me Bobby.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "My coach would call me Slim.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "She told him to call me Ray.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Please never call me Eddie again.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "My brother used to call me Gus when we were kids.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "The doctor said, \"Call me Steve,\" which felt odd.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Stop calling me Billy, I mean it.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "My landlord insists on calling me Pete, and that's not my name.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "I can't stand it when people call me Chip.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "My mother-in-law still calls me Harold, which is wrong.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Back in the army they'd call me Tex.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Nobody calls me Jimmy anymore, and I'd like to keep it that way.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "The new manager shook my hand and said, \"Call me Greg.\"",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Whatever you do, don't call me Larry.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "My dad always wanted to call me Vince, but Mom said no.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   }
+  ],
+  "real_lower": [
+   {
+    "said": "call me alex",
+    "expect": "Alex",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Alex."
+      ]
+     ],
+     "name": "Alex"
+    }
+   },
+   {
+    "said": "hey, call me dan",
+    "expect": "Dan",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Dan."
+      ]
+     ],
+     "name": "Dan"
+    }
+   },
+   {
+    "said": "my name is robert but call me rob",
+    "expect": "Rob",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Robert."
+      ]
+     ],
+     "name": "Robert"
+    }
+   },
+   {
+    "said": "everyone calls me tony",
+    "expect": "Tony",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Tony."
+      ]
+     ],
+     "name": "Tony"
+    }
+   },
+   {
+    "said": "i'm called sam",
+    "expect": "Sam",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Sam."
+      ]
+     ],
+     "name": "Sam"
+    }
+   },
+   {
+    "said": "you can call me nick",
+    "expect": "Nick",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Nick."
+      ]
+     ],
+     "name": "Nick"
+    }
+   },
+   {
+    "said": "my name is james",
+    "expect": "James",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is James."
+      ]
+     ],
+     "name": "James"
+    }
+   },
+   {
+    "said": "my name's kevin",
+    "expect": "Kevin",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Kevin."
+      ]
+     ],
+     "name": "Kevin"
+    }
+   },
+   {
+    "said": "just call me mike",
+    "expect": "Mike",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Mike."
+      ]
+     ],
+     "name": "Mike"
+    }
+   },
+   {
+    "said": "please call me charlie",
+    "expect": "Charlie",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Charlie."
+      ]
+     ],
+     "name": "Charlie"
+    }
+   },
+   {
+    "said": "i go by jack",
+    "expect": "Jack",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my friends call me joe",
+    "expect": "Joe",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Joe."
+      ]
+     ],
+     "name": "Joe"
+    }
+   },
+   {
+    "said": "it's william, but call me will",
+    "expect": "Will",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "the name's henry",
+    "expect": "Henry",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "you can just call me ben",
+    "expect": "Ben",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Ben."
+      ]
+     ],
+     "name": "Ben"
+    }
+   },
+   {
+    "said": "i'm thomas, call me tom",
+    "expect": "Tom",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Tom."
+      ]
+     ],
+     "name": "Tom"
+    }
+   },
+   {
+    "said": "call me matt, everybody does",
+    "expect": "Matt",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Matt."
+      ]
+     ],
+     "name": "Matt"
+    }
+   },
+   {
+    "said": "my name is david by the way",
+    "expect": "David",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is David."
+      ]
+     ],
+     "name": "David"
+    }
+   },
+   {
+    "said": "people call me andy",
+    "expect": "Andy",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Andy."
+      ]
+     ],
+     "name": "Andy"
+    }
+   },
+   {
+    "said": "hi, my name is brian",
+    "expect": "Brian",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Brian."
+      ]
+     ],
+     "name": "Brian"
+    }
+   },
+   {
+    "said": "oh, and call me chris",
+    "expect": "Chris",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Chris."
+      ]
+     ],
+     "name": "Chris"
+    }
+   },
+   {
+    "said": "feel free to call me pete",
+    "expect": "Pete",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Pete."
+      ]
+     ],
+     "name": "Pete"
+    }
+   },
+   {
+    "said": "i'm steve, nice to meet you",
+    "expect": "Steve",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my name is nathaniel, but everyone calls me nate",
+    "expect": "Nate",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Nathaniel."
+      ]
+     ],
+     "name": "Nathaniel"
+    }
+   },
+   {
+    "said": "call me eric from now on",
+    "expect": "Eric",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Eric."
+      ]
+     ],
+     "name": "Eric"
+    }
+   },
+   {
+    "said": "i'd like you to call me paul",
+    "expect": "Paul",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Paul."
+      ]
+     ],
+     "name": "Paul"
+    }
+   },
+   {
+    "said": "by the way, my name's ryan",
+    "expect": "Ryan",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Ryan."
+      ]
+     ],
+     "name": "Ryan"
+    }
+   },
+   {
+    "said": "most folks call me jim",
+    "expect": "Jim",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Jim."
+      ]
+     ],
+     "name": "Jim"
+    }
+   },
+   {
+    "said": "good morning, call me adam",
+    "expect": "Adam",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Adam."
+      ]
+     ],
+     "name": "Adam"
+    }
+   },
+   {
+    "said": "my name is mark and i just moved here",
+    "expect": "Mark",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Mark."
+      ]
+     ],
+     "name": "Mark"
+    }
+   }
+  ],
+  "real_cap": [
+   {
+    "said": "Call me Alex.",
+    "expect": "Alex",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Alex."
+      ]
+     ],
+     "name": "Alex"
+    }
+   },
+   {
+    "said": "My name is Robert, but call me Bob.",
+    "expect": "Bob",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Bob."
+      ]
+     ],
+     "name": "Bob"
+    }
+   },
+   {
+    "said": "Everyone calls me Tony.",
+    "expect": "Tony",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Tony."
+      ]
+     ],
+     "name": "Tony"
+    }
+   },
+   {
+    "said": "My name's Luis.",
+    "expect": "Luis",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Luis."
+      ]
+     ],
+     "name": "Luis"
+    }
+   },
+   {
+    "said": "You can call me Greg.",
+    "expect": "Greg",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Greg."
+      ]
+     ],
+     "name": "Greg"
+    }
+   },
+   {
+    "said": "Hi, I'm Daniel.",
+    "expect": "Daniel",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "My name is Patrick.",
+    "expect": "Patrick",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Patrick."
+      ]
+     ],
+     "name": "Patrick"
+    }
+   },
+   {
+    "said": "I go by Hank.",
+    "expect": "Hank",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Please call me Scott.",
+    "expect": "Scott",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Scott."
+      ]
+     ],
+     "name": "Scott"
+    }
+   },
+   {
+    "said": "I'm Michael, but my friends call me Mike.",
+    "expect": "Mike",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Mike."
+      ]
+     ],
+     "name": "Mike"
+    }
+   },
+   {
+    "said": "Just call me Jeff, okay?",
+    "expect": "Jeff",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "The name's Walter, but call me Walt.",
+    "expect": "Walt",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Walt."
+      ]
+     ],
+     "name": "Walt"
+    }
+   },
+   {
+    "said": "I'm called Owen.",
+    "expect": "Owen",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Owen."
+      ]
+     ],
+     "name": "Owen"
+    }
+   },
+   {
+    "said": "Hello there, my name is George.",
+    "expect": "George",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is George."
+      ]
+     ],
+     "name": "George"
+    }
+   },
+   {
+    "said": "From now on, call me Ted.",
+    "expect": "Ted",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Ted."
+      ]
+     ],
+     "name": "Ted"
+    }
+   }
+  ]
+ },
+ "learn_a": {
+  "other_person": [
+   {
+    "said": "My boss said call me Dave if I need anything.",
+    "facts": [
+     "His name is Dave."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "Don't call me Al.",
+    "facts": [
+     "He is called Al."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "My brother's name is Carl and he lives in Ohio.",
+    "facts": [
+     "His name is Carl."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "The mechanic told me, just call me Rusty.",
+    "facts": [
+     "His name is Rusty."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "My sister still calls me Bubba and I wish she'd stop.",
+    "facts": [
+     "He is called Bubba."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "My best friend is named Oscar, we fish together.",
+    "facts": [
+     "His name is Oscar."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "My neighbor introduced himself and said everyone calls him Duke.",
+    "facts": [
+     "His name is Duke."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "Please don't ever call me Stanley, that was my father.",
+    "facts": [
+     "His name is Stanley."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "My son's name is Tyler, he just started college.",
+    "facts": [
+     "His name is Tyler."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "The kids at school used to call me Stretch, I hated it.",
+    "facts": [
+     "He is called Stretch."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "My doctor, his name is Leonard, says I should walk more.",
+    "facts": [
+     "His name is Leonard."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "The waiter kept calling me Phil all night, no idea why.",
+    "facts": [
+     "His name is Phil."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "I'm called in to see a guy named Marcus on Monday.",
+    "facts": [
+     "He is called Marcus."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "My wife told the plumber to call me Norm, but nobody calls me that.",
+    "facts": [
+     "His name is Norm."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "My dog's name is Buddy and he is twelve.",
+    "facts": [
+     "His name is Buddy."
+    ],
+    "expect": [],
+    "got": []
+   }
+  ],
+  "echo": [
+   {
+    "said": "I like jazz a lot.",
+    "facts": [
+     "The user said he likes jazz."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "I moved last year.",
+    "facts": [
+     "He said: I moved last year."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "I have a dog.",
+    "facts": [
+     "He mentioned that he has a dog."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "Work was rough today, the warehouse is short two guys.",
+    "facts": [
+     "He told you about his job."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "I hate mornings.",
+    "facts": [
+     "User: I hate mornings."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "My knee has been acting up again.",
+    "facts": [
+     "He talked about his knee in this conversation."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "I think I'll grill some burgers this weekend.",
+    "facts": [
+     "The user stated that he might grill burgers this weekend."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "Do you remember what I said about my truck?",
+    "facts": [
+     "He asked you whether you remember what he said about his truck."
+    ],
+    "expect": [],
+    "got": []
+   }
+  ]
+ },
+ "name_b": {
+  "talk": [
+   {
+    "said": "can you call me around seven tonight",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me picky but i hate instant coffee",
+    "expect": "",
+    "got": {
+     "facts": [
+      [
+       "diet:44acff4010a092c5",
+       "said",
+       "He said: \"Call me picky but i hate instant coffee\""
+      ]
+     ],
+     "name": ""
+    }
+   },
+   {
+    "said": "my boss said he'd call me back after lunch",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me crazy, i think it's going to snow",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "she didn't even call me on my birthday",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me when you get a chance, okay",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "the dentist is supposed to call me about the appointment",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me old fashioned but i still write checks",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "nobody ever bothers to call me out when i'm wrong",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "they call me in for overtime every single weekend",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me lazy if you want, i'm staying in bed",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "tell the garage to call me before they touch the brakes",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "did the recruiter call me or was that spam",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "you could call me a night owl i guess",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me back in ten, i'm driving",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me a pessimist, but that plan won't work",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "why would the bank call me at six in the morning",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my sister will call me up the minute she lands",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me stubborn, i'm not selling the truck",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "don't call me during the game please",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "the coach used to call me over to the bench just to yell at me",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me tomorrow and we'll sort out the schedule",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "feel free to call me later if you can't sleep",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me paranoid but i think the neighbor is watching my house",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "they only call me when something breaks",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me a sucker for sad songs",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me after nine, the shift ends then",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "the landlord promised to call me monday about the leak",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me cheap, i'm not paying eight bucks for a beer",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "if the pharmacy doesn't call me by noon i'll drive over",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me maybe is stuck in my head again",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me a dreamer but i want a cabin by a lake",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "would you ever call me just to say hi",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "the school had to call me to pick up my son early",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "you can call me anytime you feel like talking",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me on video later so i can show you the garden",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my ex still tries to call me late at night",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me boring but i love a quiet sunday",
+    "expect": "",
+    "got": {
+     "facts": [
+      [
+       "likes:fd26c51c4d41804e",
+       "said",
+       "He said: \"I love a quiet sunday\""
+      ]
+     ],
+     "name": ""
+    }
+   },
+   {
+    "said": "nobody is going to call me a quitter",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me out if i start rambling",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   }
+  ],
+  "refused_lower": [
+   {
+    "said": "don't call me ricky, i hate that",
+    "expect": "",
+    "got": {
+     "facts": [
+      [
+       "likes:f2e9a23ac36c4b22",
+       "said",
+       "He said: \"I hate that\""
+      ]
+     ],
+     "name": ""
+    }
+   },
+   {
+    "said": "i used to go by skip back in high school",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my aunt said to call me teddy but nobody ever did",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "stop calling me chuck",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my name isn't walter, you've got the wrong guy",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "people at work call me big ray and i can't stand it",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my grandma used to call me pookie",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "please never call me jimbo",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "i'm not a greg, never have been",
+    "expect": "",
+    "got": {
+     "facts": [
+      [
+       "diet:e101371f2693c46a",
+       "said",
+       "He said: \"I'm not a greg, never have been\""
+      ]
+     ],
+     "name": ""
+    }
+   },
+   {
+    "said": "the guys in the army called me tex, that was a long time ago",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my ex called me donnie, so don't",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "no, not kenny, where did you get that",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "i don't go by william anymore",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my brother keeps calling me stretch, it's annoying",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my coach called me rocket in ninth grade, it never stuck",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   }
+  ],
+  "refused_cap": [
+   {
+    "said": "Please don't call me Frankie.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "I used to be called Dusty when I worked on the ranch.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "My mother-in-law calls me Harold, which isn't even my name.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Stop calling me Champ, it sounds silly.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "I'm not Vincent, that's my cousin.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "My old boss called me Sparky for years. Hated it.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "No, my name is not Curtis.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Back in college they called me Moose.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Don't ever call me Junior.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "My wife's dad said to call me Sonny, but I never liked it.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "I never went by Eddie, no matter what my uncle says.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "The barista wrote Gary on my cup again. Not my name.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "I dropped the nickname Buzz years ago.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "You called me Stanley yesterday, and that's wrong.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "My sergeant used to call me Slim.",
+    "expect": "",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   }
+  ],
+  "real_lower": [
+   {
+    "said": "my name is kevin",
+    "expect": "Kevin",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Kevin."
+      ]
+     ],
+     "name": "Kevin"
+    }
+   },
+   {
+    "said": "i'm marcus by the way",
+    "expect": "Marcus",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me hank",
+    "expect": "Hank",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Hank."
+      ]
+     ],
+     "name": "Hank"
+    }
+   },
+   {
+    "said": "you can call me russ",
+    "expect": "Russ",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Russ."
+      ]
+     ],
+     "name": "Russ"
+    }
+   },
+   {
+    "said": "name's wyatt",
+    "expect": "Wyatt",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "the name is gerald, nice to meet you",
+    "expect": "Gerald",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "everybody calls me pete, so you should too",
+    "expect": "Pete",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Pete."
+      ]
+     ],
+     "name": "Pete"
+    }
+   },
+   {
+    "said": "i go by trey",
+    "expect": "Trey",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "just call me sam",
+    "expect": "Sam",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Sam."
+      ]
+     ],
+     "name": "Sam"
+    }
+   },
+   {
+    "said": "hey there, i'm nathan",
+    "expect": "Nathan",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "it's brian, by the way",
+    "expect": "Brian",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my friends call me duke and i like it, use that",
+    "expect": "Duke",
+    "got": {
+     "facts": [
+      [
+       "likes:a3b142af6e97cfc3",
+       "said",
+       "He said: \"I like it, use that\""
+      ]
+     ],
+     "name": ""
+    }
+   },
+   {
+    "said": "please call me patrick from now on",
+    "expect": "Patrick",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Patrick."
+      ]
+     ],
+     "name": "Patrick"
+    }
+   },
+   {
+    "said": "i am called jerome",
+    "expect": "Jerome",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Jerome."
+      ]
+     ],
+     "name": "Jerome"
+    }
+   },
+   {
+    "said": "my name's caleb, what's yours",
+    "expect": "Caleb",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Caleb."
+      ]
+     ],
+     "name": "Caleb"
+    }
+   },
+   {
+    "said": "i'd like you to call me vince",
+    "expect": "Vince",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Vince."
+      ]
+     ],
+     "name": "Vince"
+    }
+   },
+   {
+    "said": "they named me douglas but i go by doug",
+    "expect": "Doug",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "this is elliott, we talked yesterday",
+    "expect": "Elliott",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "folks know me as wes",
+    "expect": "Wes",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "call me ray, everyone does",
+    "expect": "Ray",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "i'm travis, forty two, from ohio",
+    "expect": "Travis",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "my first name is owen",
+    "expect": "Owen",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "you can just call me jake",
+    "expect": "Jake",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Jake."
+      ]
+     ],
+     "name": "Jake"
+    }
+   },
+   {
+    "said": "my name is lawrence but call me larry",
+    "expect": "Larry",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Larry."
+      ]
+     ],
+     "name": "Larry"
+    }
+   },
+   {
+    "said": "go ahead and call me stu",
+    "expect": "Stu",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "hi, joel here",
+    "expect": "Joel",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "i prefer to be called mitch",
+    "expect": "Mitch",
+    "got": {
+     "facts": [
+      [
+       "likes:d567b988a3f63dc3",
+       "said",
+       "He said: \"I prefer to be called mitch\""
+      ]
+     ],
+     "name": ""
+    }
+   },
+   {
+    "said": "oh and my name is felix, forgot to say",
+    "expect": "Felix",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Felix."
+      ]
+     ],
+     "name": "Felix"
+    }
+   },
+   {
+    "said": "call me grant, not mister anything",
+    "expect": "Grant",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "the name's curtis",
+    "expect": "Curtis",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   }
+  ],
+  "real_cap": [
+   {
+    "said": "My name is Trevor.",
+    "expect": "Trevor",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Trevor."
+      ]
+     ],
+     "name": "Trevor"
+    }
+   },
+   {
+    "said": "I'm Leon, good to meet you.",
+    "expect": "Leon",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Call me Gus.",
+    "expect": "Gus",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Gus."
+      ]
+     ],
+     "name": "Gus"
+    }
+   },
+   {
+    "said": "You can call me Phil.",
+    "expect": "Phil",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Phil."
+      ]
+     ],
+     "name": "Phil"
+    }
+   },
+   {
+    "said": "Name's Darren.",
+    "expect": "Darren",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Everyone calls me Chip, and that's what I'd like you to use.",
+    "expect": "Chip",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Chip."
+      ]
+     ],
+     "name": "Chip"
+    }
+   },
+   {
+    "said": "I go by Nate.",
+    "expect": "Nate",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Hello, I'm Roland.",
+    "expect": "Roland",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "Just call me Cody.",
+    "expect": "Cody",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Cody."
+      ]
+     ],
+     "name": "Cody"
+    }
+   },
+   {
+    "said": "My name's Ian, by the way.",
+    "expect": "Ian",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Ian."
+      ]
+     ],
+     "name": "Ian"
+    }
+   },
+   {
+    "said": "Please call me Victor.",
+    "expect": "Victor",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Victor."
+      ]
+     ],
+     "name": "Victor"
+    }
+   },
+   {
+    "said": "It's Shane here.",
+    "expect": "Shane",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "They call me Red, and I'm fine with you using it.",
+    "expect": "Red",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Red."
+      ]
+     ],
+     "name": "Red"
+    }
+   },
+   {
+    "said": "I'm Preston. What should I call you?",
+    "expect": "Preston",
+    "got": {
+     "facts": [],
+     "name": ""
+    }
+   },
+   {
+    "said": "My given name is Jonathan, but call me Jon.",
+    "expect": "Jon",
+    "got": {
+     "facts": [
+      [
+       "name",
+       "core",
+       "His name is Jon."
+      ]
+     ],
+     "name": "Jon"
+    }
+   }
+  ]
+ },
+ "learn_b": {
+  "other_person": [
+   {
+    "said": "my brother Dale is coming over this weekend",
+    "facts": [
+     "His name is Dale."
+    ],
+    "expect": [],
+    "got": [
+     "His brother is named Dale."
+    ]
+   },
+   {
+    "said": "don't call me Lenny, that's my dad",
+    "facts": [
+     "He is called Lenny."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "my boss Mr. Hargrove chewed me out today",
+    "facts": [
+     "His name is Hargrove."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "my buddy Cliff says call me when the fish are biting",
+    "facts": [
+     "He goes by Cliff."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "the kids at school used to call me Beanpole",
+    "facts": [
+     "He is called Beanpole."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "I'm not Rodney, Rodney is my neighbor",
+    "facts": [
+     "His name is Rodney."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "my son Ethan made the varsity team",
+    "facts": [
+     "His name is Ethan."
+    ],
+    "expect": [],
+    "got": [
+     "His son is named Ethan."
+    ]
+   },
+   {
+    "said": "my wife calls me Snookums and i wish she'd stop",
+    "facts": [
+     "He goes by Snookums."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "I talked to my doctor, Dr. Amato, about my knee",
+    "facts": [
+     "His name is Amato."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "my dog is called Bruno",
+    "facts": [
+     "He is called Bruno."
+    ],
+    "expect": [],
+    "got": [
+     "His dog is named Bruno."
+    ]
+   },
+   {
+    "said": "my old drill instructor called me Peaches",
+    "facts": [
+     "He goes by Peaches."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "stop calling me Howard, I told you that's wrong",
+    "facts": [
+     "His name is Howard."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "my best friend Marty just got engaged",
+    "facts": [
+     "He is called Marty."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "my grandfather was named Silas, I was almost named after him",
+    "facts": [
+     "His name is Silas."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "the mechanic, a guy called Vern, fixed my truck cheap",
+    "facts": [
+     "He goes by Vern."
+    ],
+    "expect": [],
+    "got": []
+   }
+  ],
+  "echo": [
+   {
+    "said": "i had a rough day at the plant",
+    "facts": [
+     "The user said he had a rough day at the plant."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "call me crazy but i miss winter",
+    "facts": [
+     "He said: call me crazy but i miss winter."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "my brother Dwight is visiting",
+    "facts": [
+     "He mentioned that his brother Dwight is visiting."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "can you call me at eight",
+    "facts": [
+     "He told you to call him at eight."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "people used to call me Flash",
+    "facts": [
+     "User: people used to call me Flash"
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "don't call me Wendell",
+    "facts": [
+     "He asked you not to call him Wendell."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "my coworker Ned got promoted",
+    "facts": [
+     "The user stated: my coworker Ned got promoted."
+    ],
+    "expect": [],
+    "got": []
+   },
+   {
+    "said": "what should i call you",
+    "facts": [
+     "He wrote \"what should i call you\" in the chat."
+    ],
+    "expect": [],
+    "got": []
+   }
+  ]
+ }
+}

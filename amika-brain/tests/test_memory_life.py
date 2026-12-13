@@ -3,6 +3,7 @@ that replace what they correct, a fixed budget in her prompt, relevance before r
 words in her logs. All made up."""
 from __future__ import annotations
 
+import json
 import logging
 import sqlite3
 from datetime import date, datetime
@@ -539,7 +540,7 @@ def test_forget_that_keeps_a_move_said_beside_the_forgotten_thread(life):
     ("I moved to Stoke on Trent.", "He lives in Stoke on Trent (he moved there)."),
     ("I live in Leeds with my girlfriend.", "He said he lives in or comes from Leeds."),
     ("I live in Newcastle upon Tyne now.", "He said he lives in or comes from Newcastle upon Tyne."),
-    ("I am from nowhere and proud of it.", "He said he lives in or comes from nowhere."),
+    ("I am from Leeds and proud of it.", "He said he lives in or comes from Leeds."),
     ("I'm starting at Halden and I'm scared.", "He works at Halden now (a new job)."),
     ("I'm starting at Marlow Foods in two weeks.", "He works at Marlow Foods now (a new job)."),
     # round 14-4: "and" and "on the" join names too; they end the place only before a word in lower case or "I"
@@ -628,3 +629,117 @@ def test_an_earlier_rules_move_written_at_another_time_is_not_taken(life):
     tell(life, "2026-10-20", "Forget that.")
     assert [f.text for f in life.facts() if f.key == "home"] == [
         "He lives in Leeds and the movers come back on Friday (he moved there)."]
+
+
+# ---- round 15 (lead, 2026-12-06): talk is not filed as his name, home or job; each way of writing "I'm" is read; a
+# place joined by "and" keeps a name only when the name runs to the end of the clause. Round15WordsTests in Swift.
+_TALK = Path(__file__).resolve().parents[2] / "AmikaCore/Tests/AmikaCoreTests/Fixtures/talk.json"
+
+
+def _filed(said):
+    return [text for key, _, text in memory.facts_from(said) if key in ("name", "home", "work")]
+
+
+def test_the_fresh_talk_set_is_almost_never_filed():
+    lines = json.loads(_TALK.read_text())["lines"]
+    filed = [line for line in lines if _filed(line)]
+    assert len(lines) == 30 and len(filed) <= 1, filed
+
+
+@pytest.mark.parametrize("said", [
+    "I'm called every name under the sun.", "My name's mud around here.", "I'm from the future, apparently.",
+    "I'm from money.", "I'm from a broken home.", "I'm from here.", "I've moved to Plan B.",
+    "I'm starting at Square One again.", "I am from time to time a bit sad.", "Call me sometime.",
+    "I live in bosnia and herzegovina."])
+def test_talk_is_not_filed(said):
+    assert _filed(said) == []
+
+
+@pytest.mark.parametrize("said,fact", [
+    ("Call me Sam.", "His name is Sam."), ("my name is sam", "His name is Sam."), ("My name is Sam Taylor.", "His name is Sam."),
+    ("call me zoë please", "His name is Zoë."), ("Hi! My name is sam, by the way.", "His name is Sam."),
+    ("Im from Leeds.", "He said he lives in or comes from Leeds."), ("Ive moved to Porto.", "He lives in Porto (he moved there)."),
+    ("my names Tobin.", "His name is Tobin."), ("Im starting at Halden next Monday.", "He works at Halden now (a new job)."),
+    ("I`m from Leeds.", "He said he lives in or comes from Leeds."), ("I´ve moved to Porto.", "He lives in Porto (he moved there)."),
+    ("my name‘s Tobin.", "His name is Tobin."), ("I‘m starting at Halden next Monday.", "He works at Halden now (a new job)."),
+    ("I'm from the UK.", "He said he lives in or comes from the UK."),
+    ("I live in Bosnia and Herzegovina.", "He said he lives in or comes from Bosnia and Herzegovina."),
+    ("I live in Leeds and Work is close.", "He said he lives in or comes from Leeds."),
+    ("I've moved to Dover and The flat is tiny.", "He lives in Dover (he moved there)."),
+    ("I've moved to Leeds and Nora helped.", "He lives in Leeds (he moved there)."),
+    ("I've moved to Brighton and Hove and the movers come back on Friday.", "He lives in Brighton and Hove (he moved there)."),
+])
+def test_what_he_says_is_filed(said, fact):
+    assert _filed(said) == [fact]
+
+
+@pytest.mark.parametrize("i_am", ["Im", "I`m", "I´m", "I‘m"])
+def test_plans_cancels_moves_and_feelings_take_each_spelling(i_am):
+    assert memory._PLAN_TODAY.search(f"{i_am} having a scan today.")
+    assert memory._CANCEL.search(f"{i_am} out of the 10k.")
+    assert memory._ONGOING.search(f"{i_am} moving next month.")
+    assert memory._feels(f"{i_am} so nervous.")
+    we = i_am.replace("I", "we").replace("m", "re")
+    assert memory._CANCEL.search(f"{we} not going.")
+    assert memory._CALLED_OFF.search(f"I can{i_am[1:-1]}t make it.")
+    assert memory._PLAN_TODAY.search("Ive got my exam today.")
+    assert not memory._ONGOING.search("we were moving the sofa.")
+
+
+# ---- round 15, the lead's call: every rule reads his words with their apostrophe marks straightened, at one entry
+# (memory.straight); what she keeps stays as he wrote it. ApostropheMarksTests in Swift.
+_DIET_LINES = ["I can’t eat gluten.", "I can´t eat mushrooms.", "I don`t eat pork.", "I can‘t eat shellfish.", "I won´t touch dairy."]
+_DISLIKE_LINES = ["I can´t stand olives.", "I don`t like coriander.", "I can‘t bear raw onion.", "I don´t like mushrooms.",
+                  "Cheese doesn`t agree with me."]
+_DISTRESS_LINES = ["I can’t take it anymore.", "I don´t want to be here anymore.", "I can`t go on.", "I can‘t do this anymore.",
+                   "I don´t want to live."]
+
+
+@pytest.mark.parametrize("said", _DIET_LINES + _DISLIKE_LINES)
+def test_what_he_cannot_eat_is_read_whatever_mark_he_types(said):
+    assert memory.is_diet(said)
+    assert memory.diet_rank(said) == (1 if said in _DISLIKE_LINES else 0)
+
+
+@pytest.mark.parametrize("said", _DISTRESS_LINES)
+def test_words_of_crisis_are_read_whatever_mark_he_types(said):
+    assert memory._DISTRESS.search(said)
+
+
+@pytest.mark.parametrize("said", ["I cant eat gluten.", "I dont eat pork.", "I wont touch dairy.", "Cheese doesnt agree with me.",
+                                  "I cant go on.", "I dont want to live."])
+def test_the_same_without_an_apostrophe(said):
+    assert memory.is_diet(said) or memory._DISTRESS.search(said)
+
+
+def test_what_she_keeps_stays_as_he_wrote_it():
+    assert ("work", "core", "About his work, he said: \"I work at Joe’s Café\"") in memory.facts_from("I work at Joe’s Café.")
+    assert any(text == "He said: \"I can’t eat gluten.\"" for _, _, text in memory.facts_from("I can’t eat gluten."))
+    assert memory._WORK.search("I work at Joe’s Café").group(1) == "Joe’s Café"
+    assert memory.straight("I can’t, I won´t, I don`t, I‘m, Iʼm") == "I can't, I won't, I don't, I'm, I'm"
+
+
+@pytest.mark.parametrize("he", ["He's", "He’s", "Hes", "He´s"])
+def test_the_learn_call_reads_a_pronoun_whatever_mark_he_types(he):
+    from amika_brain.about_him import about_him
+    said = f"Nora has a baby boy called Leo. {he} eight months old."
+    assert about_him("He is eight months old.", said) == "Leo is eight months old."
+
+
+def test_the_learn_call_gives_back_his_own_characters():
+    from amika_brain.about_him import about_him
+    said = "My friend Sean O’Neil plays guitar in a covers band."
+    assert about_him("He plays guitar in a covers band.", said) == "His friend Sean O’Neil plays guitar in a covers band."
+    assert about_him("He is married.", "I’m married, ten years in May.") == "He is married."
+
+
+def test_each_mark_is_one_character_as_the_apostrophe_is():
+    """_Rule gives back his own characters at the straightened match's offsets: each mark maps one code point (and one
+    UTF-16 unit, Swift's NSString offsets) to one."""
+    marks = [chr(code) for code in memory._MARKS]
+    assert len(marks) == 10
+    for c in marks:
+        assert len(c) == 1 and len(c.encode("utf-16-le")) == 2 and memory.straight(c) == "'"
+    text = "".join(f"I{c}m" for c in marks) + "😀 é"
+    assert len(memory.straight(text)) == len(text)
+    assert len(memory.straight(text).encode("utf-16-le")) == len(text.encode("utf-16-le"))

@@ -15,7 +15,8 @@ final class JournalModel {
     private(set) var writing = false
     private(set) var retentionDays = JournalSettings.defaultRetentionDays
     /// `-AmikaUITest`: one seeded entry, no Bridge.
-    let uiTestMode = ProcessInfo.processInfo.arguments.contains("-AmikaUITest")
+    let uiTestMode = JournalModel.seeded
+    nonisolated static var seeded: Bool { ProcessInfo.processInfo.arguments.contains("-AmikaUITest") }
 
     func refresh(_ client: () throws -> BridgeClient) async {
         if uiTestMode {

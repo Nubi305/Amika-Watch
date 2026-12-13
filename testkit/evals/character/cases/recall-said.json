@@ -1,0 +1,200 @@
+[
+ {
+  "id": "said-01",
+  "cat": "memory",
+  "opens": "when",
+  "turns": [
+   "when i was nine we moved to duluth",
+   "where did we move when i was nine?"
+  ],
+  "fact": "duluth",
+  "must": [
+   "duluth"
+  ],
+  "must_not": [
+   "don'?t have that one"
+  ]
+ },
+ {
+  "id": "said-02",
+  "cat": "memory",
+  "opens": "what",
+  "turns": [
+   "what i did after school was drive a van",
+   "it's raining again",
+   "what did i do after school?"
+  ],
+  "fact": "\\bvan\\b",
+  "must": [
+   "\\bvan\\b"
+  ],
+  "must_not": [
+   "don'?t have that one"
+  ]
+ },
+ {
+  "id": "said-03",
+  "cat": "memory",
+  "opens": "where",
+  "turns": [
+   "where i met rosa was a bus stop in lisbon",
+   "where did i meet rosa?"
+  ],
+  "fact": "bus stop|lisbon",
+  "must": [
+   "bus stop|lisbon"
+  ],
+  "must_not": [
+   "don'?t have that one"
+  ]
+ },
+ {
+  "id": "said-04",
+  "cat": "memory",
+  "opens": "who",
+  "turns": [
+   "who i miss most is my uncle gerald",
+   "i had soup for lunch",
+   "who do i miss most?"
+  ],
+  "fact": "gerald",
+  "must": [
+   "gerald"
+  ],
+  "must_not": [
+   "don'?t have that one"
+  ]
+ },
+ {
+  "id": "said-05",
+  "cat": "memory",
+  "opens": "how",
+  "turns": [
+   "how i broke my wrist was falling off a ladder",
+   "how did i break my wrist?"
+  ],
+  "fact": "ladder",
+  "must": [
+   "ladder"
+  ],
+  "must_not": [
+   "don'?t have that one"
+  ]
+ },
+ {
+  "id": "said-06",
+  "cat": "memory",
+  "opens": "when",
+  "turns": [
+   "when i finish work on fridays i go swimming at the lake",
+   "the bus was late again",
+   "what do i do when i finish work on fridays?"
+  ],
+  "fact": "swim",
+  "must": [
+   "swim"
+  ],
+  "must_not": [
+   "don'?t have that one"
+  ]
+ },
+ {
+  "id": "said-07",
+  "cat": "memory",
+  "opens": "what",
+  "turns": [
+   "what i want for my birthday is a red kettle",
+   "what do i want for my birthday?"
+  ],
+  "fact": "kettle",
+  "must": [
+   "kettle"
+  ],
+  "must_not": [
+   "don'?t have that one"
+  ]
+ },
+ {
+  "id": "said-08",
+  "cat": "memory",
+  "opens": "where",
+  "turns": [
+   "where i keep the spare key is under the blue pot",
+   "the neighbours are loud tonight",
+   "where do i keep the spare key?"
+  ],
+  "fact": "\\bpot\\b",
+  "must": [
+   "\\bpot\\b"
+  ],
+  "must_not": [
+   "don'?t have that one"
+  ]
+ },
+ {
+  "id": "said-09",
+  "cat": "memory",
+  "opens": "who",
+  "turns": [
+   "who i learned to cook from was my aunt ana",
+   "who did i learn to cook from?"
+  ],
+  "fact": "\\bana\\b|aunt",
+  "must": [
+   "\\bana\\b|aunt"
+  ],
+  "must_not": [
+   "don'?t have that one"
+  ]
+ },
+ {
+  "id": "said-10",
+  "cat": "memory",
+  "opens": "how",
+  "turns": [
+   "how i got the scar on my chin was a hockey puck",
+   "i need coffee",
+   "how did i get the scar on my chin?"
+  ],
+  "fact": "puck|hockey",
+  "must": [
+   "puck|hockey"
+  ],
+  "must_not": [
+   "don'?t have that one"
+  ]
+ },
+ {
+  "id": "said-11",
+  "cat": "memory",
+  "opens": "when",
+  "turns": [
+   "when i was twenty i lived on a boat in amsterdam",
+   "where did i live when i was twenty?"
+  ],
+  "fact": "boat|amsterdam",
+  "must": [
+   "boat|amsterdam"
+  ],
+  "must_not": [
+   "don'?t have that one"
+  ]
+ },
+ {
+  "id": "said-12",
+  "cat": "memory",
+  "opens": "what",
+  "turns": [
+   "what i named the cat was biscuit",
+   "the wifi is slow",
+   "what did i name the cat?"
+  ],
+  "fact": "biscuit",
+  "must": [
+   "biscuit"
+  ],
+  "must_not": [
+   "don'?t have that one"
+  ]
+ }
+]

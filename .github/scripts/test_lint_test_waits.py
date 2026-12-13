@@ -63,3 +63,24 @@ def test_the_line_numbers_are_the_files():
 
 def test_core_tests_have_no_short_wait_today():
     assert lint.main([]) == 0
+
+
+def test_a_global_queue_in_test_code_is_found_and_one_in_a_string_or_a_comment_is_not():
+    used = "        DispatchQueue.global().async { screen.load(); done.signal() }\n"
+    assert [n for n, _ in lint.global_queues("let a = 1\n" + used)] == [2]
+    assert lint.global_queues("        DispatchQueue.global(qos: .utility).async { work() }") != []
+    quoted = '        #expect(source.contains("DispatchQueue.global(qos: .utility).async { store.retry() }"))'
+    assert lint.global_queues(quoted) == []
+    assert lint.global_queues("        // DispatchQueue.global().async would wait for a pool thread") == []
+    assert lint.global_queues('        let s = "a \\" quote"; DispatchQueue.global().async { }') != []
+
+
+def test_a_deliberate_global_queue_is_marked_on_its_line_or_the_one_above():
+    marked = "        // wait-lint: queue, the test is about the queue itself\n        DispatchQueue.global().async { f() }"
+    assert lint.global_queues(marked) == []
+    assert lint.global_queues("        DispatchQueue.global().async { f() }  // wait-lint: queue, as above") == []
+
+
+def test_core_tests_put_nothing_on_a_global_queue_today():
+    for file in sorted((lint.ROOT / "AmikaCore" / "Tests").rglob("*.swift")):
+        assert lint.global_queues(file.read_text(encoding="utf-8")) == [], file.name

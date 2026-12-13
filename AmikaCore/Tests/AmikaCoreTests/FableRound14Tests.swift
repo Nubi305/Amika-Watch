@@ -42,3 +42,27 @@ struct FableRound14Tests {
     // 14-3 (a sentence about another event deleted with the forgotten thread) is left as the lead decided: it errs
     // toward forgetting, and docs/KNOWN_ISSUES.md says so. Its test stays on claude/v15-fable-review-core.
 }
+
+/// Round 15 item 5 (the 14-1 leftover): the newer job's turn taken back after the job it replaced was forgotten brings
+/// the old job back as it was before the forgotten one: the fact once, with no history row of itself, and his boss is
+/// his boss again. The take-back record is the phone's own, so this one has no memory.py twin.
+struct TakeBackAfterAForgottenJobTests {
+    typealias Said = ForgetThatTests.Said
+
+    @Test("The old job comes back whole when the newer job's turn is taken back", arguments: [
+        "I work at Quill Press.", "I'm starting at Marlow Foods on Friday."])
+    func theOldJobComesBackWhole(newer: String) throws {
+        let s = try Said()
+        try s.tell(ForgetThatTests.oldJob, day: 0)
+        let before = try s.facts("work", "person:priya"), history = try s.store.history().map(\.text)
+        try s.tell(ForgetThatTests.newJob, day: 1)
+        try s.tell(newer, day: 2)                       // t3
+        try s.tell("Forget that.", day: 2)              // t4: the Halden thread goes
+        _ = try s.store.takeBack(turnId: "t4")
+        _ = try s.store.takeBack(turnId: "t3")
+        #expect(try s.facts("work", "person:priya") == before)
+        let after = try s.store.history().map(\.text)
+        #expect(after == history, "\(after)")
+        #expect(try s.lines("Halden", "Quill", "Marlow", "old boss").isEmpty)
+    }
+}

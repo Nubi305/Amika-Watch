@@ -103,9 +103,10 @@ struct OnboardingFlowTests {
         // after the disclaimer; the Watch, then the Mac (added here, so the Bridge and then mail, which lives there).
         // Health and Camera are asked at first use (easy setup), not here.
         let steps = drive(&flow, [.next, .next, .next, .chooseMind(.later), .answered(granted: true), .next,
-                                  .next, .addMac, .tested(okTest), .next, .skip, .tried(.talk), .next, .next])
+                                  .next, .addMac, .tested(okTest), .next, .skip, .tried(.talk), .next, .next, .next])
         #expect(steps == [.welcome, .disclaimer, .mind, .permission(.notifications), .permission(.microphone),
-                          .watch, .mac, .bridgeSetup, .bridgeSetup, .permission(.mail), .demo, .demo, .defaults, .done])
+                          .watch, .mac, .bridgeSetup, .bridgeSetup, .permission(.mail), .demo, .demo, .crisisCountry,
+                          .defaults, .done])
         #expect(flow.mode == .live && flow.tried == [.talk])
         #expect(flow.answers == [.notifications: .granted, .microphone: .later, .mail: .skipped])
         #expect(!flow.settings.healthContext, "Health Context stays off (its default) until turned on in Settings")
@@ -149,13 +150,13 @@ struct OnboardingFlowTests {
         var reached: [OnboardingStep] = []
         var probe = OnboardingFlow()
         let events: [OnboardingEvent] = [.next, .next, .next, .chooseMind(.later), .answered(granted: true), .next, .next,
-                                         .addMac, .tested(okTest), .next, .skip, .next]
+                                         .addMac, .tested(okTest), .next, .skip, .next, .next]
         for event in events {
             reached.append(probe.step)
             probe.handle(event)
         }
         reached.append(probe.step)
-        #expect(reached.count == 13 && reached.last == .defaults)
+        #expect(reached.count == 14 && reached.last == .defaults)
         for (i, _) in reached.enumerated() {
             var flow = OnboardingFlow()
             for event in events.prefix(i) { flow.handle(event) }
@@ -207,7 +208,7 @@ struct OnboardingFlowTests {
 
     @Test func defaultsAreTheSpecsAndCanBeChanged() {
         var flow = OnboardingFlow(known: Dictionary(uniqueKeysWithValues: OnboardingPermission.allCases.map { ($0, .skipped) }))
-        _ = drive(&flow, [.next, .next, .next, .chooseMind(.later), .next, .addMac, .tested(okTest), .next, .next])
+        _ = drive(&flow, [.next, .next, .next, .chooseMind(.later), .next, .addMac, .tested(okTest), .next, .next, .next])
         #expect(flow.step == .defaults)
         let s = flow.settings
         #expect(s.voice && s.hourlyTimeVoice && s.manualLook && !s.autoLook)

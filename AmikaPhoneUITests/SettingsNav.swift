@@ -21,6 +21,10 @@ enum SettingsNav {
         }
 
         var identifier: String { "settingsGroup.\(rawValue)" }
+
+        /// Every title the group's screen can have: the Mac group reads "Your Mac (optional)" with no Mac paired and
+        /// "Bridge & Pairing" with one (SettingsMacGroup in AmikaCore).
+        var titles: [String] { self == .bridge ? ["Your Mac (optional)", title] : [title] }
     }
 
     /// The Settings tab at its root list: back out of any group or screen pushed earlier.
@@ -50,8 +54,10 @@ enum SettingsNav {
         for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
         XCTAssertTrue(row.exists && row.isHittable, "no \(group.title) row in Settings", file: file, line: line)
         row.tap()
-        let title = app.navigationBars.staticTexts[group.title].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 5) || app.navigationBars[group.title].exists,
-                      "\(group.title) did not open", file: file, line: line)
+        let opened = group.titles.contains { name in
+            app.navigationBars.staticTexts[name].firstMatch.waitForExistence(timeout: 5 / Double(group.titles.count))
+                || app.navigationBars[name].exists
+        }
+        XCTAssertTrue(opened, "\(group.titles.joined(separator: " / ")) did not open", file: file, line: line)
     }
 }

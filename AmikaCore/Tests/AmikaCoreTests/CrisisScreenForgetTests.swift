@@ -35,7 +35,7 @@ import Testing
         }
         let forgot = DispatchSemaphore(value: 0)
         let stillHeld = Flag()
-        DispatchQueue.global().async {
+        OffPool.start {
             screen.forget()
             _ = screen.status
             stillHeld.set(slow.holding)
@@ -50,33 +50,42 @@ import Testing
     }
 
     @Test("forget() and status do not wait for a model load")
-    func forgetDoesNotWaitForALoad() throws {
+    func forgetDoesNotWaitForALoad() async throws {
         let slow = SlowLoad()
         let screen = Self.screen(slow)
-        let done = DispatchSemaphore(value: 0)
-        DispatchQueue.global().async { screen.load(); done.signal() }
-        #expect(slow.entered.wait(timeout: .now() + 600) == .success, "the load began")
-        let (returned, stillHeld) = Self.forgetWhileHeld(screen, slow)
-        let status = screen.status
-        slow.release.signal()
-        #expect(done.wait(timeout: .now() + 600) == .success)
-        #expect(returned && stillHeld, "forget() and status waited for the load")
-        #expect(status == .notLoaded)
+        // The waits run off the pool (OffPool.swift): a test that blocks holds a pool thread.
+        let saw = try await OffPool.run { () -> (began: Bool, returned: Bool, stillHeld: Bool, status: CrisisScreen.Status, ended: Bool) in
+            let done = DispatchSemaphore(value: 0)
+            OffPool.start { screen.load(); done.signal() }
+            let began = slow.entered.wait(timeout: .now() + 600) == .success
+            let (returned, stillHeld) = Self.forgetWhileHeld(screen, slow)
+            let status = screen.status
+            slow.release.signal()
+            return (began, returned, stillHeld, status, done.wait(timeout: .now() + 600) == .success)
+        }
+        #expect(saw.began, "the load began")
+        #expect(saw.ended)
+        #expect(saw.returned && saw.stillHeld, "forget() and status waited for the load")
+        #expect(saw.status == .notLoaded)
         #expect(screen.status == .missing)
     }
 
     @Test("Delete All during a screening: that turn is not the next turn's turn before")
-    func aScreeningAtDeleteAllKeepsNothing() throws {
+    func aScreeningAtDeleteAllKeepsNothing() async throws {
         let (before, this, _) = try FableRound3CrisisTests.pair()
         let slow = SlowLoad()
         let screen = Self.screen(slow)
-        let done = DispatchSemaphore(value: 0)
-        DispatchQueue.global().async { _ = screen.care(for: before); done.signal() }
-        #expect(slow.entered.wait(timeout: .now() + 600) == .success, "the screening began (its load)")
-        let (returned, stillHeld) = Self.forgetWhileHeld(screen, slow)  // Delete All, while that turn is read
-        slow.release.signal()
-        #expect(done.wait(timeout: .now() + 600) == .success)
-        #expect(returned && stillHeld, "forget() waited for the screening")
+        let saw = try await OffPool.run { () -> (began: Bool, returned: Bool, stillHeld: Bool, ended: Bool) in
+            let done = DispatchSemaphore(value: 0)
+            OffPool.start { _ = screen.care(for: before); done.signal() }
+            let began = slow.entered.wait(timeout: .now() + 600) == .success
+            let (returned, stillHeld) = Self.forgetWhileHeld(screen, slow)  // Delete All, while that turn is read
+            slow.release.signal()
+            return (began, returned, stillHeld, done.wait(timeout: .now() + 600) == .success)
+        }
+        #expect(saw.began, "the screening began (its load)")
+        #expect(saw.ended)
+        #expect(saw.returned && saw.stillHeld, "forget() waited for the screening")
         #expect(screen.care(for: this) == nil, "the first turn after Delete All was read with a turn from before it")
     }
 

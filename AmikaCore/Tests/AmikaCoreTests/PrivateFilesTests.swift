@@ -170,6 +170,12 @@ private func tempFolder() -> URL {
         let reply = HandsTimer.timer("set a timer for 10 minutes for the made-up pasta", clock: clock, id: "x")
         guard case .book(let booking)? = reply.actions.first else { Issue.record("no booking"); return }
         #expect(!booking.lockScreenText.contains("pasta"))
+        // A name he gave it, before or after the duration, stays off the lock screen too (round 18).
+        for said in ["set a made-up pasta timer for 9 minutes", "fifteen minute made-up egg timer", "timer for 10 minutes for the made-up rice"] {
+            guard case .book(let b)? = HandsTimer.timer(said, clock: clock, id: "y").actions.first else { Issue.record("\(said)"); continue }
+            #expect(b.lockScreenText == "Timer", "\(said): \(b.lockScreenText)")
+        }
+        #expect(HandsBooking(id: "o", kind: .timer, fireAt: 0, text: "Your pasta timer is done.").lockScreenText == "Timer")
     }
 }
 

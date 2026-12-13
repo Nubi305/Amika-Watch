@@ -128,6 +128,20 @@ struct ModelFetchTests {
 
     // MARK: the download
 
+    /// Review note 1 (453d68d): a download that ends in the instant of Delete All leaves a whole file with `ready`
+    /// false (the run's outcome is dropped). The next Download tap starts a run that finds it and is ready at once,
+    /// with no request: a new fetcher over the same folder, as after a relaunch, and nothing sent.
+    @Test func aWholeFileLeftByAWipeIsReadyOnTheNextTapWithNoRequest() async throws {
+        let body = Self.body()
+        let (manifest, file, dir) = Self.setup(body)
+        let first = FakeModelServer(body: body)
+        #expect(await Self.fetcher(manifest, file, dir, first).run() == .ready(dir.appendingPathComponent("mind/model.gguf")))
+        let next = FakeModelServer(body: body)
+        let again = Self.fetcher(manifest, file, dir, next)
+        #expect(await again.run() == .ready(dir.appendingPathComponent("mind/model.gguf")))
+        #expect(next.requests.isEmpty && next.sent == 0, "no byte downloaded again")
+    }
+
     @Test func aFreshDownloadIsCheckedSealedAndRecorded() async throws {
         let body = Self.body()
         let (manifest, file, dir) = Self.setup(body)
@@ -408,7 +422,7 @@ struct ModelFetchTests {
         let downloadable = manifest.bundledFiles.filter { $0.builtBy == nil }
         #expect(downloadable.reduce(0) { $0 + $1.size } == 95_873_120)
         #expect(downloadable.allSatisfy(manifest.isFetchable))
-        #expect(manifest.bundledFiles.reduce(0) { $0 + $1.size } == 95_873_120 + 66_605_760)
+        #expect(manifest.bundledFiles.reduce(0) { $0 + $1.size } == 95_873_120 + 77_266_688)
         // phone-bakeoff's provisional pick, pinned by commit and SHA-256 (swapped with phone_models.py set-file).
         let mind = try #require(manifest.mind)
         #expect(mind.delivery == .downloaded && mind.licence == "Gemma Terms of Use")

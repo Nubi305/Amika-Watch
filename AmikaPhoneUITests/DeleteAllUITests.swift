@@ -5,6 +5,7 @@ import XCTest
 /// `-AmikaUITestDeleteBusy` stands in for the Bridge: the first Delete All finds OpenAmika busy, a forced one wipes.
 final class DeleteAllUITests: XCTestCase {
     static let confirmation = "This deletes everything Amika keeps, including backups. It cannot be undone."
+    static let exportedFiles = "Files you exported with Export her memory are yours: delete them in Files."
 
     override func setUp() {
         continueAfterFailure = false
@@ -114,7 +115,21 @@ final class DeleteAllUITests: XCTestCase {
 
     func testTheWrongWordDeletesNothing() {
         let app = openDeleteAll()
-        XCTAssertTrue(app.staticTexts[Self.confirmation].exists, "the footer shows the D-29 text")
+        // The footer is ONE Text: DeleteAll.confirmation, a space, DeleteAll.exportedFiles (PhoneViews.swift,
+        // DeleteAllSection, since Keep her memory). No element has the first sentence alone as its label, so an exact
+        // match on it found nothing and no wait could (Compiles 49033008384 and 49043247179): the footer is matched by
+        // how its label begins, and must also carry the exported-files sentence. It sits below the button in a lazy
+        // list: a bounded wait, then up to 3 small drags (a fifth of the screen, so the button stays in view for the
+        // tap that follows) with a wait after each.
+        let footer = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", Self.confirmation)).firstMatch
+        var drags = 0
+        while !footer.waitForExistence(timeout: drags == 0 ? 5 : 2) && drags < 3 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+            drags += 1
+        }
+        XCTAssertTrue(footer.exists, "the footer shows the D-29 text")
+        XCTAssertTrue(footer.label.contains(Self.exportedFiles), "the footer says exported files are the person's to delete")
         ask(app, typing: "delete please")
         XCTAssertTrue(app.staticTexts["Type DELETE to confirm"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["deleteAllForceButton"].exists)

@@ -21,7 +21,19 @@ enum PhoneMemoryFiles {
     /// still hold from it (MemoryRules.forgetCachedText; a store that is open forgets them itself).
     static func deleteAll() {
         try? FileManager.default.removeItem(at: folder())
+        try? FileManager.default.removeItem(at: inbox())  // a memory file "Open in Amika" was handed (sealed)
         MemoryRules.forgetCachedText()
+    }
+
+    /// At launch, before her memory opens: an unsealed copy a killed export or import left beside it (review 15-2).
+    static func sweepAtLaunch() {
+        MemoryStore.sweepSnapshots(beside: folder().appendingPathComponent(HerMemoryFiles.fileName))
+    }
+
+    /// Where iOS puts its copy of a file opened in Amika (Info.plist: LSSupportsOpeningDocumentsInPlace false). They
+    /// cannot reach it in Files, so it is deleted once read (AppNavigator.open) and at Delete All (review 15-3).
+    static func inbox() -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Inbox", isDirectory: true)
     }
 }
 
@@ -86,11 +98,46 @@ final class PhoneHerMind {
     private init() {}
 
     var ready: Bool { turn != nil }
+    /// Her open memory, for Keep her memory's export (KeepMemoryViews.swift): one connection, not two.
+    var openStore: MemoryStore? { store }
+    @ObservationIgnored private var lettingGo = false
+    /// Delete All's wipe is running (42-1): nothing of her is made again until it has ended.
+    @ObservationIgnored private var wiping = false
+    /// How many imports have let her memory go since launch: a turn that saw another count at its start and got no
+    /// word from her was dropped by an import (PhoneModel.answerOnIPhone, KeepMemoryWords.turnDuringImport).
+    @ObservationIgnored private(set) var imports = 0
+
+    /// Keep her memory's import (PhoneMemoryKeeper.replace): her memory is let go before it is replaced, so nothing
+    /// she holds in RAM (her name for them, her history, recall's caches, her learn queue) outlives it. Her turn in
+    /// flight finishes first, on the memory that was there (finish, not stop: the import then replaces what it kept);
+    /// a turn that comes after finds her memory closed and is not hers to answer (BrainPhoneTurn.memoryClosed, as at
+    /// Delete All); what waits for her learn call is dropped (learned into the imported memory it would mix the two).
+    /// Lite answers until `takeBack`.
+    func letGo() async {
+        lettingGo = true
+        imports += 1
+        let old = turn
+        turn = nil
+        await old?.settled()
+        let learner = learner
+        self.learner = nil
+        await learner?.wipe()
+        store?.close()
+        store = nil
+    }
+
+    /// After the import, or when it failed: her turn, her learner and her memory made again from the rows now there.
+    func takeBack() {
+        lettingGo = false
+        prepareIfReady()
+    }
 
     /// Makes her mind if her model file is there and checked and it is not made yet. Cheap when it is: called before
     /// each turn and when the download ends.
     func prepareIfReady() {
-        guard turn == nil, let file = MindDownload.shared.file, let sha = MindDownload.shared.mind?.files.first?.sha256 else { return }
+        // 42-1: never while Delete All runs (`wiping`), nor before one the app was killed in has finished: her mind is
+        // not made again on the memory being deleted.
+        guard turn == nil, !lettingGo, !wiping, !DeleteAll.Unfinished.pending(.standard), let file = MindDownload.shared.file, let sha = MindDownload.shared.mind?.files.first?.sha256 else { return }
         guard let persona = try? BrainPersona.bundled(.main) else { return Self.log.error("her mind: no persona in the app") }
         let store: MemoryStore
         do {
@@ -166,13 +213,20 @@ final class PhoneHerMind {
     /// (the model) stays loaded. Its weights hold nothing of his, but its state does: her persona carries his name and
     /// city, and the KV cache her last prompt. That goes with PhoneMindFiles.deleteAll, which PhoneModel's Delete All
     /// calls: the prefix files, and every mind alive forgets its prompt (phone-mind's MindGovernor.forget, review P-2).
-    func wipe() {
+    /// Round 38-C: the learner's wipe ends before her files go, so nothing of his is written back after them (its
+    /// learn queue file was saved again when a call in flight ended between the files going and a wipe started on a
+    /// task of its own; killed then, it stayed). Once its wipe has ended, nothing of the old learner writes: every
+    /// write of a call in flight reads the epoch the wipe moved. Then the store closes and the files go.
+    func wipe() async {
+        wiping = true  // 42-1: for the whole wipe, prepareIfReady makes nothing
+        defer { wiping = false }
         turn = nil
         let learner = learner
+        let store = store
         self.learner = nil
-        Task { await learner?.wipe() }  // what waits is dropped; a call in flight stores nothing (the store is closed)
+        self.store = nil
+        await learner?.wipe()  // what waits is dropped and its queue file removed; a call in flight stores nothing
         store?.close()
-        store = nil
         PhoneMemoryFiles.deleteAll()
     }
 }
@@ -183,10 +237,14 @@ final class PhoneHerMind {
     static let shared = PhoneHerMind()
     var turn: BrainPhoneTurn? { nil }
     var ready: Bool { false }
+    var openStore: MemoryStore? { nil }
+    var imports: Int { 0 }
+    func letGo() async {}
+    func takeBack() {}
     func prepareIfReady() {}
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
-    func wipe() { PhoneMemoryFiles.deleteAll() }
+    func wipe() async { PhoneMemoryFiles.deleteAll() }
 }
 #endif

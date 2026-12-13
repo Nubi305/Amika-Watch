@@ -145,14 +145,14 @@ struct StreamCareTests {
         let finish = try DayContextWipeTests.body(of: "finishStreamedTurn", in: model).joined(separator: "\n")
         // Which line and which care is StreamRelay.chatLine's (tested below); the iPhone only appends it.
         #expect(finish.contains("if let line = relay.chatLine"))
-        #expect(finish.contains("ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care)"))
+        #expect(finish.contains("ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care, turnId: relay.id)"))
         // Both streamed turns (the Watch's and the iPhone's own) hand over the typed words and the switch.
         #expect(model.components(separatedBy: "userText: text").count >= 3)
         // ... and so does the turn the iPhone's own mind answers (docs/PHONE_BRAIN.md), and the two Looks answered as
         // her turn (docs/LOOK.md: the Watch's button and "Amika, look"): five in all.
         #expect(model.components(separatedBy: "crisisCard: settings.crisisCard").count == 6)
         // The iPhone's own turn: an error line is screened too.
-        let turn = try DayContextWipeTests.body(of: "phoneTurn", in: model).joined(separator: "\n")
+        let turn = try DayContextWipeTests.body(of: "phoneTurnSteps", in: model).joined(separator: "\n")
         #expect(turn.components(separatedBy: "errorLine(").count == 3 && turn.contains("bridgeCare = relay.care?.notice"))
         let runner = try DayContextWipeTests.source("AmikaPhone/Services/StreamingRelay.swift")
         #expect(runner.contains("relay.userText = userText") && runner.contains("relay.crisisCard = crisisCard"))
@@ -160,10 +160,11 @@ struct StreamCareTests {
 
     @Test func theWatchKeepsTheCardOnAStoppedTurn() throws {
         let watch = try DayContextWipeTests.source("AmikaWatch/ViewModels/WatchViewModel.swift")
-        let stopped = try #require(watch.range(of: #"if r.error == "interrupted" && r.textIsFinal && !replyTextFinal {"#))
+        let stopped = try #require(watch.range(of: #"if let r, r.error == "interrupted", r.textIsFinal, !replyTextFinal {"#))
         let after = watch[stopped.upperBound...]
         let end = try #require(after.range(of: "event(.replyCancelled)"))
-        #expect(after[..<end.lowerBound].contains("if let care = r.care { lastCare = care }"))
+        // Round 34: the card is the reply's (any part, ReplyReceiver.care), not only the stopping chunk's.
+        #expect(after[..<end.lowerBound].contains("if let care = receiver.care { lastCare = care }"))
     }
 
     // MARK: her line in Chat (StreamRelay.chatLine)

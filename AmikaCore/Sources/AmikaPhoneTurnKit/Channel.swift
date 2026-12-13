@@ -55,6 +55,13 @@ public final class Channel {
     var now = Date(timeIntervalSince1970: 0)
     var storeNow: Double?
     var seed = 0
+    /// The route op's own route state (RouteMirror), for a brain that has none.
+    var router: RouteMirror?
+
+    /// A turn's route fields; a turn with no route (a note of hers, the stub turn) is her mind's.
+    static func routeFields(_ routed: RoutedTurn?) -> [String: JSON] {
+        routed?.fields ?? ["path": "her", "acted": false, "acted_by": "", "actions": .array([])]
+    }
 
     public init(pieces: Pieces = .stubs) { self.pieces = pieces }
 
@@ -124,6 +131,7 @@ public final class Channel {
             persona = (r["persona"]?["folder"]?.string ?? r["persona"]?["shipped"]?.string).map { URL(fileURLWithPath: $0) }
             options = r["variant"]?["options"]?.object ?? [:]
             settings = r["variant"]?["mind"]?.object ?? [:]
+            router = nil
             let made = pieces.mind(r["mind_url"]?.string ?? "", r["model"]?.string ?? "")
             mind = made
             memory = try pieces.memory(URL(fileURLWithPath: try need(r["store"]?.string, op)))
@@ -133,13 +141,22 @@ public final class Channel {
                                    r["max_turns"]?.int ?? 12)
             try made.startLearning(r["learn"]?.bool ?? false)
             brain = made
+            router = nil
             return ["max_turns": .number(Double(made.maxTurns)), "pieces": ["turn": .string(made.name)]]
         case "turn":
             let got = try need(brain, op).turn(text: r["text"]?.string ?? "", context: r["context"]?.string ?? "",
                                                note: r["note"]?.bool ?? false, now: now, storeNow: at, seed: seed)
             return ["segments": .array(got.segments.map { ["text": .string($0.text), "tone": .string($0.tone)] }),
                     "error": .string(got.error), "raw": .string(got.raw), "prompt": .array(got.prompt.map(\.json)),
-                    "stats": .object(got.stats), "spliced": ""]
+                    "stats": .object(got.stats), "spliced": ""].merging(Self.routeFields(got.routed)) { $1 }
+        case "route":
+            // The app's route alone, no model asked (phone-eval: the Python brain takes the same route). A case's
+            // first line resets it (`reset`), as does open/start; `mac` as mind.json's, else the variant's.
+            if r["reset"]?.bool == true || router == nil { router = try RouteMirror(setting: r["mac"] ?? settings["mac"]) }
+            var mirror = try need(router, op)
+            let got = mirror.route(r["text"]?.string ?? "", now: now)
+            router = mirror
+            return Self.routeFields(got).merging(["line": got.route.line.map(JSON.string) ?? .null]) { $1 }
         case "recall":
             return ["block": .string(try need(memory, op).recall(r["text"]?.string ?? "", skipRecent: r["max_turns"]?.int ?? 12,
                                                                  note: r["note"]?.bool ?? false, mark: r["mark"]?.bool ?? true,

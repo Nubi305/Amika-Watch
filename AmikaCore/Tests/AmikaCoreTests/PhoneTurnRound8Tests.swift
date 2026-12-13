@@ -38,12 +38,20 @@ struct PhoneTurnRound8Tests {
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         let body = String(model[try #require(model.range(of: "func answerOnIPhone(")).lowerBound...])
         let verdict = try #require(body.range(of: "let verdict = await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)")).lowerBound
-        let care = try #require(body.range(of: "let careFirst = MacAway.careFirst(")).lowerBound
+        // careFirst is decided in PhoneTurnRoute (the eval's turn makes the same decision), after the verdict.
+        let care = try #require(body.range(of: "let route = PhoneTurnRoute.of(answerer, handsLine: handsLine")).lowerBound
         #expect(verdict < care)
         // Ready as the pocket plan says (herReady), as every readiness in answerOnIPhone (the lead's merge of phone-pocket).
-        #expect(body.contains("careShown: careShown, herMindReady: herReady)"))
-        #expect(body.contains("guard choice.brain == .iPhone || awayLine != nil || careFirst else { return false }"))
-        #expect(body.contains("} else if answerer.mind == .her || careFirst, let herTurn = herMind.turn {"))
+        #expect(body.contains("careShown: verdict?.showsCard == true, herMindReady: herReady, herTurnReady: herMind.turn != nil)"))
+        #expect(body.contains("let careFirst = route.careFirst"))
+        #expect(body.contains("guard route.path != .mac else { return false }"))
+        #expect(body.contains("} else if route.path == .her, let herTurn = herMind.turn {"))
+        // What the route keeps of the old lines: a careFirst turn is the iPhone's and her mind's, with no Mac line.
+        let need = try #require(MacNeed.of("look at this through the camera"))
+        let answerer = TurnAnswerer(choice: BrainChoice(brain: .mac, reason: .needsMac(need)), mind: nil)
+        let route = PhoneTurnRoute.of(answerer, handsLine: nil, macAway: true, paired: true, careShown: true,
+                                      herMindReady: true, herTurnReady: true)
+        #expect(route == PhoneTurnRoute(path: .her, careFirst: true))
     }
 
     @Test("Never paired: a true line that promises nothing; paired and away: the line as before")

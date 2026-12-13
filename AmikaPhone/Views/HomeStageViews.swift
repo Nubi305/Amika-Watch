@@ -63,7 +63,7 @@ struct HomeStage: View {
                     PetCycleButton()
                     // resilience: Airplane Mode, No internet, PC asleep, public Wi-Fi, storage, Low Power. Above her: when
                     // she can't reach anyone, that is the first thing to know. Nothing shows when all is well.
-                    LinkBanners()
+                    LinkBanners(macPaired: model.macPaired)
                 }
                 .padding(.horizontal, AmikaSpacing.phonePadding)
                 .padding(.bottom, AmikaSpacing.s)

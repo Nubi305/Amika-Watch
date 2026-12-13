@@ -121,6 +121,16 @@ jobs:
             echo
             python3 .github/scripts/phone_models.py table Amika-unsigned.ipa
           } >> "$GITHUB_STEP_SUMMARY"
+      # App Store Connect's upload rules, offline (docs/TESTFLIGHT_RULES.md): reported on every build, so a change that
+      # would stop a TestFlight upload shows here. It never stops this free build: testflight.yml's rehearsal fails on it.
+      - name: App Store upload rules (report only)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          { echo "### App Store upload rules (appstore_check.py)"; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          python3 .github/scripts/appstore_check.py Amika-unsigned.ipa | tee -a "$GITHUB_STEP_SUMMARY"; status=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit $status
       - uses: actions/upload-artifact@v4
         with:
           name: Amika-unsigned-ipa

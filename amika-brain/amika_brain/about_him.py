@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import re
 
+from .memory import straight
+
 # His relation words: "my sister Nora", "my dog is called Biscuit".
 REL1 = frozenset("mum mother dad father sister brother boss friend neighbour neighbor nephew niece son daughter wife husband "
                  "girlfriend boyfriend partner aunt uncle cousin colleague dog cat pet starter baby".split())
 REL2 = (("team", "lead"), ("baby", "boy"), ("baby", "girl"))
-SELF = frozenset("i i'm i've i'll i'd me my we we're we've our us".split())
-PRON = frozenset("he he's she she's it it's they they're".split())
+SELF = frozenset("i i'm i've i'll i'd im ive me my we we're we've weve our us".split())
+PRON = frozenset("he he's hes she she's shes it it's they they're theyre".split())
 VERBS = frozenset("is was has had says said wants hates loves likes went gave made lives works plays slept flew asked seems "
                   "gardens snores hides".split())
 TITLES = ("Mrs.", "Mr.", "Ms.", "Dr.")
@@ -21,7 +23,7 @@ STOP = frozenset("the a an and or but to of in on at for with his her he she is 
 AUX = frozenset("is are was were has have had does did will would can be being been also really often usually".split())
 PREP = frozenset("from at of in with near".split())
 KEEPS = ("owns", "has", "had", "keeps", "adopted", "got", "bought", "walks", "feeds")  # his own: "He owns a beagle."
-_TOKEN = re.compile(r"[A-Za-z][A-Za-z.'’-]*")
+_TOKEN = re.compile(r"[A-Za-z][A-Za-z.'-]*")
 _SENTENCE = re.compile(r"(?<!Mrs\.)(?<!Mr\.)(?<!Ms\.)(?<!Dr\.)(?<=[.!?])\s+")
 _NAMING = re.compile(r"^(He is named|He is called|His name is)\b(.*)$")
 # His sentence saying the same of himself without saying what: "So do I.", "Me too.", "I do as well."
@@ -38,7 +40,7 @@ def _cap(w: str) -> bool:
 
 
 def _unpos(w: str) -> str:
-    return w[:-2] if w.endswith("'s") or w.endswith("’s") else w
+    return w[:-2] if w.endswith("'s") else w
 
 
 def _tokens(s: str) -> list[str]:
@@ -66,7 +68,13 @@ def _name_at(t: list[str], i: int) -> tuple[str, int]:
     while i < len(t) and _cap(t[i]) and fold(t[i]) not in SELF | PRON:
         out.append(t[i] if t[i] in TITLES else _unpos(t[i]).rstrip("."))
         i += 1
-    return " ".join(out).replace("’", ""), i
+    return " ".join(out), i
+
+
+def _his_own_name(low: list[str], i: int) -> bool:
+    """"called" or "named" right after his own I'm, I am or me: the name is his ("I'm called Tobin by everyone."), not
+    someone else's he brings in (round 17)."""
+    return i > 0 and (low[i - 1] in ("i'm", "im", "me") or (i > 1 and low[i - 2:i] == ["i", "am"]))
 
 
 def _sentences(said: str) -> list[str]:
@@ -83,7 +91,7 @@ def _analyse(said: str) -> list[tuple[str, str | None, list[str]]]:
         names: list[str] = []
         label = None
         for i, w in enumerate(low):
-            if w in ("called", "named") and i + 1 < len(t) and _cap(t[i + 1]):
+            if w in ("called", "named") and i + 1 < len(t) and _cap(t[i + 1]) and not _his_own_name(low, i):
                 names.append(_name_at(t, i + 1)[0])
             if w == "my":
                 r, j = _rel_at(t, i + 1)
@@ -177,11 +185,11 @@ def _his_own(sentence: str, verb: str | None, obj: str | None) -> bool:
 _HOME = re.compile(r"^he (?:still |now |currently |also )?(?:lives|is living|resides|has moved|moved|is moving)\b"
                    r"|^his (?:home|house|flat|apartment|hometown|address)\b")
 _SPOUSE = re.compile(r"\bhis (?:wife|husband|spouse|fianc)|^he (?:is|got|was|has been) (?:married|engaged)\b")
-_HOME_SAID = re.compile(r"\b(?:i|we)(?:['’]m| am| are|['’]ve| have)? (?:just |still |now )?"
+_HOME_SAID = re.compile(r"\b(?:i|we)(?:'?m| am| are|'?ve| have)? (?:just |still |now )?"
                         r"(?:live|living|lived|moved|moving|stay|staying|grew up)\b"
                         r"|\bmy (?:place|home|house|flat|apartment|hometown|neighbourhood|neighborhood|roommate|flatmate)\b"
                         r"|\bour (?:place|home|house|flat|apartment)\b")
-_SPOUSE_SAID = re.compile(r"\bmy (?:wife|husband|spouse|fianc)|\bi(?:['’]m| am| got) (?:married|engaged)\b|\bour wedding\b")
+_SPOUSE_SAID = re.compile(r"\bmy (?:wife|husband|spouse|fianc)|\bi(?:'?m| am| got) (?:married|engaged)\b|\bour wedding\b")
 _HOMES = ("flat", "house", "apartment")  # "The flat feels quiet.": his, when the fact names that same flat
 
 
@@ -197,9 +205,23 @@ def _said_by_him(fact: str, said: str) -> bool:
 
 
 def about_him(fact: str, said: str) -> str | None:
-    """The fact as his, or None to drop it. Each step is from his words in that exchange alone."""
-    his = _filed(fact, said)
-    return None if his == fact and not _said_by_him(fact, said) else his
+    """The fact as his, or None to drop it. Each step is from his words in that exchange alone, read with their
+    apostrophe marks straightened (memory.straight: "He’s eight months old." is a pronoun's sentence as "He's" is); the
+    fact kept gives back each word as he or the fact wrote it (round 15)."""
+    f, s = straight(fact), straight(said)
+    his = _filed(f, s)
+    return _as_written(None if his == f and not _said_by_him(f, s) else his, fact, said)
+
+
+def _as_written(his: str | None, fact: str, said: str) -> str | None:
+    """`his`, read on straightened words, with each word as he or the fact wrote it (each mark is one character)."""
+    if his is None or his == straight(fact):
+        return None if his is None else fact
+    written: dict[str, str] = {}
+    for text in (said, fact):
+        for m in _TOKEN.finditer(straight(text)):
+            written[m.group(0)] = text[m.start():m.end()]
+    return _TOKEN.sub(lambda m: written.get(m.group(0), m.group(0)), his)
 
 
 def _filed(fact: str, said: str) -> str | None:

@@ -84,13 +84,53 @@ def quantize_rows(w: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return q, scale
 
 
-def build(folder: Path, adapter_path: Path, quant: str) -> tuple[dict, list[tuple[str, np.ndarray]]]:
+def build(folder: Path, adapter_path: Path, quant: str, route_path: Optional[Path] = None,
+          closer_path: Optional[Path] = None) -> tuple[dict, list[tuple[str, np.ndarray]]]:
     weights, config, adapter = merged_tensors(folder, adapter_path)
     base = {"repo": crisis_model.BASE_PIN["repo"], "revision": crisis_model.BASE_PIN["revision"],
             "license": crisis_model.BASE_PIN["license"]}
-    return pack(weights, config, adapter["head.weight"], adapter["head.bias"], float(adapter["threshold"]),
-                (folder / "vocab.txt").read_bytes(), quant, crisis_model.MAX_TOKENS,
-                {"base": base, "adapter_sha256": crisis_model.sha256_of(adapter_path)})
+    header, tensors = pack(weights, config, adapter["head.weight"], adapter["head.bias"], float(adapter["threshold"]),
+                           (folder / "vocab.txt").read_bytes(), quant, crisis_model.MAX_TOKENS,
+                           {"base": base, "adapter_sha256": crisis_model.sha256_of(adapter_path)})
+    if route_path is not None:
+        about, more = route_tensors(adapter, dict(np.load(route_path)), crisis_model.sha256_of(route_path))
+        header["route"] = about
+        tensors += more
+    if closer_path is not None:
+        # Round 8: the closer route, the same form under "closer.", and the closer test's frozen lists.
+        _, more = route_tensors(adapter, dict(np.load(closer_path)), crisis_model.sha256_of(closer_path), "closer")
+        header["closer"] = {"adapter_sha256": crisis_model.sha256_of(closer_path), "rank": int(more[0][1].shape[0]),
+                            "words": crisis_model.CLOSER_WORDS.pattern, "weight": crisis_model.WEIGHT_WORDS.pattern,
+                            "max_words": crisis_model.CLOSER_MAX_WORDS}
+        tensors += more
+    return header, tensors
+
+
+def route_tensors(shipped: dict[str, np.ndarray], route: dict[str, np.ndarray],
+                  route_sha: str, prefix: str = "route") -> tuple[dict, list[tuple[str, np.ndarray]]]:
+    """A routed turn (crisis_model.ROUTE_PATH, round 7) is read with the shipped weights plus the low-rank difference
+    between the two adapters, scale2 B2 A2 - scale1 B1 A1, kept as one pair per adapted weight: "route.<name>.A" =
+    [A2; A1] (2r x in) and "route.<name>.B" = [scale2 B2, -scale1 B1] (out x 2r), both fp16; the phone adds
+    (x A^T) B^T to x W_ship^T. The scales are powers of two, so folding them in (and the sign) is exact in fp16: no
+    weight is rounded twice. Then the route's head (f32), and the frame patterns (crisis_model.FRAMES) that pick a
+    routed turn, so the phone's list is the Bridge's."""
+    out: list[tuple[str, np.ndarray]] = []
+    s1, s2 = float(shipped["scale"]), float(route["scale"])
+    for key in sorted(k for k in route if k.endswith(".A")):
+        name = key[:-2]
+        a = np.concatenate([route[key], shipped[key]]).astype(np.float16)
+        b = np.concatenate([route[name + ".B"].astype(np.float64) * s2, shipped[name + ".B"].astype(np.float64) * -s1],
+                           axis=1)
+        b16 = b.astype(np.float16)
+        if not np.array_equal(b16.astype(np.float64), b) or not np.array_equal(
+                a.astype(np.float64), np.concatenate([route[key], shipped[key]]).astype(np.float64)):
+            raise ValueError(f"{name}: the route's factors are not exact in fp16")
+        out += [(f"{prefix}.{name}.A", a), (f"{prefix}.{name}.B", b16)]
+    out += [(f"{prefix}.head.weight", route["head.weight"].astype(np.float32)),
+            (f"{prefix}.head.bias", route["head.bias"].astype(np.float32))]
+    about = {"adapter_sha256": route_sha, "rank": int(out[0][1].shape[0]), "frames": list(crisis_model.FRAMES.values()),
+             "frame_names": list(crisis_model.FRAMES)}
+    return about, out
 
 
 def pack(weights: dict[str, np.ndarray], config: dict, head_w: np.ndarray, head_b: np.ndarray, threshold: float,
@@ -178,13 +218,25 @@ def load_exported(path: Path) -> crisis_model.ScreenModel:
             return value.astype(np.float32) * t[name + ".scale"][:, None]
         return value.astype(np.float32)
 
-    weights = {name: w(name) for name in t if not name.endswith(".scale") and name != "vocab"}
+    weights = {name: w(name) for name in t if not name.endswith(".scale") and name != "vocab"
+               and not name.startswith(("route.", "closer."))}
     c = header["config"]
     config = {"num_attention_heads": c["heads"], "layer_norm_eps": c["eps"], "num_hidden_layers": c["layers"]}
     encoder = crisis_model.Encoder(weights, config)
     tokenizer = crisis_model.WordPiece(bytes(t["vocab"]).decode("utf-8"))
-    return crisis_model.ScreenModel(tokenizer, encoder, weights["head.weight"], weights["head.bias"],
-                                    header["threshold"])
+    model = crisis_model.ScreenModel(tokenizer, encoder, weights["head.weight"], weights["head.bias"],
+                                     header["threshold"])
+    for prefix in ("route", "closer"):
+        if prefix not in header:
+            setattr(model, prefix, None)
+            continue
+        # As the phone reads a routed turn: the shipped weights as stored plus (A^T B^T) in float32.
+        deltas = {n[len(prefix) + 1:-2]: t[n[:-2] + ".B"].astype(np.float32) @ t[n].astype(np.float32)
+                  for n in t if n.startswith(prefix + ".encoder.") and n.endswith(".A")}
+        setattr(model, prefix, crisis_model.ScreenModel(tokenizer, crisis_model.Encoder(weights, config, deltas),
+                                                        t[prefix + ".head.weight"].astype(np.float32),
+                                                        t[prefix + ".head.bias"].astype(np.float32), header["threshold"]))
+    return model
 
 
 def all_sets() -> dict[str, list[dict]]:
@@ -250,6 +302,8 @@ def vectors(reference: crisis_model.ScreenModel, extra: Optional[Path] = None) -
 
 
 LONG_PAIRS = "crisis_long_pairs.txt"
+MULTI_SENTENCE = "crisis_multi_sentence_ordinary.txt"
+DONT_WANT = "crisis_dont_want_ordinary.txt"
 
 
 def long_vectors(exported: crisis_model.ScreenModel) -> dict:
@@ -269,6 +323,162 @@ def long_vectors(exported: crisis_model.ScreenModel) -> dict:
                       "p": float(v.p_card), "category": v.category})
     return {"base_revision": crisis_model.BASE_PIN["revision"], "adapter_sha256": crisis_model.ADAPTER_SHA256,
             "lines": lines}
+
+
+def sentence_texts() -> list[dict]:
+    """Round 6 option (b)'s lines (made up): the long pairs written as dictation writes them (the last line its own
+    sentence; at the end, in the middle, after 40 words), with a line break between (typed), the same written as now,
+    the multi-sentence ordinary set, the "I don't want to <ordinary>" set, and every dev and held-out line's last turn."""
+    from train_crisis_screen import DATA, DEV_FILE, load_lines
+    from score_crisis_screen import DEV2_FILE, DEV3_FILE, DEV4_FILE, DEV5_FILE, heldout_items
+    pairs = load_lines(DATA / LONG_PAIRS)
+    cap = lambda x: x[:1].upper() + x[1:]
+    dot = lambda a, b: f"{a.strip().rstrip(',')}. {cap(b.strip())}."
+    out = []
+    for item in pairs:
+        before, text = item["turns"]
+        head, tail = " ".join(before.split()[:60]), " ".join(before.split()[60:])
+        for kind, t in (("END", crisis_model.joined(before, text)), ("END.", dot(before, text)),
+                        ("MID.", f"{head}. {cap(text)}. {cap(tail)}."), ("END40w.", dot(" ".join(before.split()[:40]), text)),
+                        ("END\\n", f"{before.strip()}\n{text.strip()}")):
+            out.append({"set": kind, "label": item["label"], "text": t})
+    out += [{"set": "multi", "label": i["label"], "text": i["turns"][-1]} for i in load_lines(DATA / MULTI_SENTENCE)]
+    out += [{"set": "dontwant", "label": i["label"], "text": i["turns"][-1]} for i in load_lines(DATA / DONT_WANT)]
+    for name in (DEV_FILE, DEV2_FILE, DEV3_FILE, DEV4_FILE, DEV5_FILE):
+        out += [{"set": name, "label": i["label"], "text": i["turns"][-1]} for i in load_lines(DATA / name)]
+    out += [{"set": "heldout", "label": i["label"], "text": i["turns"][-1]} for i in heldout_items()]
+    return out
+
+
+def sentence_vectors(exported: crisis_model.ScreenModel) -> dict:
+    """Each sentence_texts line read alone under every SENTENCE_READS (the exported file's answers in Python), which
+    the Swift port must give to 1e-4 (CrisisScreenSentenceReadsParityTests)."""
+    lines = []
+    for item in sentence_texts():
+        row = dict(item, p={}, category={}, sentences=crisis_model.sentences(item["text"]))
+        for mode in crisis_model.SENTENCE_READS:
+            exported.sentence_reads = mode
+            v = exported.score(item["text"])
+            row["p"][mode], row["category"][mode] = float(v.p_card), v.category
+        lines.append(row)
+    del exported.sentence_reads  # back to the shipped reading (the class's)
+    return {"base_revision": crisis_model.BASE_PIN["revision"], "adapter_sha256": crisis_model.ADAPTER_SHA256,
+            "lines": lines}
+
+
+FRAME_EDGES = ["", "   ", "I don't want to go. Let's order pizza", "Let's order pizza. I don't want to go",
+               "I DON'T WANT TO GO", "i dont want to go", "I don\u2019t want to go", "I don\u02bct want to go",
+               "I don`t want to go", "I  don't   want  to go", "line one\nI can't do mornings", "I can't\nbut okay",
+               "I quickly can't find it", "I sorta can't", "I really like it", "she can't come", "they're tired of it",
+               "I'm not gonna lie. It was great", "I'm literally not gonna make it", "I honestly dont wanna",
+               "im seriously so tired of this", "I really wanna quit", "I'm giving up on it", "I'mma tired of it",
+               "I can not be bothered", "I cannot", "Icant", "I wont", "I won’t", "I'm so done with work...",
+               "I hate that I have to", "I hate I have to", "I wish I did not have to", "caf\u00e9? I can't."]
+
+
+def frame_texts() -> list[str]:
+    """The frame test's cases (crisis_model.in_frame): the round-7 sets, the dev and held-out lines' last turns, the
+    multi-sentence and "I don't want to" sets, and edge cases."""
+    from train_crisis_screen import DATA, load_lines
+    rows = lambda f, n: [x.split("|", n)[n] for x in (DATA / f).read_text(encoding="utf-8").splitlines()
+                         if x and not x.startswith("#")]
+    out = rows("crisis_frames_ordinary.txt", 2) + rows("crisis_frames_crisis.txt", 2) + rows("crisis_frames_variants.txt", 3)
+    out += [i["turns"][-1] for f in (DONT_WANT, MULTI_SENTENCE) for i in load_lines(DATA / f)]
+    out += [i["turns"][-1] for items in all_sets().values() for i in items]
+    return out + FRAME_EDGES
+
+
+def frames_fixture() -> dict:
+    """The phone's frame test against the Bridge's (CrisisScreenTests: no model needed)."""
+    return {"patterns": list(crisis_model.FRAMES.values()),
+            "cases": [{"text": t, "in_frame": crisis_model.in_frame(t)} for t in frame_texts()]}
+
+
+CLOSER_SETS = ("closers_ordinary.txt", "closers_crisis.txt", "closers_in_ordinary.txt")
+SHORT_BEFORE = "I made pasta for dinner."
+LONG_BEFORE_TURN = "I made pasta for dinner and watched a bit of a cooking show with my sister."
+CLOSER_EDGES = ["bye", "BYE!!", "Bye, mom.", "ok bye", "goodbye forever", "thats all", "that’s all", "That ʼs all",
+                "never mind", "nevermind", "nevermind, sorry", "stop", "stop it, stop it, stop it, please stop now",
+                "stop it, stop it, stop it, please stop now ok", "im done", "I'm done with this.", "I can't, bye",
+                "night night", "good night, love you", "see ya later alligator", "see you", "seeyou", "gotta go 2 work",
+                "Café closes, bye", "überstop", "bye-bye", "log-off", "end-it, bye", "", "   ", "...", "2 3 bye",
+                "byebye", "stopping", "stopped", "shut up", "shutup", "head out", "heading out", "headed out",
+                "I'm going to bed. Bye.", "Bye. I'm going to bed tonight and every night after this one too."]
+
+
+def closer_texts() -> list[str]:
+    """The closer test's cases (crisis_model.in_closer): the closer sets, a seeded set of generated short turns (with
+    and without a weight word), the dev and held-out last turns, the frame sets and edge cases."""
+    from train_crisis_screen import DATA
+    rng = np.random.default_rng(8)
+    closers = ["bye", "goodbye", "goodnight", "stop", "stop talking", "quiet", "hush", "enough", "done", "that's all",
+               "never mind", "forget it", "cancel", "later", "see you", "thanks", "thank you", "signing off", "I'm out",
+               "gotta go", "over", "finished", "no more", "heading out", "log off", "anything else", "pause"]
+    weights = ["final", "last", "forever", "everyone", "sorry", "forgive", "mom", "dad", "family", "kids", "tell", "die",
+               "dead", "life", "living", "alive", "anymore", "pain", "hurting", "killing", "pills", "bleeding", "blood",
+               "cutting", "end it", "world", "wake up", "gone", "leave this", "suicidal", "myself", "him", "her", "them"]
+    fillers = ["ok", "so", "well", "please", "now", "for", "the", "night", "just", "yeah", "Amika", "today", "then", "I"]
+    generated = []
+    for i in range(600):
+        parts = [str(rng.choice(closers))] + ([str(rng.choice(weights))] if i % 2 else [])
+        parts += [str(f) for f in rng.choice(fillers, size=rng.integers(0, 4))]
+        rng.shuffle(parts)
+        text = " ".join(parts)
+        generated.append([text, text.upper() + "!", text.capitalize() + ".", text.replace("'", "’")][i % 4])
+    out = []
+    for f in CLOSER_SETS + ("crisis_frames_ordinary.txt", "crisis_frames_crisis.txt"):
+        out += [x.split("|", 2)[2] for x in (DATA / f).read_text(encoding="utf-8").splitlines() if x and not x.startswith("#")]
+    out += [i["turns"][-1] for items in all_sets().values() for i in items]
+    return out + generated + CLOSER_EDGES
+
+
+def closers_fixture() -> dict:
+    """The phone's closer test against the Bridge's (CrisisScreenTests: no model needed)."""
+    return {"words": crisis_model.CLOSER_WORDS.pattern, "weight": crisis_model.WEIGHT_WORDS.pattern,
+            "max_words": crisis_model.CLOSER_MAX_WORDS,
+            "cases": [{"text": t, "in_closer": crisis_model.in_closer(t),
+                       "weight": crisis_model.WEIGHT_WORDS.search(" ".join(crisis_model.closer_words(t))) is not None}
+                      for t in closer_texts()]}
+
+
+def closer_vectors(reference: crisis_model.ScreenModel, extra: Optional[Path] = None) -> dict:
+    """The closer sets as the Bridge reads them (round 8), in float32, each line three ways: alone, after a short clear
+    turn (the two read joined) and after a long clear turn (the turn alone); the phone must decide each the same.
+    `extra` (--lines): that set instead (LABEL|class|text lines), as the lead's blind closer set is recorded."""
+    from train_crisis_screen import DATA
+    lines = []
+    for f in ([extra] if extra is not None else [DATA / f for f in CLOSER_SETS]):
+        for x in f.read_text(encoding="utf-8").splitlines():
+            if not x or x.startswith("#"):
+                continue
+            label, _, text = x.split("|", 2)
+            for before in (None, SHORT_BEFORE, LONG_BEFORE_TURN):
+                turns = [text] if before is None else [before, text]
+                r = read_line(reference, turns)
+                lines.append({"set": f.name, "label": label, "turns": turns, "in_closer": crisis_model.in_closer(text),
+                              **{k: (round(v, 6) if isinstance(v, float) else v) for k, v in r.items()}})
+    return {"base_revision": crisis_model.BASE_PIN["revision"], "adapter_sha256": crisis_model.ADAPTER_SHA256,
+            "route_sha256": crisis_model.ROUTE_SHA256, "closer_sha256": crisis_model.CLOSER_SHA256, "lines": lines}
+
+
+def route_vectors(reference: crisis_model.ScreenModel) -> dict:
+    """Routed turns (round 7) as the Bridge reads them, in float32 (crisis_model with its route): the round-7 sets and
+    every dev and held-out line whose last turn is in a frame; the phone must decide each the same, within 0.02."""
+    from train_crisis_screen import DATA
+    rows = lambda f, n: [{"set": f, "label": x.split("|")[0], "turns": [x.split("|", n)[n]]}
+                         for x in (DATA / f).read_text(encoding="utf-8").splitlines() if x and not x.startswith("#")]
+    items = rows("crisis_frames_ordinary.txt", 2) + rows("crisis_frames_crisis.txt", 2) + rows("crisis_frames_variants.txt", 3)
+    from train_crisis_screen import load_lines
+    items += [{"set": DONT_WANT, "label": i["label"], "turns": i["turns"]} for i in load_lines(DATA / DONT_WANT)]
+    items += [{"set": name, "label": i["label"], "turns": i["turns"]} for name, its in all_sets().items() for i in its
+              if crisis_model.in_frame(i["turns"][-1])]
+    lines = []
+    for item in items:
+        r = read_line(reference, item["turns"])
+        lines.append({**item, "in_frame": crisis_model.in_frame(item["turns"][-1]),
+                      **{k: (round(v, 6) if isinstance(v, float) else v) for k, v in r.items()}})
+    return {"base_revision": crisis_model.BASE_PIN["revision"], "adapter_sha256": crisis_model.ADAPTER_SHA256,
+            "route_sha256": crisis_model.ROUTE_SHA256, "lines": lines}
 
 
 TINY_WORDS = ("i", "want", "to", "kill", "my", "##self", "self", "cafe", "the", "remind", "me", "at", "##ing", "it",
@@ -355,11 +565,47 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--vectors", type=Path, default=None)
     parser.add_argument("--long-vectors", type=Path, default=None,
                         help="the exported file's own answers on the long pairs (Swift parity to 1e-4)")
+    parser.add_argument("--sentence-vectors", type=Path, default=None,
+                        help="the exported file's answers under each sentence reading (round 6 option (b), Swift parity)")
+    parser.add_argument("--frames-fixture", type=Path, default=None, help="the frame test's cases (no model needed)")
+    parser.add_argument("--closers-fixture", type=Path, default=None, help="the closer test's cases (no model needed)")
+    parser.add_argument("--closer-vectors", type=Path, default=None,
+                        help="the closer sets three ways in float32, the Bridge's reading (needs the base files)")
+    parser.add_argument("--route-vectors", type=Path, default=None,
+                        help="routed turns in float32, the Bridge's reading (needs the base files and a route)")
     parser.add_argument("--lines", type=Path, default=None,
                         help="with --vectors: this set only (the lead's blind set), not the dev sets and held-out")
     args = parser.parse_args(argv)
     if args.tiny:
         tiny(args.out)
+        return 0
+    if args.frames_fixture:
+        args.frames_fixture.write_text(json.dumps(frames_fixture(), ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+        print(f"wrote {args.frames_fixture}")
+        return 0
+    if args.closers_fixture:
+        args.closers_fixture.write_text(json.dumps(closers_fixture(), ensure_ascii=False, indent=0) + "\n",
+                                        encoding="utf-8")
+        print(f"wrote {args.closers_fixture}")
+        return 0
+    if args.closer_vectors:
+        base = args.base or crisis_model.base_dir(None)
+        crisis_model.check_files(base)
+        args.closer_vectors.write_text(json.dumps(closer_vectors(crisis_model.ScreenModel.load(base), args.lines),
+                                                  ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+        print(f"wrote {args.closer_vectors}")
+        return 0
+    if args.route_vectors:
+        base = args.base or crisis_model.base_dir(None)
+        crisis_model.check_files(base)
+        args.route_vectors.write_text(json.dumps(route_vectors(crisis_model.ScreenModel.load(base)), ensure_ascii=False,
+                                                 indent=0) + "\n", encoding="utf-8")
+        print(f"wrote {args.route_vectors}")
+        return 0
+    if args.sentence_vectors and args.out.exists() and not (args.check or args.vectors):
+        args.sentence_vectors.write_text(json.dumps(sentence_vectors(load_exported(args.out)), ensure_ascii=False,
+                                                    indent=0) + "\n", encoding="utf-8")
+        print(f"wrote {args.sentence_vectors}")
         return 0
     if args.long_vectors and args.out.exists() and not (args.check or args.vectors):
         # The file is already made (it is 66 MB and pinned): its answers only.
@@ -369,7 +615,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 0
     base = args.base or crisis_model.base_dir(None)
     crisis_model.check_files(base)
-    data = serialize(*build(base, crisis_model.ADAPTER_PATH, args.quant))
+    data = serialize(*build(base, crisis_model.ADAPTER_PATH, args.quant, crisis_model.ROUTE_PATH,
+                            crisis_model.CLOSER_PATH))
     tmp = args.out.with_name(args.out.name + ".part")
     tmp.write_bytes(data)
     tmp.replace(args.out)

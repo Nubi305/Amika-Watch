@@ -124,6 +124,14 @@ final class DeviceDayUITests: XCTestCase {
         let pocket = values.filter { $0.key.hasPrefix("pocket.") }
             .sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
         print("DEVICE DAY POCKET \(pocket)")
+        // The probe's log filter passes "MEASURE " lines (compile.yml): the numbers a passing run would not show.
+        print("MEASURE DeviceDay pocket.screen.timed=\(values["pocket.screen.timed"] ?? "-") "
+              + "pocket.screen.p95_ms=\(values["pocket.screen.p95_ms"] ?? "-") pocket.screen.late=\(values["pocket.screen.late"] ?? "-")")
+        // A passing run's log holds no message: the numbers go to an attachment the workflow exports.
+        let numbers = XCTAttachment(string: pocket)
+        numbers.name = "device-day-talk-pocket-lines"
+        numbers.lifetime = .keepAlways
+        add(numbers)
         XCTAssertGreaterThanOrEqual(Int(values["pocket.talks"] ?? "") ?? 0, 1, "the Talk never reached the pocket day: \(pocket)")
         XCTAssertGreaterThanOrEqual(Int(values["pocket.screen.timed"] ?? "") ?? 0, 1,
                                     "the Talk's crisis screen has no time in the report: \(pocket)")

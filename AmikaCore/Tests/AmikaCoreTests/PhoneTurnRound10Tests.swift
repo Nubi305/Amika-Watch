@@ -454,7 +454,7 @@ struct AppsWireRound10Tests {
     func iPhone() throws {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
         #expect(model.contains("case .talkInterrupted(let id, _, let heardWords):"))
-        #expect(model.contains("if case .cut(let words) = watchStops.stopped(id, heardWords: heardWords)"))
+        #expect(model.contains("if current, case .cut(let words) = watchStops.stopped(id, heardWords: heardWords)"))  // round 13-c: only a current turn
         #expect(model.contains("Task { await mind.heardCut(id, kept: await herTurn.heardKept(id, words: words)) }"))
         let body = String(model[try #require(model.range(of: "if fromWatch, !speaks { watchStops.began(id) }")).lowerBound...])
         let ended = try #require(body.range(of: "let watchStop = watchStops.ended(id, awayWords: awayWords, herTurn: herEnding.kept != nil)")).lowerBound

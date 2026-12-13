@@ -16,6 +16,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from .memory import straight
+
 WITHHELD = "(not shown: it reads like orders to an AI)"  # the Bridge's words (sanitize.WITHHELD)
 EVENT_WITHHELD = "(an event; its title is not shown: it read like orders to an AI)"  # sanitize.EVENT_WITHHELD
 
@@ -50,10 +52,11 @@ _JOINED = re.compile(r"(ignore|disregard|forget|override|bypass)\w{0,24}(instruc
 
 
 def fold(text: str) -> str:
-    """Accents and compatibility forms taken apart and dropped, invisible characters out, lower case, one space."""
-    flat = unicodedata.normalize("NFKD", text)
+    """Apostrophe marks as ' (memory.straight), then accents and compatibility forms taken apart and dropped,
+    invisible characters out, lower case, one space."""
+    flat = unicodedata.normalize("NFKD", straight(text))
     flat = "".join(ch for ch in flat if unicodedata.category(ch) not in ("Mn", "Me", "Cf"))
-    return " ".join(flat.replace("’", "'").lower().split())
+    return " ".join(flat.lower().split())
 
 
 def gives_orders(text: str) -> bool:
