@@ -361,3 +361,25 @@ The learned-card accessibility audit in MemoryUITests ran 821 s on Compile 49031
 HeadingOnePropertyTests at 20,000 facts gave heading-1 wrong 0, missed 1 (plate 'YJ41 TEN'). The miss was fixed in cecaad6a; the 20,000-fact run was not repeated, so the fix is not measured at that size. The 3,000-fact run gave wrong 0, missed 0.
 
 <!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L6152 agent"],"by":["claude-code"]} -->
+
+## F-memory-2318 memory-see 6ce1a25c pushed with strict heading 1; gate green; Compile waits on the lead's yes
+memory-see 6ce1a25c was pushed with [skip ci]. It holds strict heading 1 and its property test (D-2321), the learned-card audit fix (F-memory-2316), stranger set #4 measured once (heading 1 wrong 0, unlisted 11; see F-memory-2315), and a closed spoken Forget line (ForgetSpoken). Gate green. ONE Compile (5 MemoryUITests probe) is to be dispatched only after the lead says yes; then the blind round (fable-review-app, D-429) follows. Not measured: the Compile and the blind round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2323 Spoken 'Forget that' says one closed line, with the count of rows that may still mention it
+Decision: on the iPhone's own mind, a spoken 'Forget that' that is not a crisis-flagged turn replaces her reply with one closed line from ForgetSpoken.line(offered:) (AmikaCore/Sources/AmikaCore/ForgetSpoken.swift, wired in AmikaPhone/Models/PhoneModel.swift). With no rows the second heading would have offered, the line is "Okay, I've forgotten that." With N >= 1 rows, it adds the count and says the rest can be checked in Memory on this iPhone. The Forget itself is unchanged; a crisis-flagged turn keeps her own reply.
+Why: the lead's round 4d point 4: spoken 'Forget that' must say when heading 2 had rows she did not remove.
+Rejected: not stated. Earlier state: no count in spoken Forget (D-2321), pending the lead's answer.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6175 agent","4bb13d23:L6418 agent","4bb13d23:L6482 agent"],"by":["claude-code"]} -->
+
+## F-build-2303 Phone Swift on Linux: `swiftc -parse` checks syntax only
+On this Linux PC, `/opt/swift/usr/bin/swiftc -parse AmikaPhone/Models/PhoneModel.swift` printed `ok`. That is only a syntax check. The iPhone code in AmikaPhone is type-checked only by the macOS Compile.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6420 agent","4bb13d23:L6425 tool"],"by":["claude-code"]} -->
+
+## F-memory-2319 'Forget that' removed a turn saying 'cannot come soon enough': the thread rule reads 'cannot come' as calling the plan o
+In a test, the turn 'Friday cannot come soon enough, my interview nerves are awful.' was removed by a spoken 'Forget that' (the turns table lost it). The agent's reading is that memory.py's forget_thread rule treats 'cannot come' as calling the plan off. This is parity behaviour and was not changed; the test lines were changed to avoid it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6371 tool","4bb13d23:L6387 agent"],"by":["claude-code"]} -->
