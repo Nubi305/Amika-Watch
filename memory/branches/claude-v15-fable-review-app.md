@@ -275,9 +275,9 @@ Python probe on the lead 9fda6f61 and his-life 91414f61, 309 rows (round 58's 24
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8374 tool","dc57bcd2:L8382 agent","dc57bcd2:L8384 tool","dc57bcd2:L8393 tool","dc57bcd2:L8402 tool"],"by":["claude-code"]} -->
 
 ## F-phone-1206 Round 59: phone-turn fb4eb843 can give a Talk a second fixed line during Delete All
-phone-turn fb4eb843 (round 59, item 59-1, SHOULD): if a Talk's last chunk has come and a resent missing chunk arrives just after the wipe begins, the wipe answers it once and the new 5-second clock answers it again. Two tests in docs/reviews/tests-on-lead/fable_round59_one_line.swift.txt (suite FableRound59OneLine) fail on fb4eb843. On Linux the 78 tests in 8 suites gave 76 passing, the 2 failing, and the 2000 interleaving seeds passing. The interleaving test replays PhoneModel's glue by hand, so the app's await order is not under test. The lead ruled 59-1 fixed before phone-turn's Compile. Doc at abfbca53.
+Round 59: phone-turn fb4eb843 can give a Talk a second fixed line during Delete All (item 59-1, SHOULD): if a Talk's last chunk has come and a resent missing chunk arrives just after the wipe begins, the wipe answers it once and the new 5-second clock answers it again. Fixed at e3f59b79: on Linux `FableRound59OneLine` passes 2 of 2 (they failed at fb4eb843); 49 tests in 8 suites pass with the WatchTurn and FableRound54 suites. Tests: docs/reviews/tests-on-lead/fable_round59_one_line.swift.txt. Doc at abfbca53 and Round 63. The interleaving test replays PhoneModel's glue by hand, so the app's await order is not under test.
 
-<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8264 tool","dc57bcd2:L8271 agent","dc57bcd2:L8272 tool","dc57bcd2:L8275 agent","dc57bcd2:L8294 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["dc57bcd2:L8264 tool","dc57bcd2:L8271 agent","dc57bcd2:L8272 tool","dc57bcd2:L8275 agent","dc57bcd2:L8294 agent","dc57bcd2:L8797 tool","dc57bcd2:L8817 agent"],"by":["claude-code"]} -->
 
 ## F-fable-app-review-1212 Round 60 Swift and Python parity on the lead tree: 309 of 309 rows equal
 On the lead tree 9fda6f61 (round 60 'ld' set, 309 rows), the Swift probe's outputs (out, deed, recall) matched the Python probe's on every row: 0 differ on each field. The his-life 91414f61 (54b) Swift probe was still building at L8499, so its parity is not yet known. Not measured on the phone.
@@ -298,3 +298,22 @@ Read only, not compiled or run. A bare amika://crisis link takes CrisisCard.forL
 Python probe, same 309-row set as round 60, on his-life 210a6c78 (54b2) against 91414f61 (54b). Only row 253 (a month row) differs between the two trees. Unrelated-number rows where the made-up value stays: 0 of 5 on 54b2 (1 of 5 on 54b). Derived values lost: 15 of 30 on both (sum 8 of 12 lost, difference 7 of 12, month 0 of 6). Other counts match 54b. The Swift probe ProbeR53S was still running when the transcript ended.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8695 tool","dc57bcd2:L8703 tool"],"by":["claude-code"]} -->
+
+## D-1209 Review 63-1 is not recorded as a KNOWN_ISSUES line as worded; the lead picks the fix shape
+Decision: the 63-1 finding is not recorded as a known-issue line as worded. The lead and phone-turn choose the fix: keep pre-wipe ids dropped past wipeEnds (the comment at WatchTurnDoor.swift:16-17 already says so; the code clears them), or have the resend carry the Talk's first stamp.
+Why: phone-turn had described an assembler that never completes; the reproduction on e3f59b79 showed the pre-wipe resend is taken as a new turn and its audio handed out (`(handed → 320) == 0` failed), so the wording was wrong.
+Rejected: not stated.
+Why: the finding is confirmed only up to the turn door. Two failing tests reproduce the take and the hand-out there (`docs/reviews/tests-on-lead/fable_round61_resend_after_wipe.swift.txt`). The step where the phone passes that audio to transcription is from reading only, and the lead's own head behaves the same by reading; the tests were not run there.
+Why: how often the window opens on a real phone is not measured. It depends on how long a wipe runs against a resend's delivery time, so the frequency of the finding is not established.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["dc57bcd2:L8800 agent","dc57bcd2:L8817 agent","dc57bcd2:L8823 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1212 Round 62: his-life 54b2 (210a6c78) meets the lead's bars
+Round 62 (his-life 54b2, 210a6c78): meets the lead's bars on all 309 rows of round 60 (run once; these rows were run on 54b, so not blind). Swift = Python on 309 of 309 (reply, recall counter, deed counter). Made-up values from unrelated numbers: 0 of 5 stand (was 1). Derived months lost: 0 of 6. Exactly one reply differs from round 60's 54b column (the month row, whose recall counter rises). Class b whole is still 15 of 30. Lead told it can merge (review commit 9496126a). Not measured on the phone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8776 tool","dc57bcd2:L8778 agent","dc57bcd2:L8779 agent","dc57bcd2:L8784 tool","dc57bcd2:L8785 tool"],"by":["claude-code"]} -->
+
+## F-phone-1208 Round 63: a pre-wipe Talk's resend after the wipe ends is taken and its audio handed out (item 63-1)
+Round 63 (phone-turn e3f59b79, item 63-1, privacy, SHOULD): a Talk said before Delete All whose chunk is resent after the wipe ends is taken as a new turn, and its audio is handed out to be answered about 5 seconds later. Reproduced on Linux at e3f59b79 with docs/reviews/tests-on-lead/fable_round61_resend_after_wipe.swift.txt: `noAudioFromBeforeTheWipeIsHandedOutToBeAnswered()` fails with `(handed → 320) == 0`, and `aResendOfATalkFromBeforeTheWipeIsNotTakenAfterIt()` fails with `(step → .take) != .take`. The lead's 9fda6f61 does the same by reading (WatchTurnDoor.swift: wipeEnds empties dropped at line 134; line 45 reads the chunk's stamp); the lead's tree was not run. The hand-off to transcription is read only. Phone-turn's description of an assembler that never completes was wrong. Not measured: how often the window opens on a real phone. Review commits: cdce05d5 (round 63), ea6a4800 (lead note), on claude/v15-fable-review-app.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8797 tool","dc57bcd2:L8800 agent","dc57bcd2:L8812 tool","dc57bcd2:L8817 agent","dc57bcd2:L8818 tool","dc57bcd2:L8823 agent"],"by":["claude-code"]} -->
