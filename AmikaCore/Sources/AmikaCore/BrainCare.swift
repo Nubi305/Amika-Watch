@@ -187,7 +187,9 @@ public enum BrainRecallCare {
                                && split(sentence.pyRStrip(), BrainRules.recallClause).contains { BrainRules.recallSpokenQ.found($0) })
     }
 
-    static func sentences(_ text: String) -> [String] { PyRe(#"[^.!?]+[.!?]*"#).findall(text) }
+    // (recall_care._sentences, D-470 1) a dot between two digits is part of the number
+    static let sentencePattern = PyRe(#"(?:\d\.(?=\d)|[^.!?])+[.!?]*"#)
+    static func sentences(_ text: String) -> [String] { sentencePattern.findall(text) }
 
     /// Does he ask her to remember something of his or of theirs?
     /// His words as one form at every entry (fable 19-b): MemoryRules.straight, and speech's "whats" as "what's".
@@ -437,6 +439,13 @@ public enum BrainRecallCare {
             var values: Set<Int> = [Int((value * 1000).rounded())]
             if m.group(2) == "k" && value == value.rounded() { values.insert(Int(value)) }
             out.append(values)
+            return String(repeating: " ", count: m.group(0)!.utf16.count)
+        }
+        // (recall_care._DECIMAL, D-470 1) a decimal is one number, kept apart from whole numbers
+        text = BrainRules.recallDecimal.sub(text) { m in
+            let whole = Int(m.group(1)!.replacingOccurrences(of: ",", with: "").asciiDigits)!
+            let frac = Int(String((m.group(2)!.asciiDigits + "00").prefix(3)))!
+            out.append(alone ? [1_000_000_000_000 + whole * 1000 + frac, whole] : [1_000_000_000_000 + whole * 1000 + frac])
             return String(repeating: " ", count: m.group(0)!.utf16.count)
         }
         text = BrainRules.recallKWords.sub(text) { m in m.group(1)! + (m.group(2) != nil ? " thousand five hundred" : " thousand") }
