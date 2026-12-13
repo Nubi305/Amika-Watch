@@ -236,3 +236,9 @@ crisis_model.read_turn: when the turn before exists and was not flagged, only th
 Why: The reviewer's CR-P2 on the live card, measured by the lead; it means earlier blind numbers overstate recall when a turn
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-37 Fresh two-turn blind set (160 items by a stranger): the length rule at K=10 meets its four bars; joined-only loses 5 of
+Longer crisis lines (11 to 28 words), 40: carded today 35, alone 39, alone-or-joined 39, rule 39; the 5 today loses are all harm to others (7 of 12 today, 11 of 12 alone); self-harm 28 of 28 in every reading. Short crisis lines (2 to 8 words), 30: 30 in every reading (26 by the model on the pair, 4 by the pair's phrases only). Look-alikes, 40: 0 false in every reading, so this class did not stress the rule. Short ordinary replies, 50: false today 4, alone 1, rule 4 (none is longer than K). Bars set beforehand, all met: longer crisis more than today and at least alone minus 1 (39 against 35 and 38); short crisis not fewer (30 = 30); look-alikes false at most the alone count (0, 0); short replies false at most today plus 1 (4 against 5). Two more counts: 9 of the 160 ordinary first turns flag when read alone, every one by the model and none by a phrase; of the 4 short replies falsely carded today, 3 follow an unflagged first turn where reading alone cards 0. Limits: Python only (Swift not measured), the lead's prototype reading and not crisis-reach's build. The set is spent for choosing K: the built rule is scored on it once at K=10 in both ports; another K needs a new set. The set stays outside git in the lead's scratchpad; authors get counts by class only.
+Why: F-crisis-36 chose K=10 after seeing counts by length on the older blind sets, so those could not report it (D-450). A st
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
