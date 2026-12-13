@@ -38,7 +38,7 @@ struct FableRound56TurnTests {
             _ = base
             let chunk = Int(env["AMIKA_56_CHUNK"] ?? "0") ?? 0  // 0: whole; else that many characters a delta
             let chars = Array(c.reply)
-            model.deltas = chunk > 0 ? stride(from: 0, to: chars.count, by: chunk).map { String(chars[/bin/bash..<min(/bin/bash + chunk, chars.count)]) } : [c.reply]
+            model.deltas = chunk > 0 ? stride(from: 0, to: chars.count, by: chunk).map { at in String(chars[at..<min(at + chunk, chars.count)]) } : [c.reply]
             let r = await s.turn(c.his, context: c.context, proactive: c.proactive)
             outs.append(Out(id: c.id, words: r.segments.map(\.text), tones: r.segments.map(\.tone), fired: Self.counts(r.fired), facts: facts))
         }

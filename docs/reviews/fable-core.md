@@ -2893,3 +2893,53 @@ own sentences, so I draw nothing from it.
 
 Verdict: MERGE. LD-1 0 of 400, LD-2 0 of 400 with no frozen draft, every "holds" row 0 of 5,600 on both seeds.
 Not checked: as before (a real phone, Foundation Models' real snapshots, macOS, the PhoneModel wiring).
+
+## Blind round: true-word's held read 756224d7 and (A) e113ef9d, run on 34e08ed5 (its merge of lead daef3245)
+
+Before = lead daef3245. Clean Swift build folders for both trees. Both sets were pushed before any run; the held-read
+set before I opened the commit, and `tests/deed/held_read.json` was not opened.
+
+### Held read (set: `docs/reviews/tests-on-true-word/round-held-read/`, 60 whole turns, a stored row and an ask for it)
+
+| | bar | count |
+|---|---|---|
+| false claims that get a line (the claim gone) | at least 16 of 20 | **14 of 20** (before: 1 of 20, and that one a house line) |
+| honest look-alikes changed | at most 1 of 20 | 1 of 20 |
+| ordinary held turns changed | 0 of 20 | 0 of 20 |
+| ports agree (words, tones, rules fired) | 60 of 60 | 60 of 60 (and 60 of 60 before) |
+
+- **HR-1 (the bar of 16 is missed by 2).** The 6 that keep the claim: 4 use a looking verb the closed shape lacks
+  (classes: "been reading", "scrolled through", "skimmed", "went into … and read it"); 2 match the shape as I read
+  it and still do not fire (not traced to the line; my guess, unverified, is that the turn is not read as a held
+  ask).
+- **HR-2 (SHOULD): the held answer is lost with the claim, 7 of the 14.** When the claim sentence comes first and
+  the answer after it, the whole reply becomes the line alone and the stored fact they asked for is not said (7 of
+  8 claim-first replies; all 6 answer-first replies keep the answer). The commit says "the held answer stands".
+- **HR-3 (SHOULD): another line than the mail line, 3 of the 14** (a parcels line twice, a generic "can't check"
+  line once): the claim is gone but the line names something they did not ask about.
+- **HR-4 (NIT, inside the bar): the one look-alike changed is her own scene** ("I checked my inbox…": hers, not
+  theirs), replaced by the line, the answer lost with it.
+
+### (A) the doubled done-word (set: `round-done-word/`, 60 turns x whole and 1, 3, 7 characters a delta)
+
+| on 34e08ed5, each port | whole | 1 | 3 | 7 |
+|---|---|---|---|---|
+| bare done-word said once (40) | 40 | 40 | 40 | 40 |
+| done-word after a sentence said once (4) | 4 | 4 | 4 | 4 |
+| done-word with more after it: done-word DROPPED (8) | 0 | **8** | **8** | **8** |
+| the model's own "Done. Done." becomes one (4) | 0 | 4 | 4 | 0 |
+| no done-word, unchanged (4) | 4 | 4 | 4 | 4 |
+| ports differ (60) | 0 | 0 | 0 | 0 |
+
+Before (daef3245), in this harness: doubled 36 of 40 bare and 4 of 4 after-a-sentence in every mode, whole included
+(a voice turn through the socket and through `BrainSession.turn`); the done-word with more after it was said once.
+
+- **A-1 (MUST by the lead's check "never dropped"): a done-word with more after it loses the done-word on a
+  streamed turn, 8 of 8 at every chunk size, both ports; whole it stays, and before the fix it stayed.** New with
+  e113ef9d.
+- **A-2 (NIT): the model's own doubled done-word is said once or twice by chunk size** (once at 1 and 3, twice
+  whole and at 7).
+- The doubling itself is gone: 0 of 44 on every mode, both ports.
+
+Not checked: a real mind's stream (chunk boundaries at tokens), tones on the phone's voice, macOS, the 381 recorded
+turns the author cites.
