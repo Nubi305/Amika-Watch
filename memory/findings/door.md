@@ -80,3 +80,9 @@ An id can sit in assemblers and in refusing at once: wipeAssemblers answers it (
 Why: fable-review-app part 2, 2026-12-13, reproduced on Linux with two failing tests (78 tests in 8 suites: 76 pass, its 2 fa
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-door-14 Round 63: a pre-wipe Talk's resent chunk landing after the wipe ended is taken by the door and handed out; the app's own
+59-1 is fixed (the reviewer's two one-line tests pass; a property over 3000 seeds). 63-1: the Watch's resend carries the resend's time, wipeEnds empties the dropped ids, so chunk() takes it as a new assembler and after about 6 to 7 s the door hands the audio out as proceedWithGaps (320 bytes in the test). phone-turn's replay says answerAudio then stops at its gone(id) check because the wipe fenced every turn heard before it (64 ids remembered), so nothing is transcribed, answered or stored, but the busy notice ends and the turn reports begin and end. The reviewer read the last step only. Ruling: the door itself must refuse: dropped ids stay dropped past wipeEnds for droppedFor (what the comment already says) so the late line is still given, and answerAudio returns before turnTaken when the id is gone; the reviewer's two tests are the judge, before phone-turn's Compile. How often the window opens on real devices: not measured.
+Why: fable-review-app's two failing tests on phone-turn e3f59b79 (docs/reviews/tests-on-lead/fable_round61_resend_after_wipe.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

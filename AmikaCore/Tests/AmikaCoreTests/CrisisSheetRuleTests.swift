@@ -44,6 +44,49 @@ struct CrisisSheetRuleTests {
     }
 }
 
+/// The lead's ruling (round 57): a link is an ask. amika://crisis shows its card even with Settings > Crisis support's
+/// card switched off; every card the app shows by itself keeps to the switch.
+@Suite("The crisis link's card and the switch in Settings")
+struct CrisisLinkCardSwitchTests {
+    private static func settings(card on: Bool) -> AmikaSettings {
+        var settings = AmikaSettings()
+        settings.crisisCard = on
+        return settings
+    }
+
+    @Test func aLinkShowsItsCardWithTheSwitchOffAndOn() {
+        for on in [false, true] {
+            let card = CrisisCard.forLinkOpened(care: nil, settings: Self.settings(card: on), region: "US")
+            #expect(card == CrisisCard.forLink(settings: Self.settings(card: on), region: "US"))
+            #expect(card?.rows.isEmpty == false && card?.title == CrisisCard.title)
+            // The bare link's card is the self-harm one (no harm-to-others line).
+            #expect(card?.lines.first == CrisisCard.line)
+        }
+    }
+
+    @Test func aFlaggedReplyOrIntentVerdictGetsNoCardWithTheSwitchOff() {
+        let flagged = CareNotice(categories: [.selfHarm])
+        let off = Self.settings(card: false)
+        #expect(CrisisCard.forReply(flagged, settings: off, region: "US") == nil)
+        // A link carrying a flagged intent turn's verdict is the app's screening: off means no card, not the link's.
+        #expect(CrisisCard.forLinkOpened(care: flagged, settings: off, region: "US") == nil)
+        let on = Self.settings(card: true)
+        #expect(CrisisCard.forLinkOpened(care: flagged, settings: on, region: "US") ==
+                CrisisCard.forReply(flagged, settings: on, region: "US"))
+        let others = CareNotice(categories: [.harmToOthers])
+        #expect(CrisisCard.forLinkOpened(care: others, settings: on, region: "US")?.lines.first == CrisisCard.othersLine)
+    }
+
+    @Test func aDroppedFlaggedTurnGetsNoCoverWithTheSwitchOff() {
+        // The rule still names the care (the hook's first step); the card the hook asks for is forReply's: none.
+        let care = CareNotice(categories: [.selfHarm])
+        let sheet = CrisisSheetRule.sheet(for: .flagged(care), source: .typed, turnOpen: false, cardShown: false)
+        #expect(sheet == care)
+        #expect(CrisisCard.forReply(sheet, settings: Self.settings(card: false), region: "US") == nil)
+        #expect(CrisisCard.forReply(sheet, settings: Self.settings(card: true), region: "US") != nil)
+    }
+}
+
 /// The app's side of 42-3 and 49-4, read from its source (the app does not compile on Linux).
 @Suite("The crisis cover's wiring in the app")
 struct CrisisCoverWiringTests {
@@ -95,5 +138,37 @@ struct CrisisCoverWiringTests {
         #expect(navigator.contains("private(set) var crisisCard: ShownCrisisCard?"))
         let app = try Self.source("AmikaPhone/AmikaPhoneApp.swift")
         #expect(app.contains("CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front"))
+    }
+
+    /// Reviewer round 57-3: a window the scene shows while the card is up is hidden from VoiceOver too, and given back
+    /// at Done with the others. VoiceOver itself is not measured.
+    @Test func aWindowShownWhileTheCardIsUpIsHiddenAndGivenBack() throws {
+        let cover = try Self.source("AmikaPhone/Intents/CrisisCardCover.swift")
+        #expect(cover.contains("name: UIWindow.didBecomeVisibleNotification, object: nil)"))
+        #expect(cover.contains("if watch == nil { watch = WindowWatch { CrisisCardCover.shared.quiet($0) } }"))
+        #expect(cover.contains("for other in scene.windows where other !== cover { quiet(other) }"))
+        // One path hides a window: the scene's own, not the card's, kept to give back.
+        let quiet = try ResilienceAuditTests.body(of: "private func quiet(_ other: UIWindow)", in: cover)
+        #expect(quiet.contains("other !== window, other.windowScene === window.windowScene"))
+        #expect(quiet.contains("other.accessibilityElementsHidden = true\n        quieted.append(other)"))
+        #expect(cover.components(separatedBy: "accessibilityElementsHidden = true").count == 2)
+        // Done stops the watch before giving the windows back.
+        #expect(cover.contains("watch = nil  // no more windows to hide\n                for other in quieted { other.accessibilityElementsHidden = false }"))
+    }
+
+    /// The link path: a bare link through forLink (the switch does not hold it back), a verdict through forReply.
+    @Test func theLinkUsesItsOwnCardAndTheHookKeepsToTheSwitch() throws {
+        let navigator = try Self.source("AmikaPhone/Services/Notifications.swift")
+        #expect(navigator.contains("let card = CrisisCard.forLinkOpened(care: care, settings: settings) {"))
+        #expect(!navigator.contains("CrisisCard.forReply(care ?? "))
+        let cover = try Self.source("AmikaPhone/Intents/CrisisCardCover.swift")
+        #expect(cover.contains("let card = CrisisCard.forReply(care, settings: model.settings) else { return }"))
+        #expect(!cover.contains("forLink"))
+        // The UI test's switch (WaysInUITests) is read only under -AmikaUITest.
+        let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
+        #expect(model.contains("""
+        if arguments.contains("-AmikaUITest"), arguments.contains("-AmikaUITestCrisisCardOff") { settings.crisisCard = false }
+        """))
+        #expect(model.components(separatedBy: "AmikaUITestCrisisCardOff").count == 3)  // the comment and the check
     }
 }

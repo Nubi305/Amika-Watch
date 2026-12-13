@@ -454,3 +454,61 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows chained sleeps running norm…
 
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2397 agent","8bf8fdb8:L2531 agent"],"by":["claude-code"]} -->
+
+## F-tools-1806 A chained sleep is blocked even at 60 s
+Running sleep 60; ls -la ... (unverified) in one Bash call was blocked with the error 'Blocked: sleep 60 followed by: ls -la ... To wait for a condition, use Monitor with an until-loop'. Use Monitor with an until-loop, or run_in_background, to wait for a background output file.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8240 tool"],"by":["claude-code"]} -->
+
+## F-tools-1908 Python heredoc edit of amika-brain files fails when the anchor text has escaped quotes
+A Python heredoc s.index(...) (unverified)/`assert s.count(old)==1` edit of `amika_brain/honesty.py` failed with `ValueError: substring not found`, and a later edit returned "[This command modified 1 file you've previously read: amika_brain/honesty.py. Call Read before editing.]". What worked: replace the block by line range with sed (after `grep -n` for the line numbers), or write the new block to a file and splice it in.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9449 tool","1636f301:L9453 agent","1636f301:L9455 tool","1636f301:L9469 agent","1636f301:L9512 tool"],"by":["claude-code"]} -->
+
+## F-tools-1909 Installing llama-cpp-python or the project's Linux llama.cpp build through Bash was refused by the auto-mode check
+Installing llama-cpp-python through Bash was refused by the auto-mode check. Tried: pip install llama-cpp-python (unverified) into a scratch venv (`llvenv`, CMAKE_ARGS=-DGGML_NATIVE=ON), run in the background via Bash. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The same refusal came for `bash tools/mind/build_llama_linux.sh` (project's pinned Linux llama.cpp build, TAG=b13004) (L10471). Worked instead: the pinned GGUF downloads through `tools/gguf_model.py fetch` (huggingface.co reachable, sha256 checked). Running the model needs the user's permission.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10394 agent","1636f301:L10395 tool","1636f301:L10396 tool","1636f301:L10471 tool"],"by":["claude-code"]} -->
+
+## F-tools-1910 ollama.com is not reachable from this session
+Checked with curl: https://ollama.com/install.sh returned 000 and https://github.com/ollama/ollama/releases/latest returned 403; the agent-proxy reported ollama.com:443 connect_rejected, HTTP 403. huggingface.co returned 200 for the pinned gemma-3-4b-it Q4_K_M file. So Ollama cannot be installed here; the GGUF route through a llama.cpp runtime is the only local option, and it needs a permitted install.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10389 tool"],"by":["claude-code"]} -->
+
+## F-tools-1911 Re-dump a JSON fixture with the original formatting to keep the git diff small
+honesty.json was first rewritten by json.dumps with default settings: the git diff was 4812 lines (3092 insertions, 1720 deletions). Re-dumping with json.dumps(d, indent=2, ensure_ascii=False) + "\n" (unverified) (the format the file already used) gave 1374 lines changed (1373 insertions, 1 deletion). Use that format for fixture edits.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12084 tool","1636f301:L12088 tool","1636f301:L12092 agent","1636f301:L12093 tool"],"by":["claude-code"]} -->
+
+## F-tools-1912 Git index error when building a tree from a branch with uncommitted memory/ changes
+Tried: git read-tree 2140168a into a temporary index after git add memory, then git rm -r -q --cached memory. It failed with: error: the following files have staged content different from both the file and the HEAD, listing memory/ files (use -f to force removal).
+Worked: git write-tree --prefix=memory/ to get the memory tree, then in the temporary index git rm -r -q -f --cached memory, git read-tree --prefix=memory/ with that tree, and git write-tree for the commit tree.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13221 tool","1636f301:L13225 agent","1636f301:L13226 tool"],"by":["claude-code"]} -->
+
+## F-tools-1913 context-librarian save takes --kind, not --type
+node .context-librarian/cli.mjs save --type ... (unverified) fails with `unknown flag --type for save`. Use `--kind rule|decision|finding` (see `node .context-librarian/cli.mjs save --help`).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13674 tool","1636f301:L13675 tool","1636f301:L13678 agent"],"by":["claude-code"]} -->
+
+## F-tools-97200 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained `sleep 20; cd…
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L3806 agent","01e77706:L3807 tool","01e77706:L6022 agent","01e77706:L6023 tool"],"by":["claude-code"]} -->
+
+## F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat)
+Bash until-loops that wait for a check file with timeout 590000 or 600000 were moved to the background: 'Command did not complete within its 600s timeout and was moved to the background'. Use a background wait (run_in_background) and read its output file, as F-tools-17700 and F-tools-50 say.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6736 tool","01e77706:L6758 tool","01e77706:L6904 tool","01e77706:L6988 tool"],"by":["claude-code"]} -->
+
+## F-tools-97202 context-librarian stopped saving notes over its weekly budget
+context-librarian has not saved notes since 09:48 UTC because it is over its weekly cost budget. Running `context-librarian doctor` shows why. Until it is resolved, notes can only be committed by hand (memory/ files).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7012 agent"],"by":["claude-code"]} -->

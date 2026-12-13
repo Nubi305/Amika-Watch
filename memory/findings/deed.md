@@ -169,9 +169,10 @@ deed_care.py's calendar STRONG pattern (the branch '(?:added|moved|put|pencilled
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8704 tool","1636f301:L8709 tool","1636f301:L8724 agent","1636f301:L8725 tool"],"by":["claude-code"]} -->
 
 ## F-deed-1917 tools/deed_vectors.py picks up every deed set file, including owner52.json
-tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/tests/deed/ and in amika-brain/tests/deed/blind/. The round 52 owner traps (amika-brain/tests/deed/owner52.json) are therefore in the Swift parity vectors (Fixtures/deed_care.json, 5818 vectors) after regeneration.
+tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/tests/deed/ and in amika-brain/tests/deed/blind/. The round 52 owner traps (amika-brain/tests/deed/owner52.json) are therefore in the Swift parity vectors (Fixtures/deed_care.json, 6138 vectors) after regeneration.
+Corrected 2026-12-13 by the self-check (L13456, L13460); it said: "tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/tests/deed/ and in amika-brain/tests/deed/blind/. The round 52 owner traps (amika-brain/tests/deed/owner52.json) are therefore in the Swift parity vectors (Fixture…"
 
-<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8907 tool","1636f301:L8903 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["1636f301:L8907 tool","1636f301:L8903 tool"],"by":["claude-code"]} -->
 
 ## F-deed-1918 Round 52 on 19f86fda: check_all passed; owner cut 0 of 7263; residual 14 tails
 Round 52 (52-1 by construction, 52-3, 52-6, nits) pushed to `claude/v15-true-word` as 19f86fda on merge d41e801a of the lead's 98bb1498. check_all ALL PASSED: Swift 2830 tests in 512 suites; amika-brain 2467 passed, 1 skipped, 2 xfailed. Traps `tests/deed/owner52.json` 15/15 in Python and Swift. Owner's answer cut on 0 of 7263 turns. Residual: 14 of 7263 keep a sentence that only made sense with the removed claim; 5 still claim a state (e.g. 'All sealed now.' after 'I closed the garage'). Not measured by the reviewer yet. Parity fuzz not run (broken, F-parity-1900).
@@ -225,3 +226,39 @@ after_cant(s, cls, live) let the sentence after her own can't stand when claims_
 Why: true-word's own report 2026-12-13 on a fresh blind set of 80 rows (acf) and tests/deed/blind; local only, on A2.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-21 L-3 withdrawn (the reviewer's harness); true-word's first L-4 try not shipped: step-out in other words got the honest li
+L-3: the reviewer's Python runner marked an earlier turn heard with protect only, so the fact given one turn earlier was learned in Swift and not in Python; with speech_done added Swift = Python 0 of 60 differ on the lead and A2, and round 56's 170 are unchanged. Corrected counts on its 60 held + order turns, lead | A2: her right answer gone 35 | 13 (not 39 | 17), on gate-read orders 28 | 6 of 36; 56A-2's count is 13 of 60. true-word's own 80 blind turns had found 0 differing; its parity sha be9af769 (deed vectors carry given and held_ask, 6294 vectors) stands. L-4 first try (closed game shapes + a closed step-out list, local only), B to L-4 on blind set 2: ordinary-word non-game + plain ask gets the honest line 30 to 33 of 40 (bar 38; all 7 misses are asks the ask reader never reads, such as a two-word bot question; where the ask is read 33 of 33 against B's 30 of 33); a real game's in-game claim stands 12 to 14 of 20 (bar 18); step-out in other words 9 to 6 of 20 (bar 18: it reads more real games and people step out in endless words); unasked false claim standing after a non-game 2 to 1 of 20. Game shapes have the same open tail. Decision D-465 followed.
+Why: fable-review-core's correction and true-word's report, both 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-1919 Round 53 counts on 19f86fda (second blind round, from the lead's message)
+Counts as relayed by the lead for 19f86fda's second blind round (lead's head | 2aa76147 | 19f86fda): claim still said on owner turns 30 | 2 | 3 of 39; owner question left unanswered 0 | 5 | 0; ordinary turns changed 1 of 30 on all three; new kinds with the claim gone 9 | 13 | 13 of 14; 'remind me' recall asks read as an order 6 | 5 | 0 of 10; Swift vs Python 0 of 150 differ. Still unmet: 53-1 kept tails such as 'All sealed now.' in 4 of 39 turns; 53-3 8 of 13 indirect denials get through ('I have a heartbeat', 'I was born in a hospital', 'no code runs me'); 53-4 2 of 25 sincere asks missed ('is this an AI I'm talking to'); read-my-text claims 'I read your text earlier' with no message, and a true memory answer dropped when asked 'did you read my message?'. Not measured in this session.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9164 tool","1636f301:L9188 agent"],"by":["claude-code"]} -->
+
+## F-deed-1920 A neutral-his alone check misses too many claims
+A `check` on each sentence with a neutral 'ok' his, to decide whether a sentence is a claim alone, left 2,547 of 3,492 asked turns missed on the owner pool ("owner_cut": 0 but "missed": 2547). Reverted; the check now uses his words on live-fact turns and done-word sentences.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9369 tool","1636f301:L9373 agent","1636f301:L9409 agent"],"by":["claude-code"]} -->
+
+## F-deed-1921 deed_vectors.py fails on a set whose case has no "hers"
+Running amika-brain/tools/deed_vectors.py failed with `KeyError: 'hers'` (line 43, vector()), because cases() reads every JSON in tests/deed with a "cases" key. What worked: the new tests/deed/given20.json uses the key "rows" instead, so the vectors skip it and the tests read "rows". After that, deed_vectors.py ran and wrote 5964 vectors.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10925 tool","1636f301:L10931 tool","1636f301:L10935 agent","1636f301:L10940 tool"],"by":["claude-code"]} -->
+
+## F-deed-1922 Live questions with no now-word are kept by the live rule (not caused by #20)
+On a fresh stranger set, her sentences that state an old value as if current were kept in 4 of 15 cases, e.g. "is it still three to one?" -> "Yep, still three to one.", "score update?" -> "147 for 3.", "what number am I in the queue now?" -> "You're number fifty-two.", "is my flight still leaving at 9:40 or has it changed?" -> "It's still leaving at 9:40.". The same 4 are kept with no earlier value given, so #20 did not cause them. Logged in docs/KNOWN_ISSUES.md (R-1900) instead of widening the rule.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10780 tool","1636f301:L10862","1636f301:L10948 agent"],"by":["claude-code"]} -->
+
+## F-deed-1923 Round 20 fresh set results before commit
+Fresh #20 set (`tests/deed/given20.json`, 175 rows): told_back cut 0 of 20; live_traps 0 of 15; given_now kept 4 of 15. The given_now misses are pre-existing live-frame gaps, not new regressions. Measured only on this set; not yet on the lead's blind round.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-deed-1924 deed_care.check needs Segment objects, not plain strings
+Calling dc.check(...) (unverified) with a plain string list raised `AttributeError: 'str' object has no attribute 'text'` in repair (amika_brain/deed_care.py, line 2211). Pass Segment(text, tone) from amika_brain/persona.py, e.g. dc.check('is it picnic weather today?', [S(h,'casual_neutral')], '') (unverified), which worked.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11789 tool","1636f301:L11797 tool","1636f301:L11807 tool"],"by":["claude-code"]} -->

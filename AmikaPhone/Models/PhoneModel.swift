@@ -392,8 +392,13 @@ final class PhoneModel {
     }
 
     private static func loadSettings() -> AmikaSettings {
-        guard let data = UserDefaults.standard.data(forKey: "amika.settings"),
-              let settings = try? JSONDecoder().decode(AmikaSettings.self, from: data) else { return AmikaSettings() }
+        var settings = AmikaSettings()
+        if let data = UserDefaults.standard.data(forKey: "amika.settings"),
+           let saved = try? JSONDecoder().decode(AmikaSettings.self, from: data) { settings = saved }
+        // -AmikaUITest -AmikaUITestCrisisCardOff: Settings > Crisis support's card switched off for one UI test
+        // (WaysInUITests, the lead's ruling of round 57); never outside a UI test.
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-AmikaUITest"), arguments.contains("-AmikaUITestCrisisCardOff") { settings.crisisCard = false }
         return settings
     }
 
