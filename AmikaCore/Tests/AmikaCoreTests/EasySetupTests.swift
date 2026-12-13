@@ -823,8 +823,12 @@ struct EasySetupReviewTests {
         let setup = Self.source("AmikaPhone/Onboarding/PhoneSetup.swift")
         #expect(setup.contains("guard PhoneOnboarding.shared.endedLive, mac == .notPaired, case .notAsked = mind else { return false }"))
         let tabs = Self.source("AmikaPhone/Views/PhoneViews.swift")
-        #expect(tabs.components(separatedBy: ".liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)").count == 6,
+        #expect(tabs.components(separatedBy: ".liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner").count == 6,
                 "the Lite line on all five tabs")
+        // At the accessibility sizes on Home only (Compile 49060850008: 35% of the window stacked): Home says so.
+        #expect(tabs.components(separatedBy: "PhoneSetup.shared.showsLiteBanner, home: true)").count == 2, "Home's line at every size")
+        let slot = Self.source("AmikaPhone/Views/SetupViews.swift")
+        #expect(slot.contains("if on && (home || !typeSize.isAccessibilitySize) { LiteBanner() }"))
         // The Watch: no Demo Mode row ("Connect the Bridge in the iPhone app") once the iPhone sends a stage.
         let watch = Self.source("AmikaWatch/Views/WatchFirstRunView.swift")
         #expect(watch.contains("if WatchSetupLine.shared.iPhoneRunsSetup { return false }"))
