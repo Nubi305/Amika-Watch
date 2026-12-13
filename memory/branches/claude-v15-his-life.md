@@ -536,3 +536,11 @@ After 54b, on the values set, right values changed rose from 3 to 4 of 20. The c
 Measured after 54b (91414f61) on the fifth stranger's set, read once and not tuned on: right values changed 1 to 3 of 20, over round 54's bar of 2. This is a new count after 54b; F-his-life-1827 (5 to 1 of 20) was measured before the binding change.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10329 agent"],"by":["claude-code"]} -->
+
+## D-1836 his-life round 54b2: a month is named only from his ask or a row matched to it
+Decision: in her recall reply, a month name is backed only by a date in his asking line or in the held rows matched to his ask. An unrelated held row's numeric date grounds nothing.
+Why: the reviewer's blind round 60 and the lead's ruling 60-1: 'My dentist is on 2027-03-14.' backed 'It's in March.' for 'When's my sister's birthday?'.
+Rejected: not stated.
+Why: the agent's pre-build check found that its measurement sets show no change from the month fix, so the fix was built into both versions without changing those measurements.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L10496 agent","3534add4:L10497 tool","3534add4:L10516 agent","3534add4:L10517 tool","3534add4:L10524 tool","3534add4:L10550 agent","3534add4:L10558 tool","3534add4:L10502 agent"],"by":["claude-code"]} -->
