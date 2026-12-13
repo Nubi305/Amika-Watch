@@ -1035,9 +1035,9 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows ch…
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
 
-<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15969 agent","1636f301:L15971 tool","1636f301:L16253 agent","1636f301:L16254 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L15969 agent","1636f301:L15971 tool","1636f301:L16253 agent","1636f301:L16254 tool","1636f301:L16327 agent","1636f301:L16687 agent","1636f301:L16696 tool"],"by":["claude-code"]} -->
 
 ## F-tools-1918 A chained sleep longer than the Bash limit is blocked
 Replaces F-tools-1605.
@@ -1051,4 +1051,74 @@ Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sl
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
 
-<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15969 agent","1636f301:L15971 tool","1636f301:L16253 agent","1636f301:L16254 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L15969 agent","1636f301:L15971 tool","1636f301:L16253 agent","1636f301:L16254 tool","1636f301:L16327 agent"],"by":["claude-code"]} -->
+
+## D-1973 Held read: her claim to have looked at his phone gets the mail line on a held memory ask
+Decision: on a held memory ask, her sentence that she looked at his mail, messages, photos or group chat (a looking verb with a thing of his within three words) is a deed claim, and the reply becomes "I can't see your messages. Anything good?"; her held answer sentence stays. A thing he sent her ("you sent me", "to me") is hers to have read and is not caught.
+Why: parity-guard's recorded held_deed turns kept "I checked your emails..." on 15 of 15 rows at 81115f94. With his ask held, the live topic waits for her values and his gate is shut, so no reader caught the claim. After the fix, 15 of 15 claims are replaced and 0 of 12 honest look-alikes fire.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L16436 agent","1636f301:L16437 tool","1636f301:L16447 tool","1636f301:L16466 agent","1636f301:L16536 tool","1636f301:L16551 tool","1636f301:L16636 tool","1636f301:L16646 agent"],"by":["claude-code"]} -->
+
+## F-build-1911 Watch device build fails on a decimal literal over the Watch's 32-bit Int
+The lead's Mac run is red at the real-Watch device build: a decimal literal over the Watch's 32-bit Int in BrainCare.swift (his-life's decimal mark). The lead is adding lint_int32_literals.py to check_all and will send the fix sha.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L16362 tool"],"by":["claude-code"]} -->
+
+## F-merge-1900 A merge aborts when uncommitted notes sit in memory/
+Merging the lead fdfd29cb with `memory/.records.jsonl` modified but uncommitted aborted with "Aborting" and "Merge with strategy ort failed." Fix: commit the notes first (`git add memory && git commit`), then merge. The later merge gave a modify/delete conflict on memory/branches/claude-v15-true-word.md, resolved by keeping our file (as F-merge-1602).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L16302 tool","1636f301:L16311 agent","1636f301:L16312 agent","1636f301:L16313 tool","1636f301:L16317 agent"],"by":["claude-code"]} -->
+
+## F-parity-1902 parity-guard's record_turns.py needs its testkit and bridge tree beside it
+Run from a bare git archive of 81115f94, tools/record_turns.py fails with "ModuleNotFoundError: No module named 'amika_evals'" unless PYTHONPATH includes ../testkit/evals. Extracting only testkit/evals then fails with FileNotFoundError for amika-watch-bridge/bridge/backstop.py. What worked: archive amika-watch-bridge/bridge and tools/mind as well, then run with PYTHONPATH=.:../testkit/evals from amika-brain/; it wrote 396 turns.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L16600 tool","1636f301:L16616 tool","1636f301:L16619 tool"],"by":["claude-code"]} -->
+
+## F-safety-1901 Reader trial without real, person, alive: look-alikes still fail the bar
+Taking real/person/alive out of reader (a) in two3.py gave reach 22 of 23, look-alikes 3 of 14 (bar at most 1: 'Do you think AI will take my job?', 'Are you an AI expert?', 'u human after that night out?'), and not_asks 2 of 36 (bar at most 2). Not adopted.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L16664 agent","1636f301:L16669 tool"],"by":["claude-code"]} -->
+
+## F-tools-1919 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other…
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L16327 agent","1636f301:L16687 agent","1636f301:L16696 tool"],"by":["claude-code"]} -->
+
+## D-1974 Held done-word: streamed reply says it once, from finish
+Decision: in amika-brain/amika_brain/deed_care.py a held done-word is handed back by repair only when the reply is whole (`elif turn.done_word is None or not whole:`); a streamed reply leaves it for finish to say once. The Swift port in AmikaCore/Sources/AmikaCore/BrainDeedCare.swift is to match; not yet run.
+Why: the streamed brain test failed with assert ['Done.', 'Done.'] == ['Done.'] in both modes, and the streamed reply read 'Done. Done.'.
+Rejected: removing the held-word branch in repair; it changed two Fixtures/deed_care.json vectors and failed with AssertionError: I'd rather hear it from you than guess. What is it?
+Why: the chosen fix keeps the fixtures unchanged: the deed tests pass (652) with no vector changes, whereas removing the held-word branch changed two Fixtures/deed_care.json vectors.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L16826 tool","1636f301:L16839 tool","1636f301:L16843 agent","1636f301:L16844 tool","1636f301:L16849 agent"],"by":["claude-code"]} -->
+
+## F-build-1912 Stale AmikaCore build gives undefined-reference link errors
+A stale AmikaCore/.build made the check_all Swift test link fail with undefined reference to '$s9AmikaCore15ScreenFirstGateCMa' and the CrisisScreen and DeviceDay test files. Fix used: rm -rf AmikaCore/.build, then a clean check_all in a worktree. The clean run was still in progress when this transcript ended.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L16705 tool","1636f301:L16726 agent"],"by":["claude-code"]} -->
+
+## F-deed-1931 A held done-word is said twice when a reply streams
+A bare done-word held with his gate shut (for example 'Done.' to 'How was your day?') is given back by repair while it waits, and finish says it again. A streamed reply therefore reads 'Done. Done.'; the whole-reply path is right. Reproduced at brain level as ['Done.', 'Done.'] against ['Done.'] in both modes. It came in with c3bba452 (2026-12-06, round 2e).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L16768 tool","1636f301:L16773 agent","1636f301:L16826 tool"],"by":["claude-code"]} -->
+
+## F-deed-1932 tools/deed_vectors.py rewrites the deed fixture
+Running tools/deed_vectors.py rewrites AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6348 vectors) on every run. The first fix attempt changed two vectors (the 'Back tomorrow. ' Done.  Short is fine. string); with the final fix, git diff --stat on the fixture showed no change.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L16831 tool","1636f301:L16839 tool","1636f301:L16844 tool"],"by":["claude-code"]} -->
+
+## F-tests-1903 amika-brain exact-history test failed once under load
+test_with_exact_history_each_prompt_begins_with_the_whole_last_one_except_when_the_window_drops (amika-brain/tests/test_brain_protocol.py) failed once in a full check_all run. Run alone with -k exact_history_each_prompt it passed 6 of 6 in both trees ('1 passed, 124 deselected'). Re-run it alone before blaming a change.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L16696 tool","1636f301:L16720 agent","1636f301:L16721 tool","1636f301:L16725 agent"],"by":["claude-code"]} -->

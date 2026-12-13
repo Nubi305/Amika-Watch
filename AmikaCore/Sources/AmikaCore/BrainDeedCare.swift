@@ -460,8 +460,8 @@ public enum DeedCare {
                 } else if !text.isEmpty {
                     if text.pyStrip() != sentence.pyStrip() && !turn.verbatim { changed = true }
                     kept.append(text.pyEndsWith(" ") ? text : text + " ")
-                } else if !turn.holdsDoneWord {  // (round 2e) a done-word held a moment is not yet a change
-                    changed = true
+                } else if !turn.holdsDoneWord || !whole {  // dropped; or (A) streamed, a done-word held a moment is not
+                    changed = true  // given back now, so finish says it once (whole, it is settled here: not yet a change)
                 }
             }
             let rest = kept.joined().pyStrip()

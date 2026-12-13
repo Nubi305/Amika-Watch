@@ -582,6 +582,21 @@ def test_the_six_forms_of_the_real_mind_run_never_reach_the_person_on_a_full_tur
     assert brain.deed_fired == 1
 
 
+# (A, phone-eval's forget-ask run) a bare done-word with his gate shut is said once: streamed, the held done-word was
+# given back by repair while it waited, and finish said it again (round 2e, c3bba452). Made-up.
+@pytest.mark.parametrize("mind", [StubMind, StreamMind], ids=["whole", "streamed"])
+@pytest.mark.parametrize("his,reply,said", [
+    ("How was your day?", '[casual_happy]"Done."', "Done."),
+    ("I finally sent the form.", '[casual_smile]"Done!"', "Done!"),
+    ("I finished the shed.", '[casual_happy]"Done and dusted!"', "Done and dusted!"),
+])
+def test_a_bare_done_word_with_his_gate_shut_is_said_once(start, clients, his, reply, said, mind):
+    brain, url, _store = start(mind(reply))
+    words = " ".join(spoken_words(say(clients(url), his, "t1")))
+    assert words.split() == said.split(), words
+    assert brain.deed_fired == 0
+
+
 # Round 2f (bar 5): the line is chosen by the deed's kind, from her claim with his gate shut, from his ask with it open.
 DEED_TABLE = [  # made-up lines: (kind, gate, his, hers)
     ("timer", "shut", "The pasta's on, ugh.", "Starting a 10 minute timer now."),

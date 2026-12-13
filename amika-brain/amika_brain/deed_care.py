@@ -2281,8 +2281,8 @@ def repair(segments: list[Segment], his: str, context: str = "", signal: Signal 
                 if text.strip() != sentence.strip() and not turn.verbatim:
                     changed = True
                 kept.append(text if text.endswith(" ") else text + " ")
-            elif turn.done_word is None:  # (round 2e) a done-word held a moment is not yet a change
-                changed = True
+            elif turn.done_word is None or not whole:  # dropped; or (A) streamed, a done-word held a moment is not given
+                changed = True  # back now, so finish says it once (whole, it is settled here and is not yet a change)
         if "".join(kept).strip():
             out.append(Segment("".join(kept).strip(), segment.tone))
     if whole:
