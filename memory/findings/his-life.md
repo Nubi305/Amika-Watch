@@ -172,3 +172,9 @@ Lead log: 5 turns, 10 sentences cut: recall_care.repair 9 in 4 trap turns, day_c
 Why: phone-eval's replay of the two week logs (runs 49052134429 and 49052136234) through each tree's whole brain with a scrip
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-his-life-16 Blind round 62 on his-life 54b2 (210a6c78): merge; the month hole is closed and nothing else moved
+Made-up values from unrelated numbers stand 0 of 5 (was 1); class b months lost 0 of 6; exactly one reply differs from round 60's 54b column, the month row; class b whole still 15 of 30 lost (bar 8 missed, the lead 18), the cost class kept 9 of 10, a wrong number from an unrelated held row still stands 8 of 10 (round 54c's class). The rows were not blind to the reviewer on this rerun (run before on 54b); no rule author has seen them. Merged on the lead with 180a9249 + 4ac2f951 + 91414f61 as batch 24.
+Why: fable-review-app's rerun (doc 'Round 62'), both ports, all 309 rows, Swift = Python 309 of 309.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

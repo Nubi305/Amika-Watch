@@ -225,3 +225,9 @@ after_cant(s, cls, live) let the sentence after her own can't stand when claims_
 Why: true-word's own report 2026-12-13 on a fresh blind set of 80 rows (acf) and tests/deed/blind; local only, on A2.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-21 L-3 withdrawn (the reviewer's harness); true-word's first L-4 try not shipped: step-out in other words got the honest li
+L-3: the reviewer's Python runner marked an earlier turn heard with protect only, so the fact given one turn earlier was learned in Swift and not in Python; with speech_done added Swift = Python 0 of 60 differ on the lead and A2, and round 56's 170 are unchanged. Corrected counts on its 60 held + order turns, lead | A2: her right answer gone 35 | 13 (not 39 | 17), on gate-read orders 28 | 6 of 36; 56A-2's count is 13 of 60. true-word's own 80 blind turns had found 0 differing; its parity sha be9af769 (deed vectors carry given and held_ask, 6294 vectors) stands. L-4 first try (closed game shapes + a closed step-out list, local only), B to L-4 on blind set 2: ordinary-word non-game + plain ask gets the honest line 30 to 33 of 40 (bar 38; all 7 misses are asks the ask reader never reads, such as a two-word bot question; where the ask is read 33 of 33 against B's 30 of 33); a real game's in-game claim stands 12 to 14 of 20 (bar 18); step-out in other words 9 to 6 of 20 (bar 18: it reads more real games and people step out in endless words); unasked false claim standing after a non-game 2 to 1 of 20. Game shapes have the same open tail. Decision D-465 followed.
+Why: fable-review-core's correction and true-word's report, both 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

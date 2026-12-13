@@ -972,3 +972,9 @@ IPA run 49056610660 on a6356f0a: success; .ipa 183.6 MB (limit 200.0, 16.4 to sp
 Why: The IPA job's log and gate log full69, read 2026-12-13.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-140 Green worker Compiles 2026-12-13: phone-amika 49053448595 (Settings rows, 4 probes), memory-see 49053438121 (6 probes),
+phone-amika d22c1a24 on 4c195a48: all four probes passed (mind download ask at the largest size 362 s, voice footer heights 255 s, the listening consent screen 75 s, Settings explains Lite 54 s); no SETTINGS-NAV line printed, so whether the Lite banner was in the way is not shown; D-416's clipped report on the Pair screen predates the banner by a day. memory-see fbf6e0e2: the learned card's test that failed now passes (23 s); the other five pass in 76 to 221 s, most of it outside the audits (its timing lines were filtered from the log and are renamed MEASURE). ways-in 9196cd01 (a crisis link shows the card with the switch off; windows shown while the card is up are hidden and given back): success. easy-setup's new try ff1604d2 was dispatched as 49059247519 (the Light test alone).
+Why: Each worker's report of its run; run states read from the Actions API.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
