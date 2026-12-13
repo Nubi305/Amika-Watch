@@ -95,3 +95,13 @@ The full gate run failed once with "Test "A screen that ends after Delete All ke
 In a full amika-brain pytest run under load, tests/test_genie_voice.py::test_a_genie_voice_that_does_not_start_leaves_her_the_next_voice failed with an AssertionError on the READY line (a GenieError logged as no Genie voice). It passed 3 of 3 alone, and the full amika-brain suite reran with 2125 passed, 1 skipped, 2 xfailed.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7140 tool","3534add4:L7142 tool","3534add4:L7151 tool"],"by":["claude-code"]} -->
+
+## F-tests-2400 Script tests fail to collect with the bare interpreter: httpx is missing
+Tried: `python3 -m pytest -q -p no:cacheprovider .github/scripts` for the lint tests. It stopped with 'Interrupted: 1 error during collection' and 'ModuleNotFoundError: No module named 'httpx'' while importing test_watch_reply.py. Worked: run the script tests in check_all.sh's venv, or run the single new test file, test_lint_ui_links.py, which passes (5 passed).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L3247 agent","8bf8fdb8:L3257 tool","8bf8fdb8:L3261 tool"],"by":["claude-code"]} -->
+
+## F-tests-2401 lint_ui_links.py reports 0 direct link opens on the merged tree (ff427106)
+After merging the lead's 8b45e99c into claude/v15-ways-in, `python3 .github/scripts/lint_ui_links.py` printed `lint_ui_links: ok`, and `grep` for `app.open(URL` or `.open(URL` in AmikaPhoneUITests (excluding AppLinks.swift) found 0. No UI test needed refit.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3378 tool","8bf8fdb8:L3383 agent"],"by":["claude-code"]} -->

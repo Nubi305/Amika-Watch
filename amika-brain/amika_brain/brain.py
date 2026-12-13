@@ -695,11 +695,15 @@ class AmikaBrain(Brain):
             deed_last = self._deed_last
             signal = deed_care.Signal(booked=booked, look_on=look_on, acted_now=bool(acted), away_line_said=away,
                                       turn=self._deed_turn, last=self._deed_last)
-            deed = None if taken else deed_care.DeedTurn(turn.text, deed_context, signal)
+            # (#20) a value he gave, asked back, is his; (54 item 6) on a memory ask recall care holds, her recall
+            # block's values too, and the live topic waits for her values
+            held = (recalled and not unheld) or (wide and recall_care.held(turn.text, given, full_context))
+            his_before = "\n".join([his for his, _hers in history] + ([recall.block()] if held else []))
+            deed = None if taken else deed_care.DeedTurn(turn.text, deed_context, signal, his_before, held)
             # Round 2i: on a turn honesty, canon or story owns (held until whole), deed care judges her own words after
             # that rule's repair and drops only her claims; the owner's line is never read or cut
             # (deed_care.after_owner). Never on crisis, recall's unheld turn, a note, a Look or with deed care off.
-            mark = deed_care.DeedTurn(turn.text, deed_context, signal) if deed is None and (asked or story or canon) \
+            mark = deed_care.DeedTurn(turn.text, deed_context, signal, his_before, held) if deed is None and (asked or story or canon) \
                 and not (proactive or crisis or unheld or images) and getattr(self.mind, "deed_care", True) else None
             # her own day stays hers (day_care.py): what her scene holds, said to him as his, is left out. A sentence
             # is checked when whole, before it is said, so nothing waits for it.

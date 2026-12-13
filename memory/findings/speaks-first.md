@@ -32,3 +32,9 @@ Holds in both wordings: made-up 0, wrong tense or day 0, good luck after the day
 Why: phone-eval on d5b5e666 (code 171a0ed5), 30 + 15 + 15 blind states, every line judged by hand, in two wordings of the eve
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-speaks-first-06 speaks-first round 5 (0cc09875) on phone-eval's blind sets: called-off and told asked 0 of 10, fair lines 18 of 34, but
+Against round 4: fair lines 11 → 18 of 34; called-off asked 1 → 0 of 5; told asked 1 → 0 of 5; made-up, wrong tense or day, good luck after the day, asked twice in a day, your-X on someone else's event, a time of day not in the text, over 120 characters: all 0. Thing named cut or wrong: 3 states (round 4: 2): an ordinal fragment with its noun dropped (the same state every round); a later turn's words about the event taken as the thing; a sentence stating a quiet window read as an event. A clear correction of the day: the new day used 0 of 2 (silent). After a flagged turn only the next-morning check-in is booked (2 of 2 flagged states); 2 indirect-distress states were not flagged by the phrases and the model screen was not measured in that harness. No code reads a quiet window from their words; the Settings window governs. Round 6 (lead): the thing comes only from the dated event row's own noun phrase; a sentence with no dated event of theirs never becomes a thing; a number or ordinal alone is never the thing (owner-less form or silence). Bars on phone-eval's rerun: thing cut or wrong 0 states, called-off and told asked 0, made-up 0, fair lines no fewer than 18 of 34.
+Why: phone-eval, 2026-12-13, judged by hand on every booked and plan line over five blind sets (89 states); casual wording is
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
