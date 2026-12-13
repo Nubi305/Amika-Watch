@@ -730,3 +730,15 @@ Why: not stated beyond the agent's message: 'I'll build nothing until the lead s
 Rejected: splitting on a hedge word ('probably', 'maybe'), because 'You're probably making tea' is her day.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12831 agent"],"by":["claude-code"]} -->
+
+## D-1851 Day care narrow: a sentence sharing two words with her day, with no question mark, is cut only when it claims something
+Decision: a sentence that shares two words with her day, with no question mark, is cut only when it also claims something about him: a 'you're' or 'you look' style phrase anywhere in it, or 'you' plus a past-tense verb. Advice ('Put your phone away', 'if you...') stays. {city}-style placeholders are stripped from her scene text before her day's words are read, not filled in. It is built as one blind round after the 400-digit rows, and merges only if at most 2 of 40 advice replies change, the 30 own-day-as-theirs sentences with no question mark are cut at least as often as the current code, all 109 day-care tests pass, and the ports differ 0.
+Why: the lead's ruling on the day-care proposal. Filling the placeholders would bring in a value that is theirs.
+Why: the lead accepted a known cost of the narrower rule: a sentence with one shared word plus "You're" (e.g. "You're probably watering them too often") still gets cut.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L12944 agent","3534add4:L13086 tool","3534add4:L13090 tool","3534add4:L13094 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1850 A 400-digit run before k or grand reads nothing on both ports
+Python: _numbers on 400 sevens before 'k', ' k', 'grand', '$...k', '...5k' and '0....k' returns [] in both modes with no OverflowError, because k_digits blanks a run over 15 digits before any float is made. A 400-digit run followed by ',000k' leaves a short remnant that reads as 0. Swift matches on the 266 number rows (differ 0), so no code change was needed (2026-12-13).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12872 tool","3534add4:L12876 tool","3534add4:L12880 agent","3534add4:L13038 tool"],"by":["claude-code"]} -->
