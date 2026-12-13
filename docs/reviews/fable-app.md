@@ -3989,5 +3989,5 @@ brain.py :667 builds it; the diff 180a9249..91414f61 was opened only after the r
 | gate (ii) alone: a `_TOTAL` word is there, but the two numbers are not both in rows that share a word with his ask | 6: 3 with no row matched, 3 with one matched |
 | both gates | 2 (sums) |
 
-So neither gate alone reaches the bar: with gate (i) dropped 7 recall losses would remain, with gate (ii) dropped 5
-(plus deed care's 2 either way); these are counts on this set, not a forecast.
+So neither gate alone reaches the bar: with gate (i) dropped 8 recall losses would remain (the 6 and the 2), with gate (ii)
+dropped 7 (the 5 and the 2), plus deed care's 2 either way; these are counts on this set, not a forecast.
