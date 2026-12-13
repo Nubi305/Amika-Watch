@@ -402,9 +402,10 @@ deed_care.py's calendar STRONG pattern (the branch '(?:added|moved|put|pencilled
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8704 tool","1636f301:L8709 tool","1636f301:L8724 agent","1636f301:L8725 tool"],"by":["claude-code"]} -->
 
 ## F-deed-1917 tools/deed_vectors.py picks up every deed set file, including owner52.json
-tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/tests/deed/ and in amika-brain/tests/deed/blind/. The round 52 owner traps (amika-brain/tests/deed/owner52.json) are therefore in the Swift parity vectors (Fixtures/deed_care.json, 5818 vectors) after regeneration.
+tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/tests/deed/ and in amika-brain/tests/deed/blind/. The round 52 owner traps (amika-brain/tests/deed/owner52.json) are therefore in the Swift parity vectors (Fixtures/deed_care.json, 6138 vectors) after regeneration.
+Corrected 2026-12-13 by the self-check (L13456, L13460); it said: "tools/deed_vectors.py gathers every *.json with a cases list in amika-brain/tests/deed/ and in amika-brain/tests/deed/blind/. The round 52 owner traps (amika-brain/tests/deed/owner52.json) are therefore in the Swift parity vectors (Fixture…"
 
-<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8907 tool","1636f301:L8903 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["1636f301:L8907 tool","1636f301:L8903 tool","1636f301:L13456 tool","1636f301:L13460 tool"],"by":["claude-code"]} -->
 
 ## D-1928 Residual state tails: no widening before the reviewer's table; closed tail shape only if above 2 of 40
 Decision: do not widen deed care before the reviewer's table for 19f86fda. If the 5 'All sealed now.'-kind tails count above 2 of 40, fix with a closed tail shape (a short verbless or past-participle sentence right after a removed claim, with 'now', 'all' or 'done' and no new subject), not 'remove what follows'.
@@ -786,3 +787,26 @@ Tried: git read-tree 2140168a into a temporary index after git add memory, then 
 Worked: git write-tree --prefix=memory/ to get the memory tree, then in the temporary index git rm -r -q -f --cached memory, git read-tree --prefix=memory/ with that tree, and git write-tree for the commit tree.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13221 tool","1636f301:L13225 agent","1636f301:L13226 tool"],"by":["claude-code"]} -->
+
+## D-1956 Keep building the deed-care work on A2 (8d4ed961) and merge the lead's head once it lands
+Decision: keep building the deed-care work on A2 (8d4ed961) and merge the lead's head once it lands.
+Why: the merge-base check against origin/claude/epic-brown-wgr4lg exited 1, so A2 is not in the lead's head yet (6be68bd3 at fetch).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13440 tool","1636f301:L13444 agent"],"by":["claude-code"]} -->
+
+## D-1957 The 80 blind colour/name ask-back turns are kept as 160 deed parity cases (each with and without…
+Decision: the 80 blind colour/name ask-back turns are kept as 160 deed parity cases (each with and without the given/held keys, look flag off and on = 320 vectors) in amika-brain/tests/deed/given_words_l3.json, read by amika-brain/tools/deed_vectors.py. Swift and Python agree on all 320.
+Why: L-3 could not be reproduced on A2: 80 of 80 at the rule and 160 of 160 whole turns matched in both ports, so the parity cases are the evidence to send the lead.
+Rejected: a code change for L-3, since no split was found.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13427 agent","1636f301:L13459 agent","1636f301:L13468 agent"],"by":["claude-code"]} -->
+
+## F-deed-care-1910 After git fetch -q origin claude/epic-brown-wgr4lg, git merge-base --is-ancestor 8d4ed961…
+After `git fetch -q origin claude/epic-brown-wgr4lg`, `git merge-base --is-ancestor 8d4ed961 FETCH_HEAD && echo has-A2` exited 1. The lead's head at fetch was 6be68bd3 (notes commits), and A2 (8d4ed961) is not an ancestor of it. What worked: build on A2 for now and merge the lead's head once it is pushed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13439 agent","1636f301:L13440 tool","1636f301:L13444 agent"],"by":["claude-code"]} -->
+
+## F-deed-care-1911 Round 56 after-can't check: scratchpad baseline and shared-patch counts
+On the scratchpad copy a2 (not the repo), the 80-row after-can't set ac/set.json (warm 30, reading 30, tip 20; built by gen.py run with python3 -I) gave warm after_kept 20 of 30 before the shared 56-2 patch and 28 of 30 after it. Reading after_kept was 4 of 30 after the patch. Tip cant_kept was 19 of 20. These are counts on the scratch copy only, not a measured bar.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13498 tool","1636f301:L13518 tool"],"by":["claude-code"]} -->
