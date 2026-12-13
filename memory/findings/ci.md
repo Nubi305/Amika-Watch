@@ -894,3 +894,9 @@ The test asked for a static text whose label is exactly DeleteAll.confirmation. 
 Why: A UI test red on the lead for weeks was read as a wait problem twice
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-134 ways-in Compile 49044898314 green: links in UI tests go through the system with a pid check; 12 tests passed
+Compile 49044898314 on d435ea1a (ways-in round 54c, code 070c3602): apple and core-mac green. In the apple log: KeepMemoryUITests.testOpenInAmikaWithTheExportSheetUpShowsTheFile and 11 WaysInUITests passed (flagged ask gets the crisis reply; a link that starts the app shows the card with nothing under it reachable; ask runs once; card stays when the app closes the sheet under it; audit and audit at the largest size; card over the keyboard; through the background and two links; over a sheet already up; while a sheet comes in; while a sheet goes). Log saved in the lead's scratch as waysin_49044898314.log. Not merged yet: at fable-review-app for its read (D-447 pins, the pid check, ways past lint_ui_links.py).
+Why: The run that settles F-ci-132 on a simulator
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

@@ -142,3 +142,9 @@ Blind round 55 at the reviewer (176 turns; old lead | lead 129402db | c9ca7f18):
 Why: Records the blind round that let round 53 merge and what the next sets showed on the shipped tree
 
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":[],"by":["agent","person"]} -->
+
+## F-his-life-11 his-life round 54 (180a9249): derived values count as theirs, the why exclusion is out, two claim parts; worker's fifth-
+his-life 180a9249 on 35a8ad6e (gate green, Swift 2863 in 519, Swift = Python 0 differ). Changes: (1) a sum or difference of two numbers they gave, and a month given as a number named, count as theirs; only from what they gave (their earlier lines and the recall block), never her scene or the clock (the first version took them from the whole ground and let a made-up 'Three times' pass because her scene's numbers summed to 3; fixed). (2) D-438's 'why' exclusion is out, both parts. (3) _fact_number and _your_thing, her first sentence only (the first _fact_number cut her general-knowledge numbers, 81 recorded rows; narrowed). brain.py and BrainTurn.swift change by one argument each. Its report on a fifth stranger's 210, c9ca7f18 to 180a9249: made-up stays 12 to 11 of 40 (7 of the 11 have the gate shut, the owner class); honest changed 4 to 4 of 30 (bar 1, missed on both trees; all tier 1 unheld repair dropping her extra sentence; its own item after the blind round); true changed 0 of 30; right values changed 5 to 1 of 20; musings, rhetorical, ordinary 0 of 30 each. At fable-review-app for the D-429 blind round since 2026-12-13; merge on no count worse (D-442).
+Why: The worker's own numbers, recorded as its report and not as the blind round's
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
