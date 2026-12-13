@@ -128,13 +128,11 @@ final class KeepMemoryUITests: XCTestCase {
 
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
         _ = element.waitForExistence(timeout: 10)
-        var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 10 {
-            if KeyboardTip.dismiss(app) { continue }
-            app.swipeUp()
-            swipes += 1
-        }
-        return element.exists && element.isHittable
+        var tips = 0
+        while tips < 3 && KeyboardTip.dismiss(app) { tips += 1 }
+        // Short drags either way: at the largest size a swipe up can carry the row past the top bar, and a loop of
+        // swipes up never brings it back (SettingsNav, nightly 49032989540).
+        return Reach.element(element, in: app)
     }
 
     /// Taps `row` once the list has stopped moving, and once more if `shown` is not there in 8 s.
