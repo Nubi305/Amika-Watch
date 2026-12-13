@@ -24,7 +24,7 @@ if len(sys.argv) > 5:  # child: one tree's readers and store, for the lines on s
             return got
     q = json.load(sys.stdin)
     print(json.dumps({"reason": {h: reason(h) for h in q["his"]}, "learned": {s: learned(s, v) for s, v in q["said"]},
-                      "not_his": story_care.NOT_HIS}))
+                      "not_his": getattr(story_care.NOT_HIS, "text", story_care.NOT_HIS)}))
     sys.exit()
 CTX = "[Context: time 18:00; he is talking to you through his iPhone]"
 cases = []

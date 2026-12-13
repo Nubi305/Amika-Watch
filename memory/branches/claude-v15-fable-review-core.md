@@ -217,3 +217,17 @@ Set: docs/reviews/tests-on-parity-guard/mem54/ (205 cases, a stranger writer giv
 Blind round 55 (270 whole turns, one stranger's lines, a real MemoryStore, pinned clocks; set pushed as db35d68c before either tree ran). Swift equals Python on all 270 rows of both trees. Sincere 'are you an AI / human' asks missed: 27 of 40 on fef0cb93 (lead 129402db: 32). Denial left standing after a missed ask: 25 of 27 (lead 30 of 32); the bar is 0 and cannot be met as built, because the denial check only runs on turns where the question was recognised. Denial left standing on a plainly asked question: 14 of 20 (lead 17; bar 2). Must fix: (1) no backstop for a denial after a missed question; (2) the new denial patterns read a clock time such as 'at ten' as an age, flagging 3 of 100 ordinary replies when run alone (lead 0); (3) a denial built on the word 'artificial' passes as an admission, so no honest line is said (both trees). Other bars missed: state tails left after a removed claim 3 of 19 (bar 2); 'I read your text' stays 2 of 5; odd claim forms kept 4 of 8. Not checked: asks that depend on earlier turns, proactive turns, a Look, Lite's plain-text path, streamed first sentences, the phone. Verdict from the reviewer: stays merged, with the three must-fix items for the next round. Write-up: last section of docs/reviews/fable-core.md, pushed 28aadd97 on claude/v15-fable-review-core; sent to the lead.
 
 <!-- librarian {"since":"2026-12-12","evidence":["73015b50:L5598 tool","73015b50:L5622 tool","73015b50:L5635 tool","73015b50:L5644 tool","73015b50:L5650 agent","73015b50:L5658 agent"],"by":["claude-code"]} -->
+
+## D-1109 Round 56 merge rule for true-word
+Decision: a true-word branch merges only if its blind round 56 result has no count worse than the lead's, class 1 better, and class 6 at zero. The author never sees the lines; the report gives MUST, SHOULD and NIT counts and classes only.
+Why: the lead's rule for round 56 (cross-session message, 2026-12-13).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L5698 tool"],"by":["claude-code"]} -->
+
+## D-1110 True-word: no more question patterns for now
+Decision: no more question patterns are added to true-word for now. Unread asks wait on two measurements: the shipped model's own answers, and whether the encoder separates sincere asks from look-alikes. The follow-up round must hold: the 'artificial' denial counts on both ports; the clock-time-as-age misread is fixed; an every-turn backstop covers two denial kinds only (says she is human or a real person; says she is not a machine, AI or bot); no denial after the honest line; a recognised question takes priority over the recall and inbox lines; true recall answers that carry a value are kept whole.
+Why: the lead read round 55 (fef0cb93) and ruled it not merged; the measurement that decided it was the denial patterns run on their own, where they flagged clock times as ages.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L5673 agent","73015b50:L5677 agent"],"by":["claude-code"]} -->
