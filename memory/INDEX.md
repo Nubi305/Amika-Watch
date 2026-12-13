@@ -8,26 +8,26 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-memory-21 Groundedness veto measured end to end (phone-eval, 80 blind tells): not-theirs halved, but 36% / 27% of gold lost; a thi (finding, memory, 2026-12-13)
 - F-memory-20 Day care parked at H2 (96ef28b1): two fresh judges missed; no H3, the real week decides (finding, memory, 2026-12-13)
 - F-memory-19 Day care round H (parity-guard 473cada0): fresh judge missed; ordinary cut 54 -> 24 of 960 (bar 8), projections cut 302 (finding, memory, 2026-12-13)
 - F-his-life-11 his-life round 54 (180a9249): derived values count as theirs, the why exclusion is out, two claim parts; worker's fifth- (finding, his-life, 2026-12-13)
+- F-deed-16 true-word blind round 56 (fable-review-core): right held value replaced 6 to 1 of 30, but a false deed stands with an or (finding, deed, 2026-12-13)
 - F-deed-15 true-word sha A 1dd3663b: a held value told and asked back is kept (true answers replaced 4 to 0 of 25); class c is day (finding, deed, 2026-12-13)
 - F-crisis-35 On the Mac only the phrase list sets the mark before her brain files the turn: a model-, guard- or pair-flagged turn is (finding, crisis, 2026-12-13)
 - F-ci-135 Nightly 49032989540 apple (rest): first run in days to reach the iPhone UI tests; 4 tests red and a 115-minute timeout (finding, ci, 2026-12-13)
 - F-ci-134 ways-in Compile 49044898314 green: links in UI tests go through the system with a pid check; 12 tests passed (finding, ci, 2026-12-13)
 - F-ci-133 DeleteAllUITests.testTheWrongWordDeletesNothing was stale, not slow: the footer is one Text of two sentences since Keep (finding, ci, 2026-12-13)
 - F-build-111 Hand-over build: IPA 49044961323 on 35a8ad6e (batch 19): 183.5 MB of 200; batch 20 (phone-turn WatchTurnDoor) pushed at (finding, build, 2026-12-13)
+- D-458 Veto v2: the groundedness veto is not merged; build a named-thing check over the whole exchange plus an owner check, fro (decision, 2026-12-13)
 - F-watch-2100 Talk mode is picked on the iPhone, not the Watch (finding, watch, 2026-12-12)
 - F-voice-17700 The iPhone's speech-to-text: which paths write sentence ends (finding, voice, 2026-12-12)
 - F-tools-17704 send_message rejects a made-up session id (finding, tools, 2026-12-12)
-- F-tools-17703 Auto-mode classifier refused a Bash heredoc that read the eval's sets (finding, tools, 2026-12-12)
-- F-tools-17702 git worktree add fails when the path is registered but missing; prune first (finding, tools, 2026-12-12)
-- F-tools-17701 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-12)
 
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 11 rules
+- `rules.md`: 12 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -39,7 +39,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-012 Start every worker with node .context-librarian/cli.mjs handoff <its branch> --task <its brief file> and paste what it p
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
   - R-1900 A check that never ran goes to the system note or known-issues list, not a wider rule
-- `decisions.md`: 615 decisions
+  - R-014 Run the brief at the start of each day's work; open several notes with one show
+- `decisions.md`: 616 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -655,6 +656,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-455 A learned row about an event is filed under the owner their words give, or not filed
   - D-456 Day care counts only a scene's listed things as her day, not every word of its prose
   - D-457 Honesty about being an AI: an every-turn backstop from two identity kinds only; unread asks are decided by measuring the
+  - D-458 Veto v2: the groundedness veto is not merged; build a named-thing check over the whole exchange plus an owner check, fro
 - `findings/apps.md`: 37 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1122,7 +1124,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-33 Crisis round 9 closed with nothing shipped: r8-dual stays the screen
   - F-crisis-34 What a crisis-flagged message leaves behind (read from the code 2026-12-12; nothing run on a device)
   - F-crisis-35 On the Mac only the phrase list sets the mark before her brain files the turn: a model-, guard- or pair-flagged turn is
-- `findings/deed.md`: 36 findings
+- `findings/deed.md`: 37 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
   - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
@@ -1159,6 +1161,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-deed-13 true-word 19f86fda merged: second blind round met the owner-turn bars, tails and denials still open
   - F-deed-14 Asked what she is, the shipped phone model never denied but dodged 20 of 32 times; the honesty rule made all 32 say AI
   - F-deed-15 true-word sha A 1dd3663b: a held value told and asked back is kept (true answers replaced 4 to 0 of 25); class c is day
+  - F-deed-16 true-word blind round 56 (fable-review-core): right held value replaced 6 to 1 of 30, but a false deed stands with an or
 - `findings/deed-care.md`: 1 finding
   - F-deed-care-1800 Deed rule must also run on wider recall questions, after the recall check
 - `findings/device.md`: 3 findings
@@ -1315,7 +1318,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
 - `findings/macneed.md`: 1 finding
   - F-macneed-17700 MacNeed precision case: climate questions ("this time of year", season + weather words) are taken as .tools
-- `findings/memory.md`: 22 findings
+- `findings/memory.md`: 23 findings
   - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
   - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba
   - F-memory-03 Core review re-check at parity-guard 8d311b82: 14-4, 14-2, 14-1 hold; names filed from talk are left
@@ -1338,6 +1341,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-18 Meaning on the phone, side measurements (phone-meaning 711ba73a): not a gate for AI asks; separates a paraphrase from a
   - F-memory-19 Day care round H (parity-guard 473cada0): fresh judge missed; ordinary cut 54 -> 24 of 960 (bar 8), projections cut 302
   - F-memory-20 Day care parked at H2 (96ef28b1): two fresh judges missed; no H3, the real week decides
+  - F-memory-21 Groundedness veto measured end to end (phone-eval, 80 blind tells): not-theirs halved, but 36% / 27% of gold lost; a thi
 - `findings/memory-eval.md`: 7 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off

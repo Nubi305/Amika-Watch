@@ -4250,3 +4250,9 @@ Blind round 55, 270 whole turns by a stranger, lead | fef0cb93: denials standing
 Why: Blind round 55 (fable-review-core 28aadd97) on true-word fef0cb93 against lead 129402db; F-rules-01
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-458 Veto v2: the groundedness veto is not merged; build a named-thing check over the whole exchange plus an owner check, fro
+2026-12-13. The veto cde2bfa1 is not merged and leaves no switch: parity-guard takes it out of learn_inferred / learnInferred. Veto v2, after the F rounds and the crisis-flagged recall pair, each part measured on a stranger's lines before the next (D-450): (1) named thing: a learned proposal is not filed when its value holds a name, place, pet's name, number, date or amount that appears nowhere in their turns of the whole exchange (short forms expanded from a closed list) nor in held facts; proposals with no such token pass untouched. (2) owner: D-455 widened from events to facts: a proposal about a person their words give another owner for is filed under that owner or not filed. (3) hedge and hypothetical markers on the source sentence, only if 1 and 2 leave the bar unmet. Merge bars on phone-eval's rerun of the same 80 blind tells, both paths: made-up filed at most 10 (26 today), another person's as theirs at most 2 (6 today), gold lost to the veto at most 3 of 66, no gold class losing more than 1. Guesses filed as fact (13 today) are out of scope for v2 and reported as their own row.
+Why: 36% of gold lost against a 5% bar; the made-up rows it removed are almost all a name, place or pet that appears nowhere
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
