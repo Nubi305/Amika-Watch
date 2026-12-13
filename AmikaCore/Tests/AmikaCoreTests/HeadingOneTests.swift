@@ -165,3 +165,11 @@ extension HeadingOneTests {
         #expect(strength(locker, "2291, that's my locker number.") == .says)
     }
 }
+
+extension HeadingOneTests {
+    @Test func haveIsTheVerbWhenItFollowsThePerson() {
+        let exam = "She has a pottery exam at the old granary on Friday."
+        #expect(strength(exam, "I have a pottery exam at the old granary on Friday.") == .says)
+        #expect(strength(exam, "My cousin has a pottery exam at the old granary on Friday.") < .says)
+    }
+}

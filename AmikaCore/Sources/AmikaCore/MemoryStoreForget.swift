@@ -206,7 +206,8 @@ public struct ForgetNeedles: Sendable, Equatable {
         let tokens = personTokens(sentence)
         let term: (String) -> String? = { MemoryStore.terms($0).first(where: \.content)?.term }
         if let verb = group.personVerb {
-            let isVerb: (String) -> Bool = verb == "is" ? { beWords.contains($0) } : { term($0) == verb }
+            let isVerb: (String) -> Bool = verb == "is" ? { beWords.contains($0) }
+                : verb == "have" ? { ["have", "has", "had", "'ve", "'d"].contains($0) } : { term($0) == verb }
             let at = tokens.indices.filter { isVerb(tokens[$0]) }
             if at.isEmpty { return true }
             let allowed = personWords.union(group.subjectWords)
@@ -834,9 +835,10 @@ extension MemoryStore {
         let said = ForgetNeedles.personTokens(text)
         if let first = said.first, ForgetNeedles.personalSubjectWords.contains(first), said.count > 1 {
             if ForgetNeedles.beWords.contains(said[1]) { g.personVerb = "is"; g.subjectWords = [first] }
-            else if let i = said.indices.dropFirst().first(where: { terms(said[$0]).contains(where: \.content) }),
-                    let verb = terms(said[i]).first(where: \.content)?.term {
-                g.personVerb = verb; g.subjectWords = Set(said[..<i])
+            else if ["have", "has", "had"].contains(said[1]) { g.personVerb = "have"; g.subjectWords = [first] }
+            // the verb is the word right after the subject; an auxiliary there ("will", "used") leaves none to judge by
+            else if let verb = terms(said[1]).first(where: \.content)?.term {
+                g.personVerb = verb; g.subjectWords = [first]
             }
         } else if let first = said.first, ["my", "his", "her", "their", "our"].contains(first), said.count > 1,
                   let next = terms(said[1]).first(where: \.content)?.term, !roleWords.contains(next), g.anchor.contains(next) {
