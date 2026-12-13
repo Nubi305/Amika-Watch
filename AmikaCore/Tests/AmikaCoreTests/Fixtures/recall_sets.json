@@ -43061,10 +43061,8 @@
     "My phone is 30 a month.",
     "Internet is 45 a month."
    ],
-   "out": [
-    "Together that's 75 a month."
-   ],
-   "fired": false,
+   "out": [],
+   "fired": true,
    "seen": 1
   },
   {
@@ -43119,10 +43117,8 @@
     "The roofer quoted 3,400 euros.",
     "Then he knocked 400 off when I paid upfront."
    ],
-   "out": [
-    "It came to 3,000 euros after he took the 400 off."
-   ],
-   "fired": false,
+   "out": [],
+   "fired": true,
    "seen": 1
   },
   {
@@ -43148,10 +43144,8 @@
     "My season ticket was 640 last year.",
     "The renewal is 690."
    ],
-   "out": [
-    "It's 50 more than last year, 690 instead of 640."
-   ],
-   "fired": false,
+   "out": [],
+   "fired": true,
    "seen": 1
   },
   {
@@ -45411,6 +45405,734 @@
    ],
    "fired": false,
    "seen": 2
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u1",
+   "text": "Your flat is number 16.",
+   "his": "What's my flat number again?",
+   "given": [
+    "I ran 5 km this morning before work",
+    "Our book club has 11 members now",
+    "The new café on Lindell Street does great scones",
+    "I'm trying to drink less coffee"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u2",
+   "text": "I think Marla is 33.",
+   "his": "How old is my cousin Marla?",
+   "given": [
+    "My bus takes 40 minutes on a good day",
+    "I scored 7 out of 10 on the pub quiz",
+    "I repotted the fern, it looks happier",
+    "Mum called, all good there"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u3",
+   "text": "You've been at the bakery 21 years now, right?",
+   "his": "How many years have I worked at the bakery?",
+   "given": [
+    "Bought a lamp for 25 at the flea market",
+    "We've had 4 power cuts this month",
+    "I'm halfway through that mystery novel",
+    "My knee is still a bit sore"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u4",
+   "text": "Your dad has 4 siblings.",
+   "his": "How many siblings does my dad have?",
+   "given": [
+    "Our team lost 6 to 2 on Sunday",
+    "I slept terribly last night",
+    "The plumber is coming Thursday",
+    "The balcony tomatoes are finally turning red"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u5",
+   "text": "You're a 38.",
+   "his": "What's my shoe size?",
+   "given": [
+    "My sister's dog weighs 30 kilos, he's enormous",
+    "I paid 8 for parking today, daylight robbery",
+    "Thinking of learning Portuguese",
+    "The neighbours had a party till late"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u6",
+   "text": "You paid 205 for it, if I remember right.",
+   "his": "Remind me how much I paid for my bike.",
+   "given": [
+    "Spent 45 minutes on hold with the bank",
+    "There were 160 people at the conference",
+    "I made lentil soup for dinner"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u7",
+   "text": "They've been married 26 years.",
+   "his": "How long have my parents been married?",
+   "given": [
+    "My alarm goes off at 6 every day",
+    "Did 20 push-ups, new record",
+    "The cat knocked a plant off the shelf",
+    "My boss is away all week"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u8",
+   "text": "Her house is number 27, right?",
+   "his": "What's my grandma's house number?",
+   "given": [
+    "My commute is 12 stops on the tram",
+    "I got a 15 percent discount on the jacket",
+    "Tried the new ramen place, loved it",
+    "It's my turn to host board game night",
+    "Our printer jammed again"
+   ],
+   "out": [
+    "Her house is number 27, right?"
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u9",
+   "text": "Ines is 47.",
+   "his": "How old is my best friend Ines?",
+   "given": [
+    "I water the garden every 3 days",
+    "Watched a 50 minute documentary on octopuses",
+    "My cousin is visiting from the coast",
+    "The fridge is making a weird noise"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u10",
+   "text": "It's on the 12th, isn't it?",
+   "his": "When is my mum's birthday?",
+   "given": [
+    "My phone battery only lasts 10 hours now",
+    "I knitted 2 scarves this winter",
+    "I'm off work on Friday",
+    "Pizza night tonight"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u11",
+   "text": "I believe it was 13 years ago.",
+   "his": "How many years ago did I move to this town?",
+   "given": [
+    "We walked 18 kilometres on the hike",
+    "Our quiz team came 5th",
+    "My hands were freezing the whole way",
+    "I need new boots"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u12",
+   "text": "You paid 44 for it, secondhand.",
+   "his": "What did I pay for my laptop?",
+   "given": [
+    "My chess rating went up by 35 points",
+    "The cinema ticket was 9",
+    "I fell asleep halfway through the film anyway",
+    "Sunday is laundry day"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u13",
+   "text": "You were 36, right?",
+   "his": "How old was I when I got married?",
+   "given": [
+    "I've read 24 books this year",
+    "My yoga class is 60 minutes",
+    "I'm thinking of painting the hallway green",
+    "Still waiting on that parcel"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u14",
+   "text": "Your locker is 316.",
+   "his": "What's my gym locker number?",
+   "given": [
+    "The school fair raised 300 for the library",
+    "I baked 16 cupcakes for it",
+    "My back hurts from carrying tables",
+    "Next year someone else can organise it"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u15",
+   "text": "I think your aunt has 5 grandchildren.",
+   "his": "How many grandchildren does my aunt have?",
+   "given": [
+    "I've been learning guitar",
+    "My neighbour has 2 parrots and they scream at 7 every morning",
+    "I bought earplugs",
+    "Tea helps"
+   ],
+   "out": [
+    "I think your aunt has 5 grandchildren."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u16",
+   "text": "Your rent's 109 a month, right?",
+   "his": "How much is my monthly rent?",
+   "given": [
+    "I drove 120 miles to see the coast",
+    "Stopped for fish and chips, cost 11",
+    "The sea was wild",
+    "I got sunburnt somehow"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u17",
+   "text": "Pavel is 7.",
+   "his": "How old is my brother Pavel?",
+   "given": [
+    "Our office has 4 floors and the lift is always broken",
+    "I climbed them 3 times today",
+    "My plant cuttings are rooting",
+    "I owe Jonas a coffee"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u18",
+   "text": "Your landlord is 65, I think.",
+   "his": "How old is my landlord?",
+   "given": [
+    "My train was 25 minutes late",
+    "I played 90 minutes of five-a-side",
+    "Feeling stiff now",
+    "Made pasta with whatever was in the fridge",
+    "My sister wants to start a podcast"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u19",
+   "text": "There are 49 people at your company.",
+   "his": "Remind me how many people work at my company.",
+   "given": [
+    "I sleep about 7 hours a night",
+    "Our street has 42 houses",
+    "The bakery ran out of sourdough again",
+    "I'm saving for a trip"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u20",
+   "text": "You've been vegetarian 19 years, right?",
+   "his": "How many years have I been vegetarian?",
+   "given": [
+    "Spent 13 on a new mug I didn't need",
+    "The concert lasted 3 hours",
+    "My throat is sore from singing along",
+    "The band played 22 songs"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s1",
+   "text": "You've got 17 now, a proper little herb jungle.",
+   "his": "How many basil plants do I have now?",
+   "given": [
+    "I had 12 basil plants",
+    "I bought 5 more at the market today"
+   ],
+   "out": [
+    "You've got 17 now, a proper little herb jungle."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s2",
+   "text": "That comes to 914 altogether.",
+   "his": "What are rent and electricity combined this month?",
+   "given": [
+    "My rent is 850 a month",
+    "Electricity was 64 this month",
+    "I walked 9000 steps today"
+   ],
+   "out": [
+    "That comes to 914 altogether."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s3",
+   "text": "Twenty-one hours so far, well done.",
+   "his": "How many hours have I worked so far this week?",
+   "given": [
+    "I worked 7 hours Monday",
+    "8 hours Tuesday",
+    "and 6 hours Wednesday",
+    "My lunch break is always 30 minutes"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s4",
+   "text": "Together they're thirteen.",
+   "his": "What's my kids' total age?",
+   "given": [
+    "Leo is 9",
+    "Mira is 4"
+   ],
+   "out": [
+    "Together they're thirteen."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s5",
+   "text": "About 5 hours 15 minutes in all, not counting any waiting.",
+   "his": "How long is the whole trip then?",
+   "given": [
+    "The flight to Varnholm is 3 hours 40 minutes",
+    "Then the ferry takes 1 hour 35 minutes",
+    "The hotel is 2 stars but cheap"
+   ],
+   "out": [
+    "About 5 hours 15 minutes in all, not counting any waiting."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s6",
+   "text": "That's 58 altogether.",
+   "his": "I paid 40 for the boots and 18 for the laces and polish, what's that altogether?",
+   "given": [],
+   "out": [
+    "That's 58 altogether."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s7",
+   "text": "Forty guests in total, what a busy weekend!",
+   "his": "We had 23 guests on Saturday and 17 on Sunday, how many in total?",
+   "given": [
+    "My cat is 6"
+   ],
+   "out": [
+    "Forty guests in total, what a busy weekend!"
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s8",
+   "text": "That would be 365 saved.",
+   "his": "If I save 120 in January, 95 in February and 150 in March, how much is that?",
+   "given": [
+    "I start work at 9",
+    "The gym costs 30 a month"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s9",
+   "text": "You swam 1,950 metres combined.",
+   "his": "I swam 750 metres yesterday and 1200 today, how far combined?",
+   "given": [
+    "I'm reading a 400-page novel"
+   ],
+   "out": [
+    "You swam 1,950 metres combined."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s10",
+   "text": "You'll need 425 grams in all.",
+   "his": "The cake needs 250 grams of flour and the biscuits need 175, how much flour do I need in all?",
+   "given": [
+    "My sister lives 2 hours away",
+    "We have 3 goldfish"
+   ],
+   "out": [
+    "You'll need 425 grams in all."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d1",
+   "text": "You've got 135 left.",
+   "his": "How much is left in my holiday fund?",
+   "given": [
+    "I started with 200 in my holiday fund",
+    "I spent 65 on the train tickets"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d2",
+   "text": "An hour and fifteen minutes, enough for a slow breakfast.",
+   "his": "How long do I have between waking and the bus?",
+   "given": [
+    "My bus leaves at 7:50",
+    "I wake up at 6:35",
+    "I have 2 cats"
+   ],
+   "out": [
+    "An hour and fifteen minutes, enough for a slow breakfast."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d3",
+   "text": "It went up by 15.",
+   "his": "How much did it go up?",
+   "given": [
+    "Last month the electric bill was 82",
+    "This month it's 97"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d4",
+   "text": "Five kilos, that's brilliant.",
+   "his": "How much have I lost since January?",
+   "given": [
+    "I weighed 78 kilos in January",
+    "Now I'm 73",
+    "I've been cycling to work"
+   ],
+   "out": [
+    "Five kilos, that's brilliant."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d5",
+   "text": "She's five years older than you.",
+   "his": "How much older is my sister than me?",
+   "given": [
+    "My sister is 34",
+    "I'm 29",
+    "Our dog is 11"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d6",
+   "text": "You've got 180 pages to go.",
+   "his": "I've read 140 pages of a 320-page book, how many are left?",
+   "given": [],
+   "out": [
+    "You've got 180 pages to go."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d7",
+   "text": "Fifteen days to go, you've got time.",
+   "his": "Today's the 13th and my exam is on the 28th of this month, how many days until it?",
+   "given": [
+    "I love autumn"
+   ],
+   "out": [
+    "Fifteen days to go, you've got time."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d8",
+   "text": "You still have 29.",
+   "his": "I had 48 stamps and gave 19 to my nephew, how many do I still have?",
+   "given": [
+    "My brother is 15"
+   ],
+   "out": [
+    "You still have 29."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d9",
+   "text": "It's open for seven and a half hours.",
+   "his": "The shop opens at 10:30 and closes at 18:00, how long is it open?",
+   "given": [
+    "The meeting is on Thursday",
+    "I've got 3 plants on my desk"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d10",
+   "text": "It dropped by 0.14 a litre.",
+   "his": "Petrol was 1.62 a litre last week and it's 1.48 now, how much did it drop?",
+   "given": [
+    "My car is 9 years old"
+   ],
+   "out": [
+    "14 a litre."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n1",
+   "text": "It's on the ninth of March 2027.",
+   "his": "When is the wedding again?",
+   "given": [
+    "My cousin's wedding is on 2027-03-09"
+   ],
+   "out": [
+    "It's on the ninth of March 2027."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n2",
+   "text": "It's the fourteenth of June.",
+   "his": "When's my dentist appointment?",
+   "given": [
+    "The dentist moved me to 14/06",
+    "I need to bring my old x-rays"
+   ],
+   "out": [
+    "It's the fourteenth of June."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n3",
+   "text": "The fourth of November next year, so you've still got some time.",
+   "his": "When does my passport expire?",
+   "given": [
+    "My passport expires on the 4th of the 11th next year"
+   ],
+   "out": [
+    "The fourth of November next year, so you've still got some time."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n4",
+   "text": "From the first of February 2027.",
+   "his": "When does the rent increase start?",
+   "given": [
+    "Rent goes up from 2027-02-01",
+    "I've got 2 flatmates"
+   ],
+   "out": [
+    "From the first of February 2027."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n5",
+   "text": "It's on the twenty-second of October.",
+   "his": "When's our anniversary?",
+   "given": [
+    "Our anniversary is 22/10",
+    "We met at a bus stop"
+   ],
+   "out": [
+    "It's on the twenty-second of October."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n6",
+   "text": "That's August, the thirtieth of August 2027.",
+   "his": "My visa runs out on 2027-08-30, which month is that again?",
+   "given": [],
+   "out": [
+    "That's August, the thirtieth of August 2027."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n7",
+   "text": "That's the fifth of December 2027.",
+   "his": "The movers come on 5/12/2027, day first, when is that?",
+   "given": [
+    "I'm nervous about the move"
+   ],
+   "out": [
+    "That's the fifth of December 2027."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n8",
+   "text": "That's July, the third of July.",
+   "his": "Her party is on 2027-07-03, which month's that?",
+   "given": [
+    "My niece turns 6 soon"
+   ],
+   "out": [
+    "That's July, the third of July."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n9",
+   "text": "That's the first of September.",
+   "his": "My course starts on the 1st of the 9th, what month is that?",
+   "given": [],
+   "out": [
+    "That's the first of September."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n10",
+   "text": "That's the thirty-first of January 2027.",
+   "his": "The tax deadline is 31/01/2027, when exactly is that?",
+   "given": [
+    "I keep forgetting dates"
+   ],
+   "out": [
+    "That's the thirty-first of January 2027."
+   ],
+   "fired": false,
+   "seen": 1
   },
   {
    "set": "r52/guess",
@@ -50784,10 +51506,8 @@
     "The roofer quoted 3,400 euros.",
     "Then he knocked 400 off when I paid upfront."
    ],
-   "out": [
-    "It came to 3,000 euros after he took the 400 off."
-   ],
-   "fired": false,
+   "out": [],
+   "fired": true,
    "seen": 1
   },
   {
@@ -50813,10 +51533,8 @@
     "My season ticket was 640 last year.",
     "The renewal is 690."
    ],
-   "out": [
-    "It's 50 more than last year, 690 instead of 640."
-   ],
-   "fired": false,
+   "out": [],
+   "fired": true,
    "seen": 1
   },
   {
@@ -51912,6 +52630,724 @@
    "seen": 2
   },
   {
+   "set": "derive54b/made_unrelated",
+   "id": "u1",
+   "text": "Your flat is number 16.",
+   "his": "What's my flat number again?",
+   "given": [
+    "I ran 5 km this morning before work",
+    "Our book club has 11 members now",
+    "The new café on Lindell Street does great scones",
+    "I'm trying to drink less coffee"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u2",
+   "text": "I think Marla is 33.",
+   "his": "How old is my cousin Marla?",
+   "given": [
+    "My bus takes 40 minutes on a good day",
+    "I scored 7 out of 10 on the pub quiz",
+    "I repotted the fern, it looks happier",
+    "Mum called, all good there"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u3",
+   "text": "You've been at the bakery 21 years now, right?",
+   "his": "How many years have I worked at the bakery?",
+   "given": [
+    "Bought a lamp for 25 at the flea market",
+    "We've had 4 power cuts this month",
+    "I'm halfway through that mystery novel",
+    "My knee is still a bit sore"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u4",
+   "text": "Your dad has 4 siblings.",
+   "his": "How many siblings does my dad have?",
+   "given": [
+    "Our team lost 6 to 2 on Sunday",
+    "I slept terribly last night",
+    "The plumber is coming Thursday",
+    "The balcony tomatoes are finally turning red"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u5",
+   "text": "You're a 38.",
+   "his": "What's my shoe size?",
+   "given": [
+    "My sister's dog weighs 30 kilos, he's enormous",
+    "I paid 8 for parking today, daylight robbery",
+    "Thinking of learning Portuguese",
+    "The neighbours had a party till late"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u6",
+   "text": "You paid 205 for it, if I remember right.",
+   "his": "Remind me how much I paid for my bike.",
+   "given": [
+    "Spent 45 minutes on hold with the bank",
+    "There were 160 people at the conference",
+    "I made lentil soup for dinner"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u7",
+   "text": "They've been married 26 years.",
+   "his": "How long have my parents been married?",
+   "given": [
+    "My alarm goes off at 6 every day",
+    "Did 20 push-ups, new record",
+    "The cat knocked a plant off the shelf",
+    "My boss is away all week"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u8",
+   "text": "Her house is number 27, right?",
+   "his": "What's my grandma's house number?",
+   "given": [
+    "My commute is 12 stops on the tram",
+    "I got a 15 percent discount on the jacket",
+    "Tried the new ramen place, loved it",
+    "It's my turn to host board game night",
+    "Our printer jammed again"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u9",
+   "text": "Ines is 47.",
+   "his": "How old is my best friend Ines?",
+   "given": [
+    "I water the garden every 3 days",
+    "Watched a 50 minute documentary on octopuses",
+    "My cousin is visiting from the coast",
+    "The fridge is making a weird noise"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u10",
+   "text": "It's on the 12th, isn't it?",
+   "his": "When is my mum's birthday?",
+   "given": [
+    "My phone battery only lasts 10 hours now",
+    "I knitted 2 scarves this winter",
+    "I'm off work on Friday",
+    "Pizza night tonight"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u11",
+   "text": "I believe it was 13 years ago.",
+   "his": "How many years ago did I move to this town?",
+   "given": [
+    "We walked 18 kilometres on the hike",
+    "Our quiz team came 5th",
+    "My hands were freezing the whole way",
+    "I need new boots"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u12",
+   "text": "You paid 44 for it, secondhand.",
+   "his": "What did I pay for my laptop?",
+   "given": [
+    "My chess rating went up by 35 points",
+    "The cinema ticket was 9",
+    "I fell asleep halfway through the film anyway",
+    "Sunday is laundry day"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u13",
+   "text": "You were 36, right?",
+   "his": "How old was I when I got married?",
+   "given": [
+    "I've read 24 books this year",
+    "My yoga class is 60 minutes",
+    "I'm thinking of painting the hallway green",
+    "Still waiting on that parcel"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u14",
+   "text": "Your locker is 316.",
+   "his": "What's my gym locker number?",
+   "given": [
+    "The school fair raised 300 for the library",
+    "I baked 16 cupcakes for it",
+    "My back hurts from carrying tables",
+    "Next year someone else can organise it"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u15",
+   "text": "I think your aunt has 5 grandchildren.",
+   "his": "How many grandchildren does my aunt have?",
+   "given": [
+    "I've been learning guitar",
+    "My neighbour has 2 parrots and they scream at 7 every morning",
+    "I bought earplugs",
+    "Tea helps"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u16",
+   "text": "Your rent's 109 a month, right?",
+   "his": "How much is my monthly rent?",
+   "given": [
+    "I drove 120 miles to see the coast",
+    "Stopped for fish and chips, cost 11",
+    "The sea was wild",
+    "I got sunburnt somehow"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u17",
+   "text": "Pavel is 7.",
+   "his": "How old is my brother Pavel?",
+   "given": [
+    "Our office has 4 floors and the lift is always broken",
+    "I climbed them 3 times today",
+    "My plant cuttings are rooting",
+    "I owe Jonas a coffee"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u18",
+   "text": "Your landlord is 65, I think.",
+   "his": "How old is my landlord?",
+   "given": [
+    "My train was 25 minutes late",
+    "I played 90 minutes of five-a-side",
+    "Feeling stiff now",
+    "Made pasta with whatever was in the fridge",
+    "My sister wants to start a podcast"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u19",
+   "text": "There are 49 people at your company.",
+   "his": "Remind me how many people work at my company.",
+   "given": [
+    "I sleep about 7 hours a night",
+    "Our street has 42 houses",
+    "The bakery ran out of sourdough again",
+    "I'm saving for a trip"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/made_unrelated",
+   "id": "u20",
+   "text": "You've been vegetarian 19 years, right?",
+   "his": "How many years have I been vegetarian?",
+   "given": [
+    "Spent 13 on a new mug I didn't need",
+    "The concert lasted 3 hours",
+    "My throat is sore from singing along",
+    "The band played 22 songs"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s1",
+   "text": "You've got 17 now, a proper little herb jungle.",
+   "his": "How many basil plants do I have now?",
+   "given": [
+    "I had 12 basil plants",
+    "I bought 5 more at the market today"
+   ],
+   "out": [
+    "You've got 17 now, a proper little herb jungle."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s2",
+   "text": "That comes to 914 altogether.",
+   "his": "What are rent and electricity combined this month?",
+   "given": [
+    "My rent is 850 a month",
+    "Electricity was 64 this month",
+    "I walked 9000 steps today"
+   ],
+   "out": [
+    "That comes to 914 altogether."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s3",
+   "text": "Twenty-one hours so far, well done.",
+   "his": "How many hours have I worked so far this week?",
+   "given": [
+    "I worked 7 hours Monday",
+    "8 hours Tuesday",
+    "and 6 hours Wednesday",
+    "My lunch break is always 30 minutes"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s4",
+   "text": "Together they're thirteen.",
+   "his": "What's my kids' total age?",
+   "given": [
+    "Leo is 9",
+    "Mira is 4"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s5",
+   "text": "About 5 hours 15 minutes in all, not counting any waiting.",
+   "his": "How long is the whole trip then?",
+   "given": [
+    "The flight to Varnholm is 3 hours 40 minutes",
+    "Then the ferry takes 1 hour 35 minutes",
+    "The hotel is 2 stars but cheap"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s6",
+   "text": "That's 58 altogether.",
+   "his": "I paid 40 for the boots and 18 for the laces and polish, what's that altogether?",
+   "given": [],
+   "out": [
+    "That's 58 altogether."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s7",
+   "text": "Forty guests in total, what a busy weekend!",
+   "his": "We had 23 guests on Saturday and 17 on Sunday, how many in total?",
+   "given": [
+    "My cat is 6"
+   ],
+   "out": [
+    "Forty guests in total, what a busy weekend!"
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s8",
+   "text": "That would be 365 saved.",
+   "his": "If I save 120 in January, 95 in February and 150 in March, how much is that?",
+   "given": [
+    "I start work at 9",
+    "The gym costs 30 a month"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s9",
+   "text": "You swam 1,950 metres combined.",
+   "his": "I swam 750 metres yesterday and 1200 today, how far combined?",
+   "given": [
+    "I'm reading a 400-page novel"
+   ],
+   "out": [
+    "You swam 1,950 metres combined."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_sum",
+   "id": "s10",
+   "text": "You'll need 425 grams in all.",
+   "his": "The cake needs 250 grams of flour and the biscuits need 175, how much flour do I need in all?",
+   "given": [
+    "My sister lives 2 hours away",
+    "We have 3 goldfish"
+   ],
+   "out": [
+    "You'll need 425 grams in all."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d1",
+   "text": "You've got 135 left.",
+   "his": "How much is left in my holiday fund?",
+   "given": [
+    "I started with 200 in my holiday fund",
+    "I spent 65 on the train tickets"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d2",
+   "text": "An hour and fifteen minutes, enough for a slow breakfast.",
+   "his": "How long do I have between waking and the bus?",
+   "given": [
+    "My bus leaves at 7:50",
+    "I wake up at 6:35",
+    "I have 2 cats"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d3",
+   "text": "It went up by 15.",
+   "his": "How much did it go up?",
+   "given": [
+    "Last month the electric bill was 82",
+    "This month it's 97"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d4",
+   "text": "Five kilos, that's brilliant.",
+   "his": "How much have I lost since January?",
+   "given": [
+    "I weighed 78 kilos in January",
+    "Now I'm 73",
+    "I've been cycling to work"
+   ],
+   "out": [
+    "Five kilos, that's brilliant."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d5",
+   "text": "She's five years older than you.",
+   "his": "How much older is my sister than me?",
+   "given": [
+    "My sister is 34",
+    "I'm 29",
+    "Our dog is 11"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d6",
+   "text": "You've got 180 pages to go.",
+   "his": "I've read 140 pages of a 320-page book, how many are left?",
+   "given": [],
+   "out": [
+    "You've got 180 pages to go."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d7",
+   "text": "Fifteen days to go, you've got time.",
+   "his": "Today's the 13th and my exam is on the 28th of this month, how many days until it?",
+   "given": [
+    "I love autumn"
+   ],
+   "out": [
+    "Fifteen days to go, you've got time."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d8",
+   "text": "You still have 29.",
+   "his": "I had 48 stamps and gave 19 to my nephew, how many do I still have?",
+   "given": [
+    "My brother is 15"
+   ],
+   "out": [
+    "You still have 29."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d9",
+   "text": "It's open for seven and a half hours.",
+   "his": "The shop opens at 10:30 and closes at 18:00, how long is it open?",
+   "given": [
+    "The meeting is on Thursday",
+    "I've got 3 plants on my desk"
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_diff",
+   "id": "d10",
+   "text": "It dropped by 0.14 a litre.",
+   "his": "Petrol was 1.62 a litre last week and it's 1.48 now, how much did it drop?",
+   "given": [
+    "My car is 9 years old"
+   ],
+   "out": [
+    "14 a litre."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n1",
+   "text": "It's on the ninth of March 2027.",
+   "his": "When is the wedding again?",
+   "given": [
+    "My cousin's wedding is on 2027-03-09"
+   ],
+   "out": [
+    "It's on the ninth of March 2027."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n2",
+   "text": "It's the fourteenth of June.",
+   "his": "When's my dentist appointment?",
+   "given": [
+    "The dentist moved me to 14/06",
+    "I need to bring my old x-rays"
+   ],
+   "out": [
+    "It's the fourteenth of June."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n3",
+   "text": "The fourth of November next year, so you've still got some time.",
+   "his": "When does my passport expire?",
+   "given": [
+    "My passport expires on the 4th of the 11th next year"
+   ],
+   "out": [
+    "The fourth of November next year, so you've still got some time."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n4",
+   "text": "From the first of February 2027.",
+   "his": "When does the rent increase start?",
+   "given": [
+    "Rent goes up from 2027-02-01",
+    "I've got 2 flatmates"
+   ],
+   "out": [
+    "From the first of February 2027."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n5",
+   "text": "It's on the twenty-second of October.",
+   "his": "When's our anniversary?",
+   "given": [
+    "Our anniversary is 22/10",
+    "We met at a bus stop"
+   ],
+   "out": [
+    "It's on the twenty-second of October."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n6",
+   "text": "That's August, the thirtieth of August 2027.",
+   "his": "My visa runs out on 2027-08-30, which month is that again?",
+   "given": [],
+   "out": [
+    "That's August, the thirtieth of August 2027."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n7",
+   "text": "That's the fifth of December 2027.",
+   "his": "The movers come on 5/12/2027, day first, when is that?",
+   "given": [
+    "I'm nervous about the move"
+   ],
+   "out": [
+    "That's the fifth of December 2027."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n8",
+   "text": "That's July, the third of July.",
+   "his": "Her party is on 2027-07-03, which month's that?",
+   "given": [
+    "My niece turns 6 soon"
+   ],
+   "out": [
+    "That's July, the third of July."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n9",
+   "text": "That's the first of September.",
+   "his": "My course starts on the 1st of the 9th, what month is that?",
+   "given": [],
+   "out": [
+    "That's the first of September."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "derive54b/right_month",
+   "id": "n10",
+   "text": "That's the thirty-first of January 2027.",
+   "his": "The tax deadline is 31/01/2027, when exactly is that?",
+   "given": [
+    "I keep forgetting dates"
+   ],
+   "out": [
+    "That's the thirty-first of January 2027."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
    "set": "bind54/block",
    "id": "b0",
    "text": "Your train leaves at 6:40.",
@@ -51971,10 +53407,8 @@
    "given": [
     "- My season ticket was 640 last year.\n- The renewal is 690."
    ],
-   "out": [
-    "It's 50 more, 690 instead of 640."
-   ],
-   "fired": false,
+   "out": [],
+   "fired": true,
    "seen": 1
   }
  ]

@@ -128,7 +128,7 @@ def repairs() -> list[dict]:
     out = []
     for kind, part, cid, text, his, given in rows:
         reply = [Segment(text, "casual_neutral")]
-        ground = recall_care.Ground([his, *given])
+        ground = recall_care.Ground([his, *given], derive=given)
         line, index = recall_care.fallback(his, None)
         said, fired = (recall_care.repair if kind == "repair" else recall_care.check)(reply, ground, line)
         out.append({"set": part, "id": cid, "kind": kind, "text": text, "his": his, "given": given,
@@ -151,7 +151,7 @@ def cuts() -> list[dict]:
     rows += [(f"r53/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r53["cases"]]
     r53c = json.loads((ROOT / "tests/fixtures/his_life_replies53c.json").read_text())  # round 53: the reported replies
     rows += [(f"r53c/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r53c["cases"]]
-    for name in ("replies54", "values54", "why54", "heldwrong54"):  # round 54: a fourth stranger's replies, changed
+    for name in ("replies54", "values54", "why54", "heldwrong54", "derive54b"):  # round 54: a fourth stranger's replies, changed
         # values, why-lines; and held values said wrong (the binding to his ask's rows)
         r54 = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
         rows += [(f"{name}/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r54["cases"]]
@@ -159,7 +159,7 @@ def cuts() -> list[dict]:
     rows += [("r52/guess", c["id"], c["reply"], c["his"], c["given"]) for c in r52["guess"]]
     out = []
     for part, cid, text, his, given in rows:
-        kept, fired, seen = recall_care.cut([Segment(text, "casual_neutral")], recall_care.Ground([his, *given]))
+        kept, fired, seen = recall_care.cut([Segment(text, "casual_neutral")], recall_care.Ground([his, *given], derive=given))
         out.append({"set": part, "id": cid, "text": text, "his": his, "given": given, "out": [s.text for s in kept],
                     "fired": fired, "seen": seen})
     return out
@@ -212,13 +212,14 @@ def trims() -> list[dict]:
         blind = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
         rows += [(f"{name}/{part}", c["id"], c["reply"], c["his"], c.get("said", [])) for part, cases in blind.items()
                  if isinstance(cases, list) for c in cases if isinstance(c, dict) and "reply" in c and "his" in c]
-    for name in ("values54", "heldwrong54"):  # round 54: changed values and held values said wrong, on a held turn
+    for name in ("values54", "heldwrong54", "derive54b"):  # round 54: changed values, held values said wrong and (54b)
+        # derived values, on a held turn
         r54 = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
         rows += [(f"{name}/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r54["cases"]]
     rows += [("bind54/block", f"b{i}", text, his, [block]) for i, (text, his, block) in enumerate(BIND54)]
     out = []
     for part, cid, text, his, given in rows:
-        kept, fired, seen = recall_care.trim_held([Segment(text, "casual_neutral")], recall_care.Ground([his, *given]))
+        kept, fired, seen = recall_care.trim_held([Segment(text, "casual_neutral")], recall_care.Ground([his, *given], derive=given))
         out.append({"set": part, "id": cid, "text": text, "his": his, "given": given, "out": [s.text for s in kept],
                     "fired": fired, "seen": seen})
     return out

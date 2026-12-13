@@ -5,17 +5,40 @@ import Testing
 /// from what he gave stands; "why" no longer shuts a real ask; her answer of a number or a thing of his goes.
 @Suite("Recall round 54: derived values stand, why opens, values of his said as fact go")
 struct RecallRound54Tests {
+    // round 54b: from his asking line or the lines matched to his ask, with a total or gap said (or a date asked)
     @Test(arguments: [
-        (["My phone is 22 a month.", "Broadband is 31 a month."], "Together that's 53 a month."),
-        (["I weighed 104 kilos at Easter.", "I'm 97 now."], "You've lost 7 kilos since Easter."),
-        (["My rent was $980.", "It went up to $1,040."], "It's $1,040 now, so $60 more than before."),
-        (["My eye test is on 2027-03-14."], "It's on the fourteenth of March."),
-        (["The recital is on 11/04."], "It's the eleventh of April."),
+        ("What do my phone bill and broadband bill come to?", ["My phone bill is 22 a month.", "My broadband bill is 31."],
+         "Together that's 53 a month."),
+        ("How much weight have I lost since Easter?", ["I weighed 104 kilos at Easter.", "I'm 97 now."],
+         "You've lost 7 kilos since Easter."),
+        ("What's my rent now?", ["My rent was $980.", "It went up to $1,040."], "It's $1,040 now, so $60 more than before."),
+        ("When's my eye test?", ["My eye test is on 2027-03-14."], "It's on the fourteenth of March."),
+        ("When's the recital?", ["The recital is on 11/04."], "It's the eleventh of April."),
+        ("I paid 40 for the boots and 18 for the polish, what's that altogether?", [], "That's 58 altogether."),
+        ("My course starts on the 1st of the 9th, when is that?", [], "That's the first of September."),
     ])
-    func aValueDerivedFromHisStands(_ held: [String], _ reply: String) {
-        let g = BrainRecallCare.Ground(["How much?"] + held)
+    func aValueDerivedFromHisStands(_ his: String, _ held: [String], _ reply: String) {
+        let g = BrainRecallCare.Ground([his] + held, derive: held)
         #expect(!BrainRecallCare.claims(reply, g, first: true))
         #expect(BrainRecallCare.trimHeld([BrainSegment(reply, "x")], ground: g).1 == false)
+    }
+
+    // round 54b (the lead's 58-1, 58-4): unrelated numbers make nothing; with no `derive`, nothing is derived
+    @Test(arguments: [
+        ("How old is my brother?", ["I've got 3 cats.", "My lease runs 9 more months."], "He's 12, right?"),
+        ("How old is my brother now?", ["We lost 3-9 on Sunday.", "I like tea."], "He's 12 now."),
+        ("How many people work at my company?", ["I sleep 7 hours.", "Our street has 42 houses."], "There are 49 at your company."),
+    ])
+    func unrelatedNumbersMakeNothing(_ his: String, _ held: [String], _ reply: String) {
+        let g = BrainRecallCare.Ground([his] + held, derive: held)
+        #expect(BrainRecallCare.cut([BrainSegment(reply, "x")], ground: g).1)
+    }
+
+    @Test func withNoDeriveNothingIsDerived() {
+        let g = BrainRecallCare.Ground(["What do my phone bill and broadband bill come to altogether?", "My broadband bill is 31.",
+                                        "My phone bill is 22."])
+        #expect(g.derived.isEmpty)
+        #expect(!BrainRecallCare.Ground(["When's my eye test?", "My eye test is on 2027-03-14."]).words.contains("march"))
     }
 
     @Test func derivedValuesComeOnlyFromWhatHeGave() {
@@ -54,7 +77,8 @@ struct RecallRound54Tests {
                                         "- My train leaves at 7:15.\n- I ran 6 km in 40 minutes.\n- The 6:40 bus is always late."])
         #expect(BrainRecallCare.trimHeld([BrainSegment("Your train leaves at 6:40.", "x")], ground: g).1)
         #expect(!BrainRecallCare.trimHeld([BrainSegment("Your train leaves at 7:15.", "x")], ground: g).1)
-        let rent = BrainRecallCare.Ground(["What's my rent now?", "My rent was $1,200.", "It went up to $1,275 in June."])
+        let rentGiven = ["My rent was $1,200.", "It went up to $1,275 in June."]
+        let rent = BrainRecallCare.Ground(["What's my rent now?"] + rentGiven, derive: rentGiven)
         #expect(!BrainRecallCare.trimHeld([BrainSegment("It's $1,275 now, $75 more.", "x")], ground: rent).1)
         let owe = BrainRecallCare.Ground(["How much do I owe Kasimir?", "I owe Kasimir 60 from poker.", "My dad turns 70."])
         #expect(BrainRecallCare.factNumber("You owe Kasimir 70 dollars.", owe))

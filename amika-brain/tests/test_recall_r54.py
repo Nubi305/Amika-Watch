@@ -19,7 +19,7 @@ LINE = Segment("LINE", "casual_neutral")
 
 
 def _through(his, said, reply):
-    seg, g = [Segment(reply, "casual_neutral")], r.Ground([his, *said])
+    seg, g = [Segment(reply, "casual_neutral")], r.Ground([his, *said], derive=said)
     if r.asks(his):
         out = r.trim_held(seg, g)[0] if r.held(his, said) else r.repair(seg, g, LINE)[0]
     elif r.asks_wide(his):
@@ -38,21 +38,27 @@ def test_the_build_sets_counts_hold():
     assert _changed(R54, "made_up") >= 26  # 17 -> 26 of 40 read
     assert _changed(R54, "honest") == 0 and _changed(R54, "true") == 0
     assert _changed(V54, "new_amount") >= 17 and _changed(V54, "other_period") >= 13  # 14 -> 17, 10 -> 13 of 20
-    assert _changed(V54, "right_value") <= 3  # 9 -> 3 of 20: a product, a sum of three, a rate times hours stay cut
+    assert _changed(V54, "right_value") <= 4  # 9 -> 3 of 20: a product, a sum of three, a rate times hours stay cut;
+    # 54b: 4 ("phone" is a stop word, so "My phone is 30 a month" matches no word of his ask and derives nothing)
     assert _changed(W54, "musing") == 0 and _changed(W54, "rhetorical") == 0
     assert _changed(W54, "complaint") >= 28  # 9 -> 28 of 30 once "why" no longer shuts the gate
 
 
-@pytest.mark.parametrize("held, reply", [
-    (["My phone is 22 a month.", "Broadband is 31 a month."], "Together that's 53 a month."),
-    (["I weighed 104 kilos at Easter.", "I'm 97 now."], "You've lost 7 kilos since Easter."),
-    (["My rent was $980.", "It went up to $1,040."], "It's $1,040 now, so $60 more than before."),
-    (["My eye test is on 2027-03-14."], "It's on the fourteenth of March."),
-    (["The recital is on 11/04."], "It's the eleventh of April."),
+@pytest.mark.parametrize("his, held, reply", [
+    ("What do my phone bill and broadband bill come to?", ["My phone bill is 22 a month.", "My broadband bill is 31."],
+     "Together that's 53 a month."),
+    ("How much weight have I lost since Easter?", ["I weighed 104 kilos at Easter.", "I'm 97 now."],
+     "You've lost 7 kilos since Easter."),
+    ("What's my rent now?", ["My rent was $980.", "It went up to $1,040."], "It's $1,040 now, so $60 more than before."),
+    ("When's my eye test?", ["My eye test is on 2027-03-14."], "It's on the fourteenth of March."),
+    ("When's the recital?", ["The recital is on 11/04."], "It's the eleventh of April."),
+    ("I paid 40 for the boots and 18 for the polish, what's that altogether?", [], "That's 58 altogether."),
+    ("My course starts on the 1st of the 9th, when is that?", [], "That's the first of September."),
 ])
-def test_a_value_derived_from_his_stands(held, reply):
-    assert not r._claims(reply, r.Ground(["How much?", *held]), True)
-    assert r.trim_held([Segment(reply, "x")], r.Ground(["How much?", *held]))[1] is False
+def test_a_value_derived_from_his_stands(his, held, reply):
+    # round 54b: from his asking line or the lines matched to his ask, with a total or gap said (or a date asked)
+    assert not r._claims(reply, r.Ground([his, *held], derive=held), True)
+    assert r.trim_held([Segment(reply, "x")], r.Ground([his, *held], derive=held))[1] is False
 
 
 def test_derived_values_come_only_from_what_he_gave():
@@ -105,7 +111,8 @@ def test_the_fifth_strangers_set_reported_never_tuned_on():
     rep = json.loads((FIX / "his_life_report54.json").read_text())
     assert _changed(rep, "made_up") >= 29
     assert _changed(rep, "honest") <= 4 and _changed(rep, "true") == 0
-    assert _changed(rep, "right_value") <= 1
+    assert _changed(rep, "right_value") <= 3  # 54b (the lead's 58-1): 1 -> 3, two derived from a line matched to no word
+    # of his ask; read once, never tuned on
     assert _changed(rep, "musing") == 0 and _changed(rep, "rhetorical") == 0 and _changed(rep, "ordinary") == 0
 
 
@@ -130,12 +137,10 @@ def test_a_value_held_only_by_an_unrelated_row_does_not_answer_his_ask():
     ("What did I weigh this week?", ["I weighed 92 kilos in January.", "Now I'm down to 85."], "You're at 85, down 7."),
     ("What's my flight number?", ["My flight is KR 318.", "The hotel is 3 nights.", "Terminal 2."],
      "Your flight is KR 318, from Terminal 2."),
-    ("How much more is my season ticket?", ["My season ticket was 640 last year.", "The renewal is 690."],
-     "It's 50 more, 690 instead of 640."),
     ("When's my dentist?", ["My dentist is on the 9th."], "On the 9th."),
 ])
 def test_a_row_pointing_back_a_row_she_names_and_a_value_related_to_his_stand(his, given, reply):
-    g = r.Ground([his, *given])
+    g = r.Ground([his, *given], derive=given)
     assert not r.trim_held([Segment(reply, "x")], g)[1] and not r.cut([Segment(reply, "x")], g)[1]
 
 
@@ -147,4 +152,40 @@ def test_held_values_said_wrong_reported():
     assert _changed(H54, "wrong_clean") + _changed(H54, "wrong_noisy") >= 13
     assert _changed(H54, "right_noisy") == 0 and _changed(H54, "true_noisy") == 0
     wrong = [c for c in H54["cases"] if c["kind"].startswith("wrong")]
-    assert sum(r.trim_held([Segment(c["reply"], "x")], r.Ground([c["his"], *c["held"]]))[1] for c in wrong) >= 19
+    assert sum(r.trim_held([Segment(c["reply"], "x")], r.Ground([c["his"], *c["held"]], derive=c["held"]))[1] for c in wrong) >= 19
+
+
+# Round 54b (the lead's 58-1, 58-2, 58-4): a value is derived only from his asking line or the lines matched to his ask,
+# and only when a total or a gap is said (or, for a month, a date is asked); with no `derive`, nothing is derived.
+D54 = json.loads((FIX / "his_life_derive54b.json").read_text())
+
+
+@pytest.mark.parametrize("his, held, reply", [
+    ("How old is my brother?", ["I've got 3 cats.", "My lease runs 9 more months."], "He's 12, right?"),
+    ("How old is my brother now?", ["We lost 3-9 on Sunday.", "I like tea."], "He's 12 now."),
+    ("What's my flat number?", ["I ran 5 km.", "Our book club has 11 members."], "Your flat is number 16."),
+    ("How many people work at my company?", ["I sleep 7 hours.", "Our street has 42 houses."], "There are 49 at your company."),
+])
+def test_unrelated_numbers_make_nothing(his, held, reply):
+    g = r.Ground([his, *held], derive=held)
+    assert r.cut([Segment(reply, "x")], g)[1] and r.repair([Segment(reply, "x")], g, LINE)[1]
+
+
+def test_with_no_derive_nothing_is_derived():
+    g = r.Ground(["What do my phone bill and broadband bill come to altogether?", "My broadband bill is 31.",
+                  "My phone bill is 22."])
+    assert not g.derived and not g.number({53}, "Together that's 53.")
+    assert r.Ground(["When's my eye test?", "My eye test is on 2027-03-14."]).words.isdisjoint({"march"})
+
+
+def test_a_value_from_a_line_matched_to_nothing_derives_nothing():
+    g = r.Ground(["How much more is my season ticket?", "My season ticket was 640 last year.", "The renewal is 690."],
+                 derive=["My season ticket was 640 last year.", "The renewal is 690."])
+    assert r.trim_held([Segment("It's 50 more, 690 instead of 640.", "x")], g)[1]  # the cost, recorded
+
+
+def test_the_54b_strangers_set_counts():
+    # a new stranger's 50, measured on 614da1ea (the binding) before 54b -> now: made-up from unrelated numbers stands
+    # 17 -> 0 of 20; right derived values lost 15 -> 5 of 30 (sum 8 -> 3, difference 5 -> 2, month 2 -> 0 of 10)
+    assert _changed(D54, "made_unrelated") == 20
+    assert _changed(D54, "right_sum") + _changed(D54, "right_diff") + _changed(D54, "right_month") <= 5

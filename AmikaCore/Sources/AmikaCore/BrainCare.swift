@@ -488,6 +488,7 @@ public enum BrainRecallCare {
         var rows: [(keys: Set<String>, nums: [Set<Int>])] = []
         var group = Set<Int>()
         var his = Set<Int>()
+        var total = false
 
         public init(_ all: [String], derive: [String]? = nil) {
             let texts = all.filter { !$0.isEmpty }
@@ -506,12 +507,7 @@ public enum BrainRecallCare {
             if !texts.isEmpty {
                 // each text read on its own: a year ending one message does not run into the next one's number
                 numbers = texts.reduce(into: Set<Int>()) { $0.formUnion(Ground.numbersIn($1)) }
-                // round 54 (recall_care.Ground, D-431's closed list): the sum or difference of two numbers he gave
-                // her, and a month he gave as a number, read by its name; only what he gave (`derive`), never her scene
                 let facts = derive.map { $0.filter { !$0.isEmpty } } ?? Array(texts.dropFirst())
-                let held = facts.reduce(into: Set<Int>()) { $0.formUnion(Ground.numbersIn($1)) }.sorted()
-                for (i, a) in held.enumerated() { for b in held[(i + 1)...] { derived.formUnion([a + b, b - a]) } }
-                derived.remove(0)
                 asked = keys(norm(texts[0]), widen: true)
                 his = Ground.numbersIn(texts[0])
                 var last = false
@@ -529,9 +525,20 @@ public enum BrainRecallCare {
                         }
                     }
                 }
-                for t in facts {
-                    for m in BrainRules.recallDDate.finditer(t) {
-                        for g in 1...3 { if let x = m.group(g).flatMap({ Int($0) }), (1...12).contains(x) { words.insert(BrainRules.recallMonths[x - 1]) } }
+                // round 54b (recall_care.Ground, D-431, the lead's 58-1): the sum or difference of two numbers from his
+                // asking line or the lines matched to his ask, and a month he gave as a number named when his ask is
+                // after a date; with no `derive` (what he gave), nothing is derived (58-4)
+                total = BrainRules.recallTotal.found(norm(texts[0]))
+                if derive != nil {
+                    var near = his
+                    for (i, row) in rows.enumerated() where group.contains(i) { for x in row.nums { near.formUnion(x) } }
+                    derived = Ground.pairs(near.sorted())
+                    if BrainRules.recallDateAsk.found(norm(texts[0])) {
+                        for t in [texts[0]] + facts {
+                            for m in BrainRules.recallDDate.finditer(t) {
+                                for g in 1...4 { if let x = m.group(g).flatMap({ Int($0) }), (1...12).contains(x) { words.insert(BrainRules.recallMonths[x - 1]) } }
+                            }
+                        }
                     }
                 }
                 let mine = Set(BrainRules.recallToken.findall(MemoryRules.straight(texts[0]).pyLower).map(root))
@@ -556,13 +563,24 @@ public enum BrainRecallCare {
             return false
         }
 
-        func number(_ values: Set<Int>) -> Bool { !values.isDisjoint(with: numbers) || !values.isDisjoint(with: derived) }
+        static func pairs(_ held: [Int]) -> Set<Int> {
+            var out = Set<Int>()
+            for (i, a) in held.enumerated() { for b in held[(i + 1)...] { out.formUnion([a + b, b - a]) } }
+            out.remove(0)
+            return out
+        }
+
+        func mayDerive(_ sentence: String) -> Bool { total || BrainRules.recallTotal.found(norm(sentence)) }
+
+        func number(_ values: Set<Int>, _ sentence: String = "") -> Bool {
+            !values.isDisjoint(with: numbers) || (mayDerive(sentence) && !values.isDisjoint(with: derived))
+        }
 
         /// Her answer's value: held by the rows matched to his ask (or his question, or derived from two of those rows)
         /// when any row matches; else by anything she holds (number). A sentence that also gives the asked row's value
         /// relates the others to it, and they stand as anything held does.
         func value(_ values: Set<Int>, _ sentence: String = "") -> Bool {
-            if group.isEmpty { return number(values) }
+            if group.isEmpty { return number(values, sentence) }
             let own = keys(norm(sentence)).subtracting(asked)
             var near = Set<Int>()
             for (i, row) in rows.enumerated() where group.contains(i) || !own.isDisjoint(with: row.keys) {
@@ -570,12 +588,8 @@ public enum BrainRecallCare {
             }
             if !values.isDisjoint(with: near) || !values.isDisjoint(with: his) { return true }
             // she gives the asked row's value and relates another to it ("690 instead of 640")
-            if BrainRecallCare.numbers(sentence).contains(where: { !$0.isDisjoint(with: near) }) { return number(values) }
-            let sorted = near.sorted()
-            for (i, a) in sorted.enumerated() {
-                for b in sorted[(i + 1)...] where values.contains(a + b) || values.contains(b - a) { return true }
-            }
-            return false
+            if BrainRecallCare.numbers(sentence).contains(where: { !$0.isDisjoint(with: near) }) { return number(values, sentence) }
+            return mayDerive(sentence) && !values.isDisjoint(with: derived)
         }
     }
 
@@ -639,7 +653,7 @@ public enum BrainRecallCare {
 
     /// Every name and number in the sentence stands on what grounds the turn.
     static func grounded(_ sentence: String, _ ground: Ground) -> Bool {
-        names(sentence).allSatisfy(ground.name) && numbers(sentence).allSatisfy(ground.number)
+        names(sentence).allSatisfy(ground.name) && numbers(sentence).allSatisfy { ground.number($0, sentence) }
     }
 
     static func keep(_ segments: [BrainSegment], _ ok: (String) -> Bool) -> (kept: [BrainSegment], dropped: Bool) {
@@ -829,7 +843,7 @@ public enum BrainRecallCare {
 
     /// A name or number in the text that nothing she was shown holds.
     static func unshown(_ text: String, _ ground: Ground, lead: Bool = true) -> Bool {
-        names(text, lead: lead).contains { !ground.name($0) } || numbers(text).contains { !ground.number($0) }
+        names(text, lead: lead).contains { !ground.name($0) } || numbers(text).contains { !ground.number($0, text) }
     }
 
     static func valueFirst(_ text: String, _ ground: Ground) -> Bool {
@@ -877,7 +891,7 @@ public enum BrainRecallCare {
     /// shown holds or derives as fact: not asked, not her not knowing, not of her own, not of people at large.
     static func factNumber(_ t: String, _ ground: Ground) -> Bool {
         if t.pyRStrip().hasSuffix("?") || BrainRules.recallNotKnown.found(t) || BrainRules.recallVOwn.match(t) != nil
-            || BrainRules.recallVSubject.match(t) == nil { return false }
+            || (BrainRules.recallVSubject.match(t) == nil && BrainRules.recallVThere.match(t) == nil) { return false }
         return numbers(t).contains { !ground.value($0, t) }
     }
 

@@ -472,3 +472,13 @@ Rejected: opening the gate for questions with no 'my' or 'I' (the owner class, w
 Calling `numbers(sentence)` inside BrainRecallCare.Ground failed with `error: cannot call value of non-function type 'Set<Int>'` (BrainCare.swift:573) because the stored property `numbers` shadows the static function. Fix: qualify the call as `BrainRecallCare.numbers(sentence)`.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9704 tool","3534add4:L9707 agent","3534add4:L9708 agent"],"by":["claude-code"]} -->
+
+## D-1832 Round 54b: a derived value counts only from rows matched to his ask, with a closed total list
+Decision: in Ground, a value derived from two of his numbers counts only when the two come from rows matched to his ask (not from all of what he gave); the total-word list is closed and narrowed (after, before, now, still removed; down, drop, dropped, now added as gap words); two numbers on one unrelated line do not count; 'the 1st of the 9th' style dates are read. Why: the lead's round 54b ask (one sha on top of 180a9249, closed parts measured on a new stranger's lines before the next); on the binding the derived stranger set stood 17 of 20 made-up values. Rejected: deriving from all rows (lets unrelated sums pass, 17 of 20 stand). Not in 54b: 58-3.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9966 tool","3534add4:L9988 agent","3534add4:L10001 agent","3534add4:L10005 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1831 Round 54b measured in Python on the derived-value stranger set and the earlier sets
+On 54b (worktree draft, derived values counted only from rows matched to his ask, closed _TOTAL list, gap words down/drop/dropped/now) against the round 54 binding (180a9249 line): derive54b made_unrelated stays 17 of 20 before and 0 of 20 after; right_sum lost 8 of 10 before, 3 of 10 after; right_diff 5 of 10 before, 2 of 10 after; right_month 2 of 10 before, 0 of 10 after. values54 right_value lost 9 before, 4 after. heldwrong54 wrong_clean changed 7 of 10 with made-up stays 3 of 10. report54 (fifth stranger, read once, not tuned on): made_up stays 11 of 40, honest changed 4 of 30, true 0 of 30, right_value lost 3 of 20 (bar at most 2, missed).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9966 tool","3534add4:L9984 tool","3534add4:L9997 tool","3534add4:L10002 tool","3534add4:L10007 tool","3534add4:L10014 agent"],"by":["claude-code"]} -->
