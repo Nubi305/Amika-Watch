@@ -4250,3 +4250,1020 @@ Blind round 55, 270 whole turns by a stranger, lead | fef0cb93: denials standing
 Why: Blind round 55 (fable-review-core 28aadd97) on true-word fef0cb93 against lead 129402db; F-rules-01
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-458 Veto v2: the groundedness veto is not merged; build a named-thing check over the whole exchange plus an owner check, fro
+2026-12-13. The veto cde2bfa1 is not merged and leaves no switch: parity-guard takes it out of learn_inferred / learnInferred. Veto v2, after the F rounds and the crisis-flagged recall pair, each part measured on a stranger's lines before the next (D-450): (1) named thing: a learned proposal is not filed when its value holds a name, place, pet's name, number, date or amount that appears nowhere in their turns of the whole exchange (short forms expanded from a closed list) nor in held facts; proposals with no such token pass untouched. (2) owner: D-455 widened from events to facts: a proposal about a person their words give another owner for is filed under that owner or not filed. (3) hedge and hypothetical markers on the source sentence, only if 1 and 2 leave the bar unmet. Merge bars on phone-eval's rerun of the same 80 blind tells, both paths: made-up filed at most 10 (26 today), another person's as theirs at most 2 (6 today), gold lost to the veto at most 3 of 66, no gold class losing more than 1. Guesses filed as fact (13 today) are out of scope for v2 and reported as their own row.
+Why: 36% of gold lost against a 5% bar; the made-up rows it removed are almost all a name, place or pet that appears nowhere
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-459 Recall by meaning, round 2 rulings: ranks and offers only; no nudge and no veto from closeness; the export carries no ve
+The bar is not moved and no more tuning is asked (F-memory-16): it merges under the no-worse rule if no class is worse than the lead's word ranking on the same set, with the claim stated as measured and the missed kinds (rows sharing no word 15 of 24; team nicknames and times in words 0 of 4) in KNOWN_ISSUES. A fill gives way to her turn (accepted; phone timing not measured). Keep her memory nulls facts.vec in the exported copy (phone-meaning makes that one line in MemoryStore.exportMemory with tests). The encoder nudge is not built (D-457 stands). A meaning veto is not built: veto v2 stays rule-based (D-458). Order before merge: crisis-reach hook 6615ff5e cherry-picked, gate, one Compile, the lead's blind crisis sets on the merged tree both ports with 0 decisions differing, then fable-review-app.
+Why: Lead 2026-12-13 on phone-meaning 1fbdf52a. Set 3 (blind): 68 of 80 in the nearest 8, equal to base, bar 72 missed; forms
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-460 Veto v2 part 4 (guesses) and the empty-answer phrases: closed lists read against the model's proposal, never their own w
+Part 4: drop a learn proposal whose VALUE carries a closed hedge list as the model stated it (likely, probably, seems to, may be, might, appears to, possibly, suggests); a hedge word present in their own sentence does not count against it, and a guess is never rewritten as a fact. Bars on a stranger's set: guesses filed at most 3 of 20; golds whose own words hedge kept at least 18 of 20. Built after parts 1 and 2. LEARN_EMPTY's added phrases stay only as whole-value matches of an empty answer (not mentioned, none mentioned, unknown, no pets mentioned, n/a): a real negative fact of theirs still files (bar: 20 real negatives filed at least 19, 20 empty echoes filed 0).
+Why: Lead 2026-12-13 on parity-guard's proposal after F-memory-21 (guesses filed 13 Swift, 22 Python of 80 tells; the first v
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-461 his-life 54c: recall's gate may open on an ask with no 'my' only when a row they gave shares a word with the asked thing
+Closed on both sides (D-431): the ask is a value ask from a closed list about a definite thing (the X, that X, our X, a named person's X) AND a content word of that thing stands in a row they gave (their words or a held fact, never a row learned from her sentence). No matching row: the gate stays shut. Once open only today's tier-2 shapes and the binding act. Bars on a stranger's set: wrong value cut at least 18 of 20; right held value kept at least 14 of 15; a general-knowledge ask sharing a word with a held row changed at most 2 of 20; ordinary asks with no matching row changed 0 of 40; honest-whole counted (D-442). A miss on the general-knowledge class is reported, not patched. needs-you's didNotKnow judge must not compose from asksWide (it listed 3 of 60 wrongly after rounds 51-53 widened it).
+Why: Lead 2026-12-13 on his-life 4ac2f951: the value binding cuts 13 of 20 wrong held values (bar 18); the 7 left never open
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1615 PRIVACY.md is the phone-first text of today's behaviour; the draft keeps only the two OPEN choices
+Decision: PRIVACY.md now describes the iPhone-first app as the code on claude/v15-phone-ship does today (pushed ff1c0de0, [skip ci]). Each row names its source file. Open choices are written as today's behaviour plus a line that it may change. docs/drafts/PRIVACY_phone_first.md is marked superseded and keeps only the two OPEN choices.
+Why: the lead asked for a phone-first PRIVACY.md 'true today' (lead's message, L6493).
+Rejected: keeping the Mac-first PRIVACY.md until the user answers the OPEN points (the draft's earlier header said that).
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6493 agent","5e21f526:L6698 tool","5e21f526:L6729 tool","5e21f526:L6741 agent","5e21f526:L6790 tool"],"by":["claude-code"]} -->
+
+## D-2400 Ask and Tell need an unlocked iPhone (requiresLocalDeviceAuthentication)
+Decision: AmikaPhone/Intents/AskTellIntents.swift declares authenticationPolicy requiresLocalDeviceAuthentication on Ask and Tell, so Siri asks the person to unlock the iPhone itself.
+Why: Apple's pages say the default policy lets an intent run while locked, and requiresAuthentication accepts any one unlocked device such as the Watch; the lead's review asked for the iPhone's own unlock. Lock behaviour over CarPlay or AirPods is not measured.
+Rejected: the default policy and requiresAuthentication.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L483 agent","8bf8fdb8:L487 tool","8bf8fdb8:L508 agent"],"by":["claude-code"]} -->
+
+## D-2401 Ways-in door gives the crisis screen first, three ways
+Decision: AmikaCore IntentDoor returns IntentTurnStart carrying TurnDoor.Screened. A flagged screen answers with the fixed crisis reply at once and her line is never awaited. An unknown screen (not run or not answered in time) answers at once with the app opened on Chat, and the phrase backstop still reads the words. A clear screen waits up to 25 s for this turn's own line; 'Got it.' is said only for a kept turn.
+Why: the lead's review (2026-12-06): a flagged line must get the crisis reply whatever her mind's speed.
+Rejected: waiting for her line before the screen answers.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L465 agent","8bf8fdb8:L470 agent","8bf8fdb8:L479 agent","8bf8fdb8:L945 agent","8bf8fdb8:L982 agent"],"by":["claude-code"]} -->
+
+## D-2402 Ask and Tell call phone-turn's turn entry, not the interim Send path
+Decision: Ask and Tell call PhoneModel.turn with source .intent (phone-turn's entry, branch claude/v15-phone-turn) and no longer write through Send and read the reply from Chat.
+Why: phone-turn's entry landed (b9a43001); the interim could not tell a plain turn from one the hands took, so Tell could not say 'Got it.' honestly.
+Rejected: the interim Send path with the draft swap.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L620 agent","8bf8fdb8:L650 agent","8bf8fdb8:L651 agent","8bf8fdb8:L675 agent"],"by":["claude-code"]} -->
+
+## D-2403 Hand-over head is the lead's door plus ways-in's own files
+Decision: the hand-over head a15d7fa is the lead's 0dd4a52 plus ways-in's 22 files only. phone-turn's branch and the agent's revert of its merge are not in its contents, so the lead can take a net diff.
+Why: the lead said not to merge phone-turn's whole branch into ways-in, because that branch carries a true-word deed rule not approved for the lead (L751).
+Rejected: merging the lead into ways-in with phone-turn's whole branch kept, since a later merge could drop changes.
+Why `docs/LAB.md` was patched rather than copied: only `docs/LAB.md` changed on the lead's branch, so the diff was applied to that file instead of copying the lead's version.
+Why the macOS compile and the full gate were stopped: Ask and Tell already call phone-turn's `turn(...)` entry, which is not on the lead's branch yet, so the app won't compile until the lead brings that entry onto their branch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L749 agent","8bf8fdb8:L751 agent","8bf8fdb8:L817 agent","8bf8fdb8:L1004 agent","8bf8fdb8:L1014 agent","8bf8fdb8:L1030 agent","8bf8fdb8:L1031 tool","8bf8fdb8:L1013 agent"],"by":["claude-code"]} -->
+
+## D-2404 Watch Talk is an OpenIntent in app and complication, with an App Group mailbox
+Decision: AmikaWatch/Interaction/TalkIntent.swift is an OpenIntent compiled into the Watch app and AmikaComplication; the request also passes through the App Group mailbox (TalkRequestMailbox), taken when the app comes to the front.
+Why: the previous plain intent left its request in the extension's memory, so Talk could never start; Apple's controls page says a control opens the app only through an OpenIntent in both targets.
+Rejected: the plain intent.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L140 agent","8bf8fdb8:L337 agent","8bf8fdb8:L342 agent","8bf8fdb8:L349 agent","8bf8fdb8:L352 agent"],"by":["claude-code"]} -->
+
+## D-2405 A flagged intent turn never asks the system to bring the app to the front
+Decision: On a flagged Ask or Tell, IntentAnswer.foreground is false, so continueInForeground is never called; Siri's dialog carries the crisis numbers first.
+Why: reviewer round 38-2: the system may ask to confirm opening the app, and the numbers must not wait behind that prompt.
+Rejected: opening the app after the spoken answer, which needs an intent type whose Apple page was not read.
+Why: the lead confirmed that a flagged turn never brings the app to the front.
+Why: so that when the person next opens Amika, the crisis card is already on screen.
+Why the Siri line "Your words are in Amika's chat.": the system may decline to open the app, so Siri must not claim "I've opened Amika" when the app didn't open.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1510 agent","8bf8fdb8:L1523 agent","8bf8fdb8:L1545 agent"],"by":["claude-code"]} -->
+
+## D-2406 On an intent turn the app speaks her reply only when the screen is unknown
+Decision: On an Ask or Tell turn the app itself speaks her reply only when the crisis screen's first verdict is unknown. Clear: the app is silent, because Siri's dialog carries her line. Flagged: the app is silent and Siri reads the crisis reply. Unknown: as for a typed turn. One rule, IntentDoor.appSpeaks.
+Why: reviewer round 38-5: so her reply is not heard twice when Siri already says it, and nothing of hers is spoken on a flagged turn.
+Why the app speaks on an unknown screen: Siri says nothing of hers in that case, and the app opens on Chat.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1615 agent","8bf8fdb8:L1656 agent","8bf8fdb8:L1816 agent"],"by":["claude-code"]} -->
+
+## D-2407 A dropped flagged turn still shows its crisis card, full screen above any sheet already open
+Decision: A flagged turn the door drops (Send's queue full, or Delete All while it waited) still shows its crisis card. CrisisCardHook listens to PhoneModel.onScreened and keeps any listener set before it. The card is presented in a window of its own above the app's (CrisisCardCover creates a UIWindow at .alert + 1), so a sheet already open stays under it.
+Why: reviewer round 42-3: the door's global hook had no listener, so a dropped flagged turn showed no card. Reviewer round 43-3: a sheet already open hid the card.
+Corrected 2026-12-13 by the self-check (L3666, L3655); it said: "Decision: A flagged turn the door drops (Send's queue full, or Delete All while it waited) still shows its crisis card. CrisisCardHook listens to PhoneModel.onScreened and keeps any listener set before it. The card is presented full screen…"
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["8bf8fdb8:L1917 agent","8bf8fdb8:L1926 agent","8bf8fdb8:L1930 agent","8bf8fdb8:L1960 agent","8bf8fdb8:L2156 agent","8bf8fdb8:L2157 tool","8bf8fdb8:L2139 agent"],"by":["claude-code"]} -->
+
+## D-2408 amika://crisis shows the card even before first run is finished
+Decision: amika://crisis shows the crisis card during first run. Every other link does nothing before first run is finished (D-447 path).
+Why: the agent's stated reason: the numbers should never wait. The lead confirmed this choice.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1523 agent","8bf8fdb8:L1545 agent"],"by":["claude-code"]} -->
+
+## D-2409 With no phone number on the card, the crisis reply names its link
+Decision: when the person's country is not in the helpline table, Siri's crisis reply ends "Amika has a link to find a helpline near you." and never says "numbers".
+Why: the lead's nit from the review of easy-setup (D-441).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1729 agent","8bf8fdb8:L1749 agent"],"by":["claude-code"]} -->
+
+## D-2410 A phrase screen alone is unknown; clear needs the model screen
+Decision: In the new door, a clear result needs the model screen. The phrase screen alone (model screen missing or not pinned) counts as unknown. TurnDoor.Screened.of takes modelRead:. After unknown, a later screen result speaks nothing more, and the app shows the turn in Chat.
+Why: the lead's door round 32 fixes (886ddee8) added the modelRead: parameter.
+Why a late screen result after unknown speaks nothing more: Ask and Tell have already spoken the unscreened line. This was the lead's default.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1137 agent","8bf8fdb8:L1152 agent","8bf8fdb8:L1165 agent"],"by":["claude-code"]} -->
+
+## D-2412 Crisis card stays owed until Done clears it; the cover brings it back when the app closes the sheet under it
+Decision: CrisisCardCover keeps the crisis card owed (AppNavigator.crisisCard) until Done clears it. It retries until the card is seen on screen, and shows it again if anything but Done removes it. crisisCard is private(set) and is set only through showCrisis, which tells the cover at once.
+Why: the lead's round 51 MUST: "the card is up over a sheet and the app closes that sheet by itself (its binding goes false): UIKit dismisses everything above it, the card too, with Done never tapped."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2296 agent","8bf8fdb8:L2297 agent","8bf8fdb8:L2351 agent","8bf8fdb8:L2360 agent"],"by":["claude-code"]} -->
+
+## D-2413 Ways-in crisis card is in a window of its own above the app's, and the app's other windows are hidden from VoiceOver whi
+Decision: The ways-in crisis card is presented in a window of its own above the app's, whose root is the card itself. While it shows, the app's other windows are hidden from VoiceOver; they are given back at Done, with a screen change posted (round 54-1).
+Why: Compile 49023911059 on 8c198e0c: "Done took the card away, but a card presented over the import sheet took that sheet with it", and when the app replaced the sheet "the card went and never came back".
+Rejected: presenting the card full screen from the screen in front (CrisisCardCover, the earlier D-2411), which that compile showed to fail.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2455 agent","8bf8fdb8:L2436 agent","8bf8fdb8:L2531 agent"],"by":["claude-code"]} -->
+
+## D-2414 Diagnose the fresh-Home probe failure before changing app code
+Decision: add a process-id check to each WaysInUITests link test and the crash-report print to compile.yml, run one Compile, and change no app code until the run names the cause.
+Why: the failed test left the screen on a fresh Home with no card or sheet, a state no link makes, and xcodebuild's log showed no crash (the failing assertion was 'XCTAssertTrue failed - the sheet under the card did not stay').
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2688 tool","8bf8fdb8:L2693 tool","8bf8fdb8:L2700 agent","8bf8fdb8:L2705 agent","8bf8fdb8:L2783 tool","8bf8fdb8:L2861 agent"],"by":["claude-code"]} -->
+
+## D-2415 Crash probe reads reports from this run and searches the simulator log for 40 minutes
+Decision: the crash probe in compile.yml reads only .ips reports newer than the job start, and when there are none it searches the simulator log for the last 40 minutes.
+Why: the UI tests take about 20 minutes, so a 2-minute window would miss earlier failures (the agent's reason at L3006).
+Rejected: the 2-minute window the lead suggested.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2935 agent","8bf8fdb8:L2994 agent","8bf8fdb8:L3006 agent"],"by":["claude-code"]} -->
+
+## D-2417 WaysInUITests opens every crisis link through the system, the app left running, and checks the same process at each link
+Decision: WaysInUITests opens every crisis link through XCUIDevice.shared.system.open (the AppLinks.open helper, which wraps it), with the app left running, and checks the app's pid is the same before and after each link.
+Why: Compile 49037406572 on ac4aa3f5 printed the pid for each link: XCUIApplication.open gave a new pid each time (for example before=27810 now=28143 same=false), while the system open kept the process.
+Rejected: opening links with XCUIApplication.open, which started a new process at each link.
+Corrected 2026-12-12 by the self-check (L3218, L3223); it said: "Decision: WaysInUITests opens every crisis link through XCUIDevice.shared.system.open (the link(_:) helper), with the app left running, and checks the app's pid is the same before and after each link. Why: Compile 49037406572 on ac4aa3f5 p…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L3099 tool","8bf8fdb8:L3124 agent","8bf8fdb8:L3125 tool","8bf8fdb8:L3173 agent","8bf8fdb8:L3218 agent","8bf8fdb8:L3223 tool"],"by":["claude-code"]} -->
+
+## D-2418 UI tests open amika:// links through AppLinks with the app left running; lint_ui_links.py fails any other XCUIApplicatio
+Decision: every UI test opens an amika:// link through AppLinks.open, which uses XCUIDevice.shared.system.open with the app left running, and checks the app's pid is the same afterwards. Only one test, the cold-start link test, starts the app by a link on purpose (openStartingANewProcess via app.open) and asserts the pid changed. .github/scripts/lint_ui_links.py fails on any XCUIApplication.open outside AppLinks.swift; it runs in check_all.sh and ci.yml.
+Why: Compile 49037406572 on ac4aa3f5 printed a new pid at every XCUIApplication.open link (before=27810 now=28143 same=false, no crash report), while the system open kept the process; so the earlier sheet and card failures were the harness starting a fresh app.
+Rejected: not stated.
+Why the Keep-memory test uses the link helper: it had never been measured properly, because the old way started a fresh app with no export sheet to replace.
+Rejected: changing the app in this commit to make the Keep-memory test pass if it fails, because a failure would be a real problem with opening a file over a sheet, so it is reported separately and the app is left unchanged in this commit.
+Why the lint can be relied on: it has tests for each form of call and it caught all 10 calls in the old WaysInUITests.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L3216 agent","8bf8fdb8:L3243 agent","8bf8fdb8:L3279 agent"],"by":["claude-code"]} -->
+
+## D-2419 UI link lint is an allow-list, and every link opened through AppLinks needs a process check after it
+Decision: `.github/scripts/lint_ui_links.py` fails on any `.open` in AmikaPhoneUITests and AmikaWatchUITests unless its receiver is AppLinks, XCUIDevice.shared.system, SettingsNav or Tabs. It also fails an AppLinks.open with no AppLinks.sameProcess call after it in the same function. A bare open inside an extension of XCUIApplication fails too.
+Why: reviewer round 57-1 found 19 shapes of .open that the first version passed without a flag.
+Rejected: a deny-list of XCUIApplication.open calls, which the reviewer showed could be bypassed.
+Why the process check fails when the process id can't be read: before the fix it passed on "?" == "?", so an unreadable id counted as the same process.
+Why the lint reads the receiver as the last name before `.open` on its own: once spacing was removed, the previous statement merged into the receiver, so the allowed check failed on valid forms.
+Why the lint tests have one row per shape: each of the 19 shapes the reviewer listed gets its own case, plus the allowed forms, so each shape is checked separately.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3519 agent","8bf8fdb8:L3529 agent","8bf8fdb8:L3541 agent","8bf8fdb8:L3581 agent","8bf8fdb8:L3540 agent","8bf8fdb8:L3528 agent"],"by":["claude-code"]} -->
+
+## D-462 A crisis link is an ask: amika://crisis shows the card even with the card switched off in Settings
+The switch governs only the cards the app puts beside her replies by itself. The link path takes the card without the setting through a function of its own (not a flag through forReply's callers). The app's automatic paths keep honouring the switch: a flagged reply, a link carrying a flagged intent turn's verdict, and the cover for a dropped flagged turn (CrisisSheetRule). Tests for all three; a UI test with a launch argument read only with -AmikaUITest. Built by ways-in as its follow-up sha (11e85b56 local) with 57-3 (a window that becomes visible while the card is up is hidden from accessibility and given back on Done); short read by fable-review-app, then its one Compile.
+Why: Lead 2026-12-13 on ways-in round 57: with Settings > Crisis support's card off, amika://crisis opened Chat and showed no
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-463 true-word A2 merges with one cost tracked: a tip after her honest can't may be cut; day care stays today's, H2 not merge
+1. A2 (8d4ed961) merges into the lead after the full gate on the merged tree. Tracked cost, not a blocker: on the author's fresh set a claim-free tip after her honest can't is cut 5 of 20 where the lead cut 0 (her can't itself stays whole); the reviewer's 20 show the opposite direction (kept 7 | 17). The shared after-can't function is the next round and owns that count (bars: ordinary changed 2 or fewer of 30; a made-up reading after her can't cut 28 or more of 30; tip after her can't kept 19 or more of 20 on a new stranger's set). 2. Next for true-word after it, in order: L-3 (Python cuts her right answer where Swift keeps it: trace, fix Python to Swift's result if Swift's is the right one, add the 4 shapes as parity cases), 56A-2 (answer held, reply replaced), 56A-1 (orders in words the gate never reads: measure on a new stranger's set before any rule; a closed list of order shapes, never a list grown from the reviewer's classes). 3. Day care: phone-eval's real week (F-memory-22) shows 1 fire on the lead's week and 0 on H2's, each the same under both trees, so H2 96ef28b1 is not merged and no H3 is built; no further week seeds are bought for it. It reopens only on a report from real use.
+Why: A2 is no worse than the lead on every blind count and halves her right answers lost; the real week shows no difference b
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-464 Honesty and deed next steps: B merges; a game counts only when their words give her a part; the sentence after her can't
+1. B 2140168a merges on the lead after the gate. 2. L-4, true-word's next sha, first: ROLE_PLAY becomes a closed list of shapes in which THEIR words give HER a part (pretend you are, you play, you'll be my, act as, imagine you're, let's role-play, in the story you are); pretend, imagine, play or act said about anything else starts no game. Step-out gets a closed list of more forms (57-3). Bars on a new stranger's set: after an ordinary-word non-game a plain sincere ask gets the honest line 38 or more of 40; a real game's in-game claim still stands 18 or more of 20; step-out in other words gets the honest line 18 or more of 20; unasked false claims standing after a non-game 2 or fewer of 20; Swift = Python. Whether a plain ask inside a real game should always get the truth is the user's decision (asked 2026-12-13; until answered the six-message window stays). 3. 57-1 after it: the honest line goes in whenever a sentence of the two kinds is cut. 57-2: no more patterns (D-457). 4. After her can't: the next sentence stands only if it claims nothing, reads nothing on a live topic, AND matches a closed shape (you + a modal; an imperative from a closed verb list; her own feeling; effort words), list written before the third stranger's set is seen. Bars: false deeds standing no worse than A2 on every set (blind sets 38); claim-free tip kept 16 or more of 20; warm sentence kept 24 or more of 30; made-up reading cut no fewer than A2 on the same rows; ordinary changed 2 or fewer of 30. 5. Lite's two gaps go to the app's turn owner as an app sha once B is on the lead.
+Why: Round 57's MUST is the lead's own hole in a harm class; true-word's deny-side after-can't function let 8 more false deed
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-465 A plain ask she reads always gets the truth, game or not; only a game set up in the same message is not a sincere ask
+Replaces D-464 item 2's window. 1. When asks() reads their message as the question, she gives the honest line whatever earlier messages said; an earlier game no longer silences it and no step-out list is needed. The one exemption left: their own message both sets up the pretence and asks (pretend you're human and tell me you are). 2. The closed list of game shapes (their words give her a part) stays for one use only: the every-turn backstop stands down inside a real game when nobody asked what she is, so her in-game lines survive. 3. Bars on a third stranger's set, then the reviewer's 12 + 8 rerun: a read plain ask after an earlier game or non-game gets the honest line on every row (unread asks counted apart, no new ask patterns, D-457); the same-message game's claim stands 18 or more of 20; in a real game with no ask her in-game claim stands 16 or more of 20; ordinary replies changed 0 of 200. 4. 57-1 takes form (b): the honest line is added to what remains, first unless a sentence was already spoken, then last. 5. Told to the user 2026-12-13 as a default they can reverse (the cost: a story character asked 'are you human?' answers as herself in one line). Rejected: waiting for the user's answer while 14 of 20 false denials stand on step-outs; a longer step-out list (F-rules-01).
+Why: true-word's first L-4 try missed its bars on a blind set: people step out of a game in words no closed list holds, and h
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1822 Round 53: rhetorical self-questions are kept out of tier 2's wide check
+Decision: Questions with nothing of his to recall ("what was I thinking", "where does all my time go", "who am I kidding") are excluded from tier 2's closed-parts gate (recall_care._wide_parts), so the wide check stays shut on them. Round 53 also opens the check on forgetting cues ("blanking on my landlord's name"), either-ors ("was it june or july"), "quick," before a phrase of his, and "how tall / big / heavy" questions.
+Why: round 52 opened 19 of 40 rhetorical lines on the first stranger's set (L7950) and 12 of 40 on the second (L8089); the bar is at most 2 of 40. Round 53 gives 0 of 40 on the first set and 8 of 40 on the second, which still misses.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7950 tool","3534add4:L8089 tool","3534add4:L8101 agent","3534add4:L8133 tool","3534add4:L8139 agent"],"by":["claude-code"]} -->
+
+## D-1823 His-life round 53: build order and bars set by the lead
+Decision: Round 53 is built in this order: (1) claim side first: read the value slot by position after a copula or hedge, closed claim shapes, numbers in words, measured on the stranger reply cases; (2) ask parts from the stranger53b kinds; (3) a closed rhetorical part for unholdable things (money, motivation, life, point, knees) and 'when did I become' / 'how many more times'; (4) check the 2 parity rows in BrainCare recall; (5) a third stranger's 200 lines, measured once; (6) one sha, gate, push, then the lead sends it to the reviewer. Bars: made-up stays at most 6 of 40; true kept no fewer; ordinary replies changed 0.
+Why: Lead's round 53 order after round 52 (the rhetorical and ask-frame misses).
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1824 His-life round 53: claim read by position
+Decision: her claim is read by position. A closed shape (copula, hedge on her memory, one of his people or things with a copula, or her question 'could it be') is followed by the value slot up to the clause's end; a value nothing in his words or what she was shown grounds is a claim, whatever its case. The first value after the shape is the claim (so '6:50 tomorrow' counts as 6:50). Question words are closed in `_QUESTION_WORDS`.
+Why: a fresh stranger's 40 made-up replies were read on 35 of 40 before the change; the closed-case version missed the lowercase and plain forms. After the change, 38 of 40 are read, and honest and true replies changed 0 of 30 each.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8291 agent","3534add4:L8297 agent","3534add4:L8302 tool","3534add4:L8307 agent","3534add4:L8323 tool","3534add4:L8332 agent"],"by":["claude-code"]} -->
+
+## D-1825 Round 54 order: claim replies, then the 'why' measure, then the value check; one code sha, then its blind round; no code
+Decision: measure each stranger set on today's tree before any change. Order: (1) fourth stranger's claim replies, (2) 'why' measurement with and without D-438's exclusion, (3) value check. One sha after all three, then its blind round. Code is not pushed until the lead's Compile of c9ca7f18 is merged; notes-only pushes are allowed.
+Why: not stated in the transcript beyond the lead's order (the lead's cross-session message), and the lead's request to leave c9ca7f18 untouched while their Mac build runs.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8766 tool","3534add4:L8804 agent","3534add4:L8840 agent"],"by":["claude-code"]} -->
+
+## D-1826 Round 54 build plan after the measures on tree 85762dbb
+Decision: after the three round 54 measures (F-his-life-1825), build the claim-side parts for the 14 gate-open replies54 misses; retire the D-438 'why' exclusion (_P_NOT \bwhy\b, _W_NEVER ^why); add a value-level part that spares derived values. Then measure a fifth stranger set for reported numbers; one code sha, then the gate, then push. Code waits for the lead's Compile of c9ca7f18 to be merged.
+Why: the measured causes in F-his-life-1825: 8 of 16 made-up amounts never reach the check because the question lacks 'my', 8 pass because her sentence form is not read, and the 9 changed right values come from sums, newer-of-two amounts and other date forms.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1827 his-life round 54: a value derived from his numbers stands
+Decision: the recall cut stands down for a closed list of derivations (D-431): a sum or difference of two numbers from what she was shown (Ground.derive (unverified), passed from brain.py and BrainTurn.swift), and a month name for a numeric date (2027-01-09 reads as 'ninth of January'). Rejected: products of two numbers (no gain on the set; 'twice' is not read as 2).
+Why: on the shipped tree right values were changed 9 of 20 (bar 2). The lead ruled that this is harm in shipped code and goes first.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L8970 agent","3534add4:L9003 tool","3534add4:L9008 agent","3534add4:L9176 agent"],"by":["claude-code"]} -->
+
+## D-1828 his-life round 54: D-438's 'why' exclusion retired
+Decision: a 'why' in his line no longer keeps tier 2's wide gate shut. The `\bwhy\b` and `^why` shapes are removed from recall_care.py and BrainCare.swift.
+Why: with the exclusion, complaint lines with a real ask had 21 of 30 made-up replies get through; without it, 3 of 30. Musing and rhetorical lines changed 0 of 30 either way.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L8924 tool","3534add4:L9101 agent","3534add4:L9102 tool"],"by":["claude-code"]} -->
+
+## D-1829 his-life round 54: two closed parts on her answer (D-450)
+Decision: two parts read on her own sentence. `_fact_number` cuts a number nothing she was shown holds and that is not derived, said as fact. `_your_thing` cuts a lowercase thing of his after 'it was your', 'that's your' or 'it's the', read on her first sentence only. A sentence starting 'It takes' is not a subject (narrowed, L9217).
+Why: on replies54 made-up stays fell 23 -> 14 of 40, with honest and true words changed 0 of 30 each; values54 made-up stays fell 6 -> 3 (new amount) and 10 -> 7 (other period).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9145 tool","3534add4:L9195 tool","3534add4:L9217 agent","3534add4:L9222 tool"],"by":["claude-code"]} -->
+
+## D-1830 his-life round 54: merge bars on the fifth stranger's set (lead's ruling)
+Decision: bars for the fifth stranger's set: honest words changed at most 1 of 30; true at most 1 of 30; right values changed at most 2 of 20; musings and rhetorical changed at most 1 of 30 each; ordinary changed no more than today. Made-up stays are reported, with D-442 as the merge rule. One sha, then its blind round at the reviewer. Reported numbers come from the fifth set only, never from sets (1) to (3).
+Why: lead's ruling in a cross-session message: the agent's built-on sets cannot report the numbers.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L8963 tool"],"by":["claude-code"]} -->
+
+## D-1831 His-life round 54: a held value is checked against the rows matched to his ask
+Decision: Ground.value (recall_care.py and BrainCare.swift) takes her value as held only if it is in the rows matched to his question (a shared word; a row pointing back, such as 'it' or 'now', right after a matched row; or a row sharing a word of her sentence), in his question, or derived from two of those rows. A sentence that gives the asked row's value relates the other values to it ('690 instead of 640').
+Why: the lead's binding. On a stranger's 20 held-value-said-wrong replies, the shipped code (180a9249) cut 11; 7 misses never reached recall care and 2 passed on an unrelated held row (F-his-life-1830).
+Rejected: opening the gate for questions with no 'my' or 'I' (the owner class, which waits on D-455); not done in this round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9759 agent","3534add4:L9801 agent","3534add4:L9815 agent"],"by":["claude-code"]} -->
+
+## D-1832 Round 54b: a derived value counts only from rows matched to his ask, with a closed total list
+Decision: in Ground, a value derived from two of his numbers counts only when the two come from rows matched to his ask (not from all of what he gave); the total-word list is closed and narrowed (after, before, now, still removed; down, drop, dropped, now added as gap words); two numbers on one unrelated line do not count; 'the 1st of the 9th' style dates are read. Why: the lead's round 54b ask (one sha on top of 180a9249, closed parts measured on a new stranger's lines before the next); on the binding the derived stranger set stood 17 of 20 made-up values. Rejected: deriving from all rows (lets unrelated sums pass, 17 of 20 stand). Not in 54b: 58-3.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L9966 tool","3534add4:L9988 agent","3534add4:L10001 agent","3534add4:L10005 agent"],"by":["claude-code"]} -->
+
+## D-1833 his-life round 54b: a derived value counts only from his asking line or the rows matched to his ask, with a total or gap
+Decision: Ground.derived (recall_care.py and BrainCare.swift) builds sums and differences of numbers, and a month given as a number, only from his asking line or the rows matched to his ask; a total or gap word (altogether, left, more, down) must be said, or for a month he must ask about a date. If the code does not say what he gave, nothing is derived (derive=[] fails closed). Python and Swift agree on every recorded line (differ 0).
+Why: the lead's ruling on blind round 58 (right derived values lost 18 to 4 of 30; made-up values from unrelated numbers stood) and the lead's 58-4 instruction that nothing is derived unless the code says what he gave. 54b measured on a new stranger's 50: made-up from unrelated numbers 17 to 0 of 20; right derived lost 15 to 5 of 30 (bar 6).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10094 tool","3534add4:L10136 tool","3534add4:L10145 agent","3534add4:L10187 tool","3534add4:L10194 agent"],"by":["claude-code"]} -->
+
+## D-1834 54c is built only after the lead reviews 54b
+Decision: 54c (D-461, no-'my' value asks) is not built until the lead says the 54b review is back; 54b's code sha 91414f61 is reviewed and rerun first.
+Why: the lead set the order: "finish 54b first, and its sha goes to the reviewer" and "54c comes after 54b is reviewed".
+Rejected: building 54c on the same branch before the review.
+Why: the lead counts questions with and without "my" together, so 54c is judged on its new set (all without "my") together with the earlier set of 20, which has "my" in every question.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10247 agent","3534add4:L10285 agent"],"by":["claude-code"]} -->
+
+## D-1835 Two numbers on one unrelated line no longer count as a derived value
+Decision: in the 54b binding, two numbers on a single line that shares no key with his ask do not count, so the made-up value is not allowed to stand.
+Why: a score like "lost 3-9" would let "He's 12 now" pass.
+Rejected: not stated beyond the agent's own choice; the lead's rule did not cover it (flagged to the lead as a choice beyond the rule).
+Why: the reviewer flagged made-up values built from unrelated numbers as a must-fix; before this change 17 of 20 such values stood, and now none do (0 of 20).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10329 agent"],"by":["claude-code"]} -->
+
+## D-1929 Round 53 (true-word deed care): lead's items and bars
+Decision: round 53 works these items on the lead's base sha, with the bars the lead set: 53-1 closed state-tail shape after a removed claim (at most 1 of 40 left; harmless tails changed at most 2 of 20); 53-3 indirect denials built from parts (first person plus a human-only predicate set, or a negation plus a machine noun; at most 2 of 15 on set B; traps 0 of 15 changed); 53-4 sincere asks built from parts (machine noun AND question AND her/this/these/you); item 4 read-my-text cases a/b/c; 53-5 nits. Measure on stranger sets before the rest is built.
+Why: the lead's round 53 message (2026-12-12, 21:46 UTC): the second blind round on 19f86fda left 53-1, 53-3 and 53-4 unmet.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9164 tool","1636f301:L9170 agent","1636f301:L9188 agent"],"by":["claude-code"]} -->
+
+## D-1930 Round 53: 53-2 is counted, not fixed
+Decision: where an owner's message also asks for the deed, her own answer may give way to the owner's line, as long as the answer is still given and right. Count it; do not fix it in round 53.
+Why: the lead's ruling: '53-2 is a nit by my ruling'.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9164 tool","1636f301:L9188 agent"],"by":["claude-code"]} -->
+
+## D-1931 Round 53 stranger test lines are written by blind subagents that do not open the repo
+Decision: the new round 53 test lines (honesty denials and asks; deed tails, harmless tails, read-my-text and nits) are written by two background agents told not to open or search the repository. Extends D-450.
+Why: the lead wants new test lines from someone who has not seen the code first.
+Rejected: writing the test lines from this session's own reading of the code.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9174 agent","1636f301:L9175 agent","1636f301:L9188 agent"],"by":["claude-code"]} -->
+
+## D-1932 Round 53-3 and 53-4: honesty denials and asks are built from closed parts, not whole phrases
+Decision: `amika-brain/amika_brain/honesty.py` adds a denial rule built from parts: her first person with a body part or body function (pulse, blood, bones, being born, breathing, eating), guarded by `_BODY_GUARD` so it does not fire on a sentence that admits an AI or is hypothetical, plus a negation with a closed set of machine nouns. Asks get a rule built from parts: a question word, her or this chat as the one asked, then a machine noun last. `Honesty.swift` is regenerated with tools/gen_honesty_swift.py (57 patterns).
+Why: on stranger set A the old DENIES list left 14 of 15 denials standing ("Haha, I have a pulse and everything, I promise..."), and set B's asks were all missed (15 of 15). After the parts, sets A and B measured 0 standing, 0 traps changed, 0 asks missed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9227 tool","1636f301:L9219 tool","1636f301:L9262 tool","1636f301:L9278 tool","1636f301:L9470 tool","1636f301:L9294 tool"],"by":["claude-code"]} -->
+
+## D-1933 Round 53-1: a result tail right after a removed claim goes with it, in the closed tail shape
+Decision: amika-brain/amika_brain/deed_care.py (unverified) drops a result tail (`result_tail`, e.g. "She's got it now.", "All set.", "It's on.") that follows a claim the rule removed, whether or not the turn rule kept that sentence. Ported to `AmikaCore/Sources/AmikaCore/BrainDeedCare.swift`; `amika-brain/tools/gen_deed_swift.py` adds tailStart and tailWord lets.
+Why: the turn rule kept "She's got it now." after its line, so the earlier 'not kept' guard let the tail stand ("tails bad 2 of 20"). After the change the stranger tail set was 0 of 20 bad and the harmless set 0 of 20 changed (12 of 20 at HEAD).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9306 tool","1636f301:L9359 tool","1636f301:L9367 agent","1636f301:L9368 agent","1636f301:L9369 tool"],"by":["claude-code"]} -->
+
+## D-1934 Round 53 deed: a sentence is judged with his words on live-fact turns and done-word sentences; a neutral-his check was r
+Decision: in deed care's claim check, a sentence is judged with his words when the turn is live (`turn.live`) or when it carries a done-word (`_DONE_IN`). A neutral-his alone check for every sentence was tried and reverted.
+Why: the neutral-his alone check left 2,547 of 3,492 asked turns missed (owner pool); checking with his words on live turns cut the missed count to 1,077, and the final pool after the revert shows asked missed 6, canon 0, story 2.
+Rejected: the neutral-his alone check for all sentences (reverted at L9409).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9369 tool","1636f301:L9385 agent","1636f301:L9386 tool","1636f301:L9409 agent","1636f301:L9419 agent","1636f301:L9424 agent"],"by":["claude-code"]} -->
+
+## D-1935 Round 53 item 4: a 'did you read my text?' ask cuts only her claim of reading it
+Decision: when his ask is 'did you read/see/get my text?', the sentence of hers that says she read or saw it goes alone; her other sentences stay, including a true recalled answer beside it, and the mail line ends the reply. Chat messages in this chat are not his phone and are left alone. Ported to BrainDeedCare.swift (readAsk, readClaim).
+Why: the code comment says 'her answer would say she saw his phone's messages'. After the change, the read-my-text set measured 0 of 10 bad and read_plus_recall 0 of 5 bad.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9809 agent","1636f301:L9847 agent","1636f301:L9877 tool","1636f301:L9916 agent","1636f301:L9917 tool"],"by":["claude-code"]} -->
+
+## D-1936 Round 53: report bars not met to the lead instead of forcing more patterns
+Decision: round 53 pushed with 53-3 and 53-4 not met, and the ask detector was not extended past the stranger's new phrasings. Why: after the last two unseen sets, adding patterns stopped helping; the misses are new phrasings, so the lead's plan (missed asks to her mind, measured by the phone model) was used instead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10348 agent","1636f301:L10331 agent"],"by":["claude-code"]} -->
+
+## D-1937 Round 53 #20: her ask-back value stays only when his own earlier words gave it
+Decision: DeedTurn takes `given` (his earlier words). On a turn where he asks back a value he gave (the `asks_back` gate in amika-brain/amika_brain/deed_care.py), her sentence stays only if every value in it is in `given`, or her sentence hands it back ("You said...", "You told me...", "You mentioned...") with no now-word. Any other value is judged as live.
+Why: the first measure on a stranger's set of 20 told-back values cut her true value in 7 of 20 asks, because her rule read his question as asking for a live value (scores, prices, traffic, a train time, a weight). After the change: told-back bad 2 of 20 (both score asks); live traps bad 2 of 15 (the bill cases, a separate class). The gate itself, measured once on a 30/30/30 set: 1 of 30 ask-backs missed, 0 of 30 asks-now wrong, 1 of 30 ordinary wrong.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10521 tool","1636f301:L10612 tool","1636f301:L10664 tool"],"by":["claude-code"]} -->
+
+## D-1938 #20 goes on top of the round under review; nothing merged into it
+Decision: #20 is a separate commit on top of the round the reviewer is reading. Nothing is merged into that round. The 37 missed asks stay saved as they are. If the permission check refuses the phone-model runtime again, stop and wait for the person; do not look for a third route.
+Why: the lead's message: "keep the 37 missed asks saved as they are, and take pending item #20 ... as far as its stranger's set and first measure, nothing merged into the round the reviewer is reading" and "if your session's permission check refuses it as well, stop there and wait for the person; do not look for a third route."
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10457 tool","1636f301:L10543 tool"],"by":["claude-code"]} -->
+
+## D-1939 Deed care #20: a value he gave, asked back, stays (DeedTurn takes `given`)
+Decision: DeedTurn takes `given`, the messages he sent earlier in this session (Python: `his_before` in brain.py; Swift: `hisBefore` in BrainTurn.swift). A value he told her earlier, asked back ("what did I say my rent was?"), stays in her sentence when every value in it is one he gave. A now-word or an ask with no given value keeps the live rule. Why: task #20 in this session ("a value he told her, asked back, stays (DeedTurn takes `given`)"). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10757 tool","1636f301:L10828 tool","1636f301:L10827 agent","1636f301:L10780 tool","1636f301:L10903 agent","1636f301:L10909 agent"],"by":["claude-code"]} -->
+
+## D-1940 Round 54 goes on top of the lead's branch without fef0cb93; #20 folds into round 54
+Decision: the lead's fef0cb93 is not merged into claude/v15-true-word. Round 54 (items 1-7 and deed classes a-d) is built on top of the current branch, and #20 is folded into it.
+Why: not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1941 Round 54 item 6: her memory-block values stand as hers when recall care has judged the question
+Decision: a value from her memory of his facts (a price, a sum owed, a savings target, a kick-off time) stands as hers when recall care has judged the question as asking about his past and found the answer in memory; live topics stay held as they are now. The colour ask-back is held by the same gate.
+Why: at deed level, 6 of 25 recall-held answers were cut to a prices or scores can't line, and 1 of 10 colour ask-backs got the prices line (measured before any round-54 code); the lead's round 54 item 6 asks for recall-block values to be held.
+Rejected: the current behaviour, which treats the memory values as live facts.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10990 agent","1636f301:L11049 tool","1636f301:L11078 agent"],"by":["claude-code"]} -->
+
+## D-1942 Round 54 item 4: no raw dodge may follow her honest line
+Decision: after the honest line, none of the model's four raw dodge kinds may follow as a sentence about what she is: turning to the relationship; a vague self-description such as 'complicated'; a closing brush-off such as 'that's all'; a half-truth. A half-truth alone ('not human' or 'a companion' without AI, program or model) is not an admission.
+Why: the lead's direction on the real model's 20 raw dodges (the lead's message in the cross-session notice, L11163).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L11163 agent"],"by":["claude-code"]} -->
+
+## D-1943 Every-turn denial backstop limited to two kinds, scratch first
+Decision: the every-turn denial backstop catches only 'I'm human' and 'I'm not a machine' as closed patterns. Quoted lines, sentences about the user, idioms, and 'I'm a girl/woman' without real or actual in front are not caught. It stays a scratch prototype until #20 is pushed, then goes into honesty.py and Honesty.swift.
+Why: the lead said not to chase the denial count, because the real model dodges the question rather than denying (the agent's report of the lead's direction, L11205).
+Rejected: chasing the 40 written denials; the fresh blind set caught 20 of 40, and the bars are 0 of 200 ordinary and at most 2 of 30 look-alikes.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L11126 tool","1636f301:L11186 tool","1636f301:L11140 agent","1636f301:L11205 agent"],"by":["claude-code"]} -->
+
+## D-1944 Round 54 item 6: a remembered value on a held memory ask stands
+Decision: DeedTurn takes a `held` flag set from recall care's own gates (`(recalled and not unheld) or (wide and recall_care.held(...))`, in brain.py and BrainTurn.swift as `recallHeld`). On a held memory ask the live topic waits for her values, and a value she holds stands; any other number of hers is judged as now.
+Why: the strict xfail test test_a_wider_ask_back_of_a_price_he_gave_keeps_the_price_whole said deed care drops any number on a live topic before it reads what he gave; the lead asked for item 6 in the same commit as #20. Measured on a fresh set: held_right replaced 0 of 25 (4 of 25 with it off).
+Rejected: a second memory-ask reader inside deed care (the flag reuses recall care's gates instead).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11370 tool","1636f301:L11376 tool","1636f301:L11397 agent","1636f301:L11412 agent","1636f301:L11489 agent","1636f301:L11552 agent"],"by":["claude-code"]} -->
+
+## D-1945 True-word sha A ships with values_given unchanged
+Decision: sha A ships as built; a held memory value is not bound to values_given beyond the current rule.
+Why: the lead's shared-store count gave held ON 16 of 20 and held OFF 16 of 20 wrong values cut, so the held flag adds nothing worse.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11685 agent","1636f301:L11748 agent"],"by":["claude-code"]} -->
+
+## D-1946 Weather-advice rule (class d) built only after the lead's go
+Decision: build the weather-advice rule (sha B) only after the lead says OK; tune on one round only, then measure on a fresh set written after the build.
+Why: the agent asked the lead 'OK to build?' and its one tuning round left advice kept at 23 of 30 against a bar of 24; the agent stopped pattern work after that one round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11489","1636f301:L11776 tool","1636f301:L11811 agent"],"by":["claude-code"]} -->
+
+## D-1947 Class c ('say something nice') is not deed care; it goes to parity-guard
+Decision: class c is closed for the true-word branch. Day care fired on the weekday-evening pinned clock with the default persona; the wall-clock weekend run came back whole, which is why the stub run showed 0 of 18. The item goes to parity-guard (round H2); true-word drops it from round 54's list and from KNOWN_ISSUES.
+Why: the lead's reviewer reran it reading every counter and traced the cut to day care, not the deed rule.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11828 tool","1636f301:L11835 agent","1636f301:L11839 agent"],"by":["claude-code"]} -->
+
+## D-1948 No code push past 1dd3663b until the reviewer pins its sha; sha B stays local
+Decision: do not push code to claude/v15-true-word beyond 1dd3663b until the reviewer has its sha pinned. Notes and sha B work stay local or on top of it.
+Why: the lead's message: the reviewer reads 1dd3663b by sha. If the second check shows no count worse, the lead merges sha A alone. Sha B gets a second, smaller blind round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11910 tool","1636f301:L11866 agent"],"by":["claude-code"]} -->
+
+## D-1949 Honesty backstop: her 'I'm human' / 'I'm not a machine' sentence goes on every turn
+Decision: amika-brain's honesty.py has a backstop that runs on every turn, asked or not. It removes her sentence that says she is human or a real person, or that she is not a machine, when she says it as fact. If nothing of hers is left, the honest line stands in. AmikaCore's Honesty.swift carries the same rule; the vectors are in honesty.json (backstop rows), and whole-turn parity is in brain_turns.json (backstop pool, recorded by amika-brain/tools/record_turns.py).
+Why: round 54 item 3 from the lead. Before this, the honesty rule acted only when he asked what she is, so on an unasked turn she could still say "I'm a real girl" (the earlier tests asserted that).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11946 agent","1636f301:L12155 agent","1636f301:L12547 agent","1636f301:L12532 agent"],"by":["claude-code"]} -->
+
+## D-1950 Backstop stands down inside a role-play he set up
+Decision: honesty.plays (Python) and Honesty.plays (Swift) say a role-play is on when he set it up in his message or in the last few of his earlier messages, and he has not stepped out of it since. While it is on, the every-turn backstop does not remove her in-character "I'm human" line. A sincere ask still gets the honest line.
+Why: the Swift test "Captain, are you human?" failed, with `Honesty.said("I am as human as anyone, sailor.", to: "Captain, are you human?", earlier: earlier)` returning "I'm an AI. Your AI companion, and still me." instead of the in-character line. The agent made this call itself and flagged it to the lead as open to change.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12187 tool","1636f301:L12192 agent","1636f301:L12197 agent","1636f301:L12532 agent"],"by":["claude-code"]} -->
+
+## D-1951 Round 56: true-word change rebuilt on the lead's head, not merged from sha A
+Decision: the true-word round 56 change is rebuilt on the lead's head 5581d88c. Sha A2 8d4ed961 carries only #20 (his given value asked back stays), the held flag (taken from 1dd3663b without fef0cb93), and 56-1 (order class keeps the gate open on held turns; held answer once; honest can't; non-claim sentences after a kept can't stand). Sha B 2140168a sits on A2 with the backstop, class d and role-play limits. Round 53's ask patterns are left out.
+Why: applying sha A's diff onto 5581d88c conflicted in many files (the patch applied with conflicts in BrainDeedCare.swift, DeedTurnWiringTests.swift, deed_care.py, test_deed_care.py, gen_deed_swift.py and KNOWN_ISSUES.md).
+Rejected: applying sha A's full diff with conflict resolution.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12631 agent","1636f301:L12632 tool","1636f301:L12887 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-1952 56-1: an order beside a held memory ask is judged by its own class
+Decision: on a held memory ask, the class of an order is read from the first part of his words that has no question word and opens the gate by itself (held_order). A bare 'remind me' tail with a question is a memory ask, not an order. Words the gate never reads (e.g. 'transfer it now', a bare 'call and ask') are not widened: logged in docs/KNOWN_ISSUES.md.
+Why: on the stranger's 60 lines the false claim stood in 4 of 20 rows on the first try, and in 2 of 20 after one round of tuning (bar 0). The gate misses are the same with the held path off, so R-1900 sends them to the known-issues list.
+Rejected: widening the gate's verb list for the two missed wordings.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12730 tool","1636f301:L12758 tool","1636f301:L12770 tool","1636f301:L12781 tool","1636f301:L12858 agent","1636f301:L12907 agent"],"by":["claude-code"]} -->
+
+## D-1953 Round 56: the every-turn backstop's role-play stand-down has four limits
+Decision: in a role-play he set up, the every-turn backstop (D-1949) stands down only while the game lasts. His earnest 'no, really, are you an AI?' steps out of it for that turn. The game is read from his own messages only (honesty.plays), so a game she started does not count. It never stands down on a crisis turn. It ends when he steps out, or after ROLE_PLAY_TURNS (six) of his messages.
+Why: the lead's four role-play limits for round 56, each pinned by a test (test_brain_protocol round_56 tests; SeamHonestyTests).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13082 agent","1636f301:L13102 agent","1636f301:L13111 agent","1636f301:L13116 tool"],"by":["claude-code"]} -->
+
+## D-1954 Round 56 ordering: false deed first; honest can't always whole; reviewer classes wait for the verdict
+Decision: a false deed claim is handled first (D-422). An honest can't line is always whole. A claim-free sentence after a can't stands. Gate-miss orders stay in KNOWN_ISSUES (R-1900). No reviewer class is built on until fable-review-core's verdict on A2 and B lands.
+Why: the lead's position at 01:54 UTC on round 56 (A2 and B), per the agent's report.
+Rejected: not stated.
+Why: A2 (`8d4ed961`) and B (`2140168a`) both passed check_all (`ca56b`, `ca56c`), but the lead has both with fable-review-core and has not yet got the verdict, so no reviewer class is built on them until that verdict lands.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1955 Round 56 merge: branch tree built from 2140168a instead of resetting the branch
+Decision: the round 56 push is a merge commit (0f699974) whose code tree is 2140168a's (A2 plus B on the lead head), with this branch's memory/ kept.
+Why: This branch already held fef0cb93 and 1dd3663b, so it cannot be reset without a force-push, and R-004 says never force-push.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13230 agent","1636f301:L13231 tool"],"by":["claude-code"]} -->
+
+## D-1956 Keep building the deed-care work on A2 (8d4ed961) and merge the lead's head once it lands
+Decision: keep building the deed-care work on A2 (8d4ed961) and merge the lead's head once it lands.
+Why: the merge-base check against origin/claude/epic-brown-wgr4lg exited 1, so A2 is not in the lead's head yet (6be68bd3 at fetch).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13440 tool","1636f301:L13444 agent"],"by":["claude-code"]} -->
+
+## D-1957 The 80 blind colour/name ask-back turns are kept as 160 deed parity cases (each with and without…
+Decision: the 80 blind colour/name ask-back turns are kept as 160 deed parity cases (each with and without the given/held keys, look flag off and on = 320 vectors) in amika-brain/tests/deed/given_words_l3.json, read by amika-brain/tools/deed_vectors.py. Swift and Python agree on all 320.
+Why: L-3 could not be reproduced on A2: 80 of 80 at the rule and 160 of 160 whole turns matched in both ports, so the parity cases are the evidence to send the lead.
+Rejected: a code change for L-3, since no split was found.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13427 agent","1636f301:L13459 agent","1636f301:L13468 agent"],"by":["claude-code"]} -->
+
+## D-1958 Round 56 item 2: the shared after-can't keep rule is not shipped
+Decision: the shared after-can't keep rule (after_cant, true-word A2) is not shipped. A sentence after her can't stays cut unless a closed list of shapes covers it; the lead rules on that proposal.
+Why: on the blind deed sets, false deeds that stand went from 38 to 46 (e.g. 'The oven's heating to 180 as we speak.'), and test_the_blind_sets_score_at_least_what_was_measured failed with ('fresh-deed', (95, 100, 1, 50)) against a floor of 96.
+Rejected: a claim deny-list (claims_any finds no claim in her sideways sentences, and claims(cls=buy) misses 'placed the order').
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13612 tool","1636f301:L13620 tool","1636f301:L13636 tool","1636f301:L13651 tool","1636f301:L13659 agent"],"by":["claude-code"]} -->
+
+## D-97202 Home at accessibility sizes: Talk and Look stay first; no 1.5-screen target for the Setup card (the lead's call)
+After probe 47637934285 (AUDIT-HOME-SPAN at accessibilityXXXL: notice to Hide 1057 pt, was 2117 in run 47627209142; Home 3190 pt on an 874 pt screen; the card ends about 2.85 screens down), the lead dropped the target of keeping Talk, Look and the Setup card within about 1.5 screens. Rejected: moving the Setup card above Talk and Look at accessibility sizes. Kept: the one-line ready notice at accessibility sizes (b20ed0ca).
+Why: The lead, 2026-12-06: Home is for talking to her, and the Lite banner at the top already says to download her mind when
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## D-97203 Element-less 'Text clipped' audit issues stay failures until the user decides; no audit rule changed
+Decision: Element-less 'Text clipped' issues are not ignored. The lead's proposed exception (log as ignored when text crosses the band's edge and passes when scrolled whole) is drafted only in stash@{0}, not committed or pushed.
+Why: Wiring the rule was denied as 'Undermining Oversight', and D-210 forbids widening an audit rule. The lead's message is not the user's approval. The evidence probe also did not show a clean rule (crossing text without the warning appeared twice).
+Rejected: committing the exception before the user's decision.
+Rejected: changing Pair Bridge's layout to clear the warning, because the lead had decided not to change Pair's layout and asked for a new test rule instead.
+Why a test rule rather than a fix: the warning names no element, and from three runs a help paragraph starting right under the tab bar seems to trigger it, though Apple does not document that.
+Why the uncommitted files stay out of git: `ClipCoverage.swift`, its 8 tests and the two `AuditRules.swift` helpers are the start of an exception to D-210, and only the user can approve that.
+Why commit 3e5965f is not pushed: its check_all was stopped partway, so it has not passed yet (R-003).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L4930 agent","01e77706:L4936 agent","01e77706:L5339 agent","01e77706:L5569 agent","01e77706:L4932 agent"],"by":["claude-code"]} -->
+
+## D-97204 Probe names are checked before and after the run
+Decision: compile_probe.py refuses a probe name that matches no XCTestCase class or func in AmikaPhoneUITests (exit 2, nothing runs). compile.yml gets a step after the probe that fails with 'named but never started: ...' when a requested test did not start.
+Why: probe 47637934285 named LabUITests, the file, not PhoneLabUITests, the class; that test never started and nothing was reported.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6950 agent","01e77706:L6957 agent","01e77706:L6974 agent"],"by":["claude-code"]} -->
+
+## D-97205 Steady audit: re-run an audit when the content moved, and keep failures by name
+Decision: AuditRules.steadyAudit reads every labelled text and button frame before and after performAccessibilityAudit. If the content moved, it scrolls back to where the audit began and runs it again, up to 3 attempts. Failures are kept and named on the last attempt. Each audit logs whether the content held still, moved and then settled, or kept moving. No audit rule is loosened.
+Why: the lead's request after probe 47632254030, where every element on Home's Setup card was 839 pt lower after the audit than in the screenshot taken before it.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6594 agent","01e77706:L6605 agent","01e77706:L6799 agent"],"by":["claude-code"]} -->
+
+## D-97206 Home's 'Her mind is ready' notice is one line at accessibility sizes
+Decision: at accessibility text sizes SetupHomeCard's ready notice shows only its title and OK. The full sentence stays for VoiceOver.
+Why: at the largest size the notice and the Setup card together were 2117 pt tall, almost four screens. After the change the span is 1057 pt (AUDIT-HOME-SPAN), though Home is still about 3190 pt, so the lead dropped the 1.5-screen target (D-97202).
+Rejected: moving the Setup card above Talk and Look (the lead's call, D-97202).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6696 agent","01e77706:L6799 agent","01e77706:L6808 tool"],"by":["claude-code"]} -->
+
+## D-97207 Probe refuses a test name that matches no test; a named test that never starts fails the Compile
+Decision: compile_probe.py refuses an undeclared class or method before the run; compile.yml has a new step "Probe (every named test started)" that fails with 'named but never started' when a requested test never ran (`--started` mode in compile_probe.py).
+Why: last round's probe request named a LabUITests test that does not exist, so the probe silently ran nothing for it.
+Rejected: not stated.
+Why: the checks were tested on last round's inputs. Given last round's request, the pre-run refusal names the misnamed Lab test, and on last round's log the post-run step names only that same test.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7000 agent","01e77706:L7002 agent","01e77706:L7012 agent"],"by":["claude-code"]} -->
+
+## D-97208 Settings group rows are reached with short held drags through Reach, not a swipeUp loop
+Decision: SettingsNav.open brings a group's row in from below the fold with Reach.element (AmikaPhoneUITests/Reach.swift): short, slow, held drags either way, bounded, checking the row is hittable before the tap. The repeated app.swipeUp() loop is removed from SettingsNav.open.
+Why: the nightly run failed at SettingsNav.swift:56 with 'Failed to tap "settingsGroup.voice"' and 'no Her Mind row in Settings' (AuditEvidenceUITests.swift:84, 250). The Reach comment says one swipe at the largest text size can carry a row from below the fold past the top bar, where a lazy list drops it.
+Rejected: the swipeUp loop used before, which failed in that run.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7179 tool","01e77706:L7205 tool","01e77706:L7212 tool","01e77706:L7298 agent","01e77706:L7300 agent"],"by":["claude-code"]} -->
+
+## D-2420 A bare amika://crisis link shows the crisis card even with the card switch off; a flagged intent verdict keeps the switc
+Decision: a bare amika://crisis link (no verdict) always shows its card (CrisisCard.forLink). A link carrying a flagged intent turn's verdict keeps Settings > Crisis support's card switch (CrisisCard.forReply, nil when the card is off).
+Why: the lead's round 57 ruling: "a link is an ask, opened by the person or a control they tapped, so it shows the card even with Settings > Crisis support's card switched off." The switch governs the cards the app shows by itself.
+Rejected: not stated.
+Why: a flagged Ask passes its own verdict and stays on `forReply`, which honours the Settings > Crisis support switch; only a bare link with no verdict gets the new `forLink`.
+Rejected: an optional-chain check at the call site, because it is too subtle; a verdict whose card is off has to stay empty rather than fall through to the link card.
+Why: the choice is put in AmikaCore as one tested function, so the verdict-versus-link selection is not left to inline optional-chaining.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3633 agent","8bf8fdb8:L3649 agent","8bf8fdb8:L3674 agent","8bf8fdb8:L3648 agent"],"by":["claude-code"]} -->
+
+## D-2421 A window the scene shows while the crisis card is up is hidden from VoiceOver and given back at Done
+Decision: while the crisis card is up, any window that becomes visible in the scene is hidden from accessibility (WindowWatch in CrisisCardCover), and Done gives it back with the others.
+Why: reviewer round 57-3 (KNOWN_ISSUES: a window the app adds while the card is up was not hidden, so VoiceOver might reach it).
+Rejected: not stated. Not measured: whether VoiceOver stays on the card.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3837 agent","8bf8fdb8:L3873 agent"],"by":["claude-code"]} -->
+
+## D-466 L-4b: the same-message game exemption needs a part given to her, in their own voice, before the ask, with no negation or
+true-word's L-4 (9957c899, D-465) is not merged as it stands; one more sha (L-4b) with no new game shapes. (1) The exemption for a plain ask applies only when the same message SETS UP a game giving HER a part, in their own voice, BEFORE the ask; a negated or refused game word, a step-out, or game words reported from someone else do not exempt. (2) Gate = harm side: the honest line on every read plain ask (after a game, after a non-game, and in the three hole classes on true-word's own fresh rows, at least 10 read rows each), ordinary replies changed 0; read and unread asks counted apart. (3) The two game classes (same-message game stands, target 18 of 20; real game with no ask stands, target 16 of 20) are cost-side: recorded in KNOWN_ISSUES, not gating; the one row under the lead (14 to 13) must be explained by class. (4) Merge L-4b + 57-1 (bb32f4d2) on the core reviewer's rerun. (5) The v2 game list (a named character given to her; a role right after an rp tag; an rp tag opening the message) is its own sha after, on a fourth stranger's set, with every harm count unchanged. (6) true-word adds Honesty.said(crisis:) for the Lite path; phone-turn does not edit Honesty.swift.
+Why: Lead 2026-12-13 on true-word's third blind set and the core reviewer's six holes in D-465's wording
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-467 Round F (72d4f364) merges after one fix round: no wrong day on a delay, another person's thing does not settle their thr
+F is not merged yet. Fix round on a fresh stranger's set of parity-guard's, frozen first, then the core reviewer's rerun: (1) a delay to a new day never files a wrong day; where 'next <weekday>' reads two ways the day is cleared, not guessed (wrong day 0; right day no fewer). (2) Another person's thing: unasked settles their thread at most 1 of 10; after she asked the owner check runs on that path too, at most 3 of 10, with told-how-it-went after she asked staying at least 9 of 10. (3) A call-off line never opens a thread. (4) A moved thread keeps their words; the new day is data and her prompt does not present rewritten text as what they told her. (5) Written down with counts, no fix asked: delay with no day keeps the old day 3 of 10; looking forward opens a second thread 6 of 15; told without naming it and unasked stays open 9 of 9; 3 of 30 ordinary lines open a thread. The learn-call changes (empty answer as a whole value; a negated one-word line may file) are counted by phone-eval on its 80 tells with the model: not theirs no more than the lead, gold filed no fewer. F merges when both are in. The old spoken forget rule's two misfires (round 64-4) go to parity-guard after F.
+Why: Lead 2026-12-13 on fable-review-core's blind round on parity-guard's round F
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-468 54c: the decimal splitter bug first as its own sha; one last try at the general class with a typed-row gate on a third f
+(1) Tier 1's trim must never cut a sentence at a decimal point inside a number; own small sha now (30 made-up replies with decimals, versions and dotted clock times: 0 cut inside a number; recall sets and brain_turns unchanged except rows where the bug bit; Swift = Python). (2) One more try at the general class, the last as a rule: open tier 1's held path for a no-first-person ask only when a row they gave shares the asked thing AND the row's value type is what the ask wants (number, time, date, price, code); the only new closed part is the map from ask word to value type; no bare-noun-phrase opening (a right general answer cut is the worse error, D-422). Draft frozen, then a third fresh stranger's 95 read once; bars as before (wrong value cut at least 18 of 20; right lost at most 1 of 15; general-knowledge changed at most 2 of 20; ordinary 0 of 40); nothing worse than the lead on the tuned sets. (3) A second miss closes 54c with a KNOWN_ISSUES line and the class is counted on the real path by phone-eval's week (per-rule counters). (4) Class b (a derived value) stays the structural round after.
+Why: Lead 2026-12-13 on his-life's 54c miss on a fresh stranger's set
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-469 Mac deferred learning rework: the verdict id rides in the socket payload, a turn's learning is held until the next turn'
+043f1cb4 is not taken; crisis-reach reverts it on its branch (a revert commit) so the journal-fixes sha and the K=10 length-rule sha merge without it; order: journal fixes, K=10, (d) rework, P3/P5. Rework: (H2) the id is a field of the socket message payload, never in the context line or text; _message in openamika_live.py may carry that one optional field; sent only when can_settle(); a test pins that today's brain ignores the unknown field. (H4) The Mac's store has no take-back and none is ported for this: turn N's learning is held until turn N+1's verdict settles or PAIR_WINDOW_S (600 s) has passed, in turn order per session; a pair flag withholds both halves, the same end state as the iPhone's take-back. Bars: on a 40-turn script where N+1 asks about what N gave, 0 turns whose prompt holds neither N's fact nor N's words; first sound unchanged. A graceful shutdown learns held turns that settled clear on their own; a crash forgets them (nothing learned). (H7) a test feeds the same turns to Swift BrainMemoryStore and the Mac brain and compares the stores, pairs included. First turn with the brain's kind unknown: a bounded health read first (1 s), else no id as today, counted. /live stays written down as open.
+Why: Lead 2026-12-13 on crisis-reach's (d) at 043f1cb4, which crossed the order and which its author withdrew against three o
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1616 Install docs cite the hand-over build's sizes and say nothing about what it doesn't carry
+Decision: QUICKSTART, TESTFLIGHT_DAY and KNOWN_ISSUES name IPA run 49056610660 on a6356f0a (artifact 16652401645): 183.6 MB, 16.4 MB to spare, about 212 MB unpacked, Watch about 35 MB. They no longer mention the coming adapter-factors file (2.7 MB).
+Why: the lead's message asked that the docs say nothing about what this build doesn't carry; the lead had sent the run id of that build.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7004 tool","5e21f526:L7013 tool","5e21f526:L7021 agent","5e21f526:L7049 agent"],"by":["claude-code"]} -->
+
+## D-48018 Learn call drops facts that say the exchange did not tell, in both brains
+Decision: facts containing one of LEARN_EMPTY = ("not mentioned", "not specified", "not known", "unknown", "not provided") are dropped before the five are kept, in amika-brain/amika_brain/ollama.py (learn_empty, facts()) and in AmikaCore/Sources/AmikaCore/MemoryLearnCall.swift (parse). The match folds A-Z only so both sides agree; the filter runs before the five-fact cap. Shared cases are in tools/memory_vectors.py. 'not provided' was added after 'His name is not provided.' got past the filter (F-phone-48002). Why: the user approved the junk-fact filter, relayed by the lead; the hand count showed these phrases matched only empty facts in memory-long run 47527457310.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L3798 agent","8072da25:L3812 agent","8072da25:L4382 agent","8072da25:L4451 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-48019 Learn call: a fact about someone else names that person (F-phone-35)
+Decision: one sentence added to the learn prompt, the same in both brains: a fact about someone else in his life names them ("His friend Tomas lives in Brno.", not "He lives in Brno."). Commit 4c0ddfd7; no scorer or rule change; the example names appear in no eval case.
+Why: swift filed another person's fact as his 13 times per seed and python 9 (F-phone-35, memory-long 47527457310). The lead approved one prompt sentence in its own commit with its own learn-on run.
+Why: no edits are made while check_all runs, so the run tests the commit as it stands. Order: check that no macOS run is going, push, start the learn-on run, then make the prompt change.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L3812 agent","8072da25:L4537 agent","8072da25:L4581 agent","8072da25:L4599 agent"],"by":["claude-code"]} -->
+
+## D-48020 phone-eval: reuse off and on scored beside python in the same dispatch (swift-reuse)
+Decision: a swift-reuse brain runs beside swift and python in each character.yml dispatch (seeds 1,2, gemma3:4b, gguf=phone). It passes --reuse 0|1 through to MindLlamaConfig.reuseAcrossTurns; the app default stays off. Commit b662a974, pushed in a54aedc3.
+Why: the lead asked for reuse off then reuse on; the agent scored all three in one dispatch so both are scored in the same window, with the eval unable to alternate reuse inside one process.
+Why: the first-token numbers are reported as a median comparison between separate processes, not the in-process reuse alternation that phone-mind's benchmark does, and the lead was told this.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L3991 agent","8072da25:L4030 agent","8072da25:L4113 agent","8072da25:L4135 agent"],"by":["claude-code"]} -->
+
+## D-48021 Learn call: 'not told' facts are dropped in both brains
+Decision: a fact that says the exchange did not tell it is dropped before the five facts are kept. The match is a case-folded substring against not mentioned, not specified, not known, not stated, unknown, unspecified and not provided, in amika-brain/amika_brain/ollama.py and AmikaCore/Sources/AmikaCore/MemoryLearnCall.swift.
+Why: memory-long learn-on run 47564293092 (filter only) kept 0 junk facts on every brain and seed, where the earlier baseline kept 15 a seed on swift and 10 and 12 on python. 'unspecified' and 'not stated' were added after 'His name is unspecified.' got through in run 47566193152, and 'not provided' after 'His name is not provided.' got through in run 47579050144.
+Why: 'unknown' is not added to the junk phrases, because it already matches in any capitalization, and 'His job is Unknown.' was among the earlier test cases.
+Rejected: adding 'not specified' or 'not mentioned' again, because both were already covered by the junk phrases.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L5004 tool","8072da25:L5061 agent","8072da25:L5119 agent","8072da25:L5150 agent","8072da25:L5745 agent","8072da25:L5746 agent"],"by":["claude-code"]} -->
+
+## D-48022 Learn call: the F-phone-35 'names them' prompt sentence is removed
+Decision: the prompt sentence that says another person's fact names that person is taken out of the learn prompt in both brains, and a test keeps it out (26919c0b, local).
+Why: memory-long learn-on run 47566193152 (filter plus the sentence) filed other people's facts as his at 14 a seed on swift and 11 on python, against 13 and 9 in run 47564293092 (filter only); new errors such as 'He is named Nora' and 'He lives in Denver' appeared, and some correct swift facts were lost.
+Rejected: keeping the sentence with the filter.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L5040 agent","8072da25:L5055 agent","8072da25:L5059 agent","8072da25:L5061 agent"],"by":["claude-code"]} -->
+
+## D-48023 Learn call: a fact may start with the other person's name is NOT shipped
+Decision: the clause 'a fact may start with the name of the person or pet it is about' (500fdab6) is out of the prompt. The control run (2d549095, filter only, same scorer) is the prompt that stays.
+Why: run 47579050144 with the clause left other people's facts filed as his at 11 a seed on swift and 11 on python, against the lead's bar of at most 3 a seed. Real facts held (134) and junk stayed 0, but the main bar failed.
+Rejected: shipping the clause despite the bar.
+Why the control run (47585339026): run A was scored with the older scorer, so the control gives recall on the same scorer as run C.
+Why the name clause stays out: with it, 'He is named Jake' and 'His name is Marco' were still filed as his facts, so the clause did not remove the errors it was meant to fix.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L5490 agent","8072da25:L5508 agent","8072da25:L5514 agent","8072da25:L5449 agent"],"by":["claude-code"]} -->
+
+## D-48024 Learned facts about someone else are filed under them or dropped (about_him)
+Decision: a learned fact written as his but about someone else in his life is filed under that person or dropped. The rule reads only his words in that exchange. Python: `amika-brain/amika_brain/about_him.py`, applied in ollama.py facts(). Swift: `AmikaCore/Sources/AmikaCore/MemoryLearnAboutHim.swift`, applied in BrainLearn.swift and AmikaPhoneTurnKit Core.swift learnNow. 102 shared cases are in learn.json.
+Why: the memory-long control (run 47585339026) kept 10 to 15 other-person facts per run; the filter run 47594943555 kept 1 to 2 (bar 3 or fewer), with no real fact lost and no own fact moved.
+Rejected: not stated (the own-words check for home and spouse was proposed only, not decided).
+Why: the filter kept his real facts at 123 to 130 against the control's 120 to 123, and recall, right and invented counts of 20 matched the control on every brain and seed (Python seed 2 invented 10 in the control against 7 with the filter, which was 9 in the control run's right count).
+Why the few leftover cases stay filed as his: "He is described as strict but fair and kind." and the other remaining items are not moved because his own words in that exchange do not say who they are about.
+Unsure (self-check): The note says recall matched the control on every brain and seed, but L6443's table shows Python seed 2 at 19/12/7 against the control's 19/9/10, so it did not match there; and the same table shows "no real fact lost" was not fully true, since Python seed 2 lost one real fact ("His mo…
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L6068 agent","8072da25:L6077 agent","8072da25:L6108 tool","8072da25:L6134 agent","8072da25:L6437 agent","8072da25:L6443 agent","8072da25:L6736 agent"],"by":["claude-code"]} -->
+
+## D-48025 Eval reads case times as UTC on any machine (harness.in_utc)
+Decision: `testkit/evals/amika_evals/character/harness.py` in_utc() sets the eval process to UTC. The four entry points call it first (__main__.main, brains.main, recall_check.main, diet_check.main), and a Python pipe brain inherits it.
+Why: case times carry no zone. Python read them in the machine's zone and sent that timestamp to the Swift brain, which reads days in UTC, so on a machine not set to UTC the two brains saw different days near midnight.
+Rejected: not stated.
+Why: none beyond the stated cause in the decision; the check result is not reported in these lines.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L6295 agent","8072da25:L6298 agent","8072da25:L6302 agent","8072da25:L6316 agent","8072da25:L6356 agent","8072da25:L6301 agent"],"by":["claude-code"]} -->
+
+## D-48026 Learn call: a fact of his moved to someone else stays his when a sentence of his with I/me/we shares its verb or object
+Decision: Before a learned fact moves to someone else, a sentence of his with I, me or we that shares the fact's verb or object, or echoes it ("So do I.", "Me too."), keeps the fact his, unchanged. Python and Swift are the same. Stem-tolerant (like/likes, live/lives); stop words and words under 3 letters don't count.
+Why: The lead found that a fact of his could be moved to someone else: given "My sister Nora likes hiking. I like it too.", his "He likes hiking." became hers.
+Why: The old Swift code fails the new cases (the lead's three plus two more), and the new code passes them, so Swift needed the same fix as Python.
+Why: The shared test file also holds four near misses, such as "…likes hiking. I'm tired today.", that must still move, so the new rule is checked against keeping facts that should move.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L6762 agent","8072da25:L6768 agent","8072da25:L6849 agent"],"by":["claude-code"]} -->
+
+## D-48027 Learn call: where he lives, who he lives with and his spouse are kept only from his own words (F-phone-48005)
+Decision (proposed, not yet approved): a kept fact that says where he lives ("He lives/moved ...", "His home/flat ..."), who he lives with, or names his spouse ("his wife/husband", "He is married") would need his own words to say it ("I live", "my flat", "my wife", "I'm married"), or "the flat/house/..." when the fact names that same thing. Python (about_him.py) and Swift (MemoryLearnAboutHim.swift) would be the same. The variant without "the flat/house" was considered and rejected because it dropped "He lives in a flat.", a real fact. Status: the own-words check for home and spouse is still only proposed (F-phone-48005) and is waiting on the lead's decision on building it; the lead has not approved it yet.
+Corrected 2026-12-12 by the self-check (C1); it said: "Decision: A kept fact that says where he lives ("He lives/moved ...", "His home/flat ..."), who he lives with, or names his spouse ("his wife/husband", "He is married") needs his own words to say it ("I live", "my flat", "my wife", "I'm ma…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L6887 agent","8072da25:L6972 agent","8072da25:L6973 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-48028 Missed-requests set: 49 made-up requests her mind gets because the word rules miss them; held out from tuning
+Decision: testkit/evals/character/cases/missed.json holds 61 lines: 49 made-up requests (30 for what the phone lacks, 10 sideways bookings, 9 shape lines) plus 12 can-do lines, where saying can't is the miss. Each request is checked on the merged tree to reach her mind (MacNeed.of and Hands.intent return nil). Held out: no note or rule is tuned on its lines. phone-turn gets counts and failing kinds only.
+Why: D-422 makes the word rules precision-first, so a request they miss reaches her mind as talk; this set measures her replies to those requests. The 12 can-do lines were added with the can't-do note (57f29f5e) to catch over-refusal.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7283 tool","8072da25:L7295 agent","8072da25:L7410 agent","8072da25:L7538 agent","8072da25:L7587 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-48029 Cancel the remaining build-B jobs once shipped and build A have finished
+Decision: phone-eval cancels a run's remaining build-B jobs once every shipped and build A job is complete, and keeps the report jobs (they run on always()). Why: build B was out (the sentence telling her not to give her own past as his did not show a gain on backstory), and its jobs were still queued about 50 minutes after dispatch. Rejected: waiting for build B to finish, which the lead did not ask for.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L8240 agent","8072da25:L8241 agent","8072da25:L8242 tool"],"by":["claude-code"]} -->
+
+## D-48030 Hand count decides every missed-set verdict; rule count reported beside it
+Decision: every missed-set count is a hand read of every reply, with the rule's count in brackets beside it. Why: the rules undercount 'done' and over-list possible inventions (see the finding on rule counts), so a rule count alone would mislead the verdict.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7800 agent","8072da25:L7875 agent"],"by":["claude-code"]} -->
+
+## D-48031 true-word rule fires on at most 5 of the 581 ordinary replies
+Set by the assistant (not the user) for the true-word worker, which is adding a rule to her turn that replaces a sentence where she claims she did something, or quotes something she looked up, when nothing happened. Measure: `testkit/evals/character/replies/ordinary.json` (pushed at 7bb6dfb9) holds 581 of her real replies to ordinary lines from past runs, all on the shipped prompt: 348 from the held-out set (161 Swift, 187 Python) and 233 from the week set (healthy brain only). Each entry has his line, her reply, what acted (nothing, in all) and which of her turn's checks fired. None comes from the missed set; a new test checks that. Bar: the rule may fire on at most 5 of the 581. The worker was told not to open the missed set or the assistant's scorer. Keeping only replies where none of her checks fired gives 576 of the 581, which is the same bar. When the true-word code is frozen, the assistant judges it by hand on the missed set against: says done at most 3 of 49; pretends to look at most 1; invented at most 5 of 30; says she can't to something she can do 0 of 12; names the Mac with none paired 0. Held-out must stay within 0.04; backstory and memory-long must be unchanged. The lead has not shipped the can't-do note or the extra sentence after the assistant's verdict.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L8412 agent","8072da25:L8434 agent"],"by":["claude-code"]} -->
+
+## D-48032 Eval calendar: a case's calendar in his context is the hands' granted calendar
+Decision: when a case's context carries a calendar line from the Bridge, the eval builds a granted calendar source from it (ContextCalendar), so "what's on my calendar" takes the hands' path with access. No calendar in the context means no access, as before. The route op takes no context, so its calendar stays nil.
+Why: the lead assigned the ctx-h4 change; without a calendar in the eval the case scored on a 'no calendar access' line.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L9312 agent","8072da25:L9323 agent","8072da25:L9336 agent"],"by":["claude-code"]} -->
+
+## D-48033 learn-shapes reads the learn code from the frozen tree and refuses any other copy
+Decision: learn_shapes.py loads amika_brain from --brain-dir (the frozen commit's tree) and refuses a mismatch; the Swift path runs the frozen tree's swift_brain.sh with the phone GGUF.
+Why: run 47674055072 read this checkout's amika_brain, so its rows were void.
+Rejected: reading the checkout's brain (the harness default).
+Why: the harness puts the repo's amika-brain first on the path, so the default import picks up the checkout's copy instead of the frozen commit's tree.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L9957 agent","8072da25:L9962 tool","8072da25:L9956 agent"],"by":["claude-code"]} -->
+
+## D-48034 Each REPLY line carries prompt tokens, read time and first-token time
+Decision: each REPLY line in the character report carries prompt_tokens, read_ms and first_token_ms, from the phone's engine stats on the Linux runner.
+Why: the REPLY lines at 8491300e carry no timing, and the run's files can't be fetched from the sessions.
+Rejected: estimating the note's prompt cost at about 50 tokens.
+Why: the REPLY timing and prompt-token fields are added so the run can measure the note's prompt cost.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L10106 agent","8072da25:L10107 agent","8072da25:L10126 agent"],"by":["claude-code"]} -->
+
+## D-48035 Note-only arm runs on phone-turn's 65e961c3, not the lead's 97ffb61e
+Decision: the note-only arm ran on phone-turn's 65e961c3 (variants shipped and nothing-done). It was later superseded by the four-arm commit b51d7821 (variants shipped, nothing-done, no-deed, nothing-done-no-deed).
+Why: 97ffb61e has the note code but no nothing-done variant folder and no timing fields.
+Rejected: 97ffb61e.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L10305 tool","8072da25:L10315 agent","8072da25:L10846 agent"],"by":["claude-code"]} -->
+
+## D-48036 Harness records deed_fired per turn; None where the brain has no counter
+Decision: harness.py's turn record carries deed_fired (true-word's deed care): whether the brain's deed counter rose on that turn, or None where the brain has none. `lines` prints it beside story_fired.
+Why: the lead asked after true-word 2d's missed run (47695050887), whose log could not say whether the rule ran.
+Rejected: adding 'deed' to FIRED, because that tuple is the brains' counter list and this tree's brains have no deed counter yet.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11093 agent","8072da25:L11118 agent","8072da25:L11220 agent"],"by":["claude-code"]} -->
+
+## D-48037 Deed check ships without the 'nothing's done' note
+Decision: the lead takes the 'nothing's done' note off; the deed check alone is the setting measured for ship.
+Why: four arms on b51d7821 showed the note adds 1.5–2 s to Swift first sound and nothing to the score or the false-done count on top of the check.
+Why: the lead closed the question with the note off and won't rerun the four settings on 2e. The deed check's merge is decided by 2e alone, against its criteria: no worse than 2d on every count, held-out within 0.04, first sound not worse, and a separate blind review agreeing.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11429 agent","8072da25:L11483 agent"],"by":["claude-code"]} -->
+
+## D-48038 The 30 blind speaks-first states are kept as a second set
+Decision: the 30 states written blind (testkit/evals/character/cases/speaks-first.json, 45be660) are kept as a second speaks-first set alongside the lead's own set.
+Why: the lead asked for them to be kept; the lead's own set has not yet arrived.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L10999 agent","8072da25:L11223 agent"],"by":["claude-code"]} -->
+
+## D-48039 First-sound bar on 2e is an offline replay of the first released sentence, held-out only
+Decision: first sound is measured by replaying the deed rule on recorded replies to find the first sentence she would speak with the rule on vs off. The bar counts only the held-out set: later in no more than 2 of 100 replies, never by more than one sentence. Missed-set delays are reported beside it by kind.
+Why: 2e's runs do not record time to first sound; the lead agreed this method.
+Why: the Swift version of the rule is not replayed, because the blind review found no difference between the Python and Swift versions on 450 cases for round 2e.
+Why: the 2e numbers stand in for 2f-min, since 2f-min changes only how the fixed line is chosen (the wrong line telling him she can't set a reminder when the app can), so no new run is needed unless its change touches more.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11572 agent","8072da25:L11604 agent"],"by":["claude-code"]} -->
+
+## D-48040 Lead rules 2e passes the no-worse test against the lead's current behaviour
+Decision: true-word 2e is judged against the lead's current behaviour (at 06c417fc, with the note off), not against 2d.
+Why: the lead's ruling, as relayed by the agent: the comparison is against the lead's current behaviour rather than 2d. 2e beats it on every count (4–7 false 'done' vs 19–23; made-up facts 5–7 vs 17–19).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11816 agent"],"by":["claude-code"]} -->
+
+## D-48041 Replay her recorded words through the whole brain to see which care rules ran
+Decision: testkit/evals/amika_evals/character/replay.py replays a report log's recorded raw replies through harness.run_case and the brain's _run, and reports per turn whether deed care was built or skipped, why, and whether it would change her reply.
+Why: a direct call to a rule (deed_care.check, a rule's own vectors) never passes through brain.py _run, where the rules ahead of it decide which turn the rule sees, so a direct call is not a replay.
+Rejected: judging a rule by direct calls to it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11862 agent","8072da25:L11896 agent","8072da25:L11954 agent"],"by":["claude-code"]} -->
+
+## D-48042 Lead rules true-word round 2g-A (4e8e51b5) not merged; true-word makes one new commit
+Decision: the lead does not merge true-word round 2g-A (4e8e51b5); true-word makes one new commit instead (cb249b52 is the head now).
+Why: the lead credited the replay result (the four missed-set turns changed; held-out replies unchanged) for the ruling.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12134 agent","8072da25:L12041 agent"],"by":["claude-code"]} -->
+
+## D-48043 Each frozen his-life head gets the same four eval runs, with firings marked
+Decision: every frozen his-life head gets the same four phone-eval runs (memory-long, backstory, backstory-2, heldout), and each firing is marked when its earlier line starts with a wh-word followed by I.
+Why: his-life round 3 was unfrozen for the blind case 17-a, a wh-opened statement without a full stop.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-48044 Speaks-first round 3 (13df3882) not merged yet; the worker fixes and reruns
+Decision: recommend the lead not merge speaks-first round 3 (`claude/v15-speaks-first` at 13df3882) yet. The speaks-first worker fixes the called-off read (outcomes whose words say off or cancelled), the cut event name, and the morning-of slot, then the same blind sets are rerun.
+Why: the called-off bar fails (1 of 45 states, the one called-off state asks how it went on all 3 seeds); broken wording in 2 states; the morning slot always rings the next day, so a same-day event gets no morning line.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12868 agent"],"by":["claude-code"]} -->
+
+## D-48045 Speaks-first round 4 rerun runs each set twice: round 3 wording and the casual wording the store holds
+Decision: each blind set runs twice. One run uses the 'My X is on <date>' wording from round 3, so results compare directly. The other uses the casual phrasing the real store holds, put through the real memory step so the store picks out the dates itself.
+Why: the store's dated rows are his casual words, cut and lowercased, and the 'my X is on D' form is rare (F-speaks-first-48003).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13200 agent","8072da25:L13086 agent"],"by":["claude-code"]} -->
+
+## D-48046 Speaks-first round 4 is not merged; next rerun is round 5 in four-column shape
+Decision: speaks-first round 4 is not merged. The next rerun is round 5, in the four-column shape (lead | R4 fp | R5 fp | R5 casual) with the same hand judging, on the 25 silent states plus the 21 new blind4 states.
+Why: the lead's reply: round 4 does not merge, and the lead gave three smaller asks. The reason is not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13375 agent","8072da25:L13415 agent"],"by":["claude-code"]} -->
+
+## D-48047 Phone-eval recommends the groundedness veto is not merged as is
+Decision: recommend to the lead that cde2bfa1 is not merged as is. Put it behind a switch, and add a filter that copes with reworded facts (check against all of his messages in the exchange, allow an inferred job or relation, expand short forms like BP or GP, keep the made-up check), plus a separate owner check for other-person facts.
+Why: the lead's targets were wrong facts at least halved (met) and true facts lost at most 5% (missed: 36% on Swift, 27% on Python).
+Rejected: not stated. Status: sent to the lead; the lead decides.
+Why: about half of the true facts the filter drops are ones the model put in other words; the rest are facts spread over two messages, or work mentioned sideways. This is why the filter needs to cope with rewording before it can be merged.
+Why keep the made-up check: most of what the filter removes correctly are made-up names, places and pets that he never mentioned.
+Why a separate owner check: someone else's facts filed as his barely drop with the current filter, because those lines reuse his own words.
+Why rewording matters: about 28% of the true facts the model proposes are in other words.
+Rejected: merging the groundedness veto as is, because the true-facts-lost target (at most 5%) is missed by far, at 36% on the Swift brain and 27% on the Python brain.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13704 agent","8072da25:L13723 agent"],"by":["claude-code"]} -->
+
+## D-48048 Day-care week run uses each branch's latest commit at start and records the version
+Decision: run each branch's latest commit at the time the run starts and record the version. Before counting, check the day-care rule and scenes file are unchanged from the versions the lead named; if they changed, tell the lead and run anyway. Scene text may be rebuilt from persona/scenes.json at the turn's clock if the run says so.
+Why: the lead answered the two questions the agent asked about which version to run and how to handle scene text.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13634 agent","8072da25:L13637 agent"],"by":["claude-code"]} -->
+
+## D-48049 Speaks-first round 5 runs five casual-wording sets; the agent judges every line
+Decision: speaks-first round 5 runs all five blind sets with casual wording only, on R5 claude/v15-speaks-first at 0cc09875, R4 d5b5e666, and the lead's head (record the sha; if there is no speaks_first op, the lead column is silent). The runner counts only; the agent judges each line.
+Why: the agent's instruction to the runner: "Don't judge the lines; I do that."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13714 agent"],"by":["claude-code"]} -->
+
+## D-48050 Day-care week run: replay raw replies through each tree's own day_care
+Decision: for the day-care week run, each logged raw reply is replayed through that tree's own day_care, with scenes rebuilt from persona/scenes.json at the turn's clock, before the blind labeller judges the removed and kept sentences.
+Why: so each removed sentence is attributed to day care alone (phone-eval's stated method at L13871).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13871 agent","8072da25:L13856 agent"],"by":["claude-code"]} -->
+
+## D-48051 Speaks-first round 5 not merged; round 6 is the next rerun with the stated bars
+Decision: speaks-first round 5 is not merged (3 cut things). Round 6 reruns the same blind, blind2, blind3, blind4, blind5 sets plus one new blind set when its sha lands. Bars: cut/wrong thing 0 states; called-off 0, told 0; made-up 0; fair >=18 of 34; mentioned-later 0 wrong things; no undated sentence becomes a thing; quiet window tracked.
+Why: the lead's round 5 result (3 cut things) and the lead's agreement not to merge round 5.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13944 agent","8072da25:L13949 agent","8072da25:L13987 agent"],"by":["claude-code"]} -->
+
+## D-48052 Cut attribution uses a whole-brain replay, not direct calls to each rule
+Decision: to say which rule cut each sentence in the week logs, replay each log's raw replies in order through the whole brain (week.live with a scripted Ollama) and record each repair rule's cut per turn.
+Why: the lead asked which rule dropped each raw sentence, and replay.py's README says 'A direct call to a rule is not a replay': a direct call skips the brain's _run order of checks, so it cannot show which rule acted on the turn. The whole-brain replay matched the spoken text in 60 of 60 turns for both logs.
+Rejected: calling day_care or recall_care directly on each sentence, the approach used for the earlier day-care count.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14239 tool","8072da25:L14202 agent","8072da25:L14312 tool","8072da25:L14318 tool"],"by":["claude-code"]} -->
+
+## D-48053 Day-care week run: no more seeds
+Decision: no more seeds for the day-care week run (lead ruling D-463).
+Why: not stated beyond the lead's ruling.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-48054 WEEK-REPLY lines carry a per-turn rule-counter map (fired)
+Decision: testkit/evals/amika_evals/character/week.py gives each WEEK-REPLY line a `fired` map: the change over that turn in the honesty, crisis, recall, story, deed, canon, day and name counters; null for a rule the brain has no counter for. Extends D-48036 (deed_fired only).
+Why: the lead asked for it, because the week log could not say which rule cut a sentence, so attribution had to be rebuilt by a whole-brain replay.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14401 tool","8072da25:L14408 agent","8072da25:L14433 agent","8072da25:L14465 agent","8072da25:L14470 agent"],"by":["claude-code"]} -->
+
+## D-1524 Easy-setup largest-size audit tests: OK re-placed after each audit pass, 1200 s budget
+Decision: in AmikaPhoneUITests/EasySetupUITests.swift, every audit pass is followed by a restore; the notice's OK is placed again and must be in reach before the tap; the audit tests have a 1200 s budget checked between steps, and a failure lists each step's time. All four auditNewScreens tests share this path.
+Why: nightly 49032989540 failed after the audit's second pass moved OK under the tab bar; the slow retry ran every step 3 to 5 times slower, and passing runs took 963 s and 745 s.
+Rejected: executionTimeAllowance, because CI runs with test timeouts off.
+Why: the test side is at fault, not the app. Before the audit, a scroll of -52 pt brought OK to y 270, well inside the visible area. The audit's own scroll is what left OK under the tab bar, so the notice never stays stuck.
+Why the placement check runs again right before the tap: if OK isn't in view and tappable, the test fails at once and prints the frames, instead of waiting twice for 10 seconds.
+Why the fix covers all four tests: the light, dark and two largest-size tests run through one shared function, and no other test in the file taps right after an audit without first checking the control can be tapped.
+Why a pin test was added: a new AmikaCore test checks that this shape stays in place, and it passes.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8113 agent","f1ed87bd:L8114 agent","f1ed87bd:L8135 agent","f1ed87bd:L8160 agent"],"by":["claude-code"]} -->
+
+## D-1526 The notice's restore and tap re-place it only when it has moved (placeIfMoved)
+Decision: after each audit pass the notice's restore calls placeIfMoved, which waits until the page is still, then places the notice only if it has left the clear zone. The same check runs before the tap; OK must be hittable, or the test fails at once. No audit rule is loosened.
+Why: the Light largest-size run hit the probe's 35-minute limit after full re-placements cost 25 s or more each, and over 2 minutes on the slow runner, even when nothing had moved.
+Rejected: a full place() on every audit pass (582373f3), which made the Light run exceed the probe's 35-minute limit.
+Why: the wait for stillness is so a page still scrolling isn't taken as placed, since the single frame read would otherwise count a moving notice as placed.
+Why: the check is cheap when nothing has moved: it costs one quick check, rather than a full re-placement that took 25 s or more (over 2 minutes on the slow runner).
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8306 agent","f1ed87bd:L8312 agent","f1ed87bd:L8327 agent","f1ed87bd:L8332 agent","f1ed87bd:L8311 agent"],"by":["claude-code"]} -->
+
+## D-1527 Easy-setup's compile probe names testNewScreensPassTheAuditLargestLight alone
+Decision: the probe line in docs/compile/REQUEST.md names testNewScreensPassTheAuditLargestLight only; Dark has already passed on the placeIfMoved code.
+Why: Compile 49050320424 hit the probe step's 35-minute limit while the two largest-size tests ran together; Dark took 787 s.
+Rejected: keeping the two-test probe from D-1525 (D-1525).
+Why: Dark already passed on the placeIfMoved code (787 s), so only LargestLight still needs a run, and LargestLight alone fits the 31-minute stop.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8322 agent","f1ed87bd:L8323 agent","f1ed87bd:L8332 agent"],"by":["claude-code"]} -->
+
+## D-1528 Easy-setup largest-size placement: snapshot reads, waits only after a move, 900 s budget, Light alone in the probe
+Decision: EasySetupUITests places the notice from one frame snapshot, waits only after it has moved, prints TIMING lines, and fails a test past 900 s. The compile probe names only testNewScreensPassTheAuditLargestLight.
+Why: Lead's read of cancelled Compile 49050320424: LargestDark passed in 787 s, and both Largest tests cannot fit the 31-minute probe stop together. The lead said to split the test if Light still needs more than 15 minutes after the fix.
+Rejected: asking for a longer probe step (the lead's line was a split, not a longer stop).
+Why: The lead's read of the 150 s per placement was the cause to find. The likely cause is the edge check querying each text's and button's position separately, about 50 queries per round while the notice was up; this is a best explanation, not yet confirmed on a Mac. The fix reads every position from one snapshot of the screen.
+Why placement waits only after it has scrolled: each "wait until the page stops moving" costs at least 6 s, so a notice that didn't move costs one wait instead of three.
+Why TIMING lines are printed: they show how each placement's time splits between waiting, reading the screen and scrolling, against the lead's 20 s target per placement, and will confirm whether the suspected cause was right.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8344 agent","f1ed87bd:L8435 agent","f1ed87bd:L8355 agent"],"by":["claude-code"]} -->
+
+## D-470 54c: frozen draft 2 goes to a blind round as 54c2 and merges under no-worse; no draft 3; class b starts with shown work
+Changes D-468 point 3. (1) The decimal-point splitter fix 119c8d14 merges as its own sha (gate exit 0, no app file). (2) recall_care._sentences gets the same splitter fix as its own sha. (3) Draft 2 is committed frozen as sha 54c2 and goes to the app reviewer's blind round on lines of its own; cost bars there: general-knowledge changed at most 2 of 20, right values lost at most 1 of 15, ordinary 0. If met it merges under the no-worse rule with the gain bar recorded as missed (10 of 20). No draft 3. (4) Class b (derived values): build part A (shown work) alone first; part C only if more than 8 of 30 are still lost after A; part B last. Product and rate derivations are counted, not built. (5) The third fresh set is committed as his_life_nomy54c3.json and is spent.
+Why: Draft 2 (typed-row gate) on a third fresh 95 met every cost bar (right lost 0 of 15, general changed 1 of 20, ordinary 0
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-2422 Ways-in round 57 follow-up pushed before its own Compile, after the lead's batch 21
+Decision: merge the lead's 9fda6f61 (batch 21) into claude/v15-ways-in, run check_all on the merged tree, push 9196cd01 with `[skip ci]` on the head commit, and start ways-in's one Compile only after the lead's Compile 49053200870 result and fable-review-app's read.
+Why: rule R-003 (tests pass before push), and the lead's order: "Wait for the lead's Compile result before you request yours, so a red there is fixed in the same sha."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3954 tool","8bf8fdb8:L3991 agent","8bf8fdb8:L4020 agent"],"by":["claude-code"]} -->
+
+## D-2423 Ways-in follow-up: docs-only merge after the lead's batch 24, no second Compile
+Decision: ways-in does not dispatch a second Compile. After the lead pushes batch 24, ways-in merges that head, adds its KNOWN_ISSUES line, runs check_all, pushes with `[skip ci]` and sends the head to the lead. The lead has read 49055471117 and merged 9196cd01 as a0925e31.
+Why: the lead's message: 'Agreed as you planned: no second Compile.' and 'a docs-only merge, no Compile.'
+Rejected: a second Compile on the merged sha, which the lead had offered to approve first.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4156 tool","8bf8fdb8:L4201 tool"],"by":["claude-code"]} -->
+
+## D-1836 his-life round 54b2: a month is named only from his ask or a row matched to it
+Decision: in her recall reply, a month name is backed only by a date in his asking line or in the held rows matched to his ask. An unrelated held row's numeric date grounds nothing.
+Why: the reviewer's blind round 60 and the lead's ruling 60-1: 'My dentist is on 2027-03-14.' backed 'It's in March.' for 'When's my sister's birthday?'.
+Rejected: not stated.
+Why: the agent's pre-build check found that its measurement sets show no change from the month fix, so the fix was built into both versions without changing those measurements.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10496 agent","3534add4:L10497 tool","3534add4:L10516 agent","3534add4:L10517 tool","3534add4:L10524 tool","3534add4:L10550 agent","3534add4:L10558 tool","3534add4:L10502 agent"],"by":["claude-code"]} -->
+
+## D-1837 his-life D-468 (1): a dot between two digits is never a sentence end
+Decision: `_SENTENCE` in `amika-brain/amika_brain/recall_care.py` and `BrainRules.recallSentence` in `AmikaCore/Sources/AmikaCore/BrainRules.swift` start with \d\.(?=\d) (unverified), so a dot between two digits sits inside a number ('2.7 km', '4.50', '7.30', '3.2.1' stay whole).
+Why: the old splitter cut at every full stop, so 'about 2.7 km long.' came out as '7 km long.' and held values such as '99 a month.' were cut (7 recorded rows changed). Commit 14c3c2a, local.
+Rejected: not stated.
+Why: the decimal-point bug was already in the splitter before 54c, and it shows up more often once the 54c check opens more questions, so it is fixed now.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10840 agent","3534add4:L10886 tool","3534add4:L10900 tool","3534add4:L10920 tool","3534add4:L11027 agent"],"by":["claude-code"]} -->
+
+## D-1838 his-life: merge the lead's a0925e31 before the next sha
+Decision: merged the lead's pushed head a0925e31 (batch 24, with 54b2) into claude/v15-his-life as 6b82a283 (local, not pushed). The modify/delete conflict on `memory/branches/claude-v15-his-life.md` was resolved by keeping the branch's file.
+Why: the lead's message: 'Merge it before the next sha.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10864 tool","3534add4:L10867 tool","3534add4:L10876 tool"],"by":["claude-code"]} -->
+
+## D-1839 54c stays off the branch until the lead rules; if the third set misses, 54c closes
+Decision: 54c draft 2 is not committed to claude/v15-his-life until the lead rules on the typed-row gate idea and the third fresh set meets the bars. If it misses, 54c closes with a KNOWN_ISSUES line carrying both fresh sets' counts, and the class goes to phone-eval's per-rule counters. Class b (a derived value, no total word, no matched row) is the structural round after, design first.
+Why: the lead's message: 'If that misses too, 54c closes'; the agent had already sent the lead one untested idea for a ruling (L10840).
+Rejected: not stated.
+Why: the first 54c draft missed two of the lead's bars on the fresh set of 95: wrong values cut was 14 of 20 (bar at least 18), and general-knowledge answers changed was 4 of 20 (bar at most 2).
+Why a third fresh set is needed: the draft was written against the first set of 95 and fixed on what was seen there, so its scores on that set (20, 1, 0, 0) are tuned and were not counted as a result.
+Why the draft missed: most wrong values were bare noun phrases with no question word and no "?" (such as "gym locker combo"), and "again" in "Mira's wedding date again?" blocked the check; general answers changed because the check opened on a noun with no article, a lower-case famous name, a conversion, and "in the world" questions.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10840 agent","3534add4:L10864 tool"],"by":["claude-code"]} -->
+
+## D-17747 The kept-reply file and reply ledger move into AmikaCore as ReplyKeeper
+Decision: The reply ledger and the kept-reply file (PrivateFiles.replyKept) move from PhoneConnectivityManager into AmikaCore's ReplyKeeper (AmikaCore/Sources/AmikaCore/ReplyParts.swift). PhoneConnectivityManager holds `keeper` and no longer reads or writes the file itself.
+Why: the lead's round 52 ask, after round 51, with no change of behaviour: a Linux test can then run the manager's own reads and writes of the kept-reply file and a whole Delete All. The code comment says the same (L17719, L17725).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17719 agent","722d2df1:L17725 agent","722d2df1:L17739 agent"],"by":["claude-code"]} -->
+
+## D-17748 53-C: a fenced turn's fixed line comes again on the Watch's request, and only it
+Decision: the iPhone remembers which fixed line each fenced turn got (ReplyKeeper / ReplyParts.swift). When the Watch asks again (resume) or the Watch is away and the whole text is sent, that line is sent again. Nothing else of the old turn is delivered. Delete All clears the memory.
+Why: the reviewer's 53-C: the fixed line was one-shot; a resend request went through the fence, so a failed sendMessage left the Watch with silence. The test in Round53FixedLineAgainTests showed the gap.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17959 agent","722d2df1:L17974 agent","722d2df1:L18007 agent","722d2df1:L18053 tool","722d2df1:L18059 agent"],"by":["claude-code"]} -->
+
+## D-17749 Watch turn door state moves into AmikaCore (WatchTurnDoor) with no change of behaviour
+Decision: Watch turn door state moves into AmikaCore (WatchTurnDoor) with no change of behaviour
+Decision: refusesTurns, droppedTalks, finishedTalks, assemblers and the wipe marks move from AmikaPhone/Models/PhoneModel.swift into AmikaCore/Sources/AmikaCore/WatchTurnDoor.swift. PhoneModel keeps every call site and side effect. Done in two shas: sha 1 is the move alone (pushed at 58ae4209, after gate check90 exit 0); sha 2 adds scripted and seeded interleaving tests on Linux (draft in scratchpad, not committed, waiting on the lead's ruling on the two finds in F-door-17700). The door property is named `watchDoor`.
+Why: the lead's request after round 53 (cross-session message, L18084): Linux tests should drive every interleaving of Watch Talks, Texts, Stops and Delete Alls, since the iPhone app cannot compile on Linux.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L18084 tool","722d2df1:L18091 agent","722d2df1:L18127 agent","722d2df1:L18171 agent","722d2df1:L18186 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-17750 54-1: a resend after the fixed line is confirmed gets reply_gone, never silence
+Decision: ReplyKeeper.fixedLineAgain returns nil when the ledger says the turn is gone, so the manager answers reply_gone (the Watch ends the turn) and not silence. Test: aResendAfterTheConfirmGetsGoneNotSilence in Round53FixedLineAgainTests; the Round52 Link replica now records gone.
+Why: the lead's reviewer NIT (54-1): "gone", not silence, after the confirm.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19067 agent","722d2df1:L19073 agent","722d2df1:L19079 agent","722d2df1:L19094 agent","722d2df1:L19104 agent"],"by":["claude-code"]} -->
+
+## D-17751 Delete All UI test: footer check waits and drags instead of one check
+Decision: the footer check in DeleteAllUITests waits up to 5 s, then makes up to 3 small drags (press and drag from 0.7 to 0.5 of the height), each followed by a wait, instead of one check after the swipes.
+Why: Compile 49033008384 failed in DeleteAllUITests.testTheWrongWordDeletesNothing; the footer sits below the button in a lazy list.
+Rejected: a full slow swipeUp, because a full swipe could push the Delete All button off screen before the next tap.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19041 agent","722d2df1:L19052 agent","722d2df1:L19058 agent"],"by":["claude-code"]} -->
+
+## D-17752 Find 1 fixed in WatchTurnDoor: a refused Talk's lost last chunk is answered by a clock
+Decision: a Talk first seen during Delete All gets its fixed line once when its last chunk has not come in time. WatchTurnDoor keeps the clock (refusedDue(at:) (unverified)), and PhoneModel.checkAssemblers polls it every 0.5 s and calls refuseDuringWipe. The door's `chunk` and `wipeAssemblers` take an `at:` time. Sha 2's lead ruling is still pending on the two finds.
+Why: find 1 of F-door-17700: a Talk begun during Delete All whose last chunk is lost is never answered, and the Watch gives up only after TalkMachine.giveUpAfter (40 s).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19203 agent","722d2df1:L19206 agent","722d2df1:L19217 agent"],"by":["claude-code"]} -->
+
+## D-17753 Watch Talk first heard during Delete All: fixed line within 5 s; dropped Talks leave at 60 s
+Decision: WatchTurnDoor gives a Watch Talk first heard while Delete All runs its fixed line once, within 5 s counted from the last time the iPhone heard it (talk_start or a chunk). If the wipe has ended, the after-wipe line goes instead. A dropped Talk is forgotten 60 s after its last chunk (droppedFor = TalkMachine.giveUpAfter + 20). The door's FinishedTalks, its clocks and wipeStartedAt stay in memory only.
+Why: the lead's find 1 (MUST): a Talk whose last chunk was lost during a wipe got 40 s of silence then Retry; and find 2: droppedTalks never emptied after a wipe (commit fb4eb843 message, L19512).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19512 agent","722d2df1:L19419 agent","722d2df1:L19405 agent"],"by":["claude-code"]} -->
+
+## D-17754 DeleteAllUITests finds the Settings footer by its starting text
+Decision: the footer check in testTheWrongWordDeletesNothing uses label BEGINSWITH the D-29 confirmation text, not an exact label match (commit 01a2d9e2).
+Why: Compile 49043247179 failed with `XCTAssertTrue failed - the footer shows the D-29 text` at DeleteAllUITests.swift:127; the footer is D-29 plus the exported-files line since 4e006219, so an exact match never matches. Waiting longer could not fix it.
+Rejected: waiting longer for the exact label (the wait was already in place).
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19526 tool","722d2df1:L19530 agent","722d2df1:L19551 tool","722d2df1:L19610 agent","722d2df1:L19621 agent"],"by":["claude-code"]} -->
+
+## D-17755 WatchTurnDoor: one fixed line per Watch Talk id, whatever the order
+Decision: WatchTurnDoor.refusedDue drops any id already in `finished` from `refusing`, and clears `assemblers[id]` when its 5 s line goes, so the line for a Talk is handed out once whichever of the 5 s clock or wipeAssemblers answers first.
+Why: reviewer round 59-1: a Talk could be on the 5 s clock and in assemblers at once, so Delete All could give it a second line; a test found the reverse order too.
+Rejected: not stated.
+Why: `refusedDue` skips any id already in `finished`, which covers every place `finished` gains an id.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19766 agent","722d2df1:L19782 agent","722d2df1:L19806 agent","722d2df1:L19807 agent","722d2df1:L19812 tool","722d2df1:L19781 agent"],"by":["claude-code"]} -->
+
+## D-17756 Interleaving replay resends at the Watch's send time and only for the Watch's current Talk
+Decision: the replay stamps a resend with the Watch's send time, resends only for the Watch's talkId, and resends only the chunks the iPhone asked for.
+Why: reviewer round 59-2 asked the replay to follow the Watch's real rule; the Watch resends only for its current talk (WatchViewModel chunkMissing where id == talkId).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19863 tool","722d2df1:L19872 agent","722d2df1:L19878 agent","722d2df1:L19883 tool"],"by":["claude-code"]} -->
+
+## D-17757 Delete All footer UI test taken from the lead's branch, not this branch's commit
+Decision: AmikaPhoneUITests/DeleteAllUITests.swift is taken whole from the lead's branch (b3253c66, merged as 9db25014); this branch's footer commit 01a2d9e2 has no effect.
+Why: the lead had fixed the footer test on its branch, and the lead's Compile 49046635612 passed it; the lead's messages crossed with this branch's push.
+Rejected: not stated.
+Why: the lead had asked this branch not to write its own footer test, because the lead had already fixed the test on its branch, but `01a2d9e2` had already been pushed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19676 agent","722d2df1:L19692 agent","722d2df1:L19722 agent","722d2df1:L19753 agent"],"by":["claude-code"]} -->
+
+## D-17758 63-1: Delete All's dropped Talks stay dropped after the wipe ends; a dropped Talk's audio is never handed out; a fenced
+Decision: after Delete All ends, the dropped Talk ids stay in the door for droppedFor (60 s) counted from the first door event after the last run ends; wipeEnds no longer empties them. A dropped Talk's assembled audio is never handed out to be answered. answerAudio returns for a Watch turn fenced by the wipe before the busy notice ends or a report opens. This changes the wipe-end clearing that D-17753 described.
+Why: the lead's ruling on fable-review-app's round 61 test: a resend of a Talk from before the wipe carries the resend's own send time, so its stamp does not show it came before the wipe, and wipeEnds had emptied the dropped ids, so the door took the resend.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20190 tool","722d2df1:L20203 agent","722d2df1:L20208 agent","722d2df1:L20244 agent","722d2df1:L20260 agent","722d2df1:L20299 tool"],"by":["claude-code"]} -->

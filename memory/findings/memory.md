@@ -121,3 +121,59 @@ Fresh judge by four strangers (16 scenes, 40 projections + 60 ordinary each), me
 Why: Round H's fresh judge missed its bars; one bar was changed after seeing it and that must be on record
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-memory-20 Day care parked at H2 (96ef28b1): two fresh judges missed; no H3, the real week decides
+parity-guard H2 96ef28b1 (gate green) on a fresh judge: ordinary lines cut 35 of 960 (today 97); P1 projections cut 296 of 400 (today 314); P2 20 of 240 (today 109). Round H 473cada0 before it: ordinary 24 of 960 (today 54), P1 291 of 398 (today 302), P2 20 of 242 (today 98). Both miss the P1 bar while ordinary cuts fall by about two thirds. Ruling 2026-12-13: no H3; day care stays parked at H2, not merged; P2 counts as a projection class (not report-only); 'Did you see the kite?' stays cut. What decides: phone-eval's real week, lead head against 96ef28b1, scenes on, each day-care fire labelled PROJECTION or ORDINARY by a blind labeller, plus missed projections; counts only. Until then the claim is: day care on the lead is today's; H2's effect on real turns: not measured.
+Why: Two rounds tuned on written sets missed their fresh judge; more patterns would repeat it (F-rules-01, F-memory-16)
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-memory-21 Groundedness veto measured end to end (phone-eval, 80 blind tells): not-theirs halved, but 36% / 27% of gold lost; a thi
+phone-eval, 80 blind tells (60 durable + 20 traps, 76 gold facts), the shipped 4B model on CPU, both paths (Swift turn to archive to wait_learning; Python add_turn / learn_from / learn_inferred), lead 6e529ec2 against 42140b19 (veto cde2bfa1). The learn call proposed the same items in both trees on 79 of 80 tells. Lead, Swift | Python: learned rows filed 161 | 171; not theirs 54 | 63 (made up 26 | 26, guess 13 | 22, another person's fact as theirs 6 | 7, hedge or joke as fact 9 | 8); gold filed as a learned row 59 | 58 of 76; her rules keep their own words for 72 of 76 gold on every tree. With the veto: not theirs 27 | 29 (bar 'at least halved' met, just); made up 7 | 10; another person's 6 | 5 (the veto does not touch it: such rows reuse their words); gold lost to the veto 24 | 18 of 66 proposed = 36% | 27% (bar 5%, missed), 14 | 9 of those in their own words; worst classes work said sideways 8 to 2, split over two sentences 8 to 3, short forms 7 to 3. Time per tell unchanged (about 13 s mean on CPU). Labels by eye by the runner; phone-eval checked 30 at random and agreed on 30. The tells stay with phone-eval and are never shown to parity-guard.
+Why: The veto's deciding measurement, and the first count of how much of what she learns is not theirs
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-memory-2400 core-mac memory tests failed on the lead's 0dd4a52 until the names-file loader was fixed
+Run 47718137110 on the lead's 0dd4a52 (the turn door): core-mac failed 64 tests, all in the memory tests that compare her Swift memory with memory.py (e.g. 'call me zoë please', the given-names tests). They pass on Linux. Run 47723765494 on 886ddee8 merged with ways-in: core-mac passed after the lead's names-file loading fix.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1096 tool","8bf8fdb8:L1248 tool"],"by":["claude-code"]} -->
+
+## F-memory-22 Day care on a real week (1 seed each): 1 sentence removed of 133 on the lead, 0 of 137 on H2; each log gives the same co
+Fires: lead 1 of 133 of her sentences, H2 0 of 137. Replayed under the other tree's day_care, the lead's log gives 1 fire under either tree and H2's log 0 under either: on these two weeks H2 changes nothing. The 1 removed sentence was labelled PROJECTION (1 of 1 right). Missed projections among kept sentences: lead 2 of 132, H2 1 of 137. So her day said as theirs showed about 3 times in 270 sentences and no ordinary sentence was cut on either tree, where the written sets had said 97 of 960 ordinary lines cut today. Limits: one seed; the replay rebuilt the scene text from persona/scenes.json per turn's clock and left recall's block out of their words; note turns ran as proactive; the log has no 'day care:' line to compare the replay with the live counter. Not measured: in 5 lead turns a raw sentence is missing from what she spoke and which rule dropped each has not been examined. Swift: not measured (the week runs the Python brain).
+Why: phone-eval's runs 49052134429 (lead 7e076b64) and 49052136234 (parity-guard 8b56b497), gemma3:4b, Python brain, scenes o
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-memory-23 Round F blind round (170 stranger cases, both ports equal): threads never opened 50 to 2 of 120; one wrong day and other
+Real store in both ports, add_turn then learn_from, clock pinned; Swift = Python 170 of 170. No case worse than the lead; on the 87 cases where both trees opened the thread, 7 differ and F is better on each. lead | F: their thing with a day, no thread opened 3 | 0 of 20; thread never opened over the two-line classes 50 | 2 of 120; told how it went after she asked, settled 8 | 10 of 10; another person's thing unasked, THEIR thread settled 2 | 3 of 10, after she asked 7 | 10 of 10 (the first line after her question settles it whatever its subject, by design on the lead); delayed to a new day (10): right day 0 | 3, WRONG earlier day 0 | 1 (a 'next <weekday>' read as this week's), old day kept 0 | 2, two threads 4 | 4; delayed with no new day (10): day cleared 0 | 5, old day kept 4 | 3; a second one: two threads 5 | 10 of 10; looking forward: a second thread opened 7 | 6 of 15; called off: still open or a new thread from the call-off line 5 | 6 of 15; ordinary: a thread opened 3 | 3 of 30. Not checked there: whole turns, the learn-call changes (need the model), Swift on macOS, the apps.
+Why: fable-review-core's counts on 72d4f364 against the lead 8b45e99c; the set stays with the reviewer
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-memory-24 Blind round 64 on memory-see's Forget (24b99437): the default tap removed rows about another thing in 2 of 24 stores; no
+Sheet, heading 1 (goes by default) | heading 2 first screen | not listed: states it in the anchor's words (24) 23 | 0 | 0; states it their own way (44) 8 | 30 | 6; near miss with the same value of another thing (28) 3 REMOVED | 21 | 4; the four other near-miss classes (116) 0 under heading 1; far (216) 0 | 1 | 215. 64-1 MUST: one shape, the fact gives a clock time through a verb other than 'is'; every other row with the same time is ticked and goes (both stores of that shape). Lead's ruling: a structural fix (the thing must match, not the value alone), a fresh set of 12 such stores with heading 1 wrong 0, then the reviewer's rerun. 64-4: the old spoken learn rule that files a Forget fired on 1 of 10 lines of talk about forgetting and 1 of 10 lines telling her NOT to forget; with memory-see's merge its turns would go too, so a Forget filed by that rule leaves the transcript turns (ruled into memory-see's sha); the rule's misfires go to parity-guard. Spoken: 33 of 40 plain forget asks file nothing and 34 get no closed line (closed grammar by design); no look-alike got the closed line, 0 of 40. What she says after an ask that files nothing is the model's: phone-eval measures it.
+Why: fable-review-app's stranger's 24 stores and 80 utterances, Swift on Linux, run once; the set stays with the reviewer
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-memory-48000 learn-shapes on 27fa9d07: Python files 'I'm from Easter Island.' wrong
+On parity-guard round 19 (27fa9d07), learn-shapes runs 47705100335 and 47705121488 gave Python 2 wrong facts each, both on the line 'I'm from Easter Island.': it filed a like of the place and an invented dislike, not his origin. Run 47705110998 had 0 wrong. Swift: 0 wrong and 0 echoes in all three. Python got the same line wrong before the change (47692927184), so it is pre-existing.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11311 agent","8072da25:L11322 agent"],"by":["claude-code"]} -->
+
+## F-memory-48001 Built in /tmp/claude-0/s/718606403280/scratchpad/gv/tells.json by a writing subagent (gen script…
+Built in /tmp/claude-0/s/718606403280/scratchpad/gv/tells.json by a writing subagent (gen script gen_tells.py): 80 tells, 60 durable and 20 traps, 76 gold facts in total. Trap classes carry a trap_ prefix (trap_other_person, trap_hedge, trap_joke, trap_hypothetical, trap_small_talk). Every tell has a not_theirs field, empty for durable tells and small-talk traps. Five traps carry a true gold fact; trap_other_person's gold 'His father was a coal miner' is about the father but is his. Names checked against the allowed list; other capitalised words are places, months, languages or sentence starts. The measurement of the lead's 6e529ec2 against parity-guard's 42140b19 is finished; its results are in F-memory-48002. Blind data stays in scratch.
+Corrected 2026-12-13 by the self-check (L13622, L13679, L13723); it said: "Built in /tmp/claude-0/s/718606403280/scratchpad/gv/tells.json by a writing subagent (gen script gen_tells.py): 80 tells, 60 durable and 20 traps, 76 gold facts in total. Trap classes carry a trap_ prefix (trap_other_person, trap_hedge, tr…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13246 subagent","8072da25:L13250 agent","8072da25:L13255 tool","8072da25:L13260 agent","8072da25:L13317 agent","8072da25:L13622 agent","8072da25:L13679 subagent","8072da25:L13723 agent"],"by":["claude-code"]} -->
+
+## F-memory-48002 Groundedness veto cde2bfa1 cuts wrong facts filed by half but drops true facts
+Veto cde2bfa1 on parity-guard 42140b19 changes both brain paths. Python: `ungrounded()` in memory.py, called inside learn_inferred when said is set; LEARN_EMPTY gains 'mentioned' and 'no pets'. Swift: MemoryStore.learnInferred calls `MemoryRules.ungrounded`; `MemoryLearnCall.emptyPhrases` gains the same two phrases. Measured on 80 blind made-up tells (60 durable, 20 traps; 76 gold facts), gemma-3-4b Q4_K_M on CPU, greedy, one seed, lead 6e529ec2 against 42140b19. Swift / Python: gold filed as learned rows 59 to 35 / 58 to 40; not-theirs rows 54 to 27 / 63 to 29; made-up rows 26 to 7 / 26 to 10; other-person rows 6 to 6 / 7 to 5. True facts lost out of the 66 proposed: 24 (36%) on Swift, 10 of them paraphrased; 18 (27%) on Python, 9 paraphrased. The veto never adds a gold. Learn call time is unchanged (about 13 s per tell on Swift, 11 s on Python). Thirty of the runner's judgements were checked by eye and agreed. Raw data is in the scratchpad gv folder.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13679 subagent","8072da25:L13687 agent","8072da25:L13696 agent","8072da25:L13704 agent","8072da25:L13723 agent"],"by":["claude-code"]} -->
+
+## F-memory-48003 Lead learn step on the Swift path: wrong facts filed from made-up tells
+Lead 6e529ec2, Swift path: 161 learned rows filed from 80 made-up tells; 54 are not his (26 made up, 13 guesses, 6 another person's, 9 a hedge or joke taken as fact). The rules keep his own words for 72 of 76 gold facts. Python path on the same run: 171 learned rows, 63 not his (26 / 22 / 7 / 8). Gemma-3-4b on CPU, one greedy seed, judged by eye; phone-eval checked 30 judgements. Lead ruled the groundedness filter is not merged and will not go behind a switch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13742 agent","8072da25:L13754 agent"],"by":["claude-code"]} -->

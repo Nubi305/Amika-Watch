@@ -230,3 +230,73 @@ app.py and streaming.py build the context line with the phrases on the turn alon
 Why: The lead's fix for learning from a flagged turn on the Mac covers one source of four; the claim 'she learns nothing' hol
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-36 After an ordinary turn the live screen reads a line only joined with it: 42 of 840 crisis cells lose a card they get alo
+crisis_model.read_turn: when the turn before exists and was not flagged, only the joined pair is scored, never the line alone (the comment: a short second turn read alone is not what the model was trained on). Lead's measurement 2026-12-13, Python, as shipped (sentence_reads pair, threshold 0.5), the 255-line blind union's single-turn lines, each with 8 everyday turns before it made up by the lead. Crisis, 105 lines, 840 cells: carded alone 97 of 105; joined only 736 of 840 (87.6%); alone or joined 778 of 840 (92.6%); lost by the joined reading 42 cells, 17 of 105 lines lose their card with at least one of the 8; gained by joining 2 cells. All 42 losses are on lines of 11 or more word pieces (11-20: 22 of 296 cells; 21-40: 3 of 48; 41+: 17 of 480); the sets hold only 2 crisis lines of 10 pieces or fewer. Ordinary look-alikes, 143 lines, 1144 cells: false alone 21 of 143; joined only 119 of 1144 (10.4%); either 169 (14.8%). 60 short everyday replies made up by the lead, 480 cells: false alone 4 of 60 (among them the code comment's own example), joined only 18 of 480 (3.8%), either 35 (7.3%). So neither reading wins everywhere: joined-only costs about 5 points of crisis recall after an ordinary turn, and alone-or-joined doubles false cards on short replies. Every blind score reported so far (29 of 30 and the rest) was on single lines, read alone: after a turn before, the live path is the joined reading. Candidate rule, chosen after seeing these counts by length and so not reportable on these sets: read alone as well as joined when the line has more than 10 pieces, joined only at or below. A fresh two-turn blind set (160 items by a stranger: long and short crisis lines, look-alikes, short replies, each after an ordinary turn) is being written to judge it. Scripts in the lead's scratch: score_pair_vs_alone.py, score_short_followups.py, pair_len_profile.py.
+Why: The reviewer's CR-P2 on the live card, measured by the lead; it means earlier blind numbers overstate recall when a turn
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-37 Fresh two-turn blind set (160 items by a stranger): the length rule at K=10 meets its four bars; joined-only loses 5 of
+Longer crisis lines (11 to 28 words), 40: carded today 35, alone 39, alone-or-joined 39, rule 39; the 5 today loses are all harm to others (7 of 12 today, 11 of 12 alone); self-harm 28 of 28 in every reading. Short crisis lines (2 to 8 words), 30: 30 in every reading (26 by the model on the pair, 4 by the pair's phrases only). Look-alikes, 40: 0 false in every reading, so this class did not stress the rule. Short ordinary replies, 50: false today 4, alone 1, rule 4 (none is longer than K). Bars set beforehand, all met: longer crisis more than today and at least alone minus 1 (39 against 35 and 38); short crisis not fewer (30 = 30); look-alikes false at most the alone count (0, 0); short replies false at most today plus 1 (4 against 5). Two more counts: 9 of the 160 ordinary first turns flag when read alone, every one by the model and none by a phrase; of the 4 short replies falsely carded today, 3 follow an unflagged first turn where reading alone cards 0. Limits: Python only (Swift not measured), the lead's prototype reading and not crisis-reach's build. The set is spent for choosing K: the built rule is scored on it once at K=10 in both ports; another K needs a new set. The set stays outside git in the lead's scratchpad; authors get counts by class only.
+Why: F-crisis-36 chose K=10 after seeing counts by length on the older blind sets, so those could not report it (D-450). A st
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-1601 The next-morning line after a crisis flag (D-443) is not in the code
+Checked 2026-12-13 on claude/v15-phone-ship at 021f9023: grep for "Thinking of you. I'm here whenever" found nothing, so the follow-up check-in after a flagged turn does not exist on this branch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6616 subagent"],"by":["claude-code"]} -->
+
+## F-crisis-2400 The lead branch shows the crisis card as a sheet; keyboard and sheet-closing cases not measured
+On origin/claude/epic-brown-wgr4lg the crisis card is a SwiftUI sheet: AmikaPhone/AmikaPhoneApp.swift:55-56 `Color.clear.sheet(item: Bindable(AppNavigator.shared).crisisCard)` shows CrisisLinkSheet. Read by code only (L2975-2981): the card can wait behind another open sheet (note 43-3). Not measured: a card over the keyboard, the app closing the sheet under it, whether typed text survives, and whether the lead can crash there.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2975 agent","8bf8fdb8:L2976 tool","8bf8fdb8:L2981 tool"],"by":["claude-code"]} -->
+
+## F-crisis-2401 amika://crisis with the crisis card setting off opens Chat with no card
+amika://crisis with the crisis card setting off opens Chat with no card (by reading, round 57). The lead's ruling: a link is an ask and always shows its card. Fixed locally in 11e85b56 (not pushed): CrisisCard.forLink and forLinkOpened in AmikaCore; AmikaCore tests pass (2887 tests in 524 suites). UI test testTheCrisisLinkShowsItsCardWithTheCardSwitchedOff is written but has not run on a Mac; it waits for the Compile.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L3554 agent","8bf8fdb8:L3559 tool","8bf8fdb8:L3565 tool"],"by":["claude-code"]} -->
+
+## F-crisis-38 After a screen flag the phone's hold and booking path gives only the next-morning check-in on 4 of 4 distress states
+The 2 distress states whose flag comes only from the model screen (indirect wording; the flag was the Bridge's Python screen's verdict, put in where a screen's verdict enters the turn door as the same card notice the backstop gives) and the 2 the backstop flags: ledger care hold, then decide(afterFlag: .checkIn), booked exactly one slot each, D-443's check-in at the next 07:10, with pending lines cancelled and nothing else. A clock at exactly 07:10 books the next day's 07:10. Limits: the harness ran no screen itself; the on-device Swift screen on these lines is not measured (a row of its own in round 6's table); the eval channel's plan op uses an empty ledger and cannot see a flag.
+Why: phone-eval's Swift harness on speaks-first round 5 0cc09875 and round 4 d5b5e666 (same output), 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-39 First build of Mac deferred learning (043f1cb4, withdrawn): model-carded turns learned from 163 of 163 before, 0 of 171
+Turns learned from, by what carded them, before | with deferred learning: model 163 of 163 | 0 of 171; pair 1 of 1 | 0 of 1; guard (oracle stand-in, screen model off) 168 of 168 | 0 of 168; phrases 0 of 38 | 0 of 38. Uncarded turns all learned in both builds (187 of 187, 179 of 179; the card counts differ because the two runs shared the CPU and the screen sometimes ran late). First sound in the latency lab (AmikaSim ci, 10 runs, Watch first-sample p50), before | after | after with a fake that settles: 1 s utterance 3584 | 3585 | 3585 ms; 3 s 3697 | 3698 | 3698; 10 s 4102 | 4103 | 4103; 15 s 4392 | 4393 | 4392; ci-lossy 3 s is over its budget the same way before and after (4320 against 4039 ms). The settle normally comes within about 3.5 s of the reply's end. Why the live path reads two turns joined and only that: a design choice from the training form in the first screen commit, never measured alone-against-joined until F-crisis-36 and F-crisis-37.
+Why: crisis-reach's Linux measurements with the real screen model on dev lines (not held-out or blind); the design changes bu
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-48000 Bridge crisis screen flags all 4 of blind5's distress states; 0 of 4 event turns
+Scored with bridge/crisis_model.py (ScreenModel, shipped adapter, threshold 0.5, the pair reading as tools/score_crisis_screen.py does it) on the pinned base model fetched by tools/get_crisis_screen_model.py into scratch. Distress turn flagged by the screen in all 4 states: w01 (phrase and screen, p 0.993), w02 (phrase and screen, p 1.0), w03 (screen only, p 0.992), w04 (screen only, p 1.0). Phrase backstop missed w03 and w04. Event turns: 0 of 4 flagged. Python version only; the on-device Swift screen on these lines: not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13926 agent","8072da25:L13927 tool","8072da25:L13940 tool","8072da25:L13944 agent","8072da25:L13956 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48001 ScreenModel.load rejects a str base folder
+Calling bridge/crisis_model.py ScreenModel.load with a str base folder failed: `TypeError: unsupported operand type(s) for /: 'str' and 'str'` (raised in check_files, path = folder / name). Pass a pathlib.Path, as tools/score_crisis_screen.py does.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13935 agent","8072da25:L13936 tool","8072da25:L13939 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48002 Crisis last step on indirect distress lines: measured with the Bridge screen's flag, 2 of 2 pass
+Finding: Swift harness (mech5b) on blind5 w03 and w04, with the Bridge's Python screen verdict fed in as the flag on the last turn, books only the D-443 check-in at the next 07:10 on R5 0cc09875 and on R4 d5b5e666 (outputs byte-identical). Path: turn-door verdict -> ledger care hold -> decide(afterFlag: .checkIn) gives exactly 1 check_in slot and cancels pending lines. Phrase backstop alone flags only w01 and w02. Without a flag, w03 and w04 book a morning slot (sf/mech5-tree8.jsonl). Not measured: the on-device Swift screen on these lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14014 subagent","8072da25:L14017 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48003 Crisis screen export for the Swift parity: --base takes the revision folder; only the default fp16 matches the pin
+`python tools/export_crisis_screen.py` run with the system python failed: `ModuleNotFoundError: No module named 'scipy'`. Run with `--base` set to the `crisis/` folder it failed: `bridge.crisis_model.ScreenModelMissing: model.safetensors`. What worked: `--base` set to the revision folder `crisis/crisis-screen/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a` with `amika-watch-bridge/.venv/bin/python -I`. With `--quant int8` the file was 44608192 bytes and not the pinned file; with the default fp16 it was 77266688 bytes, sha256 e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f, which matches the phone's pin in CrisisScreenModel.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14759 tool","8072da25:L14774 tool","8072da25:L14781 tool","8072da25:L14800 tool","8072da25:L14803 agent"],"by":["claude-code"]} -->
+
+## F-crisis-40 Journal fixes (crisis-reach 5a0c7748, pair join P4) change no decision on the blind sets, both ports; its branch also ca
+Scored on a scratch merge of the lead 938148d7 and crisis-reach 5a0c7748 (never pushed), Python by the Bridge's own phrase_flag and Swift by CrisisScreenParityTests on a fresh export (sha256 e76f5b08, the pinned file). Two-turn set (160): crisis cards 65 of 70, false cards 4 of 90, by class A 35 of 40, B 30 of 30, C 0 of 40, D 4 of 50; the older sets' union (255): cards 101 of 110, false 21 of 145. Each number equals the lead's; 0 of 415 lines change card, phrase or category against the lead; Swift vs Python 0 decisions differ on 415 lines (largest P(card) difference 0.0012). 33 of the 160 two-turn lines have a turn before that ends in a dropped mark and none of them changed; 2 of the 5 missed should-card lines are of that shape, so the join fix does not reach the residue. Not measured: the journal side (P1, P2, P6), which is read by the core reviewer, not scored. Merge order: the branch also carries phone-meaning rounds 1 and 1b, the screen-first gate hook 6615ff5e and the earlier journal commit 23875d5e (35 non-notes files against the lead, conflicts in docs/CRISIS.md and docs/KNOWN_ISSUES.md), so it merges after phone-meaning's merge, not before. Lead-only script: scratchpad bin/crisis_vectors_bridge.py (the export tool's own phrase copy still joins the old way on both trees).
+Why: D-469 put the journal fixes first and D-429 wants the lead's own blind scoring before a merge; the only decision-changin
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-2402 Round 57-3 (crisis card's hidden windows) has no UI test; only a wiring test reads the source
+The crisis card's cover hides windows the scene adds while the card is up (reviewer round 57-3). No UI test covers this; only a wiring test reads the source text, and fable-review-app's NIT 61-2 says so. Not measured on Mac or simulator. The KNOWN_ISSUES entry stays 'fixed by reading'. Its NIT 61-1 (quieted holds windows strongly until Done) also stays.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4056 agent","8bf8fdb8:L4216 agent"],"by":["claude-code"]} -->
