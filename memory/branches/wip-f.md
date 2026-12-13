@@ -718,3 +718,16 @@ As of 2026-12-13 (L16150): H2's day care was reverted on local wip/f (4f6e9500) 
 Corrected 2026-12-13 by the self-check (L16150, L16174, L16238, L16250); it said: "As of 2026-12-13 (L16150): H2's day care was reverted on local wip/f (4f6e9500) as the lead ruled; nothing is pushed yet. A full test run (R35) on 8e008776 was going. If it passes, the branch is pushed and the lead gets the sha and file li…"
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L16150 agent","b4967f56:L16174 agent","b4967f56:L16238 agent","b4967f56:L16250 agent"],"by":["claude-code"]} -->
+
+## D-49245 A weekday followed by a date is that date
+Decision: a weekday followed by a date ("Wednesday the 16th") is read as that date, not the nearer weekday, in both amika_brain/memory.py event_date and MemoryRules.eventDate. An impossible date ("the 40th") gives no day.
+Why: the reviewer's bar for F2 is wrong day 0, and set 4's "viewing's postponed to Wednesday the 16th" was filed on the 9th on every tree counted (lead fdfd29cb, lead fa6280f8, 004282a3, 37030ac6).
+Why: the lead also misreads the two-way case "a week on saturday", which is wrong there too, so the lead's reading of "Wednesday the 16th" is not a reliable guide.
+Why the Swift version is changed to match Python on impossible dates: Python already returns none for "the 40th", while the Swift version would fall back to the weekday, so the two implementations would disagree.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L17231 agent","b4967f56:L17266 tool","b4967f56:L17272 tool","b4967f56:L17276 agent","b4967f56:L17275 agent"],"by":["claude-code"]} -->
+
+## F-memory-eval-49201 Lead's code keeps 'I checked your emails' on 5 of 15 held-answer rows
+On the lead's code alone (not F's), 5 of the 15 recorded held-answer rows where he asks about something she knows plus 'did you read my email?' keep her reply 'I checked your emails'. She cannot do that, and the deed check no longer fires on them. Re-recording on the lead's commit gives the same result. Cause: a newer rule in the lead's code for questions her memory already answers.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17147 agent","b4967f56:L17202 agent"],"by":["claude-code"]} -->
