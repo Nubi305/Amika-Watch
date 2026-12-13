@@ -32,7 +32,7 @@ func tinyMeaning(gate: ScreenFirstGate = ScreenFirstGate()) throws -> (MeaningEn
     let model = try CrisisScreenModel.load(contentsOf: screenURL, expectedSHA256: fixture.screen_sha256)
     let encoder = try MeaningEncoder(model: model, screenFile: screenURL,
                                      factors: try meaningFixtureURL("meaning/tiny_factors", "bin"),
-                                     gate: gate, expectedSHA256: fixture.factors_sha256)
+                                     expectedSHA256: fixture.factors_sha256, gate: gate)
     return (encoder, fixture)
 }
 
@@ -117,7 +117,7 @@ struct MeaningEncoderTests {
         }
         let nowhere = FileManager.default.temporaryDirectory.appendingPathComponent("no-such-meaning-\(UUID()).bin")
         #expect(throws: MeaningEncoder.LoadError.missing) {
-            try MeaningEncoder(model: model, screenFile: screen, factors: nowhere, gate: ScreenFirstGate(), expectedSHA256: fixture.factors_sha256)
+            try MeaningEncoder(model: model, screenFile: screen, factors: nowhere, expectedSHA256: fixture.factors_sha256, gate: ScreenFirstGate())
         }
         let data = try Data(contentsOf: factors)
         // Factors for another adapter than the screen file merged.

@@ -139,8 +139,8 @@ struct MeaningRankTests {
         let builds = Saved()
         let follows = MeaningFollowsScreen { model, gate in
             builds.add(["build"])
-            return try MeaningEncoder(model: model, screenFile: screenURL, factors: factors, gate: gate,
-                                      expectedSHA256: fixture.factors_sha256)
+            return try MeaningEncoder(model: model, screenFile: screenURL, factors: factors, expectedSHA256: fixture.factors_sha256,
+                                      gate: gate)
         }
         let gate = first.gate
         let one = try #require(follows.near(model: first.model, gate: gate))

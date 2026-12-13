@@ -42,18 +42,15 @@ crisis-reach's four checks, and how each is met and tested:
 | Load order on the phone file | The screen loads first, exactly as now: `CrisisScreen.prepare()`, the whole SHA-checked file. The encoder is built afterwards from that already-loaded model. It reads only the screen file's header (to pair the adapter's SHA) and the 2.7 MB factors file. If the screen's model is not there, there is no encoder and the sheet keeps word ranking (`nearRanker` nil). | The refusal tests (another adapter, a cut file, the wrong SHA). The bits test builds the encoder on a loaded model. |
 | Verdict the same to the bit | It follows from the rows above: same arrays, same arithmetic, no shared mutable state. | `theScreensVerdictsAreTheSameToTheBitWithMeaningRunning` (made-up file) and `MeaningRealFilesTests.theScreensVerdictsAreTheSameToTheBit` (real file): `score` (alone, and with a turn before) and `read` bits on every text, measured with no meaning code built and again while `vectors` runs in a loop beside them, with the gate and without. They must be equal. A `CrisisScreen(model:)` on the shared model gives the same `care` as one on its own. The crisis parity suites (route, closer, parity, sentences) were also run with this code in the tree: 0 decisions differ. |
 
-**The gate makes meaning give way only once the screen marks itself.** That needs a hook in `CrisisScreen.swift`,
-which is crisis-reach's file and was not edited here. Without the hook, a screening still waits for nothing: the
-two only compete for CPU. The exact change:
+**The screen marks itself: crisis-reach's hook is in** (its commit 6615ff5e, cherry-picked as it is; CrisisScreen.swift
+was not edited here). `CrisisScreen` has `public let gate: ScreenFirstGate`, and `care(for:)` runs its whole screening
+inside `gate.screen { }`, waiting for its lock included. `gate.screen` takes no lock, so this adds no wait to a crisis
+read. `loadedModel` hands over the model it read, under its state lock only. crisis-reach's `CrisisScreenGateTests`
+go through `care()` itself.
 
-- add `public let gate: ScreenFirstGate`, set in each `init` with a default `ScreenFirstGate()` parameter;
-- in `care(for:)`, change `return locked { careLocked(text, forgotWhenCalled: forgotWhenCalled) }` to
-  `return gate.screen { locked { careLocked(text, forgotWhenCalled: forgotWhenCalled) } }`. `gate.screen` takes no
-  lock, so this adds no wait to a crisis read.
-
-The app then gives the encoder the screen's loaded model and the screen's `gate`. That needs either a read-only
-accessor for the loaded model on `CrisisScreen`, or the app loading the model once and passing it to
-`CrisisScreen(model:)`. Both are crisis-reach's choice.
+The app builds meaning in one place, `AmikaPhone/Services/PhoneMeaning.swift`:
+`PhoneMeaning.follows.near(for: PhoneCrisisScreen.shared)` builds the encoder from that screen's `loadedModel` and its
+own `gate`, and the bundled factors (`PhoneModelManifest.meaningFactors`). Nothing calls `near` yet.
 
 ### Her turns go first too, and the fill
 
@@ -101,7 +98,7 @@ crisis-reach read a3b46b60 and asked for these before the one Compile. How each 
 
 | Check | How it is met | Test |
 |---|---|---|
-| One gate | `MeaningEncoder`'s init has no default gate: it must be handed one, and the app hands it `CrisisScreen.gate`. Outside tests, the only `ScreenFirstGate()` is the screen's own default. | `.github/scripts/test_one_screen_first_gate.py` greps every Swift file outside tests and `CrisisScreen.swift`. The test that `encoder.gate === screen.gate` in the app's wiring needs crisis-reach's hook (`CrisisScreen.gate`, `loadedModel`). It goes in with the cherry-pick, in the same sha. |
+| One gate | `MeaningEncoder`'s init has no default gate: it must be handed one. The app asks `MeaningFollowsScreen.near(for: PhoneCrisisScreen.shared)`, which passes that screen's `gate`. CrisisScreen's inits default to a fresh gate, so outside tests the only `ScreenFirstGate()` is that default. | `MeaningOneGateTests`: `encoder.gate === screen.gate` for a screen made as the app makes it (and a second screen gets its own); every Swift file in the app targets and the core library is scanned, failing on any other `ScreenFirstGate()` or `.init()`, or on a `MeaningEncoder(` outside `PhoneMeaning.swift`. `.github/scripts/test_one_screen_first_gate.py` greps the whole repo the same way. |
 | Rebuilt when the screen or model is replaced | `MeaningFollowsScreen.near(model:gate:)` keeps the `MeaningNear` it built and builds a new one when the model or the gate is not the same object. It is nil when no model is loaded or the encoder cannot be built; a model that failed is not retried. A rebuilt one starts empty, and the app seeds it again from `facts.vec`. | `theRankerIsRebuiltWhenTheScreensModelOrGateIsReplaced`, `aRankerThatCannotBeBuiltIsNilAndNotRetriedForTheSameModel` |
 | Delete All during a fill | `MeaningNear` keeps a generation. `forgetAll()` adds 1 and drops every vector. A fill notes the generation when it starts and keeps a batch only if it is unchanged; otherwise it stops. `save` is called outside the lock. The store's write is `UPDATE facts SET vec = ? WHERE key = ? AND text = ?`, which finds no row after Delete All. | `forgetAllThenAFillThatStartedBeforeItKeepsNothing`: the store is empty after, and the next fill reads every text again. |
 | Long texts | A running window checks the gate before each of the 4 steps in each of the 12 layers, 48 checks a window. **The longest one step holds a core between two checks, Linux release, real files, a full 128-piece window: 20.25 ms (median of 5 windows), worst 23.61 ms.** Shorter texts hold less. The window is not capped: a cap would cut what a long row is read on. | `MeaningRealFilesTests.theLongestStepBetweenChecks` (prints MEANING_STEP); `aWindowGivesWayAtItsNextLayer` counts the 48 checks. |

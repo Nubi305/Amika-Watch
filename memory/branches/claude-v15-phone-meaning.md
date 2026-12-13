@@ -157,4 +157,33 @@ The second blind veto set (`tests/data/meaning_veto_pairs2.json`) was first writ
 ## F-build-2504 Editing Swift files during swift test aborts the build
 Editing a Swift file while `swift test` is building makes SwiftPM abort with "modified during the build". Wait for the build to finish before editing Swift files.
 
-<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"missed":["2026-12-13 known_failure"],"by":["agent"]} -->
+
+## D-2509 Meaning encoder has no default gate; the app passes the crisis screen's own gate
+Decision: `MeaningEncoder`'s init takes `gate: ScreenFirstGate` with no default. The app passes the crisis screen's own gate. A lint test (`.github/scripts/test_one_screen_first_gate.py`) fails when any `ScreenFirstGate()` is made outside tests and the crisis screen.
+Why: crisis-reach's check 'one gate'. A second gate built anywhere else would let meaning run beside a screening without giving way.
+Rejected: keeping the encoder's default gate.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L1602 agent","119471bb:L1646 agent","119471bb:L1652 agent","119471bb:L1658 tool"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2503 Meaning round 2 Linux release timing and memory (not the phone)
+On Linux x86-64, 4 cores, Swift release, one thread, with the real files: one row 45.2 ms (median of 50, 11.8 pieces each); 2,000 rows 90.6 s; the encoder adds 6.0 MB to the loaded screen model. An earlier run gave 51.0 ms and 103.7 s. Phone numbers are not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L1731 tool","119471bb:L1752 tool","119471bb:L1757 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2504 Adding memory-see's forms to meaning set 3 makes it worse
+On set 3 (blind, no shared words, 80 same-fact rows), recovered vectors find 68 of 80 in the nearest 8 (bar 72). Adding memory-see's forms (amika_brain/forms.py) as a tie-break drops it to 61: other rows share the same dates and numbers and jump ahead of the true rows. Set 3 is not to be tuned on.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L1768 tool","119471bb:L1873 agent"],"by":["claude-code"]} -->
+
+## F-tools-2502 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows short chained sleeps runnin…
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L1553 agent","119471bb:L1626 agent"],"by":["claude-code"]} -->

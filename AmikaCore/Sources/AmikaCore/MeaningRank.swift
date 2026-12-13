@@ -181,6 +181,12 @@ public final class MeaningFollowsScreen: Sendable {
         (self.floor, self.build) = (floor, build)
     }
 
+    /// The ranker for `screen` as it is now: its loaded model and its own gate, so meaning can only ever give way to the
+    /// gate that screen marks. The app asks this way, never with a gate of its own.
+    public func near(for screen: CrisisScreen) -> MeaningNear? {
+        near(model: screen.loadedModel, gate: screen.gate)
+    }
+
     /// The ranker for this model and gate: the one already built if neither was replaced, else a new one (or nil).
     public func near(model: CrisisScreenModel?, gate: ScreenFirstGate) -> MeaningNear? {
         built.withLock { b in

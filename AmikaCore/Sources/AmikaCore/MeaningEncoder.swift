@@ -106,7 +106,7 @@ public final class MeaningEncoder: @unchecked Sendable {
     /// file merged. Reads only the screen file's header (to pair the two) and the factors. `gate` is the crisis screen's own
     /// (`CrisisScreen.gate`): there is no default, so meaning can never run on a gate the screen does not mark.
     public convenience init(model: CrisisScreenModel, screenFile: URL, factors: URL,
-                            gate: ScreenFirstGate, expectedSHA256: String = MeaningEncoder.sha256) throws {
+                            expectedSHA256: String = MeaningEncoder.sha256, gate: ScreenFirstGate) throws {
         guard FileManager.default.fileExists(atPath: factors.path) else { throw LoadError.missing }
         let data: Data
         do { data = try Data(contentsOf: factors) } catch { throw LoadError.missing }
