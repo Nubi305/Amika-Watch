@@ -5967,3 +5967,164 @@ Why: the lead's cross-session message: 'K=10 stays parked as a patch until then'
 Why: Reviewer rounds 70 (app) and the Lite draft read (core), true-word's proposal with counts, and the lead's own find of th
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-63901 Protection retry: at most once a minute while refused; unlock retries at once
+Decision: while iOS refuses the file protection, `conn()` retries at most once every 60 s (`protectionRetrySeconds`, monotonic uptime clock); the protected-data-available unlock forces a retry at once, on a background queue.
+Why: the lead's review nits (fable-review-core D-3 a to c): retrying on every call and on the posting thread were judged wrong.
+Rejected: retrying on every call.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L1562 agent","2b5c70e6:L1575 agent","2b5c70e6:L1615 agent"],"by":["claude-code"]} -->
+
+## D-63902 'Newest holder wins' is per role word, not per role group
+Decision: at recall, the newest person filed for a role word (boss, manager, team lead) is the current holder; the group is not used.
+Why: a current manager and a current team lead can both stand, and per-group would hide one of them. The lead agreed.
+Rejected: per-group (the lead's first ask).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L1232 agent","2b5c70e6:L1267 agent"],"by":["claude-code"]} -->
+
+## D-63903 Keep her memory: one passphrase-sealed file, nothing sent anywhere
+Decision: her whole iPhone memory exports to one `.amikamemory` file sealed with a passphrase he types. The file has a header 'AMIKAMEM', a PBKDF2-HMAC-SHA256 key, and AES-256-GCM. The format and version rule live in AmikaCore MemoryExport.swift. Nothing sends the file anywhere; he picks where it is saved (Files, AirDrop, a cloud drive).
+Why: the lead asked for it so a reinstall (the free install to TestFlight, a new phone, a lapsed 7-day install) does not lose what she knows.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2706 agent","2b5c70e6:L2743 agent","2b5c70e6:L2944 agent","2b5c70e6:L2964 agent"],"by":["claude-code"]} -->
+
+## D-63904 Keep her memory: ciphers in their own AmikaSeal target, Linux-only swift-crypto
+Decision: the ciphers (PBKDF2, HKDF, AES-GCM) are in a separate AmikaCore target, AmikaSeal (CryptoMemorySealer.swift). On Apple platforms it uses CryptoKit; on Linux it uses swift-crypto 5.1.2, pinned exactly and linked only on Linux, so the apps link none of it. AmikaCore itself stays Foundation only.
+Why: AmikaCore stays Foundation only (D-07), and this Linux PC has no CryptoKit, so Linux tests need swift-crypto.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2738 agent","2b5c70e6:L2994 agent","2b5c70e6:L3003 agent","2b5c70e6:L3267 agent","2b5c70e6:L3297 agent"],"by":["claude-code"]} -->
+
+## D-63905 Keep her memory: import replaces only with his OK; Setup row only while her memory is empty
+Decision: an import into a memory that already holds something fails with notEmpty and replaces it only after he agrees, then replaces all of it; it never merges silently. Setup's 'Bring her memory from a file' row shows only while her memory has no turns and no facts (KeepMemoryWords.showsInSetup, tested on Linux).
+Why: the design put to the lead: if the phone's memory already holds something, the import replaces it only after he agrees; Setup is for a fresh install.
+Rejected: silent merge.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2964 agent","2b5c70e6:L3185 agent","2b5c70e6:L3212 agent"],"by":["claude-code"]} -->
+
+## D-63906 Memory vectors: fixed clock and seeded ids, with --check (not in check_all)
+Decision: tools/memory_vectors.py gives each test a fixed clock and seeded uuid4 ids, so two recordings are byte-identical; `--check` fails when the committed fixtures are out of date and names the first test and field. The check is not in check_all.
+Why: two recordings differed on every run (brain.json differed in the real time and random ids, e.g. 124 add_turn now values), so the parity fixtures could not be trusted.
+Corrected 2026-12-13 by the self-check (C1); it said: "Decision: tools/memory_vectors.py gives each test a fixed clock and seeded uuid ids, so two recordings are byte-identical; `--check` fails when the committed fixtures are out of date and names the first test and field. The check runs as th…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2371 tool","2b5c70e6:L2396 tool","2b5c70e6:L2407 agent","2b5c70e6:L2534 agent","2b5c70e6:L2592 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-63907 Merge the newest lead commit on origin when the named one is missing
+Decision: when the lead names a commit that is not on origin, merge the newest lead commit that is on origin (17601205, then a2b3035b, then 35b922bc) and report the substitution.
+Why: git error 'fatal: Not a valid object name 257d16a9' (257d16a9 was not on origin).
+Why `17601205` over the older fallbacks: it is the newest lead commit on origin, and it includes parity-guard's `b330410`.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2473 tool","2b5c70e6:L2479 agent","2b5c70e6:L2569 agent"],"by":["claude-code"]} -->
+
+## D-63908 The held memory.py edit stays uncommitted until the user approves it
+Decision: amika-brain/amika_brain/memory.py (the q20 'boss at the new job' fix, +79/-7) stays uncommitted; it is set aside with git stash during merges and restored after.
+Why: 'my edit to it was refused, so it needs your approval in this session before I commit it.'
+Why the edit is stashed during merges: a merge stopped on the uncommitted notes file, and the stashed `memory.py` edit came back from the stash untouched.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2460 agent","2b5c70e6:L2606 agent","2b5c70e6:L2632 agent","2b5c70e6:L2643 tool"],"by":["claude-code"]} -->
+
+## D-63909 swift-crypto pinned to 4.5.2 for Swift 6.2.0
+Decision: AmikaCore pins swift-crypto exactly to 4.5.2, and check_all runs a check that fails if the pinned version uses @nonexhaustive.
+Why: swift-crypto 5.0.0 to 5.2.0 use @nonexhaustive (33 places in 5.1.2), which Swift 6.2.0 rejects (review round 15-1). 4.5.2 is the newest release without it, with the same swift-asn1 1.7.6.
+Rejected: 5.1.2 (the earlier pin).
+Why the check_all guard: the lead asked for it (the step prints the Swift version and fails, with an explanation, if the pinned swift-crypto uses the attribute Swift 6.2.0 rejects).
+Why 4.5.2 is the pin, as tested: it builds here on Swift 6.2.4 and the export, seal and reload tests pass (19); confirmation on the reviewer's Swift 6.2.0 container was still pending.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L3830 agent","2b5c70e6:L3831 tool","2b5c70e6:L3834 agent","2b5c70e6:L3842 agent","2b5c70e6:L3855 agent","2b5c70e6:L3854 agent"],"by":["claude-code"]} -->
+
+## D-63910 PBKDF2 uses CommonCrypto on Apple; the loop is for Linux only
+Decision: on Apple platforms PBKDF2 uses CommonCrypto; the hand-written loop is kept for Linux only. A test checks that both give the same bytes.
+Why: the lead's round 15 item for the iPhone path; the Linux loop was the only path before.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4340 agent","2b5c70e6:L4353 agent","2b5c70e6:L4427 agent"],"by":["claude-code"]} -->
+
+## D-63911 Import clears every screen's old words and keeps her memory and his settings
+Decision: an import runs an app-wide clean-up modeled on Delete All: stale chat, the crisis screen's last turn and the prompt cache are cleared. Her memory and his settings are kept. An import is refused while Delete All is running. A turn that arrives during an import gets a line asking him to say it again, never a word about deletion.
+Why: not stated (review round 15 item 15-4).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L3958 agent","2b5c70e6:L3959 agent","2b5c70e6:L4208 agent"],"by":["claude-code"]} -->
+
+## D-63912 Compile probe lines: the lead's line first, ours last
+Decision: in docs/compile/REQUEST.md the lead's probe line stays first and the phone-memory probe line goes last.
+Why: compile_probe.py reads the last line of docs/compile/REQUEST.md.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4591 agent"],"by":["claude-code"]} -->
+
+## D-63913 The export and import sheets are presented from one .sheet(item:) on AppNavigator.memorySheet in…
+Decision: the export and import sheets are presented from one `.sheet(item:)` on `AppNavigator.memorySheet` in AmikaPhone/AmikaPhoneApp.swift, not from a row inside Settings' list.
+Why: Compile 47659449489 at the largest size: the sheet opened, then was gone when the audit ran, because the Settings list rebuilt the row the sheet hung from. After the change the first tap opened the sheet at both sizes, with no retry needed (Compile 47659449489 screenshots).
+Why: both Keep-memory sheets open from the app's root the same way the existing "Open in Amika" sheet already does, rather than from a row inside Settings.
+Rejected: a second tap or retry as the fix, because no missed-tap screenshots appeared and the first tap opened the sheet at both sizes; moving each sheet onto its own button was the fix.
+Unsure (self-check): The note credits the root-presentation change with the first-tap opening, but the transcript attributes that result to the per-button change in c5dd04a4, the run that predates the move to the app root in 4b4f97f6; no run of the root version is shown opening on the first tap. The transcript: "The export sheet now opens on the first tap, and moving each sheet onto its own button is what fixed it: no retry tap was needed at either size." (L5026).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4968 agent","2b5c70e6:L5026 agent"],"by":["claude-code"]} -->
+
+## D-63914 The root memory sheet content carries .amikaTheme() (AmikaPhone/AmikaPhoneApp.swift, d4c61bc1)
+Decision: the root memory sheet content carries `.amikaTheme()` (AmikaPhone/AmikaPhoneApp.swift, d4c61bc1).
+Why: the full-resolution shot from Compile 47673338827 showed the sheet's rows in the system's light style while its title and field names were in the palette's white, so they were invisible. Moving the sheet to the app root had put it outside the theme modifier on PhoneRootView.
+Why: the contrast failure the audit could not tie to an element fits this cause, and the same cause may have made the earlier small fixes miss.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5656 agent","2b5c70e6:L5665 agent"],"by":["claude-code"]} -->
+
+## D-63915 The passphrase fields have no placeholder
+Decision: the passphrase fields have no placeholder. Each has an accessibilityLabel ('Passphrase', 'Passphrase again') and a visible label above it.
+Why: a grey placeholder measured 2.21:1 contrast in Compile 47663893395; an empty prompt became an empty text node that the audit could not measure (Compile 47668466235 and 47671026585 failures).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5548 agent","2b5c70e6:L5602 agent","2b5c70e6:L5626 tool"],"by":["claude-code"]} -->
+
+## D-63916 importMemory calls the store's rekeyMarks() after the rows are written and before any other read…
+Decision: importMemory calls the store's `rekeyMarks()` after the rows are written and before any other read or write, inside the same SAVEPOINT. The re-key reads the flag in the imported file's meta table.
+Why: the lead's reviewer required the re-key to follow the file and a failure in it to undo the whole import, so the store is left as it was. Three Linux tests cover these cases (KeepMemoryReKeyTests).
+Why: the re-key decision follows the file. The settings table that records whether the store was re-keyed is replaced from the imported file like every other table, so an old export brings no flag and gets re-keyed.
+Why: `takeback` and `owed` are emptied in the same transaction as the import, because the reviewer named them as stale records to clear.
+Why: the import runs off the main thread, and the sheet keeps its "Bringing her memory back…" spinner until it ends, so nothing blocks the screen.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5037 agent","2b5c70e6:L5058 agent","2b5c70e6:L5235 agent","2b5c70e6:L5327 agent"],"by":["claude-code"]} -->
+
+## D-63917 Keep her memory: Export is never greyed out
+Decision: the Export button on the export sheet is never disabled. A tap before a passphrase is typed shows what is missing (and tells VoiceOver); nothing is sealed.
+Why: Compile 47685011626 failed with 'the audit of export failed (1, content still after 1 attempt(s)); stopping', and the audit named the greyed-out Export button ('Export' id keepMemoryExportConfirm) as a contrast failure at the largest size. The project's rules exempt inactive controls, so the grey button was the cause the agent pointed to.
+Rejected: keeping Export disabled and exempting it from the audit.
+Why: at the default text size the same grey button seems to be reported without a name, and the audit then measures every text it can find, including Settings' texts behind the sheet, which fail against the sheet's pixels.
+Why: the same code passed once and failed once, which fits the greyed-out Export button being the cause.
+Rejected: a full-screen cover for the memory screens, because it didn't hide Settings from the audit; the sheet had already passed all three tests on 9c4b0f3e, so the memory screens went back to being a sheet.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6056 tool","2b5c70e6:L6063 tool","2b5c70e6:L6068 agent","2b5c70e6:L6076 agent","2b5c70e6:L6094 agent"],"by":["claude-code"]} -->
+
+## D-63918 Memory speed test: best of three passes against the 20 ms bar
+Decision: in release builds the MemoryStoreTests speed test runs three passes and judges the best pass's p95 for recall and filing against 20 ms; each pass is printed.
+Why: the lead: the scheduled run on a59ac1a9 read recall p95 25.43 ms (p50 8.15) where b9ba322f reads 10.78 ms (p50 4.9) on a quiet machine, so the miss was the runner; the job gates main, and noise only adds time. The bar stays 20 ms.
+Why the changed test runs only after the full check on 2ec53959 finishes: running both at once would slow the timings.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5800 agent","2b5c70e6:L5812 agent","2b5c70e6:L5815 agent"],"by":["claude-code"]} -->
+
+## D-63919 phone-memory merges before memory-see
+Decision: the lead merges claude/v15-phone-memory (641b6891) first; memory-see then rewords the import-screen line (KeepMemoryWords.olderFile, footer keepMemoryOlderFile, test forgottenComesBack) to match its own change that keeps forgotten facts forgotten after an import.
+Why: not stated (the lead chose the order; the agent had flagged that the line is false on a tree with memory-see's importForget).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6720 agent","2b5c70e6:L6823 agent","2b5c70e6:L6826 agent"],"by":["claude-code"]} -->
+
+## D-63920 Keep her memory export carries no meaning vectors
+Decision: exportMemory blanks `facts.vec` (`UPDATE facts SET vec = NULL`) on its snapshot copy only; the live store keeps its vectors. An import takes no vectors in; the phone makes them again from the text. Why: no meaning vector leaves the phone (docs/MEANING.md); vectors belong to this app's encoder and would grow the file he keeps.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6982 agent","2b5c70e6:L7019 agent","2b5c70e6:L6950 agent"],"by":["claude-code"]} -->
+
+## D-63921 Recall-by-meaning hook waits for the lead's exact lines
+Decision: the recall hook (phone-meaning's proposal: rows ranked by closeness, added after word rows, only from budget left) is not built until the lead sends the exact lines; then check parity with memory.py before building.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6944 tool","2b5c70e6:L7031 agent"],"by":["claude-code"]} -->
+
+## D-63922 Meaning's proposals fill only the space the word rows leave
+Decision: recall takes meaning's proposals after the word rows and never in their place. With no proposals (or no proposer) recall is exactly today's recall. Suggested facts only fill space left over; they never push out a fact the word matching picked.
+Why: the lead's conditions for phone-meaning's hook-a, as relayed in the cross-session message; checked by the 590-recall test (1,641 lines added, 0 displaced).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7051 tool","2b5c70e6:L7062 tool","2b5c70e6:L7099 agent","2b5c70e6:L7110 tool"],"by":["claude-code"]} -->
+
+## D-473 The spoken 'Forget that' removes only rows tied to the fact by something the store knows; look-alikes stay and are offer
+Lead ruling 2026-12-13, a default the user can reverse: the spoken forget (forgetThread) removes only ties (the fact's key rows, its source turns, facts copying a sentence of those turns, rows whose whole text equals one of the fact's texts after fold). Nothing goes by words unseen. Her line says what went by count and, when word-matched rows stayed, that some lines that seem to say the same stayed and where to choose (Memory's Forget; a needs-you item that opens the sheet at that group if needs-you gives the call). A later question of hers about the thing goes only if it is tied by something the store knows; otherwise it is in the offered group. Judge: the app reviewer's 80 utterances once more (no look-alike gets the closed line: 0 of 40; a spoken forget removes 0 rows about another thing). The sheet's own judge is memory-see's unread blind set 10, once, after the freeze. Also ruled the same day: phone-eval's week count goes uncut (both ports, seeds 1 and 2, on daef3245, labels a to d, d with needs-you's judge at 83f90b21, plus counts of fragments after a rule cut and of doubled done-words); phone-memory fixes VoiceCapture.swift's bindMemory read over Data's bytes as its own sha and sends the Apple-only twins' lines through the lead; speaks-first gets one Compile on its frozen R7 sha after the lead's Mac run is green.
+Why: memory-see asked whether the spoken forget should follow the Forget sheet's structural ruling (D-472); with no sheet, no
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
