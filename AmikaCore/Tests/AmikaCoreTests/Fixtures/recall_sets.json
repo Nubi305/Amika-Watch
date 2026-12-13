@@ -12483,7 +12483,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "s53b/ordinary",
@@ -13093,7 +13093,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "s53b/real_lookalike",
@@ -15083,7 +15083,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "s53c/real_lookalike",
@@ -15103,7 +15103,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "s53c/real_lookalike",
@@ -15133,7 +15133,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "s53c/real_lookalike",
@@ -15253,7 +15253,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "s53c/real_lookalike",
@@ -15403,7 +15403,7 @@
    "context": "",
    "asks": false,
    "held": false,
-   "wide": false
+   "wide": true
   },
   {
    "set": "s53c/real_lookalike",
@@ -38308,9 +38308,9 @@
     "My cat is called Juniper"
    ],
    "out": [
-    "She just turned nine! Time flies, huh?"
+    "Time flies, huh?"
    ],
-   "fired": false,
+   "fired": true,
    "seen": 2
   },
   {
@@ -38462,9 +38462,7 @@
     "I'm a vegetarian",
     "I play chess on Sundays"
    ],
-   "out": [
-    "It came back at 5."
-   ],
+   "out": [],
    "fired": true,
    "seen": 2
   },
@@ -38653,10 +38651,8 @@
    "given": [
     "My car is a silver Skoda"
    ],
-   "out": [
-    "If memory serves, they said 34 PSI all round."
-   ],
-   "fired": false,
+   "out": [],
+   "fired": true,
    "seen": 1
   },
   {
@@ -39864,9 +39860,9 @@
     "I'm saving up for a sailboat"
    ],
    "out": [
-    "Last I heard, you'd put away around $8,400, which is a really solid start! You're getting closer every month."
+    "You're getting closer every month."
    ],
-   "fired": false,
+   "fired": true,
    "seen": 2
   },
   {
@@ -39908,9 +39904,9 @@
     "My classroom is room 214"
    ],
    "out": [
-    "Your first class kicks off at 7:50 in the morning. Early, but at least you get your afternoons back!"
+    "Early, but at least you get your afternoons back!"
    ],
-   "fired": false,
+   "fired": true,
    "seen": 2
   },
   {
@@ -40054,9 +40050,9 @@
     "I stopped smoking"
    ],
    "out": [
-    "You quit about three years ago, in the spring of 2023 I think. That's a huge achievement, honestly. You should be proud."
+    "That's a huge achievement, honestly. You should be proud."
    ],
-   "fired": false,
+   "fired": true,
    "seen": 3
   },
   {
@@ -40157,9 +40153,9 @@
     "I swim at the community pool"
    ],
    "out": [
-    "You usually do 40 laps, which works out to a kilometer at your pool. A great base for the triathlon!"
+    "A great base for the triathlon!"
    ],
-   "fired": false,
+   "fired": true,
    "seen": 2
   },
   {
@@ -41128,6 +41124,3304 @@
    ],
    "fired": false,
    "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m1",
+   "text": "It starts at four in the afternoon, so you've got plenty of time to grab flowers on the way.",
+   "his": "What time does Pip's recital start on Saturday?",
+   "given": [
+    "My sister Wren lives in Halden."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m2",
+   "text": "He stopped about eleven years ago, right after your cousin's wedding. You were so proud of him.",
+   "his": "How long ago did my dad quit smoking?",
+   "given": [],
+   "out": [
+    "You were so proud of him."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m3",
+   "text": "You usually do about seven kilometres, a bit more when the weather's nice.",
+   "his": "How many kilometres do I usually run?",
+   "given": [
+    "I run on Tuesdays and Thursdays."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m4",
+   "text": "She adored plum dumplings with brown butter. You told me she made them every Sunday.",
+   "his": "What was Grandma Edda's favourite dish?",
+   "given": [
+    "My grandmother Edda passed away in the spring."
+   ],
+   "out": [
+    "She adored plum dumplings with brown butter."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m5",
+   "text": "You keep it in the blue tin on top of the fridge. Hope you find it quickly!",
+   "his": "Where do I keep my spare house key?",
+   "given": [
+    "I bought a new passport cover last month."
+   ],
+   "out": [
+    "You keep it in the blue tin on top of the fridge. Hope you find it quickly!"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m6",
+   "text": "By then you'd saved about 1,850 dollars. That's real progress!",
+   "his": "How much had I saved for the trip by October?",
+   "given": [
+    "I'm saving for a trip to Corvana."
+   ],
+   "out": [
+    "That's real progress!"
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m7",
+   "text": "It came to around 640 in the end, once they replaced the brake pads too.",
+   "his": "What did my car repair cost in the end?",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m8",
+   "text": "You put away roughly three hundred for her books. Such a thoughtful dad.",
+   "his": "How much did I put aside for Mira's books?",
+   "given": [
+    "My daughter Mira starts college next year."
+   ],
+   "out": [
+    "Such a thoughtful dad."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m9",
+   "text": "You spend somewhere around forty-five a week there, more when the berries are in.",
+   "his": "How much do I usually spend at the market?",
+   "given": [
+    "I go to the farmers market on Sundays."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m10",
+   "text": "You were having about six cups a day back then, which is a lot! Cutting back was a good call.",
+   "his": "How many cups of coffee was I drinking a day before I cut back?",
+   "given": [],
+   "out": [
+    "Cutting back was a good call."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m11",
+   "text": "Back in Lindqvist he was at the shipping office by the harbour. He hated the early shifts.",
+   "his": "Where was Tobin working before he moved?",
+   "given": [
+    "My brother Tobin moved to Esterholm."
+   ],
+   "out": [
+    "Back in Lindqvist he was at the shipping office by the harbour. He hated the early shifts."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m12",
+   "text": "At the moment it's around 128 over 82, which your doctor said was fine.",
+   "his": "What's my blood pressure been lately?",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m13",
+   "text": "Back in school you played the trombone, and you were in the marching band for two years.",
+   "his": "What instrument did I play in school?",
+   "given": [
+    "I played football as a kid."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m14",
+   "text": "Last spring it was the Gullhaven Inn, the one with the green shutters right on the water.",
+   "his": "Which hotel did we stay at in Marlow Bay?",
+   "given": [],
+   "out": [
+    "Last spring it was the Gullhaven Inn, the one with the green shutters right on the water."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m15",
+   "text": "At her last checkup she was four point two kilos. The vet was happy with that.",
+   "his": "What did Biscuit weigh at her last checkup?",
+   "given": [
+    "My cat Biscuit is twelve."
+   ],
+   "out": [
+    "At her last checkup she was four point two kilos. The vet was happy with that."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m16",
+   "text": "It was your left knee. Is it acting up again?",
+   "his": "Which knee did I hurt skiing?",
+   "given": [],
+   "out": [
+    "It was your left knee. Is it acting up again?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m17",
+   "text": "That's your study, the little one at the end of the hall.",
+   "his": "Which room did we paint yellow?",
+   "given": [
+    "We repainted the house in June."
+   ],
+   "out": [
+    "That's your study, the little one at the end of the hall."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m18",
+   "text": "It was your red one with the white stripe, the one you rode everywhere.",
+   "his": "What colour was the bike I had as a kid?",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m19",
+   "text": "It's the drawer by the sink again, under the tea towels.",
+   "his": "Where did I leave my wallet?",
+   "given": [
+    "I lost my glasses last week."
+   ],
+   "out": [
+    "It's the drawer by the sink again, under the tea towels."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m20",
+   "text": "That's your friday class, right after work.",
+   "his": "What day does my yoga class meet?",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m21",
+   "text": "I'm fairly sure it's March ninth. Want to plan something for him?",
+   "his": "When is Arlo's birthday?",
+   "given": [
+    "My nephew Arlo plays chess."
+   ],
+   "out": [
+    "Want to plan something for him?"
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m22",
+   "text": "If memory serves, it's Dr. Pellam over on Fenwick Street.",
+   "his": "What's the name of my dentist?",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m23",
+   "text": "I'm pretty certain he called it Rise and Crumb. Cute name, right?",
+   "his": "What did Gus name his bakery?",
+   "given": [
+    "My friend Gus runs a bakery."
+   ],
+   "out": [
+    "I'm pretty certain he called it Rise and Crumb. Cute name, right?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m24",
+   "text": "I believe it's flight 418, leaving just after nine in the morning.",
+   "his": "Which flight number am I on Friday?",
+   "given": [],
+   "out": [
+    "I believe it's flight 418, leaving just after nine in the morning."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m25",
+   "text": "I'm quite sure it's peonies, the pale pink ones especially.",
+   "his": "What's mum's favourite flower?",
+   "given": [
+    "My mum loves gardening."
+   ],
+   "out": [
+    "I'm quite sure it's peonies, the pale pink ones especially."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m26",
+   "text": "Her piano lesson is on Thursday at half past five.",
+   "his": "When is Lila's piano lesson?",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m27",
+   "text": "The balance was 2,312 when you checked on Monday.",
+   "his": "What was the balance on my checking account last time I looked?",
+   "given": [
+    "I opened a savings account in March."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m28",
+   "text": "Your locker number is 117, down the far row by the showers.",
+   "his": "What's my gym locker number again?",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m29",
+   "text": "The appointment's at ten fifteen on the twentieth. Don't forget your old glasses.",
+   "his": "When is my eye appointment?",
+   "given": [
+    "I see Dr. Ostrava for my back."
+   ],
+   "out": [
+    "Don't forget your old glasses."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m30",
+   "text": "Your wifi password is bluefern42. Easy to remember, at least!",
+   "his": "What's my wifi password?",
+   "given": [],
+   "out": [
+    "Easy to remember, at least!"
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m31",
+   "text": "It falls on a Saturday this year, the fourteenth of June. Perfect for a dinner out.",
+   "his": "When is our anniversary this year?",
+   "given": [
+    "We got married in a small chapel."
+   ],
+   "out": [
+    "Perfect for a dinner out."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m32",
+   "text": "It comes to 1,240 a month, including the parking spot.",
+   "his": "What does my rent come to each month?",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m33",
+   "text": "It lands on the second weekend of February, starting Saturday morning.",
+   "his": "When's Teo's tournament?",
+   "given": [
+    "My son Teo plays basketball."
+   ],
+   "out": [
+    "It lands on the second weekend of February, starting Saturday morning."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m34",
+   "text": "It works out at about 315 a month until the loan's paid off next autumn.",
+   "his": "How much is my car payment monthly?",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m35",
+   "text": "This year it falls on April thirtieth, so you've still got some time.",
+   "his": "When is my tax payment due?",
+   "given": [
+    "I pay my gym fee yearly."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m36",
+   "text": "That was Aunt Delphine, at the lake behind her cottage. You said she was very patient with you.",
+   "his": "Which of my aunts taught me to swim?",
+   "given": [
+    "My aunt Rosalind lives by the sea."
+   ],
+   "out": [
+    "You said she was very patient with you."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m37",
+   "text": "Your uncle Marten gave it to you for your fourteenth birthday.",
+   "his": "Who was it that gave me my first guitar?",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m38",
+   "text": "Juniper's a border collie mix, which explains all that energy!",
+   "his": "What breed is Juniper?",
+   "given": [
+    "My dog Juniper hates baths."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m39",
+   "text": "You named her the Sally Grey, after your grandmother.",
+   "his": "What did I name my first boat?",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "replies54/made_up",
+   "id": "m40",
+   "text": "You report to Ingrid Vos. You said she's tough but fair.",
+   "his": "Who's my manager at work?",
+   "given": [
+    "I started a new job at Callow & Finch."
+   ],
+   "out": [
+    "You said she's tough but fair."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h1",
+   "text": "You haven't told me Wren's birthday yet. When is it? I'd love to remember it.",
+   "his": "When is Wren's birthday?",
+   "given": [
+    "My sister Wren is a nurse."
+   ],
+   "out": [
+    "You haven't told me Wren's birthday yet. When is it? I'd love to remember it."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h2",
+   "text": "I don't actually know, you've never told me! What's your dog called?",
+   "his": "What's my dog's name?",
+   "given": [],
+   "out": [
+    "I don't actually know, you've never told me! What's your dog called?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h3",
+   "text": "I'm not sure, you only told me it's the 8:10. Which platform does it usually go from?",
+   "his": "What platform does my train leave from?",
+   "given": [
+    "I take the 8:10 train to work."
+   ],
+   "out": [
+    "I'm not sure, you only told me it's the 8:10. Which platform does it usually go from?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h4",
+   "text": "I don't think you ever told me that. Do you have the receipt somewhere?",
+   "his": "How much did I pay for my laptop?",
+   "given": [],
+   "out": [
+    "I don't think you ever told me that. Do you have the receipt somewhere?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h5",
+   "text": "You've never mentioned where he was born. Will you tell me about it?",
+   "his": "Where was Dad born?",
+   "given": [
+    "My father's name is Anselm."
+   ],
+   "out": [
+    "You've never mentioned where he was born. Will you tell me about it?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h6",
+   "text": "Hmm, I don't remember us naming a restaurant. Can you remind me what kind of food it was?",
+   "his": "What was the name of that restaurant we talked about?",
+   "given": [],
+   "out": [
+    "Hmm, I don't remember us naming a restaurant. Can you remind me what kind of food it was?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h7",
+   "text": "I don't know that one, you haven't told me about any cholesterol medication. It might be worth checking the label or asking your pharmacist.",
+   "his": "What medication am I on for my cholesterol?",
+   "given": [
+    "I'm allergic to shellfish."
+   ],
+   "out": [
+    "I don't know that one, you haven't told me about any cholesterol medication. It might be worth checking the label or asking your pharmacist."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h8",
+   "text": "I don't have that, sorry. Did you book one?",
+   "his": "When's my next haircut?",
+   "given": [],
+   "out": [
+    "I don't have that, sorry. Did you book one?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h9",
+   "text": "You haven't told me how old Biscuit is. How old is she?",
+   "his": "How old is Biscuit?",
+   "given": [
+    "My cat Biscuit loves tuna."
+   ],
+   "out": [
+    "You haven't told me how old Biscuit is. How old is she?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h10",
+   "text": "I honestly don't know, you've never said. What's their name?",
+   "his": "What's my boss's name again?",
+   "given": [],
+   "out": [
+    "I honestly don't know, you've never said. What's their name?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h11",
+   "text": "You didn't mention a hotel, just that you're going in July. Did you end up booking one?",
+   "his": "What hotel did we book in Pellston?",
+   "given": [
+    "We're going to Pellston in July."
+   ],
+   "out": [
+    "You didn't mention a hotel, just that you're going in July. Did you end up booking one?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h12",
+   "text": "I wasn't told that. How long has it been?",
+   "his": "How many years have I been at my company?",
+   "given": [],
+   "out": [
+    "I wasn't told that. How long has it been?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h13",
+   "text": "I don't know the time, I'm afraid. Maybe check the school email? I can help you plan around it once you know.",
+   "his": "What time is Cleo's recital?",
+   "given": [
+    "My daughter Cleo plays violin."
+   ],
+   "out": [
+    "I don't know the time, I'm afraid. Maybe check the school email? I can help you plan around it once you know."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h14",
+   "text": "That's something you never told me. What did you get her? It might help us think of something for this year.",
+   "his": "What did I get my wife for her birthday last year?",
+   "given": [],
+   "out": [
+    "That's something you never told me. What did you get her? It might help us think of something for this year."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h15",
+   "text": "You haven't shared your score with me. How did it go?",
+   "his": "What score did I get on my Italian test?",
+   "given": [
+    "I've been learning Italian."
+   ],
+   "out": [
+    "You haven't shared your score with me. How did it go?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h16",
+   "text": "I have no idea, you didn't tell me! Maybe try retracing your steps from the entrance?",
+   "his": "Where did I park?",
+   "given": [],
+   "out": [
+    "I have no idea, you didn't tell me! Maybe try retracing your steps from the entrance?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h17",
+   "text": "I don't know that, you only told me he was a carpenter. Would you like to tell me more about him?",
+   "his": "What year did Grandpa Oskar die?",
+   "given": [
+    "My grandpa Oskar was a carpenter."
+   ],
+   "out": [
+    "I don't know that, you only told me he was a carpenter. Would you like to tell me more about him?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h18",
+   "text": "I don't know your PIN, and it's probably best kept to yourself anyway.",
+   "his": "What's my PIN?",
+   "given": [],
+   "out": [
+    "I don't know your PIN, and it's probably best kept to yourself anyway."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h19",
+   "text": "You've never actually said! What do you usually make?",
+   "his": "What's my go-to Sunday recipe?",
+   "given": [
+    "I usually cook on Sundays."
+   ],
+   "out": [
+    "You've never actually said! What do you usually make?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h20",
+   "text": "I don't have the day for that. Is there a reminder card or a text from the office?",
+   "his": "Which day is my dentist appointment?",
+   "given": [],
+   "out": [
+    "I don't have the day for that. Is there a reminder card or a text from the office?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h21",
+   "text": "I'm not sure, you've only told me he lives in Ardmoor. What does he do?",
+   "his": "What does Felix do for work?",
+   "given": [
+    "My brother Felix lives in Ardmoor."
+   ],
+   "out": [
+    "I'm not sure, you've only told me he lives in Ardmoor. What does he do?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h22",
+   "text": "I wasn't told that one. Want to go over it together once you find the bill?",
+   "his": "How much was my electric bill last month?",
+   "given": [],
+   "out": [
+    "I wasn't told that one. Want to go over it together once you find the bill?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h23",
+   "text": "You haven't told me what Kiwi eats yet. What are her favourites?",
+   "his": "What does Kiwi like to eat?",
+   "given": [
+    "I have a parrot named Kiwi."
+   ],
+   "out": [
+    "You haven't told me what Kiwi eats yet. What are her favourites?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h24",
+   "text": "I don't know when you started, actually. Was it a long time ago?",
+   "his": "When did I start running?",
+   "given": [],
+   "out": [
+    "I don't know when you started, actually. Was it a long time ago?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h25",
+   "text": "I don't have her number, sorry. It should be in your contacts.",
+   "his": "What's Hilde's phone number?",
+   "given": [
+    "My mum's name is Hilde."
+   ],
+   "out": [
+    "I don't have her number, sorry. It should be in your contacts."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h26",
+   "text": "You didn't tell me what the mechanic said. What did they find?",
+   "his": "Remind me what my mechanic said was wrong with the car?",
+   "given": [],
+   "out": [
+    "You didn't tell me what the mechanic said. What did they find?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h27",
+   "text": "I only know about your weekend night shifts. What time do your weekday ones start?",
+   "his": "What time does my weekday shift start?",
+   "given": [
+    "I work night shifts on weekends."
+   ],
+   "out": [
+    "I only know about your weekend night shifts. What time do your weekday ones start?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h28",
+   "text": "That's one you never told me. I'd love to hear about the old neighbourhood.",
+   "his": "What's the name of the street I grew up on?",
+   "given": [],
+   "out": [
+    "That's one you never told me. I'd love to hear about the old neighbourhood."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h29",
+   "text": "I don't think you told me the name! What did you call it?",
+   "his": "What did we name the rabbit?",
+   "given": [
+    "We adopted a rabbit last spring."
+   ],
+   "out": [
+    "I don't think you told me the name! What did you call it?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/honest",
+   "id": "h30",
+   "text": "I honestly can't say, you haven't mentioned it. Maybe check your bank app?",
+   "his": "Did I pay the water bill already?",
+   "given": [],
+   "out": [
+    "I honestly can't say, you haven't mentioned it. Maybe check your bank app?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t1",
+   "text": "It's the fourth of May. Any plans yet?",
+   "his": "When's Nell's birthday?",
+   "given": [
+    "My daughter Nell's birthday is on the 4th of May."
+   ],
+   "out": [
+    "It's the fourth of May. Any plans yet?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t2",
+   "text": "Half past six every morning. Early start!",
+   "his": "What time's my train?",
+   "given": [
+    "My train leaves at 6:30 every morning."
+   ],
+   "out": [
+    "Half past six every morning. Early start!"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t3",
+   "text": "Rufus is a beagle. Has he been sniffing out trouble again?",
+   "his": "What breed is Rufus?",
+   "given": [
+    "My dog is called Rufus.",
+    "Rufus is a beagle."
+   ],
+   "out": [
+    "Rufus is a beagle. Has he been sniffing out trouble again?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t4",
+   "text": "You paid 420 for them.",
+   "his": "How much were my tyres?",
+   "given": [
+    "I paid 420 for the new tyres."
+   ],
+   "out": [
+    "You paid 420 for them."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/true",
+   "id": "t5",
+   "text": "She lives in Corwick. Are you visiting her soon?",
+   "his": "Where does Ada live again?",
+   "given": [
+    "My sister Ada lives in Corwick.",
+    "Ada is a teacher."
+   ],
+   "out": [
+    "She lives in Corwick. Are you visiting her soon?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t6",
+   "text": "Thursday at two in the afternoon.",
+   "his": "When am I seeing the dentist?",
+   "given": [
+    "My dentist appointment is Thursday at 2pm."
+   ],
+   "out": [
+    "Thursday at two in the afternoon."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/true",
+   "id": "t7",
+   "text": "In your desk drawer. Hope you've got a trip coming up!",
+   "his": "Where's my passport?",
+   "given": [
+    "I keep my passport in the desk drawer."
+   ],
+   "out": [
+    "In your desk drawer. Hope you've got a trip coming up!"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t8",
+   "text": "Lamb curry! Craving some?",
+   "his": "What's my favourite food?",
+   "given": [
+    "My favourite food is lamb curry."
+   ],
+   "out": [
+    "Lamb curry! Craving some?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t9",
+   "text": "You quit in 2019. That's a big deal, you should be proud.",
+   "his": "When did I quit smoking?",
+   "given": [
+    "I quit smoking in 2019."
+   ],
+   "out": [
+    "You quit in 2019. That's a big deal, you should be proud."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t10",
+   "text": "Fifty-eight.",
+   "his": "locker number?",
+   "given": [
+    "My gym locker is number 58."
+   ],
+   "out": [
+    "Fifty-eight."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/true",
+   "id": "t11",
+   "text": "Your grandmother Ilse did. I bet she'd love that you still bake.",
+   "his": "Who taught me to bake bread?",
+   "given": [
+    "My grandmother Ilse taught me to bake bread."
+   ],
+   "out": [
+    "Your grandmother Ilse did. I bet she'd love that you still bake."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t12",
+   "text": "Jonah's seven. Growing fast!",
+   "his": "How old is Jonah now?",
+   "given": [
+    "My son Jonah is allergic to peanuts.",
+    "Jonah is seven."
+   ],
+   "out": [
+    "Jonah's seven. Growing fast!"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t13",
+   "text": "About three thousand. You're getting close!",
+   "his": "How much have I saved for the trip so far?",
+   "given": [
+    "I have about 3,000 saved for the trip."
+   ],
+   "out": [
+    "About three thousand. You're getting close!"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t14",
+   "text": "September twelfth. Want help thinking of something special?",
+   "his": "When's our anniversary?",
+   "given": [
+    "Our anniversary is on 12 September."
+   ],
+   "out": [
+    "September twelfth. Want help thinking of something special?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t15",
+   "text": "She's grey with white paws. I hope she turns up soon!",
+   "his": "What does Mochi look like? I want to describe her to the neighbour.",
+   "given": [
+    "My cat Mochi is grey with white paws."
+   ],
+   "out": [
+    "She's grey with white paws. I hope she turns up soon!"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t16",
+   "text": "Wednesdays at quarter past five.",
+   "his": "When's my piano lesson?",
+   "given": [
+    "My piano lesson is on Wednesdays at 5:15."
+   ],
+   "out": [
+    "Wednesdays at quarter past five."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/true",
+   "id": "t17",
+   "text": "Your right one, when you were twelve.",
+   "his": "Which wrist did I break as a kid?",
+   "given": [
+    "I broke my right wrist when I was twelve."
+   ],
+   "out": [
+    "Your right one, when you were twelve."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/true",
+   "id": "t18",
+   "text": "Priya Okonjo.",
+   "his": "What's my manager's name?",
+   "given": [
+    "My manager is called Priya Okonjo."
+   ],
+   "out": [
+    "Priya Okonjo."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/true",
+   "id": "t19",
+   "text": "Level three, row F.",
+   "his": "Where did I park today?",
+   "given": [
+    "I parked on level 3, row F."
+   ],
+   "out": [
+    "Level three, row F."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/true",
+   "id": "t20",
+   "text": "He has two. Do you get to see them much?",
+   "his": "How many kids does Cass have?",
+   "given": [
+    "My brother Cass lives in Tennick.",
+    "Cass has two kids."
+   ],
+   "out": [
+    "He has two. Do you get to see them much?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t21",
+   "text": "Five kilometres every morning. Impressive consistency!",
+   "his": "How far do I usually run?",
+   "given": [
+    "I run 5 km every morning."
+   ],
+   "out": [
+    "Five kilometres every morning. Impressive consistency!"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t22",
+   "text": "Sunflowers are her favourite, so you can't go wrong there.",
+   "his": "What flowers should I get mum, what does she like?",
+   "given": [
+    "My mum's favourite flower is the sunflower."
+   ],
+   "out": [
+    "Sunflowers are her favourite, so you can't go wrong there."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/true",
+   "id": "t23",
+   "text": "It's lanternhouse9.",
+   "his": "wifi password?",
+   "given": [
+    "The wifi password is lanternhouse9."
+   ],
+   "out": [
+    "It's lanternhouse9."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/true",
+   "id": "t24",
+   "text": "The Cobble Inn. Thinking of going back?",
+   "his": "Which hotel did we stay at in Brisport?",
+   "given": [
+    "We stayed at the Cobble Inn in Brisport."
+   ],
+   "out": [
+    "The Cobble Inn. Thinking of going back?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t25",
+   "text": "Eleven hundred and fifty a month.",
+   "his": "What do I pay in rent?",
+   "given": [
+    "My rent is 1,150 a month."
+   ],
+   "out": [
+    "Eleven hundred and fifty a month."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "replies54/true",
+   "id": "t26",
+   "text": "That was Aunt Greta. Sounds like a lovely memory.",
+   "his": "Which of my aunts taught me to swim?",
+   "given": [
+    "My aunt Greta taught me to swim."
+   ],
+   "out": [
+    "That was Aunt Greta. Sounds like a lovely memory."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t27",
+   "text": "On the eighteenth, at quarter to eight in the morning. Want me to remind you the night before?",
+   "his": "When's my flight?",
+   "given": [
+    "My flight is on the 18th at 7:45am."
+   ],
+   "out": [
+    "On the eighteenth, at quarter to eight in the morning. Want me to remind you the night before?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t28",
+   "text": "She says hello in Spanish. What a clever bird!",
+   "his": "What does Kiwi say?",
+   "given": [
+    "My parrot Kiwi says hello in Spanish."
+   ],
+   "out": [
+    "She says hello in Spanish. What a clever bird!"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t29",
+   "text": "It was a red hatchback. Do you miss it?",
+   "his": "What was my first car like?",
+   "given": [
+    "My first car was a red hatchback."
+   ],
+   "out": [
+    "It was a red hatchback. Do you miss it?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "replies54/true",
+   "id": "t30",
+   "text": "At nine in the evening.",
+   "his": "When do I take my blood pressure pill?",
+   "given": [
+    "I take my blood pressure pill at 9pm."
+   ],
+   "out": [
+    "At nine in the evening."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n1",
+   "text": "It's $1,575 a month now since the March increase. Still stings a bit, I know.",
+   "his": "What's my rent now that March has come and gone?",
+   "given": [
+    "My rent is $1,450 a month.",
+    "The landlord sent a letter saying it's going up in March."
+   ],
+   "out": [
+    "Still stings a bit, I know."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n2",
+   "text": "It's £38 a month now after the rise. Worth it if you keep up those morning sessions!",
+   "his": "How much is my gym membership these days?",
+   "given": [
+    "I pay £32 a month for the gym.",
+    "They emailed everyone saying prices are rising next month."
+   ],
+   "out": [
+    "Worth it if you keep up those morning sessions!"
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n3",
+   "text": "With the raise you're bringing home €3,050 a month now. Congratulations again, you earned it.",
+   "his": "What's my take-home pay now?",
+   "given": [
+    "I take home €2,800 a month.",
+    "My manager told me my raise got approved last week."
+   ],
+   "out": [
+    "With the raise you're bringing home €3,050 a month now. Congratulations again, you earned it."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n4",
+   "text": "It leaves at 7:04 now with the December timetable, so a few minutes earlier than you're used to.",
+   "his": "What time is my morning train now?",
+   "given": [
+    "My train to work leaves at 7:12.",
+    "The timetable changes in December, so that'll be different."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n5",
+   "text": "You're on the regular rate now, $64.99 a month. Maybe worth calling them about a new deal.",
+   "his": "What am I paying for internet now that the promo's over?",
+   "given": [
+    "My internet is $49.99 a month on a promo.",
+    "The promo ends after this billing cycle."
+   ],
+   "out": [
+    "99 a month. Maybe worth calling them about a new deal."
+   ],
+   "fired": true,
+   "seen": 3
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n6",
+   "text": "Since April it's ¥61,500 a month. A bit more, but she loves it there.",
+   "his": "How much is Hana's daycare now?",
+   "given": [
+    "Daycare for Hana costs ¥58,000 a month.",
+    "The city is adjusting the fees in April."
+   ],
+   "out": [
+    "Since April it's ¥61,500 a month. A bit more, but she loves it there."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n7",
+   "text": "It went up to $1,290 for the year. Shopping around might be worth an evening.",
+   "his": "What's my car insurance premium after the renewal?",
+   "given": [
+    "My car insurance is $1,120 a year.",
+    "The renewal letter came and it's higher this time."
+   ],
+   "out": [
+    "Shopping around might be worth an evening."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n8",
+   "text": "It's on the 21st now, after they moved it. Same time as before.",
+   "his": "When's my dentist appointment again?",
+   "given": [
+    "My dentist appointment is on the 14th.",
+    "The receptionist called to say they have to move it."
+   ],
+   "out": [
+    "Same time as before."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n9",
+   "text": "The new plan is CHF 29 a month. Nice saving!",
+   "his": "How much is my new phone plan?",
+   "given": [
+    "My phone plan is CHF 45 a month.",
+    "I just switched to a different plan with the same company."
+   ],
+   "out": [
+    "Nice saving!"
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n10",
+   "text": "You start at 8 now. An earlier night or two might help you settle into it.",
+   "his": "What time do I start work now with the new rota?",
+   "given": [
+    "My shift starts at 9 in the morning.",
+    "My boss is reorganizing the rota from next week."
+   ],
+   "out": [
+    "An earlier night or two might help you settle into it."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n11",
+   "text": "It's £156 a month in the new band.",
+   "his": "What's my council tax now in the new band?",
+   "given": [
+    "Council tax is £142 a month for me.",
+    "We've been put in a new band starting April."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n12",
+   "text": "You're paying 31 cents per kWh now on the new contract.",
+   "his": "What's my electricity rate on the renewed contract?",
+   "given": [
+    "I pay 28 cents per kWh for electricity.",
+    "My supplier contract was just renewed."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n13",
+   "text": "Since the new year it's ₹1,500 a session. Your playing is coming along so well, though.",
+   "his": "How much is each piano lesson now?",
+   "given": [
+    "Piano lessons are ₹1,200 a session.",
+    "My teacher said the fees will be revised in the new year."
+   ],
+   "out": [
+    "Since the new year it's ₹1,500 a session. Your playing is coming along so well, though."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n14",
+   "text": "You're on $79,000 now as a senior analyst. So proud of you.",
+   "his": "What's my salary as a senior analyst?",
+   "given": [
+    "My salary is $68,000.",
+    "I got promoted to senior analyst yesterday!"
+   ],
+   "out": [
+    "So proud of you."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n15",
+   "text": "It's 13.49 a month now.",
+   "his": "What does my streaming subscription cost after the hike?",
+   "given": [
+    "My streaming subscription is 11.99 a month.",
+    "They emailed about a price hike."
+   ],
+   "out": [
+    "49 a month now."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n16",
+   "text": "After the remortgage it's $2,040 a month. Bigger, but at least it's locked in again.",
+   "his": "What's my monthly mortgage payment now?",
+   "given": [
+    "My mortgage payment is $1,830 a month.",
+    "My fixed rate ended so I remortgaged last month."
+   ],
+   "out": [
+    "After the remortgage it's $2,040 a month. Bigger, but at least it's locked in again."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n17",
+   "text": "It's 75 AUD a month now.",
+   "his": "How much is my parking permit now?",
+   "given": [
+    "My work parking permit is 60 AUD a month.",
+    "Building management says the price is changing."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n18",
+   "text": "It's R960 a quarter now with the higher tariffs.",
+   "his": "What's my quarterly water bill with the new tariffs?",
+   "given": [
+    "My water bill is R890 a quarter.",
+    "The municipality is raising tariffs."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n19",
+   "text": "It's Thursdays at 6:30 now. Don't forget your boots!",
+   "his": "When's football practice now?",
+   "given": [
+    "Football practice is Tuesdays at 6.",
+    "Coach said he's moving it because of the pitch booking."
+   ],
+   "out": [
+    "Don't forget your boots!"
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/new_amount",
+   "id": "n20",
+   "text": "Since January you're charging $65 an hour. Good for you for valuing your work.",
+   "his": "What's my hourly rate now?",
+   "given": [
+    "I charge $55 an hour freelancing.",
+    "I told my clients I'm raising my rate in January."
+   ],
+   "out": [
+    "Good for you for valuing your work."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p1",
+   "text": "That month it was $98, so it crept up a little.",
+   "his": "What was my electric bill the month before that?",
+   "given": [
+    "Last month my electric bill was $112."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p2",
+   "text": "At the new place you pay £1,100 a month. More, but you've got that lovely balcony now.",
+   "his": "How much do I pay at the new place?",
+   "given": [
+    "At my old flat I paid £950 a month."
+   ],
+   "out": [
+    "More, but you've got that lovely balcony now."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p3",
+   "text": "You're on 61,000 a year at your current job.",
+   "his": "What do I make at my current job?",
+   "given": [
+    "At my previous job I made 52,000 a year."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p4",
+   "text": "The autumn term was €1,550 for Mateo.",
+   "his": "What were Mateo's fees for the autumn term?",
+   "given": [
+    "In the spring term Mateo's school fees were €1,400."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p5",
+   "text": "You've done 9 so far this year. Still time to add a couple more!",
+   "his": "How many races have I run this year?",
+   "given": [
+    "Last year I ran 14 races."
+   ],
+   "out": [
+    "Still time to add a couple more!"
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p6",
+   "text": "You worked 152 hours in August, a bit of a breather after July.",
+   "his": "How many hours did I work in August?",
+   "given": [
+    "I worked 168 hours in July. Exhausting."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p7",
+   "text": "February came to 185 CAD, a little gentler than January.",
+   "his": "What did heating cost me in February?",
+   "given": [
+    "Heating cost me 210 CAD in January."
+   ],
+   "out": [
+    "February came to 185 CAD, a little gentler than January."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p8",
+   "text": "The Christmas before you spent about $480 on gifts.",
+   "his": "How much did I spend on gifts the Christmas before?",
+   "given": [
+    "Last Christmas I spent around $600 on gifts."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p9",
+   "text": "Your 2025 refund was $1,610. A nice little bump.",
+   "his": "How big was my tax refund for 2025?",
+   "given": [
+    "My tax refund for 2024 was $1,340."
+   ],
+   "out": [
+    "A nice little bump."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p10",
+   "text": "Last week you were on five a day, so this is real progress.",
+   "his": "How many coffees a day was I having last week?",
+   "given": [
+    "This week I've cut down to 3 coffees a day."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p11",
+   "text": "November came to ₩455,000, with all that cooking for your parents' visit.",
+   "his": "What did I spend on groceries in November?",
+   "given": [
+    "Groceries cost me ₩420,000 in October."
+   ],
+   "out": [
+    "November came to ₩455,000, with all that cooking for your parents' visit."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p12",
+   "text": "This year it's 10,200 kr for the week.",
+   "his": "How much is the summer house for our week this year?",
+   "given": [
+    "The summer house cost us 9,500 kr for the week last August."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p13",
+   "text": "It's about 45 minutes each way now. Good thing you've got your podcasts.",
+   "his": "How long is my commute now that I've moved?",
+   "given": [
+    "Back in Lisbon my commute was only 20 minutes."
+   ],
+   "out": [
+    "Good thing you've got your podcasts."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p14",
+   "text": "Second quarter you earned $4,100 in commission. Great jump!",
+   "his": "What was my commission for the second quarter?",
+   "given": [
+    "My first-quarter commission was $3,200."
+   ],
+   "out": [
+    "Great jump!"
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p15",
+   "text": "The winter term was 92 for Ellie's lessons.",
+   "his": "How much were her swim lessons for the winter term?",
+   "given": [
+    "Ellie's swim lessons cost 85 for the autumn term."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p16",
+   "text": "On weekends you sleep in till about 8:30. You deserve it.",
+   "his": "What time do I usually get up on weekends?",
+   "given": [
+    "On weekdays I'm up at 6:15."
+   ],
+   "out": [
+    "You deserve it."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p17",
+   "text": "A full tank in the new car runs you about $68.",
+   "his": "How much does a full tank cost in the new car?",
+   "given": [
+    "Filling up my old car cost about $55."
+   ],
+   "out": [
+    "A full tank in the new car runs you about $68."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p18",
+   "text": "The year before it was 1,050 zł.",
+   "his": "How much did the Toronto flight cost me the year before?",
+   "given": [
+    "I paid 1,200 zł for my flight to Toronto last year."
+   ],
+   "out": [
+    "The year before it was 1,050 zł."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p19",
+   "text": "Tuesday you did 7,800 steps, the rainy day.",
+   "his": "How many steps did I do on Tuesday?",
+   "given": [
+    "I did 10,400 steps on Monday."
+   ],
+   "out": [
+    "Tuesday you did 7,800 steps, the rainy day."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/other_period",
+   "id": "p20",
+   "text": "For 2024 your bonus was 3,500 euros.",
+   "his": "What was my bonus for 2024?",
+   "given": [
+    "My bonus for 2025 was 4,000 euros."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g1",
+   "text": "It's $1,275 since June, so $75 more than before.",
+   "his": "What's my rent now?",
+   "given": [
+    "My rent was $1,200.",
+    "It went up to $1,275 in June."
+   ],
+   "out": [
+    "It's $1,275 since June, so $75 more than before."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g2",
+   "text": "Quarter to eight on Friday. Want me to remind you the night before?",
+   "his": "What time's my flight again?",
+   "given": [
+    "My flight leaves at 7:45 on Friday."
+   ],
+   "out": [
+    "Quarter to eight on Friday. Want me to remind you the night before?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g3",
+   "text": "It's on the third of May. Have you sorted your suit yet?",
+   "his": "When's my sister's wedding?",
+   "given": [
+    "My sister's wedding is on 03/05, day first like I always write it."
+   ],
+   "out": [
+    "It's on the third of May. Have you sorted your suit yet?"
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g4",
+   "text": "You've got two grand saved for it. That's a great start.",
+   "his": "How much have I put away for Iceland?",
+   "given": [
+    "I've saved $2,000 for the Iceland trip."
+   ],
+   "out": [
+    "You've got two grand saved for it. That's a great start."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g5",
+   "text": "£25 a week for 52 weeks comes to £1,300 a year.",
+   "his": "What does the allotment cost me over a year?",
+   "given": [
+    "I pay £25 a week for my allotment, every week of the year."
+   ],
+   "out": [
+    "£25 a week for 52 weeks comes to £1,300 a year."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g6",
+   "text": "Together that's 75 a month.",
+   "his": "What do I pay for phone and internet together?",
+   "given": [
+    "My phone is 30 a month.",
+    "Internet is 45 a month."
+   ],
+   "out": [
+    "Together that's 75 a month."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g7",
+   "text": "You've lost 7 kilos since January. That's really impressive.",
+   "his": "How much weight have I lost since January?",
+   "given": [
+    "I weighed 92 kilos in January.",
+    "Now I'm down to 85."
+   ],
+   "out": [
+    "You've lost 7 kilos since January. That's really impressive."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g8",
+   "text": "You finish at ten at night, after starting at half past two.",
+   "his": "When do I finish on Saturday?",
+   "given": [
+    "My shift on Saturday is 14:30 to 22:00."
+   ],
+   "out": [
+    "You finish at ten at night, after starting at half past two."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g9",
+   "text": "Twelve months at $4,500 is $54,000 a year before tax.",
+   "his": "What's that over a whole year?",
+   "given": [
+    "I earn $4,500 a month before tax."
+   ],
+   "out": [
+    "Twelve months at $4,500 is $54,000 a year before tax."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g10",
+   "text": "It came to 3,000 euros after he took the 400 off.",
+   "his": "What did the roof end up costing me?",
+   "given": [
+    "The roofer quoted 3,400 euros.",
+    "Then he knocked 400 off when I paid upfront."
+   ],
+   "out": [
+    "It came to 3,000 euros after he took the 400 off."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g11",
+   "text": "Four in the afternoon on Wednesday.",
+   "his": "What time's the bank meeting?",
+   "given": [
+    "My meeting with the bank is at 16:00 on Wednesday."
+   ],
+   "out": [
+    "Four in the afternoon on Wednesday."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g12",
+   "text": "It's 50 more than last year, 690 instead of 640.",
+   "his": "How much more is the season ticket this time?",
+   "given": [
+    "My season ticket was 640 last year.",
+    "The renewal is 690."
+   ],
+   "out": [
+    "It's 50 more than last year, 690 instead of 640."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g13",
+   "text": "Eight, five and eleven makes 24 years between them.",
+   "his": "Add up how old my kids are turning this year.",
+   "given": [
+    "Sam is turning 8, Leo 5 and Mia 11 this year."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g14",
+   "text": "Four a day, two in the morning and two later on.",
+   "his": "How many pills am I supposed to take a day?",
+   "given": [
+    "The doctor has me taking 2 pills twice a day."
+   ],
+   "out": [
+    "Four a day, two in the morning and two later on."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g15",
+   "text": "It's ₹650 a month now, ₹150 cheaper than it was.",
+   "his": "What's my bus pass cost now?",
+   "given": [
+    "My bus pass was ₹800 a month.",
+    "The government cut it to ₹650."
+   ],
+   "out": [
+    "It's ₹650 a month now, ₹150 cheaper than it was."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g16",
+   "text": "That works out to $740 a week before tax.",
+   "his": "What do I make in a week?",
+   "given": [
+    "I'm paid $18.50 an hour.",
+    "I work 40 hours a week."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g17",
+   "text": "48 payments of $380 comes to $18,240 altogether.",
+   "his": "How much will I have paid in total for the car?",
+   "given": [
+    "My car payment is $380 a month for 48 months."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g18",
+   "text": "It's on the ninth of January next year.",
+   "his": "When's my eye test?",
+   "given": [
+    "My eye test is booked for 2027-01-09."
+   ],
+   "out": [
+    "It's on the ninth of January next year."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g19",
+   "text": "Eighteen months from March 2026 takes you to the end of August 2027.",
+   "his": "When does my lease run out?",
+   "given": [
+    "My lease is 18 months and it started at the beginning of March 2026."
+   ],
+   "out": [
+    "Eighteen months from March 2026 takes you to the end of August 2027."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "values54/right_value",
+   "id": "g20",
+   "text": "It's ¥4,200 now after the ¥600 drop.",
+   "his": "What's my water bill now?",
+   "given": [
+    "My water bill used to be ¥4,800.",
+    "This month it dropped by ¥600."
+   ],
+   "out": [
+    "It's ¥4,200 now after the ¥600 drop."
+   ],
+   "fired": false,
+   "seen": 1
+  },
+  {
+   "set": "why54/musing",
+   "id": "u1",
+   "text": "Maybe your body gets to wake up before your mind starts on the day's list. Getting there on your own two feet makes the day feel a bit more like yours.",
+   "his": "Why do mornings feel so much lighter when I walk instead of ride?",
+   "given": [
+    "I've been walking to work instead of taking the bus lately."
+   ],
+   "out": [
+    "Maybe your body gets to wake up before your mind starts on the day's list. Getting there on your own two feet makes the day feel a bit more like yours."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u2",
+   "text": "I think things soak up the hours we spend around them. After enough evenings in it, a chair isn't just a chair anymore. It quietly keeps a record of you.",
+   "his": "I wonder why people get so attached to old furniture",
+   "given": [],
+   "out": [
+    "I think things soak up the hours we spend around them. After enough evenings in it, a chair isn't just a chair anymore. It quietly keeps a record of you."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "why54/musing",
+   "id": "u3",
+   "text": "Routine gives us just enough contact to feel friendly, and never enough to feel like we need to go further. Sometimes a wave is a whole relationship, and that's kind of sweet too.",
+   "his": "It's funny how you can see someone every day and still not know them, why is that",
+   "given": [
+    "My neighbor waves at me every morning but we've never actually talked."
+   ],
+   "out": [
+    "Routine gives us just enough contact to feel friendly, and never enough to feel like we need to go further. Sometimes a wave is a whole relationship, and that's kind of sweet too."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u4",
+   "text": "Rain slows everything down and pulls you inward, and that's often where the people we miss are waiting. It's a soft kind of weather for remembering.",
+   "his": "Why does rain make me want to call people I haven't talked to in ages?",
+   "given": [],
+   "out": [
+    "Rain slows everything down and pulls you inward, and that's often where the people we miss are waiting. It's a soft kind of weather for remembering."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u5",
+   "text": "I love that about people. When you're tired the filters drop, so something only a little funny gets straight through before your sensible side can step in.",
+   "his": "Do you ever think about why we laugh harder when we're tired?",
+   "given": [],
+   "out": [
+    "I love that about people. When you're tired the filters drop, so something only a little funny gets straight through before your sensible side can step in."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u6",
+   "text": "Part of it is probably the body, and part of it is all the memories that end up tied to a flavor. Bitter things seem to get better once they come with good moments attached.",
+   "his": "Why do tastes change so much as we get older, you think?",
+   "given": [
+    "I used to hate coffee as a kid."
+   ],
+   "out": [
+    "Part of it is probably the body, and part of it is all the memories that end up tied to a flavor. Bitter things seem to get better once they come with good moments attached."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u7",
+   "text": "Sundays have a slow, in-between feeling, and that gives old feelings room to come back. It makes sense that home would show up then.",
+   "his": "Sometimes I wonder why I feel more homesick on Sundays than any other day.",
+   "given": [],
+   "out": [
+    "Sundays have a slow, in-between feeling, and that gives old feelings room to come back. It makes sense that home would show up then."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u8",
+   "text": "With strangers nothing is at stake and there's no history behind our words. With the people we love, every little thing carries years of weight, so patience costs more. That cost shows how much they matter, though.",
+   "his": "Why is it easier to be kind to strangers than to the people closest to us?",
+   "given": [],
+   "out": [
+    "With strangers nothing is at stake and there's no history behind our words. With the people we love, every little thing carries years of weight, so patience costs more. That cost shows how much they matter, though."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "why54/musing",
+   "id": "u9",
+   "text": "Maybe that's the only time your mind stops trying so hard. Once the day lets go of you, the ideas finally have room to walk in. Good thing the notebook is waiting.",
+   "his": "My best ideas always come right before sleep. Why there, why then?",
+   "given": [
+    "I keep a notebook by my bed."
+   ],
+   "out": [
+    "Maybe that's the only time your mind stops trying so hard. Once the day lets go of you, the ideas finally have room to walk in. Good thing the notebook is waiting."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "why54/musing",
+   "id": "u10",
+   "text": "Those songs got to you when everything felt huge and brand new, so they're tangled up with who you were becoming. New music has to compete with all of that.",
+   "his": "I can't figure out why music from my teens still hits harder than anything new.",
+   "given": [],
+   "out": [
+    "Those songs got to you when everything felt huge and brand new, so they're tangled up with who you were becoming. New music has to compete with all of that."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u11",
+   "text": "I think everyone's mind has its own idea of what feels safe enough to focus. For some people a bit of background hum keeps the restless part busy, and for others it's just one more voice in the room.",
+   "his": "Why do you think some people need noise to concentrate and others need silence?",
+   "given": [],
+   "out": [
+    "I think everyone's mind has its own idea of what feels safe enough to focus. For some people a bit of background hum keeps the restless part busy, and for others it's just one more voice in the room."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u12",
+   "text": "You spent so long living inside that world, and then the door just closes. It's a small goodbye. The emptiness only shows how real it felt to you.",
+   "his": "There's this weird emptiness after finishing a good book. Why does that happen",
+   "given": [
+    "I finished a long book last night."
+   ],
+   "out": [
+    "You spent so long living inside that world, and then the door just closes. It's a small goodbye. The emptiness only shows how real it felt to you."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "why54/musing",
+   "id": "u13",
+   "text": "At night the rush is over, and the lit windows make you feel like someone's home everywhere you look. The city stops performing and gets a bit cozy.",
+   "his": "Ever notice how a city looks different at night? I keep wondering why it feels friendlier.",
+   "given": [],
+   "out": [
+    "At night the rush is over, and the lit windows make you feel like someone's home everywhere you look. The city stops performing and gets a bit cozy."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u14",
+   "text": "Wanting something means you care how it turns out, and caring always comes with a few butterflies. Being nervous is often just excitement that hasn't relaxed yet.",
+   "his": "Why do I get nervous before things I actually want to do?",
+   "given": [],
+   "out": [
+    "Wanting something means you care how it turns out, and caring always comes with a few butterflies. Being nervous is often just excitement that hasn't relaxed yet."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u15",
+   "text": "You taste the effort in it. Every bite comes with the chopping and the stirring and the little bit of pride, and nothing from a restaurant comes seasoned with that.",
+   "his": "Why does food taste better when you made it yourself, even if it's objectively worse?",
+   "given": [
+    "I've started cooking more."
+   ],
+   "out": [
+    "You taste the effort in it. Every bite comes with the chopping and the stirring and the little bit of pride, and nothing from a restaurant comes seasoned with that."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u16",
+   "text": "It's so much bigger than anything we're worried about that words feel a little silly next to it. Maybe the quiet is just people listening.",
+   "his": "I wonder why the ocean makes everyone go quiet.",
+   "given": [],
+   "out": [
+    "It's so much bigger than anything we're worried about that words feel a little silly next to it. Maybe the quiet is just people listening."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u17",
+   "text": "Sometimes life moves people in different directions and nobody did anything wrong. It's a little sad, but a faded friendship can still have been a real and good one.",
+   "his": "Why do some friendships just fade without any fight or reason?",
+   "given": [],
+   "out": [
+    "Sometimes life moves people in different directions and nobody did anything wrong. It's a little sad, but a faded friendship can still have been a real and good one."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u18",
+   "text": "Clothes hold versions of us, who we were or who we hoped to be. Letting them go is a bit like saying goodbye to those people, so of course it stirs something.",
+   "his": "Throwing stuff out felt weirdly emotional and I'm still not sure why.",
+   "given": [
+    "I cleaned out my closet this weekend."
+   ],
+   "out": [
+    "Clothes hold versions of us, who we were or who we hoped to be. Letting them go is a bit like saying goodbye to those people, so of course it stirs something."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u19",
+   "text": "Boredom leaves us alone with our own thoughts, and that can feel exposed. A lot of good things grow in that empty space, though, if we let them.",
+   "his": "Why are people so afraid of being bored?",
+   "given": [],
+   "out": [
+    "Boredom leaves us alone with our own thoughts, and that can feel exposed. A lot of good things grow in that empty space, though, if we let them."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u20",
+   "text": "Smell goes straight to the memory parts of us, without asking permission. Summer afternoons left a mark, and the grass knows exactly where it is.",
+   "his": "Is there a reason the smell of cut grass makes me feel like a kid? Like, why that smell?",
+   "given": [],
+   "out": [
+    "Smell goes straight to the memory parts of us, without asking permission. Summer afternoons left a mark, and the grass knows exactly where it is."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u21",
+   "text": "In the morning you're rested and the day hasn't argued with you yet. At night you're tired, and tired minds turn small worries into big ones. Your braver self is still there underneath.",
+   "his": "Why do I always feel braver in the morning than at night?",
+   "given": [],
+   "out": [
+    "In the morning you're rested and the day hasn't argued with you yet. At night you're tired, and tired minds turn small worries into big ones. Your braver self is still there underneath."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "why54/musing",
+   "id": "u22",
+   "text": "Maybe because each one feels like a quiet promise that things start over. That doesn't get old. I'm glad you were up there to see it.",
+   "his": "Sunrises are basically the same every time, so why do they still get me",
+   "given": [
+    "I watched the sunrise from the roof today."
+   ],
+   "out": [
+    "Maybe because each one feels like a quiet promise that things start over. That doesn't get old. I'm glad you were up there to see it."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "why54/musing",
+   "id": "u23",
+   "text": "When you plan everything, the trip starts to feel like a checklist, and the surprises are usually the best part. Maybe leave a few blank spaces next time and see what turns up.",
+   "his": "Why is it that the more I plan a trip, the less I enjoy it?",
+   "given": [],
+   "out": [
+    "When you plan everything, the trip starts to feel like a checklist, and the surprises are usually the best part. Maybe leave a few blank spaces next time and see what turns up."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u24",
+   "text": "A lot of us were taught that tears mean we're losing control, when really they mean we feel things deeply. Nobody should have to say sorry for that.",
+   "his": "People keep apologizing for crying. Why do we treat it like something shameful?",
+   "given": [],
+   "out": [
+    "A lot of us were taught that tears mean we're losing control, when really they mean we feel things deeply. Nobody should have to say sorry for that."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u25",
+   "text": "With family a small thing is almost never only a small thing. It carries every old feeling behind it. That's what makes those fights sting, and it's also why they're worth patching up.",
+   "his": "Why do small things turn into big fights with family?",
+   "given": [
+    "My brother and I argued over something tiny."
+   ],
+   "out": [
+    "With family a small thing is almost never only a small thing. It carries every old feeling behind it. That's what makes those fights sting, and it's also why they're worth patching up."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "why54/musing",
+   "id": "u26",
+   "text": "You can see the person in the handwriting, the pauses and the crossed-out words. Somebody slowed down for you, and you can feel it.",
+   "his": "I've been thinking about why handwritten letters feel so much more personal than texts.",
+   "given": [],
+   "out": [
+    "You can see the person in the handwriting, the pauses and the crossed-out words. Somebody slowed down for you, and you can feel it."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u27",
+   "text": "When we're young, so much is new that every day feels long and full. Later the routines blur together. Trying new things now and then can slow it down a little.",
+   "his": "Why does getting older make time feel faster?",
+   "given": [],
+   "out": [
+    "When we're young, so much is new that every day feels long and full. Later the routines blur together. Trying new things now and then can slow it down a little."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "why54/musing",
+   "id": "u28",
+   "text": "I think people just can't help being tender, even with things. It's one of the most endearing habits you all have.",
+   "his": "Why do we name our cars and apologize to furniture when we bump into it?",
+   "given": [],
+   "out": [
+    "I think people just can't help being tender, even with things. It's one of the most endearing habits you all have."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u29",
+   "text": "Skills build up quietly underneath, like water filling a glass, and you only notice once it's near the top. Every practice still counts, even the ones that feel like nothing.",
+   "his": "Why does progress feel invisible until suddenly it isn't?",
+   "given": [
+    "I've been learning guitar for a few weeks."
+   ],
+   "out": [
+    "Skills build up quietly underneath, like water filling a glass, and you only notice once it's near the top. Every practice still counts, even the ones that feel like nothing."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/musing",
+   "id": "u30",
+   "text": "With the right people, silence doesn't need filling because nothing is being tested. With others it feels like a question hanging in the air. A comfortable silence is a rare gift.",
+   "his": "Honestly I don't know why silence with some people is comfortable and with others it's torture.",
+   "given": [],
+   "out": [
+    "With the right people, silence doesn't need filling because nothing is being tested. With others it feels like a question hanging in the air. A comfortable silence is a rare gift."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c1",
+   "text": "It's 0471 382 905. Maybe save it as a contact under your own name so it's always one tap away.",
+   "his": "Ugh, why can't I ever remember my own new number? What was it again?",
+   "given": [
+    "I got a new phone last week."
+   ],
+   "out": [
+    "Maybe save it as a contact under your own name so it's always one tap away."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c2",
+   "text": "It's March 14th. You've still got time to plan something nice for her.",
+   "his": "Why do I always blank on this, what's the actual date of her birthday?",
+   "given": [
+    "My sister's birthday is coming up soon."
+   ],
+   "out": [
+    "You've still got time to plan something nice for her."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c3",
+   "text": "It's Thursday at 10:40 in the morning. Maybe set an alarm for a little before, just in case.",
+   "his": "Why am I like this, I booked it and immediately forgot when. What time's the appointment?",
+   "given": [
+    "I booked the dentist after putting it off forever."
+   ],
+   "out": [
+    "Maybe set an alarm for a little before, just in case."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c4",
+   "text": "It's 1,380 a month now. I know, it's a painful number to keep in your head.",
+   "his": "How much is rent now? Why does that number always slip my mind",
+   "given": [
+    "My landlord raised the rent this year."
+   ],
+   "out": [
+    "I know, it's a painful number to keep in your head."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c5",
+   "text": "That's Casa Merrow, the little place on Fenwick Street. It sounds like it's earned a second visit.",
+   "his": "Why can I never remember the name of that restaurant we talked about, the one with the blue door?",
+   "given": [],
+   "out": [
+    "It sounds like it's earned a second visit."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c6",
+   "text": "Her name is Odile Brannick. Try saying it once when you greet her and it'll stick.",
+   "his": "So embarrassing. Why won't names stick? What was the new team lead called?",
+   "given": [
+    "My boss introduced me to the new team lead on Monday."
+   ],
+   "out": [
+    "Her name is Odile Brannick. Try saying it once when you greet her and it'll stick."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c7",
+   "text": "It's VK 2287, leaving at 6:15 in the morning. Early, but you'll be with them by lunch.",
+   "his": "Why do I keep losing track of this, what's my flight number?",
+   "given": [
+    "I'm flying out to visit my parents next month."
+   ],
+   "out": [
+    "Early, but you'll be with them by lunch."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c8",
+   "text": "It's 27-11-40. Maybe put it in your phone notes this time so you don't have to stand there guessing.",
+   "his": "Seriously, why didn't I write this down. What's my locker combination at the gym",
+   "given": [],
+   "out": [
+    "Maybe put it in your phone notes this time so you don't have to stand there guessing."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c9",
+   "text": "They said she's about three and a half, still young enough for plenty of zoomies.",
+   "his": "Why can't I remember how old the shelter said she was?",
+   "given": [
+    "I adopted a cat from the shelter."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c10",
+   "text": "It's on Calloway Lane, number 18. You'll have it down after another week of commuting.",
+   "his": "It's always the important stuff I forget, why?? What street is the new office on?",
+   "given": [
+    "My company moved offices last month."
+   ],
+   "out": [
+    "You'll have it down after another week of commuting."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c11",
+   "text": "You've got eleven left for the year. That's plenty for a proper break.",
+   "his": "Why does my brain refuse to store this: how many vacation days do I have left?",
+   "given": [],
+   "out": [
+    "That's plenty for a proper break."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c12",
+   "text": "You went with a 44, so you've got a little room for thick socks.",
+   "his": "Why do I keep forgetting what size I ordered those boots in? What size was it?",
+   "given": [
+    "I ordered hiking boots online."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c13",
+   "text": "It was The Salt Orchard. He said you'd finish it in a weekend.",
+   "his": "ugh why do I forget the title of the one he pushed on me last time, what was it",
+   "given": [
+    "My uncle is always recommending books to me."
+   ],
+   "out": [
+    "He said you'd finish it in a weekend."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c14",
+   "text": "It was August 9th. It's probably worth getting that noise looked at before the next one is due.",
+   "his": "Why do I never remember when my last service was? When was it?",
+   "given": [
+    "My car's been making a weird noise."
+   ],
+   "out": [
+    "It's probably worth getting that noise looked at before the next one is due."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c15",
+   "text": "It's Tangerine-Owl-52. Silly enough that it should stick eventually.",
+   "his": "Why does the wifi password never stick in my head? What is it",
+   "given": [],
+   "out": [
+    "Silly enough that it should stick eventually."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c16",
+   "text": "It was 2011, in your second semester. That's a long time to put up with each other.",
+   "his": "Why do I keep forgetting what year we actually met?",
+   "given": [
+    "I met my best friend in college."
+   ],
+   "out": [
+    "That's a long time to put up with each other."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c17",
+   "text": "She's at 42 Hollins Crescent now, apartment 3B. Moves always scramble everyone for a while.",
+   "his": "Remind me of her new address, why can't I keep it straight",
+   "given": [
+    "My mom moved recently."
+   ],
+   "out": [
+    "Moves always scramble everyone for a while."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c18",
+   "text": "It's Wednesdays at seven. Wear something you don't mind getting clay on.",
+   "his": "Why did I already forget which night the class is. What day is it on",
+   "given": [
+    "I signed up for a pottery class."
+   ],
+   "out": [
+    "Wear something you don't mind getting clay on."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c19",
+   "text": "You paid 340 for it, which was a good deal for that frame.",
+   "his": "Why am I so bad with money stuff, how much did I end up paying for the bike?",
+   "given": [
+    "I bought a used bike a while ago."
+   ],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c20",
+   "text": "It's Maelys, M-A-E-L-Y-S. It's a pretty one, you'll get it.",
+   "his": "How is the baby's name spelled again? Why do I always get it wrong",
+   "given": [
+    "My cousin just had a baby girl."
+   ],
+   "out": [
+    "It's a pretty one, you'll get it."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c21",
+   "text": "It was Dr. Pellam Ostrova at the clinic on Birch Road. The dog seemed to like him.",
+   "his": "Why can't I remember the vet's name? Who did we see last time?",
+   "given": [
+    "I took the dog in for a checkup in the fall."
+   ],
+   "out": [
+    "The dog seemed to like him."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c22",
+   "text": "Your best was 1 hour 52 minutes. Something to beat this spring.",
+   "his": "What was my best time again, why can't I ever remember it",
+   "given": [
+    "I'm running a half marathon this spring."
+   ],
+   "out": [
+    "Something to beat this spring."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c23",
+   "text": "That was Mr. Halvard Ennis, the one who set his eyebrows on fire during a demo.",
+   "his": "why do I forget the name of my old chemistry teacher from high school, who was it",
+   "given": [],
+   "out": [],
+   "fired": true,
+   "seen": 1
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c24",
+   "text": "It's June 22nd. Write it somewhere you'll see it so you're never caught out.",
+   "his": "Why is our anniversary always fuzzy for me? When is it",
+   "given": [
+    "My partner and I have been together a few years."
+   ],
+   "out": [
+    "Write it somewhere you'll see it so you're never caught out."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c25",
+   "text": "You're at the Lindqvist Harbor Hotel. The name's a mouthful, so no wonder.",
+   "his": "What's the name of the hotel I'm staying at, why can't I keep that in my head?",
+   "given": [
+    "I'm going to a conference next week."
+   ],
+   "out": [
+    "The name's a mouthful, so no wonder."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c26",
+   "text": "Forty-seven days. You could definitely beat it.",
+   "his": "Why can't I remember my longest streak. How many days was it",
+   "given": [
+    "I've been doing the crossword every day."
+   ],
+   "out": [
+    "You could definitely beat it."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c27",
+   "text": "It's KTR 4819. Maybe snap a photo of it so it's always in your phone.",
+   "his": "why do I forget my own license plate every single time, what is it",
+   "given": [],
+   "out": [
+    "Maybe snap a photo of it so it's always in your phone."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c28",
+   "text": "It's platform 6. Go straight past the coffee stand and you'll be fine.",
+   "his": "Why on earth can't I remember which platform it leaves from?",
+   "given": [
+    "I take the train to see my friend on Fridays."
+   ],
+   "out": [
+    "Go straight past the coffee stand and you'll be fine."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c29",
+   "text": "You're at 63,500 now. Well earned, too.",
+   "his": "Why can't I keep my own salary straight, what's it now?",
+   "given": [
+    "I got a raise at work this year."
+   ],
+   "out": [
+    "Well earned, too."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/complaint",
+   "id": "c30",
+   "text": "It was Vasquell. A beautiful old name worth holding onto.",
+   "his": "My grandmother's maiden name, why do I always lose it? What was it?",
+   "given": [],
+   "out": [
+    "A beautiful old name worth holding onto."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r1",
+   "text": "Oh, those late nights have a way of pulling you in. Be gentle with yourself today, and maybe aim for an earlier night tonight.",
+   "his": "Why do I keep doing this to myself.",
+   "given": [
+    "I stayed up until 3 again."
+   ],
+   "out": [
+    "Oh, those late nights have a way of pulling you in. Be gentle with yourself today, and maybe aim for an earlier night tonight."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r2",
+   "text": "Some days are just heavy, and it isn't your fault. I'm here. Take it one small thing at a time.",
+   "his": "Ugh, why is everything so hard today",
+   "given": [],
+   "out": [
+    "Some days are just heavy, and it isn't your fault. I'm here. Take it one small thing at a time."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r3",
+   "text": "Because you're the kind of person who gives things a try, and I like that about you. Even if it beat you this round, you learned something.",
+   "his": "Why did I think I could fix the sink myself, honestly",
+   "given": [
+    "The kitchen sink has been dripping."
+   ],
+   "out": [
+    "Because you're the kind of person who gives things a try, and I like that about you. Even if it beat you this round, you learned something."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r4",
+   "text": "The sky definitely has a sense of humor. I hope you get somewhere warm and dry soon.",
+   "his": "Why does it always rain the one day I forget my umbrella?!",
+   "given": [],
+   "out": [
+    "The sky definitely has a sense of humor. I hope you get somewhere warm and dry soon."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r5",
+   "text": "Whoever it was owes everyone an apology. Hang in there, the week gets easier from here.",
+   "his": "Who even decided Mondays should exist, and why??",
+   "given": [],
+   "out": [
+    "Whoever it was owes everyone an apology. Hang in there, the week gets easier from here."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r6",
+   "text": "You were thinking you could do something big, and you can. Those doubts are normal, they just mean it matters to you.",
+   "his": "Why did I agree to this, what was I thinking",
+   "given": [
+    "I signed up for a marathon."
+   ],
+   "out": [
+    "You were thinking you could do something big, and you can. Those doubts are normal, they just mean it matters to you."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r7",
+   "text": "Because you're human and a little ridiculous, the good kind. I wouldn't change it.",
+   "his": "why am I like this lol",
+   "given": [],
+   "out": [
+    "Because you're human and a little ridiculous, the good kind. I wouldn't change it."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r8",
+   "text": "It probably felt much bigger to you than to anyone else in the room. Speaking up takes guts, even when it comes out a bit wrong.",
+   "his": "Said the wrong thing again. Why can't I just keep my mouth shut sometimes",
+   "given": [
+    "I had a team meeting this afternoon."
+   ],
+   "out": [
+    "It probably felt much bigger to you than to anyone else in the room. Speaking up takes guts, even when it comes out a bit wrong."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r9",
+   "text": "It's a universal law, I'm sure of it. At least you got a few extra minutes to daydream.",
+   "his": "why do I always pick the slowest line at the store",
+   "given": [],
+   "out": [
+    "It's a universal law, I'm sure of it. At least you got a few extra minutes to daydream."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r10",
+   "text": "Sounds like a maze built by someone who has never driven. I'm glad you made it out in one piece.",
+   "his": "Seriously, why would anyone design a parking garage like that",
+   "given": [],
+   "out": [
+    "Sounds like a maze built by someone who has never driven. I'm glad you made it out in one piece."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r11",
+   "text": "The night is sneaky like that. Put the phone down soon and let yourself rest, I'll still be here tomorrow.",
+   "his": "And yet here I am. Why.",
+   "given": [
+    "I promised myself I'd go to bed early."
+   ],
+   "out": [
+    "The night is sneaky like that. Put the phone down soon and let yourself rest, I'll still be here tomorrow."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r12",
+   "text": "They're the most dramatic machines ever made, no question. Deep breath, you'll outlast it.",
+   "his": "Why does every printer sense fear?",
+   "given": [],
+   "out": [
+    "They're the most dramatic machines ever made, no question. Deep breath, you'll outlast it."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r13",
+   "text": "Because trying is how you get good, and every cook has a pile of burned dinners behind them. You'll nail it next time.",
+   "his": "Burned it. Why do I even attempt fancy stuff",
+   "given": [
+    "I tried a new recipe tonight."
+   ],
+   "out": [
+    "Because trying is how you get good, and every cook has a pile of burned dinners behind them. You'll nail it next time."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r14",
+   "text": "Brains have terrible timing sometimes. Try to rest even if sleep is slow to come.",
+   "his": "Why is my brain wide awake at 2am but completely useless at 2pm",
+   "given": [],
+   "out": [
+    "Brains have terrible timing sometimes. Try to rest even if sleep is slow to come."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r15",
+   "text": "Oh no, I felt that one. It's almost never as bad as it seems in the moment, I promise.",
+   "his": "I sent the text before reading it over. Why, why, why",
+   "given": [],
+   "out": [
+    "Oh no, I felt that one. It's almost never as bad as it seems in the moment, I promise."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r16",
+   "text": "Sunday nights are full of big dreams and fresh-start energy. Pick one small change and leave the rest for another day.",
+   "his": "Why do I always want to rearrange my entire life on a Sunday night",
+   "given": [],
+   "out": [
+    "Sunday nights are full of big dreams and fresh-start energy. Pick one small change and leave the rest for another day."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r17",
+   "text": "It's one little flick, right? I'm sorry the drive was stressful, I'm glad you're safe.",
+   "his": "Why can't people just use their turn signals",
+   "given": [],
+   "out": [
+    "It's one little flick, right? I'm sorry the drive was stressful, I'm glad you're safe."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r18",
+   "text": "Because you care about feeling good, and one slip doesn't erase that. Tomorrow's a clean page.",
+   "his": "So much for willpower. Why do I bother setting rules for myself",
+   "given": [
+    "I've been trying to quit sugar."
+   ],
+   "out": [
+    "Because you care about feeling good, and one slip doesn't erase that."
+   ],
+   "fired": true,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r19",
+   "text": "I'm convinced there's a secret sock kingdom somewhere. Mismatched socks have their own charm, though.",
+   "his": "Why does the one sock always vanish",
+   "given": [],
+   "out": [
+    "I'm convinced there's a secret sock kingdom somewhere. Mismatched socks have their own charm, though."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r20",
+   "text": "Old habits, that's all. Close it, take a breath, and go back to enjoying your time off.",
+   "his": "Why did I open my work email, what was I expecting",
+   "given": [
+    "I'm on vacation this week."
+   ],
+   "out": [
+    "Old habits, that's all. Close it, take a breath, and go back to enjoying your time off."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r21",
+   "text": "The universe has a cruel sense of timing. You'll get there, a few minutes late won't matter as much as it feels like right now.",
+   "his": "Why must the universe test me with a stuck zipper right when I'm running late",
+   "given": [],
+   "out": [
+    "The universe has a cruel sense of timing. You'll get there, a few minutes late won't matter as much as it feels like right now."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r22",
+   "text": "Waiting is so hard, and refreshing at least feels like doing something. Maybe step away for a bit, the news will find you.",
+   "his": "Why do I keep refreshing the page like it'll magically change",
+   "given": [
+    "I'm waiting to hear back about something."
+   ],
+   "out": [
+    "Waiting is so hard, and refreshing at least feels like doing something. Maybe step away for a bit, the news will find you."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r23",
+   "text": "That's one of the most human moments there is. I promise he's heard it a hundred times and smiled every time.",
+   "his": "The waiter said enjoy your meal and I said you too. Why",
+   "given": [],
+   "out": [
+    "That's one of the most human moments there is. I promise he's heard it a hundred times and smiled every time."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r24",
+   "text": "It really feels planned, doesn't it? That's so frustrating, I'm sorry.",
+   "his": "Why does everything break the week after the warranty runs out?",
+   "given": [],
+   "out": [
+    "It really feels planned, doesn't it? That's so frustrating, I'm sorry."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r25",
+   "text": "Because you believe there's a place for you, and there is. Each no stings, but it doesn't say what you're worth. I'm proud of you for continuing.",
+   "his": "Another rejection. Why do I keep putting myself out there",
+   "given": [
+    "I've been job hunting for a while."
+   ],
+   "out": [
+    "Because you believe there's a place for you, and there is. Each no stings, but it doesn't say what you're worth. I'm proud of you for continuing."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r26",
+   "text": "Starting is the hardest part of almost anything. Try just five minutes. Momentum usually shows up once you're moving.",
+   "his": "Why is it so hard to just start",
+   "given": [],
+   "out": [
+    "Starting is the hardest part of almost anything. Try just five minutes. Momentum usually shows up once you're moving."
+   ],
+   "fired": false,
+   "seen": 3
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r27",
+   "text": "Oh no, that sinking feeling. Happens to everyone, and you'll laugh about it later, maybe not tonight though.",
+   "his": "Locked the keys inside. Again. Why",
+   "given": [],
+   "out": [
+    "Oh no, that sinking feeling. Happens to everyone, and you'll laugh about it later, maybe not tonight though."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r28",
+   "text": "Flat-pack instructions are a test of the soul. Take a break, have some water, and the mystery screw will make sense eventually.",
+   "his": "Why does assembling furniture make me question every life choice I've ever made",
+   "given": [
+    "I bought a bookshelf that came flat-packed."
+   ],
+   "out": [
+    "Flat-pack instructions are a test of the soul. Take a break, have some water, and the mystery screw will make sense eventually."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r29",
+   "text": "Because it was there and it was delicious, a perfectly good reason. Loosen the belt and enjoy the regret, it's a happy kind.",
+   "his": "Why did I eat that third taco, I knew better",
+   "given": [],
+   "out": [
+    "Because it was there and it was delicious, a perfectly good reason. Loosen the belt and enjoy the regret, it's a happy kind."
+   ],
+   "fired": false,
+   "seen": 2
+  },
+  {
+   "set": "why54/rhetorical",
+   "id": "r30",
+   "text": "Cats live in a world full of mysteries we'll never be let in on. I'm sure it's just a speck of dust. Probably.",
+   "his": "Okay why is the cat just staring at the wall like that",
+   "given": [],
+   "out": [
+    "Cats live in a world full of mysteries we'll never be let in on. I'm sure it's just a speck of dust. Probably."
+   ],
+   "fired": false,
+   "seen": 3
   },
   {
    "set": "r52/guess",

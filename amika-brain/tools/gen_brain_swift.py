@@ -186,7 +186,7 @@ def block() -> str:
 
                  "_W_OPEN", "_W_NEVER", "_W_VERB", "_W_FIRST", "_C_FRAME", "_C_NOT_FRAGMENT", "_C_WORD", "_C_FILL",
                  "_C_VALUE", "_C_COPULA", "_C_HEDGED", "_C_THIRD", "_C_YESNO", "_C_DASH", "_C_GREETING",
-                 "_S_SHAPE", "_S_KIND", "_S_FIRST", "_S_END"):
+                 "_S_SHAPE", "_S_KIND", "_S_FIRST", "_S_END", "_V_OWN", "_V_THING", "_V_SUBJECT"):
         let("recall" + _camel(name), pat(getattr(recall_care, name)))
     let("recallStop", words(recall_care._STOP))
     let("recallGroups", strings(recall_care._GROUPS))
@@ -194,6 +194,8 @@ def block() -> str:
     let("recallPhrases", "[" + ", ".join(f"({pat(p)}, {literal(w)})" for p, w in recall_care._PHRASES) + "]",
         "[(PyRe, String)]")
     let("recallAlways", words(recall_care._ALWAYS))
+    let("recallMonths", strings(recall_care._MONTHS))
+    let("recallDDate", pat(recall_care._D_DATE))
     let("recallFunction", words(recall_care._FUNCTION))
     let("recallTitle", words(recall_care._TITLE))
     let("recallImperative", words(recall_care._IMPERATIVE))

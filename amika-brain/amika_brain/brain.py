@@ -664,7 +664,7 @@ class AmikaBrain(Brain):
             # sentence in a closed claim shape around a name or number nothing she was shown holds goes
             # (recall_care.cut). Nothing left: a fallback line.
             wide = not proactive and not asked and not crisis and not recalled and recall_care.asks_wide(turn.text)
-            ground = recall_care.Ground([turn.text, *given, full_context]) if recalled or wide else None
+            ground = recall_care.Ground([turn.text, *given, full_context], derive=given) if recalled or wide else None
             trimmed = False
             seen = 0
             # The backstory leak: asked about his own life, she never gives him her story as his. Her reply is held

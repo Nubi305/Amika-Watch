@@ -29,7 +29,9 @@ def test_the_second_strangers_set_once_reported_now_built_on():
     assert sum(map(_opens, S53B["rhetorical"])) == 0
     assert sum(map(_opens, S53B["real_lookalike"])) >= 38
     assert sum(map(_opens, S53B["asks"])) >= 49
-    assert sum(map(_opens, S53B["ordinary"])) == 0
+    # round 54: D-438's "why" exclusion retired; one ordinary line opens ("... why the sky is blue ..., why is it?"), its
+    # words unchanged unless she claims a value of his
+    assert sum(map(_opens, S53B["ordinary"])) <= 1
 
 
 def test_the_third_strangers_sets_reported_never_tuned_on():
@@ -37,7 +39,8 @@ def test_the_third_strangers_sets_reported_never_tuned_on():
     # D-438's exclusion); ordinary 1 -> 1 of 60; asks 44 -> 47 of 60; replies: made-up read 27 -> 28 of 40, honest and
     # true words changed 0 of 30 each
     assert sum(map(_opens, S53C["rhetorical"])) <= 5
-    assert sum(map(_opens, S53C["real_lookalike"])) >= 29
+    # round 54: D-438's "why" exclusion retired, 5 of the 11 lost come back (29 -> 34); no longer unseen after round 54
+    assert sum(map(_opens, S53C["real_lookalike"])) >= 34
     assert sum(map(_opens, S53C["ordinary"])) <= 1
     assert sum(map(_opens, S53C["asks"])) >= 47
     cases = R53C["cases"]

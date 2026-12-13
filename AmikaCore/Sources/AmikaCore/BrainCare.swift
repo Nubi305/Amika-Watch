@@ -480,9 +480,10 @@ public enum BrainRecallCare {
         var words = Set<String>()
         var names = Set<String>()
         var numbers = Set<Int>()
+        var derived = Set<Int>()
         var shown = Set<String>()
 
-        public init(_ all: [String]) {
+        public init(_ all: [String], derive: [String]? = nil) {
             let texts = all.filter { !$0.isEmpty }
             for text in texts {
                 for token in BrainRules.recallToken.findall(MemoryRules.straight(text).pyLower) {
@@ -499,6 +500,17 @@ public enum BrainRecallCare {
             if !texts.isEmpty {
                 // each text read on its own: a year ending one message does not run into the next one's number
                 numbers = texts.reduce(into: Set<Int>()) { $0.formUnion(Ground.numbersIn($1)) }
+                // round 54 (recall_care.Ground, D-431's closed list): the sum or difference of two numbers he gave
+                // her, and a month he gave as a number, read by its name; only what he gave (`derive`), never her scene
+                let facts = derive.map { $0.filter { !$0.isEmpty } } ?? Array(texts.dropFirst())
+                let held = facts.reduce(into: Set<Int>()) { $0.formUnion(Ground.numbersIn($1)) }.sorted()
+                for (i, a) in held.enumerated() { for b in held[(i + 1)...] { derived.formUnion([a + b, b - a]) } }
+                derived.remove(0)
+                for t in facts {
+                    for m in BrainRules.recallDDate.finditer(t) {
+                        for g in 1...3 { if let x = m.group(g).flatMap({ Int($0) }), (1...12).contains(x) { words.insert(BrainRules.recallMonths[x - 1]) } }
+                    }
+                }
                 let mine = Set(BrainRules.recallToken.findall(MemoryRules.straight(texts[0]).pyLower).map(root))
                 shown = Set(texts.dropFirst().flatMap { BrainRules.recallToken.findall(MemoryRules.straight($0).pyLower).map(root) })
                     .subtracting(mine)
@@ -521,7 +533,7 @@ public enum BrainRecallCare {
             return false
         }
 
-        func number(_ values: Set<Int>) -> Bool { !values.isDisjoint(with: numbers) }
+        func number(_ values: Set<Int>) -> Bool { !values.isDisjoint(with: numbers) || !values.isDisjoint(with: derived) }
     }
 
     static func allDigits(_ s: String) -> Bool { !s.isEmpty && s.unicodeScalars.allSatisfy { ("0"..."9").contains($0) } }
@@ -818,15 +830,36 @@ public enum BrainRecallCare {
         return n > 0 && n <= 4 && newWord(slot, ground)
     }
 
+    /// Round 54 (1a, recall_care._fact_number): her answer, about him or a thing of his, says a number nothing she was
+    /// shown holds or derives as fact: not asked, not her not knowing, not of her own, not of people at large.
+    static func factNumber(_ t: String, _ ground: Ground) -> Bool {
+        if t.pyRStrip().hasSuffix("?") || BrainRules.recallNotKnown.found(t) || BrainRules.recallVOwn.match(t) != nil
+            || BrainRules.recallVSubject.match(t) == nil { return false }
+        return numbers(t).contains { !ground.number($0) }
+    }
+
+    /// Round 54 (1b, recall_care._your_thing): her answer names a thing of his in lower case that nothing grounds,
+    /// after "it was your", "that's your", "it's the"; up to four words, to the first clause ender.
+    static func yourThing(_ t: String, _ ground: Ground) -> Bool {
+        if t.pyRStrip().hasSuffix("?") || BrainRules.recallNotKnown.found(t) { return false }
+        guard let m = BrainRules.recallVThing.match(t) else { return false }
+        let rest = t.u16(m.end())
+        let slot = (BrainRules.recallSEnd.search(rest).map { rest.u16(0, $0.start()) } ?? rest).pyStrip()
+        let n = BrainRules.recallCWord.findall(slot).count
+        return n > 0 && n <= 4 && newWord(slot, ground)
+    }
+
     static func claims(_ sentence: String, _ ground: Ground, first: Bool) -> Bool {
         let t = BrainRules.recallCDash.sub(MemoryRules.straight(sentence)) { m in m.group(1)! + ", " }
+        if first && yourThing(t, ground) { return true }
         if !unshown(t, ground) || slotClaim(t, ground) { return slotClaim(t, ground) }
         if BrainRules.recallCFrame.found(t) || (first && fragment(t)) { return true }
         if let m = BrainRules.recallCCopula.match(t) ?? BrainRules.recallCHedged.match(t), valueFirst(t.u16(m.end()), ground) {
             return true
         }
         if let m = BrainRules.recallCThird.match(t), unshown(t.u16(m.end()), ground, lead: false) { return true }
-        return t.pyRStrip().hasSuffix("?") && BrainRules.recallCYesno.found(t)
+        if t.pyRStrip().hasSuffix("?") && BrainRules.recallCYesno.found(t) { return true }
+        return first && factNumber(t, ground)
     }
 
     /// Tier 2: one piece of her streamed reply, sentence by sentence; a sentence in a claim shape goes. `seen` is how
