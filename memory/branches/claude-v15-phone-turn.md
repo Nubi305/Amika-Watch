@@ -1223,3 +1223,13 @@ No test in AmikaPhoneUITests sends talk_request: OnboardingUITests uses -AmikaUI
 With the replay following the Watch's talkId rule, the default 2,000 seeds no longer hit the double line; the named tests and the random door test catch it. `AMIKA_INTERLEAVINGS=10000` found a (b) failure, shortest script [.talk(chunks: 1), .wipe, .arrive(5), .again(6), .swap(1)]: a made-up first part from before a wipe reached the Watch after it. Adding `for id in droppedAt.keys { finished.insert(id) }` fixed (b) but broke r49_3_theDroppedTalksGoWhenTheLastRunEnds (texts(0) was []), so that line was removed. The final version passes 10,000 seeds in about 39 s.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19844 tool","722d2df1:L19888 tool","722d2df1:L19902 agent","722d2df1:L19912 agent","722d2df1:L19948 agent","722d2df1:L19949 tool"],"by":["claude-code"]} -->
+
+## F-phone-turn-17704 A pre-wipe Watch Talk's late resend after the wipe ends is held about 6-7 s and answered by nothing
+Replay probe (L20034): a lone resent chunk from a Talk begun before the wipe, arriving after wipeEnds, reaches .proceedWithGaps after about 6-7 s (three gap requests). The wipe blocks every turn seen before it, so the answer step is skipped: nothing is transcribed, answered, sent or stored, and the audio is dropped. The Talk still opens and closes a turn record and ends the busy notice. The earlier claim that it 'never completes' was wrong (L20085). Recorded as KNOWN_ISSUES (f) in 53bc987b; the lead ruled to leave it alone. A guard (in answerAudio, return before busyNotice.turnTaken() when gone(id)) is offered, not built.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20034 tool","722d2df1:L20085 agent","722d2df1:L20080 tool","722d2df1:L20113 agent"],"by":["claude-code"]} -->
+
+## F-phone-turn-17705 Replay probe for the Watch door: a temporary test over WatchTurnInterleavingTests.World
+A temporary test in AmikaCore/Tests/AmikaCoreTests built Round52KeptReplyTests.folder() and WatchTurnInterleavingTests.World(folder:), then printed queues, dropped, finished, answers, ends and got. Build with `swift build --package-path AmikaCore --build-tests`; run with `swift test --package-path AmikaCore --skip-build --filter ZZProbeTmp`. Delete the file after use.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20029 agent","722d2df1:L20034 tool","722d2df1:L20039 agent"],"by":["claude-code"]} -->
