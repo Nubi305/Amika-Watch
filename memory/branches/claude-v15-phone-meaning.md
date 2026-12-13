@@ -153,3 +153,8 @@ Measured on the round 2 rig (L1359): first sentence p50 alone 1.078 s; gated 0.9
 The second blind veto set (`tests/data/meaning_veto_pairs2.json`) was first written with 17 facts of two words (for example 'Is married'). The validator now enforces 3 to 15 words per fact and 4 to 25 per said line, and the rerun passed with 40 per class.
 
 <!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1333 subagent"],"by":["claude-code"]} -->
+
+## F-build-2504 Editing Swift files during swift test aborts the build
+Editing a Swift file while `swift test` is building makes SwiftPM abort with "modified during the build". Wait for the build to finish before editing Swift files.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
