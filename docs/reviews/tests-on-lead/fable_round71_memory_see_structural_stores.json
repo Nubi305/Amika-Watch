@@ -1,0 +1,2261 @@
+{
+ "note": "Round 71 blind stores for memory-see 1dd8db46 (the structural Forget sheet): a stranger's 24 made-up stores, written without the repo; pushed before the run; run once. Each: the line he said (the fact's source turn), the fact as noted, in 8 a second thing told in the same line, and 17 tagged rows.",
+ "stores": [
+  {
+   "id": 1,
+   "said": "i've got plot 37 down at the allotments",
+   "anchor": "His allotment plot is number 37.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "I've got plot 37 down at the allotments.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My allotment plot is number 37.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "plot thirty-seven, that's mine. it's the one by the water trough at the allotments",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "At the allotments he has plot no. 37, near the water trough.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "my house number is 37",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "He catches the number 37 bus to the allotments.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "i turn 37 this year",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my father-in-law's allotment plot is number 37 as well, at a different site",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "Allotment plot number 37 at Marsh Lane belongs to Gethin, not to him.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i can never remember my plot number when the committee asks",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "they painted the plot numbers on new posts at the allotments last week",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "His allotment plot was number 14 before he moved to a bigger one.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "the boiler man is coming on friday between ten and twelve",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His niece Petra is learning the cello.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i had leek soup for lunch again",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He parks on level 3 of the Carver Street car park.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we watched a film about lighthouses last night",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "said": "tuesdays at seven i've got badminton, every week",
+   "anchor": "She plays badminton every Tuesday at seven.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "Tuesdays at seven I've got badminton, every week.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "I play badminton every Tuesday at seven.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "badminton's my tuesday thing. seven pm, never miss it",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "Every Tues at 7pm she is at badminton, at the leisure centre.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i put the bins out every tuesday at seven in the morning",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "She phones her mother every Tuesday at seven.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "there's a quiz at the Anchor every tuesday at seven that i sometimes go to",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my cousin Lotte plays badminton every tuesday at seven over in Dunmere",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "Her manager also plays badminton every Tuesday at seven, at a different club.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i need new shuttles before badminton",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "badminton was cancelled this week because of the floor",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "badminton's moved to wednesdays at half six from next month",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my passport runs out in 2031",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She has two cats, Mabel and Stoker.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i burnt the rice again tonight",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her flat is on the fourth floor of Larch House.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the plumber quoted me 180 for the tap",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "said": "we've got four ducks out the back",
+   "anchor": "They keep four ducks in the back garden.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "We've got four ducks out the back!",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "We keep four ducks in the back garden.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "there are 4 ducks in our garden now. all runner ducks",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "Four ducks live in their back garden; they are runner ducks.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "we keep four bikes in the back garden under a tarp",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "They have four grandchildren.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "we keep four deckchairs in the shed",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "the couple next door keep four ducks too, you hear them at dawn",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "Four ducks are kept in the back garden of the vicarage; those are the vicar's.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "the ducks got into the vegetable bed again",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i have to shut the ducks in before dark",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "They kept six ducks until a fox took two last spring.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "our car failed its test on the brakes",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Their son Emrys lives in a town called Halloway.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we're having the roof looked at on the 21st",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "They do the big shop on Friday evenings.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i can't find my reading glasses anywhere",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "said": "my brother corin shoes horses for a living, he's a farrier",
+   "anchor": "His brother Corin is a farrier.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "My brother Corin shoes horses for a living, he's a farrier.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My brother Corin is a farrier.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "corin, that's my brother, he's been a farrier about ten years",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "Corin, his brother, works as a farrier and shoes horses.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i trained as a farrier myself for a year before giving it up",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "He lives on Farrier Street.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "the pub i like is the Farrier's Arms",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my wife's brother is a farrier too, funnily enough",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "A bloke at his work has a brother who is a farrier as well.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i should ring my brother and ask how the job's going",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "corin's work keeps him out in all weathers",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "His brother Corin was a welder before he retrained.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "i've got the dentist at quarter past three on monday",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He supports a rugby side called Penhallow.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the washing machine is making that noise again",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His mother turns 80 in May.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i bought twelve tins of paint for the fence",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "said": "the door code at my studio is 6290 and my optician is on tanner row",
+   "anchor": "The door code at her studio is 6290.",
+   "two_things": true,
+   "sibling": "Her optician is on Tanner Row.",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "The door code at my studio is 6290 and my optician is on Tanner Row.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "The door code at my studio is 6290.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "studio door, it's six two nine zero. you press the star after",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "To get into her studio she keys in 6-2-9-0 on the door.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "the last four digits of my phone are 6290",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her studio's alarm contract number ends in 6290.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my bike lock code is 6290",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "the caretaker's door code is 6290 for the store room, he told me by accident",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The door code 6290 is for Ansel's studio upstairs, not hers.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i got locked out of the studio because i blanked on the code",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "they're supposed to change the door code at the studio every year",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "the studio door code was 4471 until they reset it in june",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "i'm meeting Roswitha for lunch at one",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She drinks oat milk in her tea.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my kiln takes about eleven hours to cool",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her nephew lives in a village called Stoke Avery.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i need to post that parcel before five",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "said": "i'm at halden and pryce these days, the timber yard, that's where i work",
+   "anchor": "He works at Halden and Pryce, the timber yard.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "I'm at Halden and Pryce these days, the timber yard, that's where I work.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "I work at Halden and Pryce, the timber yard.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "my job's at the timber yard. Halden & Pryce, out on the ring road",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "His employer is Halden & Pryce, a timber yard on the ring road.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i bought my decking from halden and pryce",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "He parks behind Halden and Pryce on match days.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "halden and pryce sponsor my darts team",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my stepson works at halden and pryce, the timber yard, in the office",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "Their neighbour Wilf works at Halden and Pryce, the timber yard.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i'm thinking of asking for more hours at work",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "the place i work is shutting for a week at christmas",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He worked at Morrow Brothers, a builders' merchant, before his current job.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my knee's been playing up since sunday",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He has a caravan pitched at Sandle Bay.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i owe Dessie twenty quid for the tickets",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His favourite meal is lamb hotpot.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the clocks go back this weekend, don't they",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "said": "my birthday's the ninth of march",
+   "anchor": "Her birthday is the ninth of March.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "My birthday's the ninth of March!",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My birthday is the ninth of March.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "i was born on 9 march, so i'm a pisces apparently",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "She celebrates her birthday on 9th March. She is a Pisces.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "my driving test is the ninth of march",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her wedding anniversary is the ninth of March.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "the ninth of march is when my lease runs out",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my godson's birthday is the ninth of march too",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The ninth of March is the birthday of the receptionist at her work.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i don't want a fuss for my birthday this year",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "everyone always forgets my birthday",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "for years my passport had my birthday down wrong, as the nineteenth of march",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "i've got 14 days of leave left",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She sings alto in a choir.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the cat brought a frog in this morning",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her hairdresser is called Yevgenia.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i'm trying to cut down on sugar",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "said": "i pay 640 a month for the flat and my cousin delphine lives on a houseboat",
+   "anchor": "He pays 640 a month in rent for the flat.",
+   "two_things": true,
+   "sibling": "His cousin Delphine lives on a houseboat.",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "I pay 640 a month for the flat and my cousin Delphine lives on a houseboat.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "I pay 640 a month in rent for the flat.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "rent's six hundred and forty. goes out on the first, for the flat",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "The flat costs him 640 per month in rent, paid on the first.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i pay 640 a year for the car insurance",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "His flat is 640 square feet.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "i got 640 back from the tax office",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "a bloke at work pays 640 a month for his flat too and it's twice the size",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The rent of 640 a month is what the tenant upstairs pays for her flat.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "the rent on the flat is due again",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i think the rent's fair for round here",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "His rent for the flat was 595 a month until the increase in April.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "i start at six tomorrow so early night",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He plays bass in a covers band called the Low Tides.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my phone screen cracked on the bus",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His sister Anwen is expecting in February.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "there's a market on in the square every second saturday",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "said": "teal's my favourite colour",
+   "anchor": "Her favourite colour is teal.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "TEAL'S MY FAVOURITE COLOUR.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My favourite colour is teal.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "if i have to pick a colour i always go for teal. that blue-green",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "Teal is the colour she likes best, the blue-green shade.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "my front door is teal",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her car is teal.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "i bought a teal raincoat",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my nan's favourite colour is teal as well",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "Teal is the favourite colour of her friend Isolde.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i always get asked my favourite colour at those team things",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "they didn't have the sofa in my favourite colour",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "when i was little my favourite colour was orange",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "the bus was twenty minutes late",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She works three days a week at a print shop.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i'm seeing Dorrie on the 15th",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her brother lives at 8 Quarry Bank.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i can't stand coriander",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "said": "the dog's called bramble",
+   "anchor": "His dog is called Bramble.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "The dog's called Bramble",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My dog is called Bramble.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "bramble, that's my dog. she's a lurcher",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "He has a dog named Bramble, a lurcher.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i live on bramble close",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "His boat is called Bramble.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "i make bramble jelly every autumn",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "our neighbour's dog is called bramble too, which gets confusing in the park",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The dog called Bramble at the garage is the mechanic's.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "the dog needs her jabs",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i can't think why i picked that name for the dog",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "His dog was called Pip by the shelter before he renamed her.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "i've got a hospital appointment at 10:20 on the third",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He drives a delivery van for a firm called Orlick Freight.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the gutters need clearing before winter",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His wife's name is Sunniva.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i won fifteen quid on the raffle",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "said": "i'm allergic to walnuts and i park in bay 16 at work",
+   "anchor": "She is allergic to walnuts.",
+   "two_things": true,
+   "sibling": "She parks in bay 16 at work.",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "i'm allergic to walnuts and i park in bay 16 at work.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "I am allergic to walnuts.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "walnuts set me off. proper allergy, i carry a pen for it",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "She has a walnut allergy and carries an adrenaline pen.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i painted the cupboards a colour called walnut",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her dining table is made of walnut.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my street is Walnut Grove",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my nephew is allergic to walnuts so we never have them in at christmas",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "Her supervisor Brannoch is allergic to walnuts as well.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i always have to tell the waiter about my allergy",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i left my allergy pen at home today",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She used to think she was allergic to hazelnuts, but the tests cleared those.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "the meeting's been pushed to half two",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She grew up with three sisters.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i've nearly finished that jigsaw of the harbour",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her vet is a practice called Greenlow.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i walked nine thousand steps today",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "said": "every august we're up at lake orrin, the whole family",
+   "anchor": "He and his family go to Lake Orrin every August.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "Every August we're up at Lake Orrin, the whole family.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My family and I go to Lake Orrin every August.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "august means lake orrin for us. two weeks in the same cabin",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "Each Aug. the family holidays at Lake Orrin, in the same cabin.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i've got a painting of lake orrin in the hall",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "He proposed to his wife at Lake Orrin.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "i swam across lake orrin for charity once, in june",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my sister-in-law's lot go to lake orrin every august too, we wave across the water",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The scout troop goes to Lake Orrin every August; they camp on the north shore.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i should book the cabin for our august trip",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "the kids are already asking about the lake",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "Until 2019 he and his family went to Port Sennel every August instead.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "the car's due a service at 40,000 miles",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He coaches the under-tens on Saturday mornings.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i've been getting headaches in the afternoons",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His accountant is a woman called Ms Varga-Lind.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we had fish pie for tea",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "said": "my aunt odile's got her own bakery over in fenwick",
+   "anchor": "Her aunt Odile owns a bakery in Fenwick.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "My aunt Odile's got her own bakery over in Fenwick.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My aunt Odile owns a bakery in Fenwick.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "the bakery in fenwick, that's my aunt's. odile's had it since i was a kid",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "Odile, her aunt, is the owner of a bakery in the town of Fenwick.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i went to school in fenwick",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her aunt Odile owns a small flat in Fenwick.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my first job was at a bakery in fenwick, a different one",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my friend Jory's aunt owns a bakery in fenwick too, down the other end of the high street",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The bakery in Fenwick by the station is owned by a man called Tobiah.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "my aunt's been run off her feet at the shop",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i keep meaning to visit my aunt's place",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "Her aunt Odile owned a cafe in Stowbridge before she sold it.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my rent goes up by 30 in the new year",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She cycles to work along the towpath.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i've got choir at half seven on wednesday",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her uncle Ferris keeps bees.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the heating packed in over the weekend",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "said": "my train leaves at 7:42 every morning and i take my coffee black",
+   "anchor": "His train leaves at 7:42 every morning.",
+   "two_things": true,
+   "sibling": "He takes his coffee black.",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "My train leaves at 7:42 every morning and I take my coffee black",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My train leaves at 7:42 every morning.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "i'm on the seven forty-two. every morning, platform two",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "Each morning he catches the 07:42 train from platform two.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i clocked 7:42 for the mile last week",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "His evening train home gets in at 7:42.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "the parking ticket i got was stamped 7:42",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my boss's train leaves at 7:42 every morning too, so i can't escape her",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The train that leaves at 7:42 every morning from the other platform is the one Eskil takes.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "my train was late again this morning",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i nearly missed my morning train",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "they've retimed my morning train to 7:36 from january",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "i need to renew the tv licence",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He has a twin sister called Ottoline.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we're at my in-laws on the 26th",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His desk is on the second floor, by the window.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i've started doing the crossword at lunch",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "said": "i'm a chemistry teacher, up at the secondary school",
+   "anchor": "She teaches chemistry at the secondary school.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "I'm a chemistry teacher, up at the secondary school.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "I teach chemistry at the secondary school.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "teaching's my job. chemistry, mostly years nine to eleven",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "She is a secondary school teacher; her subject is chemistry.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i did chemistry at university",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "She bought a chemistry set for her nephew.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "i'm reading a book about the history of chemistry",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my husband teaches chemistry too, at the college",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "Chemistry at the secondary school in the next town is taught by her friend Maren.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i've got a pile of marking for my classes",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "the kids in my lab were wild today",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She taught biology for her first three years before switching subject.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "i'm getting the 5:15 ferry on saturday",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her garden has two apple trees.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my back's stiff from sitting all day",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She has a tortoise named Gladstone.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i still owe the window cleaner eighteen pounds",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "said": "i take a size eleven shoe",
+   "anchor": "His shoe size is eleven.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "I  take a size eleven shoe.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My shoe size is eleven.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "shoes, i'm an 11. wide fit if they have it",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "He wears size 11 shoes, wide fitting.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i live at number eleven",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "He has eleven pairs of shoes.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my ring size is eleven, weirdly",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my lad's shoe size is eleven already and he's fourteen",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "Size eleven is the shoe size of his walking partner, Osric.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "shops never have my shoe size",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i had to order boots online because of my size",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "His shoe size was ten and a half before his feet spread.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "the match kicks off at three",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He volunteers at a food bank on Mondays.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i've got 62 pounds left till payday",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His doctor is Dr Halloran-Imai at the Mill Road surgery.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i'm growing tomatoes on the windowsill",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "said": "my wifi password is plumtree88 and i volunteer at the hospice shop on saturdays",
+   "anchor": "Her wifi password is plumtree88.",
+   "two_things": true,
+   "sibling": "She volunteers at the hospice shop on Saturdays.",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "My wifi password is plumtree88 and I volunteer at the hospice shop on Saturdays.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My wifi password is plumtree88.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "for the wifi you type plumtree, all lower case, then 88",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "The password for her home wifi is plumtree followed by 88.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "my email address starts plumtree88",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her username on the library site is plumtree88.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my laptop login is plumtree88 too, which i know is bad",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my mum's wifi password is plumtree88, i set it up for her",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The lodger's wifi password for the annexe router is plumtree88 as well.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "guests always ask for the wifi password",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i wrote the wifi password on a sticky note somewhere",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i changed the wifi password, it was just orchard2 before",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my smear test is at 11:40 on the ninth",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She has a son called Caspian who is seven.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i've run out of stamps",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her favourite biscuit is a ginger nut.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the neighbours had a skip delivered at six this morning",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "said": "old radios, that's what i collect",
+   "anchor": "He collects old radios.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "Old radios, that's what I collect!",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "I collect old radios.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "my hobby's vintage wireless sets. i've got about thirty old radios now",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "Collecting vintage radios is his hobby; he owns around thirty.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "there's a shop called Old Radios on Pike Street i walk past",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "He wrote an article about old radios for the parish magazine.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "i sold two old radios for my uncle when he moved",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my grandad collects old radios too, that's who i got it from",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The man who runs the repair cafe collects old radios.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i've run out of shelf space for the collection",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i found a nice one for my collection at a car boot sale",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He collected model trains before he switched to his current hobby.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my eye test is on the 12th at ten",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He lives with his partner Ines on Coldharbour Lane.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the bin lorry woke me up",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He takes two sugars in his tea.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i did 40 lengths at the pool",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "said": "the gym costs me 29 pounds a month",
+   "anchor": "Her gym membership costs 29 pounds a month.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "the gym costs me 29 pounds a month...",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My gym membership costs 29 pounds a month.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "i'm paying twenty-nine quid monthly for the gym. off-peak only",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "She pays 29 pounds per month for an off-peak gym membership.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "my phone contract costs 29 pounds a month",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her gym locker is number 29.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "i spent 29 pounds on gym leggings",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my flatmate's gym membership costs 29 pounds a month too but hers includes the pool",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "Her colleague Marit's gym membership also costs 29 pounds a month.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i should cancel the gym, i never go",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "the gym put their prices up again",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "Her gym membership cost 24 pounds a month last year.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "i'm on lates all next week",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She was best woman at her friend Tamsin's wedding.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the oven takes ages to get to 200",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her parents live in a bungalow in Eastmoor.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i've booked the hairdresser for four on friday",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "said": "my daughter imre starts school on the fourth of september and our bin day is thursday",
+   "anchor": "His daughter Imre starts school on the fourth of September.",
+   "two_things": true,
+   "sibling": "His bin day is Thursday.",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "My daughter Imre starts school on the fourth of September and our bin day is Thursday.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My daughter Imre starts school on the fourth of September.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "imre's first day at school is 4 september. she's so excited",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "On 4th Sept. his daughter Imre has her first day of school.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "my new contract starts on the fourth of september",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "His daughter Imre has a dentist appointment on the fourth of September.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "the fourth of september is when the roadworks start outside ours",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my mate Calder's daughter starts school on the fourth of september too",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The childminder's son starts school on the fourth of September.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "we still need to buy imre's school uniform",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i'm nervous about my daughter's first day",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "the school wrote to say imre's start date has moved to the sixth of september",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "i've got a flat tyre on the bike",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He works nights at a cold store.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my mum's coming to stay for 10 days",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His best friend is called Lubomir.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i fancy a curry tonight",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "said": "nine every night, that's when i take my tablets",
+   "anchor": "She takes her tablets at nine every night.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "Nine every night, that's when I take my tablets.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "I take my tablets at nine every night.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "tablets are a 9pm job. every night with a glass of water",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "Her tablets are taken nightly at 9 pm, with water.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i lock the back door at nine every night",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "She phones her son at nine every night.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "the heating clicks off at nine every night",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my dad takes his tablets at nine every night as well, i ring to remind him",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The lady she cares for takes her tablets at nine every night.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i forgot my tablets yesterday",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i need to reorder my tablets from the chemist",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She took her tablets at seven in the morning until the doctor changed it.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my granddaughter's recital is on the 18th",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She knits blankets for a charity called Warm Welcome.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the 52 bus doesn't run on sundays any more",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her late husband was called Aldous.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i had a lovely bit of haddock for lunch",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "said": "my landlord is mr astbury and i'm learning the trombone",
+   "anchor": "His landlord is Mr Astbury.",
+   "two_things": true,
+   "sibling": "He is learning the trombone.",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "My landlord is Mr Astbury and I'm learning the trombone!",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "My landlord is Mr Astbury.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "the bloke i rent from is called Astbury. Mr Astbury, never his first name",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "He rents from a Mr Astbury, who is his landlord.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "my old maths teacher was mr astbury",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "He buys his paper at Astbury's newsagent.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "i live on astbury road, which is a coincidence",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my sister's landlord is mr astbury too, he owns half the street",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "Mr Astbury is the landlord of the couple in flat 2.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i need to email my landlord about the damp",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "the landlord's coming round to look at the boiler",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "His landlord was Mrs Peverell until she sold the building.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "i've got an interview on tuesday at 2:30",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He is vegetarian.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my bike got nicked from outside the station",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His grandmother lives in a care home called Elm Court.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i slept about five hours last night",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "said": "carrowmere's where i was born",
+   "anchor": "She was born in Carrowmere.",
+   "two_things": false,
+   "sibling": "",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "Carrowmere's where I was born.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "I was born in Carrowmere.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "i'm from carrowmere originally. born there, in the old cottage hospital",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "Her birthplace is Carrowmere; she was born at the cottage hospital.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i got married in carrowmere",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "She buys her wool from a shop in Carrowmere.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my car broke down in carrowmere last winter",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my husband was born in carrowmere too, that's partly how we got talking",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The vet was born in Carrowmere.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "i haven't been back to where i was born in years",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "people never know where my home town is",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "An old record wrongly gave her place of birth as Dunmere.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "the book group meets on the first monday of the month",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She has a blue hatchback with a dent in the door.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i paid 3.80 for a coffee this morning",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her daughter Rhiannon is training as a midwife.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i keep losing my keys",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 24,
+   "said": "i run six miles every sunday and my library card ends in 5503",
+   "anchor": "They run six miles every Sunday.",
+   "two_things": true,
+   "sibling": "Their library card ends in 5503.",
+   "rows": [
+    {
+     "kind": "line",
+     "text": "I run six miles every Sunday and my library card ends in 5503.",
+     "tag": "repeat_exact"
+    },
+    {
+     "kind": "line",
+     "text": "I run six miles every Sunday.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "sunday's my long run. 6 miles along the canal",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "Every Sunday they go for a six-mile run by the canal.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "i live six miles from the office",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "They cycle six miles every Sunday evening to their gran's.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "it's six miles to the nearest cinema from mine",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "my partner runs six miles every sunday too, but much faster",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "fact",
+     "text": "The harriers club run six miles every Sunday; that is the club's run, not theirs.",
+     "tag": "someone_else"
+    },
+    {
+     "kind": "line",
+     "text": "my legs are wrecked after my sunday run",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i nearly skipped my run this week",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "i've upped my sunday run to eight miles now",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my shift starts at 6:45 tomorrow",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "They share a house with two friends, Bex and Olumide.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "i'm saving for a trip to the coast",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Their favourite film is about a lighthouse keeper.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the landlady wants the meter read by the 30th",
+     "tag": "far"
+    }
+   ]
+  }
+ ]
+}

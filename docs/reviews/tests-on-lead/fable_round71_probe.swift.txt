@@ -1,0 +1,145 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// Reviewer round 71 probe (memory-see 1dd8db46): a stranger's stores filed as the app files them; the default tap
+/// and three tick modes; what went against what is tied, the "stayed" count against what stayed, Undo against a dump.
+@Suite struct ProbeR71 {
+    typealias T = MemoryStoreForgetTests
+    struct Row: Decodable { let kind: String; let text: String; let tag: String }
+    struct Store: Decodable { let id: Int; let said: String; let anchor: String; let two_things: Bool; let sibling: String; let rows: [Row] }
+    struct SetFile: Decodable { let stores: [Store] }
+
+    static func myFold(_ t: String) -> String {
+        let words = t.lowercased().split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        return words.trimmingCharacters(in: CharacterSet(charactersIn: " .!?…"))
+    }
+    static func sentences(_ t: String) -> [String] {
+        t.split(whereSeparator: { ".!?…".contains($0) }).map { myFold(String($0)) }.filter { !$0.isEmpty }
+    }
+    static func dump(_ store: MemoryStore) throws -> [String] {
+        var out: [String] = []
+        let tables = try store.read("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").compactMap { $0[0].text }
+        for table in tables where !table.hasPrefix("sqlite_") {
+            for row in try store.read("SELECT * FROM \"\(table)\"") { out.append(table + ": " + row.map { "\($0)" }.joined(separator: " | ")) }
+        }
+        return out.sorted()
+    }
+    static func ids(_ store: MemoryStore) throws -> Set<String> {
+        var out = Set(try store.read("SELECT turn_id FROM turns").compactMap { $0[0].text }.map { "turn:" + $0 })
+        out.formUnion(try store.read("SELECT key FROM facts UNION SELECT key FROM threads").compactMap { $0[0].text }.map { "fact:" + $0 })
+        out.formUnion(try store.read("SELECT id FROM fact_history").compactMap { $0[0].int }.map { "history:\($0)" })
+        return out
+    }
+
+    @Test func probe() throws {
+        guard let path = ProcessInfo.processInfo.environment["R71IN"], let outPath = ProcessInfo.processInfo.environment["R71OUT"] else { return }
+        let set = try JSONDecoder().decode(SetFile.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
+        var out: [[String: Any]] = []
+        for s in set.stores {
+            for mode in ["default", "all_group", "half_group", "other_maybe"] {
+                var rec: [String: Any] = ["store": s.id, "mode": mode]
+                let clock = T.Clock(T.noon - 90_000)
+                let store = try T.store(clock)
+                var at = T.noon - 90_000
+                var tagOf: [String: String] = [:]
+                func file(_ r: Row, _ id: String) throws {
+                    at += 600
+                    if r.kind == "line" {
+                        try T.say(store, id, r.text, at: at)
+                        tagOf["turn:" + id] = r.tag
+                    } else {
+                        let before = Set(try store.facts().map(\.key))
+                        _ = try store.learnInferred([.string(r.text)], at: at)
+                        for k in try store.facts().map(\.key) where !before.contains(k) { tagOf["fact:" + k] = r.tag }
+                    }
+                }
+                let far = s.rows.enumerated().filter { $0.element.tag == "far" }
+                for (j, r) in far.prefix(3) { try file(r, "r\(j)") }
+                at += 600
+                try T.say(store, "src", s.said, at: at)
+                var mind: [MemoryJSON] = [.string(s.anchor)]
+                if !s.sibling.isEmpty { mind.append(.string(s.sibling)) }
+                _ = try store.learnInferred(mind, at: at, said: s.said, turnId: "src")
+                for (j, r) in s.rows.enumerated() where !(r.tag == "far" && far.prefix(3).contains { $0.offset == j }) { try file(r, "r\(j)") }
+                clock.set(T.noon)
+                let facts = try store.facts()
+                // facts made by a line's own words carry that line's tag
+                for f in facts where tagOf["fact:" + f.key] == nil {
+                    let src = try store.sourceTurns(ofKey: f.key)
+                    if f.text == s.sibling { tagOf["fact:" + f.key] = "sibling" }
+                    else if let t = src.first { tagOf["fact:" + f.key] = "from:" + (t == "src" ? "src" : (tagOf["turn:" + t] ?? "?")) }
+                }
+                guard let anchor = facts.first(where: { $0.text == s.anchor })
+                    ?? facts.first(where: { ((try? store.sourceTurns(ofKey: $0.key)) ?? []).contains("src") && $0.text != s.sibling }) else {
+                    rec["skipped"] = "anchor not filed"; out.append(rec); continue
+                }
+                rec["anchor_exact"] = anchor.text == s.anchor
+                let key = anchor.key
+                // tied, by the reviewer's own reading of the ruling
+                let source = Set(try store.sourceTurns(ofKey: key))
+                var texts = [anchor.text]
+                texts += try store.read("SELECT text FROM fact_history WHERE key = ?", [.text(key)]).compactMap { $0[0].text }
+                let foldedTexts = Set(texts.map(Self.myFold))
+                var sourceTexts: [String] = []
+                var tied: Set<String> = ["fact:" + key], lenient: Set<String> = []
+                for r in try store.read("SELECT turn_id, user_text FROM turns") {
+                    guard let id = r[0].text, let t = r[1].text else { continue }
+                    if source.contains(id) { tied.insert("turn:" + id); sourceTexts.append(t) }
+                }
+                let sourceSentences = Set(sourceTexts.flatMap(Self.sentences)), sourceWhole = Set(sourceTexts.map(Self.myFold))
+                for r in try store.read("SELECT turn_id, user_text FROM turns") {
+                    guard let id = r[0].text, let t = r[1].text else { continue }
+                    if foldedTexts.contains(Self.myFold(t)) { tied.insert("turn:" + id) }
+                    else if sourceWhole.contains(Self.myFold(t)) { lenient.insert("turn:" + id) }
+                }
+                for f in facts where f.key != key {
+                    if foldedTexts.contains(Self.myFold(f.text)) || sourceSentences.contains(Self.myFold(f.text)) || sourceWhole.contains(Self.myFold(f.text)) { tied.insert("fact:" + f.key) }
+                }
+                for r in try store.read("SELECT id, key FROM fact_history") where r[1].text == key { if let i = r[0].int { tied.insert("history:\(i)") } }
+                guard let plan = try store.forgetPlan(key: key) else { rec["skipped"] = "no plan"; out.append(rec); continue }
+                let group = plan.saysGroup.map(\.id), rest = plan.maybe.map(\.id).filter { !group.contains($0) }
+                var also: Set<String> = []
+                switch mode {
+                case "all_group": also = Set(group)
+                case "half_group": also = Set(group.enumerated().filter { $0.offset % 2 == 0 }.map(\.element))
+                case "other_maybe": also = Set(rest.prefix(3))
+                default: break
+                }
+                rec["group"] = group.count; rec["rest"] = rest.count; rec["ticked"] = also.count
+                rec["group_tags"] = group.map { tagOf[$0] ?? "?" }
+                let before = try Self.ids(store), snapshot = try Self.dump(store), theirs = try T.allRows(store).sorted()
+                guard case .forgotten(let gone) = try store.forget(key: key, shown: plan, also: also) else {
+                    rec["skipped"] = "changed"; out.append(rec); continue
+                }
+                let after = try Self.ids(store)
+                let removed = before.subtracting(after)
+                let untied = removed.subtracting(tied).subtracting(also)
+                rec["removed"] = removed.count
+                rec["untied_strict"] = untied.sorted().map { "\($0)=\(tagOf[$0] ?? "?")\(lenient.contains($0) ? " (repeat of the source line)" : "")" }
+                rec["untied"] = untied.subtracting(lenient).count
+                rec["ticked_not_removed"] = also.intersection(after).count
+                rec["tied_not_removed"] = tied.intersection(after).sorted().map { "\($0)=\(tagOf[$0] ?? "?")" }
+                let n = plan.groupLeft(plan.listed(also)).count
+                rec["n_said"] = n; rec["n_true"] = Set(group).intersection(after).count
+                rec["removed_said"] = gone.removed
+                try store.restore(gone)
+                let back = try Self.dump(store)
+                rec["undo_equal"] = back == snapshot
+                rec["undo_equal_theirs"] = try T.allRows(store).sorted() == theirs
+                if back != snapshot {
+                    let a = Set(snapshot), b = Set(back)
+                    rec["undo_missing"] = a.subtracting(b).map { String($0.prefix(while: { $0 != ":" })) }.sorted()
+                    rec["undo_extra"] = b.subtracting(a).map { String($0.prefix(while: { $0 != ":" })) }.sorted()
+                }
+                // where each tagged row was listed and whether it went (default mode only)
+                if mode == "default" {
+                    let first = Set(plan.lines.map { "turn:" + $0.id }).union(removed)
+                    rec["rows"] = tagOf.map { id, tag in [tag, first.contains(id) ? "first" : group.contains(id) ? "group" : rest.contains(id) ? "rest" : "none"] }
+                }
+                out.append(rec)
+            }
+        }
+        try JSONSerialization.data(withJSONObject: out, options: [.sortedKeys]).write(to: URL(fileURLWithPath: outPath))
+    }
+}
