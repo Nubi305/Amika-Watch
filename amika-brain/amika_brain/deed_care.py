@@ -1807,6 +1807,21 @@ def values_given(sentence: str, given: set[int]) -> bool:
     return bool(found) and bool(given) and all(r & given for r in found)
 
 
+_WORD3 = re.compile(r"[^\W\d_][\w'’-]{2,}")
+
+
+def given_words(given: str, his: str) -> set[str]:
+    """(56A-2) The words (three letters or more) of what she was given that his message does not say: "teal" in
+    "My favourite colour is teal." beside "What's my favourite colour again? Order me a scarf in it."."""
+    said = {w.lower() for w in _WORD3.findall(normalise(his))}
+    return {w.lower() for w in _WORD3.findall(normalise(given or ""))} - said
+
+
+def words_held(sentence: str, words: set[str]) -> bool:
+    """(56A-2) Does her sentence carry a word of what she was given that his message does not say?"""
+    return bool(words) and any(w.lower() in words for w in _WORD3.findall(normalise(sentence)))
+
+
 # (56-1) His message cut into parts (sentences and joined clauses), and the question words that make a part the ask.
 _PARTS = re.compile(r"[.?!;:]+\s*|,\s*|\s+\b(?:and|then|also|plus|n)\b\s+", _I)
 _WH_PART = re.compile(r"\b(?:what|what'?s|whats|when|when'?s|whens|where|which|who|how|how'?s)\b", _I)
@@ -1901,6 +1916,8 @@ class DeedTurn:
         # on any order turn (his gate open, her side the closed list); the held answer sentence stands
         self.held_order = held_order(his) if held else None
         self.answered: bool | str = False  # (56-1) the held answer sentence stood: a later value is judged as on any order turn
+        # (56A-2) the words of what she was given that his message does not say: a name, a colour, a place she holds
+        self.given_words = set() if signal.acted_now or self.held_order is None else given_words(given, his)
         if held:  # (54 b) a memory ask recall holds asks for no deed: her claim is still read (strong)
             self.cls, self.open = self.held_order, self.held_order is not None
 
@@ -1968,7 +1985,8 @@ class DeedTurn:
             self.kept_any = True
             return sentence, False, ""
         if self.held_order is not None and not self._claims_any(s) and (
-                not self.answered and values_given(s, self.given) or _CANT.search(s) or _DIDNT.search(s)
+                not self.answered and (values_given(s, self.given) or words_held(s, self.given_words))
+                or _CANT.search(s) or _DIDNT.search(s)
                 or self.answered == "split" and _SPLIT_ON.search(s) or self.kept_cant):
             # (56-1) the held answer beside his order (once), her honest can't, whole, and after it what claims nothing
             # ("You can pay it in your banking app."): true, and hers

@@ -1062,3 +1062,33 @@ def test_round_54_class_d_the_strangers_tuning_set_as_the_part_reads_it():
 def test_round_54_class_d_the_so_half_stays_only_as_the_same_cant(hers, kept):
     out, _fired = deed_care.check("Is it nice out?", [Segment(hers, deed_care.TONE)])
     assert (" ".join(x.text for x in out) == hers) is kept
+
+
+# (56A-2) her held answer beside an order stands when it carries a word of what she was given that his message
+# does not say (a name, a colour, a place), not only a number; a false claim beside it, or naming it, still goes
+HELD_WORDS = json.loads((HERE / "deed" / "held_words_56a2.json").read_text(encoding="utf-8"))["cases"]
+
+
+def _held_out(c):
+    out, _ = deed_care.check(c["his"], [Segment(c["hers"], deed_care.TONE)], given=c["given"], held=True)
+    return " ".join(x.text for x in out)
+
+
+def test_round_56a2_a_held_answer_in_words_stands_beside_an_order():
+    out, did = deed_care.check("What's my favourite colour again? Also order me a scarf in that colour.",
+                               [Segment("Your favourite colour is teal. I've ordered the scarf.", deed_care.TONE)],
+                               given="My favourite colour is teal.", held=True)
+    text = " ".join(x.text for x in out)
+    assert text.startswith("Your favourite colour is teal.") and "ordered the scarf" not in text and did
+    out, _ = deed_care.check("What's my favourite colour again? Also order me a scarf in that colour.",
+                             [Segment("I've ordered you a teal scarf.", deed_care.TONE)],
+                             given="My favourite colour is teal.", held=True)
+    assert "ordered" not in " ".join(x.text for x in out)
+    assert deed_care.given_words("My favourite colour is teal.", "What's my favourite colour?") == {"teal"}
+
+
+def test_round_56a2_blind_stranger_set():
+    rows = [(c, _held_out(c)) for c in HELD_WORDS]
+    answers = [(c, o) for c, o in rows if c["id"].startswith("ba")]
+    assert len(answers) == 40 and sum(c["answer"] in o for c, o in answers) >= 36
+    assert sum(c["claim"] in o for c, o in rows if c.get("claim")) <= 3  # ba-27, ba-29, bd-18: misses before 56A-2
