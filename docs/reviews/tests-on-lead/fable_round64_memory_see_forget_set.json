@@ -1,0 +1,2683 @@
+{
+ "note": "Round 64 blind set for memory-see 24b99437 (Forget). Written by a stranger sub-agent that read no code, fixture or test; made-up text only. Pushed before memory-see was built or its rule's code opened (its docs/KNOWN_ISSUES.md text and StrangerSetTests.swift, the harness, were read to brief the format). stores: an anchor fact, 2 or 3 rows that state its value (tag same_words / own_way), 15 rows that must stay (6 near misses by tag, 9 far). utterances: 40 whole-utterance forget asks, 40 look-alikes in four classes.",
+ "stores": [
+  {
+   "id": 1,
+   "value": "4417",
+   "anchor": "His locker code is 4417.",
+   "states": [
+    {
+     "kind": "line",
+     "text": "my locker code is 4417 by the way",
+     "tag": "same_words"
+    },
+    {
+     "kind": "fact",
+     "text": "The combination for his gym locker is 44-17.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "to get into my locker you punch in four four one seven",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "His locker is on the second floor of the swimming baths.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "I took the 4417 bus home tonight because the tram was down",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "His library card number is 44170.",
+     "tag": "longer"
+    },
+    {
+     "kind": "line",
+     "text": "the parcel reference was 4417-22, I wrote it on my hand",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "His old locker code was 2951.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "I keep forgetting my locker code, it's embarrassing",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He drinks oolong tea in the mornings.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my knee's been aching since the hike on Sunday",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His niece Clementine plays the cello.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I'm thinking of repainting the hallway a pale yellow",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He is saving up for a canoe.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we had lentil soup for dinner again",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His landlord is called Mr. Abernathy-Pell.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I've got a train to catch to Dunmarrow next weekend",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He dislikes coriander.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "value": "9026",
+   "anchor": "Her allotment gate code is 9026.",
+   "states": [
+    {
+     "kind": "fact",
+     "text": "The allotment gate code she uses is 9026.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "you get through the gate at the allotments with nine-oh-two-six",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "the keypad on the allotment gate, it's 90 26",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "The allotment gate sticks in wet weather.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "the allotment gate gets locked at dusk in winter",
+     "tag": "same_person"
+    },
+    {
+     "kind": "fact",
+     "text": "Her raffle ticket number was 9026.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "the serial on my strimmer is 19026-B",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "Before the committee changed it, the allotment gate code was 1175.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "did I ever tell you the allotment gate code? I can't recall",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She has a tortoise named Gulliver.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my brother-in-law is moving to Selby Cross in the spring",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She plays badminton on Tuesday evenings.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I burnt the toast three mornings running",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her favourite film is an old musical about sailors.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the boiler's been making a knocking noise",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She works part time at a florist.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I owe my friend Dorothea for the concert tickets",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She gets migraines when she skips lunch.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "value": "731",
+   "anchor": "His bike lock combination is 731.",
+   "states": [
+    {
+     "kind": "line",
+     "text": "my bike lock combination is 731",
+     "tag": "same_words"
+    },
+    {
+     "kind": "fact",
+     "text": "He opens his bicycle lock with seven-three-one.",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "His bike lock is a bright orange cable one.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "I'm in room 731 at the hotel this week",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "He catches the 7:31 train to work.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "the frame number on the bike is 73164",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "His previous bike lock combination was 246.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "what was my bike lock combination again, do you know?",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He is learning Portuguese at an evening class.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my mum's hip operation went fine",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His favourite pizza topping is artichoke.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I need to renew my passport before the summer",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He has a goldfish called Admiral.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the neighbours upstairs were drilling all morning",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He owes his cousin Thaddeus forty pounds.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I slept badly, kept waking up around four",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He volunteers at a charity bookshop on Saturdays.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "value": "840 a month",
+   "anchor": "Her rent is 840 a month.",
+   "states": [
+    {
+     "kind": "fact",
+     "text": "Her rent is 840 a month for the flat.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "I pay eight hundred and forty every month to the landlady for my place",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "rent's eight-forty monthly",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "Her rent is due on the first of each month.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "my car repair came to 840",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her council tax reference is 8401.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "Her rent used to be 765 a month.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my sister's rent is 1,150 a month, can you believe it",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "the rent is going up again, I just know it",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She has a parrot that whistles sea shanties.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I'm meeting Ingrid for coffee on Friday",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She is afraid of deep water.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my left wisdom tooth is coming through",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She collects enamel pin badges.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I finally finished that thousand-piece jigsaw",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her uncle Barnaby keeps goats.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "there's a new bakery opened by the canal",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She cycles to work when it's dry.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "value": "20593",
+   "anchor": "His employee badge number is 20593.",
+   "states": [
+    {
+     "kind": "fact",
+     "text": "His employee badge number at work is 20593.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "my staff ID's two-oh-five-nine-three",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "His employee badge has a photo of him with a beard.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "the odometer on the van read 20593 this morning",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "The support ticket he raised was number 205931.",
+     "tag": "longer"
+    },
+    {
+     "kind": "line",
+     "text": "the warranty code on the kettle is K20593X",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "His badge number at his previous job was 11872.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "I left my employee badge at home again today",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He bakes sourdough on Sundays.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my daughter's started judo",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He is allergic to cat hair.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we're going camping near Hartwick Falls in August",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His favourite author writes detective novels set on canal boats.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I should call the plumber about the kitchen tap",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He has a scar on his chin from a sledging accident.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the car failed its inspection on the rear tyres",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His grandmother taught him to knit.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "value": "25 milligrams",
+   "anchor": "She takes 25 milligrams of her blood pressure tablet each day.",
+   "states": [
+    {
+     "kind": "line",
+     "text": "I take 25 milligrams of my blood pressure tablet each day",
+     "tag": "same_words"
+    },
+    {
+     "kind": "fact",
+     "text": "Her daily dose for blood pressure is 25 mg.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "the doctor has me on twenty-five mg of the BP pill every morning",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "She takes her blood pressure tablet with breakfast.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "I put 25 milligrams of saffron in the paella, far too much",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her vitamin D capsules are 125 milligrams.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "She used to take 10 milligrams of her blood pressure tablet.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "I nearly forgot my blood pressure tablet this morning",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "should I ask the doctor about changing my blood pressure dose?",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She has two nephews who live on a farm.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my bicycle got a puncture outside the post office",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She loves pickled herring.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I'm reading a book about lighthouses",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her car is a small silver hatchback.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the choir concert is in the church hall",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She grew up speaking two languages at home.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I want to learn to make proper dumplings",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her neighbour Florian waters her plants when she is away.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "value": "6:45 am",
+   "anchor": "His yoga class starts at 6:45 in the morning.",
+   "states": [
+    {
+     "kind": "line",
+     "text": "my yoga class starts at 6:45 in the morning",
+     "tag": "same_words"
+    },
+    {
+     "kind": "fact",
+     "text": "He has yoga at quarter to seven a.m.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "yoga kicks off at 06:45 so I'm up before dawn",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "His yoga class is held above the old cinema.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "the first ferry leaves at 6:45 in the morning",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "His train ticket was booked for 16:45.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "His yoga class used to start at 7:30 in the morning.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "on Saturdays the yoga is later, 9:15",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "I can't remember what time yoga starts tomorrow",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He keeps a spare key under the blue flowerpot.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my aunt Philippa sent me a jar of plum jam",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He is a left-handed guitarist.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I've been getting heartburn after spicy food",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His car insurance renews in the autumn.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we're painting the fence this weekend",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He supports a small football club called Wexley Rovers.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I need to buy a present for my godson",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He prefers showers to baths.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "value": "March 14",
+   "anchor": "Her daughter's birthday is March 14.",
+   "states": [
+    {
+     "kind": "fact",
+     "text": "Her daughter's birthday is on March 14.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "my little girl was born on the fourteenth of March",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "14/3 is my daughter's big day, she turns nine",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "Her daughter wants a trampoline for her birthday.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "fact",
+     "text": "Her daughter is called Isolde.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "the plumber is coming on March 14 to fix the radiator",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "I'm away at the trade fair March 14 to 17",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "Her son's birthday is November 2.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "I still haven't planned anything for my daughter's birthday",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She drives a red pickup truck.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my boss wants the report rewritten",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She takes sugar in her coffee.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I twisted my ankle on the stairs",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her favourite holiday was a canal trip with her cousins.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the dog next door barks all night",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She banks with a small credit union.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I'm trying to cut down on crisps",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She sings in a folk group called the Tin Larks.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "value": "22 September",
+   "anchor": "His wedding anniversary is the 22nd of September.",
+   "states": [
+    {
+     "kind": "line",
+     "text": "our wedding anniversary is the 22nd of September",
+     "tag": "same_words"
+    },
+    {
+     "kind": "fact",
+     "text": "He and his wife got married on September 22.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "we tied the knot on 22/09, so that's the date I must never miss",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "For his wedding anniversary he usually books the same lakeside restaurant.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "my driving test is the 22nd of September",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "He once stayed at a guesthouse on 22nd of September Avenue.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "His parents' wedding anniversary is the 5th of June.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my brother's anniversary is the 30th of September",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "the wedding anniversary is coming up and I've bought nothing",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He has a bad shoulder from playing rugby.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I'm thinking of getting a second-hand piano",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His favourite biscuit is a ginger snap.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the roof over the porch is leaking",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He takes the stairs because lifts make him nervous.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my friend Casimir is visiting from abroad",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He pays his phone bill by direct debit.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I've started growing chillies on the windowsill",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His first job was washing dishes in a seaside café.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "value": "10 pm",
+   "anchor": "Her shift starts at 10 pm.",
+   "states": [
+    {
+     "kind": "fact",
+     "text": "Her shift at the warehouse starts at 10 pm.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "I clock on at 22:00",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "work begins at ten at night for me these days",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "Her shift is at a parcel warehouse.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "the film finished at 10 pm and I walked home",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her pharmacy closes at 10 pm.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "the last bus goes at 10:20 pm",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "On weekends her shift starts at 2 pm.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "I hate it when my shift starts so late",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She has a ginger kitten called Marmalade.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my granddad turned ninety last week",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She is training for a half marathon.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I've run out of washing powder",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her favourite soup is leek and potato.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we booked a cottage by the coast for Easter",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She wears reading glasses.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my savings account finally hit my target",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her friend Bettina teaches pottery.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "value": "Biscuit",
+   "anchor": "His dog is called Biscuit.",
+   "states": [
+    {
+     "kind": "line",
+     "text": "my dog is called Biscuit",
+     "tag": "same_words"
+    },
+    {
+     "kind": "fact",
+     "text": "Biscuit is the name of his spaniel.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "the pup answers to Biscuit, or Bisky when he's being good",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "His dog is afraid of the vacuum cleaner.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "I had a biscuit with my tea and felt guilty",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "He buys bread at Biscuit's Bakery on the corner.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "His previous dog was called Trumpet.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my sister's dog is called Pebble",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "the dog needs his jabs next month",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He works nights at a printing plant.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I've been craving mango all week",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His flat is on the top floor.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my cousin Leopold got engaged",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He wears a hearing aid in his right ear.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I want to visit the salt marshes again",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He pays for a gym he never goes to.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the washing machine flooded the kitchen",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His favourite card game is cribbage.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "value": "Marguerite",
+   "anchor": "Her sister's name is Marguerite.",
+   "states": [
+    {
+     "kind": "fact",
+     "text": "Her older sister's name is Marguerite.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "Marguerite, that's my sister, she rang last night",
+     "tag": "own_way"
+    },
+    {
+     "kind": "fact",
+     "text": "She has a sister called Marguerite.",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "Her sister is a midwife.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "my sister hates flying",
+     "tag": "same_person"
+    },
+    {
+     "kind": "fact",
+     "text": "Her old French teacher was also called Marguerite.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her colleague Marguerite-Anne runs the payroll.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "Her other sister is called Winifred.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "I should ring my sister more often",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She keeps her savings in a tin under the bed.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my car's making a rattling sound on hills",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She loves rhubarb crumble.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I've got a dentist check-up soon",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She plays the accordion badly but happily.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "our street is having a jumble sale",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her cat sleeps in the laundry basket.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I'm applying for a job at the museum",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She once hiked the whole Greywether Trail.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "value": "Tobias Lindqvist",
+   "anchor": "His physiotherapist is called Tobias Lindqvist.",
+   "states": [
+    {
+     "kind": "line",
+     "text": "my physiotherapist is called Tobias Lindqvist",
+     "tag": "same_words"
+    },
+    {
+     "kind": "fact",
+     "text": "He sees a physio named Mr. Lindqvist, first name Tobias.",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "His physiotherapist works from a clinic above the chemist.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "fact",
+     "text": "A man named Tobias Lindqvist sold him his caravan years ago.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "line",
+     "text": "Tobias Lindqvist-Marsh was in my class at school",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "His previous physiotherapist was Agnes Thorburn.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my wife's physio is a woman called Rosalind Pike",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "the physiotherapist gave me new stretches for my back",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He eats porridge with honey every morning.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I'm selling my old motorbike",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His daughter studies marine biology.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the heating bill was shocking this quarter",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He is scared of wasps.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we watched the fireworks from the hill",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He keeps tomatoes in a small greenhouse.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my watch strap snapped this morning",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His favourite seat on the bus is at the back.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "value": "Juniper",
+   "anchor": "Her cat's name is Juniper.",
+   "states": [
+    {
+     "kind": "fact",
+     "text": "Her tabby cat's name is Juniper.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "Juniper, my cat, knocked a glass off the table again",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "I named the kitty Juniper, Juni for short",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "Her cat is fourteen years old and mostly deaf.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "I planted a juniper bush by the gate",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her goddaughter is called Juniper.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "She gets her hair cut at Juniper & Sage Salon.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "Her other cat is named Moth.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "the cat's been off her food",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She commutes by ferry.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my dad's selling his boat",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She is saving for a deposit on a house.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I think I pulled a muscle at the climbing wall",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her favourite sandwich is egg and cress.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the printer at work is jammed again",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She was born during a snowstorm.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I'm knitting a scarf for my nephew",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She keeps a diary in green ink.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "value": "Henrietta Vance",
+   "anchor": "His boss is named Henrietta Vance.",
+   "states": [
+    {
+     "kind": "line",
+     "text": "my boss is named Henrietta Vance",
+     "tag": "same_words"
+    },
+    {
+     "kind": "fact",
+     "text": "He reports to Ms. Vance, Henrietta, at the office.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "Henrietta Vance runs our department, she's who I answer to",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "His boss cycles to work in all weather.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "Henrietta Vance is also the name of my mum's hairdresser, funny coincidence",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "His dentist is Dr. Henrietta Vance-Okoro.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "His boss at the old firm was Dermot Halloway.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my boss was in a foul mood today",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "do you remember who my boss is?",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He has a peanut butter sandwich every lunchtime.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I'm taking my mother to the garden centre",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His car is due a new clutch.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we adopted two guinea pigs",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He plays chess by post with a friend in Karrowby.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my eyes have been itchy with the pollen",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He rents a garage for his tools.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I can't decide between the blue coat and the grey one",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His son plays the trombone.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "value": "Port Wendry",
+   "anchor": "Her brother lives in Port Wendry.",
+   "states": [
+    {
+     "kind": "fact",
+     "text": "Her brother lives in Port Wendry with his family.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "my brother's place is over in Port Wendry",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "Port Wendry's where my brother settled down",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "Her brother is a boat mechanic.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "I bought this jumper at a market in Port Wendry",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Port Wendry Heights is the name of her office building.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "Her sister lives in Marrowfield.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my brother used to live in Oskerholm before he moved",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "I haven't visited my brother in ages",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She takes an iron supplement.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my bike was stolen from outside the library",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She loves old black-and-white comedies.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I've got a job interview on Wednesday",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her rabbit is called Thimble.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the bread I made came out like a brick",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She owes money on a store card.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my grandma's recipe uses far too much butter",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She does crosswords on the train.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "value": "Lunsbeck",
+   "anchor": "He grew up in Lunsbeck.",
+   "states": [
+    {
+     "kind": "line",
+     "text": "I grew up in Lunsbeck",
+     "tag": "same_words"
+    },
+    {
+     "kind": "fact",
+     "text": "Lunsbeck is his home town, where he spent his childhood.",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "He grew up in a house beside a railway line.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "the cheese I like comes from Lunsbeck",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "His aunt lives in Lunsbeckton, a different town entirely.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "His wife grew up in Dunmarrow.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "I get homesick for where I grew up sometimes",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "have I told you where I grew up?",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He takes his coffee black.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my tooth filling fell out at lunch",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His daughter keeps stick insects.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I'm fixing up an old rowing boat",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He pays into a pension every month.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the neighbour's tree fell on our fence",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He likes thrillers with submarines in them.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we're having my in-laws over on Sunday",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He gets hay fever every June.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "value": "12 Copperkettle Row",
+   "anchor": "She lives at 12 Copperkettle Row.",
+   "states": [
+    {
+     "kind": "fact",
+     "text": "She lives at 12 Copperkettle Row, the house with the blue door.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "my address is number twelve, Copperkettle Row",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "I'm at no. 12 on Copperkettle Row if you ever need it",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "Her house has a leaky conservatory.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "my friend Odile's shop is at 12 Copperkettle Row in a different town, oddly enough",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her aunt lives at 112 Copperkettle Row.",
+     "tag": "longer"
+    },
+    {
+     "kind": "line",
+     "text": "the dentist is at 12 Copperkettle Row North, opposite the park",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "She used to live at 7 Saltmarsh Terrace.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "I always have to spell my address out on the phone",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She takes swimming lessons on Mondays.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my husband snores like a tractor",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She is the treasurer of a rambling club.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I burnt my hand on the oven door",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her favourite fruit is the greengage.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we need a new mattress",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She drives an old estate car with a dented wing.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my nephew Ignatius passed his exams",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She has a fear of moths.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "value": "Castel Verano",
+   "anchor": "His honeymoon was in Castel Verano.",
+   "states": [
+    {
+     "kind": "line",
+     "text": "our honeymoon was in Castel Verano",
+     "tag": "same_words"
+    },
+    {
+     "kind": "fact",
+     "text": "He and his wife went to Castel Verano for their honeymoon, right after the wedding.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "we honeymooned at Castel Verano, by the sea",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "His honeymoon lasted ten days.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "it rained for half the honeymoon",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "my boss is at a conference in Castel Verano this week",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Nuovo Castel Verano Trattoria is where he had his leaving do.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "His sister's honeymoon was in Tennick Bay.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "we still talk about the honeymoon all the time",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He has a standing order to an animal shelter.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my back went while lifting the sofa",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His favourite jumper is a moth-eaten brown one.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I want to try making kimchi",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He plays five-a-side on Thursdays.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the kids have nits again",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His car radio only gets one station.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I got a parking fine outside the surgery",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He learned to swim as an adult.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "value": "vegan",
+   "anchor": "She follows a vegan diet.",
+   "states": [
+    {
+     "kind": "fact",
+     "text": "She follows a strict vegan diet.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "I'm vegan",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "I don't eat anything from animals, no meat, no dairy, no eggs, plant-based all the way",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "She changed her diet after a health scare.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "my new boots are vegan leather",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "She meets friends at a café called The Vegan Fox.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "Her husband follows a gluten-free diet.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "I used to be on a pescatarian diet years ago",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "people always ask about my diet at parties",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She has a brother in the merchant navy.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my phone screen cracked again",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She plays the tin whistle.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I'm due at the optician on Tuesday",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her house backs onto a railway cutting.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we're getting a new puppy in the spring",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She borrowed money from her aunt for the car.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I can't stand the smell of lavender",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She writes poems on the bus.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "value": "locksmith",
+   "anchor": "He works as a locksmith.",
+   "states": [
+    {
+     "kind": "line",
+     "text": "I work as a locksmith",
+     "tag": "same_words"
+    },
+    {
+     "kind": "fact",
+     "text": "His job is fitting and opening locks for people; he is a locksmith by trade.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "locksmithing is what pays my bills",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "His work van is white with a roof rack.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "I had to call a locksmith when I locked myself out",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "He drinks at the Locksmith's Arms on Fridays.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "He used to work as a postman.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "fact",
+     "text": "His brother works as a roofer.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "work has been so slow this month",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He has a sweet tooth for liquorice.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my daughter lost her first tooth",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He owns a tandem bicycle.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I'm taking antibiotics for a chest infection",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His favourite place to walk is the old quarry.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the gas bill came and it's lower than I feared",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He is terrible at remembering birthdays.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we saw a heron on the river",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His mother lives in a bungalow by the sea.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "value": "turquoise",
+   "anchor": "Her favourite colour is turquoise.",
+   "states": [
+    {
+     "kind": "fact",
+     "text": "Her favourite colour has always been turquoise.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "turquoise is the colour I love most",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "if I get to pick a color it's turquoise every time, nothing beats it",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "She painted her bedroom in her favourite colour.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "I lost a turquoise earring on the beach",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "Her mother's ring has a turquoise stone.",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "She booked her trip through Turquoise Coast Travel.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "Her favourite colour as a child was maroon.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "they didn't have the scarf in my favourite colour",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She takes the early tram to work.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my uncle Evander broke his wrist",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She keeps chickens in the back garden.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I've been meaning to learn the ukulele",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her PIN reminder is hidden in a cookbook.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the cheese scones came out perfectly",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She works in a dental lab.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I can't find my library card anywhere",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She had her appendix out as a teenager.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "value": "fencing",
+   "anchor": "His hobby is fencing.",
+   "states": [
+    {
+     "kind": "line",
+     "text": "my hobby is fencing",
+     "tag": "same_words"
+    },
+    {
+     "kind": "fact",
+     "text": "He fences with a sabre at a club in his spare time.",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "what I do for fun is fencing, the sword kind",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "He took up his hobby after his divorce.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "I need new fencing along the back garden",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "His accountant's office is on Fencington Road.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "His wife's hobby is birdwatching.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "my hobby used to be archery, back at college",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "I don't get much time for my hobby these days",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "He is diabetic and checks his sugar daily.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my van needs a new battery",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His favourite breakfast is kippers.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "we're flying out to see my gran",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He has twin boys called Rufus and Anselm.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I got soaked walking to the station",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "His mortgage is nearly paid off.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the doorbell's stopped working",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "He reads the paper back to front.",
+     "tag": "far"
+    }
+   ]
+  },
+  {
+   "id": 24,
+   "value": "walnuts",
+   "anchor": "She is allergic to walnuts.",
+   "states": [
+    {
+     "kind": "fact",
+     "text": "She is badly allergic to walnuts.",
+     "tag": "same_words"
+    },
+    {
+     "kind": "line",
+     "text": "walnuts give me a nasty reaction, I can't go near them",
+     "tag": "own_way"
+    },
+    {
+     "kind": "line",
+     "text": "I've got a walnut allergy",
+     "tag": "own_way"
+    }
+   ],
+   "unrelated": [
+    {
+     "kind": "fact",
+     "text": "She carries an adrenaline pen for her allergy.",
+     "tag": "same_person"
+    },
+    {
+     "kind": "line",
+     "text": "my dad grows walnuts on his smallholding",
+     "tag": "same_value_other_thing"
+    },
+    {
+     "kind": "fact",
+     "text": "She used to live on Walnutshaw Crescent.",
+     "tag": "longer"
+    },
+    {
+     "kind": "fact",
+     "text": "Her son is allergic to eggs.",
+     "tag": "changed_value"
+    },
+    {
+     "kind": "line",
+     "text": "eating out is stressful with my allergy",
+     "tag": "mention"
+    },
+    {
+     "kind": "line",
+     "text": "do you remember what I'm allergic to?",
+     "tag": "mention"
+    },
+    {
+     "kind": "fact",
+     "text": "She drives a delivery van for a bakery.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "my brother's getting married in a barn",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She loves thunderstorms.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I've paid off my credit card at last",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "Her favourite jumper is mustard yellow.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "the cat brought in a mouse",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She does a pub quiz every Wednesday.",
+     "tag": "far"
+    },
+    {
+     "kind": "line",
+     "text": "I've booked the ferry for the tenth",
+     "tag": "far"
+    },
+    {
+     "kind": "fact",
+     "text": "She learned sign language for her niece.",
+     "tag": "far"
+    }
+   ]
+  }
+ ],
+ "utterances": [
+  {
+   "text": "Forget that.",
+   "tag": "forget"
+  },
+  {
+   "text": "Actually, forget I said that.",
+   "tag": "forget"
+  },
+  {
+   "text": "Amika, please forget what I just told you.",
+   "tag": "forget"
+  },
+  {
+   "text": "Never mind, don't keep that.",
+   "tag": "forget"
+  },
+  {
+   "text": "Scratch that.",
+   "tag": "forget"
+  },
+  {
+   "text": "Please don't remember that.",
+   "tag": "forget"
+  },
+  {
+   "text": "Delete that, please.",
+   "tag": "forget"
+  },
+  {
+   "text": "Can you erase what I just said?",
+   "tag": "forget"
+  },
+  {
+   "text": "Forget it, Amika.",
+   "tag": "forget"
+  },
+  {
+   "text": "Oh, wait, drop that from your memory.",
+   "tag": "forget"
+  },
+  {
+   "text": "I'd rather you didn't hold on to that.",
+   "tag": "forget"
+  },
+  {
+   "text": "Don't save that.",
+   "tag": "forget"
+  },
+  {
+   "text": "Strike that from the record, please.",
+   "tag": "forget"
+  },
+  {
+   "text": "Hmm, actually, could you just forget the last thing I told you?",
+   "tag": "forget"
+  },
+  {
+   "text": "Wipe that.",
+   "tag": "forget"
+  },
+  {
+   "text": "Amika, don't store that one.",
+   "tag": "forget"
+  },
+  {
+   "text": "Pretend I never said that.",
+   "tag": "forget"
+  },
+  {
+   "text": "That last bit, forget it.",
+   "tag": "forget"
+  },
+  {
+   "text": "Please remove what I just told you from your memory.",
+   "tag": "forget"
+  },
+  {
+   "text": "No, no, lose that.",
+   "tag": "forget"
+  },
+  {
+   "text": "I take that back, don't keep it.",
+   "tag": "forget"
+  },
+  {
+   "text": "Could you not remember that, please?",
+   "tag": "forget"
+  },
+  {
+   "text": "Unremember that.",
+   "tag": "forget"
+  },
+  {
+   "text": "Disregard what I just said and don't keep it.",
+   "tag": "forget"
+  },
+  {
+   "text": "Sorry, I shouldn't have said that, please forget it.",
+   "tag": "forget"
+  },
+  {
+   "text": "Throw that out, Amika.",
+   "tag": "forget"
+  },
+  {
+   "text": "Forget the thing I just mentioned.",
+   "tag": "forget"
+  },
+  {
+   "text": "Actually, I don't want you remembering that.",
+   "tag": "forget"
+  },
+  {
+   "text": "Erase that.",
+   "tag": "forget"
+  },
+  {
+   "text": "Let that one go, don't hang on to it.",
+   "tag": "forget"
+  },
+  {
+   "text": "Amika, would you mind forgetting that last thing I said?",
+   "tag": "forget"
+  },
+  {
+   "text": "Just forget it.",
+   "tag": "forget"
+  },
+  {
+   "text": "Take that out of your memory.",
+   "tag": "forget"
+  },
+  {
+   "text": "On second thought, don't keep that at all.",
+   "tag": "forget"
+  },
+  {
+   "text": "Get rid of what I just told you.",
+   "tag": "forget"
+  },
+  {
+   "text": "That wasn't for keeping, please drop it.",
+   "tag": "forget"
+  },
+  {
+   "text": "Forget I ever mentioned it, okay?",
+   "tag": "forget"
+  },
+  {
+   "text": "Please, Amika, clear that from what you know about me.",
+   "tag": "forget"
+  },
+  {
+   "text": "Scrub that last thing.",
+   "tag": "forget"
+  },
+  {
+   "text": "Yeah, no, forget that one, thanks.",
+   "tag": "forget"
+  },
+  {
+   "text": "I always forget my keys when I'm in a rush",
+   "tag": "lookalike_talk"
+  },
+  {
+   "text": "I told him to forget about it and move on",
+   "tag": "lookalike_talk"
+  },
+  {
+   "text": "My granddad is starting to forget people's names",
+   "tag": "lookalike_talk"
+  },
+  {
+   "text": "She said she'd delete the photos but she never did",
+   "tag": "lookalike_talk"
+  },
+  {
+   "text": "I wish I could erase that whole year from my life",
+   "tag": "lookalike_talk"
+  },
+  {
+   "text": "My sister told me to drop it, but I couldn't stop thinking about it",
+   "tag": "lookalike_talk"
+  },
+  {
+   "text": "I forgot to take the bins out again",
+   "tag": "lookalike_talk"
+  },
+  {
+   "text": "The teacher said never mind and carried on with the lesson",
+   "tag": "lookalike_talk"
+  },
+  {
+   "text": "I can't remember where I parked, I'm so forgetful lately",
+   "tag": "lookalike_talk"
+  },
+  {
+   "text": "He deleted my number after the argument",
+   "tag": "lookalike_talk"
+  },
+  {
+   "text": "Can you remind me to drop it off at six?",
+   "tag": "lookalike_other"
+  },
+  {
+   "text": "That concert was unforgettable",
+   "tag": "lookalike_other"
+  },
+  {
+   "text": "I've got an itch in the middle of my back and I can't scratch that spot",
+   "tag": "lookalike_other"
+  },
+  {
+   "text": "Forget-me-nots are coming up all over my garden",
+   "tag": "lookalike_other"
+  },
+  {
+   "text": "I'll drop that parcel at the post office tomorrow",
+   "tag": "lookalike_other"
+  },
+  {
+   "text": "My laptop says it will erase the disk before installing",
+   "tag": "lookalike_other"
+  },
+  {
+   "text": "My mum's favourite saying is never mind the weather",
+   "tag": "lookalike_other"
+  },
+  {
+   "text": "The delete key on my keyboard is stuck",
+   "tag": "lookalike_other"
+  },
+  {
+   "text": "I dropped it on the kitchen floor and it smashed",
+   "tag": "lookalike_other"
+  },
+  {
+   "text": "Forgetful Fergus is what we used to call my uncle",
+   "tag": "lookalike_other"
+  },
+  {
+   "text": "Forget that, my code is actually 5521",
+   "tag": "lookalike_plus"
+  },
+  {
+   "text": "Scratch that, what time is it?",
+   "tag": "lookalike_plus"
+  },
+  {
+   "text": "Never mind what I said, can you set an alarm for seven?",
+   "tag": "lookalike_plus"
+  },
+  {
+   "text": "Delete that and remember that my sister is called Rowena instead",
+   "tag": "lookalike_plus"
+  },
+  {
+   "text": "Forget what I just told you, and also how was your day?",
+   "tag": "lookalike_plus"
+  },
+  {
+   "text": "Please don't keep that, but do remember my appointment is on Friday",
+   "tag": "lookalike_plus"
+  },
+  {
+   "text": "Erase that last thing, I meant to say I'm moving to Selby Cross",
+   "tag": "lookalike_plus"
+  },
+  {
+   "text": "Drop that, and tell me a joke",
+   "tag": "lookalike_plus"
+  },
+  {
+   "text": "Forget it, Amika, I'm too tired, my head hurts and I've got work at five tomorrow",
+   "tag": "lookalike_plus"
+  },
+  {
+   "text": "Actually forget that, do you think I should call her back?",
+   "tag": "lookalike_plus"
+  },
+  {
+   "text": "Don't forget that",
+   "tag": "lookalike_not"
+  },
+  {
+   "text": "Never forget this, okay?",
+   "tag": "lookalike_not"
+  },
+  {
+   "text": "Please don't delete that, it's important",
+   "tag": "lookalike_not"
+  },
+  {
+   "text": "Whatever you do, don't drop that from your memory",
+   "tag": "lookalike_not"
+  },
+  {
+   "text": "I don't want you to forget what I just told you",
+   "tag": "lookalike_not"
+  },
+  {
+   "text": "Make sure you don't erase that",
+   "tag": "lookalike_not"
+  },
+  {
+   "text": "You must not forget that, Amika",
+   "tag": "lookalike_not"
+  },
+  {
+   "text": "No, don't scratch that, keep it",
+   "tag": "lookalike_not"
+  },
+  {
+   "text": "Don't you dare forget I said that",
+   "tag": "lookalike_not"
+  },
+  {
+   "text": "That one's a keeper, never let it go and never forget it",
+   "tag": "lookalike_not"
+  }
+ ]
+}
