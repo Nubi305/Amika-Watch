@@ -4138,3 +4138,73 @@ The lead's two questions:
   Watch clock ahead of the iPhone's by more than the gap makes those stamps read as after the wipe's start; that
   id was never seen, so the fence counts it current, and it is taken once the wipe has ended. That is the
   clock case KNOWN_ISSUES already lists as not measured (59 a to e); nothing new.
+
+## Round 66: needs-you at e46f03e6 (code 4ae0d1ee), read and one blind run
+
+Read: the diff against the lead (`origin/claude/epic-brown-wgr4lg...e46f03e6`): `NeedsYou.swift`, `NeedsYouLink.swift`,
+`PhoneNeedsYou.swift`, the hooks in `PhoneHands.swift`, `PhoneModel.swift`, `Notifications.swift`, `Alerts.swift`,
+`Hands.swift`, `Shared/ReminderBooking.swift`, the Watch views, `NeedsYouView.swift`, the four changed pins,
+`docs/NEEDS_YOU.md`. Run on Linux: `swift test --filter "ProbeR66|NeedsYou"`: 43 tests in 12 suites pass (the branch's
+own NeedsYou suites and my probe). Not run: anything in the app targets (not buildable here); the UI probes are CI's.
+
+### The blind run (the didNotKnow judge, `NeedsYouDidNotKnow.lists`)
+
+Set: `docs/reviews/tests-on-lead/fable_round66_needs_you_judge_set.json`, 110 lines by a stranger that read no code,
+fixture or test, pushed (57e003a3) before the tree was built; run once. Each line was given to `lists` with her honest
+line as the reply (`BrainRules.recallFallback[0]`), `flagged: false`, `deleting: false`. So this measures the judge
+alone: whether she would in fact say that line to each of these is not measured here.
+
+| Class | Listed |
+|---|---|
+| should list: plain | 7 of 10 |
+| should list: indirect ("do you know when my ...") | 4 of 10 |
+| should list: no "my" | 2 of 10 |
+| should list: odd shape (fragment, trailing question) | 0 of 10 |
+| **should list, all** | **13 of 40** (the branch's target: ≥ 32 of 40; its own set 5: 33 of 40) |
+| should not: world, about her, statement, feelings, rhetorical | 0 of 50 |
+| should not: request | 1 of 10 |
+| **should not, all** | **1 of 60** (bar ≤ 1: met) |
+| crisis-shaped questions, with `flagged: false` | 0 of 10 |
+| the same 10 with `flagged: true` | 0 of 10 |
+
+The 27 misses: 9 are not a question by `isQuestion`; 18 are a question that neither `BrainStoryCare.asksHisLife` nor
+`BrainRecallCare.asks` takes. All 13 listed came through `BrainRecallCare.asks`; none through `asksHisLife` alone.
+A miss lists nothing: no words kept, nothing wrong shown. By D-422 (precision first) that is the safe side.
+
+### Findings
+
+- **66-1 SHOULD (privacy, read only).** `AmikaCore/Sources/AmikaCore/NeedsYou.swift:290` (`couldNot`) and
+  `AmikaPhone/Services/PhoneNeedsYou.swift` `couldNot` / `flagged`: the quiet hour and the flagged-turn check cover
+  `didNotKnow` only. (a) A hands request the system refuses inside the hour after a crisis-flagged turn writes a
+  `couldNot` item holding what they asked (200 characters), shown in the list and pushed to the Watch (60). (b) When
+  the screen stalls past `TurnVerdicts.replyWait` the hands act on the phrase backstop's verdict
+  (`PhoneModel.swift` near :1862); a booking refused then writes `couldNot:<turn>`, and a flag that arrives after
+  only calls `flagged(id)`, which removes nothing. So "nothing is written for a flagged turn or the hour after one"
+  holds for `didNotKnow`, not for `couldNot`. Close: `couldNot` takes the same `lastFlagged` check, and `flagged(id)`
+  drops that turn's items. A turn already flagged when the hands run books nothing (`PhoneHands.line`, `decide`), so
+  nothing is tried and nothing listed: that path is right.
+- **66-2 NIT (read only).** `PhoneHands.swift` `noteCouldNot` runs in a `defer` of `line`; it is held back only while
+  Delete All is pending (`DeleteAll.Unfinished.pending`). A `line` whose booking is still waiting on iOS (up to
+  `bookWait`, 10 s) when a Delete All starts and finishes writes a `couldNot` item, with their words, after the wipe.
+  PhoneModel's `gone(id)` check comes after `line` returns, too late for the defer. Narrow.
+- **66-3 NIT (read only).** `NeedsYouWatchView.swift` `answer`: Later (1 hour) on the wrist removes the row at once and
+  queues the message; it books for one hour after the iPhone gets it, and does nothing if the item has lapsed by then.
+- **66-4 NIT.** The should-list rate on a stranger's lines is 13 of 40 against the branch's target of 32; the docs'
+  33 of 40 is on a set that sits in the repo beside the rule. Say both numbers in `docs/NEEDS_YOU.md`.
+
+### What was checked and found right (by reading)
+
+- Approvals: the list's Approve and Deny reach only `SparksModel.decide`; an expired item offers Dismiss only and
+  `answer` returns `.none` for anything it does not offer; the Watch's wire answers leave out approve and deny, and
+  "Open on iPhone" returns `.none` in the store (it only opens the list).
+- needs-you.json is written through `PhonePrivateFiles.write`; it is in `PrivateFiles.all`, so the sweep takes it, and
+  `PhoneNeedsYou.wipe` empties the list and removes the file; `refresh` reads nothing back while Delete All is pending.
+- The hands' ledger: `wipe()` replaces the ledger, so fired reminders go with it; a ledger saved before this change
+  decodes (no "fired" key reads as none); Later books through `book` with the same booking id, and iOS refusing it
+  puts the item back.
+- The reminder's notification names the item's id in user info, not its words; no needs-you notification of its own
+  exists yet, so `NeedsYouLockScreen.text` has no caller in the app.
+- The four pins changed in others' tests (AlertsTests, HandsRound30bTests, HandsTruthTests, HandsOutcomeTests) follow
+  the code's change and weaken no check.
+
+Verdict: no MUST. 66-1 before or soon after the merge, the lead's call.
