@@ -7,6 +7,7 @@
 import AmikaCore
 import Foundation
 
+@MainActor
 enum UITestStart {
     /// Called first in the app's init, before PhoneModel reads the Mac's address and MindDownload its consent.
     static func apply(arguments: [String] = ProcessInfo.processInfo.arguments) {

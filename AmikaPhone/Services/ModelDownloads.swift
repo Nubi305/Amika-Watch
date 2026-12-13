@@ -268,9 +268,10 @@ final class MindDownload {
     static let shared = MindDownload()
 
     private enum Keys {
-        static let consent = "amika.mind.consent"
+        static let consent = MindDownload.consentKey
     }
-    static var consentKey: String { Keys.consent }
+    /// Nonisolated: a constant, read by the debug UITestStart as the app starts.
+    nonisolated static let consentKey = "amika.mind.consent"
 
     private(set) var network: NetworkKind = .offline
     private(set) var done: Int?
