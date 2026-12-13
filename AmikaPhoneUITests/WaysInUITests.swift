@@ -175,6 +175,57 @@ final class WaysInUITests: XCTestCase {
         settled(app, "ways-in-crisis-link-starts-the-app-end")
     }
 
+    /// Reviewer round 57-2a and D-447: a link never starts the microphone. amika://talk with no Talk request pending
+    /// (no control, Siri or Action Button asked for one) opens the Amika tab and she is not listening: the Talk button
+    /// (phoneTalkButton) reads "Talk", its idle title, and nothing reads "Listening..." (PhoneWiring's listening title),
+    /// now and two seconds on. A wiring that started Talk from the link fails it.
+    func testTheTalkLinkOpensTheAmikaTabAndDoesNotStartListening() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest"]
+        app.launch()
+        let started = AppLinks.pid(app)
+        AppLinks.open("amika://talk")
+        let talk = app.buttons["phoneTalkButton"].firstMatch
+        let shown = talk.waitForExistence(timeout: 10)
+        AppLinks.sameProcess(app, started, "ways-in-talk-link")
+        let listening = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Listening"))
+        print("MEASURE ways-in talk-link talk-button=\(shown) label=\(talk.exists ? talk.label : "-") listening=\(listening.count)")
+        shot(app, "ways-in-talk-link")
+        XCTAssertTrue(shown, "amika://talk did not open the Amika tab's Talk button")
+        XCTAssertEqual(talk.label, "Talk", "the Talk button is not idle after amika://talk")
+        XCTAssertEqual(listening.count, 0, "she is listening after amika://talk")
+        sleep(2)
+        print("MEASURE ways-in talk-link-later label=\(talk.exists ? talk.label : "-") listening=\(listening.count)")
+        XCTAssertEqual(talk.label, "Talk", "she started listening after amika://talk")
+        XCTAssertEqual(listening.count, 0, "she is listening two seconds after amika://talk")
+    }
+
+    /// Reviewer round 57-2b and D-447: amika://crisis before first run is finished. A fresh install's first screen is
+    /// up; the card shows over it, nothing of first run under it is found or hittable, and Done returns to first run
+    /// (the link changes no tab and does not end first run).
+    func testTheCrisisCardOverFirstRunAndDoneReturnsToIt() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaResetOnboarding"]
+        app.launch()
+        let next = app.buttons["onboardingNext"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 30), "first run's first screen did not show")
+        let started = AppLinks.pid(app)
+        AppLinks.open("amika://crisis")
+        let done = cardShown(app, "ways-in-crisis-over-first-run")
+        AppLinks.sameProcess(app, started, "ways-in-crisis-over-first-run")
+        print("MEASURE ways-in crisis-over-first-run first-run-found=\(next.exists) first-run-hittable=\(next.exists && next.isHittable)")
+        XCTAssertFalse(next.exists && next.isHittable, "first run under the card can be reached while it shows")
+        XCTAssertFalse(next.exists, "first run under the card is found by VoiceOver while it shows")
+        done.tap()
+        let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
+        XCTAssertTrue(card.waitForNonExistence(timeout: 10), "Done did not take the card away")
+        let back = next.waitForExistence(timeout: 10) && next.isHittable
+        shot(app, "ways-in-crisis-first-run-after-done")
+        print("MEASURE ways-in crisis-first-run-after-done back=\(back)")
+        if !back { tree(app, "ways-in-crisis-first-run-after-done") }
+        XCTAssertTrue(back, "Done did not return to first run")
+    }
+
     // MARK: - Helpers
 
     /// Done takes the card away; the sheet under it is there, and its field takes the keyboard and a character.
@@ -207,8 +258,10 @@ final class WaysInUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest"] + arguments
         app.launch()
+        let started = AppLinks.pid(app)
         AppLinks.open("amika://crisis")
         _ = cardShown(app, prefix.lowercased())
+        AppLinks.sameProcess(app, started, "ways-in-\(prefix.lowercased())")
         try AuditRules.steadyAudit(app, prefix: prefix, screen: "crisis-card", tabBar: .zero, in: self)
     }
 
