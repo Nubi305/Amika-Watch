@@ -681,3 +681,21 @@ The old peak(ofPCM16 data: Data) (bindMemory to Int16 over a Data slice) ran on 
 From the lead, as relayed in a cross-session message: for the Apple-only raw loads at AmikaPhone/Services/WakeVerifier.swift:78 and AmikaWatch/Services/AudioManager.swift:703, the lead's words were 'do not edit them. Send me the exact replacement lines as a patch in a message.' The lead routes them to phone-amika and watch-real, which compile them on the Mac.
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7246 tool"],"by":["claude-code"]} -->
+
+## D-63924 Base the next phone-memory push on the lead's newest commit b438e069; the 426d13f2 check run was stopped
+Decision: Merged the lead's b438e069 into claude/v15-phone-memory as 1b5a32ea, and stopped the check_all run on 426d13f2 alone. A new full check_all run now covers 1b5a32ea, in a clean worktree.
+Why: The lead had already merged earlier phone-memory work and asked for the next push to be based on its newest commit, b438e069 (assistant's words, L7438). The stale run on 426d13f2 would not gate the commit that would be pushed.
+Rejected: Pushing 426d13f2 and 53afaec2 without the lead's b438e069 (not stated).
+Why keeping its own copy of the project-notes file in the merge: the one conflict was on a project-notes file that the lead's side had deleted, and the agent kept its copy.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["2b5c70e6:L7409 agent","2b5c70e6:L7414 tool","2b5c70e6:L7422 agent","2b5c70e6:L7438 agent"],"by":["claude-code"]} -->
+
+## F-ci-63902 Phone-memory's full check_all takes about 1558 s in a clean worktree
+check_all.sh on the phone-memory merge 6430327f ran exit 0 after 1558 s in a clean worktree at /tmp/claude-0/s/347212922516/scratchpad/wt-after: `Test run with 3049 tests in 554 suites passed after 135.805 seconds.` and `ALL PASSED`. check_guards reported 17 guards with no problems, lint_test_waits and test_ui_test_shapes exit 0. Run it in the background (it runs past the Bash timeout).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7372 tool","2b5c70e6:L7377 agent"],"by":["claude-code"]} -->
+
+## F-merge-63900 Merging the lead's b438e069 into phone-memory conflicts on the memory branch note; keep the local copy
+Merging the lead's b438e069 into claude/v15-phone-memory gave: `CONFLICT (modify/delete): memory/branches/claude-v15-phone-memory.md deleted in b438e069 and modified in HEAD.` The file was left in the tree as HEAD's version. Resolved with `git add memory/branches/claude-v15-phone-memory.md` and a commit; the conflicted file is kept, not deleted (Why: not stated). The other files merged automatically.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7414 tool","2b5c70e6:L7424 agent","2b5c70e6:L7425 tool"],"by":["claude-code"]} -->
