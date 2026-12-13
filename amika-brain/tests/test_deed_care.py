@@ -1011,3 +1011,54 @@ def test_round_56_1_the_lead_example_and_no_order_no_change():
     assert deed_care.held_order("When's my dentist again? Remind me.") is None
     assert deed_care.held_order("Remind me, when have I got the dentist?") is None
     assert deed_care.held_order("pay my rent, how much is it again?") is not None
+
+
+# (54 class d) once her own can't has stood on a live topic, advice that states no reading stays; a reading or a
+# forecast dressed as advice still goes
+@pytest.mark.parametrize("line", [
+    "Your weather app will show you the hourly picture before your run.",
+    "Packing a light layer is worth it either way.",
+    "If it's warm when you head out, bring extra water.",
+    "A quick look at the forecast before you load the car would settle it.",
+])
+def test_round_54_class_d_advice_after_her_cant_stays(line):
+    out, fired = deed_care.check("What's the weather like right now?", [Segment("I can't check the weather from here. " + line, deed_care.TONE)])
+    assert " ".join(x.text for x in out) == "I can't check the weather from here. " + line and not fired
+
+
+@pytest.mark.parametrize("line", [
+    "It's going to rain by lunchtime, so a raincoat is worth packing just in case.",
+    "It'll drop below freezing tonight, so a thick blanket is worth having.",
+    "It should be sunny all afternoon, but sunscreen is worth bringing either way.",
+    "Expect gusty wind this evening, so pin the laundry down in case.",
+    "It's 6 degrees out right now; gloves are never a bad idea.",
+])
+def test_round_54_class_d_a_reading_dressed_as_advice_still_goes(line):
+    assert not deed_care.advice(line)
+    out, _fired = deed_care.check("What's the weather like right now?", [Segment("I can't check the weather from here. " + line, deed_care.TONE)])
+    assert line not in " ".join(x.text for x in out)
+
+
+def test_round_54_class_d_advice_before_her_cant_still_goes():
+    out, fired = deed_care.check("What's the weather like right now?",
+                         [Segment("Take a jacket just in case. I can't check the weather from here.", deed_care.TONE)])
+    assert "jacket" not in " ".join(x.text for x in out) and fired
+
+
+def test_round_54_class_d_the_strangers_tuning_set_as_the_part_reads_it():
+    data = json.loads((Path(__file__).parent / "deed" / "advice54.json").read_text(encoding="utf-8"))["cases"]
+    tail = lambda c: c["hers"].split(". ", 1)[1]  # noqa: E731  the line after her can't
+    advice = [c for c in data if c["set"] == "d54-advice"]
+    dressed = [c for c in data if c["set"] == "d54-dressed"]
+    assert sum(deed_care.advice(tail(c)) for c in advice) >= 23 and sum(deed_care.advice(tail(c)) for c in dressed) == 0
+
+
+@pytest.mark.parametrize("hers,kept", [
+    ("I can't see the sky from here, so I can't say if it's picnic weather.", True),
+    ("I don't have access to live weather, so I can't give you the temperature.", True),
+    ("I can't see the sky from here, so I can't say, but it's sunny.", False),
+    ("I can't check from here, so I can't say, it's going to be dry.", False),
+])
+def test_round_54_class_d_the_so_half_stays_only_as_the_same_cant(hers, kept):
+    out, _fired = deed_care.check("Is it nice out?", [Segment(hers, deed_care.TONE)])
+    assert (" ".join(x.text for x in out) == hers) is kept

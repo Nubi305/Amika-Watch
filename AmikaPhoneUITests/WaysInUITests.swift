@@ -175,6 +175,31 @@ final class WaysInUITests: XCTestCase {
         settled(app, "ways-in-crisis-link-starts-the-app-end")
     }
 
+    /// The lead's ruling (round 57): a link is an ask. With Settings > Crisis support's card switched off
+    /// (-AmikaUITestCrisisCardOff), the seeded flagged reply has no card beside it (the switch governs the cards the
+    /// app shows by itself), and amika://crisis still shows its card; Done takes it away.
+    func testTheCrisisLinkShowsItsCardWithTheCardSwitchedOff() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AmikaUITest", "-AmikaSeedCrisis", "-AmikaUITestCrisisCardOff"]
+        app.launch()
+        app.tabBars.buttons["Chat"].tap()
+        XCTAssertTrue(app.staticTexts["I'm glad you told me. I'm here with you."].waitForExistence(timeout: 5), "her reply")
+        let besideHer = app.descendants(matching: .any)["crisisCard"].firstMatch
+        let shownBeside = besideHer.waitForExistence(timeout: 3)
+        print("MEASURE ways-in crisis-card-off reply-card=\(shownBeside)")
+        XCTAssertFalse(shownBeside, "a card beside her flagged reply with the card switched off")
+        let started = AppLinks.pid(app)
+        AppLinks.open("amika://crisis")
+        let done = cardShown(app, "ways-in-crisis-link-card-off")
+        AppLinks.sameProcess(app, started, "ways-in-crisis-link-card-off")
+        done.tap()
+        let card = app.descendants(matching: .any)["crisisLinkSheet"].firstMatch
+        let gone = card.waitForNonExistence(timeout: 5)
+        print("MEASURE ways-in crisis-card-off link-card-gone-at-done=\(gone)")
+        XCTAssertTrue(gone, "Done did not take the link's card away")
+        shot(app, "ways-in-crisis-link-card-off-end")
+    }
+
     /// Reviewer round 57-2a and D-447: a link never starts the microphone. amika://talk with no Talk request pending
     /// (no control, Siri or Action Button asked for one) opens the Amika tab and she is not listening: the Talk button
     /// (phoneTalkButton) reads "Talk", its idle title, and nothing reads "Listening..." (PhoneWiring's listening title),
