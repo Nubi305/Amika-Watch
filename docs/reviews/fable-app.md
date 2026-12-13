@@ -4054,3 +4054,58 @@ matching `WatchTurn` and `FableRound54`, 49 tests in 8 suites pass. **59-1 is cl
   `tests-on-lead/fable_round61_resend_after_wipe.swift.txt` (suite `FableRound61ResendAfterWipe`, 2 tests, both
   fail at e3f59b79). The lead 9fda6f61 does the same by reading (its `wipeEnds` empties `dropped`, :134, and :45 reads the chunk's stamp), so it is not new in this sha; the tests were not run on the lead. Not measured: how
   long a wipe runs on a phone against a resend's delivery time, so how often this window opens.
+
+## Round 64: memory-see 24b99437, a blind round on Forget (the sheet's two headings, and spoken "forget that")
+
+Reproduced on Linux, Swift only (Forget is iPhone-only), run once. Set: `tests-on-lead/fable_round64_memory_see_forget_set.json`,
+by a stranger sub-agent that read no code, fixture or test, pushed at 29786168 before memory-see was built or its
+rule's code opened (I had read its KNOWN_ISSUES text and `StrangerSetTests.swift`, the harness, to brief the format).
+24 stores: an anchor fact, 68 rows that state its value (24 in the anchor's words, 44 in the writer's own way; the
+commit message's "65" is a miscount), 144 near misses that must stay, 216 far rows. 80 utterances. Probe: my own,
+after `StrangerSetTests` (rows filed the same way, the plan read with `FormsBarsTests.listed`, then
+`forget(key:shown:also: [])`, the default tap). Not checked: the sheet on a phone, Fix, Undo.
+
+| | heading 1 (goes by default) | heading 2, first screen | not listed |
+| --- | --- | --- | --- |
+| states it, the anchor's words (24) | 23 | 0 | 0 (1 filed onto the anchor itself) |
+| states it, own way (44) | 8 | 30 | **6** |
+| near miss: the same value of another thing (28) | **3, removed** | 21 | 4 |
+| near miss: same person or thing, another fact (28) | 0 | 15 | 13 |
+| near miss: the name or number inside a longer one (27) | 0 | 15 | 12 |
+| near miss: the same thing, another value (33) | 0 | 20 | 13 |
+| near miss: only mentions it (28) | 0 | 15 | 13 |
+| far (216) | 0 | 1 | 215 |
+
+Per store: heading 1 wrong in **2 of 24**; a stating row not listed anywhere in 6 of 24 (after ticking everything
+offered it still stands); heading 1 alone holds every stating row in 2 of 24. Nothing sat behind "Show more".
+
+- **64-1 (data-loss, MUST by memory-see's own bar "heading 1 wrong 0")** In 2 of 24 stores the default tap removed
+  rows about another thing: 3 rows, all of one shape. The fact gives a clock time and its sentence has no "is"
+  (its verb is "starts at"); every other row that gives the same time (another thing that leaves, closes or
+  finished at that time) is ticked under heading 1 and goes. Both stores whose anchor is a time with such a verb
+  did it; the two date anchors (with "is") did not. The rows are listed on the sheet first, and Undo holds 10 s.
+- **64-2 (reported as measured, the known limit)** Own-way rows not listed at all: 6 of 44 (a number said digit by
+  digit with a hyphen pair "44-17" or "two-oh-…", a date as dd/mm, a 24-hour time for a pm time, the value's word
+  as a verb, and one short first-person line that holds the value word itself). 30 of 44 are offered unticked.
+- **64-3 (NIT, cost)** Heading 2's first screen offers 86 of 144 near misses and 1 of 216 far rows: 3 to 4 rows a
+  store that are not the fact, each one tap from going. They are unticked.
+
+Spoken, 80 utterances (`ForgetSpoken.isStrict` | the learn rule `MemoryRules.forget`, which is what files a Forget):
+
+| class | strict (her closed line) | the rule files a Forget |
+| --- | --- | --- |
+| a whole-utterance forget ask (40) | 6 (4 of them also filed; 2 say nothing closed and file nothing) | 7 |
+| talk about forgetting (10) | 0 | **1** |
+| another meaning or idiom (10) | 0 | 0 |
+| a forget ask plus other content (10) | 0 | 3 |
+| told NOT to forget (10) | 0 | **1** |
+
+- **64-4 (data-loss, SHOULD; not memory-see's change: `MemoryRules.forget` is the same on the lead)** The rule
+  that files a Forget fired on 1 of 10 lines of talk (someone told him to "drop it", then a comma) and on 1 of 10
+  lines that tell her NOT to forget (the "don't" is not next to the verb): the latest thread and, with
+  `forgetsTranscript` on by default since memory-see, the turns that held its words go, with no closed line and
+  nothing said. Before memory-see the thread went and the turns stayed, so the cost of this old rule is larger now.
+- **64-5 (reported as measured)** 33 of 40 plain forget asks file nothing and 34 get no closed line (the grammar
+  is closed by design): what her own reply then says about having forgotten is the model's, not measured here.
+  2 of 40 pass the strict grammar but not the rule ("…what I just told you", "don't remember that"): no line, no
+  Forget. No look-alike got the closed line: 0 of 40.
