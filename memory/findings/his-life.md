@@ -154,3 +154,9 @@ fable-review-app round 58 (832e9c1d; set bb2741d2, 246 rows by a stranger, run o
 Why: The reviewer's counts and the one MUST that holds the merge
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-his-life-13 his-life 54b (91414f61): made-up sums from unrelated numbers stand 17 → 0 of 20 and right derived values lost 15 → 5 of
+54b derives only when the ask or her sentence has a closed total or gap word (or for a month a closed date-ask word) and the two numbers come from the asking line or from rows matched to the ask (a shared word, or a row pointing back right after a matched one); one unrelated line's own two numbers derive nothing; Ground with no derive derives nothing. Costs it named: on its own values set right values changed 3 → 4 of 20; on a fifth stranger's set, read once, 1 → 3 of 20 (over round 54's bar of 2): a row linked to the ask only by a stop word, or matched to nothing, is now cut. With the binding (4ac2f951): a wrong held value is cut 13 of 20 (bar 18); the other 7 are asks with no 'my' that never open the gate (D-461, round 54c; before any change the stranger's 95 show wrong cut 1 of 20). Not merged: fable-review-app reruns round 58 (246 + 13) on 91414f61 with the cost class counted blind against the lead.
+Why: his-life's report 2026-12-13 on a new stranger's 50 (not the reviewer's sets); check_all exit 0 (Swift 2884 tests in 522
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
