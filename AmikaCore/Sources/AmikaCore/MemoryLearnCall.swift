@@ -33,15 +33,18 @@ public enum MemoryLearnCall {
                                       "the user", "user:", "he said", "he mentioned that", "he told you", "he told her", "he stated that",
                                       "he asked you", "he talked about", "in this conversation", "in the chat", "lasting like",
                                       "will still be", "next month", "likes his name", "people and pets", "plans with a date", "where he lives", "his mood today", "about the woman", "empty list", "short sentence", "yyyy-mm-dd",
-                                      // what the exchange did not say, said otherwise (round 22)
-                                      "mentioned.", "no pets"]
+]
+
+    /// ollama.py `_EMPTY_ANSWER`: what the exchange did not say, as the whole answer ("He has no pets mentioned.",
+    /// "N/A"); a negative fact of his own ("He has no pets.") is not one.
+    static let emptyAnswer = PyRegex(#"\b(?:no|not|none|nothing|neither)\b[^.!?]*\bmentioned\W*$|^\W*(?:n/?a|none|nothing|not applicable)\W*$"#)
 
     /// ollama.py `learn_empty`: one of `emptyPhrases` is in the fact, with A-Z read as a-z and nothing else folded.
     public static func empty(_ fact: String) -> Bool {
         let folded = String(String.UnicodeScalarView(fact.unicodeScalars.map { u in
             (65...90).contains(u.value) ? Unicode.Scalar(u.value + 32)! : u
         }))
-        return emptyPhrases.contains { Py.contains(folded, $0) }
+        return emptyPhrases.contains { Py.contains(folded, $0) } || emptyAnswer.test(folded)
     }
 
     /// What the mind answered, as the facts to keep: the strings of its "facts" list that are not `empty`, at most

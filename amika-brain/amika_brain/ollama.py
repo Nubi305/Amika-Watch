@@ -43,14 +43,17 @@ LEARN_EMPTY = ("not mentioned", "not specified", "not known", "not stated", "unk
                # round 19; phone-eval learn-shapes runs 47690227043 and 47692927184, lines 10 and 15)
                "lasting like", "will still be", "next month", "likes his name", "people and pets", "plans with a date",
                "where he lives", "his mood today", "about the woman", "empty list", "short sentence", "yyyy-mm-dd",
-               # what the exchange did not say, said otherwise ("He has no pets mentioned.", "No plans with a date are
-               # mentioned."; parity-guard's learn-call measure, round 22)
-               "mentioned.", "no pets")
+               )
+
+# What the exchange did not say, as the whole answer ("He has no pets mentioned.", "No plans with a date are mentioned.",
+# "N/A"; round 22's measure, narrowed by the lead on 2026-12-13): a "no ... mentioned" line or a bare none/n/a. A
+# negative fact of his own ("He has no pets.", "He doesn't drink.") is not one and files.
+_EMPTY_ANSWER = re.compile(r"\b(?:no|not|none|nothing|neither)\b[^.!?]*\bmentioned\W*$|^\W*(?:n/?a|none|nothing|not applicable)\W*$")
 
 
 def learn_empty(fact: str) -> bool:
     folded = "".join(chr(ord(c) + 32) if "A" <= c <= "Z" else c for c in fact)
-    return any(phrase in folded for phrase in LEARN_EMPTY)
+    return any(phrase in folded for phrase in LEARN_EMPTY) or bool(_EMPTY_ANSWER.search(folded))
 
 
 PREREAD_PIECE_TOKENS = 16  # the reading ahead's pieces (OllamaMind.preread): a stop lands at the end of the one under way

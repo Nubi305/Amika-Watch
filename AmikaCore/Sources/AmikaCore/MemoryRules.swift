@@ -1512,6 +1512,9 @@ public enum MemoryRules {
         return likedByAnother(text, said: said)
     }
 
+    /// memory.py `_HIS_NEGATIVE`: a negative fact of his on one content word ("He has no siblings.") is not empty.
+    static let hisNegative = PyRegex(#"^(?:he|his)\b[^.!?]*\b(?:no|not|never|none)\b"#, ignoreCase: true)
+
     /// memory.py `_LEARNED_PLACE`: a learned line that places him, and the word it places him at (round 19).
     static let learnedPlace = PyRegex(#"\b(?:he\s+(?:lives|lived|is living|moved|is moving|moves|is from|comes from|came from|grew up|is based|is staying|stays)|he\s?'?s\s+(?:living|moving|from|based|staying)|his\s+(?:location|home|hometown|home town|city|town|country|place of origin)\s+is)\s+(?:(?:in|to|at|from)\s+)?(?:the\s+)?([^\s.,!?;:]+)"#, ignoreCase: true)
 

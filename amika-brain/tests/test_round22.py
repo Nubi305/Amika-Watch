@@ -41,6 +41,27 @@ def test_every_side_is_held():
 
 
 @pytest.mark.parametrize("fact", ["He has no pets mentioned.", "No plans with a date are mentioned.",
-                                  "He has no job mentioned.", "He has no pets."])
+                                  "He has no job mentioned."])
 def test_what_the_exchange_did_not_say_is_not_a_fact(fact):
+    assert learn_empty(fact)
+
+
+# The lead's ruling on LEARN_EMPTY's round-22 half (2026-12-13): only a whole empty answer is empty; a negative fact of
+# his own files (made-up lines).
+NEGATIVE = [("I don't have any pets, the flat doesn't allow them.", "He has no pets."),
+            ("I've got no siblings.", "He has no siblings."), ("I'm not religious.", "He is not religious."),
+            ("I don't drink, haven't for years.", "He doesn't drink."),
+            ("Never learned to drive, I just take the bus.", "He never learned to drive.")]
+ECHO = ["He has no pets mentioned.", "No plans with a date are mentioned.", "Pets: none mentioned.", "N/A", "None.",
+        "His job is not mentioned."]
+
+
+@pytest.mark.parametrize("said, fact", NEGATIVE)
+def test_a_negative_fact_of_his_files(said, fact):
+    assert not learn_empty(fact)
+    assert R.R18.shape(said, [fact]) == [fact]
+
+
+@pytest.mark.parametrize("fact", ECHO)
+def test_a_whole_empty_answer_is_empty(fact):
     assert learn_empty(fact)

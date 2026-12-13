@@ -1353,6 +1353,11 @@ def _stated(user_text: str) -> str:
     return ""
 
 
+# A negative fact of his on one content word ("He has no siblings.", "He is not religious."): "no" and "not" are small
+# words, so `words` alone would call it empty (lead, 2026-12-13: a real negative fact files).
+_HIS_NEGATIVE = _Rule(r"^(?:he|his)\b[^.!?]*\b(?:no|not|never|none)\b", re.I)
+
+
 class MemoryStore:
     def __init__(self, path: Path | str, keep_turns: int = 5000, max_facts: int = 2000, repo_root: Optional[Path] = None,
                  clock: Callable[[], float] = time.time, budget_tokens: int = BUDGET_TOKENS):
@@ -1907,7 +1912,7 @@ class MemoryStore:
             if not isinstance(item, dict):
                 continue
             text = one_line(item.get("text") if isinstance(item.get("text"), str) else "")
-            if len(text) < 8 or (len(words(text)) < 2 and not (said is not None and _one_name(text))):
+            if len(text) < 8 or (len(words(text)) < 2 and not (said is not None and (_one_name(text) or _HIS_NEGATIVE.search(text)))):
                 continue
             if said is not None and (unsaid(text, said) or unframed_name(text, said) or dated_place(text) or unliked(text, said) or (isinstance(item.get("person"), str)
                                                                                          and unsaid(item["person"], said, initial=True))):

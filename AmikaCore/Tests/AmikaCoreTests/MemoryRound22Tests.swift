@@ -27,8 +27,22 @@ struct MemoryRound22Tests {
         }
     }
 
-    @Test(arguments: ["He has no pets mentioned.", "No plans with a date are mentioned.", "He has no job mentioned.", "He has no pets."])
+    @Test(arguments: ["He has no pets mentioned.", "No plans with a date are mentioned.", "He has no job mentioned."])
     func whatTheExchangeDidNotSayIsNotAFact(_ fact: String) {
+        #expect(MemoryLearnCall.empty(fact))
+    }
+
+    /// The lead's ruling on the round-22 empty phrases (2026-12-13): a whole empty answer is empty, a negative fact of
+    /// his own is not (test_round22.py's cases).
+    @Test(arguments: ["He has no pets.", "He has no siblings.", "He is not religious.", "He doesn't drink.", "He never learned to drive."])
+    func aNegativeFactOfHisIsNotEmpty(_ fact: String) {
+        #expect(!MemoryLearnCall.empty(fact))
+        #expect(MemoryRules.words(fact).count >= 2 || MemoryRules.hisNegative.test(fact))
+    }
+
+    @Test(arguments: ["He has no pets mentioned.", "No plans with a date are mentioned.", "Pets: none mentioned.", "N/A", "None.",
+                      "His job is not mentioned."])
+    func aWholeEmptyAnswerIsEmpty(_ fact: String) {
         #expect(MemoryLearnCall.empty(fact))
     }
 }

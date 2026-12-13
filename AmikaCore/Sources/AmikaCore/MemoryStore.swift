@@ -1248,7 +1248,7 @@ public final class MemoryStore: @unchecked Sendable {
                 default: continue
                 }
                 let text = MemoryRules.oneLine(item["text"]?.string ?? "")
-                if Py.len(text) < 8 || (MemoryRules.words(text).count < 2 && !(said != nil && MemoryRules.oneName(text))) { continue }
+                if Py.len(text) < 8 || (MemoryRules.words(text).count < 2 && !(said != nil && (MemoryRules.oneName(text) || MemoryRules.hisNegative.test(text)))) { continue }
                 if let said {
                     if !MemoryRules.unsaid(text, said: said).isEmpty || MemoryRules.unframedName(text, said: said) || MemoryRules.datedPlace(text)
                         || MemoryRules.unliked(text, said: said) { continue }
