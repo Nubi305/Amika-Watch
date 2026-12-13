@@ -930,3 +930,29 @@ A foreground until grep -q "check_all exit" ...; do sleep 15; done (unverified) 
 **Superseded 2026-12-12:** replaced by F-tools-1602 (from branch claude/v15-phone-ship)
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-12","evidence":["fa7f166a:L3515 agent","fa7f166a:L3517 tool"],"by":["claude-code"]} -->
+
+## D-1903 Deed care runs last: crisis, honesty, recall, story and canon go first
+In the deed rule's design (`deed_care.py`, Swift twin `BrainDeedCare.swift`, branch `claude/v15-true-word`), the order is crisis, honesty, recall, story and canon first. The deed rule never runs on a turn one of those rules took. Seen in the assistant's report of its build; the lines give no separate reason. Not a user instruction.
+
+**Superseded 2026-12-12:** Round 2i (lead's go on plan (2), L7664) lets deed care run on honesty, canon and story turns, judged on her own survivin
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L390 agent"],"by":["claude-code"]} -->
+
+## D-1913 Round 2g A: deed care runs on turns honesty, recall, story and canon hold
+Decision: deed care runs on every turn except a crisis turn, her own proactive note, and a turn with a Look (image). In Swift the same rule is taken = proactive || crisis || !deedCare.
+Why: phone-eval found that a mail question shaped like one about his life ("did I get anything from Sam?") was held by story care, so deed care never saw it and a deed claim went out.
+Rejected: running deed care on crisis turns (only the crisis rule shapes that reply); on her proactive notes (his words are not there, and "Just checking in! How did the interview go?" was wrongly replaced with a calls line); on Look turns, Python only (the camera did look; a true "Let me take a look." was replaced with "I didn't get a photo.").
+
+**Superseded 2026-12-12:** Lead's ruling: deed care runs on turns other rules hold was rejected (F-deed-07); deed care is back to staying off turns
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6186 agent","1636f301:L6190 agent","1636f301:L6059 agent","1636f301:L6098 agent"],"by":["claude-code"]} -->
+
+## D-1915 Deed care stays off turns other rules took (2f-min order)
+Decision: deed care does not run on a turn that crisis, honesty, recall, story or canon took. The order in brain.py and BrainTurn.swift is the 2f-min one; the whole-brain tests in both ports pin it.
+Why: the lead's ruling; F-deed-07 (F-deed-07) rejected running deed care on turns other rules hold, because it let a made-up memory through.
+Rejected: round 2g A's version (deed care on story, honesty, recall and canon turns), which was ruled back.
+Why the held-turn tests expect 0 fires: the held-turn tables now pin deed care off, and the "rules before it" test goes back to its 2f-min form, so the tests check that deed care does not run on those turns.
+
+**Superseded 2026-12-12:** The lead said go on plan (2) with adjustments (L7664). Round 2i runs deed care on her own surviving sentences of honesty
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L6624 agent","1636f301:L6632 tool","1636f301:L6899 agent","1636f301:L6905 agent","1636f301:L6635 agent"],"by":["claude-code"]} -->

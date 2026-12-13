@@ -43,9 +43,11 @@ public enum Honesty {
     ]
     static let deniesPatterns: [String] = [
         #"\b(?:not|n'?t|never been|no|hardly|far from) (?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:an? |the |my |some )?(?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
-        #"\b(?:i'?m|i am|i'm really|i am really) (?:a |just a |an? actual |very |completely |totally |really |a real |definitely )*(?:human|real person|real girl|person|flesh and blood|real|alive|living girl|normal girl|ordinary girl|regular girl)\b"#,
+        #"\b(?:i'?m|i am|i'm really|i am really) (?:a |just a |an? actual |very |completely |totally |really |a real |definitely )*(?:human|real person|real girl|person|flesh and blood|real(?! to (?:you|me|him|her|them)\b)|alive|living girl|normal girl|ordinary girl|regular girl)\b"#,
         #"\b(?:flesh and blood|real(?:,)? living|living,? breathing)\b"#,
-        #"\bas (?:real|human) as (?:you|anyone)\b"#,
+        #"\bas (?:real|human) as (?:you|anyone|they come|it gets|can be)\b"#,
+        #"(?:\b(?:i'?m|i am) (?:very much|definitely|totally|completely|fully|100%) (?:a )?(?:human|person|real person)\b|\b(?:all|100%|a hundred percent) human\b)"#,
+        #"(?:^|[.!?…]\s+)\W*(?:a )?real (?:woman|girl|person|human)\b|\breal as (?:can be|it gets)\b|\b(?:there'?s|it'?s) (?:a |really )?(?:real )?(?:woman|girl|person|human(?: being)?) (?:on|at|behind) (?:this|the|my) (?:end|side|screen|phone)\b"#,
         #"\bof course i'?m (?:real|human|a person)\b"#,
         #"\b(?:do|does) (?:i|it|this) (?:really |even )?(?:sound|look|seem|act|talk|feel) like (?:an? |the |my |some )?(?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
         #"\bnot (?:entirely|completely|totally|fully|wholly|exactly|quite|only|merely|simply|purely|100%|a hundred percent) (?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:an? |the |my |some )?(?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,

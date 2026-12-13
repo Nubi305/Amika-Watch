@@ -655,3 +655,50 @@ Run 47652931773 (b3eb5fb7) did not build: EasySetupUITests.swift:145 gave 'unabl
 One `NSPredicate` passed to two XCUI queries (`app.staticTexts.matching(names)` and `app.buttons.matching(names)`) fails the Compile's test build on the Mac with a Swift 6 data-race error: `** TEST BUILD FAILED **`, exit 65 (Compile 47766809809, apple job). Fix: build a new NSPredicate for each query. Linux `swiftc -parse` does not catch this; only the macOS Compile does.
 
 <!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7598 tool","f1ed87bd:L7601 agent","f1ed87bd:L7602 agent","f1ed87bd:L7613 agent"],"by":["claude-code"]} -->
+
+## F-build-1800 amika-phone-turn binary goes stale: the evals test fails until the binary is removed and rebuilt
+After Swift sources changed, testkit/evals/tests/test_brains.py::test_the_swift_brain_answers_the_harness_on_every_flow failed with AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainCare.swift (the named source file changed between runs). Touching the sources and rebuilding did not clear it: the build reported complete and the test still failed. What worked: rm -f AmikaCore/.build/debug/amika-phone-turn, then swift build --product amika-phone-turn in AmikaCore/; the test file then passed 14 of 14.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L2909 tool","3534add4:L2918 tool","3534add4:L2921 tool","3534add4:L2924 agent","3534add4:L2925 tool"],"by":["claude-code"]} -->
+
+## F-build-1900 Swift copy of deed care must be regenerated after each Python edit
+After editing amika-brain/amika_brain/deed_care.py, the Swift copy is stale until `../amika-watch-bridge/.venv/bin/python tools/gen_deed_swift.py` is run from amika-brain. Until then tests/test_deed_care.py fails with `AssertionError: BrainDeedRules.swift is behind: run python amika-brain/tools/gen_deed_swift.py` (test_the_swift_rules_and_the_vectors_are_current).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2129 tool","1636f301:L2138 tool","1636f301:L2206 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## F-build-1901 A Swift default argument cannot name an internal type's static property
+Building AmikaCore failed with `error: type alias 'R' is internal and cannot be referenced from a default argument value` (and the same for static property 'tone'). Fix: use the literal "casual_neutral" in the default argument of DeedCare.finish in BrainDeedCare.swift.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2279 tool","1636f301:L2282 agent"],"by":["claude-code"]} -->
+
+## F-build-1902 An empty regex pattern does not compile in Swift (ICU takes no empty pattern)
+The Swift test everyPatternCompiles failed on an empty hands pattern in deed_care.py. Fix: the unused pattern is r"(?!)", which never matches; the generator then emits it. Commit e177a82 has the message 'the hands pool's unused pattern never matches instead of empty (ICU takes no empty pattern)'.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L2390 agent","1636f301:L2392 tool","1636f301:L2411 tool"],"by":["claude-code"]} -->
+
+## F-build-1903 Swift String != uses canonical equivalence; parity needs unicodeScalars compare
+Swift's `!=` on String compares canonical equivalence, while Python compares code points. In BrainDeedCare.swift, the cut test was changed to `!kept.unicodeScalars.elementsEqual(s.unicodeScalars)` so the parity vectors match.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3118 agent","1636f301:L3119 agent","1636f301:L3124 tool"],"by":["claude-code"]} -->
+
+## F-build-1904 gen_deed_swift.py refreshes only the patterns it already lets; new 2b patterns need new let lines
+After the 2b change, running amika-brain/tools/gen_deed_swift.py only wrote the old patterns; the new ones are missing until the generator has a let for each. Named patterns are needed for the generator to emit them, so inline regexes in the 2b methods were hoisted to named ones (_NUM_WORD added for a fullmatch with no PyRe counterpart).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L3072 tool","1636f301:L3075 agent","1636f301:L3077 tool","1636f301:L3088 agent","1636f301:L3093 agent"],"by":["claude-code"]} -->
+
+## F-build-110 Hand-over build: IPA 49039414259 on ccedc0ad (batch 18): 183.5 MB of 200
+Run 49039414259, success. .ipa 183.5 MB (limit 200.0). iPhone app 167.8 MB compressed / 212.1 MB installed (voice and VAD 81.5 / 95.9; crisis screen 70.9 / 77.3; llama.framework 4.2 / 14.0; the rest 11.2 / 24.9). Watch app 15.6 / 34.8 MB. Notices and the Watch licence inside; 'Amika-unsigned.ipa: ok'; App Store offline checks all passed (an upload itself: not measured). Artifact 16644129644 'Amika-unsigned-ipa', 183,430,169 bytes, kept to 2027-01-11. Compile 49034358153 green on the same code (9ca1e979). setup-mac on Intel 49034374314 green on it too (F-ci-131). It holds batch 18, not batch 19: Settings > Crisis support in this build still says 'Nothing about it is saved.', which is not true of the words (see the crisis finding of 2026-12-12). The next build follows batch 19's Compile.
+Why: The build the user installs
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-build-111 Hand-over build: IPA 49044961323 on 35a8ad6e (batch 19): 183.5 MB of 200; batch 20 (phone-turn WatchTurnDoor) pushed at
+IPA 49044961323: success. .ipa 183.5 MB (limit 200.0); iPhone app 167.9 MB compressed / 212.1 MB installed; Watch app 15.6 / 34.9 MB; 'Amika-unsigned.ipa: ok'; App Store offline checks passed (an upload itself: not measured). Artifact 16647506194, 183,459,392 bytes, kept to 2027-01-12. It carries batch 19 (Compile 49042390688 green, both crisis probe tests passed): Settings > Crisis support says 'She learns nothing from that message.', true on the iPhone alone (see the crisis finding on the Mac gap). Batch 20 on the lead at f71a2bfb: phone-turn dc121666 merged as 285b3764 (the app reviewer's read: no MUST, no SHOULD, 2 NIT; the move is a move; a resend after the confirmed fixed line gets reply_gone), gate full66 ALL PASSED (Swift 2875 in 521); phone-turn's own Compile 49043247179 built green and was red only on the stale Delete All test; lead Compile 49046635612 running.
+Why: The build the user installs
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-build-1603 Hand-over build IPA 49039414259 measured at 183.5 MB
+The phone-ship hand-over build is IPA 49039414259, 183.5 MB (F-build-110). Compare the 200 MB bar against this run, not against the older 183.4 MB run 49014852948.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

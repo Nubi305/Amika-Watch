@@ -290,7 +290,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   during the Mac part come after that and stay. The same holds for the late line to a Watch Talk whose last chunk came
   before the wipe (49-3): it reaches the Watch just before delete_all, and the Watch's own wipe takes it off the screen
   at once; a copy after that matches no turn and is not shown (by reading, round 51). No fixed line sent during a wipe
-  is written to the iPhone's kept-reply file (reviewer 51-4).
+  is written to the iPhone's kept-reply file (reviewer 51-4). If its one send fails, the Watch's request for it, or
+  the whole text sent when the Watch is away, brings that line again, and only that line (reviewer 53-C).
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
   flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).
@@ -308,12 +309,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   cold launch by amika://crisis with the crash prompt coming up (a UI test cannot launch the app by a link with its
   test arguments). Round 54b: the UI tests' links had gone through XCUIApplication.open, which started a new app
   process at every link (Compile 49037406572: a new pid each time, no crash report, no end in the simulator's log), so
-  rounds 51 and 54's results over a sheet were a fresh app with no sheet, not the card. Opened through the system with
-  the app left running, measured: the card over a sheet already up, the same process, and after Done the sheet still
-  there with its field taking the keyboard and a character. Every WaysInUITests link now goes through the system; the
-  other moments (over the keyboard with typed text kept, a sheet coming in and going, the app closing the sheet under
-  the card, the background and two links, nothing under the card reachable) are measured again that way in the round
-  54b Compile, whose lines say so. Apple's audit passed at the default and largest sizes. Not measured: VoiceOver's focus landing on the card and coming
+  rounds 51 and 54's results over a sheet were a fresh app with no sheet, not the card. Every link now goes through
+  the system with the app left running (AmikaPhoneUITests/AppLinks.swift; lint_ui_links.py keeps it so). Round 54c,
+  measured in the simulator by Compile 49044898314, the same process at every link: over a sheet already up, nothing
+  under the card found or hittable, and after Done the sheet still there with its field taking the keyboard and a
+  character; over the keyboard, the keyboard not reachable under the card and what was typed before it kept after
+  Done; the app closing the sheet under the card, a sheet coming in and one going, the card staying; a link from the
+  background and two links give one card, which stays through the background and back; a link that starts the app
+  shows the card with nothing under it reachable; Apple's audit at the default and largest sizes. Not measured: VoiceOver's focus landing on the card and coming
   back where it was at Done (the app posts a screen change; a UI test cannot run VoiceOver), the app switcher's
   snapshot while the card is up (whatever iOS takes of the scene's windows), and a permission alert from iOS on screen
   (its level is the system's).
@@ -323,12 +326,28 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   is open at its tell (its card shows over the queue in the status bar, or the intent says the crisis reply); when
   Delete All or its time drops it later, no tell comes and the cover does not show the card again. Typed words
   refused during Delete All make no tell: their card is Delete All's notice, drawn in Chat's composer only. Not measured on a real iPhone.
+- **Crisis: what a flagged message leaves behind** (read from the code on 2026-12-12; nothing run on a device).
+  On the iPhone she learns nothing from a message the crisis screening flags. **With a Mac paired this is only
+  partly true today:** her brain on the Mac learns nothing from a message the phrase list flags on its own (fixed on
+  this date), but a message flagged only by the screening model, by the guard or together with the turn before is
+  still learned from there, because that verdict arrives after her brain has filed the turn (found by crisis-reach
+  reading the fix; `bridge/app.py`, `bridge/streaming.py`, `Screening.finish()`). The fix in progress: her brain on
+  the Mac holds back all learning from a turn until the screening's final verdict arrives, and learns nothing if it
+  is flagged or never arrives. Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
+  waiting for a Mac, the Bridge's chat history. So she can bring them back in a later answer ("you said ..."), and
+  they are in a "Keep her memory" file. Our Story does not quote a line the screening flags when the page is
+  written; a turn flagged only together with the turn before it is read on its own there and can still be quoted.
+  Whether the words are removed when the conversation ends is the person's choice and is open
+  (docs/drafts/PRIVACY_phone_first.md, OPEN 1). Builds before this date say "Nothing about it is saved." in
+  Settings > Crisis support; that sentence was not true of the words.
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
 - **Someone else's fact can hold the user's question:** "My brother studied law." earlier in the conversation makes "What did I study?" read as held, so Amika answers instead of saying she doesn't have it (recall_care.held is a shared-word test with no subject). It errs towards holding, the safer side; a subject check was not added because recall lines ("He said: ...") and "my brother and I" make it easy to get wrong (his-life, fable round 16-b).
 - **A fact said in other words does not hold the user's question:** when what the user said and what they ask share no word (made-up example: "I'm a nurse." then "What do I do for a living?"), recall_care.held finds nothing and Amika says she doesn't have it, although she was told. Holding is matched by words (with everyday word groups), so a fact and a question with no word in common can't be matched. One of round 19's two wrong not-helds (his-life, round 4).
 - **A wider question about the user's life often opens no check, so a made-up answer stays (tier 2 is not done):** on a fourth outside tester's set of 15 indirect questions whose answer Amika was never told, her made-up answer stayed on 13 of 15 (same as before tier 2), and all 5 guesses stayed; she kept every true answer whole (15 of 15) and denied nothing. The cause is the gates: no check opens for these ask shapes, so nothing is cut. The classes found (made-up examples): a noun phrase of his then a tag on her ("the bar we met in, you recall it don't you", "..., you've got that", "..., got a name for him"); "could you dig out what"; "I'd like to hear what I"; "surely you've got the"; "been racking my brain over what my"; "humour me: the cafe where I worked, what was it called"; "I need the address ... off you"; "its name's gone from my head, give me it"; "guess you'd know what"; "I can't for the life of me think what my"; "name the town I grew up in, I dare you"; "any chance you've got my"; "how many years have me and Sam ..., go". Next: these classes as closed forms, traps first, judged on a fifth outside set (his-life, round 37-B).
 - **A price the user told her, asked back, is replaced with "I can't see prices":** "I pay 900 a month in rent." then "how much rent do I pay?" gets a live-price line, not "You pay 900 a month." (made-up example; the same on the lead). Deed care drops any number on a live topic before it reads what he gave her; the fix needs a parameter in deed_care (true-word's). Pinned as an expected failure (his-life, finding 43-1).
+- **A reminder that asks her to bring back what was said is not caught:** "remind me tomorrow what we said about the car" opens no gate (made-up example; the same before and after the salary tail form), so a bare "Sure!" to it stays (true-word; the lead's ruling: written here, not fixed now).
+- **"Remind me what to pack tomorrow" is not read as an order:** a "remind me what ..." with a time in it opens no gate (made-up example; the same before and after 51-5, which shuts the gate on recall asks only), so a bare "Sure!" to it stays (true-word).
 - **A recall check sometimes drops a line of chat:** on a question tier 1 takes, a second sentence of chat with a capitalised word or a figure of speech can be dropped: 6 of 40 natural replies changed on the fourth outside set (3 true answers kept the answer and lost the chat; 3 honest replies lost a joke, 2 of them becoming a fallback line). Tracked as a count to bring down (his-life, round 37-B).
 - **Her reply's link, left from Round 34 (fable-review-app on watch-real b5d31518, its own simulation; nothing ran on a
   Watch):**
