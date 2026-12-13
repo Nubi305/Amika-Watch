@@ -894,3 +894,15 @@ The test asked for a static text whose label is exactly DeleteAll.confirmation. 
 Why: A UI test red on the lead for weeks was read as a wait problem twice
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-134 ways-in Compile 49044898314 green: links in UI tests go through the system with a pid check; 12 tests passed
+Compile 49044898314 on d435ea1a (ways-in round 54c, code 070c3602): apple and core-mac green. In the apple log: KeepMemoryUITests.testOpenInAmikaWithTheExportSheetUpShowsTheFile and 11 WaysInUITests passed (flagged ask gets the crisis reply; a link that starts the app shows the card with nothing under it reachable; ask runs once; card stays when the app closes the sheet under it; audit and audit at the largest size; card over the keyboard; through the background and two links; over a sheet already up; while a sheet comes in; while a sheet goes). Log saved in the lead's scratch as waysin_49044898314.log. Not merged yet: at fable-review-app for its read (D-447 pins, the pid check, ways past lint_ui_links.py).
+Why: The run that settles F-ci-132 on a simulator
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-135 Nightly 49032989540 apple (rest): first run in days to reach the iPhone UI tests; 4 tests red and a 115-minute timeout
+Nightly CI 49032989540 on 177c8231, job apple (rest) (150821253557): 27 tests passed, 4 failed twice, then the step timed out at 115 minutes, so later tests never ran. (1) and (2) AuditEvidenceUITests testMindDownloadAskAtTheLargestSizeNamedElementsAuditedWhole and testVoiceFooterHeightsAtTheDefaultAndTheLargestSize: SettingsNav.swift:56 could not tap settingsGroup.mind / settingsGroup.voice ('no Her Mind row', 'no Voice & Listening row'). Reading, not verified on a simulator: SettingsNav.open swipes up only, a full swipe can carry rows 3 and 4 past the visible zone at the largest size. Sent to phone-amika (print the rows on failure per F-ci-133, short drags both ways, one Compile). (3) DeleteAllUITests.testTheWrongWordDeletesNothing: the stale exact-label footer match, fixed on the lead in 9f1415c7 (F-ci-133), measured by Compile 49046635612. (4) EasySetupUITests.testNewScreensPassTheAuditLargestLight at :888 'OK closes her mind's ready notice', 623 s then 2157 s: the audit's second pass moved Home by a median 527 pt and left OK at y 796 under the tab bar (791), hittable false; the tap did nothing. Sent to easy-setup (place OK and assert hittable before the tap; bound the test's time). The nightlies of 2026-12-08 to 2026-12-11 (787b986f) failed this job at the AmikaCore swift test step, so they never ran these. apple (dynamic) in the same run: the Pair screen at the largest size (D-416). Log saved in the lead's scratch as nightly_rest_49032989540.log.
+Why: main needs a fully green lead run; these reds are new beside D-416 and were hidden while the job stopped at the swift te
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

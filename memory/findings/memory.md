@@ -121,3 +121,9 @@ Fresh judge by four strangers (16 scenes, 40 projections + 60 ordinary each), me
 Why: Round H's fresh judge missed its bars; one bar was changed after seeing it and that must be on record
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-memory-20 Day care parked at H2 (96ef28b1): two fresh judges missed; no H3, the real week decides
+parity-guard H2 96ef28b1 (gate green) on a fresh judge: ordinary lines cut 35 of 960 (today 97); P1 projections cut 296 of 400 (today 314); P2 20 of 240 (today 109). Round H 473cada0 before it: ordinary 24 of 960 (today 54), P1 291 of 398 (today 302), P2 20 of 242 (today 98). Both miss the P1 bar while ordinary cuts fall by about two thirds. Ruling 2026-12-13: no H3; day care stays parked at H2, not merged; P2 counts as a projection class (not report-only); 'Did you see the kite?' stays cut. What decides: phone-eval's real week, lead head against 96ef28b1, scenes on, each day-care fire labelled PROJECTION or ORDINARY by a blind labeller, plus missed projections; counts only. Until then the claim is: day care on the lead is today's; H2's effect on real turns: not measured.
+Why: Two rounds tuned on written sets missed their fresh judge; more patterns would repeat it (F-rules-01, F-memory-16)
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
