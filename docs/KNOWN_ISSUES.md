@@ -321,6 +321,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   snapshot while the card is up (whatever iOS takes of the scene's windows), a permission alert from iOS on screen
   (its level is the system's), any of it on a real iPhone (LAB 17 line L), and whether the presented card of Compile
   49023911059 really took the sheet under it (that run had no process check; it showed the same fresh-app signature).
+  Round 57, measured in the simulator by Compile 49053200870 (their first Mac runs): amika://talk opens the Amika tab
+  and does not start listening (the Talk button reads "Talk" at once and two seconds on); the card over first run, with
+  nothing under it reachable, and Done back to first run.
 - **Ways in: a window the app adds while the crisis card is up** (reviewer round 57-3; fixed by reading, round 57).
   The card's cover hides from accessibility the scene's windows present when it is made, and while the card is up it
   hides each window that becomes visible in the scene after it (UIWindow.didBecomeVisibleNotification,
@@ -331,8 +334,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   support's card switched off (CrisisCard.forLink). The switch governs the cards the app shows by itself: beside her
   replies, for a flagged intent turn's verdict, and the cover for a flagged turn the door dropped (CrisisCard.forReply);
   with it off those show nothing. AmikaCore tests read both sides (CrisisLinkCardSwitchTests); a UI test switches it
-  off with -AmikaUITestCrisisCardOff (WaysInUITests/testTheCrisisLinkShowsItsCardWithTheCardSwitchedOff). Not measured
-  on a real iPhone.
+  off with -AmikaUITestCrisisCardOff (WaysInUITests/testTheCrisisLinkShowsItsCardWithTheCardSwitchedOff), measured in
+  the simulator by Compile 49055471117: no card beside the seeded flagged reply, the link's card shown in the same
+  process, and gone at Done. Not measured on a real iPhone.
 - **Ways in: a flagged turn dropped after its tell gets no cover** (reviewer round 51-2, by reading). The cover
   (CrisisSheetRule) shows the card for a flagged turn the door drops at its entry: Send's queue full, or a turn that
   enters while Delete All already runs. A flagged turn told while it waits its place, or while it sits in Send's queue,
