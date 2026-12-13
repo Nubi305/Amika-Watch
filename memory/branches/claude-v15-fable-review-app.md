@@ -125,7 +125,7 @@ ways-in fec81f20 (head a6464aaf) presents the crisis card full screen from the s
 ## F-tools-1203 git cat-file -t takes one object per call
 `git cat-file -t fec81f20 a6464aaf cb1bbe9a 583b72f4 e57f47fa` failed with `fatal: too many arguments` and printed the usage text. Run `git cat-file -t` once per object (or use --batch-check).
 
-<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6750 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","evidence":["dc57bcd2:L6750 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## F-his-life-1202 Round 51 seventh stranger set: his-life's new ask frames do not lower made-up stays
 On the seventh set (docs/reviews/tests-on-lead/fable_round51_his_life_seventh_set.json: 40 made_up, 30 honest, 20 true_chatty, 36 ordinary), made-up stays was 19 of 40 on lead e57f47fa, 9d713f65 and 031d05c3 alike. The 14 closed ask frames added in 031d05c3 (recall_care._ASK_FRAMES) match only 3 of the 90 life questions; ordinary turns: 0 of 36 fired. The bar (made-up stays fall by at least 6 against 9d713f65) was missed. Not measured on the phone.
@@ -293,3 +293,8 @@ Round 60 on his-life 91414f61 (54b): right derived values lost 15 of 30 (bar at 
 Read only, not compiled or run. A bare amika://crisis link takes CrisisCard.forLinkOpened (forLink, switch not read); a flagged verdict on the link takes forReply, which keeps to the switch. The only non-test makers of the crisis link are the person's own URL and IntentDoor.answer, which gives it only when the switch already allowed a card. Windows that appear while the card is up are hidden from accessibility and given back at Done (reviewer 57-3, CrisisCardCover WindowWatch). VoiceOver, simulator and second scene not measured. Two nits: hidden windows held strongly until Done; the wiring test matches source text only.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8640 agent","dc57bcd2:L8646 agent","dc57bcd2:L8647 agent","dc57bcd2:L8658 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1211 his-life 54b2 (210a6c78) Python probe: derived values still lost 15 of 30
+Python probe, same 309-row set as round 60, on his-life 210a6c78 (54b2) against 91414f61 (54b). Only row 253 (a month row) differs between the two trees. Unrelated-number rows where the made-up value stays: 0 of 5 on 54b2 (1 of 5 on 54b). Derived values lost: 15 of 30 on both (sum 8 of 12 lost, difference 7 of 12, month 0 of 6). Other counts match 54b. The Swift probe ProbeR53S was still running when the transcript ended.
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L8695 tool","dc57bcd2:L8703 tool"],"by":["claude-code"]} -->
