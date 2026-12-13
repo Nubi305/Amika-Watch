@@ -5,7 +5,7 @@ branch: claude/v15-phone-meaning
 ---
 # Notes from branch `claude/v15-phone-meaning`
 
-New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## F-tools-2500 Meaning vectors: recovered bge-small finds 75/80 same-fact rows on a stranger's set (words 40/80)
 phone-meaning round 1 (2026-12-12). On `amika-watch-bridge/tests/data/meaning_set2.json` (blind writer, 40 groups, 1,050 unrelated rows, never tuned on), same-fact rows in the nearest 8 / 12 of 80: words 40/43, base bge-small mean-pooled 75/77, the screen file as it is (adapter merged) 53/56, recovered (screen file + meaning factors) 75/77. Factors file `meaning-factors-3ad3fbaa-fp16.bin`: 2,669,440 bytes, sha256 `377cdf72e25745b5…` (pinned in `MeaningEncoder.swift`). Swift against Python on the real files: lowest cosine 0.99999976 on 222 made-up texts. Swift on Linux, release, one thread: 51 ms a row, 2,000 rows in 103.7 s; the encoder adds 5.5 MB. Floor table: `docs/MEANING.md`. iPhone: not measured.
@@ -130,9 +130,10 @@ Unsure (self-check): The note states as settled that value forms are at most a t
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["119471bb:L1113 tool","119471bb:L1277 agent"],"by":["claude-code"]} -->
 
 ## F-phone-2503 Keep her memory export carries the facts vec column
-MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. So meaning vectors, once stored, would leave the phone inside that sealed file. The PRIVACY.md draft says they stay on the phone, which is not true for the export.
+Keep her memory export carries the facts vec column
+MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. So meaning vectors, once stored, would leave the phone inside that sealed file. The PRIVACY.md draft says they stay on the phone, which is not true for the export. Status: the fix (UPDATE facts SET vec = NULL in the export) is written as a diff but not applied; it waits for the user's approval (phone-meaning, C1).
 
-<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1126 tool","119471bb:L1131 tool","119471bb:L1137 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["119471bb:L1126 tool","119471bb:L1131 tool","119471bb:L1137 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## F-phone-2504 Pinned mind GGUF downloads from huggingface.co on this PC; ollama.com is blocked
 The pinned mind file gemma-3-4b-it-Q4_K_M.gguf (ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e, 2489757856 bytes) downloaded with curl from huggingface.co; its SHA-256 starts 882e8d2d, matching PhoneModels/phone_models.json. ollama.com/install.sh returned 000 and the agent proxy reported ollama.com:443 rejected with HTTP 403, so Ollama and llama-server are not on this PC. Linux harnesses use llama-cpp-python from pypi.org instead.
@@ -184,9 +185,9 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows short chained sleeps runnin…
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows sh…
 
-<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L1553 agent","119471bb:L1626 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["119471bb:L1553 agent","119471bb:L1626 agent","119471bb:L2411 agent","119471bb:L2416 agent"],"by":["claude-code"]} -->
 
 ## F-phone-meaning-2505 MeaningEncoder argument order is fixed by crisis-reach's tests
 MeaningEncoder's init must keep the argument order `expectedSHA256:` then `gate:`. crisis-reach's CrisisScreenGateTests depends on that order.
@@ -209,3 +210,50 @@ Rejected: not stated.
 Passing `gate:` before `expectedSHA256:` in a MeaningEncoder call fails to compile: `error: argument 'gate' must precede argument 'expectedSHA256'`, and the knock-on error `cannot infer contextual base in reference to member 'milliseconds'` appears too. The fix that compiled: `expectedSHA256:` before `gate:` in MeaningEncoder.init and at every call site (MeaningEncoderTests, MeaningRankTests, MeaningOneGateTests). Crisis-reach's CrisisScreenGateTests use the order `gate` then `expectedSHA256`, which is why that file failed until the init was changed.
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2051 tool","119471bb:L2061 agent","119471bb:L2062 tool","119471bb:L2067 agent","119471bb:L2077 agent","119471bb:L2084 tool"],"by":["claude-code"]} -->
+
+## D-2511 Export change in MemoryStore.swift waits for the user's approval; not applied by the phone-meaning session
+Decision: the one-line change to MemoryStore's export (UPDATE facts SET vec = NULL) is not applied by the phone-meaning session. The diff is kept in /tmp/claude-0/s/704288981835/scratchpad/r3/ and sent to the lead, and the work waits for the user's approval.
+Why: the permission system refused the edit because the file is not this session's; the go-ahead came from another session.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2512 The lead's word column imports her recall's scoring instead of copying it
+Decision: the lead's word-ranking column imports amika_brain/memory.py (stems and SYNONYMS) so it measures the same score her recall uses.
+Why: the lead's merge rule for phone-meaning is that meaning must be no worse than the words in any class, and the comparison has to be against her actual word score.
+Rejected: a copied scorer (not chosen, so the column cannot drift from the app's).
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2312 agent","119471bb:L2332 agent","119471bb:L2372 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2506 Lead's word-ranking column on the meaning sets (tools/meaning_lead_words.py)
+`amika-watch-bridge/tools/meaning_lead_words.py` scores each meaning set the way her recall scores a fact (amika_brain/memory.py: his stems at 1, their SYNONYMS at 0.6, each weighted log(1 + N / df)), imported rather than copied. Run with `.venv/bin/python tools/meaning_lead_words.py` from the Bridge. Results: set 3 words find 47 of 80 in the nearest 8 (no-shared-word 2 of 24); meaning finds 68 (15 of 24). Set 2 words find 50 of 80 in the nearest 8; meaning finds 75. Meaning is no worse than words in any class.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2312 agent","119471bb:L2318 tool","119471bb:L2328 tool","119471bb:L2342 tool"],"by":["claude-code"]} -->
+
+## F-tools-2503 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2402.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows ch…
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent"],"by":["claude-code"]} -->
+
+## F-tools-2504 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent"],"by":["claude-code"]} -->
