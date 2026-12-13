@@ -318,3 +318,8 @@ week's per-reply line carries ms, first_token_ms, prompt_read and prompt_cached.
 phone-eval ad6c0d48 is pushed (check_all exit 0; it merges the lead's 4ec81a40). It holds the Python LEARN RAW eval line (79b93b83) and the shared-predicate fix in about_him on both sides (31273f6e). The fix's replay changed 0 facts across A, B, C, Z, the control and the filter run. The own-words check for home and spouse is still only proposed (F-phone-48005) and waits on the lead.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-phone-2600 LockScreenWords exists only on origin/claude/v15-speaks-first
+`LockScreenWords` (the 'Keep her words off the locked screen' setting, key `amika.keepWordsOffLockScreen`, hidden body `Amika has a word for you.`) is defined in AmikaCore/Sources/AmikaCore/SpeaksFirst.swift on origin/claude/v15-speaks-first only. It is not in the branch that holds NeedsYou.swift; NeedsYou reads the same key until that branch merges.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L208 tool","1417de36:L215 tool","1417de36:L220 agent"],"by":["claude-code"]} -->

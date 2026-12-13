@@ -760,11 +760,6 @@ On 7a350b4 the apple build succeeded (** BUILD SUCCEEDED **). The failed step wa
 
 <!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1352 tool","89d01067:L1361 agent"],"by":["claude-code"]} -->
 
-## F-ci-17701 After a merge that changes MindGovernor, an incremental AmikaCore build crashed swift test with signal 11; a clean .buil
-On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API), every full AmikaCore swift test on the incremental .build crashed: check12 and four more runs (5 of 5). Backtraces read Bad pointer dereference in MindGovernor.reply, and Thread crashed frames pointed at MindGovernor.swift:135 and :183 (a test hook read without a lock). After rm -rf .build, two clean full runs passed (1846 tests in 309 suites, 68 to 70 s). Cause not proven: the clean result suggests a stale incremental build. Rule taken: after a merge that changes a public type's members in AmikaCore, clear AmikaCore/.build before check_all.
-
-<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L5170 agent","722d2df1:L5182 tool","722d2df1:L5243 agent","722d2df1:L5244 agent","722d2df1:L5252 agent","722d2df1:L5262 agent","722d2df1:L5278 tool","722d2df1:L5289 tool"],"by":["claude-code"]} -->
-
 ## F-ci-17702 a test's blocking fake held a pool thread, and five full runs then passed
 cutWhileReading's blocking fake held a shared async pool thread until the test resumed on another pool thread; with a full pool every suite stalled about 40 s. The fake now runs on a Thread; BrainLearner runs mind.learn and mind.cut on threads of its own (95d8770). Full swift test passed 5 of 5 on bc0875e (1814 tests each, 65 to 80 s, 4-core Linux). A test that counted on the same stall passed on this 4-core PC even without the fix, so it was dropped (L4243); the source check stays.
 
@@ -1104,3 +1099,15 @@ The Delete All footer is `DeleteAll.confirmation + " " + DeleteAll.exportedFiles
 No test in AmikaPhoneUITests sends talk_request: OnboardingUITests uses -AmikaUITestWatchFace, ResilienceUITests uses -AmikaUITestWatchLinkFailed, and PhoneWatchReplyUITests is Gmail dictation. So the Delete All rules for a Watch Talk are covered by the Linux tests only, and the Compile probe can only check that DeleteAllUITests passes and the app still builds.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19702 agent","722d2df1:L19703 tool","722d2df1:L19711 tool","722d2df1:L19722 agent"],"by":["claude-code"]} -->
+
+## F-ci-2600 After a merge that changes MindGovernor, an incremental AmikaCore build crashed swift test with signal 11; a clean .buil
+Replaces F-ci-17701.
+
+On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket API), every full AmikaCore swift test on the incremental .build crashed: check12 and four more runs (5 of 5). Backtraces read Bad pointer dereference in MindGovernor.reply, and Thread crashed frames pointed at MindGovernor.swift:135 and :183 (a test hook read without a lock). After rm -rf .build, two clean full runs passed (1846 tests in 309 suites, 68 to 70 s). Cause not proven: the clean result suggests a stale incremental build. Second occurrence, claude/v15-needs-you (2026-12-12): after a stored field was added to HandsLedger (Hands.swift), the incremental gate's swift test aborted with error: Exited with unexpected signal code 6, malloc_printerr under _swift_release_dealloc; a filtered rerun crashed in 1 of 2 finished runs. Removing AmikaCore/.build/x86_64-unknown-linux-gnu/debug (package checkouts kept) and running the full gate passed: 2857 tests in 522 suites. Rule taken: after a merge, or after changing a public AmikaCore type's stored members, clear the AmikaCore debug build before check_all.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L560 tool","1417de36:L566 tool","1417de36:L608 tool","1417de36:L620 agent","1417de36:L624 tool","1417de36:L671 tool","1417de36:L677 agent"],"by":["claude-code"]} -->
+
+## F-ci-2601 check_guards bans ViewThatFits on iPhone views; the guard tests fail while one is present
+`.github/scripts/check_guards.py` rule `no_view_that_fits_on_iphone` fails on `ViewThatFits` in an iPhone view (the needs-you list screen, AmikaPhone/Views/NeedsYouView.swift:106, in round 2b). The gate's `.github/scripts/test_check_guards.py::test_the_repository_passes_every_guard` and `test_the_copy_passes_too` both fail while it is there. Running `python3 .github/scripts/check_guards.py /home/user/Amika-Watch` with the repo root reports exactly one problem; with no root argument it prints false 'guard needs updating' lines.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1510 tool"],"by":["claude-code"]} -->

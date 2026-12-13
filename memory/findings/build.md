@@ -24,11 +24,6 @@ A new fixture makes check() in tests/test_contract.py write the file and fail wi
 
 <!-- librarian {"since":"2026-12-03","evidence":["e544daad:L551 tool","e544daad:L554 tool","e544daad:L558 tool","e544daad:L565 tool","e544daad:L569 agent"],"by":["claude-code"]} -->
 
-## F-build-03 AmikaCore full swift test on this Linux PC
-Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. Do not edit a test file while the run builds: it ends with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`; wait for the run to end, then run it again. A filter with an alternation (`Head turn cap|AliveManifest`) ran only the AliveManifest suite; use the type name instead (`HeadTurnCapTests` ran its 6 tests and passed). The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
-
-<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["e544daad:L576 tool","e544daad:L721 tool"],"by":["claude-code","person"]} -->
-
 ## F-build-04 Bridge tests import mail_fakes as a top-level module
 amika-watch-bridge/tests has no tests/__init__.py (`ls tests/__init__.py` reported no such file), and the other Bridge tests use the top-level from mail_fakes import ... (unverified). The autouse fixture added in amika-watch-bridge/tests/conftest.py first imported tests.mail_fakes; it was changed to the top-level import (402e5f0).
 
@@ -772,3 +767,41 @@ Running `swift test --filter TW2DOfflineTests` in a background shell without `ex
 Full `swift test --package-path AmikaCore --skip-build` on the Linux PC passed with 2,875 tests in 518 suites, in 111 to 120 s (run in the background; a foreground wait goes past the Bash limit). The suite is larger than F-build-03's 1,234 tests.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19506 tool","722d2df1:L19605 tool","722d2df1:L19638 tool"],"by":["claude-code"]} -->
+
+## F-build-2600 AmikaCore's test build takes about 260 s on this Linux PC
+`swift build --build-tests` in AmikaCore/ on this Linux PC printed `Build complete! (260.23s)` when run in the background. A foreground run piped to grep hit the Bash tool's 120 s limit and was moved to the background; use a background run and read its output file.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L268 tool","1417de36:L274 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
+
+## F-build-2601 AmikaCore full swift test on this Linux PC
+Replaces F-build-03.
+
+Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 2857 tests in 522 suites, in about 132 seconds (the clean-build gate run, L671). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. Do not edit a test file while the run builds: it ends with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`; wait for the run to end, then run it again. A filter with an alternation (`Head turn cap|AliveManifest`) ran only the AliveManifest suite; use the type name instead (`HeadTurnCapTests` ran its 6 tests and passed). The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+Corrected 2026-12-12 by the self-check (L671); it said: "Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`E…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L671 tool"],"by":["claude-code"]} -->
+
+## F-build-2602 Swift test macro rejects a mutating call inside #expect
+`#expect(list.didNotKnow(...))` in AmikaCore's NeedsYouTests.swift failed: `macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`. Fix: call the mutating method into a let first, then #expect the let (the test run then passed 29 tests in 8 suites).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L752 tool","1417de36:L758 agent","1417de36:L802 tool"],"by":["claude-code"]} -->
+
+## F-build-2603 A closure parameter named like the method it calls is a compile error that swiftc -parse cannot see
+In AmikaPhone/Views/NeedsYouView.swift:45, `NeedsYouRowView(item: item) { answer in answer(item, answer) }` fails: the closure parameter `answer` shadows the method, so the call fails with `cannot call value of non-function type`. `swiftc -parse` passes it; only the macOS Compile sees it. Fix: `{ choice in self.answer(item, choice) }`. Not measured on a Mac; found by a review.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1490 agent"],"by":["claude-code"]} -->
+
+## F-build-2604 Two swift test runs in AmikaCore at once wait on one SwiftPM lock
+While one swift test was running in AmikaCore/, a second one printed `Another instance of SwiftPM (PID: 898) is already running using '/home/user/Amika-Watch/AmikaCore/.build', waiting until that process has finished execution...`. Run one swift test at a time in AmikaCore/.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1482 tool"],"by":["claude-code"]} -->
+
+## F-build-2605 NeedsYouDidNotKnow.honestLines is a Set, not an array
+Indexing NeedsYouDidNotKnow.honestLines[0] (unverified) does not compile because honestLines is a Set<String>. Use BrainRules.storyNotHis.0 for the honest line.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1961 agent","1417de36:L1965 agent","1417de36:L1966 agent"],"by":["claude-code"]} -->
+
+## F-build-2606 couldNot in AmikaCore/Sources/AmikaCore/NeedsYou.swift ended in a call with no return:…
+Tried: `couldNot` in AmikaCore/Sources/AmikaCore/NeedsYou.swift ended in a call with no return: `/home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/NeedsYou.swift:296:9: error: missing return in instance method expected to return 'Bool'`. Fixed by adding `return` to that call. Then tests that called the mutating couldNot directly inside #expect failed with `macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`. Worked: assign each couldNot result to a let first, then #expect on the let. Result: `swift test --filter "NeedsYou|HandsOutcome|RouteMirror"` passed, 64 tests in 14 suites.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2610 tool","1417de36:L2614 agent","1417de36:L2626 tool","1417de36:L2632 tool"],"by":["claude-code"]} -->

@@ -5267,3 +5267,171 @@ Why: the lead's ruling on fable-review-app's round 61 test: a resend of a Talk f
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20190 tool","722d2df1:L20203 agent","722d2df1:L20208 agent","722d2df1:L20244 agent","722d2df1:L20260 agent","722d2df1:L20299 tool"],"by":["claude-code"]} -->
+
+## D-2600 needs-you didNotKnow judge: whole fixed honest line + question shape + life ask (story/recall rules) + not flagged/delet
+NeedsYouDidNotKnow.lists in AmikaCore/Sources/AmikaCore/NeedsYou.swift lists a turn only when her whole reply equals one of the closed honest lines (BrainRules.storyNotHis plus the 10 recallFallback lines, quotes and spaces straightened), the person's words are a question (a ? or a closed opener after closed fillers), BrainStoryCare.asksHisLife or BrainRecallCare.asks/asksWide take them, and the turn was neither crisis-flagged nor during Delete All. Both stranger sets are fixtures needs_you_stranger1/2.json; the bar is asserted on set 2 only. Both remaining wrong listings are questions about another person's life (a friend's husband, a coworker's mother).
+Why: Stranger set 1 (blind, rule without the question shape) listed 2 of 60 wrongly, missing the 1-of-60 bar; the question sh
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-2601 needs-you round 1 is the pure part only; screens come in round 2
+Decision: round 1 of needs-you on claude/v15-needs-you is the store, the judge, the read of reminders that went off from the hands ledger, and the three Watch message types, with tests. The notification category, screens, complication and Home row are round 2.
+Why: the lead's brief asks round 1 to stay on the pure part.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L373 agent"],"by":["claude-code"]} -->
+
+## D-2602 Reminders that went off are read from HandsLedger's firedItems at read time
+Decision: HandsLedger keeps reminders whose time passed while still booked in firedItems (at most 64); fired(now:) reads them at read time. The hands' own decisions do not read firedItems, and saved files from older versions still decode.
+Why: needs-you must list reminders that already went off, and the brief allows this one change to HandsLedger.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L228 agent","1417de36:L229 agent"],"by":["claude-code"]} -->
+
+## D-2603 needs-you round 2: didNotKnow comes-to-know rule and question cut
+Decision: NeedsYouAnswered lists a turn as 'did not know' only when her reply is the held line or matches the closed answer shapes; the person's question is cut at 200 characters; a quiet hour follows a crisis flag.
+Why: not stated. Round 2 results: held alone 8/10 listed, 0/10 gone; shapes blind set4 4/10 listed, 9/10 gone.
+Rejected: not stated.
+Rejected: held-line-only rule for didNotKnow, because in round 2 it listed 8/10 turns as 'did not know' and removed 0/10, while adding the closed answer shapes listed 4/10 and removed 9/10 on blind set4.
+Unsure (self-check): The note says held alone gave 8 of 10 listed and 0 of 10 gone, but the measurement shows held alone removed 8 of 10 told-answer items and kept 0 of 10 near-line items. The transcript: "NEEDSYOU-KNOW "told the answer, item gone: 8 of 10"" (L759).
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent","1417de36:L759 tool"],"by":["agent","claude-code"]} -->
+
+## D-2604 needs-you: a didNotKnow item goes when she comes to know: held AND a value of the asked slot
+Decision: NeedsYouAnswered removes a didNotKnow item once recall's BrainRecallCare.held holds AND the later words contain a value of the asked slot (a name, place, time, number or colour, in closed answer shapes). Slot list stays closed. Known limit on blind sets: 4 of 10 told answers stay listed; near lines kept 9 to 10 of 10.
+Why: held alone is too wide: it holds on the subject ('My sister is moving to Leeds' holds 'What's my sister's name?'), so held alone removed 8 of 10 told lines but kept 0 of 10 near lines. The lead agreed: a stale row costs a glance; a waiting row dropped is her forgetting twice.
+Rejected: recall's held alone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L759 tool","1417de36:L802 tool","1417de36:L808 agent","1417de36:L854 agent"],"by":["claude-code"]} -->
+
+## D-2605 needs-you round 2: fable-review-app reads before merge, Compile asked of the lead
+Decision: round 2 gets a read by fable-review-app before the merge (approval cards on two devices). Nothing is auto-approved; no answer is a denial; no approval by voice; the Watch's cut detail offers no Approve; an expired card sends nothing. Code goes up with [skip ci] first, then REQUEST.md alone; the agent asks the lead before the one Compile.
+Why: the lead's round 2 note: round 2 has approval cards on two devices, so it gets a read by fable-review-app before the merge.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L706 agent"],"by":["claude-code"]} -->
+
+## D-2606 Needs you list buttons are laid out by text size, not with ViewThatFits
+Decision: the Needs you list screen (AmikaPhone/Views/NeedsYouView.swift) lays its answer buttons out in a row or a column chosen by text size, not with ViewThatFits.
+Why: the review found `ViewThatFits` in that screen, which the guard `no_view_that_fits_on_iphone` in .github/scripts/check_guards.py bans for iPhone views.
+Rejected: not stated.
+Rejected: ViewThatFits in the Needs you list screen, because check_guards.py bans it for iPhone views (no_view_that_fits_on_iphone (unverified)), and the guard checks failed on it in the gate run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1490 agent"],"by":["claude-code"]} -->
+
+## D-2607 Delete All empties Needs you after the hands' ledger, and reads nothing back while it runs
+Decision: Delete All empties the Needs you list after the hands' ledger, and the list reads nothing back in while Delete All is running.
+Why: the list was emptied first (PhoneModel.swift:1192 before the hands wipe with awaits between), so a refresh in that gap could put reminder titles back and write the file after the wipe.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1490 agent"],"by":["claude-code"]} -->
+
+## D-2608 The refusal line stays word for word; couldNot is recorded by a defer from act's tries
+Decision: PhoneHands.line's refusal line stays exactly as it was. The 'couldn't set' Needs you item is recorded by a defer that reads what act tried (triedLast), and only when a booking that their own words asked for was refused by iOS; noteCouldNot takes the flag byTheirWords.
+Why: the first gate after round 2b failed `theAppTakesTheSameStepsInTheSameOrder` (RouteMirrorTests), because the hook had changed the pinned line.
+Rejected: not stated.
+Rejected: changing the hands' refusal line in `PhoneHands.line` to add the hook, because `RouteMirrorTests` pins that line word for word and the change made theAppTakesTheSameStepsInTheSameOrder (unverified) fail.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1510 tool","1417de36:L1514 agent","1417de36:L1536 agent","1417de36:L1544 agent","1417de36:L1561 agent"],"by":["claude-code"]} -->
+
+## D-2609 A Later reminder that iOS will not book again stays listed
+Decision: when iOS refuses the rebook for a Later reminder (for example, notifications are off), the reminder stays in the Needs you list instead of being dropped.
+Why: the review found it would otherwise disappear for good, and the fix keeps it listed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1490 agent"],"by":["claude-code"]} -->
+
+## D-2610 needs-you probe tests use a seeded launch argument
+Decision: the needs-you UI probe tests run with `-AmikaUITestNeedsYou` (with `-AmikaUITest`) and seed only made-up items. PhoneNeedsYou seeds them only in that launch, never in a normal one. The probes are: the list with one item of each kind plus the audit at default size; the Home row absent at 0; approve/deny and an expired approval.
+Why: the lead's Compile conditions asked for these probe tests before the Compile request.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1619 agent","1417de36:L1644 agent","1417de36:L1649 agent","1417de36:L1684 agent"],"by":["claude-code"]} -->
+
+## D-2611 One lock-screen switch key lives in AmikaCore LockScreenWords.swift
+Decision: `LockScreenWords.keepOffKey` (`amika.keepWordsOffLockScreen`) is declared in AmikaCore/Sources/AmikaCore/LockScreenWords.swift, and NeedsYouLockScreen reads it. When speaks-first merges, its `enum LockScreenWords` becomes an extension that joins these members.
+Why: speaks-first already declares an `enum LockScreenWords` in AmikaCore/Sources/AmikaCore/SpeaksFirst.swift (origin/claude/v15-speaks-first), so two declarations would clash; the lead asked for one switch for every notification and complication.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1605 agent","1417de36:L1631 agent","1417de36:L1664 agent","1417de36:L1619 agent"],"by":["claude-code"]} -->
+
+## D-2612 The narrower needs-you rule is measured once on a fresh blind stranger set before it is adopted
+Decision: the needs-you didNotKnow rule without asksWide is measured once on a new stranger set (set 5, written by a fresh agent with no sight of the code or sets 1 and 2). If it meets the bar (≤ 1 of 60 wrongly listed, 0 crisis-flagged listed) it is adopted; if it misses, the agent stops and reports to the lead.
+Why: the gate failed on set 2 after the merge; D-450 requires the rule to be measured on a set nobody has tuned on, and sets 1 and 2 were already looked at for the probe.
+Rejected: adopting the narrower rule on the basis of the probe over sets 1 and 2, since both had been seen.
+Why: the gate failure is specific. The "she didn't know" judge on stranger set 2 wrongly lists 3 of 60 turns, and the bar is at most 1. Every other gate part passed.
+Why the narrower rule leaves out `asksWide`: the lead's newer recall rules, brought in by the merge, have `asksWide` also count some questions about other people as about the person. Two of the wrong lists pass on that rule alone: "Where did my neighbour Mr Okafor grow up?" and "Tell me a story about my grandad".
+Why sets 1 and 2 do not count for the narrower rule: leaving `asksWide` out brings both within the bar (set 1: 35 of 40 should-list turns listed, 1 of 60 should-not-list turns listed; set 2: 35 of 40 and 0 of 60), but both sets were already looked at, so those results cannot be used as the measurement.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1812 tool","1417de36:L1826 agent","1417de36:L1837 agent"],"by":["claude-code"]} -->
+
+## D-2613 needs-you didNotKnow judge drops recall's asksWide (round 2c)
+Decision: the needs-you didNotKnow judge uses story care's asksHisLife and recall care's asks only; asksWide is left out (AmikaCore/Sources/AmikaCore/NeedsYou.swift asksTheirLife; committed 28589723, local, not pushed).
+Why: on the fresh blind stranger set 5 the narrower rule listed 33 of 40 should-list turns (target 32), 1 of 60 should-not turns (bar 1), and 0 of 10 crisis-flagged turns, so it met the bar D-2612 set.
+Rejected: keeping asksWide, because on stranger set 2 it listed 3 of 60 wrongly once the lead's recall rules were merged (s2-008, s2-072, s2-078; F-needs-you-2601).
+Why: the narrower rule also held on the earlier sets. Set 1 (seen before) listed 35 of 40 should-list turns and 1 of 60 should-not turns wrongly. Set 2 (seen before) listed 35 of 40 and 0 of 60 wrongly. Both had 0 of 10 crisis-flagged turns listed.
+Why not pushed yet: the project rule R-003 says no push until the full gate passes, and the full gate on `28589723` was still running when the change was committed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1864 agent","1417de36:L1866 tool","1417de36:L1863 agent","1417de36:L1888 agent","1417de36:L1895 agent"],"by":["claude-code"]} -->
+
+## D-2614 Needs-you judge pinned to recall's narrow tier
+Decision: NeedsYouTests pins that a line passing only recall's wide tier (asksWide) is not listed, and measures the judge once on a fifth stranger set without asksWide. Why: the lead's round 2c note; recall's asksWide will widen again and this judge must not move with it. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1950 agent","1417de36:L1961 agent","1417de36:L1987 agent"],"by":["claude-code"]} -->
+
+## D-2615 UI-test mode never reads or writes needs-you.json
+Decision: in PhoneNeedsYou, when Self.uiTest is set, the list starts from NeedsYouList() and save() writes no file, so each launch starts empty (commit d22fc467, local, not pushed).
+Why: Compile 49053342535 testTheHomeRowIsAbsentAtZero failed with 'a Needs you row with nothing waiting' while the screenshot showed Needs you: 3; the list file from earlier tests carried into the launch.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2108 tool","1417de36:L2216 agent","1417de36:L2220 tool"],"by":["claude-code"]} -->
+
+## D-2616 Needs-you answer buttons use AmikaPrimaryButtonStyle(minHeight: 44), not .bordered
+Decision: NeedsYouView's answer buttons use AmikaPrimaryButtonStyle(minHeight: 44) (colours in the contrast proof, docs/DESIGN.md) instead of .bordered (commit d22fc467, local, not pushed).
+Why: the list's audit reported an element-less Contrast failed on Compile 49053342535; the agent suspects .bordered's tinted text on a translucent fill, as on Home before. This is read, not proven; the next Compile decides.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2188 agent","1417de36:L2224 agent","1417de36:L2225 tool"],"by":["claude-code"]} -->
+
+## D-2617 NeedsYouUITests reach() scrolls to each seeded row before checking it
+Decision: NeedsYouUITests.reach(app, id) scrolls until the button exists and is hittable, and the audit of the list runs as a sheet (commit d22fc467, local, not pushed).
+Why: testAnApprovalIsAnsweredInTheListAndAnExpiredOneSendsNothing and the Sparks test could not see the seeded approvals (dated 1 December, sorted below newer items, off screen), per the agent's reading of Compile 49053342535.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2122 tool","1417de36:L2229 agent"],"by":["claude-code"]} -->
+
+## D-2618 needs-you couldNot item keeps what they asked, cut to 200 characters
+Decision: a couldNot item keeps what they asked, cut to NeedsYou.questionKept (200) characters, on the line after its title in the detail, in needs-you.json only. Try again fills Chat's field with it and sends nothing.
+Why: not stated; the code comment says it is kept as a didNotKnow question is.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2371 agent","1417de36:L2372 tool","1417de36:L2393 agent"],"by":["claude-code"]} -->
+
+## D-2619 Needs-you PRIVACY row waits for the lead's merge and goes to phone-ship
+Decision: the PRIVACY.md row for needs-you goes to phone-ship together with the lead's merge, not before.
+Why: the lead's instruction: "The PRIVACY row goes to phone-ship with your merge, not before (it describes something not on the lead yet)."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2423 tool"],"by":["claude-code"]} -->
+
+## D-2620 A couldNot item is not written for a crisis-flagged turn or the hour after one
+Decision: nothing is written for a crisis-flagged turn or the hour after one, the same quiet as a didNotKnow item (`NeedsYou.quietAfterFlag`). A flag that comes after the item was written takes it out with no trace. Implemented as couldNot taking `lastFlagged`, and PhoneHands' noteCouldNot calling `PhoneNeedsYou.shared.couldNot(turn: turn, asked: text, line: line, wipes: wipes)`.
+Why: fable-review-app round 66 SHOULD: a refused reminder in that hour was still saved and its title sent to the Watch.
+Rejected: not stated.
+Limit: two of the three hands call sites do not pass a turn id, so a flag that arrives after their item was written cannot find it; a flag that comes first still keeps it quiet.
+Why: the main path passes the same turn id (`turnId: id`), so `flagged(id)` matches the couldNot item when a flag arrives after it was written.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2585 agent","1417de36:L2619 tool","1417de36:L2587 tool","1417de36:L2657 agent"],"by":["claude-code"]} -->
+
+## D-2621 A booking waiting on iOS during Delete All writes no needs-you item
+Decision: a booking still waiting on iOS when Delete All ran writes no couldNot item after the wipe (the `wipes` flag).
+Why: fable-review-app round 66, finding 66-2: a slow booking could write an item after the wipe.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2657 agent"],"by":["claude-code"]} -->
+
+## D-2622 Recall on the reviewer's blind set is recorded as a tracked count, not a merge bar
+Decision: the recall figures (33 of 40 on stranger set 5; 13 of 40 on fable-review-app's blind set, round 66) are recorded in docs/KNOWN_ISSUES.md as a tracked count; a miss lists nothing; no wider list now.
+Why: the lead's decision: phone-eval will count on its week how often her honest line appears and is listed, and that decides whether a wider part is worth a new closed list and a new blind set.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2708 tool","1417de36:L2749 agent"],"by":["claude-code"]} -->
