@@ -133,3 +133,8 @@ phone-eval, 80 blind tells (60 durable + 20 traps, 76 gold facts), the shipped 4
 Why: The veto's deciding measurement, and the first count of how much of what she learns is not theirs
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-memory-2400 core-mac memory tests failed on the lead's 0dd4a52 until the names-file loader was fixed
+Run 47718137110 on the lead's 0dd4a52 (the turn door): core-mac failed 64 tests, all in the memory tests that compare her Swift memory with memory.py (e.g. 'call me zoë please', the given-names tests). They pass on Linux. Run 47723765494 on 886ddee8 merged with ways-in: core-mac passed after the lead's names-file loading fix.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L1096 tool","8bf8fdb8:L1248 tool"],"by":["claude-code"]} -->

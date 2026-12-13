@@ -295,11 +295,48 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
   flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).
-- **Ways in: with a sheet already open, the crisis link's card waits behind it** (by reading, F-door-06). The card
-  is a sheet of its own, so when amika://crisis arrives while another sheet is up (Settings, the memory file sheet),
-  the card does not show until that sheet closes. Over the keyboard, and when the app closes the sheet under the
-  card: not measured on this build. The ways-in round that puts the card in a window of its own above every sheet
-  is not merged: its Mac run is red in exactly these moments and the cause is being measured.
+- **Ways in: a flagged Ask's card waits in memory only** (reviewer round 43-4, by reading). A flagged Ask or Tell
+  says the numbers and sets the card for the next time the app opens (AppNavigator.crisisCard), without bringing the
+  app to the front. That card is held in the running app only: if iOS ends the app before the person opens it, the
+  card does not show by itself. A turn that ran still has its card beside her line in Chat.
+- **Ways in: the crisis card over a system alert and with VoiceOver: not measured** (reviewer round 49-5). The card has a
+  window of its own above the app's (CrisisCardCover). WaysInUITests measures in the simulator: over a
+  sheet, over the keyboard (the keyboard goes down first), and Apple's accessibility audit of the card. Not measured:
+  a system alert on screen when the card comes (iOS draws it above any app), and VoiceOver speaking the card and moving
+  to it. The device steps are LAB 17 line L. Round 51-1: the card is owed until its window is seen on screen, and no
+  presentation is involved, so a sheet coming in, going or closed by the app cannot drop it or take it away; WaysInUITests measures a link while a sheet comes in, while one goes, and
+  the sheet under the card closed by the app (MEASURE lines say whether each moment really happened). Not measured: a
+  cold launch by amika://crisis with the crash prompt coming up (a UI test cannot launch the app by a link with its
+  test arguments). Round 54b: the UI tests' links had gone through XCUIApplication.open, which started a new app
+  process at every link (Compile 49037406572: a new pid each time, no crash report, no end in the simulator's log), so
+  rounds 51 and 54's results over a sheet were a fresh app with no sheet, not the card. Every link now goes through
+  the system with the app left running (AmikaPhoneUITests/AppLinks.swift; lint_ui_links.py keeps it so). Round 54c,
+  measured in the simulator by Compile 49044898314, the same process at every link: over a sheet already up, nothing
+  under the card found or hittable, and after Done the sheet still there with its field taking the keyboard and a
+  character; over the keyboard, the keyboard not reachable under the card and what was typed before it kept after
+  Done; the app closing the sheet under the card, a sheet coming in and one going, the card staying; a link from the
+  background and two links give one card, which stays through the background and back; a link that starts the app
+  shows the card with nothing under it reachable; Apple's audit at the default and largest sizes. Not measured: VoiceOver's focus landing on the card and coming
+  back where it was at Done (the app posts a screen change; a UI test cannot run VoiceOver), the app switcher's
+  snapshot while the card is up (whatever iOS takes of the scene's windows), a permission alert from iOS on screen
+  (its level is the system's), any of it on a real iPhone (LAB 17 line L), and whether the presented card of Compile
+  49023911059 really took the sheet under it (that run had no process check; it showed the same fresh-app signature).
+- **Ways in: a window the app adds while the crisis card is up is not hidden from VoiceOver** (reviewer round 57-3,
+  by reading; not measured). The card's cover hides from accessibility the scene's windows present when it is made
+  (CrisisCardCover.reconcile); a window the scene adds while the card is up (a text-effects or alert window, another
+  part of the app making one) is not hidden, so VoiceOver might reach it. A fix would touch CrisisCardCover.swift alone:
+  while the card is up, hide each window that becomes visible in the scene (UIWindow.didBecomeVisibleNotification)
+  and add it to the windows given back at Done, with a wiring test for it.
+- **Ways in: amika://crisis with the crisis card off in Settings shows no card** (by reading, round 57). The link opens
+  Chat and sets no card: CrisisCard.forReply returns nil when the setting is off, as it does for her replies. Whether
+  a link the person or a control opened should show the card anyway is not decided; no UI test switches the setting
+  off for the link (CrisisUITests switches it in Settings for replies).
+- **Ways in: a flagged turn dropped after its tell gets no cover** (reviewer round 51-2, by reading). The cover
+  (CrisisSheetRule) shows the card for a flagged turn the door drops at its entry: Send's queue full, or a turn that
+  enters while Delete All already runs. A flagged turn told while it waits its place, or while it sits in Send's queue,
+  is open at its tell (its card shows over the queue in the status bar, or the intent says the crisis reply); when
+  Delete All or its time drops it later, no tell comes and the cover does not show the card again. Typed words
+  refused during Delete All make no tell: their card is Delete All's notice, drawn in Chat's composer only. Not measured on a real iPhone.
 - **Crisis: what a flagged message leaves behind** (read from the code on 2026-12-12; nothing run on a device).
   On the iPhone she learns nothing from a message the crisis screening flags. **With a Mac paired this is only
   partly true today:** her brain on the Mac learns nothing from a message the phrase list flags on its own (fixed on
