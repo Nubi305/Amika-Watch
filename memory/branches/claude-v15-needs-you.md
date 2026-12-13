@@ -304,3 +304,14 @@ Tried: `couldNot` in AmikaCore/Sources/AmikaCore/NeedsYou.swift ended in a call 
 Fable-review-app's stranger set (blind, 110 lines, run once on e46f03e6, round 66): should-list 13 of 40 (plain 7/10, indirect 4/10, no "my" 2/10, odd shape 0/10; 9 not read as a question, 18 questions neither rule takes); false 1 of 60; crisis 0 of 10. The agent's own fifth stranger set (blind, round 2c without asksWide) gave 33 of 40, 1 of 60, 0 of 10. The rule meets the bar on the agent's sets but catches far fewer questions on the reviewer's differently worded text. Not tuned on the reviewer's set; widening needs a new word list and a fresh blind set.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2602 tool","1417de36:L2605 agent","1417de36:L2638 agent"],"by":["claude-code"]} -->
+
+## D-2622 Recall on the reviewer's blind set is recorded as a tracked count, not a merge bar
+Decision: the recall figures (33 of 40 on stranger set 5; 13 of 40 on fable-review-app's blind set, round 66) are recorded in docs/KNOWN_ISSUES.md as a tracked count; a miss lists nothing; no wider list now.
+Why: the lead's decision: phone-eval will count on its week how often her honest line appears and is listed, and that decides whether a wider part is worth a new closed list and a new blind set.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2708 tool","1417de36:L2749 agent"],"by":["claude-code"]} -->
+
+## F-needs-you-2611 The three PhoneHands.shared.line call sites in PhoneModel.swift pass the turn id
+The calls at AmikaPhone/Models/PhoneModel.swift:989 and :1668 pass `turnId: id` on their continuation lines (:990 and :1669), as :1868 does. So a late crisis flag finds the couldn't-set item at all three sites. The earlier KNOWN_ISSUES line that said two sites pass no turn id was wrong (fable round 67, 67-1); it was removed in f1a8af64.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2804 tool","1417de36:L2808 tool","1417de36:L2812 agent","1417de36:L2819 agent"],"by":["claude-code"]} -->
