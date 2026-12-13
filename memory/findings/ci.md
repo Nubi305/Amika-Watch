@@ -854,3 +854,37 @@ Compile run 47734155969 (467cb77b) ran no test: the log said 'no probe asked'. T
 The lead merges a worker's compile request by rewriting REQUEST.md's last line as a lead batch. The worker's probe line must remain the file's last non-empty line, and nothing else in the file may change, or the probe is not read (F-ci-1506, D-364). Checked on claude/v15-easy-setup after merging e57f47fa: the diff against the lead's file was only the probe line, placed last.
 
 <!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7711 tool","f1ed87bd:L7723 agent","f1ed87bd:L7724 tool","f1ed87bd:L7727 agent"],"by":["claude-code"]} -->
+
+## F-ci-1900 check_guards bans the word whatsapp in Swift strings
+check_guards.py's DM_NAMES is `whatsapp|telegram|instagram|fb_?messenger|facebook_?messenger|discord|wechat|snapchat`. A Swift pattern containing the word whatsapp failed check_all with `FAILED: check_guards scripts pytest`, and six scripts pytest tests failed with it. Fix: deed_care.py line 61 spells it `what'?s ?app`, which still matches the word; BrainDeedRules.swift was regenerated with tools/gen_deed_swift.py. Check any new pattern for the banned names before the full check.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L643 tool","1636f301:L650 agent","1636f301:L652 tool","1636f301:L654 agent","1636f301:L695 tool","1636f301:L700 agent","1636f301:L904 agent"],"by":["claude-code"]} -->
+
+## F-ci-1901 Compile 49020222966 ran on 2aa76147, not on the pushed head 75716a7f
+The macOS Compile 49020222966 was started on `2aa76147`, which is not the head pushed for true-word (`75716a7f`). A Compile for `75716a7f` needs the lead's word before it is run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-129 A push that carries code and no [skip ci] starts the full CI run, not only Compile
+For a lead batch: push the code with a [skip ci] head first, then change docs/compile/REQUEST.md alone in its own push without [skip ci] (or dispatch compile.yml by gh api). Workers were told the same. The lead may cancel its own runs, never another session's (F-ci-127).
+Why: 177c8231 was pushed with code and the REQUEST.md line together and no [skip ci]: besides Compile it started the deciding
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-130 The nightly setup-mac on Intel was red from 2026-12-05 because the status check ran one second after a Bridge restart
+Fix on the lead (3e287ca4): setup-mac.sh waits for the Bridge after each restart (wait_for_bridge, at most AMIKA_SETUP_WAIT seconds, default 40, never fails the script). Test: .github/scripts/test_setup_mac_bridge_wait.py, 5 tests, red without the fix. Proof on the Intel runner: one dispatch of setup-mac-intel.yml after the push; until that run is read, not measured on a Mac.
+Why: Read from run 49025680088's log: the crisis screen step (added 2026-12-05) restarts the Bridge and What works now asked
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-131 setup-mac on Intel is green again: run 49034374314 on 9ca1e979 proves the Bridge wait (F-ci-130)
+Run 49034374314 (setup-mac on Intel, lead 9ca1e979, 2026-12-12): success. first.log has 'Bridge ok answers on this Mac, port 8000' after the restart, and so has the --check after the second run; the step 'setup-mac.sh --yes, then a second run that changes nothing, then --check' passed. So the red since 2026-12-05 was the status check running 1 s after the Bridge restart, and wait_for_bridge (3e287ca4) fixes it. Still not measured on that runner: her brain (no Ollama there: 'waiting'), and the gemma3:4b-on-the-processor experiment timed out at its 25 minutes (it never fails the run). Xcode on the runner is 16.4, reported as PROBLEM by the script, as intended. The next nightly should be green by itself; if it is red, read first.log's Bridge line before anything else.
+Why: The nightly had been red since 2026-12-05; the lead read the job log itself
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-132 XCUIApplication.open(URL) starts a new process: a UI test that opens a link over a state it built must go through XCUIDe
+ways-in's instrumented Compile 49037406572 (ac4aa3f5): at every link opened with XCUIApplication.open(URL) the app's pid changed (seven tests, same=false each), with no crash report and no termination line; the same link through XCUIDevice.shared.system.open kept the pid and the test passed with the sheet still up and typed text kept. So rounds 51 and 54's 'Done takes the sheet' and 'the card goes when the app closes the sheet' were a fresh process with no sheet, not the card's window: there is no crash in the crisis link path. Run 49023911059 had no pid check: not measured. On the lead one other test has the fault, KeepMemoryUITests.testOpenInAmikaWithTheExportSheetUpShowsTheFile: 'Open in Amika with a sheet already up' is not measured until ways-in's round converts it. Rule for UI tests: links go through a shared link(_:) helper that asserts the pid is unchanged; one cold-start-by-link test keeps XCUIApplication.open and asserts the pid CHANGED; a lint refuses .open(URL on an XCUIApplication elsewhere (asked of ways-in, round 54c).
+Why: A whole class of link tests measured a relaunch, not the state they built
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

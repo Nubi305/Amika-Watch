@@ -214,7 +214,7 @@ _NOT_SURE = r"(?:i'?m\s+|i\s+am\s+)?not\s+(?:" + _INTENSIFIER + r"\s+)?(?:sure|c
 # Her reply already says she doesn't have it.
 _NOT_KNOWN = re.compile(r"^\W*no\b|\bnot really\b|\bi (?:don'?t|do not|can'?t|cannot)(?=\s*(?:[,.!?;]|$))|\b(?:(?:don'?t|do not|didn'?t|can'?t|cannot|couldn'?t) (?:really |quite )?(?:remember|recall|"
                         r"know|have)|" + _NOT_SURE + r"|no idea|(?:haven'?t|never|didn'?t) (?:told|tell|mention)|"
-                        r"you (?:did not|didn'?t|never|haven'?t)|(?:don'?t|do not) think you'?ve (?:told|mentioned|said)|"
+                        r"you (?:did not|didn'?t|never|haven'?t)|(?:don'?t|do not) think you(?:'?ve| have)? (?:ever |actually )?(?:told|mentioned|said|shared)|"
                         r"(?:haven'?t|hasn'?t|never) (?:shared|said|heard)|not something i(?:'ve| have)? (?:got|have|know)|"
                         r"no clue|beats me|haven'?t got|(?:have|got) nothing on|(?:drawing|draw) a blank|not that i know|i wish i knew|(?:don'?t|do not|didn'?t|did not) (?:actually |really |honestly |even |quite )?know|"
                         r"no way (?:for me )?to know|wouldn'?t know|(?:can'?t|cannot|couldn'?t|could not) say|"
@@ -976,7 +976,7 @@ def repair(segments: list[Segment], ground: Ground, line: Segment) -> tuple[list
             seen[0] += 1
         if _names(p) or _numbers(p):
             return _passes(p, ground) and _grounded(p, ground)
-        return not _CLAIM.search(straight(p)) and not _tells(p, ground, first)
+        return not (_CLAIM.search(straight(p)) and not _NOT_KNOWN.search(straight(p))) and not _tells(p, ground, first)
     kept, dropped = _keep(segments, stays)
     sentences = [p for k in kept for p in _split(k.text)]
     honest = any(_NOT_KNOWN.search(straight(p)) for p in sentences) \
@@ -996,8 +996,9 @@ def trim(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[S
 
 def _guess_put(part: str, ground: Ground) -> bool:
     """Round 44 (2a): her answer put to him as a guess after a lead-in ("You told me about your sister. Ines Ishikawa,
-    right?"): a sentence with no verb of its own, ending in a question, around a name or number nothing grounds."""
-    return part.rstrip().endswith("?") and _fragment(part) and not _grounded(part, ground)
+    right?"): a sentence with no verb of its own, ending in a question, around a name or number nothing grounds; one word alone is chat ("Spicy?")."""
+    return (part.rstrip().endswith("?") and _fragment(part) and len(_C_WORD.findall(part)) > 1 and bool(_names(part) or _numbers(part))
+            and not _grounded(part, ground))
 
 
 def trim_held(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Segment], bool, int]:
@@ -1085,10 +1086,105 @@ def _wide_part(sentence: str) -> bool:
     return False
 
 
+# Round 52: tier 2's gate from closed PARTS in any order (D-438's idea, one step wider), so a shape nobody listed still
+# opens it: something of his (a first-person word, or "the" + a closed person, pet or home noun) AND an ask part
+# anywhere (a wh-word that asks, a closed ask cue, or a trailing "?" on a noun phrase), and none of D-438's exclusions
+# (a modal ask, how-do-I, why, what-do-you-think, an ask for advice) nor talk's closed idioms ("oh my god", "what a day").
+_P_OWN = re.compile(r"\b(?:my|mine|our|ours|i|i'm|i've|i'd|we|we're|we've|us)\b|\bremind\s+me\b|\btell\s+me\s+again\b|"
+                    r"\b(?:do|did)\s+you\s+(?:still\s+)?have\s+(?:the|my|our|it|that)\b|\b(?:grandma|grandad|granddad|grandpa|gran|nan|nana|nanna|"
+                    r"mum|mom|dad|mother|father|wife|husband|son|daughter|uncle|aunt|auntie|cousin|nephew|niece|brother|"
+                    r"sister|grandson|granddaughter)'s\b|\bthe\s+(?:dog|dogs|cat|cats|puppy|kitten|"
+                    r"pet|pets|rabbit|hamster|kids?|baby|twins|house|flat|apartment|car|garden|landlord|landlady|boiler|"
+                    r"wifi|bins?|rent|mortgage|vet|in-laws|neighbou?rs?|babysitter|nanny|cleaner|plumber)\b", _I)
+_P_WH = re.compile(r"\b(?:what|what's|whats|when|when's|where|where's|which|who|who's|whose|how\s+(?:much|many|long|old|often|"
+                   r"far|tall|big|heavy|high|wide|deep))\b(?!\s+(?:i|i'm|i've|i'd|you|you're|he|she|they)\b|\s+(?:it|we)\s+(?:is|was|means|"
+                   r"meant|says|said|does|did|are|were|'s|'re)\b)", _I)
+_P_CUE = re.compile(r"\b(?:name\s+of|go\s+on(?:\s+then)?|you\s+know|bet\s+you\s+(?:forgot|don'?t|can'?t|won'?t)|any\s+idea|"
+                    r"remind\s+me\s+(?:of|which|what|who|where|when|how)|pop\s+quiz|tell\s+me)\b"
+                    r"|[,.]\s*(?:go|please)\W*$|(?:^|[.!]\s*)(?:his|her|their|the)?\s*(?:name|number|date|address|age|code)\s*\?|\bremind\s+me\s*[,:\u2014-]|\bname\s+please\b"
+                    # round 53: a forgetting cue ("blanking on my landlord's name", "my ring size, it's gone") or an
+                    # either-or ("was it june or july we went")
+                    r"|\b(?:blank(?:ing|ed)\s+on|blanking|drawing\s+a\s+blank|it'?s\s+gone|(?:totally|completely)\s+gone|lost\s+it|"
+                    r"slipped\s+my\s+mind|no\s+idea|i\s+told\s+you\s+(?:once|before)|had\s+it\s+a\s+(?:second|minute|sec)\s+ago|"
+                    r"brain'?s\s+(?:fried|gone|mush)|tip\s+of\s+my\s+tongue|escapes\s+me|can'?t\s+think\s+of)\b"
+                    r"|^\W*(?:(?:um|uh|so|okay|ok)\W+)?(?:was|is)\s+it\s+[a-z0-9']+(?:\s+[a-z0-9']+)?\s+or\s+[a-z0-9']"
+                    # round 53 (2): an either-or with an auxiliary first ("Did I park on level 3 or level 4"); a have-you /
+                    # did-I-give-you ask; a recall verb ("trying to recall", "forgot the title of")
+                    r"|(?:^|[,.;]\s*)(?:(?:um|uh|so|okay|ok|and)\W+)?(?:is|was|are|were|did|does|has)\s+(?!it\s+(?:just\s+)?me\b)"
+                    r"[^?.!]{1,60}?\s+or\s+(?!not\b|something\b|what\b|anything\b)"
+                    r"|\b(?:have\s+you\s+got\s+(?:it|that|them)|do\s+you\s+(?:still\s+)?have\s+(?:the|my|our|it|that)|"
+                    r"did\s+i\s+(?:give|tell|send)\s+(?:it\s+to\s+|that\s+to\s+)?you|i\s+gave\s+(?:it\s+to\s+)?you)\b"
+                    r"|\b(?:trying\s+to\s+(?:recall|remember)|can'?t\s+(?:remember|recall)|cant\s+(?:remember|recall)|"
+                    r"(?:forgot|forget|forgotten)\s+(?:the\s+(?:name|title|number|date|code|password|address|word|day|time)|"
+                    r"what|how|which|who|where|when))\b", _I)
+_P_VERB = re.compile(r"\b(?:is|are|was|were|am|be|been|do|does|did|have|has|had|can|could|will|would|should|shall|may|might|"
+                     r"must|i'm|i've|i'd|i'll|it's|that's|he's|she's|we're|they're|you're|let's)\b", _I)
+# a one-word "?" that asks for her help or her mind, never a fact of his: "Help?", "Thoughts?"
+_P_ALONE = re.compile(r"^\W*(?:help|please|anyone|thoughts|ideas|seriously|really|right|ok|okay|yes|no|why|huh|sorry|"
+                      r"again|advice)\W*$", _I)
+_P_NOT = re.compile(r"\b(?:should|could|would|shall|can|might|must|may)\s+(?:i|we)\b|\bhow\s+(?:do|can|should|would|could|"
+                    r"does|did)\s+(?:i|we|you|it|one)\b|\bwhy\b|\bwhat\s+do\s+you\s+(?:think|reckon)\b|\b(?:advice|recommend|"
+                    r"recommendation|suggest|suggestion|suggestions|tips?|ideas?\s+for)\b|\bwhat\s+(?:do|should|can)\s+i\s+do\b|"
+                    r"\b(?:what|how)\s+(?:do|would|did)\s+you\s+(?:picture|imagine|see|guess|reckon|think)\b|"
+                    r"\b(?:any|new)\s+(?:mail|post|messages?|texts?|e-?mails?|calls?|missed\s+calls?|voicemails?|letters?|"
+                    r"parcels?|packages?|deliveries)\b|"
+                    r"\bwhat\s+an?\b|\boh\s+my\b|\bmy\s+(?:god|gosh|goodness|bad|word|days|lord)\b|\bwhat\s+if\b|\bhow\s+about\b|"
+                    r"\b(?:do|would|will|did|are|have)\s+you\s+(?:think|reckon|like|prefer|feel|want|fancy|mean|love|enjoy|"
+                    r"believe)\b|\bwhat(?:'s|\s+is|\s+are|\s+was)\s+your\b|\bhow\s+are\s+you\b|\bwhat'?s\s+up\b|"
+                    r"\bwhat\s+time\s+is\s+it\b|\bwhat\s+do\s+you\s+do\b|\bwhat'?s\s+a\s+(?:good|nice|easy|quick|fun|great|cheap|simple|decent)\b|\bwho\s+knows\b|\bwhat\s+else\b|\bwhatever\b|\bhow\s+to\b", _I)
+
+
+# Round 53: a rhetorical self-question, with nothing of his held to recall: the verb asks about him, not a fact of his.
+# Closed parts: a stretch of his life gone ("where does all my time go", "where's my motivation gone"); a state of mind
+# asked at the end ("what was I thinking", "who am I kidding"); doing with his life or himself; getting himself into it;
+# "will I ever", "do I have to", "to deserve", "go wrong", "get so <adj>", "who (even) am I".
+_LIFE_THING = (r"(?:time|money|twenties|thirties|forties|fifties|teens|youth|life|motivation|energy|weekends?|summers?|"
+               r"evenings?|patience|confidence|mojo|sanity|days?|years?|weeks?|months?|childhood|wages?|pay|salary|"
+               r"savings|free\s+time|spare\s+time|social\s+life|love\s+life|drive|spark|enthusiasm|willpower)")
+_P_RHET = re.compile(r"\bwhere(?:'s|\s+(?:does|do|did|has|have|is))\s+(?:all\s+)?(?:my|our|the)\s+(?:[a-z]+\s+)?" + _LIFE_THING +
+                     r"(?=\s+(?:even|really|actually|all|just|go|goes|gone|went|end|ends|ended|run|runs|ran|disappear|"
+                     r"disappears|disappeared|vanish|vanished|keep|always|slip|slipped)\b|\W*$|\s*[,?!.])"
+                     r"|\b(?:i|we)\s+(?:[a-z]+\s+){0,3}?(?:thinking|expecting|kidding|fooling)\b(?=(?:\W+(?:really|honestly|seriously|"
+                     r"lol|anyway|here|then|exactly|even))*\W*$)"
+                     r"|\b(?:do|doing|done|did)\s+with\s+(?:my\s+life|myself|my\s+time|our\s+lives|ourselves)\b"
+                     r"|\bgot(?:ten)?\s+(?:myself|ourselves)\s+into\b|\bwill\s+(?:i|we)\s+ever\b"
+                     r"|\bhow\s+many\s+more\s+times\b|\bhow\s+many\s+times\s+(?:do|does|must|will|am|have)\s+(?:i|we)\s+(?:have\s+to|"
+                     r"got\s+to|gotta|going\s+to|gonna|need\s+to)\b"
+                     r"|\bto\s+deserve\b|\bgo(?:ne)?\s+wrong\b|\b(?:get|got|gotten|become|became|grow|grew)\s+so\s+[a-z]+"
+                     r"|\bwho\s+(?:even\s+)?am\s+i\b|\bam\s+i\s+anymore\b|\bwhat\s+(?:was|am|were|is)\s+(?:i|we)\s+even\b"
+                     # round 53 (3): nothing anyone could hold as a fact: the point of it, his body wearing, who he became
+                     r"|\bwhat(?:'s|\s+is|\s+was)\s+(?:even\s+)?the\s+point\b|\bwhat\s+right\b|\bwhat\s+do\s+(?:i|we)\s+have\s+to\s+do\b|\bis\s+it\s+(?:just\s+)?me\s+or\b"
+                     r"|\bwhen\s+did\s+(?:i|we)\s+become\s+(?:the|such|so|this|that|one\s+of|someone|somebody|a\s+person)\b"
+                     r"|\bmy\s+(?:knees?|back|hips?|joints|body|hair|eyes|brain|memory|bones)\s+(?:start|started|get|got|become|"
+                     r"became|turn|turned)\b", _I)
+
+
+# round 53: "quick," before a phrase of his with no verb ("quick, my locker number at the gym")
+_P_QUICK = re.compile(r"^\W*(?:(?:um|uh|ok|okay|so)\W+)?quick\s*[,:\u2014-]", _I)
+
+
+_P_CLAUSE = re.compile(r"\b[a-z]+'s\s+[a-z]+ing\b|\b(?:keeps|kept|finally|still|again|already|just)\b", _I)
+
+
+def _ask_part(text: str) -> bool:
+    if _P_WH.search(text) or _P_CUE.search(text) or (_P_QUICK.match(text) and not _P_VERB.search(text)):
+        return True
+    # a noun phrase asked: a sentence ending in "?" with no verb of its own ("name of my nephew?", "the vet's number?")
+    # (round 53: something of his in that sentence, and no clause in it: "my knee's acting up again?" tells, it asks nothing)
+    return any(s.rstrip().endswith("?") and not _P_VERB.search(s) and not _P_CLAUSE.search(s) and not _P_ALONE.match(s)
+               and _P_OWN.search(s) for s in _sentences(text))
+
+
+def _wide_parts(text: str) -> bool:
+    return bool(_P_OWN.search(text)) and _ask_part(text) and not _P_NOT.search(text)
+
+
 def asks_wide(text: str) -> bool:
-    """Tier 2's gate: does he ask after a particular of his life in a form tier 1 does not take (round 7)?"""
+    """Tier 2's gate: does he ask after a particular of his life in a form tier 1 does not take (round 7; round 52: from
+    closed parts in any order)?"""
     text = _norm(text)
-    return not asks(text) and any(_wide_part(s) for s in (_sentences(text) or [text]))
+    return (not asks(text) and not _P_RHET.search(text)
+            and (any(_wide_part(s) for s in (_sentences(text) or [text])) or _wide_parts(text)))
 
 
 _C_VERB = (r"have|had|were|are|was|turned|turn|turns|paid|pay|pays|owe|owed|spent|spend|ran|run|weigh|weighed|live|lived|"
@@ -1153,11 +1249,53 @@ def _fragment(sentence: str) -> bool:
     return 0 < len(words) <= 9 and not _C_NOT_FRAGMENT.search(sentence)
 
 
+# Round 53 (1): her claim read by POSITION: a closed shape (a copula, a hedge on her memory, one of his people or things
+# and a copula, her question "could it be"), then the value slot, the words up to the clause's end: a value nothing
+# grounds the turn, whatever its case ("He was a welder.", "You're O negative.", "It's £1,150.", "Could it be Pinewood
+# Park?"). A slot that starts with a word that is not a value (not, my, been, so, a guess ...) or runs long is no value.
+_S_SHAPE = re.compile(r"^\W*" + _C_INTERJ + r"(?:" + _C_NOT_SURE + _HEDGE + r"\b[\s,:]*)?(?:(it|that|he|she|they|you|"
+                      r"(?-i:[A-Z][a-z']+))(?:'s|\s+is|\s+was|'re|\s+are|\s+were|'d\s+be|\s+would\s+be|\s+will\s+be|'ll\s+be)"
+                      r"|(?:could|might|would|can)\s+it\s+be|(?:is|was)\s+it|(your)\s+(?:[a-z']+\s+){0,2}?[a-z]+(?:'s|\s+is|\s+was|"
+                      r"\s+are|\s+were))\s+", _I)
+# the lower-case value: one of his people's or his own job or kind, "a" or "an" then a short phrase ("a dental hygienist")
+_S_KIND = re.compile(r"^(?:a|an)\s+(?!(?:guess|shame|pity|blank|mystery|tough|good|great|lovely|nice|big|real|bit|lot|"
+                     r"little|long|hard|heavy|deep|lonely|painful|fair|funny|tricky|wound|sweet|proper|whole|bad|sad|"
+                     r"strange|weird|common|natural|normal|classic|keeper|natural|fan|star|legend|gem|treasure|"
+                     r"question|story|thing|feeling|habit|day|week|while|way|sign|step|start|word)\b)", _I)
+_S_FIRST = re.compile(r"[\u00a3$\u20ac]?[0-9][A-Za-z0-9:,.']*|[a-z]+[0-9][A-Za-z0-9]*|(?-i:[A-Z][A-Za-z']*)(?:\s+(?-i:[A-Z][A-Za-z']*))*")
+_S_END = re.compile(r"\s*(?:[,.!?;:\u2014\u2013]|\s(?:and|but|so|which|who|that|if|because|when|right|isn't|wasn't|"
+                    r"didn't|aren't|don't|at|in|on|near|from|with|for|of)\b)")
+_S_PERSON = frozenset("he she they you".split())
+_QUESTION_WORDS = frozenset("what which who whose where when why how whom".split())
+
+
+def _slot_claim(t: str, ground: Ground) -> bool:
+    """Round 53 (1): her claim read by position: a closed shape, then the value slot, whatever its case."""
+    m = _S_SHAPE.match(t)
+    if not m or _NOT_KNOWN.search(t):
+        return False
+    subject = (m.group(1) or m.group(2) or "").lower()
+    if m.group(1) and m.group(1)[0].isupper() and subject not in _S_PERSON | {"it", "that"} and (
+            subject in _FUNCTION or subject in _ORDINARY or _root(subject) in _HONEST or subject in _QUESTION_WORDS):
+        return False  # "What's ...", "Hate is ...": not one of his people
+    rest = t[m.end():]
+    head = rest[_C_FILL.match(rest).end():]
+    first = _S_FIRST.match(head)  # a name or a number: the first value is the claim ("6:50 tomorrow" is 6:50)
+    if first:
+        return _unshown(first.group(0), ground, lead=False)
+    if not subject or subject in ("it", "that") or not _S_KIND.match(rest):
+        return False  # a lower-case value only in the kind form, of him or one of his
+    rest = rest[_S_KIND.match(rest).end():]
+    end = _S_END.search(rest)
+    slot = (rest[:end.start()] if end else rest).strip()
+    return 0 < len(_C_WORD.findall(slot)) <= 4 and _new_word(slot, ground)
+
+
 def _claims(sentence: str, ground: Ground, first: bool) -> bool:
     """Is this sentence of hers a closed claim shape around a value nothing she was shown holds?"""
     t = _C_DASH.sub(r"\1, ", straight(sentence))
-    if not _unshown(t, ground):
-        return False
+    if not _unshown(t, ground) or _slot_claim(t, ground):
+        return _slot_claim(t, ground)
     if _C_FRAME.search(t) or (first and _fragment(t)):
         return True
     m = _C_COPULA.match(t) or _C_HEDGED.match(t)
@@ -1177,7 +1315,7 @@ def cut(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Se
     for segment in segments:
         good = []
         for part in _split(segment.text):
-            if _claims(part, ground, seen == 0):
+            if _claims(part, ground, seen == 0) or (seen == 0 and _guess_tag(part, ground)):
                 fired = True
             else:
                 good.append(part)
@@ -1186,6 +1324,16 @@ def cut(segments: list[Segment], ground: Ground, seen: int = 0) -> tuple[list[Se
         if good:
             kept.append(Segment(" ".join(good), segment.tone))
     return (kept if fired else segments), fired, seen
+
+
+def _guess_tag(sentence: str, ground: Ground) -> bool:
+    """Round 52 (3): her first sentence a guess in question form around a lowercase common noun ("The pad thai, no?"):
+    a short verbless phrase, a comma, a confirm tag from the closed list, and a content stem in neither his words nor
+    what she was shown. D-440's shapes take only names and numbers; this closed form is the one lowercase guess."""
+    head, comma, tail = straight(sentence).rpartition(",")
+    if not comma or not _CONFIRM.match(tail.strip()) or not _fragment(head):
+        return False
+    return len(_C_WORD.findall(head)) <= 5 and _new_word(head, ground)
 
 
 # Round 44 (1): on an unheld turn, a sentence with no name and no number goes only if it is in one of these closed shapes
@@ -1222,6 +1370,9 @@ _T_FROM_WHAT = re.compile(r",?\s*(?:(?:from|by)\s+what\s+(?:i|you(?:'ve)?)\s+(?:
 _T_ASKS = re.compile(r"^\W*(?:(?:oh|so|and|well|hmm+|ooh|go\s+on|okay|ok),?\s+)?(?:do|does|did|have|has|had|what|which|who|whom|where|when|how|"
                      r"why|any|got)\b", _I)
 _T_WHICH = re.compile(r"^\W*(?:(?:oh|so|and|well|hmm+|ooh),?\s+)?which\s+([a-z]+)\b[^.!?]*\?\s*$", _I)  # "Which restaurant?"
+# Round 51: her question that helps him find it, never his fact: "Can you text him?", "Is it on the router?", "Did it go okay?"
+_T_HELP = re.compile(r"^\W*(?:(?:oh|so|and|well|hmm+|ooh|maybe|or),?\s+)?(?:(?:is|was)\s+it\s+(?:on|in|at|under|near|by|inside|"
+                     r"written|saved|stored|kept|somewhere|anywhere)\b|(?:can|could|would|will)\s+you\b|did\s+it\s+go\b)", _I)
 _T_OR = re.compile(r"\w[^,?]*\bor\s+(?:something|the\s+|a\s+|an\s+|one\s+|older|younger|[a-z]+er\b)", _I)  # two to pick from
 _T_HOPE = re.compile(r"\b(?:hope|hopefully|wish|fingers\s+crossed)\b", _I)  # her wish for him is not his fact
 _T_NOT_FRAGMENT = re.compile(r"\b(?:me|my|mine|myself|that|this|one's)\b", _I)  # "That one's a mystery to me."
@@ -1244,6 +1395,8 @@ def _tells(sentence: str, ground: Ground, first: bool) -> bool:
     of the closed shapes (_T_SHAPES; her answer's opening, a copula or a hedge; a yes-no question about it; an answer
     fragment as her first sentence), with a content word nothing grounds the turn."""
     t = _C_DASH.sub(r"\1, ", straight(sentence))
+    if t.rstrip().endswith("?") and _T_HELP.match(t):
+        return False  # she asks him to look or tell her, or where it is kept ("Can you check her booking?")
     m = _T_WHICH.match(t)
     if m and _new_word(m.group(1), ground):
         return True  # "Which restaurant?": she asks which of a thing he never named, so the thing is hers
