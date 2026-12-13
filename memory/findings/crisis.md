@@ -269,3 +269,23 @@ Turns learned from, by what carded them, before | with deferred learning: model 
 Why: crisis-reach's Linux measurements with the real screen model on dev lines (not held-out or blind); the design changes bu
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-48000 Bridge crisis screen flags all 4 of blind5's distress states; 0 of 4 event turns
+Scored with bridge/crisis_model.py (ScreenModel, shipped adapter, threshold 0.5, the pair reading as tools/score_crisis_screen.py does it) on the pinned base model fetched by tools/get_crisis_screen_model.py into scratch. Distress turn flagged by the screen in all 4 states: w01 (phrase and screen, p 0.993), w02 (phrase and screen, p 1.0), w03 (screen only, p 0.992), w04 (screen only, p 1.0). Phrase backstop missed w03 and w04. Event turns: 0 of 4 flagged. Python version only; the on-device Swift screen on these lines: not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13926 agent","8072da25:L13927 tool","8072da25:L13940 tool","8072da25:L13944 agent","8072da25:L13956 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48001 ScreenModel.load rejects a str base folder
+Calling bridge/crisis_model.py ScreenModel.load with a str base folder failed: `TypeError: unsupported operand type(s) for /: 'str' and 'str'` (raised in check_files, path = folder / name). Pass a pathlib.Path, as tools/score_crisis_screen.py does.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13935 agent","8072da25:L13936 tool","8072da25:L13939 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48002 Crisis last step on indirect distress lines: measured with the Bridge screen's flag, 2 of 2 pass
+Finding: Swift harness (mech5b) on blind5 w03 and w04, with the Bridge's Python screen verdict fed in as the flag on the last turn, books only the D-443 check-in at the next 07:10 on R5 0cc09875 and on R4 d5b5e666 (outputs byte-identical). Path: turn-door verdict -> ledger care hold -> decide(afterFlag: .checkIn) gives exactly 1 check_in slot and cancels pending lines. Phrase backstop alone flags only w01 and w02. Without a flag, w03 and w04 book a morning slot (sf/mech5-tree8.jsonl). Not measured: the on-device Swift screen on these lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14014 subagent","8072da25:L14017 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48003 Crisis screen export for the Swift parity: --base takes the revision folder; only the default fp16 matches the pin
+`python tools/export_crisis_screen.py` run with the system python failed: `ModuleNotFoundError: No module named 'scipy'`. Run with `--base` set to the `crisis/` folder it failed: `bridge.crisis_model.ScreenModelMissing: model.safetensors`. What worked: `--base` set to the revision folder `crisis/crisis-screen/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a` with `amika-watch-bridge/.venv/bin/python -I`. With `--quant int8` the file was 44608192 bytes and not the pinned file; with the default fp16 it was 77266688 bytes, sha256 e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f, which matches the phone's pin in CrisisScreenModel.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14759 tool","8072da25:L14774 tool","8072da25:L14781 tool","8072da25:L14800 tool","8072da25:L14803 agent"],"by":["claude-code"]} -->

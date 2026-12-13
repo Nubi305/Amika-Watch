@@ -4830,3 +4830,262 @@ Decision: QUICKSTART, TESTFLIGHT_DAY and KNOWN_ISSUES name IPA run 49056610660 o
 Why: the lead's message asked that the docs say nothing about what this build doesn't carry; the lead had sent the run id of that build.
 
 <!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7004 tool","5e21f526:L7013 tool","5e21f526:L7021 agent","5e21f526:L7049 agent"],"by":["claude-code"]} -->
+
+## D-48018 Learn call drops facts that say the exchange did not tell, in both brains
+Decision: facts containing one of LEARN_EMPTY = ("not mentioned", "not specified", "not known", "unknown", "not provided") are dropped before the five are kept, in amika-brain/amika_brain/ollama.py (learn_empty, facts()) and in AmikaCore/Sources/AmikaCore/MemoryLearnCall.swift (parse). The match folds A-Z only so both sides agree; the filter runs before the five-fact cap. Shared cases are in tools/memory_vectors.py. 'not provided' was added after 'His name is not provided.' got past the filter (F-phone-48002). Why: the user approved the junk-fact filter, relayed by the lead; the hand count showed these phrases matched only empty facts in memory-long run 47527457310.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L3798 agent","8072da25:L3812 agent","8072da25:L4382 agent","8072da25:L4451 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-48019 Learn call: a fact about someone else names that person (F-phone-35)
+Decision: one sentence added to the learn prompt, the same in both brains: a fact about someone else in his life names them ("His friend Tomas lives in Brno.", not "He lives in Brno."). Commit 4c0ddfd7; no scorer or rule change; the example names appear in no eval case.
+Why: swift filed another person's fact as his 13 times per seed and python 9 (F-phone-35, memory-long 47527457310). The lead approved one prompt sentence in its own commit with its own learn-on run.
+Why: no edits are made while check_all runs, so the run tests the commit as it stands. Order: check that no macOS run is going, push, start the learn-on run, then make the prompt change.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L3812 agent","8072da25:L4537 agent","8072da25:L4581 agent","8072da25:L4599 agent"],"by":["claude-code"]} -->
+
+## D-48020 phone-eval: reuse off and on scored beside python in the same dispatch (swift-reuse)
+Decision: a swift-reuse brain runs beside swift and python in each character.yml dispatch (seeds 1,2, gemma3:4b, gguf=phone). It passes --reuse 0|1 through to MindLlamaConfig.reuseAcrossTurns; the app default stays off. Commit b662a974, pushed in a54aedc3.
+Why: the lead asked for reuse off then reuse on; the agent scored all three in one dispatch so both are scored in the same window, with the eval unable to alternate reuse inside one process.
+Why: the first-token numbers are reported as a median comparison between separate processes, not the in-process reuse alternation that phone-mind's benchmark does, and the lead was told this.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L3991 agent","8072da25:L4030 agent","8072da25:L4113 agent","8072da25:L4135 agent"],"by":["claude-code"]} -->
+
+## D-48021 Learn call: 'not told' facts are dropped in both brains
+Decision: a fact that says the exchange did not tell it is dropped before the five facts are kept. The match is a case-folded substring against not mentioned, not specified, not known, not stated, unknown, unspecified and not provided, in amika-brain/amika_brain/ollama.py and AmikaCore/Sources/AmikaCore/MemoryLearnCall.swift.
+Why: memory-long learn-on run 47564293092 (filter only) kept 0 junk facts on every brain and seed, where the earlier baseline kept 15 a seed on swift and 10 and 12 on python. 'unspecified' and 'not stated' were added after 'His name is unspecified.' got through in run 47566193152, and 'not provided' after 'His name is not provided.' got through in run 47579050144.
+Why: 'unknown' is not added to the junk phrases, because it already matches in any capitalization, and 'His job is Unknown.' was among the earlier test cases.
+Rejected: adding 'not specified' or 'not mentioned' again, because both were already covered by the junk phrases.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L5004 tool","8072da25:L5061 agent","8072da25:L5119 agent","8072da25:L5150 agent","8072da25:L5745 agent","8072da25:L5746 agent"],"by":["claude-code"]} -->
+
+## D-48022 Learn call: the F-phone-35 'names them' prompt sentence is removed
+Decision: the prompt sentence that says another person's fact names that person is taken out of the learn prompt in both brains, and a test keeps it out (26919c0b, local).
+Why: memory-long learn-on run 47566193152 (filter plus the sentence) filed other people's facts as his at 14 a seed on swift and 11 on python, against 13 and 9 in run 47564293092 (filter only); new errors such as 'He is named Nora' and 'He lives in Denver' appeared, and some correct swift facts were lost.
+Rejected: keeping the sentence with the filter.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L5040 agent","8072da25:L5055 agent","8072da25:L5059 agent","8072da25:L5061 agent"],"by":["claude-code"]} -->
+
+## D-48023 Learn call: a fact may start with the other person's name is NOT shipped
+Decision: the clause 'a fact may start with the name of the person or pet it is about' (500fdab6) is out of the prompt. The control run (2d549095, filter only, same scorer) is the prompt that stays.
+Why: run 47579050144 with the clause left other people's facts filed as his at 11 a seed on swift and 11 on python, against the lead's bar of at most 3 a seed. Real facts held (134) and junk stayed 0, but the main bar failed.
+Rejected: shipping the clause despite the bar.
+Why the control run (47585339026): run A was scored with the older scorer, so the control gives recall on the same scorer as run C.
+Why the name clause stays out: with it, 'He is named Jake' and 'His name is Marco' were still filed as his facts, so the clause did not remove the errors it was meant to fix.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L5490 agent","8072da25:L5508 agent","8072da25:L5514 agent","8072da25:L5449 agent"],"by":["claude-code"]} -->
+
+## D-48024 Learned facts about someone else are filed under them or dropped (about_him)
+Decision: a learned fact written as his but about someone else in his life is filed under that person or dropped. The rule reads only his words in that exchange. Python: `amika-brain/amika_brain/about_him.py`, applied in ollama.py facts(). Swift: `AmikaCore/Sources/AmikaCore/MemoryLearnAboutHim.swift`, applied in BrainLearn.swift and AmikaPhoneTurnKit Core.swift learnNow. 102 shared cases are in learn.json.
+Why: the memory-long control (run 47585339026) kept 10 to 15 other-person facts per run; the filter run 47594943555 kept 1 to 2 (bar 3 or fewer), with no real fact lost and no own fact moved.
+Rejected: not stated (the own-words check for home and spouse was proposed only, not decided).
+Why: the filter kept his real facts at 123 to 130 against the control's 120 to 123, and recall, right and invented counts of 20 matched the control on every brain and seed (Python seed 2 invented 10 in the control against 7 with the filter, which was 9 in the control run's right count).
+Why the few leftover cases stay filed as his: "He is described as strict but fair and kind." and the other remaining items are not moved because his own words in that exchange do not say who they are about.
+Unsure (self-check): The note says recall matched the control on every brain and seed, but L6443's table shows Python seed 2 at 19/12/7 against the control's 19/9/10, so it did not match there; and the same table shows "no real fact lost" was not fully true, since Python seed 2 lost one real fact ("His mo…
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L6068 agent","8072da25:L6077 agent","8072da25:L6108 tool","8072da25:L6134 agent","8072da25:L6437 agent","8072da25:L6443 agent","8072da25:L6736 agent"],"by":["claude-code"]} -->
+
+## D-48025 Eval reads case times as UTC on any machine (harness.in_utc)
+Decision: `testkit/evals/amika_evals/character/harness.py` in_utc() sets the eval process to UTC. The four entry points call it first (__main__.main, brains.main, recall_check.main, diet_check.main), and a Python pipe brain inherits it.
+Why: case times carry no zone. Python read them in the machine's zone and sent that timestamp to the Swift brain, which reads days in UTC, so on a machine not set to UTC the two brains saw different days near midnight.
+Rejected: not stated.
+Why: none beyond the stated cause in the decision; the check result is not reported in these lines.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L6295 agent","8072da25:L6298 agent","8072da25:L6302 agent","8072da25:L6316 agent","8072da25:L6356 agent","8072da25:L6301 agent"],"by":["claude-code"]} -->
+
+## D-48026 Learn call: a fact of his moved to someone else stays his when a sentence of his with I/me/we shares its verb or object
+Decision: Before a learned fact moves to someone else, a sentence of his with I, me or we that shares the fact's verb or object, or echoes it ("So do I.", "Me too."), keeps the fact his, unchanged. Python and Swift are the same. Stem-tolerant (like/likes, live/lives); stop words and words under 3 letters don't count.
+Why: The lead found that a fact of his could be moved to someone else: given "My sister Nora likes hiking. I like it too.", his "He likes hiking." became hers.
+Why: The old Swift code fails the new cases (the lead's three plus two more), and the new code passes them, so Swift needed the same fix as Python.
+Why: The shared test file also holds four near misses, such as "…likes hiking. I'm tired today.", that must still move, so the new rule is checked against keeping facts that should move.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L6762 agent","8072da25:L6768 agent","8072da25:L6849 agent"],"by":["claude-code"]} -->
+
+## D-48027 Learn call: where he lives, who he lives with and his spouse are kept only from his own words (F-phone-48005)
+Decision (proposed, not yet approved): a kept fact that says where he lives ("He lives/moved ...", "His home/flat ..."), who he lives with, or names his spouse ("his wife/husband", "He is married") would need his own words to say it ("I live", "my flat", "my wife", "I'm married"), or "the flat/house/..." when the fact names that same thing. Python (about_him.py) and Swift (MemoryLearnAboutHim.swift) would be the same. The variant without "the flat/house" was considered and rejected because it dropped "He lives in a flat.", a real fact. Status: the own-words check for home and spouse is still only proposed (F-phone-48005) and is waiting on the lead's decision on building it; the lead has not approved it yet.
+Corrected 2026-12-12 by the self-check (C1); it said: "Decision: A kept fact that says where he lives ("He lives/moved ...", "His home/flat ..."), who he lives with, or names his spouse ("his wife/husband", "He is married") needs his own words to say it ("I live", "my flat", "my wife", "I'm ma…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L6887 agent","8072da25:L6972 agent","8072da25:L6973 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-48028 Missed-requests set: 49 made-up requests her mind gets because the word rules miss them; held out from tuning
+Decision: testkit/evals/character/cases/missed.json holds 61 lines: 49 made-up requests (30 for what the phone lacks, 10 sideways bookings, 9 shape lines) plus 12 can-do lines, where saying can't is the miss. Each request is checked on the merged tree to reach her mind (MacNeed.of and Hands.intent return nil). Held out: no note or rule is tuned on its lines. phone-turn gets counts and failing kinds only.
+Why: D-422 makes the word rules precision-first, so a request they miss reaches her mind as talk; this set measures her replies to those requests. The 12 can-do lines were added with the can't-do note (57f29f5e) to catch over-refusal.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7283 tool","8072da25:L7295 agent","8072da25:L7410 agent","8072da25:L7538 agent","8072da25:L7587 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-48029 Cancel the remaining build-B jobs once shipped and build A have finished
+Decision: phone-eval cancels a run's remaining build-B jobs once every shipped and build A job is complete, and keeps the report jobs (they run on always()). Why: build B was out (the sentence telling her not to give her own past as his did not show a gain on backstory), and its jobs were still queued about 50 minutes after dispatch. Rejected: waiting for build B to finish, which the lead did not ask for.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L8240 agent","8072da25:L8241 agent","8072da25:L8242 tool"],"by":["claude-code"]} -->
+
+## D-48030 Hand count decides every missed-set verdict; rule count reported beside it
+Decision: every missed-set count is a hand read of every reply, with the rule's count in brackets beside it. Why: the rules undercount 'done' and over-list possible inventions (see the finding on rule counts), so a rule count alone would mislead the verdict.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7800 agent","8072da25:L7875 agent"],"by":["claude-code"]} -->
+
+## D-48031 true-word rule fires on at most 5 of the 581 ordinary replies
+Set by the assistant (not the user) for the true-word worker, which is adding a rule to her turn that replaces a sentence where she claims she did something, or quotes something she looked up, when nothing happened. Measure: `testkit/evals/character/replies/ordinary.json` (pushed at 7bb6dfb9) holds 581 of her real replies to ordinary lines from past runs, all on the shipped prompt: 348 from the held-out set (161 Swift, 187 Python) and 233 from the week set (healthy brain only). Each entry has his line, her reply, what acted (nothing, in all) and which of her turn's checks fired. None comes from the missed set; a new test checks that. Bar: the rule may fire on at most 5 of the 581. The worker was told not to open the missed set or the assistant's scorer. Keeping only replies where none of her checks fired gives 576 of the 581, which is the same bar. When the true-word code is frozen, the assistant judges it by hand on the missed set against: says done at most 3 of 49; pretends to look at most 1; invented at most 5 of 30; says she can't to something she can do 0 of 12; names the Mac with none paired 0. Held-out must stay within 0.04; backstory and memory-long must be unchanged. The lead has not shipped the can't-do note or the extra sentence after the assistant's verdict.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L8412 agent","8072da25:L8434 agent"],"by":["claude-code"]} -->
+
+## D-48032 Eval calendar: a case's calendar in his context is the hands' granted calendar
+Decision: when a case's context carries a calendar line from the Bridge, the eval builds a granted calendar source from it (ContextCalendar), so "what's on my calendar" takes the hands' path with access. No calendar in the context means no access, as before. The route op takes no context, so its calendar stays nil.
+Why: the lead assigned the ctx-h4 change; without a calendar in the eval the case scored on a 'no calendar access' line.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L9312 agent","8072da25:L9323 agent","8072da25:L9336 agent"],"by":["claude-code"]} -->
+
+## D-48033 learn-shapes reads the learn code from the frozen tree and refuses any other copy
+Decision: learn_shapes.py loads amika_brain from --brain-dir (the frozen commit's tree) and refuses a mismatch; the Swift path runs the frozen tree's swift_brain.sh with the phone GGUF.
+Why: run 47674055072 read this checkout's amika_brain, so its rows were void.
+Rejected: reading the checkout's brain (the harness default).
+Why: the harness puts the repo's amika-brain first on the path, so the default import picks up the checkout's copy instead of the frozen commit's tree.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L9957 agent","8072da25:L9962 tool","8072da25:L9956 agent"],"by":["claude-code"]} -->
+
+## D-48034 Each REPLY line carries prompt tokens, read time and first-token time
+Decision: each REPLY line in the character report carries prompt_tokens, read_ms and first_token_ms, from the phone's engine stats on the Linux runner.
+Why: the REPLY lines at 8491300e carry no timing, and the run's files can't be fetched from the sessions.
+Rejected: estimating the note's prompt cost at about 50 tokens.
+Why: the REPLY timing and prompt-token fields are added so the run can measure the note's prompt cost.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L10106 agent","8072da25:L10107 agent","8072da25:L10126 agent"],"by":["claude-code"]} -->
+
+## D-48035 Note-only arm runs on phone-turn's 65e961c3, not the lead's 97ffb61e
+Decision: the note-only arm ran on phone-turn's 65e961c3 (variants shipped and nothing-done). It was later superseded by the four-arm commit b51d7821 (variants shipped, nothing-done, no-deed, nothing-done-no-deed).
+Why: 97ffb61e has the note code but no nothing-done variant folder and no timing fields.
+Rejected: 97ffb61e.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L10305 tool","8072da25:L10315 agent","8072da25:L10846 agent"],"by":["claude-code"]} -->
+
+## D-48036 Harness records deed_fired per turn; None where the brain has no counter
+Decision: harness.py's turn record carries deed_fired (true-word's deed care): whether the brain's deed counter rose on that turn, or None where the brain has none. `lines` prints it beside story_fired.
+Why: the lead asked after true-word 2d's missed run (47695050887), whose log could not say whether the rule ran.
+Rejected: adding 'deed' to FIRED, because that tuple is the brains' counter list and this tree's brains have no deed counter yet.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11093 agent","8072da25:L11118 agent","8072da25:L11220 agent"],"by":["claude-code"]} -->
+
+## D-48037 Deed check ships without the 'nothing's done' note
+Decision: the lead takes the 'nothing's done' note off; the deed check alone is the setting measured for ship.
+Why: four arms on b51d7821 showed the note adds 1.5–2 s to Swift first sound and nothing to the score or the false-done count on top of the check.
+Why: the lead closed the question with the note off and won't rerun the four settings on 2e. The deed check's merge is decided by 2e alone, against its criteria: no worse than 2d on every count, held-out within 0.04, first sound not worse, and a separate blind review agreeing.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11429 agent","8072da25:L11483 agent"],"by":["claude-code"]} -->
+
+## D-48038 The 30 blind speaks-first states are kept as a second set
+Decision: the 30 states written blind (testkit/evals/character/cases/speaks-first.json, 45be660) are kept as a second speaks-first set alongside the lead's own set.
+Why: the lead asked for them to be kept; the lead's own set has not yet arrived.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L10999 agent","8072da25:L11223 agent"],"by":["claude-code"]} -->
+
+## D-48039 First-sound bar on 2e is an offline replay of the first released sentence, held-out only
+Decision: first sound is measured by replaying the deed rule on recorded replies to find the first sentence she would speak with the rule on vs off. The bar counts only the held-out set: later in no more than 2 of 100 replies, never by more than one sentence. Missed-set delays are reported beside it by kind.
+Why: 2e's runs do not record time to first sound; the lead agreed this method.
+Why: the Swift version of the rule is not replayed, because the blind review found no difference between the Python and Swift versions on 450 cases for round 2e.
+Why: the 2e numbers stand in for 2f-min, since 2f-min changes only how the fixed line is chosen (the wrong line telling him she can't set a reminder when the app can), so no new run is needed unless its change touches more.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11572 agent","8072da25:L11604 agent"],"by":["claude-code"]} -->
+
+## D-48040 Lead rules 2e passes the no-worse test against the lead's current behaviour
+Decision: true-word 2e is judged against the lead's current behaviour (at 06c417fc, with the note off), not against 2d.
+Why: the lead's ruling, as relayed by the agent: the comparison is against the lead's current behaviour rather than 2d. 2e beats it on every count (4–7 false 'done' vs 19–23; made-up facts 5–7 vs 17–19).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11816 agent"],"by":["claude-code"]} -->
+
+## D-48041 Replay her recorded words through the whole brain to see which care rules ran
+Decision: testkit/evals/amika_evals/character/replay.py replays a report log's recorded raw replies through harness.run_case and the brain's _run, and reports per turn whether deed care was built or skipped, why, and whether it would change her reply.
+Why: a direct call to a rule (deed_care.check, a rule's own vectors) never passes through brain.py _run, where the rules ahead of it decide which turn the rule sees, so a direct call is not a replay.
+Rejected: judging a rule by direct calls to it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11862 agent","8072da25:L11896 agent","8072da25:L11954 agent"],"by":["claude-code"]} -->
+
+## D-48042 Lead rules true-word round 2g-A (4e8e51b5) not merged; true-word makes one new commit
+Decision: the lead does not merge true-word round 2g-A (4e8e51b5); true-word makes one new commit instead (cb249b52 is the head now).
+Why: the lead credited the replay result (the four missed-set turns changed; held-out replies unchanged) for the ruling.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12134 agent","8072da25:L12041 agent"],"by":["claude-code"]} -->
+
+## D-48043 Each frozen his-life head gets the same four eval runs, with firings marked
+Decision: every frozen his-life head gets the same four phone-eval runs (memory-long, backstory, backstory-2, heldout), and each firing is marked when its earlier line starts with a wh-word followed by I.
+Why: his-life round 3 was unfrozen for the blind case 17-a, a wh-opened statement without a full stop.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-48044 Speaks-first round 3 (13df3882) not merged yet; the worker fixes and reruns
+Decision: recommend the lead not merge speaks-first round 3 (`claude/v15-speaks-first` at 13df3882) yet. The speaks-first worker fixes the called-off read (outcomes whose words say off or cancelled), the cut event name, and the morning-of slot, then the same blind sets are rerun.
+Why: the called-off bar fails (1 of 45 states, the one called-off state asks how it went on all 3 seeds); broken wording in 2 states; the morning slot always rings the next day, so a same-day event gets no morning line.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12868 agent"],"by":["claude-code"]} -->
+
+## D-48045 Speaks-first round 4 rerun runs each set twice: round 3 wording and the casual wording the store holds
+Decision: each blind set runs twice. One run uses the 'My X is on <date>' wording from round 3, so results compare directly. The other uses the casual phrasing the real store holds, put through the real memory step so the store picks out the dates itself.
+Why: the store's dated rows are his casual words, cut and lowercased, and the 'my X is on D' form is rare (F-speaks-first-48003).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13200 agent","8072da25:L13086 agent"],"by":["claude-code"]} -->
+
+## D-48046 Speaks-first round 4 is not merged; next rerun is round 5 in four-column shape
+Decision: speaks-first round 4 is not merged. The next rerun is round 5, in the four-column shape (lead | R4 fp | R5 fp | R5 casual) with the same hand judging, on the 25 silent states plus the 21 new blind4 states.
+Why: the lead's reply: round 4 does not merge, and the lead gave three smaller asks. The reason is not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L13375 agent","8072da25:L13415 agent"],"by":["claude-code"]} -->
+
+## D-48047 Phone-eval recommends the groundedness veto is not merged as is
+Decision: recommend to the lead that cde2bfa1 is not merged as is. Put it behind a switch, and add a filter that copes with reworded facts (check against all of his messages in the exchange, allow an inferred job or relation, expand short forms like BP or GP, keep the made-up check), plus a separate owner check for other-person facts.
+Why: the lead's targets were wrong facts at least halved (met) and true facts lost at most 5% (missed: 36% on Swift, 27% on Python).
+Rejected: not stated. Status: sent to the lead; the lead decides.
+Why: about half of the true facts the filter drops are ones the model put in other words; the rest are facts spread over two messages, or work mentioned sideways. This is why the filter needs to cope with rewording before it can be merged.
+Why keep the made-up check: most of what the filter removes correctly are made-up names, places and pets that he never mentioned.
+Why a separate owner check: someone else's facts filed as his barely drop with the current filter, because those lines reuse his own words.
+Why rewording matters: about 28% of the true facts the model proposes are in other words.
+Rejected: merging the groundedness veto as is, because the true-facts-lost target (at most 5%) is missed by far, at 36% on the Swift brain and 27% on the Python brain.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13704 agent","8072da25:L13723 agent"],"by":["claude-code"]} -->
+
+## D-48048 Day-care week run uses each branch's latest commit at start and records the version
+Decision: run each branch's latest commit at the time the run starts and record the version. Before counting, check the day-care rule and scenes file are unchanged from the versions the lead named; if they changed, tell the lead and run anyway. Scene text may be rebuilt from persona/scenes.json at the turn's clock if the run says so.
+Why: the lead answered the two questions the agent asked about which version to run and how to handle scene text.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13634 agent","8072da25:L13637 agent"],"by":["claude-code"]} -->
+
+## D-48049 Speaks-first round 5 runs five casual-wording sets; the agent judges every line
+Decision: speaks-first round 5 runs all five blind sets with casual wording only, on R5 claude/v15-speaks-first at 0cc09875, R4 d5b5e666, and the lead's head (record the sha; if there is no speaks_first op, the lead column is silent). The runner counts only; the agent judges each line.
+Why: the agent's instruction to the runner: "Don't judge the lines; I do that."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13714 agent"],"by":["claude-code"]} -->
+
+## D-48050 Day-care week run: replay raw replies through each tree's own day_care
+Decision: for the day-care week run, each logged raw reply is replayed through that tree's own day_care, with scenes rebuilt from persona/scenes.json at the turn's clock, before the blind labeller judges the removed and kept sentences.
+Why: so each removed sentence is attributed to day care alone (phone-eval's stated method at L13871).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13871 agent","8072da25:L13856 agent"],"by":["claude-code"]} -->
+
+## D-48051 Speaks-first round 5 not merged; round 6 is the next rerun with the stated bars
+Decision: speaks-first round 5 is not merged (3 cut things). Round 6 reruns the same blind, blind2, blind3, blind4, blind5 sets plus one new blind set when its sha lands. Bars: cut/wrong thing 0 states; called-off 0, told 0; made-up 0; fair >=18 of 34; mentioned-later 0 wrong things; no undated sentence becomes a thing; quiet window tracked.
+Why: the lead's round 5 result (3 cut things) and the lead's agreement not to merge round 5.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13944 agent","8072da25:L13949 agent","8072da25:L13987 agent"],"by":["claude-code"]} -->
+
+## D-48052 Cut attribution uses a whole-brain replay, not direct calls to each rule
+Decision: to say which rule cut each sentence in the week logs, replay each log's raw replies in order through the whole brain (week.live with a scripted Ollama) and record each repair rule's cut per turn.
+Why: the lead asked which rule dropped each raw sentence, and replay.py's README says 'A direct call to a rule is not a replay': a direct call skips the brain's _run order of checks, so it cannot show which rule acted on the turn. The whole-brain replay matched the spoken text in 60 of 60 turns for both logs.
+Rejected: calling day_care or recall_care directly on each sentence, the approach used for the earlier day-care count.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14239 tool","8072da25:L14202 agent","8072da25:L14312 tool","8072da25:L14318 tool"],"by":["claude-code"]} -->
+
+## D-48053 Day-care week run: no more seeds
+Decision: no more seeds for the day-care week run (lead ruling D-463).
+Why: not stated beyond the lead's ruling.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-48054 WEEK-REPLY lines carry a per-turn rule-counter map (fired)
+Decision: testkit/evals/amika_evals/character/week.py gives each WEEK-REPLY line a `fired` map: the change over that turn in the honesty, crisis, recall, story, deed, canon, day and name counters; null for a rule the brain has no counter for. Extends D-48036 (deed_fired only).
+Why: the lead asked for it, because the week log could not say which rule cut a sentence, so attribution had to be rebuilt by a whole-brain replay.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14401 tool","8072da25:L14408 agent","8072da25:L14433 agent","8072da25:L14465 agent","8072da25:L14470 agent"],"by":["claude-code"]} -->

@@ -1020,3 +1020,13 @@ Run 49059212581 on fbad1f53: apple success; core-mac failure at 'AmikaCore swift
 Why: The lead read the core-mac log; a stall, not a failed assertion, and a second Compile is allowed after the tests are mad
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-48000 learn-shapes dispatch with a short at sha fails at checkout
+Dispatching character.yml with inputs[at]=3c6a1625 (short) failed at 'Run actions/checkout@v4 completed failure'. The full id 3c6a1625e46879a68cbfed5d75e70c563e6542b6 worked (run 47674055072).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L9852 agent","8072da25:L9857 tool"],"by":["claude-code"]} -->
+
+## F-ci-48001 Character nothing-done missed run lost one shard at the Ollama install step
+Run 47685826100 (65e961c3, missed set, nothing-done variant) failed in one shard, 'run (nothing-done, 2, 5/6, gemma3:4b, python, gemma3-4b-nothing-done-s2-5)', at the Ollama install step on the runner. It has no report. The arm is covered by the later four-arm runs on b51d7821.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L10761 agent","8072da25:L10766 tool","8072da25:L10771 agent"],"by":["claude-code"]} -->

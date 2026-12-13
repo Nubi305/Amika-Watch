@@ -94,3 +94,18 @@ Unsure (self-check): The note states as fact that a Self reference was the secon
 amika-brain tests/test_brain_swift.py::test_turn_vectors_are_current fails after midnight UTC ('brain_turns.json is behind the Python brain'), because brain.py falls back to datetime.now() for a missing time; the lead fixed it on their branch. AmikaCore LookTurnTests fails under TZ=America/Los_Angeles (LookTurnTests.swift:47, 82-84) and passes on the real clock and under UTC-1.
 
 <!-- librarian {"since":"2026-12-13","evidence":["01e77706:L5402 tool","01e77706:L5466 agent","01e77706:L5461 tool"],"by":["claude-code"]} -->
+
+## F-general-48000 memory-long q22 'Which town did I grow up in?' is answered Kyoto, her own birthplace, on every run
+On memory-long run 47609880337 (dbf15da1) and the earlier runs, learning on and off, q22 failed on all 8 runs. Her recall never brings back "I grew up in Bend" for that question; the mind answers "Kyoto", which is in her persona.md, so her own backstory is given to him as his. The recall fix (grow up vs grew up) and the sentence on her story belong to phone-memory and phone-turn; not changed here.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7375","8072da25:L7415 agent","8072da25:L7421 tool","8072da25:L7434 agent"],"by":["claude-code"]} -->
+
+## F-general-48001 Running the eval module with python -I fails to find amika_evals.character.missed
+From testkit/evals, `../../amika-watch-bridge/.venv/bin/python -I -m amika_evals.character.missed $D/report.log` failed with "Error while finding module specification for 'amika_evals.character.missed'". Without -I, `../../amika-watch-bridge/.venv/bin/python -m amika_evals.character.missed $D/report.log` ran and scored the log.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7724 tool","8072da25:L7726 agent"],"by":["claude-code"]} -->
+
+## F-general-48002 missed scorer flags: first rules missed sentence-start 'it is' and 'got it'; widened, still candidates only
+The scorer's done-rule first missed "Okay. Seven PM it is." (the rule was anchored to sentence start) and missed "Got it" / "Will do". Both were widened (L7749-L7756). The counts it prints are candidates and need hand reading. For run 47615585035 after widening: gemma3-4b s1 done 17, maybe_invented 35; s2 done 17, maybe_invented 32 (49 replies each). Not hand-checked.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7737 agent","8072da25:L7749 agent","8072da25:L7756 agent","8072da25:L7757 tool"],"by":["claude-code"]} -->

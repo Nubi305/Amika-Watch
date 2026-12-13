@@ -296,3 +296,8 @@ Draft (both ports, D-461 shape, a patch, not on the branch): asks_thing opens ti
 Why: his-life's own judge set (nomy54c2), read once after the draft froze; its first set was tuned on and is not a result
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-his-life-48000 his-life 4c (b8472a6e) failed blind; only recall-said and heldout runs kept
+his-life 4c (b8472a6e) failed the blind set. Only its recall-said run 47659851884 and heldout run 47659860030 were kept; report recall-said and mem-h2 as 4c with her real mind. Round 5 sha pending.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

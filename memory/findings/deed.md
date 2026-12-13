@@ -268,3 +268,8 @@ B | L-4: read plain ask after an earlier game, honest line 7 | 13 of 13; after a
 Why: true-word's own stranger's 80 rows, read once, B against L-4 (9957c899, local)
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-48000 story_care's life-question check skips the deed rule on his lines with 'from'
+Deed care never runs on a turn where story_care.asks_his_life is True. It matches when the line has `_HIS` (me, my, I, mine), `_ASKED` ('?') and `_LIFE` (a word such as 'from'). Example: 'So is there anything from the bank waiting for me?' matched all three, so DeedTurn was never built and her made-up mail answer stood on both brains. Missed-set cases: miss-mail-5 and miss-cando-1; held-out: 3 turns. Offline replays that call deed_care directly do not see this. Fix options (lead decides): keep deed care on story-care turns, or narrow the `_LIFE` trigger. Either way test through the real brain.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11796 agent","8072da25:L11801 tool","8072da25:L11804 tool","8072da25:L11813 agent","8072da25:L11816 agent"],"by":["claude-code"]} -->
