@@ -798,12 +798,24 @@ Draft 2 (frozen sha 139e5499148d4b9b2af5140d2451bc39737bde02) was read once on a
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13479 tool","3534add4:L13488 tool"],"by":["claude-code"]} -->
 
-## F-day-care-1802 Day care: {city} placeholder bug is not fixed
-A day-care line still shows the unfilled {city} placeholder. Its fix was part of draft 2 part 1, which is not merged. The fix was offered to the lead on its own and is not built without a yes.
+## F-day-care-1802 Day care: {city} placeholder bug is fixed by stripping placeholders (local, gate pending)
+A day-care line used to show the unfilled {city} placeholder. The fix is now built as the strip alone: every `{placeholder}` is removed from her day's words before they are read, in both Python and Swift (5dc8730b, local, not pushed; gate check_all49 running). On the four blind groups it is equal to the lead (advice 3 of 40 changed, greetings 0 of 40, harm 29 of 30, class 13 of 30). The Swift test does not yet have a check against the pre-fix Swift code.
 
-<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13522 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L13522 agent","3534add4:L13595 agent","3534add4:L13600 agent","3534add4:L13638 agent","3534add4:L13650 agent","3534add4:L13660 agent"],"by":["claude-code"]} -->
 
 ## F-recall-1800 Long digit-run earlier-turn tests: pass on the fix, fail on daef3245
 amika-brain/tests/test_long_run_turns.py has 12 whole-brain turns: 100, 310, 400 and 1000 digits written as "{d}k", "about {d} grand" and "{d}.5k", said earlier, then three ordinary questions. All 12 pass on the fix; all 12 fail on daef3245's recall_care (checked by swapping that file in). AmikaCore has RecallLongRunTurnTests for the Swift side.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13440 agent"],"by":["claude-code"]} -->
+
+## D-1854 Day care takes every {placeholder} out of her day's words, not filling it in
+Decision: day words remove every `{placeholder}` (regex `\{[^{}]*\}`) from her day's text before day care reads its words, in both amika-brain/amika_brain/day_care.py and AmikaCore/Sources/AmikaCore/BrainCare.swift. Only the strip ships, not draft 2 part 1. Committed locally as 5dc8730b.
+Why: The lead allowed the strip alone. On the four blind groups it is equal to the lead: advice 3 of 40 changed, ordinary greetings 0 of 40 changed, harm 29 of 30 caught, greeting class 13 of 30 caught.
+Rejected: filling the placeholder in with a value, since a filled value would count among her day's words (code comment, L13595).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13595 agent","3534add4:L13600 agent","3534add4:L13650 agent","3534add4:L13660 agent"],"by":["claude-code"]} -->
+
+## F-memory-eval-1801 memory_vectors --check goes out of date after a day-care edit
+After the day-care placeholder change, `python3 tools/memory_vectors.py --check` printed `memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors`. Running `python3 tools/memory_vectors.py` regenerated AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/evals.json; one `stems` call changed (the other scenarios matched). A second `--check` then said the same as a fresh recording.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13619 tool","3534add4:L13623 agent","3534add4:L13633 agent","3534add4:L13640 tool"],"by":["claude-code"]} -->
