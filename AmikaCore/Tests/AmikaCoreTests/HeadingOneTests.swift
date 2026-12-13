@@ -217,3 +217,24 @@ extension HeadingOneTests {
         #expect(strength(run, "My flatmate runs 8 kilometres before work.") < .says)
     }
 }
+
+/// Fresh set 9 (written blind after the freeze, then read to fix: spoiled for judging).
+extension HeadingOneTests {
+    /// The person's pet is their thing too: its owner slot decides, as for any thing of theirs.
+    @Test func thePersonsPetOwnedBySomeoneElse() {
+        let pet = "His dog is called Pobble."
+        #expect(strength(pet, "My cousin's dog is called Pobble too, which gets confusing.") < .says)
+        #expect(strength(pet, "Is Wenna's dog called Pobble or Crumb? I always forget.") < .says)
+        #expect(strength(pet, "Everyone at the Harrowby kennel club seems to have a dog called Pobble.") < .says)
+        #expect(strength(pet, "My dog is called Pobble.") == .says)
+        #expect(strength(pet, "His dog is called Pobble.") == .says)
+    }
+
+    /// A question with the verb first: its subject is what follows the verb.
+    @Test func aQuestionsSubjectFollowsTheVerb() {
+        let job = "She is a pharmacist at Delling Street Clinic."
+        #expect(strength(job, "Is Tamsin a pharmacist at Delling Street Clinic, or was that her twin?") < .says)
+        #expect(strength(job, "I'm a pharmacist at Delling Street Clinic.") == .says)
+        #expect(strength(job, "Am I a pharmacist at Delling Street Clinic? Yes, since May.") == .says)
+    }
+}

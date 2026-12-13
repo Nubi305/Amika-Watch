@@ -607,3 +607,30 @@ Rejected: not stated.
 Why it matters: before the fix, set 7 had 1 store out of 12 where the default tap would remove a row about someone else, and the bar is 0.
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L8688 agent","4bb13d23:L8693 agent","4bb13d23:L8694 agent","4bb13d23:L8760 agent"],"by":["claude-code"]} -->
+
+## D-2336 Memory-see 64-1: without a verb, the thing's owner decides
+Decision: when a row has no verb for the fact's person (for example "Ysolde's piano lessons are at half past five on Thursdays"), the word right before the thing decides the owner: "her" or "my" means the person, "Ysolde's" means someone else. A possessive after another named person in the same sentence is another owner ("Their friends Odo and Pell celebrate their wedding anniversary").
+Why: blind set 8 (sha 11adf3cc8efd88e478f86e1dff9b7ef05f1be407078f8eb1800abff803a6ceaf) gave heading 1 wrong 2 of 12; the row "Their friends Odo and Pell celebrate their wedding anniversary on 14 March." was ticked for the fact "Their wedding anniversary is on 14 March.", and "Ysolde's piano lessons..." was never judged. After the change the 3000-fact property test kept wrong 0 and sets 1-4 and 6 kept wrong 0.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8779 tool","4bb13d23:L8797 tool","4bb13d23:L8812 tool","4bb13d23:L8815 agent","4bb13d23:L8821 tool"],"by":["claude-code"]} -->
+
+## D-2337 Memory-see 64-1: a quantity with its unit counts like a plain number
+Decision: a fact made of common words stated as a quantity with its unit ("8 kilometres") is matchable as a number value, so "I run 8 kilometres before work." ticks for "He runs 8 kilometres before work."
+Why: blind set 8 left "I run 8 kilometres before work." listed nowhere, which breaks the same-words bar (D-2332). Set 8 unlisted went to 0 after the change; sets 1-4 and 6 unchanged.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8797 tool","4bb13d23:L8815 agent","4bb13d23:L8824 agent","4bb13d23:L8825 tool"],"by":["claude-code"]} -->
+
+## D-2338 Gate and blind set run on a frozen commit
+Decision: when code changes while a gate or blind stranger set is running, the running gate is stopped and the gate is rerun on the new frozen commit (7f36dc51). No code edits while a gate or blind set runs.
+Why: gate g14 passed rc=0 on a commit that was already stale: the code changed mid-run ("Gate g14's run is now stale because the code changed mid-run"), so the run was stopped with TaskStop and the gate was rerun on 7f36dc51.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8828 agent","4bb13d23:L8833 tool","4bb13d23:L8835 tool","4bb13d23:L8837 agent","4bb13d23:L8846 agent"],"by":["claude-code"]} -->
+
+## F-memory-2328 Blind stranger sets 7 and 8 on memory-see 64-1 before the fix, and results on 7f36dc51
+Blind set 8 (sha256 11adf3cc8efd88e478f86e1dff9b7ef05f1be407078f8eb1800abff803a6ceaf, 12 stores) measured once before reading: unlisted 1, heading 1 wrong 2, heading 2 unrelated offered median 8 max 13. Blind set 7 (sha 71c8fe53…) measured before reading: heading 1 wrong 2 of 12, unlisted 1. The wrong rows in set 8 were: a row about someone named earlier in the sentence ticked by "their"; a row with no verb ("Ysolde's piano lessons...") not judged; and a common-words distance fact listed nowhere.
+On 7f36dc51 (after the three fixes): sets 1, 2, 3, 4 unlisted 11, 12, 10, 11, heading 1 wrong 0 each; set 6 unlisted 0, wrong 0; set 7 unlisted 1, wrong 0 and set 8 unlisted 0, wrong 0 (both spoiled, not blind any more).
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8779 tool","4bb13d23:L8789 agent","4bb13d23:L8797 tool","4bb13d23:L8825 tool"],"by":["claude-code"]} -->

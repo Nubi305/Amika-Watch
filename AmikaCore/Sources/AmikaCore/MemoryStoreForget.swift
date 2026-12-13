@@ -205,7 +205,12 @@ public struct ForgetNeedles: Sendable, Equatable {
                 : verb == "have" ? { ["have", "has", "had", "'ve", "'d"].contains($0) } : { term($0) == verb }
             let at = tokens.indices.filter { isVerb(tokens[$0]) }
             let allowed = personWords.union(group.subjectWords)
-            if at.contains(where: { i in tokens[..<i].allSatisfy { allowed.contains($0) } }) { return true }
+            // a verb standing first in a question ("Is Tamsin a pharmacist…?", "Has Odo got…?") has its subject after
+            // it: the person's only when that is the person ("Am I…", set 9)
+            let subjectAfter: (Int) -> Bool = { i in
+                i > 0 || verb != "is" && verb != "have" || (i + 1 < tokens.count && (["i", "we"].contains(tokens[i + 1]) || group.subjectWords.contains(tokens[i + 1])))
+            }
+            if at.contains(where: { i in tokens[..<i].allSatisfy { allowed.contains($0) } && subjectAfter(i) }) { return true }
             if !at.isEmpty { return false }
             // without the verb ("Ysolde's piano lessons are…"), whoever owns the thing decides: the person's own
             // possessive ("her" of "she") or first person, as for the person's thing below (set 8)
@@ -865,7 +870,7 @@ extension MemoryStore {
                 g.personVerb = verb; g.subjectWords = [first]
             }
         } else if let first = said.first, ["my", "his", "her", "their", "our"].contains(first), said.count > 1,
-                  let next = terms(said[1]).first(where: \.content)?.term, !roleWords.contains(next), g.anchor.contains(next) {
+                  let next = terms(said[1]).first(where: \.content)?.term, g.anchor.contains(next) {
             g.ownedThing = true; g.subjectWords = [first]
         }
         if before == nil, quantity {
