@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -47,7 +48,7 @@ def test_voice_and_vad_are_bundled_with_licences_and_the_mind_waits_for_phone_ba
 def test_voice_total_is_the_known_95_9_mb():
     files = pm.bundled_files(pm.load())
     assert sum(f["size"] for f in files if not f.get("built_by")) == 95_873_120
-    assert sum(f["size"] for f in files) == 95_873_120 + 77_266_688  # with the crisis screen
+    assert sum(f["size"] for f in files) == 95_873_120 + 77_266_688 + 2_669_440  # with the crisis screen and meaning
 
 
 @pytest.mark.parametrize("change, expected", [
@@ -184,3 +185,23 @@ def test_fetch_never_downloads_a_built_file_and_needs_it_there_unless_left_out(t
         pm.fetch(manifest, tmp_path, opener)
     (tmp_path / "crisis/s.bin").write_bytes(data)
     assert pm.fetch(manifest, tmp_path, opener) == len(data)
+
+
+def test_the_meaning_factors_are_amikacores_pin_built_in_ci_never_downloaded():
+    meaning = next(m for m in pm.load()["models"] if m["id"] == "meaning_factors")
+    assert meaning["delivery"] == "bundled" and meaning["role"] == "meaning" and meaning["licence"] == "MIT"
+    f = meaning["files"][0]
+    assert f == pm.meaning_pin()  # read from MeaningEncoder.swift: the two cannot drift
+    assert f["local"] == "meaning/meaning-factors-3ad3fbaa-fp16.bin" and f["url"] == "" and f["built_by"] == pm.MEANING_BUILDER
+    assert f["size"] <= 3_000_000  # the brief: at most 3 MB
+
+
+def test_every_workflow_that_fetches_builds_the_meaning_factors_first():
+    root = Path(pm.__file__).resolve().parents[2] / ".github" / "workflows"
+    for name in ("ipa.yml", "testflight.yml"):
+        text = (root / name).read_text()
+        fetches = [i for i in range(len(text)) if text.startswith("phone_models.py fetch", i)]
+        assert fetches, name
+        for at in fetches:
+            before = text[:at]
+            assert before.rfind("build_meaning_factors.sh PhoneModels/voice") > before.rfind("phone_models.py fetch"), name

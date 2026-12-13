@@ -75,6 +75,8 @@ jobs:
           key: crisis-screen-${{ hashFiles('amika-watch-bridge/bridge/crisis_model.py', 'amika-watch-bridge/bridge/crisis_screen_adapter.npz', 'amika-watch-bridge/tools/export_crisis_screen.py', 'AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift') }}
       - name: Crisis screen into the app (built, SHA-256 checked against CrisisScreenModel's pin)
         run: .github/scripts/build_crisis_screen.sh PhoneModels/voice
+      - name: Meaning factors into the app (built from the adapter in git, SHA-256 checked against MeaningEncoder's pin)
+        run: .github/scripts/build_meaning_factors.sh PhoneModels/voice
       - name: Her voice files into the app (pinned, SHA-256 checked; phone-ship)
         run: |
           python3 .github/scripts/phone_models.py check

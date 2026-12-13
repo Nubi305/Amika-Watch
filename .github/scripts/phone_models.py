@@ -38,6 +38,11 @@ ALLOWED_HOSTS = ["huggingface.co"]
 SCREEN_SWIFT = ROOT / "AmikaCore" / "Sources" / "AmikaCore" / "CrisisScreenModel.swift"
 SCREEN_BUILDER = "amika-watch-bridge/tools/export_crisis_screen.py"
 SCREEN_BASE = "https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+# The meaning factors (phone-meaning, docs/MEANING.md): the crisis adapter's low-rank factors, which take the adapter off
+# the screen's file again so MeaningEncoder reads the base encoder. Built in CI from the adapter in git, never downloaded;
+# their name, size and SHA-256 are AmikaCore MeaningEncoder's constants.
+MEANING_SWIFT = ROOT / "AmikaCore" / "Sources" / "AmikaCore" / "MeaningEncoder.swift"
+MEANING_BUILDER = "amika-watch-bridge/tools/export_meaning_factors.py"
 # The .ipa's ceiling (App Store asks before a cellular download above it; docs/PHONE_FIRST.md B11).
 IPA_LIMIT_BYTES = 200 * 1000 * 1000
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -61,7 +66,7 @@ PENDING = [
      "licence_url": "", "delivery": "downloaded", "owner": "phone-bakeoff", "pending": True,
      "files": [{"local": "mind/model.gguf", "url": "", "sha256": "", "size": 0}]},
 ]
-ROLES = {"voice", "vad", "mind", "screen"}
+ROLES = {"voice", "vad", "mind", "screen", "meaning"}
 
 
 def screen_pin(source: Path | None = None) -> dict:
@@ -80,6 +85,27 @@ def screen_model(source: Path | None = None) -> dict:
     return {"id": "crisis_screen", "name": "Crisis screen (BAAI/bge-small-en-v1.5 with Amika's adapter merged, fp16)",
             "role": "screen", "licence": "MIT", "licence_url": SCREEN_BASE, "delivery": "bundled",
             "owner": "crisis-reach", "version": pin["local"].split("/", 1)[1].removesuffix(".bin"), "files": [pin]}
+
+
+def meaning_pin(source: Path | None = None) -> dict:
+    """The meaning factors as AmikaCore pins them (MeaningEncoder.fileName, .byteCount, .sha256)."""
+    text = (source or MEANING_SWIFT).read_text()
+    name = re.search(r'static let fileName = "([^"]+)"', text).group(1)
+    size = int(re.search(r"static let byteCount = ([0-9_]+)", text).group(1).replace("_", ""))
+    sha = re.search(r'static let sha256 = "([0-9a-f]{64})"', text).group(1)
+    return {"local": f"meaning/{name}", "built_by": MEANING_BUILDER, "url": "", "sha256": sha, "size": size}
+
+
+def meaning_model(source: Path | None = None) -> dict:
+    """Bundled; built in CI from the crisis adapter in git (our own numbers, trained on made-up lines only). With the
+    screen's file it gives back BAAI/bge-small-en-v1.5 (MIT) at its pinned revision: no second model."""
+    pin = meaning_pin(source)
+    return {"id": "meaning_factors",
+            "name": "Meaning factors (the crisis adapter's low-rank factors: with the screen's file, bge-small-en-v1.5 again)",
+            "role": "meaning", "licence": "MIT", "licence_url": SCREEN_BASE, "delivery": "bundled",
+            "owner": "phone-meaning", "version": pin["local"].split("/", 1)[1].removesuffix(".bin"), "files": [pin]}
+
+
 DELIVERIES = {"bundled", "downloaded"}
 
 
@@ -99,6 +125,7 @@ def build(bridge: list[dict], existing: dict | None = None) -> dict:
     for meta in PENDING:
         models.append(kept.get(meta["id"], {**meta, "version": ""}))
     models.append(screen_model())
+    models.append(meaning_model())
     return {"schema": 1, "allowed_hosts": ALLOWED_HOSTS, "ipa_limit_bytes": IPA_LIMIT_BYTES, "models": models}
 
 
@@ -197,9 +224,9 @@ def redirect_allowed(url: str) -> bool:
 
 def fetch(manifest: dict, dest: Path, opener=urllib.request.urlopen, built: bool = True) -> int:
     """Downloads every bundled file into dest/<local>; a file already there with the right SHA-256 is kept. Any
-    mismatch removes the file and exits 1: a wrong byte never reaches the .ipa. A built file (the crisis screen) is
-    never downloaded: it must already be there (build_crisis_screen.sh), with its pinned size and SHA-256, or this
-    exits 1; `built=False` leaves it out (a build without the screen: the app's phrases screen alone)."""
+    mismatch removes the file and exits 1: a wrong byte never reaches the .ipa. A built file (the crisis screen, the
+    meaning factors) is never downloaded: it must already be there (build_crisis_screen.sh, build_meaning_factors.sh),
+    with its pinned size and SHA-256, or this exits 1; `built=False` leaves it out (a build without the screen: the app's phrases screen alone)."""
     total = 0
     for f in bundled_files(manifest):
         target = dest / f["local"]

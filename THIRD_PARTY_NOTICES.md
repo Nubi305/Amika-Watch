@@ -114,6 +114,11 @@ The iPhone app carries these model files (`PhoneModels/voice`, fetched at build 
   `crisis_screen_closer_adapter.npz`, also made-up lines only) kept beside them as low-rank differences, and
   written as fp16 by `amika-watch-bridge/tools/export_crisis_screen.py`. Built at build time
   (`.github/scripts/build_crisis_screen.sh`), SHA-256 checked; not in this repository.
+- The meaning factors (`meaning/meaning-factors-3ad3fbaa-fp16.bin`, version meaning-factors-3ad3fbaa-fp16): the
+  crisis screen adapter's own rank-16 low-rank factors (`amika-watch-bridge/bridge/crisis_screen_adapter.npz`, made-up
+  lines only), stored negated and scaled so the crisis screen's arrays give back BAAI/bge-small-en-v1.5 (MIT License,
+  as above) for meaning vectors. Written as fp16 by `amika-watch-bridge/tools/export_meaning_factors.py`, built at
+  build time (`.github/scripts/build_meaning_factors.sh`), SHA-256 checked; not in this repository.
 
 ## Given names list
 
