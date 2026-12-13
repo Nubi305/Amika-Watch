@@ -121,3 +121,13 @@ On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's
 Second occurrence (branch claude/v15-watch-real, commit 88f7bc69 gate): the AmikaCore swift test step again ended with 'Exited with unexpected signal code 6' after a Backtrace, with no failing test named. Cause not yet found.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3258b9fc:L3579 tool"],"by":["claude-code"]} -->
+
+## D-2009 Watch audio reads 16-bit PCM unaligned
+Decision: AudioManager.floatBuffer reads 16-bit PCM through the new PCM16.copyFloats in AmikaCore, using loadUnaligned, not by binding the Data bytes as Int16.
+Why: a Data slice can start at an odd address, so binding its bytes as Int16 assumed an alignment it does not promise (undefined behaviour). No crash from the old read was seen; the fix rests on that rule.
+Why: `PCM16.copyFloats` lives in `AmikaCore` so that it can be unit-tested on Linux.
+Why: the gate's signal 6 crash was not blamed on the fix. It moved between `HandsNames`, `BrainCare` and `CrisisBackstop` on each run, and it also happened once with the PCM16 tests skipped. Notes F-ci-2600 and F-build-48001 say an incremental build after a merge can crash `swift test` and that a clean build fixes it, so a clean rebuild was done before the gate was restarted.
+Why: the push will use `[skip ci]` once the gate passes, because nothing is running on the branch, so pushing will not cancel a macOS job.
+Why: `AmikaCore/Sources/AmikaCore/VoiceCapture.swift:87` is left alone because it is not the agent's file. It reads audio the same unsafe way, probably also on slices, and the lead is to be told.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3258b9fc:L3636 tool","3258b9fc:L3686 agent"],"by":["claude-code"]} -->
