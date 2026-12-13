@@ -1,0 +1,1583 @@
+{
+ "about": "a blind writer, all text made up, 2026-12-13",
+ "stores": [
+  {
+   "id": "s1",
+   "rows": [
+    {
+     "id": "s1r1",
+     "text": "My sister Nadia's birthday is on 14 March."
+    },
+    {
+     "id": "s1r2",
+     "text": "Mum's birthday is the 2nd of August, she'll be 70 this yr."
+    },
+    {
+     "id": "s1r3",
+     "text": "My partner Callum (everyone calls him Cal) works night shifts at the hospital."
+    },
+    {
+     "id": "s1r4",
+     "text": "Our dog Biscuit is a 6 year old beagle."
+    },
+    {
+     "id": "s1r5",
+     "text": "The cat, Pickle, hates the hoover with a passion."
+    },
+    {
+     "id": "s1r6",
+     "text": "Biscuit has his vet check-up on Thursday at 4pm."
+    },
+    {
+     "id": "s1r7",
+     "text": "I'm allergic to penicillin."
+    },
+    {
+     "id": "s1r8",
+     "text": "Callum can't eat peanuts, proper allergy, he carries an epipen."
+    },
+    {
+     "id": "s1r9",
+     "text": "My boss Gareth wants the quarterly report by Friday."
+    },
+    {
+     "id": "s1r10",
+     "text": "I work as a dental receptionist in Leeds."
+    },
+    {
+     "id": "s1r11",
+     "text": "My best friend Ola moved to Lisbon last spring."
+    },
+    {
+     "id": "s1r12",
+     "text": "I'm trying to run 5k three times a week."
+    },
+    {
+     "id": "s1r13",
+     "text": "My eye test is on Dec 19 at 10:30."
+    },
+    {
+     "id": "s1r14",
+     "text": "Callum's eye test got moved to January."
+    },
+    {
+     "id": "s1r15",
+     "text": "We're flying to Crete on 3 June for ten days."
+    },
+    {
+     "id": "s1r16",
+     "text": "Nadia is going to Iceland in Feb with her boyfriend."
+    },
+    {
+     "id": "s1r17",
+     "text": "I always have porridge with honey for brekkie."
+    },
+    {
+     "id": "s1r18",
+     "text": "Fave takeaway is the Thai place on Mill Lane, Bangkok Garden."
+    },
+    {
+     "id": "s1r19",
+     "text": "I've got £2,400 saved for a new car."
+    },
+    {
+     "id": "s1r20",
+     "text": "Callum's paying off a student loan, about 9k left."
+    },
+    {
+     "id": "s1r21",
+     "text": "My nephew Rafi is 4 and obsessed with dinosaurs."
+    },
+    {
+     "id": "s1r22",
+     "text": "My niece Zara plays the violin, she's grade three now."
+    },
+    {
+     "id": "s1r23",
+     "text": "Gran lives in a care home in Harrogate, I visit sundays."
+    },
+    {
+     "id": "s1r24",
+     "text": "Feeling a bit low lately, winter always does it to me."
+    },
+    {
+     "id": "s1r25",
+     "text": "I've been knitting a jumper for Callum since Oct."
+    },
+    {
+     "id": "s1r26",
+     "text": "Pickle's flea treatment is due on the 20th."
+    },
+    {
+     "id": "s1r27",
+     "text": "The car's MOT is due next month."
+    },
+    {
+     "id": "s1r28",
+     "text": "Callum's van had its MOT last week, passed."
+    },
+    {
+     "id": "s1r29",
+     "text": "I take vitamin D every morning."
+    },
+    {
+     "id": "s1r30",
+     "text": "Gareth's wife just had a baby girl called Ivy."
+    },
+    {
+     "id": "s1r31",
+     "text": "Book club meets the first Wednesday of every month at the library."
+    },
+    {
+     "id": "s1r32",
+     "text": "We're reading Rebecca for book club this month."
+    },
+    {
+     "id": "s1r33",
+     "text": "I can't stand coriander, tastes like soap to me."
+    },
+    {
+     "id": "s1r34",
+     "text": "Our anniversary is 22 Sept, 7 years."
+    },
+    {
+     "id": "s1r35",
+     "text": "My dad passed away in 2019, still miss him loads."
+    },
+    {
+     "id": "s1r36",
+     "text": "I'm learning Portugese on Duolingo so I can visit Ola."
+    },
+    {
+     "id": "s1r37",
+     "text": "Callum's mum is called Bev and she's lovely but nosy."
+    },
+    {
+     "id": "s1r38",
+     "text": "Callum supports Leeds United."
+    },
+    {
+     "id": "s1r39",
+     "text": "My knee's been playing up since the half marathon."
+    },
+    {
+     "id": "s1r40",
+     "text": "We're getting new kitchen cabinets fitted on the 5th of Jan."
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "rows": [
+    {
+     "id": "s2r1",
+     "text": "My wife Leila is a primary school teacher."
+    },
+    {
+     "id": "s2r2",
+     "text": "Our son Omar turned 9 on 11 Nov."
+    },
+    {
+     "id": "s2r3",
+     "text": "Our daughter Hana's birthday is April 30th, she'll be six."
+    },
+    {
+     "id": "s2r4",
+     "text": "My brother Karim (we call him Kaz) lives in Manchester and drives a taxi."
+    },
+    {
+     "id": "s2r5",
+     "text": "My boss is called Sandra, she's strict but fair."
+    },
+    {
+     "id": "s2r6",
+     "text": "I'm a software tester at an insurance company."
+    },
+    {
+     "id": "s2r7",
+     "text": "We've got two rabbits, Pepper and Salt."
+    },
+    {
+     "id": "s2r8",
+     "text": "Also a goldfish called Gordon that Hana won at the fair."
+    },
+    {
+     "id": "s2r9",
+     "text": "Pepper's got a vet appt on the 17th about his teeth."
+    },
+    {
+     "id": "s2r10",
+     "text": "I'm lactose intolerant, oat milk only."
+    },
+    {
+     "id": "s2r11",
+     "text": "Leila's been vegetarian since uni."
+    },
+    {
+     "id": "s2r12",
+     "text": "Omar has football practice every Saturday at 9am."
+    },
+    {
+     "id": "s2r13",
+     "text": "Hana does swimming lessons tuesdays at 5."
+    },
+    {
+     "id": "s2r14",
+     "text": "I have a dentist appointment on 8 January at 2:15pm."
+    },
+    {
+     "id": "s2r15",
+     "text": "Leila's dentist is on the 22nd."
+    },
+    {
+     "id": "s2r16",
+     "text": "My mate Dev and I play five-a-side on Thursday nights."
+    },
+    {
+     "id": "s2r17",
+     "text": "Karim's wedding is in Aug next year in Marrakech."
+    },
+    {
+     "id": "s2r18",
+     "text": "Mum's hip op is scheduled for 3 Feb."
+    },
+    {
+     "id": "s2r19",
+     "text": "Dad has type 2 diabetes."
+    },
+    {
+     "id": "s2r20",
+     "text": "We're saving for a loft conversion, got about 11 grand so far."
+    },
+    {
+     "id": "s2r21",
+     "text": "The mortgage goes out on the 1st of every month."
+    },
+    {
+     "id": "s2r22",
+     "text": "My train to London for work is Weds 7:42."
+    },
+    {
+     "id": "s2r23",
+     "text": "Leila's train to Bristol is on Friday morning."
+    },
+    {
+     "id": "s2r24",
+     "text": "I've been getting headaches when I stare at screens too long."
+    },
+    {
+     "id": "s2r25",
+     "text": "Started taking magnesium at night, helps me sleep."
+    },
+    {
+     "id": "s2r26",
+     "text": "I love making biryani on Sundays."
+    },
+    {
+     "id": "s2r27",
+     "text": "Favourite restaurant is Dishoom, we went there for our anniversary."
+    },
+    {
+     "id": "s2r28",
+     "text": "Our anniversary is the 9th of June."
+    },
+    {
+     "id": "s2r29",
+     "text": "Sandra's leaving in March, no idea who replaces her."
+    },
+    {
+     "id": "s2r30",
+     "text": "Dev's girlfriend is called Tasha."
+    },
+    {
+     "id": "s2r31",
+     "text": "I'm reading a book about the Ottoman empire."
+    },
+    {
+     "id": "s2r32",
+     "text": "I want to learn guitar this year, got a cheap one second hand."
+    },
+    {
+     "id": "s2r33",
+     "text": "Omar's scared of dogs since one bit him when he was little."
+    },
+    {
+     "id": "s2r34",
+     "text": "Hana's teacher is Mrs Okafor."
+    },
+    {
+     "id": "s2r35",
+     "text": "We usually go to Leila's parents in Leicester at Christmas."
+    },
+    {
+     "id": "s2r36",
+     "text": "Car insurance renews on 14 Dec, need to shop around."
+    },
+    {
+     "id": "s2r37",
+     "text": "I get really anxious before presentations."
+    },
+    {
+     "id": "s2r38",
+     "text": "Karim's son Yusuf is learning to drive."
+    },
+    {
+     "id": "s2r39",
+     "text": "Gordon the fish is about 3 yrs old now, amazing really."
+    },
+    {
+     "id": "s2r40",
+     "text": "I go to the gym at 6am mon wed fri."
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "rows": [
+    {
+     "id": "s3r1",
+     "text": "My husband Graham and I have been married twelve years."
+    },
+    {
+     "id": "s3r2",
+     "text": "Graham's 64th birthday is on 5 May."
+    },
+    {
+     "id": "s3r3",
+     "text": "My birthday's 19 October, I was born in 1958."
+    },
+    {
+     "id": "s3r4",
+     "text": "My daughter Ruth lives in Cardiff with her two boys."
+    },
+    {
+     "id": "s3r5",
+     "text": "Ruth's eldest, Finn, is 11 and mad about chess."
+    },
+    {
+     "id": "s3r6",
+     "text": "My neighbour Maureen waters the plants when we're away."
+    },
+    {
+     "id": "s3r7",
+     "text": "Our parrot Kiwi says hello every time the phone rings."
+    },
+    {
+     "id": "s3r8",
+     "text": "We've also got a greyhound called Dash, rescued him in 2021."
+    },
+    {
+     "id": "s3r9",
+     "text": "Dash needs his booster jabs on 12 Jan."
+    },
+    {
+     "id": "s3r10",
+     "text": "I had a pacemaker fitted in 2023."
+    },
+    {
+     "id": "s3r11",
+     "text": "GP appointment Monday 8:50 about my blood pressure."
+    },
+    {
+     "id": "s3r12",
+     "text": "Graham sees the physio on Wednesdays for his shoulder."
+    },
+    {
+     "id": "s3r13",
+     "text": "I take amlodipine every morning, 5mg."
+    },
+    {
+     "id": "s3r14",
+     "text": "Graham takes statins at night."
+    },
+    {
+     "id": "s3r15",
+     "text": "I used to be a postman for 30 years."
+    },
+    {
+     "id": "s3r16",
+     "text": "Graham was a music teacher, the kids called him Mr G."
+    },
+    {
+     "id": "s3r17",
+     "text": "We play bowls at the club on tuesday afternoons."
+    },
+    {
+     "id": "s3r18",
+     "text": "Choir practice is Thursday 7pm at St Mark's."
+    },
+    {
+     "id": "s3r19",
+     "text": "We're going on a river cruise down the Danube in September."
+    },
+    {
+     "id": "s3r20",
+     "text": "Ruth is visiting at half term with the kids."
+    },
+    {
+     "id": "s3r21",
+     "text": "My brother Alan in Australia rings on the first Sunday of the month."
+    },
+    {
+     "id": "s3r22",
+     "text": "Alan's wife Joyce isn't well, it's her lungs."
+    },
+    {
+     "id": "s3r23",
+     "text": "I'm growing tomatoes and runner beans on the allotment."
+    },
+    {
+     "id": "s3r24",
+     "text": "Allotment plot is number 14."
+    },
+    {
+     "id": "s3r25",
+     "text": "Our pension comes in on the 28th."
+    },
+    {
+     "id": "s3r26",
+     "text": "We're thinking of selling the caravan, maybe for 8k."
+    },
+    {
+     "id": "s3r27",
+     "text": "I do the crossword every morning with a cuppa."
+    },
+    {
+     "id": "s3r28",
+     "text": "Graham can't stand mushrooms."
+    },
+    {
+     "id": "s3r29",
+     "text": "I'm diabetic so I watch my sugar."
+    },
+    {
+     "id": "s3r30",
+     "text": "Fish and chips on a Friday is our tradition."
+    },
+    {
+     "id": "s3r31",
+     "text": "Lost my reading glasses again, the spare pair are in the car."
+    },
+    {
+     "id": "s3r32",
+     "text": "Kiwi is 22, parrots live for ages."
+    },
+    {
+     "id": "s3r33",
+     "text": "Finn's birthday is 2 Dec."
+    },
+    {
+     "id": "s3r34",
+     "text": "Ruth's partner Mike is a firefighter."
+    },
+    {
+     "id": "s3r35",
+     "text": "Miss my mum terribly, she died five years ago this Christmas."
+    },
+    {
+     "id": "s3r36",
+     "text": "Maureen's cat Smudge keeps getting in our garden."
+    },
+    {
+     "id": "s3r37",
+     "text": "I've got hearing aids now, the left one whistles."
+    },
+    {
+     "id": "s3r38",
+     "text": "Graham's sister Pat is coming for Christmas."
+    },
+    {
+     "id": "s3r39",
+     "text": "Graham hates flying."
+    },
+    {
+     "id": "s3r40",
+     "text": "The car's being serviced at the garage on the 16th."
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "rows": [
+    {
+     "id": "s4r1",
+     "text": "My flatmate Jaz is doing a PhD in marine biology."
+    },
+    {
+     "id": "s4r2",
+     "text": "Other flatmate Theo works at a bakery and gets up at 4."
+    },
+    {
+     "id": "s4r3",
+     "text": "My girlfriend Mei lives in Bristol, we see each other every other weekend."
+    },
+    {
+     "id": "s4r4",
+     "text": "Mei's birthday is 27 Jan."
+    },
+    {
+     "id": "s4r5",
+     "text": "Jaz's birthday is the 3rd of jan, we're doing a joint party."
+    },
+    {
+     "id": "s4r6",
+     "text": "My hamster Nugget (Nugs) escaped twice this month lol."
+    },
+    {
+     "id": "s4r7",
+     "text": "Mum's dog Bramble is a cockapoo, I walk her when I'm home."
+    },
+    {
+     "id": "s4r8",
+     "text": "Bramble's getting spayed next Tues."
+    },
+    {
+     "id": "s4r9",
+     "text": "I work part time at a cinema, mostly weekend shifts."
+    },
+    {
+     "id": "s4r10",
+     "text": "My manager at the cinema is Kofi, really chill."
+    },
+    {
+     "id": "s4r11",
+     "text": "I've got my driving test on 22 Jan at 11:10."
+    },
+    {
+     "id": "s4r12",
+     "text": "Theo passed his driving test first time, annoyingly."
+    },
+    {
+     "id": "s4r13",
+     "text": "I'm in my final year of a geography degree."
+    },
+    {
+     "id": "s4r14",
+     "text": "Dissertation due 1 May, its on flood risk in York."
+    },
+    {
+     "id": "s4r15",
+     "text": "My tutor Dr Hale is never in his office."
+    },
+    {
+     "id": "s4r16",
+     "text": "I have asthma, blue inhaler always in my bag."
+    },
+    {
+     "id": "s4r17",
+     "text": "Mei is gluten free (coeliac)."
+    },
+    {
+     "id": "s4r18",
+     "text": "Gig: Fontaines DC at the O2 on 14 Feb with Mei."
+    },
+    {
+     "id": "s4r19",
+     "text": "Rent is £520 a month inc bills."
+    },
+    {
+     "id": "s4r20",
+     "text": "I owe Theo £35 for the takeaway."
+    },
+    {
+     "id": "s4r21",
+     "text": "Overdraft's at about 300 quid rn, need to sort it."
+    },
+    {
+     "id": "s4r22",
+     "text": "I've been vegan since last year."
+    },
+    {
+     "id": "s4r23",
+     "text": "Climbing at the bouldering wall on mondays with Jaz."
+    },
+    {
+     "id": "s4r24",
+     "text": "I play bass in a band called Damp Socks."
+    },
+    {
+     "id": "s4r25",
+     "text": "Band practice is Sunday at 2 in Theo's dad's garage."
+    },
+    {
+     "id": "s4r26",
+     "text": "My little bro Sam is doing his GCSEs."
+    },
+    {
+     "id": "s4r27",
+     "text": "Sam wants to be a vet."
+    },
+    {
+     "id": "s4r28",
+     "text": "Dad's 50th is in March, planning a surprise."
+    },
+    {
+     "id": "s4r29",
+     "text": "Going interrailing in July with Mei, starting in Amsterdam."
+    },
+    {
+     "id": "s4r30",
+     "text": "Jaz is off to Norway for fieldwork in April."
+    },
+    {
+     "id": "s4r31",
+     "text": "I've been really stressed with deadlines."
+    },
+    {
+     "id": "s4r32",
+     "text": "Seeing a counsellor on thursdays at uni, it's helping."
+    },
+    {
+     "id": "s4r33",
+     "text": "Nan makes the best samosas, I'm getting the recipe at xmas."
+    },
+    {
+     "id": "s4r34",
+     "text": "My phone screen is cracked, fixing it next payday."
+    },
+    {
+     "id": "s4r35",
+     "text": "Payday is the 25th."
+    },
+    {
+     "id": "s4r36",
+     "text": "Theo's allergic to cats."
+    },
+    {
+     "id": "s4r37",
+     "text": "I'm lowkey scared of spiders."
+    },
+    {
+     "id": "s4r38",
+     "text": "Kofi has a kid called Ama."
+    },
+    {
+     "id": "s4r39",
+     "text": "Mei's sister Lin is getting married in June."
+    },
+    {
+     "id": "s4r40",
+     "text": "Nugget is two and a half, getting old for a hamster."
+    }
+   ]
+  }
+ ],
+ "asks": [
+  {
+   "id": "a1",
+   "store": "s1",
+   "kind": "no_shared",
+   "text": "which medicine makes me react badly?",
+   "answers": [
+    "s1r7"
+   ],
+   "lookalikes": [
+    "s1r8"
+   ]
+  },
+  {
+   "id": "a2",
+   "store": "s1",
+   "kind": "no_shared",
+   "text": "what age is our pooch now?",
+   "answers": [
+    "s1r4"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a3",
+   "store": "s1",
+   "kind": "no_shared",
+   "text": "when are we off on holiday to Greece?",
+   "answers": [
+    "s1r15"
+   ],
+   "lookalikes": [
+    "s1r16"
+   ]
+  },
+  {
+   "id": "a4",
+   "store": "s1",
+   "kind": "no_shared",
+   "text": "what does my other half do for a living?",
+   "answers": [
+    "s1r3"
+   ],
+   "lookalikes": [
+    "s1r10"
+   ]
+  },
+  {
+   "id": "a5",
+   "store": "s1",
+   "kind": "no_shared",
+   "text": "how much have I put aside for a motor so far",
+   "answers": [
+    "s1r19"
+   ],
+   "lookalikes": [
+    "s1r20"
+   ]
+  },
+  {
+   "id": "a6",
+   "store": "s1",
+   "kind": "no_shared",
+   "text": "what food could put my fella in A&E?",
+   "answers": [
+    "s1r8"
+   ],
+   "lookalikes": [
+    "s1r7"
+   ]
+  },
+  {
+   "id": "a7",
+   "store": "s1",
+   "kind": "no_shared",
+   "text": "what's my manager's new daughter named?",
+   "answers": [
+    "s1r30"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a8",
+   "store": "s1",
+   "kind": "no_shared",
+   "text": "how long have I been with my partner now?",
+   "answers": [
+    "s1r34"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a9",
+   "store": "s1",
+   "kind": "shared",
+   "text": "when is Biscuit's vet appointment?",
+   "answers": [
+    "s1r6"
+   ],
+   "lookalikes": [
+    "s1r26"
+   ]
+  },
+  {
+   "id": "a10",
+   "store": "s1",
+   "kind": "shared",
+   "text": "when's my eye test",
+   "answers": [
+    "s1r13"
+   ],
+   "lookalikes": [
+    "s1r14"
+   ]
+  },
+  {
+   "id": "a11",
+   "store": "s1",
+   "kind": "shared",
+   "text": "what are we reading for book club this time?",
+   "answers": [
+    "s1r32"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a12",
+   "store": "s1",
+   "kind": "shared",
+   "text": "whats that thai takeaway called again",
+   "answers": [
+    "s1r18"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a13",
+   "store": "s1",
+   "kind": "shared",
+   "text": "when's Nadia's birthday again?",
+   "answers": [
+    "s1r1"
+   ],
+   "lookalikes": [
+    "s1r2"
+   ]
+  },
+  {
+   "id": "a14",
+   "store": "s1",
+   "kind": "none",
+   "text": "what's the wifi password?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a15",
+   "store": "s1",
+   "kind": "none",
+   "text": "remind me what my landlord is called",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a16",
+   "store": "s1",
+   "kind": "none",
+   "text": "what did the plumber say about the boiler?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a17",
+   "store": "s1",
+   "kind": "none",
+   "text": "what's my blood type?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a18",
+   "store": "s1",
+   "kind": "none",
+   "text": "what's my favourite tv show at the moment?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a19",
+   "store": "s1",
+   "kind": "near_miss",
+   "text": "when's Pickle's vet check?",
+   "answers": [],
+   "lookalikes": [
+    "s1r6"
+   ]
+  },
+  {
+   "id": "a20",
+   "store": "s1",
+   "kind": "near_miss",
+   "text": "when's Callum's birthday?",
+   "answers": [],
+   "lookalikes": [
+    "s1r1",
+    "s1r2"
+   ]
+  },
+  {
+   "id": "a21",
+   "store": "s1",
+   "kind": "near_miss",
+   "text": "when is Nadia's eye test?",
+   "answers": [],
+   "lookalikes": [
+    "s1r13",
+    "s1r14"
+   ]
+  },
+  {
+   "id": "a22",
+   "store": "s1",
+   "kind": "near_miss",
+   "text": "how much have I got left on my student loan?",
+   "answers": [],
+   "lookalikes": [
+    "s1r20"
+   ]
+  },
+  {
+   "id": "a23",
+   "store": "s1",
+   "kind": "near_miss",
+   "text": "is Ola's baby a boy or a girl, what did they call it?",
+   "answers": [],
+   "lookalikes": [
+    "s1r30"
+   ]
+  },
+  {
+   "id": "a24",
+   "store": "s2",
+   "kind": "no_shared",
+   "text": "what's my missus's job?",
+   "answers": [
+    "s2r1"
+   ],
+   "lookalikes": [
+    "s2r6"
+   ]
+  },
+  {
+   "id": "a25",
+   "store": "s2",
+   "kind": "no_shared",
+   "text": "how old is my lad now?",
+   "answers": [
+    "s2r2"
+   ],
+   "lookalikes": [
+    "s2r3"
+   ]
+  },
+  {
+   "id": "a26",
+   "store": "s2",
+   "kind": "no_shared",
+   "text": "what's my problem with dairy",
+   "answers": [
+    "s2r10"
+   ],
+   "lookalikes": [
+    "s2r11"
+   ]
+  },
+  {
+   "id": "a27",
+   "store": "s2",
+   "kind": "no_shared",
+   "text": "when does the house loan payment leave my account?",
+   "answers": [
+    "s2r21"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a28",
+   "store": "s2",
+   "kind": "no_shared",
+   "text": "what's the name of my five-a-side pal's other half?",
+   "answers": [
+    "s2r30"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a29",
+   "store": "s2",
+   "kind": "no_shared",
+   "text": "when's my next check-up for my teeth?",
+   "answers": [
+    "s2r14"
+   ],
+   "lookalikes": [
+    "s2r15",
+    "s2r9"
+   ]
+  },
+  {
+   "id": "a30",
+   "store": "s2",
+   "kind": "no_shared",
+   "text": "anything I use to drift off at bedtime?",
+   "answers": [
+    "s2r25"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a31",
+   "store": "s2",
+   "kind": "no_shared",
+   "text": "when does my bro tie the knot?",
+   "answers": [
+    "s2r17"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a32",
+   "store": "s2",
+   "kind": "shared",
+   "text": "when is Pepper's vet appointment",
+   "answers": [
+    "s2r9"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a33",
+   "store": "s2",
+   "kind": "shared",
+   "text": "what time is my train to London?",
+   "answers": [
+    "s2r22"
+   ],
+   "lookalikes": [
+    "s2r23"
+   ]
+  },
+  {
+   "id": "a34",
+   "store": "s2",
+   "kind": "shared",
+   "text": "which day does Hana have swimming?",
+   "answers": [
+    "s2r13"
+   ],
+   "lookalikes": [
+    "s2r12"
+   ]
+  },
+  {
+   "id": "a35",
+   "store": "s2",
+   "kind": "shared",
+   "text": "when's mum's hip operation?",
+   "answers": [
+    "s2r18"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a36",
+   "store": "s2",
+   "kind": "shared",
+   "text": "what's Hana's teacher called again?",
+   "answers": [
+    "s2r34"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a37",
+   "store": "s2",
+   "kind": "none",
+   "text": "what's my sister's name?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a38",
+   "store": "s2",
+   "kind": "none",
+   "text": "what's my shoe size?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a39",
+   "store": "s2",
+   "kind": "none",
+   "text": "what's the name of our cleaner?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a40",
+   "store": "s2",
+   "kind": "none",
+   "text": "when is my flu jab booked?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a41",
+   "store": "s2",
+   "kind": "none",
+   "text": "what video games am I into?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a42",
+   "store": "s2",
+   "kind": "near_miss",
+   "text": "when is Salt's vet appointment?",
+   "answers": [],
+   "lookalikes": [
+    "s2r9"
+   ]
+  },
+  {
+   "id": "a43",
+   "store": "s2",
+   "kind": "near_miss",
+   "text": "when's Leila's birthday?",
+   "answers": [],
+   "lookalikes": [
+    "s2r2",
+    "s2r3"
+   ]
+  },
+  {
+   "id": "a44",
+   "store": "s2",
+   "kind": "near_miss",
+   "text": "when's Dev's wedding?",
+   "answers": [],
+   "lookalikes": [
+    "s2r17"
+   ]
+  },
+  {
+   "id": "a45",
+   "store": "s2",
+   "kind": "near_miss",
+   "text": "when is my mum's dentist?",
+   "answers": [],
+   "lookalikes": [
+    "s2r14",
+    "s2r15"
+   ]
+  },
+  {
+   "id": "a46",
+   "store": "s2",
+   "kind": "near_miss",
+   "text": "how old is Pepper?",
+   "answers": [],
+   "lookalikes": [
+    "s2r39"
+   ]
+  },
+  {
+   "id": "a47",
+   "store": "s3",
+   "kind": "no_shared",
+   "text": "when did I get hitched, roughly?",
+   "answers": [
+    "s3r1"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a48",
+   "store": "s3",
+   "kind": "no_shared",
+   "text": "what year did I come into the world?",
+   "answers": [
+    "s3r3"
+   ],
+   "lookalikes": [
+    "s3r2",
+    "s3r33"
+   ]
+  },
+  {
+   "id": "a49",
+   "store": "s3",
+   "kind": "no_shared",
+   "text": "what heart device have I got?",
+   "answers": [
+    "s3r10"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a50",
+   "store": "s3",
+   "kind": "no_shared",
+   "text": "what job did I do before retiring?",
+   "answers": [
+    "s3r15"
+   ],
+   "lookalikes": [
+    "s3r16"
+   ]
+  },
+  {
+   "id": "a51",
+   "store": "s3",
+   "kind": "no_shared",
+   "text": "when do we sing?",
+   "answers": [
+    "s3r18"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a52",
+   "store": "s3",
+   "kind": "no_shared",
+   "text": "where's our boat holiday this autumn?",
+   "answers": [
+    "s3r19"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a53",
+   "store": "s3",
+   "kind": "no_shared",
+   "text": "when's my doctor's visit about my BP?",
+   "answers": [
+    "s3r11"
+   ],
+   "lookalikes": [
+    "s3r12"
+   ]
+  },
+  {
+   "id": "a54",
+   "store": "s3",
+   "kind": "shared",
+   "text": "when does Dash need his booster?",
+   "answers": [
+    "s3r9"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a55",
+   "store": "s3",
+   "kind": "shared",
+   "text": "which number is my allotment plot?",
+   "answers": [
+    "s3r24"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a56",
+   "store": "s3",
+   "kind": "shared",
+   "text": "what does Graham take at night?",
+   "answers": [
+    "s3r14"
+   ],
+   "lookalikes": [
+    "s3r13"
+   ]
+  },
+  {
+   "id": "a57",
+   "store": "s3",
+   "kind": "shared",
+   "text": "what does Ruth's partner do for work?",
+   "answers": [
+    "s3r34"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a58",
+   "store": "s3",
+   "kind": "shared",
+   "text": "when is Finn's birthday",
+   "answers": [
+    "s3r33"
+   ],
+   "lookalikes": [
+    "s3r2",
+    "s3r3"
+   ]
+  },
+  {
+   "id": "a59",
+   "store": "s3",
+   "kind": "none",
+   "text": "what's my dentist's name?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a60",
+   "store": "s3",
+   "kind": "none",
+   "text": "what's my favourite film?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a61",
+   "store": "s3",
+   "kind": "none",
+   "text": "which day is bin day?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a62",
+   "store": "s3",
+   "kind": "none",
+   "text": "what's the wifi code?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a63",
+   "store": "s3",
+   "kind": "none",
+   "text": "which charity do I give to every month?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a64",
+   "store": "s3",
+   "kind": "near_miss",
+   "text": "when does Kiwi need jabs?",
+   "answers": [],
+   "lookalikes": [
+    "s3r9"
+   ]
+  },
+  {
+   "id": "a65",
+   "store": "s3",
+   "kind": "near_miss",
+   "text": "when is Ruth's birthday?",
+   "answers": [],
+   "lookalikes": [
+    "s3r2",
+    "s3r3",
+    "s3r33"
+   ]
+  },
+  {
+   "id": "a66",
+   "store": "s3",
+   "kind": "near_miss",
+   "text": "how old is Dash?",
+   "answers": [],
+   "lookalikes": [
+    "s3r32"
+   ]
+  },
+  {
+   "id": "a67",
+   "store": "s3",
+   "kind": "near_miss",
+   "text": "what did Maureen do for a living before she retired?",
+   "answers": [],
+   "lookalikes": [
+    "s3r15",
+    "s3r16"
+   ]
+  },
+  {
+   "id": "a68",
+   "store": "s3",
+   "kind": "near_miss",
+   "text": "what's Maureen's dog called?",
+   "answers": [],
+   "lookalikes": [
+    "s3r36"
+   ]
+  },
+  {
+   "id": "a69",
+   "store": "s4",
+   "kind": "no_shared",
+   "text": "which city is my partner based in?",
+   "answers": [
+    "s4r3"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a70",
+   "store": "s4",
+   "kind": "no_shared",
+   "text": "when's my practical exam behind the wheel?",
+   "answers": [
+    "s4r11"
+   ],
+   "lookalikes": [
+    "s4r12"
+   ]
+  },
+  {
+   "id": "a71",
+   "store": "s4",
+   "kind": "no_shared",
+   "text": "what's my breathing condition called",
+   "answers": [
+    "s4r16"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a72",
+   "store": "s4",
+   "kind": "no_shared",
+   "text": "how much does my place cost?",
+   "answers": [
+    "s4r19"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a73",
+   "store": "s4",
+   "kind": "no_shared",
+   "text": "can my partner have bread?",
+   "answers": [
+    "s4r17"
+   ],
+   "lookalikes": [
+    "s4r22"
+   ]
+  },
+  {
+   "id": "a74",
+   "store": "s4",
+   "kind": "no_shared",
+   "text": "what's my uni course?",
+   "answers": [
+    "s4r13"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a75",
+   "store": "s4",
+   "kind": "no_shared",
+   "text": "when does my wage land?",
+   "answers": [
+    "s4r35"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a76",
+   "store": "s4",
+   "kind": "shared",
+   "text": "when's Mei's birthday?",
+   "answers": [
+    "s4r4"
+   ],
+   "lookalikes": [
+    "s4r5"
+   ]
+  },
+  {
+   "id": "a77",
+   "store": "s4",
+   "kind": "shared",
+   "text": "how much do I owe Theo",
+   "answers": [
+    "s4r20"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a78",
+   "store": "s4",
+   "kind": "shared",
+   "text": "when is Bramble getting spayed?",
+   "answers": [
+    "s4r8"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a79",
+   "store": "s4",
+   "kind": "shared",
+   "text": "what's my band called again?",
+   "answers": [
+    "s4r24"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a80",
+   "store": "s4",
+   "kind": "shared",
+   "text": "when's the dissertation due in?",
+   "answers": [
+    "s4r14"
+   ],
+   "lookalikes": []
+  },
+  {
+   "id": "a81",
+   "store": "s4",
+   "kind": "none",
+   "text": "which football team do I support?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a82",
+   "store": "s4",
+   "kind": "none",
+   "text": "when's my next dentist appointment?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a83",
+   "store": "s4",
+   "kind": "none",
+   "text": "what's my star sign?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a84",
+   "store": "s4",
+   "kind": "none",
+   "text": "do I have any tattoos?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a85",
+   "store": "s4",
+   "kind": "none",
+   "text": "which language am I learning?",
+   "answers": [],
+   "lookalikes": []
+  },
+  {
+   "id": "a86",
+   "store": "s4",
+   "kind": "near_miss",
+   "text": "when's Theo's birthday?",
+   "answers": [],
+   "lookalikes": [
+    "s4r4",
+    "s4r5"
+   ]
+  },
+  {
+   "id": "a87",
+   "store": "s4",
+   "kind": "near_miss",
+   "text": "when's Jaz's driving test?",
+   "answers": [],
+   "lookalikes": [
+    "s4r11",
+    "s4r12"
+   ]
+  },
+  {
+   "id": "a88",
+   "store": "s4",
+   "kind": "near_miss",
+   "text": "how old is Bramble?",
+   "answers": [],
+   "lookalikes": [
+    "s4r40"
+   ]
+  },
+  {
+   "id": "a89",
+   "store": "s4",
+   "kind": "near_miss",
+   "text": "when's Jaz getting married?",
+   "answers": [],
+   "lookalikes": [
+    "s4r39"
+   ]
+  },
+  {
+   "id": "a90",
+   "store": "s4",
+   "kind": "near_miss",
+   "text": "where is Mei going for fieldwork?",
+   "answers": [],
+   "lookalikes": [
+    "s4r30"
+   ]
+  }
+ ]
+}
