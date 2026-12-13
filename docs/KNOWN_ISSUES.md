@@ -527,7 +527,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   clear clock time; an evening word or a time she cannot read taken at 21:00; none at noon) plus 2 hours must be
   behind the line's own ring time, on the later of its row's day and the day its words name ("tonight" said after
   midnight). A state held for a span ("<a setting> on <a state> until <a time>", decided by shape) gives no thing;
-  a real event beside it in the same row is still read.
+  a real event beside it in the same row is still read. This errs late, on purpose: an evening word or a number she
+  cannot read is taken as 21:00, and a thing with no known end lasts 2 hours, so a late-afternoon thing said as
+  "tonight" (a 5 pm game) is asked about the next morning, not the same night.
   A dated thing within 7 days books its own mornings, its day and the morning after, days ahead (round 4); an event
   today whose morning has passed gets only the evening. At most 8 of her lines are pending at any time, soonest first
   (iOS keeps 64 pending notifications per app, shared with the person's own reminders). An undated thing (her memory's ongoing kind, like a court
