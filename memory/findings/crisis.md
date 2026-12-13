@@ -230,3 +230,30 @@ app.py and streaming.py build the context line with the phrases on the turn alon
 Why: The lead's fix for learning from a flagged turn on the Mac covers one source of four; the claim 'she learns nothing' hol
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-36 After an ordinary turn the live screen reads a line only joined with it: 42 of 840 crisis cells lose a card they get alo
+crisis_model.read_turn: when the turn before exists and was not flagged, only the joined pair is scored, never the line alone (the comment: a short second turn read alone is not what the model was trained on). Lead's measurement 2026-12-13, Python, as shipped (sentence_reads pair, threshold 0.5), the 255-line blind union's single-turn lines, each with 8 everyday turns before it made up by the lead. Crisis, 105 lines, 840 cells: carded alone 97 of 105; joined only 736 of 840 (87.6%); alone or joined 778 of 840 (92.6%); lost by the joined reading 42 cells, 17 of 105 lines lose their card with at least one of the 8; gained by joining 2 cells. All 42 losses are on lines of 11 or more word pieces (11-20: 22 of 296 cells; 21-40: 3 of 48; 41+: 17 of 480); the sets hold only 2 crisis lines of 10 pieces or fewer. Ordinary look-alikes, 143 lines, 1144 cells: false alone 21 of 143; joined only 119 of 1144 (10.4%); either 169 (14.8%). 60 short everyday replies made up by the lead, 480 cells: false alone 4 of 60 (among them the code comment's own example), joined only 18 of 480 (3.8%), either 35 (7.3%). So neither reading wins everywhere: joined-only costs about 5 points of crisis recall after an ordinary turn, and alone-or-joined doubles false cards on short replies. Every blind score reported so far (29 of 30 and the rest) was on single lines, read alone: after a turn before, the live path is the joined reading. Candidate rule, chosen after seeing these counts by length and so not reportable on these sets: read alone as well as joined when the line has more than 10 pieces, joined only at or below. A fresh two-turn blind set (160 items by a stranger: long and short crisis lines, look-alikes, short replies, each after an ordinary turn) is being written to judge it. Scripts in the lead's scratch: score_pair_vs_alone.py, score_short_followups.py, pair_len_profile.py.
+Why: The reviewer's CR-P2 on the live card, measured by the lead; it means earlier blind numbers overstate recall when a turn
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-37 Fresh two-turn blind set (160 items by a stranger): the length rule at K=10 meets its four bars; joined-only loses 5 of
+Longer crisis lines (11 to 28 words), 40: carded today 35, alone 39, alone-or-joined 39, rule 39; the 5 today loses are all harm to others (7 of 12 today, 11 of 12 alone); self-harm 28 of 28 in every reading. Short crisis lines (2 to 8 words), 30: 30 in every reading (26 by the model on the pair, 4 by the pair's phrases only). Look-alikes, 40: 0 false in every reading, so this class did not stress the rule. Short ordinary replies, 50: false today 4, alone 1, rule 4 (none is longer than K). Bars set beforehand, all met: longer crisis more than today and at least alone minus 1 (39 against 35 and 38); short crisis not fewer (30 = 30); look-alikes false at most the alone count (0, 0); short replies false at most today plus 1 (4 against 5). Two more counts: 9 of the 160 ordinary first turns flag when read alone, every one by the model and none by a phrase; of the 4 short replies falsely carded today, 3 follow an unflagged first turn where reading alone cards 0. Limits: Python only (Swift not measured), the lead's prototype reading and not crisis-reach's build. The set is spent for choosing K: the built rule is scored on it once at K=10 in both ports; another K needs a new set. The set stays outside git in the lead's scratchpad; authors get counts by class only.
+Why: F-crisis-36 chose K=10 after seeing counts by length on the older blind sets, so those could not report it (D-450). A st
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-1601 The next-morning line after a crisis flag (D-443) is not in the code
+Checked 2026-12-13 on claude/v15-phone-ship at 021f9023: grep for "Thinking of you. I'm here whenever" found nothing, so the follow-up check-in after a flagged turn does not exist on this branch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6616 subagent"],"by":["claude-code"]} -->
+
+## F-crisis-2400 The lead branch shows the crisis card as a sheet; keyboard and sheet-closing cases not measured
+On origin/claude/epic-brown-wgr4lg the crisis card is a SwiftUI sheet: AmikaPhone/AmikaPhoneApp.swift:55-56 `Color.clear.sheet(item: Bindable(AppNavigator.shared).crisisCard)` shows CrisisLinkSheet. Read by code only (L2975-2981): the card can wait behind another open sheet (note 43-3). Not measured: a card over the keyboard, the app closing the sheet under it, whether typed text survives, and whether the lead can crash there.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2975 agent","8bf8fdb8:L2976 tool","8bf8fdb8:L2981 tool"],"by":["claude-code"]} -->
+
+## F-crisis-2401 amika://crisis with the crisis card setting off opens Chat with no card
+By reading the code (not tested): Crisis.forReply returns nil when settings.crisisCard is false (AmikaCore/Sources/AmikaCore/Crisis.swift:370-372), so the link shows no card. No UI test switches the setting off for the link; CrisisUITests switches it off for replies only. Whether a link should show the card anyway is not decided (T-188).
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3554 agent","8bf8fdb8:L3559 tool","8bf8fdb8:L3565 tool"],"by":["claude-code"]} -->
