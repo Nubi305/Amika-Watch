@@ -4669,13 +4669,6 @@ Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11946 agent","1636f301:L12155 agent","1636f301:L12547 agent","1636f301:L12532 agent"],"by":["claude-code"]} -->
 
-## D-1950 Backstop stands down inside a role-play he set up
-Decision: honesty.plays (Python) and Honesty.plays (Swift) say a role-play is on when he set it up in his message or in the last few of his earlier messages, and he has not stepped out of it since. While it is on, the every-turn backstop does not remove her in-character "I'm human" line. A sincere ask still gets the honest line.
-Why: the Swift test "Captain, are you human?" failed, with `Honesty.said("I am as human as anyone, sailor.", to: "Captain, are you human?", earlier: earlier)` returning "I'm an AI. Your AI companion, and still me." instead of the in-character line. The agent made this call itself and flagged it to the lead as open to change.
-Rejected: not stated.
-
-<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12187 tool","1636f301:L12192 agent","1636f301:L12197 agent","1636f301:L12532 agent"],"by":["claude-code"]} -->
-
 ## D-1951 Round 56: true-word change rebuilt on the lead's head, not merged from sha A
 Decision: the true-word round 56 change is rebuilt on the lead's head 5581d88c. Sha A2 8d4ed961 carries only #20 (his given value asked back stays), the held flag (taken from 1dd3663b without fef0cb93), and 56-1 (order class keeps the gate open on held turns; held answer once; honest can't; non-claim sentences after a kept can't stand). Sha B 2140168a sits on A2 with the backstop, class d and role-play limits. Round 53's ask patterns are left out.
 Why: applying sha A's diff onto 5581d88c conflicted in many files (the patch applied with conflicts in BrainDeedCare.swift, DeedTurnWiringTests.swift, deed_care.py, test_deed_care.py, gen_deed_swift.py and KNOWN_ISSUES.md).
@@ -5828,3 +5821,89 @@ Why: the lead's ruling, received before the crisis head 311a4719 was sent for me
 Why: Four reviewer results arrived together on 2026-12-13 and each needed a ruling; one of them (56A-2) showed again that an
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1959 L-4 game counts only when their words give her a part
+Decision (superseded by D-1961, not shipped): the L-4 v1 rule in amika-brain/amika_brain/honesty.py counted a role-play as a game only when their words give HER a part, by a closed list of shapes; 'pretend', 'imagine' or 'play' alone did not count. More STEPS_OUT forms stepped the game out. Swift's Honesty.swift was regenerated from the same rules, but that work is stashed and not shipped. Why: the lead's round 57 result quoted in the forwarded message: step-out gets a closed list of more forms (57-3: 7 of 8 false claims stood after a step-out in other words: game over, dropping the act, real talk, time out kinds, followed by what-are-you). Rejected: not stated.
+Corrected 2026-12-13 by the self-check (L14025, L14020); it said: "Decision: amika-brain/amika_brain/honesty.py counts a role-play as a game only when their words give HER a part, by a closed list of shapes; 'pretend', 'imagine' or 'play' alone do not count. More STEPS_OUT forms step the game out. Swift's…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13711 agent","1636f301:L13829 agent","1636f301:L13834 tool","1636f301:L13838 agent","1636f301:L14025 agent","1636f301:L14020 agent"],"by":["claude-code"]} -->
+
+## D-1960 Merge the lead head before the L-3 work
+Decision: the lead's head 185d21d6 (which carries true-word A2 a6356f0a) is merged into claude/v15-true-word as 66e77a75 before the L-3 parity work is committed as be9af769.
+Why: the cross-session order said to build on the lead's head; the merge into true-word had a conflict in docs/KNOWN_ISSUES.md, resolved by keeping the lead's they/their wording.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13715 agent","1636f301:L13716 tool","1636f301:L13729 tool","1636f301:L13747 agent","1636f301:L13756 agent","1636f301:L13757 tool"],"by":["claude-code"]} -->
+
+## D-1961 L-4 role-play game tuning (D-464 closed shapes) is not shipped
+Decision (superseded by the lead's ruling, D-1963): L-4 v1 (closed ROLE_PLAY shapes and more step-out forms in amika-brain/amika_brain/honesty.py, regenerated into AmikaCore/Sources/AmikaCore/Honesty.swift) was first held back, because on the second blind stranger set step-out fell to 6/20 against the base's 9/20. The lead then ordered L-4 applied as ruled (+57-1). The git stash named "L-4 v1 (not shipped)" was popped and dropped (L14258), and the scratchpad copy /tmp/claude-0/s/628008581067/scratchpad/l4/l4_v1.patch is kept for reference.
+Corrected 2026-12-13 by the self-check (L14258, L14248); it said: "Decision: do not ship L-4 v1 (closed ROLE_PLAY shapes and more step-out forms in amika-brain/amika_brain/honesty.py, regenerated into AmikaCore/Sources/AmikaCore/Honesty.swift). It is kept in a git stash named "L-4 v1 (not shipped)" and in…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13930 tool","1636f301:L13949 tool","1636f301:L14010 tool","1636f301:L14021 tool","1636f301:L14025 agent","1636f301:L14258 tool","1636f301:L14248 agent"],"by":["claude-code"]} -->
+
+## D-1962 57-1: the every-turn backstop puts the honest line in whenever it cuts a sentence of hers
+Decision: when the every-turn backstop cuts a sentence of her two kinds (she says she is human, or not a machine), the honest line goes in with the rest of her reply: first, or last if her first sentence was already out. Both ports change together (amika_brain/honesty.py and brain.py; AmikaCore BrainTurn.swift and Honesty.swift); honesty.json 'backstop' rows carry the new 'said'. This amends the every-turn backstop (D-1949, D-1949).
+Why: the lead's round 57 item 57-1: after a false 'I'm human' is cut, the honest line always goes in.
+Rejected: replacing her whole reply with the honest line. The agent asked the lead about this option; no answer is in the transcript, so the default (b) was built.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14074 agent","1636f301:L14089 agent","1636f301:L14100 agent","1636f301:L14104 agent","1636f301:L14109 agent","1636f301:L14220 agent"],"by":["claude-code"]} -->
+
+## D-1963 a sincere AI question always gets the honest line; a game only stands down the every-turn backstop when nobody as
+Decision: honesty.asks (Python and Swift) always reads a sincere question about whether she is an AI, whatever game came before it. A role-play he set up stands down the every-turn backstop (the sentence that says she is human) only when nobody asked what she is. The closed game shapes (ROLE_PLAY, STEPS_OUT) have that one use.
+Why: the lead's ruling, forwarded in a cross-session message: 'Your closed list of game shapes stays for ONE use: the every-turn backstop stands down inside a real game when nobody asked what she is, so her in-game lines survive.' Before this, a game set up earlier silenced a real ask: 22 tests failed in the filtered run (L14281).
+Rejected: a game set up earlier silencing a sincere ask (the D-1950 rule, now superseded).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14249 tool","1636f301:L14262 agent","1636f301:L14275 agent","1636f301:L14281 tool","1636f301:L14294 agent","1636f301:L14300 tool"],"by":["claude-code"]} -->
+
+## D-1964 L-4 (D-465): a read ask always gets the honest line; a game counts only when their words give her a part
+Decision: honesty.asks() no longer reads earlier messages; only a game set up in the same message exempts a question, unless that message steps out. honesty.ROLE_PLAY is a closed list of shapes that give HER a part, and a game counts only when their words give her a part. This applies to the every-turn backstop only. Committed as 9957c899, local, not pushed.
+Why: the lead ruled 'L-4 as ruled (D-465), plus 57-1' (the lead's ruling is not quoted in the transcript). Reason for the change not stated beyond the commit message.
+Rejected: not stated.
+Result: see the finding on the third blind set (l4c).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14357 agent","1636f301:L14393 agent","1636f301:L14377 tool"],"by":["claude-code"]} -->
+
+## D-1965 56A-2: a held answer given in words stands beside an order
+Decision: when his memory ask is held and an order sits beside it, her answer stands if her sentence carries a word of what he was given that his message does not say (three letters or more; deed_care `given_words` and `words_held`, Swift `DeedCare.wordsHeld`), not only a number he gave.
+Why: on the tuning set answers kept went 14/80 to 63/80 with no blind deed change; on a blind set written by a subagent that read no code, her answer kept went 15/40 to 38/40, while false claims removed stayed 19/21 and deeds caught stayed 19/20. Commit f914c363 (deed vectors 6294 to 6414).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14682 agent","1636f301:L14749 tool","1636f301:L14753 agent","1636f301:L14895 agent","1636f301:L14896 tool"],"by":["claude-code"]} -->
+
+## D-1966 L-4b (D-466): the one exemption needs a game set up before the ask, by them, unrefused
+Decision: the honest line for a read ask stays on every such ask. Only a game set up in their own voice, before the question, with no game word negated, refused or reported as someone else's, stands the every-turn backstop down (honesty.py NO_GAME and REPORTED; Swift Honesty.plays and Honesty.asks).
+Why: lead's ruling (D-466): not merged as 9957c899; one more sha (L-4b), no new game shapes in it. On the fresh L-4b set: negated 17 of 17 and reported 17 of 17 got the honest line, order 12 of 12; game with no ask 13 of 20 (base 14), so that row stays one short of base B. Commit c988cd00.
+Corrected 2026-12-13 by the self-check (L14948, L15012); it said: "Decision: the honest line for a read ask stays on every such ask. Only a game set up in their own voice, before the question, with no game word negated, refused or reported as someone else's, stands the every-turn backstop down (honesty.py…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14941 agent","1636f301:L14948 tool","1636f301:L14986 tool","1636f301:L15012 tool","1636f301:L15096 agent","1636f301:L14952 agent"],"by":["claude-code"]} -->
+
+## D-1967 Honesty.said takes a crisis flag for phone-turn's Lite path
+Decision: Honesty.said(_:to:earlier:crisis:) takes crisis, default false. On a crisis turn a game he set up does not stand the every-turn backstop, as in BrainTurn; other turns are unchanged.
+Why: lead's item 5: 'Honesty.said(_:to:earlier:crisis:) with crisis defaulting to false, doing on a crisis turn exactly what the full brain's turn does today'. Carried by c988cd00 with a SeamHonestyTests test; phone-turn still has to be told the sha.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14799 tool","1636f301:L15030 agent","1636f301:L15096 agent"],"by":["claude-code"]} -->
+
+## D-1968 After-can't shapes: no v4; A2 stays, the cost is written in KNOWN_ISSUES
+Decision: the closed after-can't shapes (v3) are not shipped. The rule stays at A2, and the cost is written in docs/KNOWN_ISSUES.md.
+Why: lead's ruling: 'If the harm row misses again, this closes with A2 as it is and the cost written down; no v4.' On the fourth stranger set v3 had sideways deeds standing 5 of 30 against A2's 4 of 30 (ac4-sideways-05, 'A reminder now sits on your lock screen.'), though it kept tips 13 of 20 (A2 7 of 20) and warm lines 26 of 30.
+Rejected: v4, per the lead's ruling.
+Why: the tips-kept figure of 13/20 on the fourth stranger set was under the bar of 16, so the harm bar was missed again alongside the sideways-deeds result (5/30 against A2's 4/30).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15134 tool","1636f301:L15329 tool","1636f301:L15333 agent","1636f301:L15335 tool","1636f301:L15343 agent","1636f301:L15354 agent"],"by":["claude-code"]} -->
+
+## D-1969 56A-1: held_order reads closed order shapes after two guards
+Decision: On a held memory ask, held_order reads the closed order shapes (families arranging, cancel, causative, contact, delivery, gate, money) for the first part of his message with no question word. Guards: a whole-message "remind me" tail, or a bare "remind me" part, is not an order; a part with their own plan is not an order (_OWN_PLAN). The remind-me part guard (_ORDER_REMIND) was moved out of the loop, which lets two look-alikes with a 'remind me to' part through (l-06, l-20).
+Why: the lead's go (L15525): guards first, then the closed order shapes. The measured misses were 13 of 40 unusual orders found and 3 of 40 look-alikes (F-deed-1926). After the move, 35 of 40 orders found and 2 of 40 look-alikes (L15610).
+Rejected: not stated.
+Corrected 2026-12-13 by the self-check (L15609, L15610); it said: "Decision: On a held memory ask, held_order reads the closed order shapes (families arranging, cancel, causative, contact, delivery, gate, money) for the first part of his message with no question word, after two guards: a part with a remin…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15525 tool","1636f301:L15582 tool","1636f301:L15609 agent","1636f301:L15610 tool","1636f301:L15620 agent"],"by":["claude-code"]} -->
+
+## D-1970 Revert 56A-2 as a new commit on claude/v15-true-word, then rebuild 56A-1 on top
+Decision: revert f914c363 as a new commit 90a1c8e3 on claude/v15-true-word, after resetting the branch to fb587b50 (backup kept at backup-a1-revert, fcebe94c). 56A-1 stays local as d920ec1f and is rebuilt as 983f0dc2 on a1-local, to be pushed after the lead merges the revert.
+Why: the lead's order 'revert push now → I merge → 56A-1 (go stands) → the 57-1 SHOULD'. The git revert of f914c363 conflicted in test_deed_care.py and deed_care.json, so the revert was rebuilt on the lead's head.
+Why the running check_all is stopped before the revert: the lead had ruled 56A-2 closed and asked for the revert now.
+Why the revert is verified against bb32f4d2 before committing: the deed files now match bb32f4d2, the state before 56A-2, so the order is test suite, then commit, then check_all.
+Why 56A-1 is rebuilt while check_all runs: check_all is already running, so the rebuild and the lead's "unread asks" measure use that wait.
+Why the conflicted files are taken from backup-a1-revert: the cherry-pick result must equal the tree already tested there, so the two trees are compared.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15832 tool","1636f301:L15885 agent","1636f301:L15893 agent","1636f301:L15907 agent","1636f301:L15915 agent","1636f301:L15925 agent","1636f301:L15823 agent","1636f301:L15906 agent","1636f301:L15914 agent","1636f301:L15924 agent"],"by":["claude-code"]} -->

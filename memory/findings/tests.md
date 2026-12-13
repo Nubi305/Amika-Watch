@@ -197,3 +197,8 @@ tests/test_openamika_live.py::test_hung_voice_server_still_lets_the_text_out_bef
 The wait in tests/test_crisis_learn_measure.py on store.counts()['turns'] timed out at 600 s: the store keeps only its newest turns (keep_turns), so the count stops growing. Count the add_turn calls instead, which the test now does.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11536 tool","169e526f:L11544 agent","169e526f:L11578 tool"],"by":["claude-code"]} -->
+
+## F-tests-1902 Blind sets can slip banned words past the writer
+A blind set written by a subagent contained 'for real' in a step-out row (l4b stepout-18). The check script caught it; scan every row for banned words before scoring.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13896 subagent","1636f301:L14007 subagent"],"by":["claude-code"]} -->
