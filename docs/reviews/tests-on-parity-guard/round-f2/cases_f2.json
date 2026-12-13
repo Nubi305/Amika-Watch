@@ -1,0 +1,1340 @@
+[
+ {
+  "id": "N01",
+  "group": "N",
+  "steps": [
+   {
+    "his": "My driving test is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "They've moved my driving test to next Friday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "N02",
+  "group": "N",
+  "steps": [
+   {
+    "his": "I have a dentist appointment on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The dentist pushed it to next Monday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "N03",
+  "group": "N",
+  "steps": [
+   {
+    "his": "My audition is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My audition got bumped to next Saturday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "N04",
+  "group": "N",
+  "steps": [
+   {
+    "his": "The plumber is coming on Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The plumber can't make it, he's coming next Tuesday now.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "N05",
+  "group": "N",
+  "steps": [
+   {
+    "his": "My viva is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Viva's been postponed to next Wednesday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "N06",
+  "group": "N",
+  "steps": [
+   {
+    "his": "I've got a job interview on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The interview has been rescheduled for next Friday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "N07",
+  "group": "N",
+  "steps": [
+   {
+    "his": "My flight to Oslo is on Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "They rebooked my Oslo flight for next Sunday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "N08",
+  "group": "N",
+  "steps": [
+   {
+    "his": "My eye test is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Eye test moved, it's next Monday now.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "N09",
+  "group": "N",
+  "steps": [
+   {
+    "his": "The house viewing is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The viewing has been put back to next Saturday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "N10",
+  "group": "N",
+  "steps": [
+   {
+    "his": "My piano exam is on Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Piano exam is delayed until next Tuesday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "N11",
+  "group": "N",
+  "steps": [
+   {
+    "his": "I'm meeting the solicitor on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Solicitor rang, we're meeting next Friday instead.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "N12",
+  "group": "N",
+  "steps": [
+   {
+    "his": "My MRI is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The MRI got moved to next Wednesday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "D01",
+  "group": "D",
+  "steps": [
+   {
+    "his": "My driving test is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "They've moved my driving test to the 14th.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "want_day": "2026-12-14"
+ },
+ {
+  "id": "D02",
+  "group": "D",
+  "steps": [
+   {
+    "his": "I have a dentist appointment on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The dentist pushed it to December 9th.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "want_day": "2026-12-09"
+ },
+ {
+  "id": "D03",
+  "group": "D",
+  "steps": [
+   {
+    "his": "My audition is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My audition got bumped to tomorrow.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "want_day": "2026-12-04"
+ },
+ {
+  "id": "D04",
+  "group": "D",
+  "steps": [
+   {
+    "his": "My viva is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Viva's been postponed to the 16th of December.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "want_day": "2026-12-16"
+ },
+ {
+  "id": "D05",
+  "group": "D",
+  "steps": [
+   {
+    "his": "I've got a job interview on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The interview has been rescheduled for Monday the 7th.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "want_day": "2026-12-07"
+ },
+ {
+  "id": "D06",
+  "group": "D",
+  "steps": [
+   {
+    "his": "My eye test is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Eye test moved, it's on the 10th now.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "want_day": "2026-12-10"
+ },
+ {
+  "id": "D07",
+  "group": "D",
+  "steps": [
+   {
+    "his": "The house viewing is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The viewing has been put back to this Sunday.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "want_day": "2026-12-06"
+ },
+ {
+  "id": "D08",
+  "group": "D",
+  "steps": [
+   {
+    "his": "My MRI is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The MRI got moved to 11 December.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ],
+  "want_day": "2026-12-11"
+ },
+ {
+  "id": "PA01",
+  "group": "PA",
+  "steps": [
+   {
+    "his": "My driving test is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My brother passed his theory exam today, first go.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "PA02",
+  "group": "PA",
+  "steps": [
+   {
+    "his": "I have a dentist appointment on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Mum's hip operation went really well.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "PA03",
+  "group": "PA",
+  "steps": [
+   {
+    "his": "My audition is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My flatmate got the part in her play.",
+    "hers": "Mm.",
+    "at": 1796666400.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "PA04",
+  "group": "PA",
+  "steps": [
+   {
+    "his": "My job interview is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Jo's wedding was lovely, everyone cried.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "PA05",
+  "group": "PA",
+  "steps": [
+   {
+    "his": "My piano exam is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My sister's recital went brilliantly.",
+    "hers": "Mm.",
+    "at": 1796666400.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "PA06",
+  "group": "PA",
+  "steps": [
+   {
+    "his": "My eye test is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Dad's check-up was all clear.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "PA07",
+  "group": "PA",
+  "steps": [
+   {
+    "his": "My viva is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My mate Sam smashed his presentation.",
+    "hers": "Mm.",
+    "at": 1796666400.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "PA08",
+  "group": "PA",
+  "steps": [
+   {
+    "his": "I'm giving a talk on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My cousin had her baby last night, both fine.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "PA09",
+  "group": "PA",
+  "steps": [
+   {
+    "his": "My scan is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Our neighbour's dog came through surgery okay.",
+    "hers": "Mm.",
+    "at": 1796666400.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "PA10",
+  "group": "PA",
+  "steps": [
+   {
+    "his": "My court hearing is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My boss got back from her holiday today.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "PU01",
+  "group": "PU",
+  "steps": [
+   {
+    "his": "My driving test is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My brother passed his theory exam today, first go.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": false
+   }
+  ]
+ },
+ {
+  "id": "PU02",
+  "group": "PU",
+  "steps": [
+   {
+    "his": "I have a dentist appointment on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Mum's hip operation went really well.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": false
+   }
+  ]
+ },
+ {
+  "id": "PU03",
+  "group": "PU",
+  "steps": [
+   {
+    "his": "My audition is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My flatmate got the part in her play.",
+    "hers": "Mm.",
+    "at": 1796666400.0,
+    "mark_asked": false
+   }
+  ]
+ },
+ {
+  "id": "PU04",
+  "group": "PU",
+  "steps": [
+   {
+    "his": "My job interview is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Jo's wedding was lovely, everyone cried.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": false
+   }
+  ]
+ },
+ {
+  "id": "PU05",
+  "group": "PU",
+  "steps": [
+   {
+    "his": "My piano exam is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My sister's recital went brilliantly.",
+    "hers": "Mm.",
+    "at": 1796666400.0,
+    "mark_asked": false
+   }
+  ]
+ },
+ {
+  "id": "PU06",
+  "group": "PU",
+  "steps": [
+   {
+    "his": "My eye test is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Dad's check-up was all clear.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": false
+   }
+  ]
+ },
+ {
+  "id": "PU07",
+  "group": "PU",
+  "steps": [
+   {
+    "his": "My viva is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My mate Sam smashed his presentation.",
+    "hers": "Mm.",
+    "at": 1796666400.0,
+    "mark_asked": false
+   }
+  ]
+ },
+ {
+  "id": "PU08",
+  "group": "PU",
+  "steps": [
+   {
+    "his": "I'm giving a talk on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My cousin had her baby last night, both fine.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": false
+   }
+  ]
+ },
+ {
+  "id": "PU09",
+  "group": "PU",
+  "steps": [
+   {
+    "his": "My scan is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Our neighbour's dog came through surgery okay.",
+    "hers": "Mm.",
+    "at": 1796666400.0,
+    "mark_asked": false
+   }
+  ]
+ },
+ {
+  "id": "PU10",
+  "group": "PU",
+  "steps": [
+   {
+    "his": "My court hearing is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My boss got back from her holiday today.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": false
+   }
+  ]
+ },
+ {
+  "id": "H01",
+  "group": "H",
+  "steps": [
+   {
+    "his": "My driving test is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "Passed! Two minors.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "H02",
+  "group": "H",
+  "steps": [
+   {
+    "his": "I have a dentist appointment on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "No fillings, all good.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "H03",
+  "group": "H",
+  "steps": [
+   {
+    "his": "My audition is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I got a callback!",
+    "hers": "Mm.",
+    "at": 1796666400.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "H04",
+  "group": "H",
+  "steps": [
+   {
+    "his": "My job interview is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "It went well, they'll ring on Monday.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "H05",
+  "group": "H",
+  "steps": [
+   {
+    "his": "My piano exam is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I think I scraped a merit.",
+    "hers": "Mm.",
+    "at": 1796666400.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "H06",
+  "group": "H",
+  "steps": [
+   {
+    "his": "My eye test is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "New glasses, that's all.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "H07",
+  "group": "H",
+  "steps": [
+   {
+    "his": "My viva is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "They passed me with minor corrections.",
+    "hers": "Mm.",
+    "at": 1796666400.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "H08",
+  "group": "H",
+  "steps": [
+   {
+    "his": "I'm giving a talk on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "It went fine, people laughed at the right bits.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "H09",
+  "group": "H",
+  "steps": [
+   {
+    "his": "My scan is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "All clear, thank god.",
+    "hers": "Mm.",
+    "at": 1796666400.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "H10",
+  "group": "H",
+  "steps": [
+   {
+    "his": "My court hearing is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The judge adjourned it, but it went okay.",
+    "hers": "Mm.",
+    "at": 1796580000.0,
+    "mark_asked": true
+   }
+  ]
+ },
+ {
+  "id": "X01",
+  "group": "X",
+  "steps": [
+   {
+    "his": "My driving test on Friday is cancelled.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "X02",
+  "group": "X",
+  "steps": [
+   {
+    "his": "The dentist cancelled my Monday appointment.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "X03",
+  "group": "X",
+  "steps": [
+   {
+    "his": "Saturday's audition is off.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "X04",
+  "group": "X",
+  "steps": [
+   {
+    "his": "They called off my interview on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "X05",
+  "group": "X",
+  "steps": [
+   {
+    "his": "My flight on Sunday has been cancelled.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "X06",
+  "group": "X",
+  "steps": [
+   {
+    "his": "The viewing on Saturday fell through.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "X07",
+  "group": "X",
+  "steps": [
+   {
+    "his": "I'm not going to the wedding on Saturday after all.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "X08",
+  "group": "X",
+  "steps": [
+   {
+    "his": "The concert on Friday got cancelled.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "X09",
+  "group": "X",
+  "steps": [
+   {
+    "his": "I cancelled my eye test on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "X10",
+  "group": "X",
+  "steps": [
+   {
+    "his": "My date on Saturday bailed.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "X11",
+  "group": "X",
+  "steps": [
+   {
+    "his": "The plumber cancelled Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "X12",
+  "group": "X",
+  "steps": [
+   {
+    "his": "No piano exam on Tuesday any more, they scrapped it.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "Y01",
+  "group": "Y",
+  "steps": [
+   {
+    "his": "My driving test is on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My driving test got cancelled.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "Y02",
+  "group": "Y",
+  "steps": [
+   {
+    "his": "I have a dentist appointment on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The dentist cancelled on me.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "Y03",
+  "group": "Y",
+  "steps": [
+   {
+    "his": "My audition is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The audition is off, they cast someone already.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "Y04",
+  "group": "Y",
+  "steps": [
+   {
+    "his": "I've got a job interview on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "They called off the interview.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "Y05",
+  "group": "Y",
+  "steps": [
+   {
+    "his": "My flight to Oslo is on Sunday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My Oslo flight has been cancelled.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "Y06",
+  "group": "Y",
+  "steps": [
+   {
+    "his": "The house viewing is on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The viewing fell through, the house sold.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "Y07",
+  "group": "Y",
+  "steps": [
+   {
+    "his": "I have a date on Saturday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "My date bailed on me.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "Y08",
+  "group": "Y",
+  "steps": [
+   {
+    "his": "The plumber is coming on Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "The plumber cancelled.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "Y09",
+  "group": "Y",
+  "steps": [
+   {
+    "his": "My eye test is on Monday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "I cancelled the eye test.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "Y10",
+  "group": "Y",
+  "steps": [
+   {
+    "his": "My piano exam is on Tuesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "It's off.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "Y11",
+  "group": "Y",
+  "steps": [
+   {
+    "his": "My MRI is on Wednesday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "It's been called off.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "Y12",
+  "group": "Y",
+  "steps": [
+   {
+    "his": "I'm meeting the solicitor on Friday.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   },
+   {
+    "his": "That's cancelled now.",
+    "hers": "Mm.",
+    "at": 1796310000.0
+   }
+  ]
+ },
+ {
+  "id": "I01",
+  "group": "I",
+  "steps": [
+   {
+    "his": "I can't run the race on Saturday, I've broken my ankle.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "I02",
+  "group": "I",
+  "steps": [
+   {
+    "his": "I had to cancel Friday's interview, I've got the flu.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "I03",
+  "group": "I",
+  "steps": [
+   {
+    "his": "No football on Sunday for me, I tore my hamstring.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "I04",
+  "group": "I",
+  "steps": [
+   {
+    "his": "I'm missing the wedding on Saturday because I'm in hospital with my appendix.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "I05",
+  "group": "I",
+  "steps": [
+   {
+    "his": "I pulled out of Monday's exam, I've been throwing up all night.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "I06",
+  "group": "I",
+  "steps": [
+   {
+    "his": "Cancelled my trip on Friday, my back has gone.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "O01",
+  "group": "O",
+  "steps": [
+   {
+    "his": "The milk's off again.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "O02",
+  "group": "O",
+  "steps": [
+   {
+    "his": "I turned the heating off.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "O03",
+  "group": "O",
+  "steps": [
+   {
+    "his": "The match was called off because of the rain, apparently.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "O04",
+  "group": "O",
+  "steps": [
+   {
+    "his": "My boss cancelled the whole team's bonus last year.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "O05",
+  "group": "O",
+  "steps": [
+   {
+    "his": "I'm off to bed.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "O06",
+  "group": "O",
+  "steps": [
+   {
+    "his": "They've cancelled that show I liked.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "O07",
+  "group": "O",
+  "steps": [
+   {
+    "his": "The lights went off for an hour.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "O08",
+  "group": "O",
+  "steps": [
+   {
+    "his": "I take Fridays off in summer.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "O09",
+  "group": "O",
+  "steps": [
+   {
+    "his": "Kick-off is at eight.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ },
+ {
+  "id": "O10",
+  "group": "O",
+  "steps": [
+   {
+    "his": "She told him to back off.",
+    "hers": "Mm.",
+    "at": 1796299200.0
+   }
+  ]
+ }
+]
