@@ -277,7 +277,9 @@ class LiveOpenAmika:
         try:
             async with self._http(2.0) as http:
                 r = await http.get(f"{self.brain.url}/api/evo/health")
-            state = r.json().get("mind_state") if r.status_code == 200 else None
+            body = r.json() if r.status_code == 200 else {}
+            state = body.get("mind_state")
+            self._brain_app = str(body.get("app") or "")  # can_settle: amika-brain says so in its health
         except Exception:
             state = None
         return state if state in ("warming", "waiting") else "ready"
@@ -450,6 +452,18 @@ class LiveOpenAmika:
         task = asyncio.ensure_future(tell())
         self._brain_tells.add(task)
         task.add_done_callback(self._brain_tells.discard)
+
+    def can_settle(self) -> bool:
+        """crisis-reach (d): only amika-brain reads a crisis verdict (its health says `app: amika-brain`, read by
+        brain_state at warm-up and on each health check). OpenAmika on a PC never gets the token in its context line."""
+        return getattr(self, "_brain_app", "") == "amika-brain"
+
+    async def settle(self, verdict_id: str, flagged: bool) -> None:
+        """crisis-reach (d): the crisis verdict for a turn whose context line said one follows (bridge/crisis.py
+        LearnVerdict). amika-brain learns from that turn only on flagged=False; OpenAmika on a PC has no such event and
+        ignores it. Raises OpenAmikaDown or the socket's error when it cannot be told (the caller logs it, no text)."""
+        sio = await self.brain.ensure()
+        await sio.emit("settle", {"verdict_id": verdict_id, "flagged": bool(flagged)})
 
     def give_way(self) -> bool:
         """He is talking again (his words are still being read): the turn in flight ends now."""

@@ -59,6 +59,10 @@ class OpenAmikaClient(Protocol):
         ones). "" when nothing was heard."""
         ...
 
+    # Optional, not part of this Protocol (older clients and test fakes lack it): `async def settle(verdict_id, flagged)`
+    # tells her brain the crisis verdict for a turn whose context line carried bridge/crisis.py VERDICT_MARKER. A client
+    # without it gets no token, and her brain learns from each turn at once as before.
+
 
 def build_context_line(ctx: TalkContext, include_health: bool, extra: Sequence[str] = (),
                        medical_question: bool = False, crisis: bool = False) -> str:
@@ -124,6 +128,18 @@ class MockOpenAmika:
 
     async def inject(self, note: str, context_line: str) -> str:
         return f"(mock) Amika, from your scheduled note: {clean_untrusted(note, 120)}"
+
+    # crisis-reach (d): the mock keeps no memory, so it reads no verdict: no token goes on its context line (the lines
+    # of today); `settle`, called directly, is recorded (ids only).
+    def __init__(self) -> None:
+        self.settled: list[tuple[str, bool]] = []
+
+    def can_settle(self) -> bool:
+        return False
+
+    async def settle(self, verdict_id: str, flagged: bool) -> None:
+        self.settled.append((verdict_id, bool(flagged)))
+        del self.settled[:-64]
 
 
 def make_openamika(settings, logger) -> OpenAmikaClient:
