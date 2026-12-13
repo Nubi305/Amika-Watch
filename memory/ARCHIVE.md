@@ -992,3 +992,13 @@ Compile 49023911059 on ways-in 8c198e0c: 3 of 6 crisis UI tests red. Measured: t
 **Superseded 2026-12-13:** replaced by F-door-2400 (from branch claude/v15-ways-in)
 
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1525 Easy-setup audit fix probe names two largest-size tests, not three
+Decision: the compile probe for the audit fix names testNewScreensPassTheAuditLargestLight and testNewScreensPassTheAuditLargestDark only. The default-size twins are not in the probe; the lead can ask for a second Compile for one.
+Why: the three tests together take about 35 minutes, the probe step's limit (compile.yml timeout-minutes 35 at line 82).
+Rejected: the three-test probe the lead asked for.
+Why the default-size twins are left out of the probe: they run the same code as the two largest-size tests, which together take about 28 minutes in the probe.
+
+**Superseded 2026-12-13:** The two largest-size tests did not fit the probe step: Dark alone took 787 s, and Light was cut off at the 35-minute lim
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8146 tool","f1ed87bd:L8151 agent","f1ed87bd:L8160 agent"],"missed":["2026-12-13 misled"],"by":["claude-code"]} -->

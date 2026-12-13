@@ -5089,3 +5089,41 @@ Why: the lead asked for it, because the week log could not say which rule cut a 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14401 tool","8072da25:L14408 agent","8072da25:L14433 agent","8072da25:L14465 agent","8072da25:L14470 agent"],"by":["claude-code"]} -->
+
+## D-1524 Easy-setup largest-size audit tests: OK re-placed after each audit pass, 1200 s budget
+Decision: in AmikaPhoneUITests/EasySetupUITests.swift, every audit pass is followed by a restore; the notice's OK is placed again and must be in reach before the tap; the audit tests have a 1200 s budget checked between steps, and a failure lists each step's time. All four auditNewScreens tests share this path.
+Why: nightly 49032989540 failed after the audit's second pass moved OK under the tab bar; the slow retry ran every step 3 to 5 times slower, and passing runs took 963 s and 745 s.
+Rejected: executionTimeAllowance, because CI runs with test timeouts off.
+Why: the test side is at fault, not the app. Before the audit, a scroll of -52 pt brought OK to y 270, well inside the visible area. The audit's own scroll is what left OK under the tab bar, so the notice never stays stuck.
+Why the placement check runs again right before the tap: if OK isn't in view and tappable, the test fails at once and prints the frames, instead of waiting twice for 10 seconds.
+Why the fix covers all four tests: the light, dark and two largest-size tests run through one shared function, and no other test in the file taps right after an audit without first checking the control can be tapped.
+Why a pin test was added: a new AmikaCore test checks that this shape stays in place, and it passes.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8113 agent","f1ed87bd:L8114 agent","f1ed87bd:L8135 agent","f1ed87bd:L8160 agent"],"by":["claude-code"]} -->
+
+## D-1526 The notice's restore and tap re-place it only when it has moved (placeIfMoved)
+Decision: after each audit pass the notice's restore calls placeIfMoved, which waits until the page is still, then places the notice only if it has left the clear zone. The same check runs before the tap; OK must be hittable, or the test fails at once. No audit rule is loosened.
+Why: the Light largest-size run hit the probe's 35-minute limit after full re-placements cost 25 s or more each, and over 2 minutes on the slow runner, even when nothing had moved.
+Rejected: a full place() on every audit pass (582373f3), which made the Light run exceed the probe's 35-minute limit.
+Why: the wait for stillness is so a page still scrolling isn't taken as placed, since the single frame read would otherwise count a moving notice as placed.
+Why: the check is cheap when nothing has moved: it costs one quick check, rather than a full re-placement that took 25 s or more (over 2 minutes on the slow runner).
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8306 agent","f1ed87bd:L8312 agent","f1ed87bd:L8327 agent","f1ed87bd:L8332 agent","f1ed87bd:L8311 agent"],"by":["claude-code"]} -->
+
+## D-1527 Easy-setup's compile probe names testNewScreensPassTheAuditLargestLight alone
+Decision: the probe line in docs/compile/REQUEST.md names testNewScreensPassTheAuditLargestLight only; Dark has already passed on the placeIfMoved code.
+Why: Compile 49050320424 hit the probe step's 35-minute limit while the two largest-size tests ran together; Dark took 787 s.
+Rejected: keeping the two-test probe from D-1525 (D-1525).
+Why: Dark already passed on the placeIfMoved code (787 s), so only LargestLight still needs a run, and LargestLight alone fits the 31-minute stop.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8322 agent","f1ed87bd:L8323 agent","f1ed87bd:L8332 agent"],"by":["claude-code"]} -->
+
+## D-1528 Easy-setup largest-size placement: snapshot reads, waits only after a move, 900 s budget, Light alone in the probe
+Decision: EasySetupUITests places the notice from one frame snapshot, waits only after it has moved, prints TIMING lines, and fails a test past 900 s. The compile probe names only testNewScreensPassTheAuditLargestLight.
+Why: Lead's read of cancelled Compile 49050320424: LargestDark passed in 787 s, and both Largest tests cannot fit the 31-minute probe stop together. The lead said to split the test if Light still needs more than 15 minutes after the fix.
+Rejected: asking for a longer probe step (the lead's line was a split, not a longer stop).
+Why: The lead's read of the 150 s per placement was the cause to find. The likely cause is the edge check querying each text's and button's position separately, about 50 queries per round while the notice was up; this is a best explanation, not yet confirmed on a Mac. The fix reads every position from one snapshot of the screen.
+Why placement waits only after it has scrolled: each "wait until the page stops moving" costs at least 6 s, so a notice that didn't move costs one wait instead of three.
+Why TIMING lines are printed: they show how each placement's time splits between waiting, reading the screen and scrolling, against the lead's 20 s target per placement, and will confirm whether the suspected cause was right.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8344 agent","f1ed87bd:L8435 agent","f1ed87bd:L8355 agent"],"by":["claude-code"]} -->

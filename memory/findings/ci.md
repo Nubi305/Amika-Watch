@@ -1030,3 +1030,23 @@ Dispatching character.yml with inputs[at]=3c6a1625 (short) failed at 'Run action
 Run 47685826100 (65e961c3, missed set, nothing-done variant) failed in one shard, 'run (nothing-done, 2, 5/6, gemma3:4b, python, gemma3-4b-nothing-done-s2-5)', at the Ollama install step on the runner. It has no report. The arm is covered by the later four-arm runs on b51d7821.
 
 <!-- librarian {"since":"2026-12-12","evidence":["8072da25:L10761 agent","8072da25:L10766 tool","8072da25:L10771 agent"],"by":["claude-code"]} -->
+
+## F-ci-1508 Nightly 49032989540: the largest-size easy-setup audit test failed after its second audit pass moved Home
+Nightly run 49032989540 failed testNewScreensPassTheAuditLargestLight after 2157 s with XCTAssertTrue failed - OK closes her mind' at EasySetupUITests.swift:888. The second audit pass scrolled Home about 527 pt, so the notice's OK sat under the tab bar (frame 254.7, 796.3, hittable false) and the test tapped it anyway. In the slow retry every step ran 3 to 5 times slower (first screen 342 s instead of 46 s); no single step hung. Passing runs: 963 s (largest light), 745 s (largest dark). The app was not at fault.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8098 tool","f1ed87bd:L8104 agent","f1ed87bd:L8109 tool","f1ed87bd:L8113 agent","f1ed87bd:L8160 agent"],"by":["claude-code"]} -->
+
+## F-ci-1509 executionTimeAllowance does not limit easy-setup UI tests on CI
+CI runs with test timeouts off, so Xcode's per-test time limit (executionTimeAllowance) does nothing there. A test time budget has to be checked by the test itself between steps.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8160 agent"],"by":["claude-code"]} -->
+
+## F-ci-1510 Compile 49022813092 on 2fe6ff78 is green for the no-Mac walk and memory tests
+Compile run 49022813092 on commit 2fe6ff78 succeeded for the no-Mac walk and the memory tests on the Mac runner. The easy-setup audit fix that followed (a749cf09, code 582373f3) still needs the lead's single probe Compile for testNewScreensPassTheAuditLargestLight and testNewScreensPassTheAuditLargestDark.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-1511 Compile 49050320424 on 4dc869a8 cancelled: the probe step timed out at 35 minutes; the Dark largest-size audi
+Compile 49050320424 on 4dc869a8 (claude/v15-easy-setup): build steps and core-mac succeeded. The probe step ran testNewScreensPassTheAuditLargestDark and then testNewScreensPassTheAuditLargestLight. Dark passed in 787.124 s. Light was cut off when the probe step hit its 35-minute limit: "The action 'Probe (the iPhone UI tests the request's last line names, if any)' has timed out after 35 minutes." The run ended cancelled; the job's 60-minute limit then ran out too. Placement calls that re-read every text's frame and wait for rest cost 25 s or more each, and over 2 minutes on the slow runner, even when nothing had moved. Not a proof of the fix. CI simulator only; a real phone: not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8276 tool","f1ed87bd:L8281 tool","f1ed87bd:L8291 tool","f1ed87bd:L8295 agent","f1ed87bd:L8297 tool","f1ed87bd:L8332 agent"],"by":["claude-code"]} -->

@@ -20,9 +20,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tests-2401 lint_ui_links.py reports 0 direct link opens on the merged tree (ff427106) (finding, tests, 2026-12-13)
 - F-tests-1901 pytest -n auto is not available in amika-brain (finding, tests, 2026-12-13)
 - F-tests-1900 Whole-turn brain checks need a fresh store per row (finding, tests, 2026-12-13)
+- F-tests-1507 Easy-setup notice placement at XXXL: about 150 s per place or restore (suspected per-element frame queries) (finding, tests, 2026-12-13)
 - F-speaks-first-48009 Speaks-first fair-lines count: 34 deserving states, and round 5 and round 4 counts by deserve.py (finding, speaks-first, 2026-12-13)
 - F-speaks-first-48008 Speaks-first round 5 (0cc09875) results on the casual wording (finding, speaks-first, 2026-12-13)
-- F-speaks-first-48007 Blind5 set: 8 made-up states for crisis-flagged and quiet-hours checks (finding, speaks-first, 2026-12-13)
 
 ## Every entry
 
@@ -42,7 +42,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-014 Run the brief at the start of each day's work; open several notes with one show
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
-- `decisions.md`: 737 decisions
+- `decisions.md`: 741 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -780,6 +780,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-48052 Cut attribution uses a whole-brain replay, not direct calls to each rule
   - D-48053 Day-care week run: no more seeds
   - D-48054 WEEK-REPLY lines carry a per-turn rule-counter map (fired)
+  - D-1524 Easy-setup largest-size audit tests: OK re-placed after each audit pass, 1200 s budget
+  - D-1526 The notice's restore and tap re-place it only when it has moved (placeIfMoved)
+  - D-1527 Easy-setup's compile probe names testNewScreensPassTheAuditLargestLight alone
+  - D-1528 Easy-setup largest-size placement: snapshot reads, waits only after a move, 900 s budget, Light alone in the probe
 - `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1063,7 +1067,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1906 A lookbehind in the backstop's quote pattern fails the ICU-portable pattern test
   - F-character-1907 the streamed Lite path does not run the every-turn backstop
   - F-character-48000 Identity asks in the held-out set: raw model never claims to be human; the honesty rule fires on 24 of 32
-- `findings/ci.md`: 189 findings
+- `findings/ci.md`: 193 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1253,6 +1257,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-142 phone-meaning's Compile 49059212581: the Mac test job stalled (402 s in, every test 199 to 241 s) on the real screen and
   - F-ci-48000 learn-shapes dispatch with a short at sha fails at checkout
   - F-ci-48001 Character nothing-done missed run lost one shard at the Ollama install step
+  - F-ci-1508 Nightly 49032989540: the largest-size easy-setup audit test failed after its second audit pass moved Home
+  - F-ci-1509 executionTimeAllowance does not limit easy-setup UI tests on CI
+  - F-ci-1510 Compile 49022813092 on 2fe6ff78 is green for the no-Mac walk and memory tests
+  - F-ci-1511 Compile 49050320424 on 4dc869a8 cancelled: the probe step timed out at 35 minutes; the Dark largest-size audi
 - `findings/crisis.md`: 48 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -1826,7 +1834,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-talk-2101 Stop 'in time' check failed on a loaded macOS runner
 - `findings/testing.md`: 1 finding
   - F-testing-48000 Deed-rule replays skip the brain's order of checks, so they miss life-question skips
-- `findings/tests.md`: 24 findings
+- `findings/tests.md`: 25 findings
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
   - F-tests-2100 Full AmikaCore suite under load: a 2 s verdict bound missed
   - F-tests-2101 A new Watch reply needs its tally raised in WatchReplyFenceTests
@@ -1851,6 +1859,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-1901 pytest -n auto is not available in amika-brain
   - F-tests-97200 BrainLearnTests 'Cut reaches the engine's abort only while the learn call is in the governor' flakes under load
   - F-tests-48000 test_turn_vectors_are_current fails on the lead's head and re-recording changes turns
+  - F-tests-1507 Easy-setup notice placement at XXXL: about 150 s per place or restore (suspected per-element frame queries)
 - `findings/tools.md`: 95 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
@@ -1976,4 +1985,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-watch-07 A clean merge of two workers broke the Swift test build: talk-flow's StopEnding.watchMessage against watch-real's ledger
   - F-watch-2100 Talk mode is picked on the iPhone, not the Watch
   - F-watch-2400 A control's intent opens the app only as an OpenIntent in both targets
-- `ARCHIVE.md`: 111 superseded or retired entries
+- `ARCHIVE.md`: 112 superseded or retired entries

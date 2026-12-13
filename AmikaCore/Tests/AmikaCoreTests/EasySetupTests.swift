@@ -597,6 +597,28 @@ struct EasySetupSourceTests {
         }
     }
 
+    /// The nightly 49032989540: the audit's second pass left the notice's OK under the tab bar and the test tapped it
+    /// anyway, then a slow retry took 2157 s. Every audit pass is followed by a restore, OK is placed again and must be
+    /// in reach before the tap, and the audit tests run against a stated budget.
+    @Test func theNoticesOkIsPlacedAndInReachBeforeTheTapWithinABudget() throws {
+        let url = DeleteAllTests.repo.appendingPathComponent("AmikaPhoneUITests/EasySetupUITests.swift")
+        let ui = try String(contentsOf: url, encoding: .utf8)
+        let restore = try #require(ui.range(of: "            restore?()\n            try withinBudget("))
+        let audit = try #require(ui.range(of: "    private func audit("))
+        #expect(audit.lowerBound < restore.lowerBound, "the restore runs inside audit, after each pass")
+        let placed = try #require(ui.range(of: "placeIfMoved(app, notice, \"\\(tag)-home-notice-tap\")"))
+        let guarded = try #require(ui.range(of: "guard reachable else {"))
+        let tapped = try #require(ui.range(of: "            ok.tap()"))
+        #expect(placed.lowerBound < guarded.lowerBound && guarded.lowerBound < tapped.lowerBound, "placed, then checked, then tapped")
+        #expect(ui.contains("restore: { self.placeIfMoved(app, notice,"), "the notice's audit restores its placement")
+        #expect(ui.contains("private static let auditBudget: TimeInterval = 900"))
+        // Compile 49050320424: a frame query per element cost about 150 s per placement; one snapshot instead.
+        let edges = try #require(ui.range(of: "    private func clearTheEdges("))
+        let edgesBody = String(ui[edges.lowerBound...].prefix(2400))
+        #expect(edgesBody.contains("textAndButtonFrames(app)") && !edgesBody.contains("allElementsBoundByIndex"),
+                "clearTheEdges reads frames from one snapshot")
+    }
+
     /// Review S1 (D-290): Delete All during her mind's download, files kept, stopped nothing; S3: its failure stayed.
     @Test func deleteAllStopsHerMindsDownloadBeforeItForgetsTheConsent() throws {
         let downloads = Self.source("AmikaPhone/Services/ModelDownloads.swift")
