@@ -44,8 +44,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Needs you, "she didn't know" lists few of the questions it could** (a tracked count, not a bar): on a stranger's
   set (set 5, in the repo) it listed 33 of 40 own-life questions she answered with her honest line; on the reviewer's
   blind set (fable-review-app round 66) 13 of 40 (plain 7/10, indirect 4/10, no "my" 2/10, odd shape 0/10). Wrong
-  listings 1 of 60 and crisis-shaped questions 0 of 10 on both. A miss lists nothing. No wider list for now: phone-eval
-  counts on its week how often her honest line appears and would be listed (docs/NEEDS_YOU.md).
+  listings 1 of 60 and crisis-shaped questions 0 of 10 on both. A miss lists nothing. On her own week (phone-eval, run
+  49079825570, 240 turns) it listed 16 of 16 honest unknowns and 0 of 224 other turns: every honest unknown there was
+  the closed fallback line, so the stranger sets' misses come from how a question is worded, and her not-knowing in her
+  own words was not exercised. No wider list for now (docs/NEEDS_YOU.md).
 - **Needs you, Later from the wrist:** the row leaves the Watch at once and waits to reach the iPhone; the hour counts
   from when the iPhone gets it, and if the reminder has left the list by then, nothing is booked.
 - **Hourly:** the tap and chime at :00; whether a background refresh at :45 happens with Amika on the watch face;

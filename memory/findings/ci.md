@@ -1242,3 +1242,8 @@ Tried: `gh api -X POST repos/nubi305/amika-watch/actions/runs/49078667609/cancel
 The lead's Mac build run failed on the Watch device build: a number in BrainCare.swift is too large for the Watch's 32-bit integer type (lead's note F-ci-147). The lead is adding lint_int32_literals.py so the Linux gate catches this class. Not measured on this session's branch.
 
 <!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7327 tool","5e21f526:L7339 agent","5e21f526:L7390 tool"],"by":["claude-code"]} -->
+
+## F-ci-2602 A REQUEST.md line pushed without [skip ci] starts compile.yml
+Appending one line to docs/compile/REQUEST.md, committing it and pushing to a claude/** branch without `[skip ci]` started a Compile run: on claude/v15-needs-you, push 31831d0c queued run 49083050482 (Compile) at once. The point of that run is the Watch's build-for-testing step for the Watch UI test. Keep `[skip ci]` off only when a Compile is wanted.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L3276 agent","1417de36:L3279 agent","1417de36:L3280 tool"],"by":["claude-code"]} -->
