@@ -459,3 +459,34 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 Running sleep 60; ls -la ... (unverified) in one Bash call was blocked with the error 'Blocked: sleep 60 followed by: ls -la ... To wait for a condition, use Monitor with an until-loop'. Use Monitor with an until-loop, or run_in_background, to wait for a background output file.
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8240 tool"],"by":["claude-code"]} -->
+
+## F-tools-1908 Python heredoc edit of amika-brain files fails when the anchor text has escaped quotes
+A Python heredoc s.index(...) (unverified)/`assert s.count(old)==1` edit of `amika_brain/honesty.py` failed with `ValueError: substring not found`, and a later edit returned "[This command modified 1 file you've previously read: amika_brain/honesty.py. Call Read before editing.]". What worked: replace the block by line range with sed (after `grep -n` for the line numbers), or write the new block to a file and splice it in.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9449 tool","1636f301:L9453 agent","1636f301:L9455 tool","1636f301:L9469 agent","1636f301:L9512 tool"],"by":["claude-code"]} -->
+
+## F-tools-1909 Installing llama-cpp-python or the project's Linux llama.cpp build through Bash was refused by the auto-mode check
+Installing llama-cpp-python through Bash was refused by the auto-mode check. Tried: pip install llama-cpp-python (unverified) into a scratch venv (`llvenv`, CMAKE_ARGS=-DGGML_NATIVE=ON), run in the background via Bash. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The same refusal came for `bash tools/mind/build_llama_linux.sh` (project's pinned Linux llama.cpp build, TAG=b13004) (L10471). Worked instead: the pinned GGUF downloads through `tools/gguf_model.py fetch` (huggingface.co reachable, sha256 checked). Running the model needs the user's permission.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10394 agent","1636f301:L10395 tool","1636f301:L10396 tool","1636f301:L10471 tool"],"by":["claude-code"]} -->
+
+## F-tools-1910 ollama.com is not reachable from this session
+Checked with curl: https://ollama.com/install.sh returned 000 and https://github.com/ollama/ollama/releases/latest returned 403; the agent-proxy reported ollama.com:443 connect_rejected, HTTP 403. huggingface.co returned 200 for the pinned gemma-3-4b-it Q4_K_M file. So Ollama cannot be installed here; the GGUF route through a llama.cpp runtime is the only local option, and it needs a permitted install.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10389 tool"],"by":["claude-code"]} -->
+
+## F-tools-1911 Re-dump a JSON fixture with the original formatting to keep the git diff small
+honesty.json was first rewritten by json.dumps with default settings: the git diff was 4812 lines (3092 insertions, 1720 deletions). Re-dumping with json.dumps(d, indent=2, ensure_ascii=False) + "\n" (unverified) (the format the file already used) gave 1374 lines changed (1373 insertions, 1 deletion). Use that format for fixture edits.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12084 tool","1636f301:L12088 tool","1636f301:L12092 agent","1636f301:L12093 tool"],"by":["claude-code"]} -->
+
+## F-tools-1912 Git index error when building a tree from a branch with uncommitted memory/ changes
+Tried: git read-tree 2140168a into a temporary index after git add memory, then git rm -r -q --cached memory. It failed with: error: the following files have staged content different from both the file and the HEAD, listing memory/ files (use -f to force removal).
+Worked: git write-tree --prefix=memory/ to get the memory tree, then in the temporary index git rm -r -q -f --cached memory, git read-tree --prefix=memory/ with that tree, and git write-tree for the commit tree.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13221 tool","1636f301:L13225 agent","1636f301:L13226 tool"],"by":["claude-code"]} -->
+
+## F-tools-1913 context-librarian save takes --kind, not --type
+node .context-librarian/cli.mjs save --type ... (unverified) fails with `unknown flag --type for save`. Use `--kind rule|decision|finding` (see `node .context-librarian/cli.mjs save --help`).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13674 tool","1636f301:L13675 tool","1636f301:L13678 agent"],"by":["claude-code"]} -->

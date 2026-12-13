@@ -105,3 +105,13 @@ Tried: `python3 -m pytest -q -p no:cacheprovider .github/scripts` for the lint t
 After merging the lead's 8b45e99c into claude/v15-ways-in, `python3 .github/scripts/lint_ui_links.py` printed `lint_ui_links: ok`, and `grep` for `app.open(URL` or `.open(URL` in AmikaPhoneUITests (excluding AppLinks.swift) found 0. No UI test needed refit.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3378 tool","8bf8fdb8:L3383 agent"],"by":["claude-code"]} -->
+
+## F-tests-1900 Whole-turn brain checks need a fresh store per row
+A whole-turn check of the Python brain over several rows must use a clean store per row. With one shared store the held-wrong count read 6 of 20 wrong (L11504 run); with a clean store per row it read 4 of 20 and the held-right baseline changed too (L11541, L11542). Otherwise earlier rows' facts leak into later rows.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11504 tool","1636f301:L11541 agent","1636f301:L11542 tool"],"by":["claude-code"]} -->
+
+## F-tests-1901 pytest -n auto is not available in amika-brain
+Tried: PYTHONPATH=.:tests ... python -m pytest -q -x -n auto tests (unverified) failed with `python -m pytest: error: unrecognized arguments: -n`. Worked: run the suite without -n: `PYTHONPATH=.:tests /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests` (about 170 s; 3547 passed, 1 skipped, 1 xfailed).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12138 tool","1636f301:L12141 agent","1636f301:L12489 tool"],"by":["claude-code"]} -->

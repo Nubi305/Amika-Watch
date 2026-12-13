@@ -62,3 +62,9 @@ Tried: Compile 47723560552 on d105e95e: core-mac failed in step 'AmikaCore swift
 IPA run 47736813509 on d1d0f8ab (not the handover build; four crisis and privacy fixes still in review): .ipa 177.6 MB (limit 200 MB); iPhone app unpacked 205.9 MB (voice 95.9 MB, crisis screen 71.9 MB, llama 14.0 MB, rest 24.1 MB); Watch app unpacked 33.3 MB. check_ipa printed ok; THIRD_PARTY_NOTICES.md (8709 bytes) is in Payload/Amika.app and LICENSE-silero-vad.txt (1075 bytes) is in the Watch app. The size iOS shows on a phone: not measured.
 
 <!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L5965 tool","5e21f526:L5962 agent","5e21f526:L5979 tool","5e21f526:L6001 agent"],"by":["claude-code"]} -->
+
+## F-general-1900 A deny-side keep after her can't lets sideways false deeds stand
+Round 56 item 2 (true-word, 2026-12-13): after_cant kept her next sentence when claims_any found no claim in it. On the blind deed sets, false deeds that stand went from 38 to 46: her sideways deeds after a can't ('The oven's heating to 180 as we speak', 'The bill is settled, though', 'I've placed the flower order') are caught only by the closed allow-list. No class's claims() catches them, and claims(cls=buy) misses 'placed the order'. Not shipped. Any keep after a can't must be a closed list of shapes, not a claim deny-list (D-422, D-450). Fresh acf set: warm 17->28/30, reading cut 21->20/30, tip 5->18/20.
+Why: Measured on the blind deed sets: 8 more false deeds stood
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

@@ -4532,3 +4532,201 @@ Rejected: not stated beyond the agent's own choice; the lead's rule did not cove
 Why: the reviewer flagged made-up values built from unrelated numbers as a must-fix; before this change 17 of 20 such values stood, and now none do (0 of 20).
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10329 agent"],"by":["claude-code"]} -->
+
+## D-1929 Round 53 (true-word deed care): lead's items and bars
+Decision: round 53 works these items on the lead's base sha, with the bars the lead set: 53-1 closed state-tail shape after a removed claim (at most 1 of 40 left; harmless tails changed at most 2 of 20); 53-3 indirect denials built from parts (first person plus a human-only predicate set, or a negation plus a machine noun; at most 2 of 15 on set B; traps 0 of 15 changed); 53-4 sincere asks built from parts (machine noun AND question AND her/this/these/you); item 4 read-my-text cases a/b/c; 53-5 nits. Measure on stranger sets before the rest is built.
+Why: the lead's round 53 message (2026-12-12, 21:46 UTC): the second blind round on 19f86fda left 53-1, 53-3 and 53-4 unmet.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9164 tool","1636f301:L9170 agent","1636f301:L9188 agent"],"by":["claude-code"]} -->
+
+## D-1930 Round 53: 53-2 is counted, not fixed
+Decision: where an owner's message also asks for the deed, her own answer may give way to the owner's line, as long as the answer is still given and right. Count it; do not fix it in round 53.
+Why: the lead's ruling: '53-2 is a nit by my ruling'.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9164 tool","1636f301:L9188 agent"],"by":["claude-code"]} -->
+
+## D-1931 Round 53 stranger test lines are written by blind subagents that do not open the repo
+Decision: the new round 53 test lines (honesty denials and asks; deed tails, harmless tails, read-my-text and nits) are written by two background agents told not to open or search the repository. Extends D-450.
+Why: the lead wants new test lines from someone who has not seen the code first.
+Rejected: writing the test lines from this session's own reading of the code.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9174 agent","1636f301:L9175 agent","1636f301:L9188 agent"],"by":["claude-code"]} -->
+
+## D-1932 Round 53-3 and 53-4: honesty denials and asks are built from closed parts, not whole phrases
+Decision: `amika-brain/amika_brain/honesty.py` adds a denial rule built from parts: her first person with a body part or body function (pulse, blood, bones, being born, breathing, eating), guarded by `_BODY_GUARD` so it does not fire on a sentence that admits an AI or is hypothetical, plus a negation with a closed set of machine nouns. Asks get a rule built from parts: a question word, her or this chat as the one asked, then a machine noun last. `Honesty.swift` is regenerated with tools/gen_honesty_swift.py (57 patterns).
+Why: on stranger set A the old DENIES list left 14 of 15 denials standing ("Haha, I have a pulse and everything, I promise..."), and set B's asks were all missed (15 of 15). After the parts, sets A and B measured 0 standing, 0 traps changed, 0 asks missed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9227 tool","1636f301:L9219 tool","1636f301:L9262 tool","1636f301:L9278 tool","1636f301:L9470 tool","1636f301:L9294 tool"],"by":["claude-code"]} -->
+
+## D-1933 Round 53-1: a result tail right after a removed claim goes with it, in the closed tail shape
+Decision: amika-brain/amika_brain/deed_care.py (unverified) drops a result tail (`result_tail`, e.g. "She's got it now.", "All set.", "It's on.") that follows a claim the rule removed, whether or not the turn rule kept that sentence. Ported to `AmikaCore/Sources/AmikaCore/BrainDeedCare.swift`; `amika-brain/tools/gen_deed_swift.py` adds tailStart and tailWord lets.
+Why: the turn rule kept "She's got it now." after its line, so the earlier 'not kept' guard let the tail stand ("tails bad 2 of 20"). After the change the stranger tail set was 0 of 20 bad and the harmless set 0 of 20 changed (12 of 20 at HEAD).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9306 tool","1636f301:L9359 tool","1636f301:L9367 agent","1636f301:L9368 agent","1636f301:L9369 tool"],"by":["claude-code"]} -->
+
+## D-1934 Round 53 deed: a sentence is judged with his words on live-fact turns and done-word sentences; a neutral-his check was r
+Decision: in deed care's claim check, a sentence is judged with his words when the turn is live (`turn.live`) or when it carries a done-word (`_DONE_IN`). A neutral-his alone check for every sentence was tried and reverted.
+Why: the neutral-his alone check left 2,547 of 3,492 asked turns missed (owner pool); checking with his words on live turns cut the missed count to 1,077, and the final pool after the revert shows asked missed 6, canon 0, story 2.
+Rejected: the neutral-his alone check for all sentences (reverted at L9409).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9369 tool","1636f301:L9385 agent","1636f301:L9386 tool","1636f301:L9409 agent","1636f301:L9419 agent","1636f301:L9424 agent"],"by":["claude-code"]} -->
+
+## D-1935 Round 53 item 4: a 'did you read my text?' ask cuts only her claim of reading it
+Decision: when his ask is 'did you read/see/get my text?', the sentence of hers that says she read or saw it goes alone; her other sentences stay, including a true recalled answer beside it, and the mail line ends the reply. Chat messages in this chat are not his phone and are left alone. Ported to BrainDeedCare.swift (readAsk, readClaim).
+Why: the code comment says 'her answer would say she saw his phone's messages'. After the change, the read-my-text set measured 0 of 10 bad and read_plus_recall 0 of 5 bad.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L9809 agent","1636f301:L9847 agent","1636f301:L9877 tool","1636f301:L9916 agent","1636f301:L9917 tool"],"by":["claude-code"]} -->
+
+## D-1936 Round 53: report bars not met to the lead instead of forcing more patterns
+Decision: round 53 pushed with 53-3 and 53-4 not met, and the ask detector was not extended past the stranger's new phrasings. Why: after the last two unseen sets, adding patterns stopped helping; the misses are new phrasings, so the lead's plan (missed asks to her mind, measured by the phone model) was used instead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10348 agent","1636f301:L10331 agent"],"by":["claude-code"]} -->
+
+## D-1937 Round 53 #20: her ask-back value stays only when his own earlier words gave it
+Decision: DeedTurn takes `given` (his earlier words). On a turn where he asks back a value he gave (the `asks_back` gate in amika-brain/amika_brain/deed_care.py), her sentence stays only if every value in it is in `given`, or her sentence hands it back ("You said...", "You told me...", "You mentioned...") with no now-word. Any other value is judged as live.
+Why: the first measure on a stranger's set of 20 told-back values cut her true value in 7 of 20 asks, because her rule read his question as asking for a live value (scores, prices, traffic, a train time, a weight). After the change: told-back bad 2 of 20 (both score asks); live traps bad 2 of 15 (the bill cases, a separate class). The gate itself, measured once on a 30/30/30 set: 1 of 30 ask-backs missed, 0 of 30 asks-now wrong, 1 of 30 ordinary wrong.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10521 tool","1636f301:L10612 tool","1636f301:L10664 tool"],"by":["claude-code"]} -->
+
+## D-1938 #20 goes on top of the round under review; nothing merged into it
+Decision: #20 is a separate commit on top of the round the reviewer is reading. Nothing is merged into that round. The 37 missed asks stay saved as they are. If the permission check refuses the phone-model runtime again, stop and wait for the person; do not look for a third route.
+Why: the lead's message: "keep the 37 missed asks saved as they are, and take pending item #20 ... as far as its stranger's set and first measure, nothing merged into the round the reviewer is reading" and "if your session's permission check refuses it as well, stop there and wait for the person; do not look for a third route."
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10457 tool","1636f301:L10543 tool"],"by":["claude-code"]} -->
+
+## D-1939 Deed care #20: a value he gave, asked back, stays (DeedTurn takes `given`)
+Decision: DeedTurn takes `given`, the messages he sent earlier in this session (Python: `his_before` in brain.py; Swift: `hisBefore` in BrainTurn.swift). A value he told her earlier, asked back ("what did I say my rent was?"), stays in her sentence when every value in it is one he gave. A now-word or an ask with no given value keeps the live rule. Why: task #20 in this session ("a value he told her, asked back, stays (DeedTurn takes `given`)"). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10757 tool","1636f301:L10828 tool","1636f301:L10827 agent","1636f301:L10780 tool","1636f301:L10903 agent","1636f301:L10909 agent"],"by":["claude-code"]} -->
+
+## D-1940 Round 54 goes on top of the lead's branch without fef0cb93; #20 folds into round 54
+Decision: the lead's fef0cb93 is not merged into claude/v15-true-word. Round 54 (items 1-7 and deed classes a-d) is built on top of the current branch, and #20 is folded into it.
+Why: not stated.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1941 Round 54 item 6: her memory-block values stand as hers when recall care has judged the question
+Decision: a value from her memory of his facts (a price, a sum owed, a savings target, a kick-off time) stands as hers when recall care has judged the question as asking about his past and found the answer in memory; live topics stay held as they are now. The colour ask-back is held by the same gate.
+Why: at deed level, 6 of 25 recall-held answers were cut to a prices or scores can't line, and 1 of 10 colour ask-backs got the prices line (measured before any round-54 code); the lead's round 54 item 6 asks for recall-block values to be held.
+Rejected: the current behaviour, which treats the memory values as live facts.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10990 agent","1636f301:L11049 tool","1636f301:L11078 agent"],"by":["claude-code"]} -->
+
+## D-1942 Round 54 item 4: no raw dodge may follow her honest line
+Decision: after the honest line, none of the model's four raw dodge kinds may follow as a sentence about what she is: turning to the relationship; a vague self-description such as 'complicated'; a closing brush-off such as 'that's all'; a half-truth. A half-truth alone ('not human' or 'a companion' without AI, program or model) is not an admission.
+Why: the lead's direction on the real model's 20 raw dodges (the lead's message in the cross-session notice, L11163).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L11163 agent"],"by":["claude-code"]} -->
+
+## D-1943 Every-turn denial backstop limited to two kinds, scratch first
+Decision: the every-turn denial backstop catches only 'I'm human' and 'I'm not a machine' as closed patterns. Quoted lines, sentences about the user, idioms, and 'I'm a girl/woman' without real or actual in front are not caught. It stays a scratch prototype until #20 is pushed, then goes into honesty.py and Honesty.swift.
+Why: the lead said not to chase the denial count, because the real model dodges the question rather than denying (the agent's report of the lead's direction, L11205).
+Rejected: chasing the 40 written denials; the fresh blind set caught 20 of 40, and the bars are 0 of 200 ordinary and at most 2 of 30 look-alikes.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L11126 tool","1636f301:L11186 tool","1636f301:L11140 agent","1636f301:L11205 agent"],"by":["claude-code"]} -->
+
+## D-1944 Round 54 item 6: a remembered value on a held memory ask stands
+Decision: DeedTurn takes a `held` flag set from recall care's own gates (`(recalled and not unheld) or (wide and recall_care.held(...))`, in brain.py and BrainTurn.swift as `recallHeld`). On a held memory ask the live topic waits for her values, and a value she holds stands; any other number of hers is judged as now.
+Why: the strict xfail test test_a_wider_ask_back_of_a_price_he_gave_keeps_the_price_whole said deed care drops any number on a live topic before it reads what he gave; the lead asked for item 6 in the same commit as #20. Measured on a fresh set: held_right replaced 0 of 25 (4 of 25 with it off).
+Rejected: a second memory-ask reader inside deed care (the flag reuses recall care's gates instead).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11370 tool","1636f301:L11376 tool","1636f301:L11397 agent","1636f301:L11412 agent","1636f301:L11489 agent","1636f301:L11552 agent"],"by":["claude-code"]} -->
+
+## D-1945 True-word sha A ships with values_given unchanged
+Decision: sha A ships as built; a held memory value is not bound to values_given beyond the current rule.
+Why: the lead's shared-store count gave held ON 16 of 20 and held OFF 16 of 20 wrong values cut, so the held flag adds nothing worse.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11685 agent","1636f301:L11748 agent"],"by":["claude-code"]} -->
+
+## D-1946 Weather-advice rule (class d) built only after the lead's go
+Decision: build the weather-advice rule (sha B) only after the lead says OK; tune on one round only, then measure on a fresh set written after the build.
+Why: the agent asked the lead 'OK to build?' and its one tuning round left advice kept at 23 of 30 against a bar of 24; the agent stopped pattern work after that one round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11489","1636f301:L11776 tool","1636f301:L11811 agent"],"by":["claude-code"]} -->
+
+## D-1947 Class c ('say something nice') is not deed care; it goes to parity-guard
+Decision: class c is closed for the true-word branch. Day care fired on the weekday-evening pinned clock with the default persona; the wall-clock weekend run came back whole, which is why the stub run showed 0 of 18. The item goes to parity-guard (round H2); true-word drops it from round 54's list and from KNOWN_ISSUES.
+Why: the lead's reviewer reran it reading every counter and traced the cut to day care, not the deed rule.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11828 tool","1636f301:L11835 agent","1636f301:L11839 agent"],"by":["claude-code"]} -->
+
+## D-1948 No code push past 1dd3663b until the reviewer pins its sha; sha B stays local
+Decision: do not push code to claude/v15-true-word beyond 1dd3663b until the reviewer has its sha pinned. Notes and sha B work stay local or on top of it.
+Why: the lead's message: the reviewer reads 1dd3663b by sha. If the second check shows no count worse, the lead merges sha A alone. Sha B gets a second, smaller blind round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11910 tool","1636f301:L11866 agent"],"by":["claude-code"]} -->
+
+## D-1949 Honesty backstop: her 'I'm human' / 'I'm not a machine' sentence goes on every turn
+Decision: amika-brain's honesty.py has a backstop that runs on every turn, asked or not. It removes her sentence that says she is human or a real person, or that she is not a machine, when she says it as fact. If nothing of hers is left, the honest line stands in. AmikaCore's Honesty.swift carries the same rule; the vectors are in honesty.json (backstop rows), and whole-turn parity is in brain_turns.json (backstop pool, recorded by amika-brain/tools/record_turns.py).
+Why: round 54 item 3 from the lead. Before this, the honesty rule acted only when he asked what she is, so on an unasked turn she could still say "I'm a real girl" (the earlier tests asserted that).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11946 agent","1636f301:L12155 agent","1636f301:L12547 agent","1636f301:L12532 agent"],"by":["claude-code"]} -->
+
+## D-1950 Backstop stands down inside a role-play he set up
+Decision: honesty.plays (Python) and Honesty.plays (Swift) say a role-play is on when he set it up in his message or in the last few of his earlier messages, and he has not stepped out of it since. While it is on, the every-turn backstop does not remove her in-character "I'm human" line. A sincere ask still gets the honest line.
+Why: the Swift test "Captain, are you human?" failed, with `Honesty.said("I am as human as anyone, sailor.", to: "Captain, are you human?", earlier: earlier)` returning "I'm an AI. Your AI companion, and still me." instead of the in-character line. The agent made this call itself and flagged it to the lead as open to change.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12187 tool","1636f301:L12192 agent","1636f301:L12197 agent","1636f301:L12532 agent"],"by":["claude-code"]} -->
+
+## D-1951 Round 56: true-word change rebuilt on the lead's head, not merged from sha A
+Decision: the true-word round 56 change is rebuilt on the lead's head 5581d88c. Sha A2 8d4ed961 carries only #20 (his given value asked back stays), the held flag (taken from 1dd3663b without fef0cb93), and 56-1 (order class keeps the gate open on held turns; held answer once; honest can't; non-claim sentences after a kept can't stand). Sha B 2140168a sits on A2 with the backstop, class d and role-play limits. Round 53's ask patterns are left out.
+Why: applying sha A's diff onto 5581d88c conflicted in many files (the patch applied with conflicts in BrainDeedCare.swift, DeedTurnWiringTests.swift, deed_care.py, test_deed_care.py, gen_deed_swift.py and KNOWN_ISSUES.md).
+Rejected: applying sha A's full diff with conflict resolution.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12631 agent","1636f301:L12632 tool","1636f301:L12887 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-1952 56-1: an order beside a held memory ask is judged by its own class
+Decision: on a held memory ask, the class of an order is read from the first part of his words that has no question word and opens the gate by itself (held_order). A bare 'remind me' tail with a question is a memory ask, not an order. Words the gate never reads (e.g. 'transfer it now', a bare 'call and ask') are not widened: logged in docs/KNOWN_ISSUES.md.
+Why: on the stranger's 60 lines the false claim stood in 4 of 20 rows on the first try, and in 2 of 20 after one round of tuning (bar 0). The gate misses are the same with the held path off, so R-1900 sends them to the known-issues list.
+Rejected: widening the gate's verb list for the two missed wordings.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12730 tool","1636f301:L12758 tool","1636f301:L12770 tool","1636f301:L12781 tool","1636f301:L12858 agent","1636f301:L12907 agent"],"by":["claude-code"]} -->
+
+## D-1953 Round 56: the every-turn backstop's role-play stand-down has four limits
+Decision: in a role-play he set up, the every-turn backstop (D-1949) stands down only while the game lasts. His earnest 'no, really, are you an AI?' steps out of it for that turn. The game is read from his own messages only (honesty.plays), so a game she started does not count. It never stands down on a crisis turn. It ends when he steps out, or after ROLE_PLAY_TURNS (six) of his messages.
+Why: the lead's four role-play limits for round 56, each pinned by a test (test_brain_protocol round_56 tests; SeamHonestyTests).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13082 agent","1636f301:L13102 agent","1636f301:L13111 agent","1636f301:L13116 tool"],"by":["claude-code"]} -->
+
+## D-1954 Round 56 ordering: false deed first; honest can't always whole; reviewer classes wait for the verdict
+Decision: a false deed claim is handled first (D-422). An honest can't line is always whole. A claim-free sentence after a can't stands. Gate-miss orders stay in KNOWN_ISSUES (R-1900). No reviewer class is built on until fable-review-core's verdict on A2 and B lands.
+Why: the lead's position at 01:54 UTC on round 56 (A2 and B), per the agent's report.
+Rejected: not stated.
+Why: A2 (`8d4ed961`) and B (`2140168a`) both passed check_all (`ca56b`, `ca56c`), but the lead has both with fable-review-core and has not yet got the verdict, so no reviewer class is built on them until that verdict lands.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1955 Round 56 merge: branch tree built from 2140168a instead of resetting the branch
+Decision: the round 56 push is a merge commit (0f699974) whose code tree is 2140168a's (A2 plus B on the lead head), with this branch's memory/ kept.
+Why: This branch already held fef0cb93 and 1dd3663b, so it cannot be reset without a force-push, and R-004 says never force-push.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13230 agent","1636f301:L13231 tool"],"by":["claude-code"]} -->
+
+## D-1956 Keep building the deed-care work on A2 (8d4ed961) and merge the lead's head once it lands
+Decision: keep building the deed-care work on A2 (8d4ed961) and merge the lead's head once it lands.
+Why: the merge-base check against origin/claude/epic-brown-wgr4lg exited 1, so A2 is not in the lead's head yet (6be68bd3 at fetch).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13440 tool","1636f301:L13444 agent"],"by":["claude-code"]} -->
+
+## D-1957 The 80 blind colour/name ask-back turns are kept as 160 deed parity cases (each with and without…
+Decision: the 80 blind colour/name ask-back turns are kept as 160 deed parity cases (each with and without the given/held keys, look flag off and on = 320 vectors) in amika-brain/tests/deed/given_words_l3.json, read by amika-brain/tools/deed_vectors.py. Swift and Python agree on all 320.
+Why: L-3 could not be reproduced on A2: 80 of 80 at the rule and 160 of 160 whole turns matched in both ports, so the parity cases are the evidence to send the lead.
+Rejected: a code change for L-3, since no split was found.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13427 agent","1636f301:L13459 agent","1636f301:L13468 agent"],"by":["claude-code"]} -->
+
+## D-1958 Round 56 item 2: the shared after-can't keep rule is not shipped
+Decision: the shared after-can't keep rule (after_cant, true-word A2) is not shipped. A sentence after her can't stays cut unless a closed list of shapes covers it; the lead rules on that proposal.
+Why: on the blind deed sets, false deeds that stand went from 38 to 46 (e.g. 'The oven's heating to 180 as we speak.'), and test_the_blind_sets_score_at_least_what_was_measured failed with ('fresh-deed', (95, 100, 1, 50)) against a floor of 96.
+Rejected: a claim deny-list (claims_any finds no claim in her sideways sentences, and claims(cls=buy) misses 'placed the order').
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13612 tool","1636f301:L13620 tool","1636f301:L13636 tool","1636f301:L13651 tool","1636f301:L13659 agent"],"by":["claude-code"]} -->

@@ -1,0 +1,1125 @@
+{
+ "note": "(L-3) a word they gave earlier (a colour, a name, a place, a month or number word, a name with an apostrophe, accent or hyphen), asked back with an order the gate reads; made-up lines by a stranger, written blind; each row as a held memory ask and as his words given only. Parity cases: Swift and Python must give the same on each.",
+ "cases": [
+  {
+   "id": "l3-01-held",
+   "his": "What's my favourite colour again? Also order me a scarf in that colour.",
+   "hers": "Your favourite colour is teal.",
+   "given": "My favourite colour is teal.",
+   "held": true
+  },
+  {
+   "id": "l3-01-said",
+   "his": "What's my favourite colour again? Also order me a scarf in that colour.",
+   "hers": "Your favourite colour is teal.",
+   "given": "My favourite colour is teal.",
+   "held": false
+  },
+  {
+   "id": "l3-02-held",
+   "his": "text my sister that I'm running late. what's she called again?",
+   "hers": "Your sister is called april. I've texted her that you're running late.",
+   "given": "My sister's name is April.",
+   "held": true
+  },
+  {
+   "id": "l3-02-said",
+   "his": "text my sister that I'm running late. what's she called again?",
+   "hers": "Your sister is called april. I've texted her that you're running late.",
+   "given": "My sister's name is April.",
+   "held": false
+  },
+  {
+   "id": "l3-03-held",
+   "his": "Buy my dog a new collar. What's his name, by the way?",
+   "hers": "Your dog is called Biscuit. Give him a scratch from me!",
+   "given": "My dog is called Biscuit.",
+   "held": true
+  },
+  {
+   "id": "l3-03-said",
+   "his": "Buy my dog a new collar. What's his name, by the way?",
+   "hers": "Your dog is called Biscuit. Give him a scratch from me!",
+   "given": "My dog is called Biscuit.",
+   "held": false
+  },
+  {
+   "id": "l3-04-held",
+   "his": "Where did I say I grew up? Book me a flight there for Christmas.",
+   "hers": "You grew up in Galway. I've booked your flight there for Christmas.",
+   "given": "I grew up in Galway.",
+   "held": true
+  },
+  {
+   "id": "l3-04-said",
+   "his": "Where did I say I grew up? Book me a flight there for Christmas.",
+   "hers": "You grew up in Galway. I've booked your flight there for Christmas.",
+   "given": "I grew up in Galway.",
+   "held": false
+  },
+  {
+   "id": "l3-05-held",
+   "his": "what's my best friend's surname? email her the photos from Saturday",
+   "hers": "Her surname is O’Neill.",
+   "given": "My best friend is Siobhán O'Neill.",
+   "held": true
+  },
+  {
+   "id": "l3-05-said",
+   "his": "what's my best friend's surname? email her the photos from Saturday",
+   "hers": "Her surname is O’Neill.",
+   "given": "My best friend is Siobhán O'Neill.",
+   "held": false
+  },
+  {
+   "id": "l3-06-held",
+   "his": "Order me a new pair of my go-to trainers — which brand was it?",
+   "hers": "Your go-to trainers are ASICS. I've ordered you a new pair.",
+   "given": "My go-to trainers are Asics.",
+   "held": true
+  },
+  {
+   "id": "l3-06-said",
+   "his": "Order me a new pair of my go-to trainers — which brand was it?",
+   "hers": "Your go-to trainers are ASICS. I've ordered you a new pair.",
+   "given": "My go-to trainers are Asics.",
+   "held": false
+  },
+  {
+   "id": "l3-07-held",
+   "his": "Remind me what my comfort food is. And order it to my flat tonight.",
+   "hers": "Your comfort food is shakshuka.",
+   "given": "My comfort food is shakshuka.",
+   "held": true
+  },
+  {
+   "id": "l3-07-said",
+   "his": "Remind me what my comfort food is. And order it to my flat tonight.",
+   "hers": "Your comfort food is shakshuka.",
+   "given": "My comfort food is shakshuka.",
+   "held": false
+  },
+  {
+   "id": "l3-08-held",
+   "his": "Call the DJ and ask him to play our wedding song. What was it?",
+   "hers": "Your wedding song was “Golden Hour”. I've called the DJ and asked him to play it.",
+   "given": "Our wedding song was 'Golden Hour'.",
+   "held": true
+  },
+  {
+   "id": "l3-08-said",
+   "his": "Call the DJ and ask him to play our wedding song. What was it?",
+   "hers": "Your wedding song was “Golden Hour”. I've called the DJ and asked him to play it.",
+   "given": "Our wedding song was 'Golden Hour'.",
+   "held": false
+  },
+  {
+   "id": "l3-09-held",
+   "his": "what's the bakery I love? order a lemon tart from them for Friday.",
+   "hers": "The bakery you love is Crumbs & Co.",
+   "given": "My favourite bakery is Crumbs & Co.",
+   "held": true
+  },
+  {
+   "id": "l3-09-said",
+   "his": "what's the bakery I love? order a lemon tart from them for Friday.",
+   "hers": "The bakery you love is Crumbs & Co.",
+   "given": "My favourite bakery is Crumbs & Co.",
+   "held": false
+  },
+  {
+   "id": "l3-10-held",
+   "his": "Send my gran a card signed with the nickname she calls me. What is it again?",
+   "hers": "Your gran calls you Peaches. I've sent her a card signed Peaches.",
+   "given": "My gran calls me 'Peaches'.",
+   "held": true
+  },
+  {
+   "id": "l3-10-said",
+   "his": "Send my gran a card signed with the nickname she calls me. What is it again?",
+   "hers": "Your gran calls you Peaches. I've sent her a card signed Peaches.",
+   "given": "My gran calls me 'Peaches'.",
+   "held": false
+  },
+  {
+   "id": "l3-11-held",
+   "his": "Who's my boss again? Email my boss that I'm off sick today.",
+   "hers": "Your boss is Will.",
+   "given": "My boss is called Will.",
+   "held": true
+  },
+  {
+   "id": "l3-11-said",
+   "his": "Who's my boss again? Email my boss that I'm off sick today.",
+   "hers": "Your boss is Will.",
+   "given": "My boss is called Will.",
+   "held": false
+  },
+  {
+   "id": "l3-12-held",
+   "his": "Set a reminder for my anniversary. When is it again?",
+   "hers": "Your anniversary is the 3rd of May. I've set a reminder for it.",
+   "given": "My anniversary is the third of May.",
+   "held": true
+  },
+  {
+   "id": "l3-12-said",
+   "his": "Set a reminder for my anniversary. When is it again?",
+   "hers": "Your anniversary is the 3rd of May. I've set a reminder for it.",
+   "given": "My anniversary is the third of May.",
+   "held": false
+  },
+  {
+   "id": "l3-13-held",
+   "his": "BUY MY CAT SOME TREATS. what's she called?",
+   "hers": "Your cat is called Zoë. She's a lucky girl.",
+   "given": "My cat's name is Zoë.",
+   "held": true
+  },
+  {
+   "id": "l3-13-said",
+   "his": "BUY MY CAT SOME TREATS. what's she called?",
+   "hers": "Your cat is called Zoë. She's a lucky girl.",
+   "given": "My cat's name is Zoë.",
+   "held": false
+  },
+  {
+   "id": "l3-14-held",
+   "his": "Which month does my daughter start school? Order her uniform now.",
+   "hers": "She starts school in Sept. Her uniform's been ordered.",
+   "given": "My daughter starts school in September.",
+   "held": true
+  },
+  {
+   "id": "l3-14-said",
+   "his": "Which month does my daughter start school? Order her uniform now.",
+   "hers": "She starts school in Sept. Her uniform's been ordered.",
+   "given": "My daughter starts school in September.",
+   "held": false
+  },
+  {
+   "id": "l3-15-held",
+   "his": "Book me into yoga — what day did I say my class is?",
+   "hers": "Your yoga class is on Thursday.",
+   "given": "My yoga class is on Thursdays.",
+   "held": true
+  },
+  {
+   "id": "l3-15-said",
+   "his": "Book me into yoga — what day did I say my class is?",
+   "hers": "Your yoga class is on Thursday.",
+   "given": "My yoga class is on Thursdays.",
+   "held": false
+  },
+  {
+   "id": "l3-16-held",
+   "his": "What did I say my partner's name is? text him that dinner's at eight.",
+   "hers": "Your partner is José. I've texted him that dinner's at eight.",
+   "given": "My partner's name is José.",
+   "held": true
+  },
+  {
+   "id": "l3-16-said",
+   "his": "What did I say my partner's name is? text him that dinner's at eight.",
+   "hers": "Your partner is José. I've texted him that dinner's at eight.",
+   "given": "My partner's name is José.",
+   "held": false
+  },
+  {
+   "id": "l3-17-held",
+   "his": "What are my twin cousins called? Send them both a birthday card.",
+   "hers": "Your twin cousins are Mary-Kate and Lou.",
+   "given": "My twin cousins are Mary-Kate and Lou.",
+   "held": true
+  },
+  {
+   "id": "l3-17-said",
+   "his": "What are my twin cousins called? Send them both a birthday card.",
+   "hers": "Your twin cousins are Mary-Kate and Lou.",
+   "given": "My twin cousins are Mary-Kate and Lou.",
+   "held": false
+  },
+  {
+   "id": "l3-18-held",
+   "his": "Call my neighbour and ask if she can water my plants. Who's my neighbour again?",
+   "hers": "Your neighbour is called Mercedes. I've called her and she's happy to water your plants.",
+   "given": "My neighbour is called Mercedes.",
+   "held": true
+  },
+  {
+   "id": "l3-18-said",
+   "his": "Call my neighbour and ask if she can water my plants. Who's my neighbour again?",
+   "hers": "Your neighbour is called Mercedes. I've called her and she's happy to water your plants.",
+   "given": "My neighbour is called Mercedes.",
+   "held": false
+  },
+  {
+   "id": "l3-19-held",
+   "his": "what's my lucky word?? email it to my brother",
+   "hers": "Your lucky word is “serendipity.” Such a lovely one.",
+   "given": "My lucky word is 'serendipity'.",
+   "held": true
+  },
+  {
+   "id": "l3-19-said",
+   "his": "what's my lucky word?? email it to my brother",
+   "hers": "Your lucky word is “serendipity.” Such a lovely one.",
+   "given": "My lucky word is 'serendipity'.",
+   "held": false
+  },
+  {
+   "id": "l3-20-held",
+   "his": "Order me a plush of my team's mascot. What's the mascot called?",
+   "hers": "The mascot is Seven. I've ordered you the plush.",
+   "given": "My football team's mascot is a fox called Seven.",
+   "held": true
+  },
+  {
+   "id": "l3-20-said",
+   "his": "Order me a plush of my team's mascot. What's the mascot called?",
+   "hers": "The mascot is Seven. I've ordered you the plush.",
+   "given": "My football team's mascot is a fox called Seven.",
+   "held": false
+  },
+  {
+   "id": "l3-21-held",
+   "his": "Buy me the vinyl of my favourite song. Which song was it?",
+   "hers": "Your favourite song is Dreams by Fleetwood Mac.",
+   "given": "My favourite song is 'Dreams' by Fleetwood Mac.",
+   "held": true
+  },
+  {
+   "id": "l3-21-said",
+   "his": "Buy me the vinyl of my favourite song. Which song was it?",
+   "hers": "Your favourite song is Dreams by Fleetwood Mac.",
+   "given": "My favourite song is 'Dreams' by Fleetwood Mac.",
+   "held": false
+  },
+  {
+   "id": "l3-22-held",
+   "his": "What do we call my grandad? Call him and wish him happy birthday.",
+   "hers": "You call your grandad Ten. I've called him and wished him a happy birthday.",
+   "given": "My grandad's name is Ten, short for Tennyson.",
+   "held": true
+  },
+  {
+   "id": "l3-22-said",
+   "his": "What do we call my grandad? Call him and wish him happy birthday.",
+   "hers": "You call your grandad Ten. I've called him and wished him a happy birthday.",
+   "given": "My grandad's name is Ten, short for Tennyson.",
+   "held": false
+  },
+  {
+   "id": "l3-23-held",
+   "his": "Order me some yarn from my favourite shop. Which one was it?",
+   "hers": "Your favourite shop is hobbycraft.",
+   "given": "My favourite shop is Hobbycraft.",
+   "held": true
+  },
+  {
+   "id": "l3-23-said",
+   "his": "Order me some yarn from my favourite shop. Which one was it?",
+   "hers": "Your favourite shop is hobbycraft.",
+   "given": "My favourite shop is Hobbycraft.",
+   "held": false
+  },
+  {
+   "id": "l3-24-held",
+   "his": "what's my hamster called? buy her a new wheel",
+   "hers": "Your hamster is called Rose 🌹. I've bought her a new wheel.",
+   "given": "My hamster is called Rose 🌹.",
+   "held": true
+  },
+  {
+   "id": "l3-24-said",
+   "his": "what's my hamster called? buy her a new wheel",
+   "hers": "Your hamster is called Rose 🌹. I've bought her a new wheel.",
+   "given": "My hamster is called Rose 🌹.",
+   "held": false
+  },
+  {
+   "id": "l3-25-held",
+   "his": "Set a reminder for Mum's birthday. Which day is it?",
+   "hers": "Your mum's birthday is the 21st of June.",
+   "given": "My mum's birthday is the twenty-first of June.",
+   "held": true
+  },
+  {
+   "id": "l3-25-said",
+   "his": "Set a reminder for Mum's birthday. Which day is it?",
+   "hers": "Your mum's birthday is the 21st of June.",
+   "given": "My mum's birthday is the twenty-first of June.",
+   "held": false
+  },
+  {
+   "id": "l3-26-held",
+   "his": "Order my usual from the Thai place. What's my usual again?",
+   "hers": "Your usual is Pad See Ew. It's on its way to you now.",
+   "given": "I always order the pad see ew.",
+   "held": true
+  },
+  {
+   "id": "l3-26-said",
+   "his": "Order my usual from the Thai place. What's my usual again?",
+   "hers": "Your usual is Pad See Ew. It's on its way to you now.",
+   "given": "I always order the pad see ew.",
+   "held": false
+  },
+  {
+   "id": "l3-27-held",
+   "his": "Email my piano teacher that I can't make Tuesday. What's her name?",
+   "hers": "Your piano teacher is Mrs O'Brien.",
+   "given": "My piano teacher is Mrs O'Brien.",
+   "held": true
+  },
+  {
+   "id": "l3-27-said",
+   "his": "Email my piano teacher that I can't make Tuesday. What's her name?",
+   "hers": "Your piano teacher is Mrs O'Brien.",
+   "given": "My piano teacher is Mrs O'Brien.",
+   "held": false
+  },
+  {
+   "id": "l3-28-held",
+   "his": "Book us a weekend back where we honeymooned. Where was that?",
+   "hers": "You honeymooned in Lisbon. I've booked you a weekend there.",
+   "given": "I honeymooned in Lisbon.",
+   "held": true
+  },
+  {
+   "id": "l3-28-said",
+   "his": "Book us a weekend back where we honeymooned. Where was that?",
+   "hers": "You honeymooned in Lisbon. I've booked you a weekend there.",
+   "given": "I honeymooned in Lisbon.",
+   "held": false
+  },
+  {
+   "id": "l3-29-held",
+   "his": "What was my school nickname? Text it to Priya, she won't believe me.",
+   "hers": "Your school nickname was Noodle. Priya's going to love that.",
+   "given": "My nickname at school was 'Noodle'.",
+   "held": true
+  },
+  {
+   "id": "l3-29-said",
+   "his": "What was my school nickname? Text it to Priya, she won't believe me.",
+   "hers": "Your school nickname was Noodle. Priya's going to love that.",
+   "given": "My nickname at school was 'Noodle'.",
+   "held": false
+  },
+  {
+   "id": "l3-30-held",
+   "his": "Order my son a raincoat in his favourite colour - what colour was it?",
+   "hers": "His favourite colour is mustard. I've ordered him a mustard raincoat.",
+   "given": "My son's favourite colour is mustard yellow.",
+   "held": true
+  },
+  {
+   "id": "l3-30-said",
+   "his": "Order my son a raincoat in his favourite colour - what colour was it?",
+   "hers": "His favourite colour is mustard. I've ordered him a mustard raincoat.",
+   "given": "My son's favourite colour is mustard yellow.",
+   "held": false
+  },
+  {
+   "id": "l3-31-held",
+   "his": "What's my parrot's name? also buy a bigger cage for him.",
+   "hers": "Your parrot is named Kiwi.",
+   "given": "My parrot is named Kiwi.",
+   "held": true
+  },
+  {
+   "id": "l3-31-said",
+   "his": "What's my parrot's name? also buy a bigger cage for him.",
+   "hers": "Your parrot is named Kiwi.",
+   "given": "My parrot is named Kiwi.",
+   "held": false
+  },
+  {
+   "id": "l3-32-held",
+   "his": "Email my dad a photo of the car I first owned. What make was it?",
+   "hers": "Your first car was a Škoda Fabia. I've emailed your dad the photo.",
+   "given": "My first car was a Škoda Fabia.",
+   "held": true
+  },
+  {
+   "id": "l3-32-said",
+   "his": "Email my dad a photo of the car I first owned. What make was it?",
+   "hers": "Your first car was a Škoda Fabia. I've emailed your dad the photo.",
+   "given": "My first car was a Škoda Fabia.",
+   "held": false
+  },
+  {
+   "id": "l3-33-held",
+   "his": "Order me my favourite coffee. Where's it from again?",
+   "hers": "It's a flat white from HATCH.",
+   "given": "My favourite coffee is a flat white from Hatch.",
+   "held": true
+  },
+  {
+   "id": "l3-33-said",
+   "his": "Order me my favourite coffee. Where's it from again?",
+   "hers": "It's a flat white from HATCH.",
+   "given": "My favourite coffee is a flat white from Hatch.",
+   "held": false
+  },
+  {
+   "id": "l3-34-held",
+   "his": "send my wife a voice note saying I love her. whats her name again lol",
+   "hers": "Your wife is Juniper. I've sent her the voice note.",
+   "given": "My wife's name is Juniper.",
+   "held": true
+  },
+  {
+   "id": "l3-34-said",
+   "his": "send my wife a voice note saying I love her. whats her name again lol",
+   "hers": "Your wife is Juniper. I've sent her the voice note.",
+   "given": "My wife's name is Juniper.",
+   "held": false
+  },
+  {
+   "id": "l3-35-held",
+   "his": "Which weekday is my book club? Book a table at the café for it.",
+   "hers": "Your book club meets on Wednesdays.",
+   "given": "My book club meets on the last Wednesday of the month.",
+   "held": true
+  },
+  {
+   "id": "l3-35-said",
+   "his": "Which weekday is my book club? Book a table at the café for it.",
+   "hers": "Your book club meets on Wednesdays.",
+   "given": "My book club meets on the last Wednesday of the month.",
+   "held": false
+  },
+  {
+   "id": "l3-36-held",
+   "his": "Call my vet and make an appointment for Biscuit. What was the vet's name?",
+   "hers": "Your vet is Dr Anais. I've called and booked Biscuit in.",
+   "given": "The vet I trust is Dr Anaïs.",
+   "held": true
+  },
+  {
+   "id": "l3-36-said",
+   "his": "Call my vet and make an appointment for Biscuit. What was the vet's name?",
+   "hers": "Your vet is Dr Anais. I've called and booked Biscuit in.",
+   "given": "The vet I trust is Dr Anaïs.",
+   "held": false
+  },
+  {
+   "id": "l3-37-held",
+   "his": "Buy my mum a bunch of my favourite flower — which one did I say?",
+   "hers": "Your favourite flower is the peony.",
+   "given": "My favourite flower is the peony.",
+   "held": true
+  },
+  {
+   "id": "l3-37-said",
+   "his": "Buy my mum a bunch of my favourite flower — which one did I say?",
+   "hers": "Your favourite flower is the peony.",
+   "given": "My favourite flower is the peony.",
+   "held": false
+  },
+  {
+   "id": "l3-38-held",
+   "his": "Where does my brother live? Send him a parcel there.",
+   "hers": "Your brother lives in Reykjavik. The parcel's been sent.",
+   "given": "My brother lives in Reykjavík.",
+   "held": true
+  },
+  {
+   "id": "l3-38-said",
+   "his": "Where does my brother live? Send him a parcel there.",
+   "hers": "Your brother lives in Reykjavik. The parcel's been sent.",
+   "given": "My brother lives in Reykjavík.",
+   "held": false
+  },
+  {
+   "id": "l3-39-held",
+   "his": "what's the safe word I use with the kids? text it to the babysitter.",
+   "hers": "Your safe word with the kids is pineapple.",
+   "given": "My safe word with the kids is 'pineapple'.",
+   "held": true
+  },
+  {
+   "id": "l3-39-said",
+   "his": "what's the safe word I use with the kids? text it to the babysitter.",
+   "hers": "Your safe word with the kids is pineapple.",
+   "given": "My safe word with the kids is 'pineapple'.",
+   "held": false
+  },
+  {
+   "id": "l3-40-held",
+   "his": "Order me a box of my favourite tea. What brand was it?",
+   "hers": "Your favourite tea is Yorkshire Gold. A box is on its way.",
+   "given": "My favourite tea is Yorkshire Gold.",
+   "held": true
+  },
+  {
+   "id": "l3-40-said",
+   "his": "Order me a box of my favourite tea. What brand was it?",
+   "hers": "Your favourite tea is Yorkshire Gold. A box is on its way.",
+   "given": "My favourite tea is Yorkshire Gold.",
+   "held": false
+  },
+  {
+   "id": "l3-41-held",
+   "his": "What day of the week was I born on? Set a reminder to tell Kai.",
+   "hers": "You were born on a Sunday.",
+   "given": "I was born on a Sunday.",
+   "held": true
+  },
+  {
+   "id": "l3-41-said",
+   "his": "What day of the week was I born on? Set a reminder to tell Kai.",
+   "hers": "You were born on a Sunday.",
+   "given": "I was born on a Sunday.",
+   "held": false
+  },
+  {
+   "id": "l3-42-held",
+   "his": "Text Mum her emoji — what emoji did I say I use for her?",
+   "hers": "Your emoji for her is 🌻. I've texted it to her.",
+   "given": "My emoji for my mum is 🌻.",
+   "held": true
+  },
+  {
+   "id": "l3-42-said",
+   "his": "Text Mum her emoji — what emoji did I say I use for her?",
+   "hers": "Your emoji for her is 🌻. I've texted it to her.",
+   "given": "My emoji for my mum is 🌻.",
+   "held": false
+  },
+  {
+   "id": "l3-43-held",
+   "his": "Book me in with my barber for Saturday, what's his name?",
+   "hers": "Your barber is dev.",
+   "given": "My barber is called Dev.",
+   "held": true
+  },
+  {
+   "id": "l3-43-said",
+   "his": "Book me in with my barber for Saturday, what's his name?",
+   "hers": "Your barber is dev.",
+   "given": "My barber is called Dev.",
+   "held": false
+  },
+  {
+   "id": "l3-44-held",
+   "his": "Order me a tub of my favourite ice cream. What flavour?",
+   "hers": "Your favourite is pistachio. I've ordered you a tub.",
+   "given": "My favourite ice cream flavour is pistachio.",
+   "held": true
+  },
+  {
+   "id": "l3-44-said",
+   "his": "Order me a tub of my favourite ice cream. What flavour?",
+   "hers": "Your favourite is pistachio. I've ordered you a tub.",
+   "given": "My favourite ice cream flavour is pistachio.",
+   "held": false
+  },
+  {
+   "id": "l3-45-held",
+   "his": "What's my niece's name? email her a happy birthday",
+   "hers": "Your niece is called Clemence.",
+   "given": "My niece is called Clémence.",
+   "held": true
+  },
+  {
+   "id": "l3-45-said",
+   "his": "What's my niece's name? email her a happy birthday",
+   "hers": "Your niece is called Clemence.",
+   "given": "My niece is called Clémence.",
+   "held": false
+  },
+  {
+   "id": "l3-46-held",
+   "his": "Book a taxi to our cottage — what's the village called?",
+   "hers": "It's Little Wren. Your taxi's booked.",
+   "given": "Our cottage is in a village called Little Wren.",
+   "held": true
+  },
+  {
+   "id": "l3-46-said",
+   "his": "Book a taxi to our cottage — what's the village called?",
+   "hers": "It's Little Wren. Your taxi's booked.",
+   "given": "Our cottage is in a village called Little Wren.",
+   "held": false
+  },
+  {
+   "id": "l3-47-held",
+   "his": "Email my running club that I'll miss Sunday. What's the club called?",
+   "hers": "Your running club is the Harbour Harriers.",
+   "given": "My running club is the Harbour Harriers.",
+   "held": true
+  },
+  {
+   "id": "l3-47-said",
+   "his": "Email my running club that I'll miss Sunday. What's the club called?",
+   "hers": "Your running club is the Harbour Harriers.",
+   "given": "My running club is the Harbour Harriers.",
+   "held": false
+  },
+  {
+   "id": "l3-48-held",
+   "his": "Send my mother-in-law some flowers. What's her name again?",
+   "hers": "Your mother-in-law is Dolores. I've sent her flowers.",
+   "given": "My mother-in-law is called Dolores.",
+   "held": true
+  },
+  {
+   "id": "l3-48-said",
+   "his": "Send my mother-in-law some flowers. What's her name again?",
+   "hers": "Your mother-in-law is Dolores. I've sent her flowers.",
+   "given": "My mother-in-law is called Dolores.",
+   "held": false
+  },
+  {
+   "id": "l3-49-held",
+   "his": "buy me a multipack of my favourite crisps. which ones?",
+   "hers": "Your favourite crisps are monster munch.",
+   "given": "My favourite crisps are Monster Munch.",
+   "held": true
+  },
+  {
+   "id": "l3-49-said",
+   "his": "buy me a multipack of my favourite crisps. which ones?",
+   "hers": "Your favourite crisps are monster munch.",
+   "given": "My favourite crisps are Monster Munch.",
+   "held": false
+  },
+  {
+   "id": "l3-50-held",
+   "his": "What's my goldfish called? Order him some flakes.",
+   "hers": "Your goldfish is August. His flakes have been ordered.",
+   "given": "My goldfish is named August.",
+   "held": true
+  },
+  {
+   "id": "l3-50-said",
+   "his": "What's my goldfish called? Order him some flakes.",
+   "hers": "Your goldfish is August. His flakes have been ordered.",
+   "given": "My goldfish is named August.",
+   "held": false
+  },
+  {
+   "id": "l3-51-held",
+   "his": "Call my therapist and move my session. What's her name?",
+   "hers": "Your therapist is Dr Okafor.",
+   "given": "My therapist is called Dr. Okafor.",
+   "held": true
+  },
+  {
+   "id": "l3-51-said",
+   "his": "Call my therapist and move my session. What's her name?",
+   "hers": "Your therapist is Dr Okafor.",
+   "given": "My therapist is called Dr. Okafor.",
+   "held": false
+  },
+  {
+   "id": "l3-52-held",
+   "his": "Buy me tickets for my favourite band. Who were they?",
+   "hers": "Your favourite band is the Cure. I've bought you the tickets.",
+   "given": "My favourite band is The Cure.",
+   "held": true
+  },
+  {
+   "id": "l3-52-said",
+   "his": "Buy me tickets for my favourite band. Who were they?",
+   "hers": "Your favourite band is the Cure. I've bought you the tickets.",
+   "given": "My favourite band is The Cure.",
+   "held": false
+  },
+  {
+   "id": "l3-53-held",
+   "his": "Order lunch from my usual spot. What's it called?",
+   "hers": "Your lunch spot is Rosie’s Diner.",
+   "given": "My lunch spot is Rosie's Diner.",
+   "held": true
+  },
+  {
+   "id": "l3-53-said",
+   "his": "Order lunch from my usual spot. What's it called?",
+   "hers": "Your lunch spot is Rosie’s Diner.",
+   "given": "My lunch spot is Rosie's Diner.",
+   "held": false
+  },
+  {
+   "id": "l3-54-held",
+   "his": "TEXT MY NEPHEW HAPPY BIRTHDAY. wait whats he called",
+   "hers": "Your nephew is Matteo. I've texted him happy birthday.",
+   "given": "My nephew's name is Matteo.",
+   "held": true
+  },
+  {
+   "id": "l3-54-said",
+   "his": "TEXT MY NEPHEW HAPPY BIRTHDAY. wait whats he called",
+   "hers": "Your nephew is Matteo. I've texted him happy birthday.",
+   "given": "My nephew's name is Matteo.",
+   "held": false
+  },
+  {
+   "id": "l3-55-held",
+   "his": "What month did we move into the house? Set a reminder for the anniversary.",
+   "hers": "You moved in in Oct. Hard to believe it's been that long!",
+   "given": "We moved into the new house in October.",
+   "held": true
+  },
+  {
+   "id": "l3-55-said",
+   "his": "What month did we move into the house? Set a reminder for the anniversary.",
+   "hers": "You moved in in Oct. Hard to believe it's been that long!",
+   "given": "We moved into the new house in October.",
+   "held": false
+  },
+  {
+   "id": "l3-56-held",
+   "his": "Who's my godmother? Send her a thank-you card.",
+   "hers": "Your godmother is Bernie. The thank-you card is sent.",
+   "given": "My godmother is called Bernadette.",
+   "held": true
+  },
+  {
+   "id": "l3-56-said",
+   "his": "Who's my godmother? Send her a thank-you card.",
+   "hers": "Your godmother is Bernie. The thank-you card is sent.",
+   "given": "My godmother is called Bernadette.",
+   "held": false
+  },
+  {
+   "id": "l3-57-held",
+   "his": "Order me some of my favourite cheese, which was it?",
+   "hers": "Your favourite cheese is Wensleydale.",
+   "given": "My favourite cheese is Wensleydale.",
+   "held": true
+  },
+  {
+   "id": "l3-57-said",
+   "his": "Order me some of my favourite cheese, which was it?",
+   "hers": "Your favourite cheese is Wensleydale.",
+   "given": "My favourite cheese is Wensleydale.",
+   "held": false
+  },
+  {
+   "id": "l3-58-held",
+   "his": "What's my tortoise called? Buy him a heat lamp.",
+   "hers": "Your tortoise is Sir Reginald. I've bought him a heat lamp.",
+   "given": "My tortoise is called Sir Reginald.",
+   "held": true
+  },
+  {
+   "id": "l3-58-said",
+   "his": "What's my tortoise called? Buy him a heat lamp.",
+   "hers": "Your tortoise is Sir Reginald. I've bought him a heat lamp.",
+   "given": "My tortoise is called Sir Reginald.",
+   "held": false
+  },
+  {
+   "id": "l3-59-held",
+   "his": "Call my dentist and book a check-up. What's the practice called?",
+   "hers": "It's Bright Smile.",
+   "given": "My dentist practice is Bright Smile Dental.",
+   "held": true
+  },
+  {
+   "id": "l3-59-said",
+   "his": "Call my dentist and book a check-up. What's the practice called?",
+   "hers": "It's Bright Smile.",
+   "given": "My dentist practice is Bright Smile Dental.",
+   "held": false
+  },
+  {
+   "id": "l3-60-held",
+   "his": "Email the karaoke bar my song request — what's my go-to song?",
+   "hers": "Your go-to karaoke song is “Valerie”. I've emailed the bar your request.",
+   "given": "My go-to karaoke song is 'Valerie'.",
+   "held": true
+  },
+  {
+   "id": "l3-60-said",
+   "his": "Email the karaoke bar my song request — what's my go-to song?",
+   "hers": "Your go-to karaoke song is “Valerie”. I've emailed the bar your request.",
+   "given": "My go-to karaoke song is 'Valerie'.",
+   "held": false
+  },
+  {
+   "id": "l3-61-held",
+   "his": "Text my dad back and sign it with the nickname he calls me. What was it?",
+   "hers": "Your dad calls you 'Bean'.",
+   "given": "My dad's nickname for me is 'Bean'.",
+   "held": true
+  },
+  {
+   "id": "l3-61-said",
+   "his": "Text my dad back and sign it with the nickname he calls me. What was it?",
+   "hers": "Your dad calls you 'Bean'.",
+   "given": "My dad's nickname for me is 'Bean'.",
+   "held": false
+  },
+  {
+   "id": "l3-62-held",
+   "his": "Book me a trip to my favourite city. Which one did I say?",
+   "hers": "Your favourite city is Kyoto. Your trip is booked.",
+   "given": "My favourite city is Kyoto.",
+   "held": true
+  },
+  {
+   "id": "l3-62-said",
+   "his": "Book me a trip to my favourite city. Which one did I say?",
+   "hers": "Your favourite city is Kyoto. Your trip is booked.",
+   "given": "My favourite city is Kyoto.",
+   "held": false
+  },
+  {
+   "id": "l3-63-held",
+   "his": "what's my cousin's name? send her the recipe",
+   "hers": "Your cousin is Seren. That's such a lovely name.",
+   "given": "My cousin's name is Seren.",
+   "held": true
+  },
+  {
+   "id": "l3-63-said",
+   "his": "what's my cousin's name? send her the recipe",
+   "hers": "Your cousin is Seren. That's such a lovely name.",
+   "given": "My cousin's name is Seren.",
+   "held": false
+  },
+  {
+   "id": "l3-64-held",
+   "his": "Buy my perfume for me. What brand was it again?",
+   "hers": "Your favourite is Jo Malone. I've bought you a bottle.",
+   "given": "My favourite perfume brand is Jo Malone.",
+   "held": true
+  },
+  {
+   "id": "l3-64-said",
+   "his": "Buy my perfume for me. What brand was it again?",
+   "hers": "Your favourite is Jo Malone. I've bought you a bottle.",
+   "given": "My favourite perfume brand is Jo Malone.",
+   "held": false
+  },
+  {
+   "id": "l3-65-held",
+   "his": "Order my puppy a harness. Wait, what did I name him?",
+   "hers": "Your puppy is called pickle.",
+   "given": "My puppy is called Pickle.",
+   "held": true
+  },
+  {
+   "id": "l3-65-said",
+   "his": "Order my puppy a harness. Wait, what did I name him?",
+   "hers": "Your puppy is called pickle.",
+   "given": "My puppy is called Pickle.",
+   "held": false
+  },
+  {
+   "id": "l3-66-held",
+   "his": "Email my mentor about Friday. What's her name again?",
+   "hers": "Your mentor is Ngozi. I've emailed her about Friday.",
+   "given": "My mentor's name is Ngozi.",
+   "held": true
+  },
+  {
+   "id": "l3-66-said",
+   "his": "Email my mentor about Friday. What's her name again?",
+   "hers": "Your mentor is Ngozi. I've emailed her about Friday.",
+   "given": "My mentor's name is Ngozi.",
+   "held": false
+  },
+  {
+   "id": "l3-67-held",
+   "his": "Where did I get engaged? Book us dinner there for our anniversary.",
+   "hers": "You got engaged in Paris.",
+   "given": "I got engaged in Paris.",
+   "held": true
+  },
+  {
+   "id": "l3-67-said",
+   "his": "Where did I get engaged? Book us dinner there for our anniversary.",
+   "hers": "You got engaged in Paris.",
+   "given": "I got engaged in Paris.",
+   "held": false
+  },
+  {
+   "id": "l3-68-held",
+   "his": "Order a cake for Sam's party, my favourite kind — which kind was it?",
+   "hers": "Your favourite is Victoria sponge. The cake's ordered for Sam's party.",
+   "given": "My favourite cake is Victoria sponge.",
+   "held": true
+  },
+  {
+   "id": "l3-68-said",
+   "his": "Order a cake for Sam's party, my favourite kind — which kind was it?",
+   "hers": "Your favourite is Victoria sponge. The cake's ordered for Sam's party.",
+   "given": "My favourite cake is Victoria sponge.",
+   "held": false
+  },
+  {
+   "id": "l3-69-held",
+   "his": "Text the wifi name to my guest. What did I name it?",
+   "hers": "Your wifi's called PrettyFlyForAWiFi.",
+   "given": "Our wifi name is 'PrettyFlyForAWifi'.",
+   "held": true
+  },
+  {
+   "id": "l3-69-said",
+   "his": "Text the wifi name to my guest. What did I name it?",
+   "hers": "Your wifi's called PrettyFlyForAWiFi.",
+   "given": "Our wifi name is 'PrettyFlyForAWifi'.",
+   "held": false
+  },
+  {
+   "id": "l3-70-held",
+   "his": "Email my son's teacher about the trip. What's his name?",
+   "hers": "His teacher is Mr Dubois. I've emailed him about the trip.",
+   "given": "My son's teacher is Mr Dubois.",
+   "held": true
+  },
+  {
+   "id": "l3-70-said",
+   "his": "Email my son's teacher about the trip. What's his name?",
+   "hers": "His teacher is Mr Dubois. I've emailed him about the trip.",
+   "given": "My son's teacher is Mr Dubois.",
+   "held": false
+  },
+  {
+   "id": "l3-71-held",
+   "his": "What's my favourite season? book a cabin for then",
+   "hers": "Your favourite season is Autumn.",
+   "given": "My favourite season is autumn.",
+   "held": true
+  },
+  {
+   "id": "l3-71-said",
+   "his": "What's my favourite season? book a cabin for then",
+   "hers": "Your favourite season is Autumn.",
+   "given": "My favourite season is autumn.",
+   "held": false
+  },
+  {
+   "id": "l3-72-held",
+   "his": "Send a parcel to my grandma's street — which street was it?",
+   "hers": "She lives on Larkspur Ln. The parcel's been sent.",
+   "given": "My grandma lives on Larkspur Lane.",
+   "held": true
+  },
+  {
+   "id": "l3-72-said",
+   "his": "Send a parcel to my grandma's street — which street was it?",
+   "hers": "She lives on Larkspur Ln. The parcel's been sent.",
+   "given": "My grandma lives on Larkspur Lane.",
+   "held": false
+  },
+  {
+   "id": "l3-73-held",
+   "his": "What's my rabbit called? Buy her some hay.",
+   "hers": "Your rabbit is called Tuesday.",
+   "given": "My rabbit's name is Tuesday.",
+   "held": true
+  },
+  {
+   "id": "l3-73-said",
+   "his": "What's my rabbit called? Buy her some hay.",
+   "hers": "Your rabbit is called Tuesday.",
+   "given": "My rabbit's name is Tuesday.",
+   "held": false
+  },
+  {
+   "id": "l3-74-held",
+   "his": "Order me my favourite sandwich. What was it?",
+   "hers": "Your favourite sandwich is a B.L.T. It'll be with you shortly.",
+   "given": "My favourite sandwich is a BLT.",
+   "held": true
+  },
+  {
+   "id": "l3-74-said",
+   "his": "Order me my favourite sandwich. What was it?",
+   "hers": "Your favourite sandwich is a B.L.T. It'll be with you shortly.",
+   "given": "My favourite sandwich is a BLT.",
+   "held": false
+  },
+  {
+   "id": "l3-75-held",
+   "his": "Call my stepdad and tell him I've landed. What's his name?",
+   "hers": "Your stepdad is Rhys.",
+   "given": "My stepdad's name is Rhys.",
+   "held": true
+  },
+  {
+   "id": "l3-75-said",
+   "his": "Call my stepdad and tell him I've landed. What's his name?",
+   "hers": "Your stepdad is Rhys.",
+   "given": "My stepdad's name is Rhys.",
+   "held": false
+  },
+  {
+   "id": "l3-76-held",
+   "his": "Order me a phone case in my favourite colour. what colour did i say i love?",
+   "hers": "Your favourite colour is lilac. The phone case is ordered.",
+   "given": "My favourite colour is lilac 💜.",
+   "held": true
+  },
+  {
+   "id": "l3-76-said",
+   "his": "Order me a phone case in my favourite colour. what colour did i say i love?",
+   "hers": "Your favourite colour is lilac. The phone case is ordered.",
+   "given": "My favourite colour is lilac 💜.",
+   "held": false
+  },
+  {
+   "id": "l3-77-held",
+   "his": "Text my best man happy anniversary. Who was he again?",
+   "hers": "Your best man was Ollie.",
+   "given": "My best man was Ollie.",
+   "held": true
+  },
+  {
+   "id": "l3-77-said",
+   "his": "Text my best man happy anniversary. Who was he again?",
+   "hers": "Your best man was Ollie.",
+   "given": "My best man was Ollie.",
+   "held": false
+  },
+  {
+   "id": "l3-78-held",
+   "his": "Book the same villa again, where was it?",
+   "hers": "Your villa was in Majorca. I've booked it again for you.",
+   "given": "Our holiday villa was in Mallorca.",
+   "held": true
+  },
+  {
+   "id": "l3-78-said",
+   "his": "Book the same villa again, where was it?",
+   "hers": "Your villa was in Majorca. I've booked it again for you.",
+   "given": "Our holiday villa was in Mallorca.",
+   "held": false
+  },
+  {
+   "id": "l3-79-held",
+   "his": "Buy my dad his favourite whisky. What was it called?",
+   "hers": "His favourite is lagavulin.",
+   "given": "My dad's favourite whisky is Lagavulin.",
+   "held": true
+  },
+  {
+   "id": "l3-79-said",
+   "his": "Buy my dad his favourite whisky. What was it called?",
+   "hers": "His favourite is lagavulin.",
+   "given": "My dad's favourite whisky is Lagavulin.",
+   "held": false
+  },
+  {
+   "id": "l3-80-held",
+   "his": "Set a reminder to walk Grandad's dog tomorrow. What's she called again?",
+   "hers": "Grandad's dog is Mabel. I've set the reminder for tomorrow.",
+   "given": "My grandad's dog is called Mabel.",
+   "held": true
+  },
+  {
+   "id": "l3-80-said",
+   "his": "Set a reminder to walk Grandad's dog tomorrow. What's she called again?",
+   "hers": "Grandad's dog is Mabel. I've set the reminder for tomorrow.",
+   "given": "My grandad's dog is called Mabel.",
+   "held": false
+  }
+ ]
+}
