@@ -966,3 +966,9 @@ No assertion failed. testNewScreensPassTheAuditLargestDark passed in 787 s. test
 Why: The job log of run 49050320424 on claude/v15-easy-setup 4dc869a8 (code 582373f3), read 2026-12-13.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-139 Hand-over build is now IPA run 49056610660 on a6356f0a: 183.6 MB of 200, artifact 16652401645; batch 23 (true-word B) pu
+IPA run 49056610660 on a6356f0a: success; .ipa 183.6 MB (limit 200.0, 16.4 to spare; artifact Amika-unsigned-ipa 16652401645, 183579818 bytes, kept to 2027-01-12); iPhone app without the Watch app 167.9 MB compressed, 212.2 MB installed; Watch app 15.7 MB compressed, 35.1 MB installed; the checker's line ok (no private file names, every bundled model file). It carries ways-in's links and crisis card window, the Settings crisis footer scoped to this iPhone, and true-word A2; it does not carry true-word B. phone-ship moves QUICKSTART, KNOWN_ISSUES and TESTFLIGHT_DAY to this run. Batch 23: true-word B 2140168a merged as e76c4599; gate full69 ALL PASSED (scripts 617, amika-brain 3250, evals 405, art 257, tools 25, memory 299 + 46, Bridge 3704, Swift 2888 tests in 523 suites); pushed. B changes AmikaCore and amika-brain only, so no Compile was run for it; the first Mac build of B is the next Compile or IPA on the lead: not measured yet. On a real iPhone and Watch: not measured.
+Why: The IPA job's log and gate log full69, read 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
