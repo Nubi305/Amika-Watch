@@ -189,7 +189,7 @@ Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sl
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
 Unsure (self-check): The note says any sleep chained with other……
 
-<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4259 agent","119471bb:L4420 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4259 agent","119471bb:L4420 agent"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## D-2527 A read that loses to her turn's timer is cancelled and keeps nothing
 Decision: when her turn's timer beats the query, the query is cancelled, its task must not write a vector or touch the ranker afterwards, and the proposer returns only after it has stopped. The read now stops at the next layer of the window it is reading.
@@ -223,3 +223,43 @@ Tried: measuring the memory of 2000 vectors seeded into a fresh ranker reported 
 On Linux release with the real files (task b121iabp2, exit 0): MEANING_RECALL_TIME fill 59.97, 51.75, 49.26 ms a fact (3 runs of 64, batches of 8). Proposals over 2000 facts with the ask read now: p50 60.16 ms, p95 61.68 ms, max 61.83 ms; 25 of 50 at or over the 60 ms wait. Ranking alone (ask read before): p50 2.77 ms, p95 4.46 ms. MEANING_RECALL_MEMORY linux: 2000 vectors read and seeded give resident +6392 KiB (2000 x 384 floats = 3000 KiB of numbers). Phone and Apple numbers are not measured.
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4655 tool"],"by":["claude-code"]} -->
+
+## D-2529 Recall caps the proposed rows at K = 3; the proposer offers up to 16
+Decision: recall takes at most `MemoryProposal.most` (3) proposed rows beyond the rows words chose; the proposer offers up to `MeaningRecall.offered` = 16, best first.
+Why: phone-memory's cap 4533cab5 on the lead at 90dcb22e (MemoryProposal.most = 3, 590 recalls, 0 displaced) moved the limit into recall, so the proposer can offer more and recall takes the K = 3.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4855 tool","119471bb:L4867 agent","119471bb:L4868 agent","119471bb:L4909 agent"],"by":["claude-code"]} -->
+
+## D-2530 Full gate stopped and the lead's 90dcb22e merged before testing further
+Decision: stop the running full gate (b3ghasv6q) and merge origin/claude/epic-brown-wgr4lg at 90dcb22e before testing further.
+Why: the lead pushed 90dcb22e while the gate ran, which made it stale; the lead's message said: "Merge it, raise the offer, gate, push [skip ci], then your REQUEST line for one Compile."
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4841 agent","119471bb:L4842 agent","119471bb:L4845 tool"],"by":["claude-code"]} -->
+
+## F-build-2508 A merge during a release build stops the timing run with no numbers
+The release timing run (task b1r2t72t9) produced no numbers: the merge of origin/claude/epic-brown-wgr4lg changed a source file while the test was building, so the run stopped. Re-run the timing after the merge with no source edits during the build.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4928 agent","119471bb:L4845 tool"],"by":["claude-code"]} -->
+
+## F-build-2509 check_all removes AmikaCore/.build after package-source merges
+The lead's check_all has a 'swift build folder' step (F-build-112): when a merge since the last build changed AmikaCore's package sources, it removes AmikaCore/.build by itself, so no hand cleaning is needed. The first run after such a merge does one clean build.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4833 tool"],"by":["claude-code"]} -->
+
+## F-ci-2504 Compile's Mac job cannot give the Apple meaning timing without model-file steps
+The Compile workflow's Mac test job runs a debug build without the crisis screen or meaning factors file, so MeaningRecallTimingTests prints its 'not measured' line there. A real Apple number needs model-file steps like the CRISIS_SCREEN_FILE export in .github/workflows/intel-mac.yml (line 541) added to the Compile workflow. The agent proposed this to the lead and did not edit the workflow.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4766 tool","119471bb:L4827 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2524 Meaning recall costs measured on Linux (not the iPhone)
+Measured on Linux (4 cores, release build, real files; MeaningRecallTimingTests): filling takes 50 to 60 ms a fact (49.3, 51.8, 60.0 ms over three runs of 64, batches of 8); 2,000 facts add 6.4 MB of memory; 25 of 50 asks hit the 60 ms limit and went by words alone. Not measured: all of this on the iPhone; first sound with and without meaning; battery and heat.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4801 agent","119471bb:L4827 agent"],"by":["claude-code"]} -->
+
+## F-build-2510 AmikaCore's test build takes about 260 s on this Linux PC
+Replaces F-build-2600.
+
+`swift build --build-tests` in AmikaCore/ on this Linux PC printed `Build complete! (260.23s)` when run in the background. The Bash tool's foreground maximum is 600 s, so a 260 s build fits in a foreground run, but a background run with its output file read afterwards is still the safer choice.
+Corrected 2026-12-13 by the self-check (L4796); it said: "`swift build --build-tests` in AmikaCore/ on this Linux PC printed `Build complete! (260.23s)` when run in the background. A foreground run piped to grep hit the Bash tool's 120 s limit and was moved to the background; use a background run…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4796 tool"],"by":["claude-code"]} -->

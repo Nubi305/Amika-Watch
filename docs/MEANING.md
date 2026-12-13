@@ -488,6 +488,9 @@ and a proposed line that holds a chosen one is left out. This branch adds the pr
   - 2,000 facts' vectors add 6.4 MB resident (+6,392 KiB; 3,000 KiB of it is the numbers);
   - proposals over 2,000 facts with the ask read in the turn: p50 60.2 ms, p95 61.7 ms, max 61.8 ms; 25 of 50 asks hit
     the 60 ms limit and went by words alone. The ranking alone: p50 2.8 ms, p95 4.5 ms.
+  - the ask read alone (the encoder's query, gate free, 50 asks, two runs): p50 60.7 and 62.3 ms, p95 80.2 and 83.5 ms,
+    max 86.1 ms. On Linux the read alone is over the 60 ms wait more often than not; that is why about half the asks
+    went by words alone (25 and 31 of 50 in those two runs).
 - The lead's ruling on the wait: the 60 ms wait stays and the ask is not read earlier for now. The Compile's core-mac job
   prints the ask read alone (p50, p95, max over 50 asks) when the real files are there, and otherwise a line that says
   "not measured on Apple hardware". If p95 there is well under 60 ms, 60 ms stands. If not, the next step is reading
