@@ -313,12 +313,26 @@ struct LiteBanner: View {
     }
 }
 
-extension View {
-    /// The Lite line above this view, taking its own room (as demoModeBanner does).
-    func liteBanner(_ on: Bool) -> some View {
+/// Where the Lite line goes. At the accessibility sizes, stacked, it still measured 308 pt of an 874 pt window (35%,
+/// Compile 49060850008) against the lead's bar of a third, and left Settings and Pair a band of 341 pt: there it is
+/// on Home only. At the other sizes it stays above every tab.
+private struct LiteBannerSlot<Content: View>: View {
+    let on: Bool
+    let home: Bool
+    let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
         VStack(spacing: 0) {
-            if on { LiteBanner() }
-            self
+            if on && (home || !typeSize.isAccessibilitySize) { LiteBanner() }
+            content
         }
+    }
+}
+
+extension View {
+    /// The Lite line above this view, taking its own room (as demoModeBanner does); `home`: shown at every size.
+    func liteBanner(_ on: Bool, home: Bool = false) -> some View {
+        LiteBannerSlot(on: on, home: home, content: self)
     }
 }
