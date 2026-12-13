@@ -249,13 +249,14 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4884 agent","e16b16d4:L4885 agent"],"by":["claude-code"]} -->
 
 ## D-2220 Speaks-first round 5: later words settle a thing; a thing is named only when whole, a part by its day
-Decision: his later words settle a thing: his talk turns and his own 'said' rows under other keys count (not learned rows, not the row's own key). A wish (morning of the day) is dropped when a later word names the thing and calls it off; an ask (after the day) is dropped when a later word names the thing on or after its day, or calls off anything. A thing is named only when whole (closed test: not ending in an ordinal, count, 'of', determiner or bare adjective; not followed by 'of', 'before', 'after' or 'up'; within the word limit). A part is named by its day only ('Good morning. Thinking of you today.', 'How did today go?'); an undated part opens nothing. The gate passes only these exact fixed no-thing forms.
+Decision: a thing is taken only from the oldest row of his that carries its day (not a learned row); a later row about the same event adds no thing and replaces none. A wish (morning of the day) is dropped when a later word of his calls it off; an ask (after the day) is dropped when a later word names the thing on or after its day, or calls off anything. A sentence with no event of his is never a thing (a quiet window, her channel, a feeling, a habit, a closed place). A thing is named only when whole (closed test: not ending in an ordinal, count, 'of', determiner or bare adjective; not followed by 'of', 'before', 'after' or 'up'; within the word limit). A part is named by its day only ('Good morning. Thinking of you today.', 'How did today go?'); an undated part opens nothing. The gate passes only these exact fixed no-thing forms.
 Counts on 0cc09875 for the 60 made-up rows: 52 whole, 5 by day, 3 silent, 0 cut. 'year 11 prom' is now silent (see the round 5 time-word decision).
 Why: the lead's round 5 items.
 Accepted: an 'it's off' about something else can cost a pending line; staying quiet is the safe failure.
 Rejected: not stated.
+Corrected 2026-12-13 by the self-check (L5603); it said: "Decision: his later words settle a thing: his talk turns and his own 'said' rows under other keys count (not learned rows, not the row's own key). A wish (morning of the day) is dropped when a later word names the thing and calls it off; a…"
 
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["e16b16d4:L5081 agent","e16b16d4:L5092 agent","e16b16d4:L5116 tool","e16b16d4:L5125 agent","e16b16d4:L5159 agent","e16b16d4:L5170 agent","e16b16d4:L5281 tool","e16b16d4:L5288 agent","e16b16d4:L5301 tool","e16b16d4:L5330 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["e16b16d4:L5092 agent","e16b16d4:L5116 tool","e16b16d4:L5125 agent","e16b16d4:L5159 agent","e16b16d4:L5170 agent","e16b16d4:L5281 tool","e16b16d4:L5288 agent","e16b16d4:L5301 tool","e16b16d4:L5330 agent","e16b16d4:L5603 agent"],"by":["claude-code"]} -->
 
 ## F-build-2203 SpeaksFirst.check: closedMorning must come before opener in the call
 Tried: calling SpeaksFirst.check(...) with opener: before closedMorning: true failed to compile with: error: argument 'closedMorning' must precede argument 'opener'. Worked: moving closedMorning before opener in the argument list (SpeaksFirstRound5Tests.swift).
@@ -284,3 +285,25 @@ Accepted: 'year 11 prom' now stays silent, which is the safe failure. The 60-row
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L5274 tool","e16b16d4:L5279 agent","e16b16d4:L5281 tool","e16b16d4:L5288 agent","e16b16d4:L5301 tool","e16b16d4:L5305 agent"],"by":["claude-code"]} -->
+
+## D-2224 Speaks-first round 6: a thing comes only from the row that carries its day
+Decision: a thing is taken only from the oldest row of his that carries the day (not a learned row); a later row about the same event adds no thing and replaces none. A sentence with no event of his is never a thing (a quiet window, her channel, a feeling, a habit, a closed place). An ordinal or number with no head noun is silent; an ordinal-led thing with a phrase after it is named only by its day (e.g. 'first day at the new job' gives 'How did Monday go?'). Subject-less talk such as 'have a job interview tomorrow' is read.
+Why: the lead's round 6 items, after phone-eval's hand-judged round 5 run named the thing wrong in 3 states: a bare ordinal became the thing, a feeling said later became the thing, and a quiet-window sentence was read as an event.
+Rejected: not stated.
+Why: phone-eval's round 5 run failed in three specific ways: a bare "second" became the thing, "still dreading it" said later became the thing, and "no pings before nine" was read as an event.
+Why subject-less talk is read: writing the tests needed widening, so "have a job interview tomorrow" (no "I") is now read, and "doctors appointment" is not taken as another person.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["e16b16d4:L5467 tool","e16b16d4:L5475 agent","e16b16d4:L5485 agent","e16b16d4:L5594 tool","e16b16d4:L5603 agent"],"by":["claude-code"]} -->
+
+## D-2225 Speaks-first: casual ask with no subject stays a known gap until phone-eval's rerun
+Decision: 'need some space' (no 'I') is not read as an ask for space by SpeaksFirstSpace.asks. It is pinned in Tests/AmikaCoreTests/SpeaksFirstCheckInSpaceTests.swift (aCasualAskWithNoSubjectIsAKnownGap) and no pattern was added. The one check-in after a flag still comes (D-452); only the hold on her other lines is missed.
+Why: the lead's message: 'Until they are back: no new patterns, no new code on this branch.'
+Rejected: adding the pattern at once, because of that freeze; the rule for it is the lead's to make after the rerun.
+Why the gap was found: writing the D-443 and D-452 named tests turned up that "need some space" (no "I") is not read as an ask for space.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["e16b16d4:L5345 tool","e16b16d4:L5387 tool","e16b16d4:L5391 agent","e16b16d4:L5392 agent","e16b16d4:L5410 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-2203 A casual ask with no subject is not read as an ask for space
+SpeaksFirstSpace.asks does not read 'need some space' (no 'I' before it) as an ask for space. Found by writing the D-443 / D-452 named tests in both wordings; the test failed with: Expectation failed: SpeaksFirstSpace.asks(ask.casual -> "need some space"). The one check-in after a flag still comes; only the hold on her other lines is missed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5387 tool","e16b16d4:L5391 agent","e16b16d4:L5392 agent"],"by":["claude-code"]} -->
