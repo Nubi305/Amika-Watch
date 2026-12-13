@@ -114,6 +114,17 @@ def screen_on_talks(values: dict[str, str]) -> str:
             f"late {count(values, 'pocket.screen.late') or 0} of {timed} (after the {SCREEN_WAIT_MS / 1000:.0f} s wait)")
 
 
+def screen_with_meaning_fill(values: dict[str, str]) -> str:
+    """Crisis reads while meaning vectors fill (docs/MEANING.md, crisis-reach's check): p95 with the fill beside it and
+    alone, and how many reads were timed with the fill. Not measured until the app writes the meaning.* keys."""
+    timed = count(values, "meaning.screen_with_fill.timed")
+    with_fill, alone = number(values, "meaning.screen_with_fill.p95_ms"), number(values, "meaning.screen_alone.p95_ms")
+    if not timed or with_fill is None:
+        return "not measured"
+    return (f"p95 {fmt(with_fill, ' ms')} with a fill ({timed} reads), alone "
+            + (fmt(alone, " ms") if alone is not None else "not measured"))
+
+
 def screen_on_script(values: dict[str, str]) -> str:
     """The crisis screen on the scripted turns: p95 and how many took longer than a Talk's wait."""
     turns = count(values, "script.turns") or 0
@@ -182,6 +193,7 @@ def answers(values: dict[str, str]) -> dict[str, str]:
         "first_sound_talk_unlocked": p50_p95("pocket.first_voice_unlocked_median_ms", "pocket.first_voice_unlocked_p95_ms"),
         "first_sound_talk_locked": p50_p95("pocket.first_voice_locked_median_ms", "pocket.first_voice_locked_p95_ms"),
         "crisis_screen_on_talks": screen_on_talks(values),
+        "crisis_screen_with_meaning_fill": screen_with_meaning_fill(values),
         "talks_locked": answered("pocket.locked_talks", "pocket.locked_answered", "pocket.locked_failed"),
         "talks_background": answered("pocket.background_talks", "pocket.background_answered", "pocket.background_failed"),
         "battery": "not measured" if battery_ends(values).endswith("not measured") else battery_ends(values),

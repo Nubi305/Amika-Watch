@@ -407,6 +407,25 @@
      "size": 77266688
     }
    ]
+  },
+  {
+   "id": "meaning_factors",
+   "name": "Meaning factors (the crisis adapter's low-rank factors: with the screen's file, bge-small-en-v1.5 again)",
+   "role": "meaning",
+   "licence": "MIT",
+   "licence_url": "https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+   "delivery": "bundled",
+   "owner": "phone-meaning",
+   "version": "meaning-factors-3ad3fbaa-fp16",
+   "files": [
+    {
+     "local": "meaning/meaning-factors-3ad3fbaa-fp16.bin",
+     "built_by": "amika-watch-bridge/tools/export_meaning_factors.py",
+     "url": "",
+     "sha256": "377cdf72e25745b52754ca1651b4163bba71b7bc2751a804759effff50674b0f",
+     "size": 2669440
+    }
+   ]
   }
  ]
 }

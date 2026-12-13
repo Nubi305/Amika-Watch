@@ -145,8 +145,8 @@ import Testing
         #expect(talkGuard.contains("case .dropped(refuse: true), .refused(refuse: true):\n                refuseDuringWipe(id: chunk.id, sessionId: chunk.sessionId, typed: nil)"))
         // After round 53 the door keeps the rules (WatchTurnDoor): the same guards, word for word but the names.
         let door = try WatchTurnDoorMoveTests.door()
-        #expect(door.contains("guard !dropped.contains(chunk.id), !DeleteAll.saidBefore(chunk.timestamp, wipeStartedAt: wipeStartedAt) else {"))
-        #expect(door.contains("guard !DeleteAll.saidBefore(startedAt, wipeStartedAt: wipeStartedAt) else { dropped.insert(id); return }"))
+        #expect(door.contains("guard droppedAt[chunk.id] == nil, !DeleteAll.saidBefore(chunk.timestamp, wipeStartedAt: wipeStartedAt) else {"))
+        #expect(door.contains("guard refusing[id] == nil, !DeleteAll.saidBefore(startedAt, wipeStartedAt: wipeStartedAt) else {\n            if refusing[id] != nil { refusing[id]?.heardAt = now } else { droppedAt[id] = now }"))
         #expect(door.contains("if runs.begin() { wipeStartedAt = now }"), "only the first run sets the start")
         #expect(try Self.body("deleteAllMyData").contains("watchDoor.wipeBegins(at: Date())"))
         let refuse = try Self.body("refuseDuringWipe")
