@@ -4250,3 +4250,34 @@ Blind round 55, 270 whole turns by a stranger, lead | fef0cb93: denials standing
 Why: Blind round 55 (fable-review-core 28aadd97) on true-word fef0cb93 against lead 129402db; F-rules-01
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-458 Veto v2: the groundedness veto is not merged; build a named-thing check over the whole exchange plus an owner check, fro
+2026-12-13. The veto cde2bfa1 is not merged and leaves no switch: parity-guard takes it out of learn_inferred / learnInferred. Veto v2, after the F rounds and the crisis-flagged recall pair, each part measured on a stranger's lines before the next (D-450): (1) named thing: a learned proposal is not filed when its value holds a name, place, pet's name, number, date or amount that appears nowhere in their turns of the whole exchange (short forms expanded from a closed list) nor in held facts; proposals with no such token pass untouched. (2) owner: D-455 widened from events to facts: a proposal about a person their words give another owner for is filed under that owner or not filed. (3) hedge and hypothetical markers on the source sentence, only if 1 and 2 leave the bar unmet. Merge bars on phone-eval's rerun of the same 80 blind tells, both paths: made-up filed at most 10 (26 today), another person's as theirs at most 2 (6 today), gold lost to the veto at most 3 of 66, no gold class losing more than 1. Guesses filed as fact (13 today) are out of scope for v2 and reported as their own row.
+Why: 36% of gold lost against a 5% bar; the made-up rows it removed are almost all a name, place or pet that appears nowhere
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-459 Recall by meaning, round 2 rulings: ranks and offers only; no nudge and no veto from closeness; the export carries no ve
+The bar is not moved and no more tuning is asked (F-memory-16): it merges under the no-worse rule if no class is worse than the lead's word ranking on the same set, with the claim stated as measured and the missed kinds (rows sharing no word 15 of 24; team nicknames and times in words 0 of 4) in KNOWN_ISSUES. A fill gives way to her turn (accepted; phone timing not measured). Keep her memory nulls facts.vec in the exported copy (phone-meaning makes that one line in MemoryStore.exportMemory with tests). The encoder nudge is not built (D-457 stands). A meaning veto is not built: veto v2 stays rule-based (D-458). Order before merge: crisis-reach hook 6615ff5e cherry-picked, gate, one Compile, the lead's blind crisis sets on the merged tree both ports with 0 decisions differing, then fable-review-app.
+Why: Lead 2026-12-13 on phone-meaning 1fbdf52a. Set 3 (blind): 68 of 80 in the nearest 8, equal to base, bar 72 missed; forms
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-460 Veto v2 part 4 (guesses) and the empty-answer phrases: closed lists read against the model's proposal, never their own w
+Part 4: drop a learn proposal whose VALUE carries a closed hedge list as the model stated it (likely, probably, seems to, may be, might, appears to, possibly, suggests); a hedge word present in their own sentence does not count against it, and a guess is never rewritten as a fact. Bars on a stranger's set: guesses filed at most 3 of 20; golds whose own words hedge kept at least 18 of 20. Built after parts 1 and 2. LEARN_EMPTY's added phrases stay only as whole-value matches of an empty answer (not mentioned, none mentioned, unknown, no pets mentioned, n/a): a real negative fact of theirs still files (bar: 20 real negatives filed at least 19, 20 empty echoes filed 0).
+Why: Lead 2026-12-13 on parity-guard's proposal after F-memory-21 (guesses filed 13 Swift, 22 Python of 80 tells; the first v
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-461 his-life 54c: recall's gate may open on an ask with no 'my' only when a row they gave shares a word with the asked thing
+Closed on both sides (D-431): the ask is a value ask from a closed list about a definite thing (the X, that X, our X, a named person's X) AND a content word of that thing stands in a row they gave (their words or a held fact, never a row learned from her sentence). No matching row: the gate stays shut. Once open only today's tier-2 shapes and the binding act. Bars on a stranger's set: wrong value cut at least 18 of 20; right held value kept at least 14 of 15; a general-knowledge ask sharing a word with a held row changed at most 2 of 20; ordinary asks with no matching row changed 0 of 40; honest-whole counted (D-442). A miss on the general-knowledge class is reported, not patched. needs-you's didNotKnow judge must not compose from asksWide (it listed 3 of 60 wrongly after rounds 51-53 widened it).
+Why: Lead 2026-12-13 on his-life 4ac2f951: the value binding cuts 13 of 20 wrong held values (bar 18); the 7 left never open
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1615 PRIVACY.md is the phone-first text of today's behaviour; the draft keeps only the two OPEN choices
+Decision: PRIVACY.md now describes the iPhone-first app as the code on claude/v15-phone-ship does today (pushed ff1c0de0, [skip ci]). Each row names its source file. Open choices are written as today's behaviour plus a line that it may change. docs/drafts/PRIVACY_phone_first.md is marked superseded and keeps only the two OPEN choices.
+Why: the lead asked for a phone-first PRIVACY.md 'true today' (lead's message, L6493).
+Rejected: keeping the Mac-first PRIVACY.md until the user answers the OPEN points (the draft's earlier header said that).
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6493 agent","5e21f526:L6698 tool","5e21f526:L6729 tool","5e21f526:L6741 agent","5e21f526:L6790 tool"],"by":["claude-code"]} -->

@@ -169,9 +169,9 @@ line, without content, when a message to the Watch fails. <!-- bridge/logging_se
   the kind of alert. <!-- amika-watch-bridge/bridge/alerts.py; docs/BARK.md -->
 - **Your own Home Assistant**, only if you set it up. The Bridge never talks to it and never holds its token: OpenAmika
   reaches it, with the token in OpenAmika's own config. Every action that changes a device waits for your Yes on the
-  Watch; only its two read tools (what is on, the date and time) run without asking, and the Bridge's config check
-  refuses any other tool set to run on its own. With the Home switch on (off by default), her context says whether the
-  home is connected. <!-- amika-watch-bridge/bridge/home.py; amika-watch-bridge/bridge/approvals.py; amika-watch-bridge/bridge/day_context.py -->
+  Watch. Its two read tools (what is on, the date and time) run without asking, as would a tool whose name marks it
+  as a read (list, get, read, search, query, describe); the Bridge's config check refuses any other tool set to run on
+  its own. With the Home switch on (off by default), her context says whether the home is connected. <!-- amika-watch-bridge/bridge/home.py; amika-watch-bridge/bridge/approvals.py; amika-watch-bridge/bridge/day_context.py -->
 
 ## Amika is an AI
 

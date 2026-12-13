@@ -195,3 +195,9 @@ true-word sha A 1dd3663b (#20 + the held flag; gate green, Swift 2861 in 517), o
 Why: Records the worker's own numbers before the blind round, and closes class c for true-word
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-16 true-word blind round 56 (fable-review-core): right held value replaced 6 to 1 of 30, but a false deed stands with an or
+fable-review-core round 56 (d4f639d7; 155 turns by a stranger + 15 of the reviewer's; real store, pinned clocks; Swift = Python 0 of 170 on each sha and on a local merge onto 53dc38c9, which gives the same words as 1dd3663b on all 170). Lead 53dc38c9 | 1dd3663b: right held value replaced 6 | 1 of 30; wrong value standing 7 | 7 of 15 on a clean store and 9 | 9 of 15 on a clash store (same rows; when the wrong value equals another held value, bare amounts and colours stand 6 of 6; a cut wrong value is replaced by the held one 0 of 14); made-up value stands 1 | 1 of 30; deed claim standing 2 | 3 of 20, the right value gone with the claim 12 | 6, with an order in the same message the claim stands 0 | 1 of 10; ordinary changed 0 | 0 of 15; honest 'I don't know' changed 4 | 4 of 15; owner order 0 | 0. Reviewer's verdict: merge, 56-1 MUST carried to sha B. Lead's ruling 2026-12-13: not merged as 1dd3663b, because it sits on fef0cb93 (kept out by D-457) and class 4 with an order is worse in the harm class against the stated bar 'no count worse'. true-word builds sha A2 = the lead + only #20 and the held flag + the 56-1 fix from closed parts; the reviewer reruns round 56's harness on it; merge when right value replaced is at most 1 of 30, a deed claim stands on at most 2 of 20 and 0 of 10 with an order, and no other count is worse than the lead.
+Why: The reviewer's counts and the lead's ruling on them
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
