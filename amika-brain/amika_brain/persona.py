@@ -24,6 +24,13 @@ from .emotion import DEFAULT_EMOTION, resolve_emotion
 PERSONA_DIR = Path(__file__).resolve().parent / "persona"
 MAX_SEGMENTS = 4
 MAX_SEGMENT_CHARS = 320
+# A full stop that does not end her sentence: a title before a word ("Dr. Okafor", "Mr. and Mrs."), the stops inside
+# "e.g.", "i.e.", "a.m." and "p.m.", "e.g." / "i.e." / "vs." before anything, "etc." / "a.m." / "p.m." going on in lower
+# case, "No." before a number. Her reply is cut into sentences with it (her first sentence, and the care rules'
+# sentences), so the words before such a stop are never a sentence of their own (BrainRules.personaNotAnEnd in Swift).
+NOT_AN_END = (r"\b(?:Dr|Mr|Mrs|Ms|Prof|St|DR|MR|MRS|MS|PROF|ST|dr|mr|mrs|ms|prof|st)\.(?=\s+[A-Za-z0-9])"
+              r"|\b(?:e\.g|i\.e|vs)\.(?=\s)|\b(?:etc|a\.m|p\.m|A\.M|P\.M)\.(?=\s+[a-z])"
+              r"|\b(?:[aApP]\.(?=[mM]\.)|e\.(?=g\.)|i\.(?=e\.))|\b(?:No|no|NO)\.(?=\s*\d)")
 NOTE_LEAD = "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) "
 
 
@@ -479,7 +486,10 @@ class SegmentStream:
         """Where her first sentence ends in an open quote, once the next one has started (as the Bridge splits
         sentences: bridge/emotion.split_sentences); None while it may still go on, or when a stage direction is open."""
         ends = r"[.!?…]+(?=\s+\S)|[。！？]+(?=\S)" + (r"|[,;:—–]+(?=\s+\S)|[、，]+(?=\S)" if clause else "")
+        stops = {m.end() for m in re.finditer(NOT_AN_END, inner)}
         for m in re.finditer(ends, inner):
+            if m.group() == "." and m.end() in stops:
+                continue  # "Dr." before a name, "e.g.": her sentence goes on
             head = inner[:m.end()]
             if head.count("(") != head.count(")") or head.count("*") % 2 or head.count("（") != head.count("）"):
                 continue

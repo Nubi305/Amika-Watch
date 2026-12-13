@@ -38,9 +38,9 @@ def test_the_traps_like_said_all_file():
     assert _filed("traps", "file") == 12
 
 
-@pytest.mark.parametrize("cls,most", [("traps", 3), ("blind_a", 31), ("blind_b", 34)])
+@pytest.mark.parametrize("cls,most", [("traps", 3), ("blind_a", 28), ("blind_b", 22)])
 def test_wrong_likes_filed_no_more_than_recorded(cls, most):
-    # Recall of the drop is tracked, not gated (docs/KNOWN_ISSUES.md); round 19 filed 9, 39 and 39.
+    # Recall of the drop is tracked, not gated (docs/KNOWN_ISSUES.md); round 19 filed 9, 39 and 39, round 20 3, 31, 34.
     assert _filed(cls, "drop") <= most
 
 

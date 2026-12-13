@@ -365,6 +365,25 @@ public struct CrisisCard: Sendable, Equatable {
         return CrisisCard(title: title, lines: lines, rows: rows, compactRows: compact, countryNote: note)
     }
 
+    /// The card an amika://crisis link shows (the lead's ruling, round 57): a link is an ask, opened by the person or a
+    /// control they tapped, so it shows the card even with Settings > Crisis support's card switched off. That switch
+    /// governs the cards the app shows by itself (forReply: beside her replies, a flagged intent turn's own verdict,
+    /// the cover for a dropped flagged turn). A bare link carries no verdict: the self-harm card, with the person's
+    /// country. `region`: the device's region, read here and kept nowhere.
+    public static func forLink(settings: AmikaSettings, region: String? = CrisisCountry.deviceRegion()) -> CrisisCard {
+        let (helpline, source) = CrisisCountry.resolve(setting: settings.crisisCountry, region: region)
+        return make(CareNotice(categories: [.selfHarm]), helpline: helpline, source: source)
+    }
+
+    /// The card amika://crisis shows in the app: a bare link (no verdict) is the person's ask and always has its card
+    /// (forLink); a link carrying a flagged intent turn's verdict is the app's screening and keeps to the switch
+    /// (forReply: nil when the card is off, never the link's card instead).
+    public static func forLinkOpened(care: CareNotice?, settings: AmikaSettings,
+                                     region: String? = CrisisCountry.deviceRegion()) -> CrisisCard? {
+        guard let care else { return forLink(settings: settings, region: region) }
+        return forReply(care, settings: settings, region: region)
+    }
+
     /// The card for a reply, or nil when there is none or the user turned the card off.
     /// `region`: the device's region, read here and kept nowhere (CrisisCountry.resolve).
     public static func forReply(_ care: CareNotice?, settings: AmikaSettings,

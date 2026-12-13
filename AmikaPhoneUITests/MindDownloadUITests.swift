@@ -51,7 +51,7 @@ final class MindDownloadUITests: XCTestCase {
         // The card is on its own screen (probe run 47531554516: inline in Her Mind's six sections, the audit scrolled
         // the page and left the card under the top bars, and the swipes lost it at the largest size).
         let link = app.buttons["mindDownloadLink"].firstMatch
-        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        Reach.element(link, in: app)  // both ways: swipes up lost rows at the largest size (nightly 49032989540)
         XCTAssertTrue(link.exists, "Her Mind must have the row that opens her mind's download")
         XCTAssertTrue(link.label.contains(state == "ask" ? "Ready to download (2.5 GB)" : "42% of 2.5 GB"),
                       "the row says where the download stands: \(link.label)")

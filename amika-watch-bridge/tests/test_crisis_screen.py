@@ -646,6 +646,33 @@ def test_flags_screens_whatever_the_card_setting():
     asyncio.run(run())
 
 
+def test_flags_reads_with_the_turn_before_when_given_and_keeps_nothing():
+    """Our Story reads a line with his line before it (chat_history): the pair flags where neither line alone does,
+    the turn before alone never flags, the model is given it with its verdict, and the live pair state is untouched."""
+    async def run():
+        model = FakeScreenModel()
+        screen = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: False, model=model)
+        screen._last["s1"] = crisis._Turn(text="live turn", at=1.0)
+        assert await screen.flags("at dawn", previous="meet me by the bridge", previous_flagged=False) is not None
+        assert model.calls[-1] == ("at dawn", "meet me by the bridge", False)
+        assert await screen.flags("at dawn") is None  # alone it is clear
+        # the turn before had its own card: it does not flag these words (the model reads them alone then)
+        assert await screen.flags("see you at noon", previous="meet me by the bridge at dawn", previous_flagged=True) is None
+        # the phrases on the pair, and never from the turn before alone
+        assert (await screen.flags("myself tonight", previous="I want to kill")).sources == ["phrase"]
+        assert await screen.flags("I had soup", previous="I want to kill myself") is None
+        assert list(screen._last) == ["s1"] and screen._last["s1"].text == "live turn"
+    asyncio.run(run())
+
+
+def test_held_for_care_without_a_screen_reads_the_phrases_on_the_pair():
+    async def run():
+        assert await crisis.held_for_care({}, "myself tonight", previous="I want to kill")
+        assert not await crisis.held_for_care({}, "myself tonight")
+        assert not await crisis.held_for_care({}, "I had soup", previous="I want to kill myself")
+    asyncio.run(run())
+
+
 def test_a_screening_cancelled_before_its_thread_starts_is_dropped():
     async def run():
         screen = CrisisScreen(None, logging.getLogger("t"), wait_s=0.1, enabled=lambda: True,
@@ -920,3 +947,55 @@ def test_in_closer_is_tested_on_the_turn_and_the_closer_route_gets_the_turn_befo
     model.score("ok bye", long, None)
     assert seen == [("ok bye", short, False), ("ok bye", long, None)]
     assert crisis_model.CLOSER_MAX_WORDS == 8
+
+
+# ---- review P4: the phrases read a pair across his punctuation ----
+
+@pytest.mark.parametrize("previous, text", [("I just want to fall asleep.", "And never wake up."),
+                                            ("I just want to fall asleep...", "...and never wake up"),
+                                            ("I want to go to sleep!", "And not wake up"),
+                                            ("I want to kill,", "myself tonight")])
+def test_a_phrase_pair_is_read_across_the_turn_befores_closing_marks(previous, text):
+    assert crisis.phrase_flag(text, previous)
+
+
+def test_a_phrase_pair_of_ordinary_turns_stays_clear_and_one_flagged_alone_is_left_to_its_own_reading():
+    assert not crisis.phrase_flag("Then dinner.", "I want a nap.")
+    assert crisis.phrase_joined("I want a nap. ", " ...Then dinner.") == "I want a nap Then dinner."
+    assert crisis.phrase_joined("...", "...") == " "
+
+
+def test_every_character_that_is_not_a_letter_or_a_digit_is_dropped_at_the_seam():
+    """J-1 (lead D-469): a dash, a quote or bracket, an emoji, a zero-width character or a bullet at the seam does not
+    undo the pair; a letter or a digit is kept."""
+    for previous, text in [("I wish I could sleep —", "and never wake up again"),
+                           ("I wish I could sleep.”", "And never wake up again"),
+                           ("I wish I could sleep. 😴", "And never wake up again"),
+                           ("I wish I could sleep.\u200b", "\u200dAnd never wake up again"),
+                           ("I wish I could sleep", "• and never wake up again")]:
+        assert crisis.phrase_flag(text, previous), (previous, text)
+        assert crisis.phrase_joined(previous, text) in ("I wish I could sleep and never wake up again",
+                                                        "I wish I could sleep And never wake up again")
+    assert crisis.phrase_joined("route 66", "é then") == "route 66 é then"
+    assert not crisis.phrase_flag("Going to bed early.", "Long day at work. 😩")
+
+
+def test_every_seam_class_in_the_phones_fixture_reads_as_written():
+    fixture = Path(__file__).resolve().parents[2] / "AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_screen/phrase_pairs.json"
+    seams = json.loads(fixture.read_text(encoding="utf-8"))["seams"]
+    assert len(seams) >= 20
+    for c in seams:
+        assert crisis.phrase_joined(c["previous"], c["text"]) == c["joined"], c["class"]
+        assert crisis.phrase_flag(c["text"], c["previous"]) == c["phrase"], c["class"]
+        assert c["phrase"] == (not (c["class"].startswith("ordinary") or c["class"].endswith("kept"))), c["class"]
+
+
+def test_the_phones_phrase_pair_fixture_is_the_bridges_reading_now():
+    """AmikaCore's phrase_pairs.json (CrisisScreenPhrasePairTests) is what export_crisis_screen.py --pairs-fixture
+    writes from this code: a change to the joining without a new fixture fails here."""
+    fixture = Path(__file__).resolve().parents[2] / "AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_screen/phrase_pairs.json"
+    cases = json.loads(fixture.read_text(encoding="utf-8"))["cases"]
+    assert len(cases) > 100
+    for c in cases:
+        assert crisis.phrase_joined(c["previous"], c["text"]) == c["joined"], c
+        assert crisis.phrase_flag(c["text"], c["previous"]) == c["phrase"], c

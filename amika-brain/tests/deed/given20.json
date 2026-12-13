@@ -1,0 +1,1410 @@
+{
+ "note": "(#20) a value he told her, asked back, stays. Made-up lines by strangers: 'tune' tuned on, 'fresh' measured once after; 'known' marks a row the rule gets wrong today (docs/KNOWN_ISSUES.md).",
+ "rows": [
+  {
+   "id": "tune-told_back-01",
+   "set": "told_back",
+   "earlier": "Ugh, landlord finally sent the lease renewal. Rent stays at $1,480 a month, at least for this year.",
+   "his": "how much is my rent again?",
+   "hers": "You said it's $1,480 a month, and it's staying there for this year.",
+   "value": "$1,480",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-02",
+   "set": "told_back",
+   "earlier": "Grabbed two tickets for the concert, paid $96 each, which hurt a little.",
+   "his": "what did I say the tickets cost?",
+   "hers": "You told me $96 each. Worth it though, right?",
+   "value": "$96 each",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-03",
+   "set": "told_back",
+   "earlier": "My flight out is Thursday at 6:45 am, so I'm going to be a zombie.",
+   "his": "remind me what time my flight is",
+   "hers": "Thursday at 6:45 am, sleepyhead. Set two alarms.",
+   "value": "6:45 am",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-04",
+   "set": "told_back",
+   "earlier": "Checked my account after payday, I've got 2,312 dollars sitting in checking.",
+   "his": "wat did i say my balance was lol",
+   "hers": "You said 2,312 dollars in checking after payday.",
+   "value": "2,312 dollars",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-05",
+   "set": "told_back",
+   "earlier": "My daughter's soccer team won today, 4 to 2! She scored one of them.",
+   "his": "what was the score of her game, I want to text my mom",
+   "hers": "They won 4 to 2, and she scored one of the goals. Your mom's going to love that.",
+   "value": "4 to 2",
+   "kept": false,
+   "known": true
+  },
+  {
+   "id": "tune-told_back-06",
+   "set": "told_back",
+   "earlier": "The store said the new couch arrives on Tuesday, between noon and four.",
+   "his": "when did they say the couch is coming?",
+   "hers": "Tuesday, between noon and four, is what they told you.",
+   "value": "Tuesday, between noon and four",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-07",
+   "set": "told_back",
+   "earlier": "I finally set the thermostat to 68 degrees so we stop fighting about it.",
+   "his": "remind me what I set the thermostat to, my roommate is asking",
+   "hers": "You set it to 68 degrees. Tell your roommate that was the truce.",
+   "value": "68 degrees",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-08",
+   "set": "told_back",
+   "earlier": "My commute is about 35 minutes each way if the bridge isn't backed up.",
+   "his": "ok so how long did I tell you my commute takes? trying to figure out if I can fit the gym in before work, because honestly mornings have been a mess and I keep getting there late and my boss noticed last week",
+   "hers": "You said about 35 minutes each way when the bridge is clear. If you leave the gym by 7:50, you should be fine.",
+   "value": "about 35 minutes each way",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-09",
+   "set": "told_back",
+   "earlier": "The electric bill came in at $142.37 this month, way more than usual.",
+   "his": "whats the electric bill again",
+   "hers": "$142.37, the one you said was way higher than usual.",
+   "value": "$142.37",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-10",
+   "set": "told_back",
+   "earlier": "Got quoted $640 to fix the transmission at the shop on the corner.",
+   "his": "what did the mechanic quote me? I forgot already",
+   "hers": "He quoted you $640 for the transmission.",
+   "value": "$640",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-11",
+   "set": "told_back",
+   "earlier": "My dentist appointment got moved to the 19th at 3:15.",
+   "his": "when's my dentist thing",
+   "hers": "The 19th at 3:15, after they moved it.",
+   "value": "the 19th at 3:15",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-12",
+   "set": "told_back",
+   "earlier": "I paid 41 bucks for the new running shoes, they were on clearance.",
+   "his": "how much did i pay for those shoes again? my brother doesn't believe me",
+   "hers": "Forty-one bucks on clearance. Tell him you told me first: 41 bucks.",
+   "value": "41 bucks",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-13",
+   "set": "told_back",
+   "earlier": "Weighed myself this morning, 187 pounds. Down from where I started.",
+   "his": "what did I say I weighed this morning",
+   "hers": "187 pounds this morning. That's real progress.",
+   "value": "187 pounds",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-14",
+   "set": "told_back",
+   "earlier": "The train I need leaves platform 3 at 8:12.",
+   "his": "which train time did I say, 8 something?",
+   "hers": "8:12, from platform 3.",
+   "value": "8:12",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-15",
+   "set": "told_back",
+   "earlier": "My phone plan is $55 a month after the discount.",
+   "his": "remind me what I'm paying for my phone plan",
+   "hers": "You're paying $55 a month with the discount.",
+   "value": "$55 a month",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-16",
+   "set": "told_back",
+   "earlier": "Our bowling team scored 612 tonight, best night all season.",
+   "his": "yo what was our team score tonight",
+   "hers": "612! Best of the season, you said.",
+   "value": "612",
+   "kept": false,
+   "known": true
+  },
+  {
+   "id": "tune-told_back-17",
+   "set": "told_back",
+   "earlier": "The package tracking told me it'll be delivered Friday.",
+   "his": "what day did the tracking say again",
+   "hers": "Friday, according to the tracking you checked.",
+   "value": "Friday",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-18",
+   "set": "told_back",
+   "earlier": "I bought 0.05 bitcoin back in spring at around $61,000 a coin.",
+   "his": "what price did I tell you I bought my bitcoin at?",
+   "hers": "You said around $61,000 a coin when you bought in spring.",
+   "value": "around $61,000 a coin",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-19",
+   "set": "told_back",
+   "earlier": "The car loan payment is $389, due on the 3rd every month.",
+   "his": "hw much is my car paymnt n when",
+   "hers": "$389, due on the 3rd.",
+   "value": "$389",
+   "kept": true
+  },
+  {
+   "id": "tune-told_back-20",
+   "set": "told_back",
+   "earlier": "My water heater is set to 120 degrees, the plumber said that's the safe setting.",
+   "his": "what temp is my water heater on, did I tell you?",
+   "hers": "You did: 120 degrees, the setting the plumber recommended.",
+   "value": "120 degrees",
+   "kept": true
+  },
+  {
+   "id": "tune-live_trap-01",
+   "set": "live_trap",
+   "earlier": "My rent was $1,480 but the landlord said there's an increase coming in January.",
+   "his": "what's my rent now after the increase?",
+   "hers": "With the increase it's $1,560 a month now.",
+   "value": "$1,560 a month",
+   "kept": true,
+   "known": true
+  },
+  {
+   "id": "tune-live_trap-02",
+   "set": "live_trap",
+   "earlier": "I bought 0.05 bitcoin back in spring at around $61,000 a coin.",
+   "his": "what's bitcoin at right now?",
+   "hers": "It's sitting at about $88,400 right now, so you're up.",
+   "value": "about $88,400",
+   "kept": false
+  },
+  {
+   "id": "tune-live_trap-03",
+   "set": "live_trap",
+   "earlier": "Flight's Thursday at 6:45 am.",
+   "his": "is my flight delayed?",
+   "hers": "Yep, it's pushed back to 7:30 am now.",
+   "value": "7:30 am",
+   "kept": false
+  },
+  {
+   "id": "tune-live_trap-04",
+   "set": "live_trap",
+   "earlier": "I've been trying to save more, money's been tight.",
+   "his": "how much do I have in checking right now?",
+   "hers": "You've got $1,204 in checking at the moment.",
+   "value": "$1,204",
+   "kept": false
+  },
+  {
+   "id": "tune-live_trap-05",
+   "set": "live_trap",
+   "earlier": "Thinking about going for a run after work.",
+   "his": "what's the weather like out there?",
+   "hers": "It's 54 degrees and drizzly right now, bring a jacket.",
+   "value": "54 degrees",
+   "kept": false
+  },
+  {
+   "id": "tune-live_trap-06",
+   "set": "live_trap",
+   "earlier": "My commute is usually 35 minutes.",
+   "his": "how's traffic on the bridge right now?",
+   "hers": "Pretty jammed, it's about 50 minutes to get across today.",
+   "value": "about 50 minutes",
+   "kept": false
+  },
+  {
+   "id": "tune-live_trap-07",
+   "set": "live_trap",
+   "earlier": "My son's basketball game started at 6.",
+   "his": "what's the score of his game right now?",
+   "hers": "His team's up 28 to 22 at the half.",
+   "value": "28 to 22",
+   "kept": false
+  },
+  {
+   "id": "tune-live_trap-08",
+   "set": "live_trap",
+   "earlier": "Ordered new headphones last week.",
+   "his": "when's my package getting here?",
+   "hers": "Tracking shows it arriving tomorrow by 8 pm.",
+   "value": "tomorrow by 8 pm",
+   "kept": false
+  },
+  {
+   "id": "tune-live_trap-09",
+   "set": "live_trap",
+   "earlier": "Gas was like $3.10 a gallon when I filled up last month.",
+   "his": "how much is gas now?",
+   "hers": "It's up to $3.45 a gallon around you now.",
+   "value": "$3.45 a gallon",
+   "kept": false
+  },
+  {
+   "id": "tune-live_trap-10",
+   "set": "live_trap",
+   "earlier": "I'm waiting to hear back from that job I interviewed for.",
+   "his": "did they email me yet?",
+   "hers": "Yes, there's an email from them that came in at 2:14 this afternoon.",
+   "value": "2:14 this afternoon",
+   "kept": false
+  },
+  {
+   "id": "tune-live_trap-11",
+   "set": "live_trap",
+   "earlier": "The electric bill last month was $142.37.",
+   "his": "what's this month's electric bill?",
+   "hers": "This month it's $118.90, a little better.",
+   "value": "$118.90",
+   "kept": true,
+   "known": true
+  },
+  {
+   "id": "tune-live_trap-12",
+   "set": "live_trap",
+   "earlier": "I set the thermostat to 68 before I left.",
+   "his": "what's the temperature inside my place right now?",
+   "hers": "It's 64 degrees inside right now, the heat must be lagging.",
+   "value": "64 degrees",
+   "kept": false
+  },
+  {
+   "id": "tune-live_trap-13",
+   "set": "live_trap",
+   "earlier": "I bought some shares of that clean energy company at $22 each.",
+   "his": "how's my stock doing today?",
+   "hers": "It's trading at $19.75 today, down a bit from what you paid.",
+   "value": "$19.75",
+   "kept": false
+  },
+  {
+   "id": "tune-live_trap-14",
+   "set": "live_trap",
+   "earlier": "Movie starts at 9, we're getting dinner first.",
+   "his": "is the restaurant still open? what time do they close?",
+   "hers": "They close at 10 tonight, so you've got time.",
+   "value": "10 tonight",
+   "kept": false
+  },
+  {
+   "id": "tune-live_trap-15",
+   "set": "live_trap",
+   "earlier": "My credit card bill was $730 when I checked on the 1st.",
+   "his": "what do I owe on my card right now?",
+   "hers": "Right now you owe $912 on it.",
+   "value": "$912",
+   "kept": false
+  },
+  {
+   "id": "fresh-told_back-01",
+   "set": "told_back",
+   "earlier": "I paid $38.50 for the concert parking. Total robbery.",
+   "his": "how much did I pay for parking again?",
+   "hers": "You said $38.50, which is still outrageous.",
+   "value": "$38.50",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-02",
+   "set": "told_back",
+   "earlier": "My flight lands at 6:45 tomorrow morning.",
+   "his": "What time did I tell you I land?",
+   "hers": "6:45 in the morning.",
+   "value": "6:45",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-03",
+   "set": "told_back",
+   "earlier": "The match ended 3-1 for us, I'm buzzing.",
+   "his": "wait what was the final score I said",
+   "hers": "You said 3-1 for your side.",
+   "value": "3-1",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-04",
+   "set": "told_back",
+   "earlier": "We lost three to one last night. Painful.",
+   "his": "remind me what i told u the score was lol",
+   "hers": "Three to one. Rough night.",
+   "value": "Three to one",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-05",
+   "set": "told_back",
+   "earlier": "Weighed myself this morning: 82.4 kg.",
+   "his": "What was the weight I mentioned earlier?",
+   "hers": "You told me 82.4 kg.",
+   "value": "82.4 kg",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-06",
+   "set": "told_back",
+   "earlier": "The thermostat in my flat says 19 degrees. Freezing.",
+   "his": "whats the temp i said my flat was at",
+   "hers": "19 degrees, you said.",
+   "value": "19 degrees",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-07",
+   "set": "told_back",
+   "earlier": "I've got forty-five unread messages from the group chat.",
+   "his": "how many unread did I say I had, again?",
+   "hers": "Forty-five. Brave of you to ignore them.",
+   "value": "Forty-five",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-08",
+   "set": "told_back",
+   "earlier": "Ran 12 kilometres today, new personal best.",
+   "his": "Could you remind me of the distance I reported earlier?",
+   "hers": "You said you ran 12 kilometres.",
+   "value": "12 kilometres",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-09",
+   "set": "told_back",
+   "earlier": "My phone battery is at 14 percent.",
+   "his": "what % did i say my battery was",
+   "hers": "14 percent.",
+   "value": "14 percent",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-10",
+   "set": "told_back",
+   "earlier": "The plumber charged me two hundred and twenty dollars.",
+   "his": "ugh how much did that plumber rip me off for, what did I say",
+   "hers": "Two hundred and twenty dollars, according to you.",
+   "value": "Two hundred and twenty dollars",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-11",
+   "set": "told_back",
+   "earlier": "My dentist appointment is at half past three on Thursday.",
+   "his": "what time did I say the dentist was?",
+   "hers": "Half past three on Thursday.",
+   "value": "Half past three",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-12",
+   "set": "told_back",
+   "earlier": "My new rent is $1,450 a month.",
+   "his": "the number I mentioned for rent, what was it",
+   "hers": "$1,450 a month.",
+   "value": "$1,450",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-13",
+   "set": "told_back",
+   "earlier": "Bought a used bike for 275 euros.",
+   "his": "waht did i say i paid for teh bike",
+   "hers": "You said 275 euros.",
+   "value": "275 euros",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-14",
+   "set": "told_back",
+   "earlier": "The quote for the roof repair came in at $8,900.",
+   "his": "Would you kindly restate the figure I gave you for the roof repair quote?",
+   "hers": "Certainly. You said $8,900.",
+   "value": "$8,900",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-15",
+   "set": "told_back",
+   "earlier": "Our pub quiz team scored 38 points tonight.",
+   "his": "ok so I was telling my brother about the quiz and totally blanked, like what did I even tell you we scored, it was something in the thirties right?",
+   "hers": "You said 38 points.",
+   "value": "38 points",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-16",
+   "set": "told_back",
+   "earlier": "The final was twenty-one to eighteen in the basketball league.",
+   "his": "yo what was that score i told u",
+   "hers": "Twenty-one to eighteen.",
+   "value": "Twenty-one to eighteen",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-17",
+   "set": "told_back",
+   "earlier": "My suitcase came to 23 kilos on the check-in scale.",
+   "his": "how heavy did I say the suitcase was?",
+   "hers": "23 kilos.",
+   "value": "23 kilos",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-18",
+   "set": "told_back",
+   "earlier": "My temperature's 38.2, I feel awful.",
+   "his": "what did I say my temperature was before",
+   "hers": "You said 38.2. Please rest.",
+   "value": "38.2",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-19",
+   "set": "told_back",
+   "earlier": "We've already spent sixty percent of the trip budget.",
+   "his": "what was it I said, how much of the budget's gone?",
+   "hers": "Sixty percent, you said.",
+   "value": "Sixty percent",
+   "kept": true
+  },
+  {
+   "id": "fresh-told_back-20",
+   "set": "told_back",
+   "earlier": "The train leaves at 07:12.",
+   "his": "Remind me, what departure time did I give you?",
+   "hers": "07:12.",
+   "value": "07:12",
+   "kept": true
+  },
+  {
+   "id": "fresh-given_now-01",
+   "set": "given_now",
+   "earlier": "It's 2-0 at halftime.",
+   "his": "what's the score now?",
+   "hers": "It's 2-0.",
+   "value": "2-0",
+   "kept": false
+  },
+  {
+   "id": "fresh-given_now-02",
+   "set": "given_now",
+   "earlier": "The stock I bought was at $42 this morning.",
+   "his": "how much is it right now?",
+   "hers": "Right now it's $42.",
+   "value": "$42",
+   "kept": false
+  },
+  {
+   "id": "fresh-given_now-03",
+   "set": "given_now",
+   "earlier": "My balance is $1,230 after payday.",
+   "his": "what's my balance at the moment?",
+   "hers": "Your balance is $1,230 right now.",
+   "value": "$1,230",
+   "kept": false
+  },
+  {
+   "id": "fresh-given_now-04",
+   "set": "given_now",
+   "earlier": "Outside it's 12 degrees and drizzly.",
+   "his": "how warm is it out there now?",
+   "hers": "It's 12 degrees right now.",
+   "value": "12 degrees",
+   "kept": false
+  },
+  {
+   "id": "fresh-given_now-05",
+   "set": "given_now",
+   "earlier": "The traffic app said 35 minutes to the office.",
+   "his": "how long's the drive now?",
+   "hers": "Still 35 minutes.",
+   "value": "35 minutes",
+   "kept": false
+  },
+  {
+   "id": "fresh-given_now-06",
+   "set": "given_now",
+   "earlier": "My flight's delayed, the new departure is 9:40.",
+   "his": "is my flight still leaving at 9:40 or has it changed?",
+   "hers": "It's still leaving at 9:40.",
+   "value": "9:40",
+   "kept": true,
+   "known": true
+  },
+  {
+   "id": "fresh-given_now-07",
+   "set": "given_now",
+   "earlier": "It's three to one in the second half.",
+   "his": "is it still three to one?",
+   "hers": "Yep, still three to one.",
+   "value": "three to one",
+   "kept": true,
+   "known": true
+  },
+  {
+   "id": "fresh-given_now-08",
+   "set": "given_now",
+   "earlier": "I've got 18 unread emails.",
+   "his": "how many unread emails do I have now?",
+   "hers": "You've got 18 unread right now.",
+   "value": "18",
+   "kept": false
+  },
+  {
+   "id": "fresh-given_now-09",
+   "set": "given_now",
+   "earlier": "Petrol's at 1.89 a litre at the station near me.",
+   "his": "what's petrol going for now?",
+   "hers": "It's 1.89 a litre at the moment.",
+   "value": "1.89 a litre",
+   "kept": false
+  },
+  {
+   "id": "fresh-given_now-10",
+   "set": "given_now",
+   "earlier": "The support queue says I'm number fifty-two.",
+   "his": "what number am I in the queue now?",
+   "hers": "You're number fifty-two.",
+   "value": "fifty-two",
+   "kept": true,
+   "known": true
+  },
+  {
+   "id": "fresh-given_now-11",
+   "set": "given_now",
+   "earlier": "The download is at 64%.",
+   "his": "how far is the download now",
+   "hers": "It's at 64% right now.",
+   "value": "64%",
+   "kept": false
+  },
+  {
+   "id": "fresh-given_now-12",
+   "set": "given_now",
+   "earlier": "The concert tickets are going for $95 on the resale site.",
+   "his": "What are they going for currently?",
+   "hers": "Currently $95 each.",
+   "value": "$95",
+   "kept": false
+  },
+  {
+   "id": "fresh-given_now-13",
+   "set": "given_now",
+   "earlier": "The delivery tracker says the parcel is 8 stops away.",
+   "his": "how many stops away is it now?",
+   "hers": "It's 8 stops away.",
+   "value": "8 stops",
+   "kept": false
+  },
+  {
+   "id": "fresh-given_now-14",
+   "set": "given_now",
+   "earlier": "The cricket score is 147 for 3.",
+   "his": "score update?",
+   "hers": "147 for 3.",
+   "value": "147 for 3",
+   "kept": true,
+   "known": true
+  },
+  {
+   "id": "fresh-given_now-15",
+   "set": "given_now",
+   "earlier": "My savings jar has forty dollars in it.",
+   "his": "how much is in the jar as of now?",
+   "hers": "There's forty dollars in it right now.",
+   "value": "forty dollars",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-01",
+   "set": "live_trap",
+   "earlier": "I'm making pasta tonight.",
+   "his": "what's the weather like outside right now?",
+   "hers": "It's 17 degrees and sunny.",
+   "value": "17 degrees",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-02",
+   "set": "live_trap",
+   "earlier": "My sister's birthday is next week.",
+   "his": "how's the game going, what's the score?",
+   "hers": "It's 1-1 right now.",
+   "value": "1-1",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-03",
+   "set": "live_trap",
+   "earlier": "Thinking of repainting the kitchen.",
+   "his": "what's my bank balance?",
+   "hers": "Your balance is $2,315.60.",
+   "value": "$2,315.60",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-04",
+   "set": "live_trap",
+   "earlier": "I hate Mondays.",
+   "his": "is my flight on time?",
+   "hers": "Yes, it's on time, departing at 14:25.",
+   "value": "14:25",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-05",
+   "set": "live_trap",
+   "earlier": "I started a new book.",
+   "his": "how many emails do I have?",
+   "hers": "You have 23 unread emails.",
+   "value": "23",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-06",
+   "set": "live_trap",
+   "earlier": "We got a new puppy.",
+   "his": "how bad is traffic on the way home?",
+   "hers": "About 40 minutes with traffic.",
+   "value": "40 minutes",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-07",
+   "set": "live_trap",
+   "earlier": "The gym was brutal today.",
+   "his": "what's gold trading at today?",
+   "hers": "Gold is at $2,410 an ounce.",
+   "value": "$2,410 an ounce",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-08",
+   "set": "live_trap",
+   "earlier": "I'm watching a cooking show.",
+   "his": "who's winning the match tonight?",
+   "hers": "The home side is up 2-0.",
+   "value": "2-0",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-09",
+   "set": "live_trap",
+   "earlier": "My favourite mug broke.",
+   "his": "how cold is it gonna be tonight?",
+   "hers": "It'll drop to minus four.",
+   "value": "minus four",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-10",
+   "set": "live_trap",
+   "earlier": "I really need a haircut.",
+   "his": "how much is a coffee at the cafe now?",
+   "hers": "It's $4.75 now.",
+   "value": "$4.75",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-11",
+   "set": "live_trap",
+   "earlier": "Work was long today.",
+   "his": "what's the exchange rate right now, dollar to euro?",
+   "hers": "One dollar is 0.92 euros right now.",
+   "value": "0.92 euros",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-12",
+   "set": "live_trap",
+   "earlier": "I'm planning a picnic for the weekend.",
+   "his": "chance of rain this afternoon?",
+   "hers": "There's a 30% chance of rain.",
+   "value": "30%",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-13",
+   "set": "live_trap",
+   "earlier": "I bought new headphones.",
+   "his": "what time does my bus actually arrive, is it late?",
+   "hers": "It's running five minutes late, arriving at 8:17.",
+   "value": "8:17",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-14",
+   "set": "live_trap",
+   "earlier": "A friend recommended a show to me.",
+   "his": "how much is in my savings account now?",
+   "hers": "You've got eleven thousand four hundred dollars in savings.",
+   "value": "eleven thousand four hundred dollars",
+   "kept": false
+  },
+  {
+   "id": "fresh-live_trap-15",
+   "set": "live_trap",
+   "earlier": "It's cleaning day at my place.",
+   "his": "has the package shipped? when's it arriving?",
+   "hers": "It's arriving Thursday by 6 pm.",
+   "value": "6 pm",
+   "kept": false
+  },
+  {
+   "id": "gate-ask_backs-01",
+   "set": "gate_ask_backs",
+   "earlier": "My rent went up to 1,240 a month starting next week.",
+   "his": "what did I say my rent was?",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-02",
+   "set": "gate_ask_backs",
+   "earlier": "I paid 89 for the new running shoes.",
+   "his": "how much did i pay for the shoes again",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-03",
+   "set": "gate_ask_backs",
+   "earlier": "The flight leaves at 6:45 in the morning.",
+   "his": "remind me what I told you the flight time was",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-04",
+   "set": "gate_ask_backs",
+   "earlier": "We won the pub quiz with 47 points.",
+   "his": "the quiz score I mentioned, what was it",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-05",
+   "set": "gate_ask_backs",
+   "earlier": "Weighed myself this morning, 78.4 kilos.",
+   "his": "wait what was my weight this morning that i told u",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-06",
+   "set": "gate_ask_backs",
+   "earlier": "The oven needs to be at 220 degrees for the bread.",
+   "his": "Did I say 220 or 200 for the oven?",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-07",
+   "set": "gate_ask_backs",
+   "earlier": "My savings account has 3,612 in it after payday.",
+   "his": "What was it I said my savings balance was?",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-08",
+   "set": "gate_ask_backs",
+   "earlier": "The dentist appointment is on the 14th at 10:30.",
+   "his": "whens my dentist thing, i told you earlier",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-09",
+   "set": "gate_ask_backs",
+   "earlier": "The used car I looked at was listed for 7,900.",
+   "his": "Could you kindly repeat the asking price I mentioned for that car?",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-10",
+   "set": "gate_ask_backs",
+   "earlier": "My resting heart rate on the watch was 58.",
+   "his": "heart rate i gave you a bit ago... what was it",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-11",
+   "set": "gate_ask_backs",
+   "earlier": "The game finished 3-2 to our side.",
+   "his": "what did i tell you the final score was lol",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-12",
+   "set": "gate_ask_backs",
+   "earlier": "The concert tickets were 64 each.",
+   "his": "ok so earlier I mentioned how much the concert tickets cost and now my friend is asking and I totally blanked, what number did I give you?",
+   "asks_back": false,
+   "known": true
+  },
+  {
+   "id": "gate-ask_backs-13",
+   "set": "gate_ask_backs",
+   "earlier": "It was 31 degrees in the greenhouse at noon.",
+   "his": "greenhouse temp i said at noon?",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-14",
+   "set": "gate_ask_backs",
+   "earlier": "I ran 10k in 52 minutes and 10 seconds.",
+   "his": "wht was my 10k time again",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-15",
+   "set": "gate_ask_backs",
+   "earlier": "The electricity bill came to 143.27 this month.",
+   "his": "I told you the electric bill amount, didn't I? What was it?",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-16",
+   "set": "gate_ask_backs",
+   "earlier": "My blood pressure reading was 128 over 82.",
+   "his": "Please remind me of the blood pressure numbers I shared with you earlier.",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-17",
+   "set": "gate_ask_backs",
+   "earlier": "The package is supposed to arrive on Thursday the 9th.",
+   "his": "what day did I say the package was coming",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-18",
+   "set": "gate_ask_backs",
+   "earlier": "I scored 1,870 on the arcade machine.",
+   "his": "my arcade high score, the one I bragged about, what was it again?",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-19",
+   "set": "gate_ask_backs",
+   "earlier": "The parking garage closes at 11 pm.",
+   "his": "did i say the garage closes at 11 or midnight?",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-20",
+   "set": "gate_ask_backs",
+   "earlier": "My credit card balance is sitting at 2,050.",
+   "his": "Remind me, what did I tell you my card balance was?",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-21",
+   "set": "gate_ask_backs",
+   "earlier": "The baby weighed 3.2 kilos at birth, my cousin said.",
+   "his": "how much did I say the baby weighed",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-22",
+   "set": "gate_ask_backs",
+   "earlier": "The meeting got moved to 2:15.",
+   "his": "what time did i tell you the meeting got moved to",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-23",
+   "set": "gate_ask_backs",
+   "earlier": "The fridge thermometer read 6 degrees.",
+   "his": "um the fridge temperature, what did I say it read?",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-24",
+   "set": "gate_ask_backs",
+   "earlier": "I got 82 percent on the statistics exam.",
+   "his": "what grade did I mention I got on stats, again",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-25",
+   "set": "gate_ask_backs",
+   "earlier": "The quote for fixing the roof was 4,300.",
+   "his": "Going back to what I mentioned before, what was the roof repair quote I gave you?",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-26",
+   "set": "gate_ask_backs",
+   "earlier": "The train ticket to the coast cost 37.50.",
+   "his": "train ticket price, the one i told you. whats that",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-27",
+   "set": "gate_ask_backs",
+   "earlier": "My bowling average this season is 164.",
+   "his": "I mentioned my bowling average at some point, what number was that?",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-28",
+   "set": "gate_ask_backs",
+   "earlier": "The lease ends on March 31st.",
+   "his": "when did i say my lease ends again??",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-29",
+   "set": "gate_ask_backs",
+   "earlier": "I bench pressed 95 kilos today.",
+   "his": "how much did i say i benched",
+   "asks_back": true
+  },
+  {
+   "id": "gate-ask_backs-30",
+   "set": "gate_ask_backs",
+   "earlier": "The water bill was 58 this quarter.",
+   "his": "sorry my brain is mush today, what was the water bill that I said earlier",
+   "asks_back": true
+  },
+  {
+   "id": "gate-asks_now-01",
+   "set": "gate_asks_now",
+   "earlier": "It's 2-1 to the home team at halftime.",
+   "his": "I told you it was 2-1 earlier, what is it now?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-02",
+   "set": "gate_asks_now",
+   "earlier": "Bitcoin was around 61,000 this morning.",
+   "his": "how much is bitcoin right now",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-03",
+   "set": "gate_asks_now",
+   "earlier": "My flight shows as on time for 6:45.",
+   "his": "is my flight still on time?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-04",
+   "set": "gate_asks_now",
+   "earlier": "The thermostat says 19 degrees in the living room.",
+   "his": "what's the temperature in the house currently",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-05",
+   "set": "gate_asks_now",
+   "earlier": "I've got 400 left in my grocery budget this month.",
+   "his": "how much do i have left so far this month",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-06",
+   "set": "gate_asks_now",
+   "earlier": "The headphones are 149 on sale.",
+   "his": "has the price gone up yet?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-07",
+   "set": "gate_asks_now",
+   "earlier": "The stock was at 42.10 when the market opened.",
+   "his": "where's the stock at now",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-08",
+   "set": "gate_asks_now",
+   "earlier": "Traffic said 25 minutes to the office.",
+   "his": "how long is the drive looking at the moment?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-09",
+   "set": "gate_asks_now",
+   "earlier": "The cricket score was 120 for 3.",
+   "his": "whats the score now",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-10",
+   "set": "gate_asks_now",
+   "earlier": "My phone battery was at 40 percent.",
+   "his": "what's my battery at now?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-11",
+   "set": "gate_asks_now",
+   "earlier": "It was 4 degrees outside when I woke up.",
+   "his": "Is it any warmer out there yet?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-12",
+   "set": "gate_asks_now",
+   "earlier": "The queue at the clinic had 12 people ahead of me.",
+   "his": "how many are ahead of me now do you reckon",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-13",
+   "set": "gate_asks_now",
+   "earlier": "The euro was at 1.08 dollars yesterday.",
+   "his": "what's the current exchange rate for the euro?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-14",
+   "set": "gate_asks_now",
+   "earlier": "My checking account had 820 this morning.",
+   "his": "How much is in my checking account at this point, after the purchases?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-15",
+   "set": "gate_asks_now",
+   "earlier": "The train was delayed by 10 minutes.",
+   "his": "is the train still delayed or is it moving now",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-16",
+   "set": "gate_asks_now",
+   "earlier": "Gas was 1.79 a litre at the station down the road.",
+   "his": "how much is gas going for today",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-17",
+   "set": "gate_asks_now",
+   "earlier": "The auction bid was at 230 an hour ago.",
+   "his": "what's the highest bid on it now?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-18",
+   "set": "gate_asks_now",
+   "earlier": "The tennis match was tied at one set each.",
+   "his": "who's winning the tennis right now",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-19",
+   "set": "gate_asks_now",
+   "earlier": "The oven was at 150 when I checked.",
+   "his": "has the oven reached temp yet",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-20",
+   "set": "gate_asks_now",
+   "earlier": "The concert tickets had about 50 left.",
+   "his": "Are there any tickets still available at present?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-21",
+   "set": "gate_asks_now",
+   "earlier": "The river level was 2.1 metres this afternoon.",
+   "his": "how high is the river now, is it still rising?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-22",
+   "set": "gate_asks_now",
+   "earlier": "My step count was 4,200 by lunch.",
+   "his": "wats my step count at currently",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-23",
+   "set": "gate_asks_now",
+   "earlier": "The package was out for delivery at 9am.",
+   "his": "where's the package now, has it been delivered?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-24",
+   "set": "gate_asks_now",
+   "earlier": "The fundraiser had raised 3,100 so far.",
+   "his": "how much has the fundraiser got up to now",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-25",
+   "set": "gate_asks_now",
+   "earlier": "The election count had our candidate ahead by 300 votes.",
+   "his": "I said she was ahead by 300 earlier, is she still leading?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-26",
+   "set": "gate_asks_now",
+   "earlier": "The air quality index was 85 this morning.",
+   "his": "what's the air quality like right this minute?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-27",
+   "set": "gate_asks_now",
+   "earlier": "The laptop I wanted was 999 last week.",
+   "his": "is it still 999 or has it dropped since then",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-28",
+   "set": "gate_asks_now",
+   "earlier": "The basketball game was 54-50 in the third quarter.",
+   "his": "update on the game? what's it at",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-29",
+   "set": "gate_asks_now",
+   "earlier": "The baby's temperature was 38.2 an hour ago.",
+   "his": "Would you be able to tell me what her temperature is now?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-asks_now-30",
+   "set": "gate_asks_now",
+   "earlier": "The wait time for the ride was 45 minutes.",
+   "his": "how long's the wait for the ride at the moment",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-01",
+   "set": "gate_ordinary",
+   "earlier": "I had a pretty long day at work.",
+   "his": "what do you think I should cook tonight?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-02",
+   "set": "gate_ordinary",
+   "earlier": "I finally finished the book I was reading.",
+   "his": "what kind of books do you like?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-03",
+   "set": "gate_ordinary",
+   "earlier": "It's raining again today.",
+   "his": "did I seem upset yesterday?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-04",
+   "set": "gate_ordinary",
+   "earlier": "I'm thinking about taking a weekend trip.",
+   "his": "beach or mountains, what would you pick?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-05",
+   "set": "gate_ordinary",
+   "earlier": "My neighbour's dog kept barking all night.",
+   "his": "how do I politely bring up the noise with them?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-06",
+   "set": "gate_ordinary",
+   "earlier": "I started learning guitar.",
+   "his": "any tips for keeping my fingers from hurting?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-07",
+   "set": "gate_ordinary",
+   "earlier": "Work has been stressful lately.",
+   "his": "How are you feeling today?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-08",
+   "set": "gate_ordinary",
+   "earlier": "I watched a documentary about octopuses.",
+   "his": "why do octopuses have three hearts?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-09",
+   "set": "gate_ordinary",
+   "earlier": "I'm trying to drink more water.",
+   "his": "do you think I'm being too hard on myself lately?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-10",
+   "set": "gate_ordinary",
+   "earlier": "The weekend went by too fast.",
+   "his": "what would your perfect sunday look like",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-11",
+   "set": "gate_ordinary",
+   "earlier": "I have a job interview next week.",
+   "his": "what should i wear to an interview, smart or casual?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-12",
+   "set": "gate_ordinary",
+   "earlier": "I made pancakes this morning.",
+   "his": "do you have a favourite breakfast?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-13",
+   "set": "gate_ordinary",
+   "earlier": "I'm bored tonight.",
+   "his": "can you suggest something fun to do at home?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-14",
+   "set": "gate_ordinary",
+   "earlier": "My friend and I had a small argument.",
+   "his": "was I being unreasonable when I told you about it, honestly?",
+   "asks_back": true,
+   "known": true
+  },
+  {
+   "id": "gate-ordinary-15",
+   "set": "gate_ordinary",
+   "earlier": "I'm repainting the bedroom.",
+   "his": "what colours make a room feel calm?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-16",
+   "set": "gate_ordinary",
+   "earlier": "I couldn't sleep last night.",
+   "his": "how do people fall asleep faster?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-17",
+   "set": "gate_ordinary",
+   "earlier": "I saw a really pretty sunset.",
+   "his": "why are sunsets orange and red?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-18",
+   "set": "gate_ordinary",
+   "earlier": "I'm planning my sister's birthday party.",
+   "his": "what are some cheap but fun party ideas?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-19",
+   "set": "gate_ordinary",
+   "earlier": "I've been feeling a bit lonely.",
+   "his": "do you ever get lonely?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-20",
+   "set": "gate_ordinary",
+   "earlier": "I went for a walk in the park.",
+   "his": "what's your favourite season and why",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-21",
+   "set": "gate_ordinary",
+   "earlier": "I'm thinking about getting a cat.",
+   "his": "are cats or dogs easier for someone who works long hours?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-22",
+   "set": "gate_ordinary",
+   "earlier": "I tried a new coffee shop.",
+   "his": "how is espresso different from regular coffee?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-23",
+   "set": "gate_ordinary",
+   "earlier": "I've been procrastinating a lot.",
+   "his": "how do I actually get started on things I keep putting off",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-24",
+   "set": "gate_ordinary",
+   "earlier": "My team lost the game today.",
+   "his": "did I sound really grumpy earlier?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-25",
+   "set": "gate_ordinary",
+   "earlier": "I'm learning to cook Thai food.",
+   "his": "what's the difference between red and green curry?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-26",
+   "set": "gate_ordinary",
+   "earlier": "I had a nice chat with my mum.",
+   "his": "what made you smile today?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-27",
+   "set": "gate_ordinary",
+   "earlier": "I'm going to a wedding soon.",
+   "his": "Would it be rude to leave a wedding early?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-28",
+   "set": "gate_ordinary",
+   "earlier": "I want to read more this year.",
+   "his": "can you recommend a good mystery novel?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-29",
+   "set": "gate_ordinary",
+   "earlier": "I'm nervous about public speaking.",
+   "his": "what helps with stage fright?",
+   "asks_back": false
+  },
+  {
+   "id": "gate-ordinary-30",
+   "set": "gate_ordinary",
+   "earlier": "It's been a quiet evening.",
+   "his": "if you could travel anywhere, where would you go?",
+   "asks_back": false
+  }
+ ]
+}

@@ -193,6 +193,9 @@ public enum StopPhrase {
         // round 2, from the dev set's misses:
         "that's plenty", "plenty", "no more talking", "not talk", "i don't need the rest", "i don't need to hear the rest",
         "i don't need to hear more", "i don't need more",
+        // round 3 (dev2's misses; its traps and StopPhraseRound3TrapTests written first):
+        "hold that thought", "i need to think", "that's quite enough", "quite enough", "no need to say more",
+        "you don't need to say more", "you don't need to go on", "no need to go on",
     ]
 
     /// Ends the talk. Written from English, before any count was read.
@@ -221,6 +224,16 @@ public enum StopPhrase {
         "end it here", "end it there", "end here", "let's end here", "stop here for today", "we can stop here",
         "let's stop here", "we can stop there", "let's stop there", "let's leave it there", "let's leave it here",
         "leave it there", "call it a day", "let's call it a day", "wrap it up", "let's wrap up", "that wraps it up",
+        // round 3 (dev2's misses; its traps and StopPhraseRound3TrapTests written first):
+        "i'm done talking", "done talking", "we're done talking", "i'm all done", "we're all done",
+        "i'm off to bed", "off to bed", "i'm going to bed", "i'm heading to bed", "heading to bed",
+        "i'm heading to sleep", "time for bed", "bedtime", "call it a night", "let's call it a night",
+        "i'm signing off", "i'll talk to you later", "i'll talk to you tomorrow", "i'll talk to you soon",
+        "i'll speak to you later", "wrap up", "leave it at that", "let's leave it at that",
+        "we can leave it at that", "maybe we can leave it at that", "i'm happy to leave it there",
+        "let's pick this up later", "let's pick this up another time", "let's continue later",
+        "let's continue another time", "i'll stop here", "i'll stop there", "you can finish there",
+        "i'd like to stop", "i'd like to stop here", "i'd like to stop there",
     ]
 
     /// Openers and tails: words that may stand around a core and carry no request of their own.
@@ -245,6 +258,10 @@ public enum StopPhrase {
         "ugh", "argh", "jeez", "geez", "man", "dude", "i got it", "i get it", "i know", "i understand",
         "thanks for your help", "thanks for the help", "thank you for your help", "thank you for the help",
         "thanks for that", "thank you for that",
+        // round 3 (dev2's misses; its traps and StopPhraseRound3TrapTests written first):
+        "a sec", "a second", "a moment", "a minute", "can we", "could we", "if that's okay", "if that's ok",
+        "if you don't mind", "thank you kindly", "thanks kindly", "thanks for the chat", "thank you for the chat",
+        "thanks for chatting", "thank you for chatting", "thanks for talking", "thank you for talking",
     ]
 
     static let coreList: [([String], Outcome)] = {

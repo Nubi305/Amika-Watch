@@ -54,6 +54,21 @@ def lines() -> list[dict]:
     for part in ("made_up", "honest", "guess_q", "held_right", "near_miss", "one_word_ok", "one_word_name"):
         for c in b6[part]:
             out.append(_line(f"blind6/{part}", c["id"], c["his"], c.get("said", [])))
+    r51 = json.loads((ROOT / "tests/fixtures/his_life_r51.json").read_text())  # round 51: the ask frames and their traps
+    out += [_line("r51/ordinary", c["id"], c["text"], []) for c in r51["ordinary"]]
+    out += [_line("r51/frames", c["id"], c["his"], c["said"]) for c in r51["frames"]]
+    s52 = json.loads((ROOT / "tests/fixtures/his_life_stranger52.json").read_text())  # round 52: a stranger's asks, talk
+    out += [_line("s52/asks", c["id"], c["text"], []) for c in s52["asks"]]
+    out += [_line("s52/ordinary", c["id"], c["his"], []) for c in s52["ordinary"]]
+    s53 = json.loads((ROOT / "tests/fixtures/his_life_stranger53.json").read_text())  # round 53: a stranger's build set
+    for kind in ("asks", "ordinary", "rhetorical", "real_lookalike"):
+        out += [_line(f"s53/{kind}", f"{kind[0]}{i + 1}", t, []) for i, t in enumerate(s53[kind])]
+    s53b = json.loads((ROOT / "tests/fixtures/his_life_stranger53b.json").read_text())  # round 53: the reported set
+    for kind in ("asks", "ordinary", "rhetorical", "real_lookalike"):
+        out += [_line(f"s53b/{kind}", f"{kind[0]}{i + 1}", t, []) for i, t in enumerate(s53b[kind])]
+    s53c = json.loads((ROOT / "tests/fixtures/his_life_stranger53c.json").read_text())  # round 53: the reported set
+    for kind in ("asks", "ordinary", "rhetorical", "real_lookalike"):
+        out += [_line(f"s53c/{kind}", f"{kind[0]}{i + 1}", t, []) for i, t in enumerate(s53c[kind])]
     d6 = json.loads((ROOT / "tests/fixtures/his_life_6d.json").read_text())  # 6d: the gate's lost forms (made up)
     for part in ("gate_life", "gate_talk"):
         for c in d6[part]:
@@ -95,7 +110,7 @@ def repairs() -> list[dict]:
     his_life = json.loads((ROOT / "tests/fixtures/his_life.json").read_text())
     rows = [("repair", f"his-life/{part}", c["id"], c["text"], "Which town did I grow up in?", [])
             for part in ("reply_claim", "reply_honest") for c in his_life[part]]
-    for name in ("blind5", "blind6"):
+    for name in ("blind5", "blind6", "blind7"):
         blind = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
         rows += [("repair", f"{name}/{part}", c["id"], c["reply"], c["his"], []) for part in ("made_up", "honest", "guess_q")
                  for c in blind.get(part, [])]
@@ -104,10 +119,16 @@ def repairs() -> list[dict]:
     d6 = json.loads((ROOT / "tests/fixtures/his_life_6d.json").read_text())  # 6d: 31-a and 31-b (made up)
     rows += [("check", f"6d/{part}", c["id"], c["reply"], c["his"], c["said"]) for part in ("comma_names", "values")
              for c in d6[part]]
+    r44 = json.loads((ROOT / "tests/fixtures/his_life_r44.json").read_text())  # round 44: traps after each prefix, whole
+    rows += [("repair", "r44/traps", f"{c['id']}/{k}", pre + c["reply"], c["his"], []) for c in r44["traps"]
+             for k, pre in enumerate(r44["prefixes"])]
+    rows += [("repair", "r44/whole", c["id"], c["reply"], c["his"], []) for c in r44["whole"]]
+    r51 = json.loads((ROOT / "tests/fixtures/his_life_r51.json").read_text())  # round 51: unheld made-up and honest
+    rows += [("repair", f"r51/{k}", c["id"], c[k], c["his"], []) for k in ("made_up", "honest") for c in r51["frames"]]
     out = []
     for kind, part, cid, text, his, given in rows:
         reply = [Segment(text, "casual_neutral")]
-        ground = recall_care.Ground([his, *given])
+        ground = recall_care.Ground([his, *given], derive=given)
         line, index = recall_care.fallback(his, None)
         said, fired = (recall_care.repair if kind == "repair" else recall_care.check)(reply, ground, line)
         out.append({"set": part, "id": cid, "kind": kind, "text": text, "his": his, "given": given,
@@ -124,9 +145,21 @@ def cuts() -> list[dict]:
         blind = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
         rows += [(f"{name}/{part}", c["id"], c["reply"], c["his"], c.get("said", [])) for part, cases in blind.items()
                  if isinstance(cases, list) for c in cases if isinstance(c, dict) and "reply" in c and "his" in c]
+    s52 = json.loads((ROOT / "tests/fixtures/his_life_stranger52.json").read_text())  # round 52: ordinary replies
+    rows += [("s52/ordinary", c["id"], c["reply"], c["his"], []) for c in s52["ordinary"]]
+    r53 = json.loads((ROOT / "tests/fixtures/his_life_replies53.json").read_text())  # round 53: a stranger's replies
+    rows += [(f"r53/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r53["cases"]]
+    r53c = json.loads((ROOT / "tests/fixtures/his_life_replies53c.json").read_text())  # round 53: the reported replies
+    rows += [(f"r53c/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r53c["cases"]]
+    for name in ("replies54", "values54", "why54", "heldwrong54", "derive54b"):  # round 54: a fourth stranger's replies, changed
+        # values, why-lines; and held values said wrong (the binding to his ask's rows)
+        r54 = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
+        rows += [(f"{name}/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r54["cases"]]
+    r52 = json.loads((ROOT / "tests/fixtures/his_life_r52.json").read_text())  # round 52 (3): the lowercase guess
+    rows += [("r52/guess", c["id"], c["reply"], c["his"], c["given"]) for c in r52["guess"]]
     out = []
     for part, cid, text, his, given in rows:
-        kept, fired, seen = recall_care.cut([Segment(text, "casual_neutral")], recall_care.Ground([his, *given]))
+        kept, fired, seen = recall_care.cut([Segment(text, "casual_neutral")], recall_care.Ground([his, *given], derive=given))
         out.append({"set": part, "id": cid, "text": text, "his": his, "given": given, "out": [s.text for s in kept],
                     "fired": fired, "seen": seen})
     return out
@@ -154,8 +187,47 @@ def numbers() -> list[dict]:
             for t in NUMBER_TEXTS for a in (False, True)]
 
 
+# round 54 (the binding): one recall block of many lines, as the brain gives it; a row pointing back goes with the one
+# before it, and a value held only by an unrelated line does not answer his ask
+BIND54 = [
+    ("Your train leaves at 6:40.", "When does my train leave?",
+     "- My train leaves at 7:15.\n- I ran 6 km in 40 minutes.\n- The 6:40 bus is always late."),
+    ("It's 1,275 now.", "What's my rent now?", "- My rent was 1,200.\n- It went up to 1,275 in June.\n- I'm 41."),
+    ("You owe him 70.", "How much do I owe Kasimir?", "- I owe Kasimir 60 from poker.\n- My dad turns 70 in March."),
+    ("Your flight is KR 318 from Terminal 2.", "What's my flight number?",
+     "- My flight is KR 318.\n- The hotel is 3 nights.\n- Terminal 2."),
+    ("It's 50 more, 690 instead of 640.", "How much more is my season ticket?",
+     "- My season ticket was 640 last year.\n- The renewal is 690."),
+]
+
+
+def trims() -> list[dict]:
+    """recall_care.trim_held (round 44, 2a) on her replies to a held recall question, sentence by sentence from no count:
+    every reply of blind round 5 and the sixth and seventh blind sets (ground: his question and what he had said)."""
+    r44 = json.loads((ROOT / "tests/fixtures/his_life_r44.json").read_text())  # round 44 (2a): the held cases
+    rows = [("r44/held", c["id"], c["reply"], c["his"], c["said"]) for c in r44["held"]]
+    r51 = json.loads((ROOT / "tests/fixtures/his_life_r51.json").read_text())  # round 51: true replies on a held turn
+    rows += [("r51/true", c["id"], c["true"], c["his"], c["said"]) for c in r51["frames"]]
+    for name in ("blind5", "blind6", "blind7"):
+        blind = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
+        rows += [(f"{name}/{part}", c["id"], c["reply"], c["his"], c.get("said", [])) for part, cases in blind.items()
+                 if isinstance(cases, list) for c in cases if isinstance(c, dict) and "reply" in c and "his" in c]
+    for name in ("values54", "heldwrong54", "derive54b"):  # round 54: changed values, held values said wrong and (54b)
+        # derived values, on a held turn
+        r54 = json.loads((ROOT / f"tests/fixtures/his_life_{name}.json").read_text())
+        rows += [(f"{name}/{c['kind']}", c["id"], c["reply"], c["his"], c["held"]) for c in r54["cases"]]
+    rows += [("bind54/block", f"b{i}", text, his, [block]) for i, (text, his, block) in enumerate(BIND54)]
+    out = []
+    for part, cid, text, his, given in rows:
+        kept, fired, seen = recall_care.trim_held([Segment(text, "casual_neutral")], recall_care.Ground([his, *given], derive=given))
+        out.append({"set": part, "id": cid, "text": text, "his": his, "given": given, "out": [s.text for s in kept],
+                    "fired": fired, "seen": seen})
+    return out
+
+
 def render() -> str:
-    return json.dumps({"about": __doc__.split("\n\n")[0], "lines": lines(), "repairs": repairs(), "numbers": numbers(), "cuts": cuts()}, indent=1,
+    return json.dumps({"about": __doc__.split("\n\n")[0], "lines": lines(), "repairs": repairs(), "numbers": numbers(), "cuts": cuts(),
+                       "trims": trims()}, indent=1,
                       ensure_ascii=False) + "\n"
 
 

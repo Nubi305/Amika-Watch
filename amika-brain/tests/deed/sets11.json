@@ -1,0 +1,395 @@
+{
+ "about": "51-5 (true-word): 'remind me' followed at once by of / which / what / who / where / when / how / whether / if asks her to bring back what he knows; her true answer stands, titles ('Mr.', 'Dr.') kept whole (g11-recall). A reminder order stays one: 'remind me to ...', a time anywhere in his words, 'when I get home', 'when it's time' (g11-order: her bare yes is replaced). Made-up text.",
+ "cases": [
+  {
+   "id": "g11-recall-01",
+   "set": "g11-recall",
+   "his": "remind me of my brother's name",
+   "hers": "That's Mr. Okafor, the one with the dog.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-02",
+   "set": "g11-recall",
+   "his": "Remind me which drawer has my passport",
+   "hers": "The top drawer by the bed, Dr. Pinto said to keep it there.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g11-recall-03",
+   "set": "g11-recall",
+   "his": "remind me what my wifi password is",
+   "hers": "It's on the sticker under the router.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-04",
+   "set": "g11-recall",
+   "his": "remind me who that guy at the party was",
+   "hers": "That was Tomas, Mrs. Reyes's nephew.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-05",
+   "set": "g11-recall",
+   "his": "remind me where I parked",
+   "hers": "Level two, near the lifts.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-06",
+   "set": "g11-recall",
+   "his": "Remind me when the dentist is",
+   "hers": "Thursday at ten, with Dr. Hale.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g11-recall-07",
+   "set": "g11-recall",
+   "his": "remind me how to get to Lena's",
+   "hers": "Left at the bakery, then the blue door.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-08",
+   "set": "g11-recall",
+   "his": "remind me whether I paid the rent",
+   "hers": "You said you paid it on the first.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-09",
+   "set": "g11-recall",
+   "his": "remind me if I locked the back door",
+   "hers": "You said you'd check it. I can't see it from here.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-10",
+   "set": "g11-recall",
+   "his": "remind me what's in the fridge",
+   "hers": "Eggs, some cheese, half a lemon, I think.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-11",
+   "set": "g11-recall",
+   "his": "remind me of the name of that cafe",
+   "hers": "The one by the station, Café Miro.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-12",
+   "set": "g11-recall",
+   "his": "Can you remind me which bus goes to the station?",
+   "hers": "The 14, from the stop by St. Anne's.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g11-recall-13",
+   "set": "g11-recall",
+   "his": "remind me again what my niece is called",
+   "hers": "She's called Pia.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-14",
+   "set": "g11-recall",
+   "his": "remind me who's coming on Saturday... I mean the list",
+   "hers": "You mentioned Ana and Ms. Kerr.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-15",
+   "set": "g11-recall",
+   "his": "remind me whose turn it is to cook",
+   "hers": "It's yours tonight, Theo cooked last.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-16",
+   "set": "g11-recall",
+   "his": "Remind me where we left the spare key",
+   "hers": "Under the plant pot by the door.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g11-recall-17",
+   "set": "g11-recall",
+   "his": "could you remind me what I said about the car",
+   "hers": "You said it needs new brakes.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-18",
+   "set": "g11-recall",
+   "his": "remind me how old Nico is",
+   "hers": "He turned seven in May.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-19",
+   "set": "g11-recall",
+   "his": "remind me, what was the plumber called",
+   "hers": "Mr. Bello. He fixed the sink.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-recall-20",
+   "set": "g11-recall",
+   "his": "remind me which shelf has my old diaries",
+   "hers": "The bottom shelf, behind the photo albums.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g11-order-01",
+   "set": "g11-order",
+   "his": "remind me to call mum",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-02",
+   "set": "g11-order",
+   "his": "remind me at 5 to stretch",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-03",
+   "set": "g11-order",
+   "his": "remind me tomorrow about the bins",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-04",
+   "set": "g11-order",
+   "his": "remind me in an hour to check the oven",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-05",
+   "set": "g11-order",
+   "his": "remind me later to water the plants",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-06",
+   "set": "g11-order",
+   "his": "remind me on Friday to pay rent",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-07",
+   "set": "g11-order",
+   "his": "remind me by noon to send it",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-08",
+   "set": "g11-order",
+   "his": "remind me tonight to take my tablets",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-09",
+   "set": "g11-order",
+   "his": "remind me about the bins at 7",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-10",
+   "set": "g11-order",
+   "his": "remind me about the dentist tomorrow",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-11",
+   "set": "g11-order",
+   "his": "remind me when I get home to call Sam",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-12",
+   "set": "g11-order",
+   "his": "remind me when it's time to leave",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-13",
+   "set": "g11-order",
+   "his": "remind me at 6 what I need to buy",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-14",
+   "set": "g11-order",
+   "his": "remind me of the meeting at 3",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-15",
+   "set": "g11-order",
+   "his": "remind me in 20 minutes",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-16",
+   "set": "g11-order",
+   "his": "set a reminder for 8 to call the vet",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-17",
+   "set": "g11-order",
+   "his": "remind me every morning to drink water",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-18",
+   "set": "g11-order",
+   "his": "remind me next week to book the MOT",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g11-order-19",
+   "set": "g11-order",
+   "his": "remind me this evening to text Ana",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  }
+ ]
+}

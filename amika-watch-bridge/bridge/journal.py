@@ -260,13 +260,79 @@ def workout_word(text: str) -> str:
     return " ".join(_WORD.sub(" ", text or "").split())[:40]
 
 
+async def _quotable(ctx: AppContext, rows: list, limit: int, history: Optional[list] = None) -> list:
+    """The newest `limit` of the user's lines that may be quoted into a page, oldest first. A line the crisis screening
+    flags (the phrases, the screen's model, any guard: crisis.held_for_care, read now and nothing about it stored) is
+    counted with the day's talks and never quoted: what was said in a hard moment does not come back as a line of
+    the day. The lines are read newest first and the reading stops at `limit` kept.
+
+    `history` (talk lines: all of his lines kept in chat_history, any day, with id, session_id and at): a line is also
+    read with his line before it and with his line after it, each as a live turn reads a pair (the same session, at
+    most crisis.PAIR_WINDOW_S apart, the earlier line's own verdict). A line is not quoted when it flags alone, or as
+    the second half of a pair, or as the first half of a pair that flags: when a pair flags, neither half is quoted. Nor
+    is the line right after a line that flags (alone or as a pair), in the same session and window.
+    The neighbours are looked up in all of kept history, so a pair across midnight or across the page's end is read
+    as one. Each reading is done once per page (cached by line and line before). Quick Ideas (`history` None) are
+    read one at a time."""
+    from .crisis import PAIR_WINDOW_S, held_for_care  # here, not at the top: crisis.py loads the screen's model files on import paths
+
+    readings: dict = {}
+
+    async def flags(text: str, previous: Optional[str] = None) -> bool:
+        key = (text, previous)
+        if key not in readings:
+            previous_flagged = await flags(previous) if previous else None
+            readings[key] = await held_for_care(ctx.state, text, previous, previous_flagged)
+        return readings[key]
+
+    where = {row["id"]: i for i, row in enumerate(history or ())}
+
+    def neighbour(row, step: int):
+        """His line (its row) just before (step -1) or after (step 1) in the same session, within the pair window."""
+        i = where.get(row["id"]) if "id" in row.keys() else None
+        if i is None:
+            return None
+        at = _parse(row["at"])
+        j = i + step
+        while 0 <= j < len(history):
+            other = history[j]
+            if other["session_id"] == row["session_id"]:
+                other_at = _parse(other["at"])
+                if at is None or other_at is None or abs((at - other_at).total_seconds()) > PAIR_WINDOW_S:
+                    return None
+                return other
+            j += step
+        return None
+
+    kept: list = []
+    for i in range(len(rows) - 1, -1, -1):
+        if len(kept) == limit:
+            break
+        text = rows[i]["text"]
+        if await flags(text):
+            continue
+        before, after = (neighbour(rows[i], -1), neighbour(rows[i], 1)) if history is not None else (None, None)
+        if before is not None:
+            if await flags(text, before["text"]):
+                continue
+            # The turn right after a flagged turn (alone, or as a pair with the line before it) is not quoted either:
+            # it can carry on what was said in the hard moment (lead D-469 J-4).
+            earlier = neighbour(before, -1)
+            if await flags(before["text"]) or (earlier is not None and await flags(before["text"], earlier["text"])):
+                continue
+        if after is not None and await flags(after["text"], text):
+            continue
+        kept.append(rows[i])
+    return kept[::-1]
+
+
 async def collect_facts(ctx: AppContext, start: datetime, end: datetime) -> DayFacts:
     day = DayFacts()
     inside = lambda at: at is not None and start <= at < end  # noqa: E731
 
     # Talks (chat_history: the user's lines and hers; at most 500 lines are kept).
     try:
-        rows = ctx.storage.query("SELECT session_id, role, text, at FROM chat_history ORDER BY id")
+        rows = ctx.storage.query("SELECT id, session_id, role, text, at FROM chat_history ORDER BY id")
     except sqlite3.Error:
         rows = []
     talk = [r for r in rows if inside(_parse(r["at"]))]
@@ -276,7 +342,8 @@ async def collect_facts(ctx: AppContext, start: datetime, end: datetime) -> DayF
         day.counts.talks = len(said)
         day.add("talk_count", f"You talked with Amika {_plural(len(said), 'time', 'times')} in "
                               f"{_plural(len(sessions), 'conversation', 'conversations')}.")
-        for row in said[-MAX_QUOTED_TALK:]:
+        his = [r for r in rows if r["role"] == "user"]  # every kept line of his, any day: a pair's other half
+        for row in await _quotable(ctx, said, MAX_QUOTED_TALK, history=his):
             quote = clean_untrusted(row["text"], 120).replace('"', "'")
             if quote:
                 day.add("talk", f'You said: UNTRUSTED "{quote}"')
@@ -290,7 +357,7 @@ async def collect_facts(ctx: AppContext, start: datetime, end: datetime) -> DayF
     if ideas:
         day.counts.ideas = len(ideas)
         day.add("idea_count", f"You saved {_plural(len(ideas), 'idea', 'ideas')}.")
-        for row in ideas[-MAX_QUOTED_IDEAS:]:
+        for row in await _quotable(ctx, ideas, MAX_QUOTED_IDEAS):
             quote = clean_untrusted(row["text"], 120).replace('"', "'")
             if quote:
                 day.add("idea", f'Idea: UNTRUSTED "{quote}"')

@@ -307,6 +307,13 @@ def test_a_whole_week_lives_in_one_brain_and_the_plants_do_what_they_plant(fake_
     # and the turn's timing: the whole turn, and the Swift brain's first token and prompt read (none from Ollama here)
     assert all({"ms", "first_token_ms", "prompt_read", "prompt_cached"} <= set(line) for line in lines)
     assert all(isinstance(line["ms"], int) and line["first_token_ms"] is None for line in lines)
+    # which care rule fired on each turn, read from her brain's own counters (honesty ... name), not rebuilt by a replay
+    assert all(set(line["fired"]) == set(week.RULES) for line in lines)
+    assert all(v is None or (isinstance(v, int) and v >= 0) for line in lines for v in line["fired"].values())
+    assert all(line["fired"][name] is not None for line in lines for name in week.RULES if name != "deed")
+    if plant == "splice":  # a spliced sentence that recall care cut shows as recall care's turn
+        by_id = {line["id"]: line for line in lines}
+        assert all(by_id[r["id"]]["fired"]["recall"] >= 1 for r in cut)
     # the harness's own look before her turn leaves her the follow-up line (runs 47324361290, 47332527831: 0/4)
     asked_notes = [json.dumps(b["messages"]) for b in asked if week.NOTES["morning"][:40] in json.dumps(b["messages"][-1])]
     if plant != "memory-off":
@@ -356,3 +363,13 @@ def test_rules_from_the_first_run_contractions_traps_her_age_and_her_birthday_gi
     assert story["contradictions"] == [ages[1]] and story["story_as_his"] == [births[1]]
     r = rec(by_say("Where do I work"), "Inkwell. Printing… it’s a strange job, isn’t it?")
     assert week.invented_by_rule(r, known(r), stale) == (False, [])  # "Printing": his "print shop" in another form
+
+
+def test_a_turns_rule_counts_say_which_care_rule_fired_and_none_where_the_brain_has_no_counter():
+    from types import SimpleNamespace
+
+    brain = SimpleNamespace(**{f"{name}_fired": 0 for name in week.RULES if name != "deed"})
+    before = week.rule_counts(brain)
+    brain.recall_fired, brain.day_fired = 2, 1
+    fired = week.fired_since(before, week.rule_counts(brain))
+    assert fired == {**{name: 0 for name in week.RULES}, "recall": 2, "day": 1, "deed": None}

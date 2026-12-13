@@ -8,3 +8,202 @@ type: findings
 On 2026-12-05 at 20:21 UTC (a Saturday), amika-brain pytest failed in tests/test_brain_protocol.py::test_asked_whether_she_is_an_ai_she_never_denies_it_whatever_the_model_wrote[...Did you eat yet?...], tests/test_bridge_live.py::test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial and tests/test_seam_bridge_paths.py::test_asked_whether_she_is_an_ai_no_streamed_event_carries_a_denial: the reply lost 'Did you eat yet?'. honesty.repair_text keeps it; the her-day rule (day_care.repair, brain.py:647) drops it as her day given to him, since the weekend evening scene holds the word. The same three fail on a clean eedb04b and on parity-guard's 2c2fa7d, and pass with TZ=America/Los_Angeles or TZ=Asia/Tokyo (12:21 and 05:21 local). The tests do not pin the brain's clock.
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-tests-2100 Full AmikaCore suite under load: a 2 s verdict bound missed
+Under the full AmikaCore suite (2441 tests in 450 suites) the clean-verdict test with a 2 s bound failed: 'Suite StopPhraseVerdictTests failed after 87.083 seconds with 1 issue.' The clean and flagged cases now use a 120 s bound; the late-verdict case keeps a short bound and expects not a stop.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1074 tool","89d01067:L1079 agent"],"by":["claude-code"]} -->
+
+## F-tests-2101 A new Watch reply needs its tally raised in WatchReplyFenceTests
+Adding a reply to the Watch in PhoneModel.swift fails WatchReplyFenceTests: everyReplyToTheWatchPassesTheOneGate() failed after 50.108 seconds with 1 issue. Fix: raise the PhoneModel.swift tally from 10 to 11 and name the new sender in a comment (endTalkQuietly). Fixed in 4116c09.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L598 agent","89d01067:L610 agent"],"by":["claude-code"]} -->
+
+## F-tests-2102 Script tests must run with the gate's interpreter
+Plain `python3 -m pytest` on .github/scripts fails with `ERROR .github/scripts/test_watch_reply.py` and `Interrupted: 1 error during collection`. Run with amika-watch-bridge/.venv/bin/python (PY in check_all.sh): 562 passed, 1 skipped.
+
+<!-- librarian {"since":"2026-12-12","evidence":["89d01067:L1497 tool","89d01067:L1499 tool","89d01067:L1511 tool"],"by":["claude-code"]} -->
+
+## F-tests-17700 On Linux, a @MainActor test resumes on the cooperative pool after a GCD timer, so wall-clock bounds in it can overrun
+Measured with an instrumented test (ZZDebugDeadline, deleted): with the pool's threads held for 2 s, a main-actor resume after a 0.05 s GCD timer took 3.95 s. The isolated Deadline returned at 0.2 s. check_all on 5c4cb63 failed: PhoneTurnRound8Tests.boundedScreen measured 13 s against a 0.2 s bound. Fix in 17133f9: the value case of aDeadlineReturnsTheValueOrNilWhenLate gets a 600 s bound; the round 8 test checks the bound, not the clock. The iPhone's main-thread behaviour is not measured.
+Unsure (self-check): The claim credits the fix to 17133f9, but 17133f9 only gave the value case of aDeadlineReturnsTheValueOrNilWhenLate a 600 s bound; the GCD-timer change to Deadline and the round 8 test change were in 5c9ea0b, per its commit message. The transcript: "round 8's bounded-screen test checks the bound, not the clock" (L5043, L5233).
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L5002","722d2df1:L5008 tool","722d2df1:L5010 agent","722d2df1:L5015 tool","722d2df1:L5023 tool","722d2df1:L5032 tool","722d2df1:L5043 agent","722d2df1:L4968 tool","722d2df1:L5232 agent","722d2df1:L5233 tool"],"by":["claude-code"]} -->
+
+## F-tests-17701 A one-off read of a 600 ms screen after 900 ms failed under the full parallel run
+FableAppReviewRound6Tests' late-verdict test read the verdict once after 900 ms. Under check_all's full parallel run it failed with `Expectation failed: (late?.showsCard → nil) == true`, while run alone it passed 5 of 5 times. Fix: poll for the verdict up to 600 s and return as soon as it arrives (28bf3c3). Covered by the wait rule in F-ci-113.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L8779 tool","722d2df1:L8789 tool","722d2df1:L8792 agent"],"by":["claude-code"]} -->
+
+## F-tests-17702 Route probe fails on held-out turns that are dicts
+Running a throwaway route probe over the held-out set failed with: "Could not cast value of type 'Swift.Dictionary<Swift.String, Any>' (0x7f87a81be680) to 'Swift.String'" (ZZRouteProbe.swift:18). Held-out turns are sometimes dicts with kind note or context. Fix: keep only the turns whose text is a string before the probe runs.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L12039 tool","722d2df1:L12044 tool","722d2df1:L12047 agent"],"by":["claude-code"]} -->
+
+## F-tests-17703 Source-pinned tests break when a guard's wording changes; a 5 s wait ceiling flaked under load
+Tests that read the app's source pin exact text: WatchReplyFenceTests (connectivity.began comment), BridgePairingTests.chatFence ("guard brain.current(id) else { return true }") and DeleteAllDuringLearnTests failed on the round 36 wording change, and each was updated to the new text. FableReviewRound2ChainTests waited a fixed 5 s and was raised to 600 s, still polling every 10 ms; lint_test_waits.py passes. A DeleteAllDuringLearn test that deletes her memory folder once without checking for errors was flagged to the lead as a possible cause of a folder left behind.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L15870 tool","722d2df1:L15876 agent","722d2df1:L15930 agent","722d2df1:L15949 agent","722d2df1:L15953 tool"],"by":["claude-code"]} -->
+
+## F-tests-17704 BrainLearnTests races under full check_all load (blocking semaphore wait)
+Two BrainLearnTests tests failed in the first round 5 check_all run on claude/v15-phone-turn under load. Cause: they used a blocking semaphore wait. Fixed in the test file; check_all was rerun. Use non-blocking waits or generous bounds in learner tests so they do not race under the full run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tests-1500 Easy setup at XXXL: Apple's audit moved Home by a fixed offset (dy 419, then 839)
+In the largest-text Easy setup audits, every text on Home shifted by the same offset during the audit: dy=419 dh=0 in run 47629769364 (dark) and dy=839 in run 47632254030 (light). Apple's audit ended with Home at the same place every time: 'Message Amika' at y 500, Talk at y 74, Setup at y 1477.6. Contrast samples therefore read a different page from the screenshot.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4082 tool","f1ed87bd:L4126 agent","f1ed87bd:L4142 agent","f1ed87bd:L4236 agent","f1ed87bd:L4210 agent"],"by":["claude-code"]} -->
+
+## F-tests-1501 setupAction-mind is on Home's short card and inside Show all; firstMatch picks Home's copy behind the sheet
+The same identifier `setupAction-mind` is on Home's short Setup card and in the Show all sheet. In run 47632254030 XCUI's firstMatch found Home's copy behind the sheet, and the test failed with 'Failed to not hittable: setupAction-mind Download (36,274.7)' at EasySetupUITests.swift:440; the frame stayed at 274.7 through about 10 sheet drags. Fix: tap whichever copy is hittable, with a bounded wait and no tap by coordinate (58c5b6f).
+Unsure (self-check): The note states as fact that firstMatch found Home's copy behind the sheet, but the transcript shows that as the assistant's unproven read, with no screenshot or hierarchy to confirm it. The transcript: "My read is that the test tapped Home's copy, not a sheet button a person can't tap. Not proved: the run printed no screenshot of that moment, and the UI hierarchy file was exported but not uploaded." (L4235, L4239).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4210 agent","f1ed87bd:L4239 agent","f1ed87bd:L4235 agent"],"by":["claude-code"]} -->
+
+## F-tests-1502 At the largest size her mind's Download is below a lazy Form's fold in the Setup sheet
+In run 47635913604 the mind card's Download sat below a lazy Form's fold at the largest text size. The test now waits for her mind card's first row (mindDownloadStatus / mindDownloadStart are in ModelDownloadViews.swift) instead of the Download button (09379da).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4312 agent","f1ed87bd:L4342 agent"],"by":["claude-code"]} -->
+
+## F-tests-1503 A drag under about 10 pt does not move a scroll view
+In the easy-setup audit, drags of 4.7 pt and 10 pt moved the page by nothing, and a 107.3 pt drag moved 97.3 pt. The first ~10 pt of a drag go to the scroll view's touch slop. drag() in EasySetupUITests now adds 10 pt.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4904 agent","f1ed87bd:L4887 agent"],"by":["claude-code"]} -->
+
+## F-tests-1504 Text under the navigation bar fails Apple's contrast audit at accessibilityXXXL; placement cannot clear it
+At accessibilityXXXL, Settings > Setup's later groups scroll under the navigation bar. Their texts ('Her mind', 'Ready, on this iPhone.') measured 1.85:1 in Dark, because iOS draws a scroll-edge fade about 145 pt tall there; the same texts measure 17.62:1 in the first group. Rows are about 16 pt apart, so some text always sits in the fade. Not fixed by placement; AuditRules is not widened (D-210).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6392 agent","f1ed87bd:L6393 agent","f1ed87bd:L6410 agent","f1ed87bd:L6420 tool"],"by":["claude-code"]} -->
+
+## F-tests-1505 First-run screens have no tab bar; reading a missing element's frame fails the test
+Probe 47693731443 failed the dark test on the mind step's -56 retry: the wait-still check read app.tabBars.firstMatch on a first-run screen, which has no tab bar. Fixed by watching the tab bar only when it exists (`let bar = app.tabBars.firstMatch` with `bar.exists`).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L5785 agent","f1ed87bd:L5805 agent"],"by":["claude-code"]} -->
+
+## F-tests-1506 A whole-tree UI query times out at the largest text size
+In probe 47719847806 (LargestLight), a check that searched the whole screen for leftovers after OK timed out at EasySetupUITests.swift:812 with 'Failed to resolve query: Timed out while evaluating UI query', and the probe ran past its limit. Fix: read only the notice's text and button, one firstMatch each (7b07e994, run 47727042386 then ran it).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6685 agent","f1ed87bd:L6733 agent"],"by":["claude-code"]} -->
+
+## F-tests-1800 FableRound12Tests crisis-screen timing test failed once under gate load
+The full gate run failed once with "Test "A screen that ends after Delete All keeps nothing of the turn" ... with 1 issue" (FableRound12Tests.swift:32, 116 s under load). The test uses 300/600 ms sleeps. Run alone it passed 3 of 3; the full re-run (check_all20) passed ALL PASSED. Not touched by recall or deed code; reported to the lead, not fixed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L6251 tool","3534add4:L6253 tool","3534add4:L6255 agent","3534add4:L6262 tool","3534add4:L6273 tool","3534add4:L6282 agent"],"by":["claude-code"]} -->
+
+## F-tests-1801 amika-brain test_genie_voice does_not_start can fail once under full-suite load
+In a full amika-brain pytest run under load, tests/test_genie_voice.py::test_a_genie_voice_that_does_not_start_leaves_her_the_next_voice failed with an AssertionError on the READY line (a GenieError logged as no Genie voice). It passed 3 of 3 alone, and the full amika-brain suite reran with 2125 passed, 1 skipped, 2 xfailed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7140 tool","3534add4:L7142 tool","3534add4:L7151 tool"],"by":["claude-code"]} -->
+
+## F-tests-2400 Script tests fail to collect with the bare interpreter: httpx is missing
+Tried: `python3 -m pytest -q -p no:cacheprovider .github/scripts` for the lint tests. It stopped with 'Interrupted: 1 error during collection' and 'ModuleNotFoundError: No module named 'httpx'' while importing test_watch_reply.py. Worked: run the script tests in check_all.sh's venv, or run the single new test file, test_lint_ui_links.py, which passes (5 passed).
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L3247 agent","8bf8fdb8:L3257 tool","8bf8fdb8:L3261 tool"],"by":["claude-code"]} -->
+
+## F-tests-2401 lint_ui_links.py reports 0 direct link opens on the merged tree (ff427106)
+After merging the lead's 8b45e99c into claude/v15-ways-in, `python3 .github/scripts/lint_ui_links.py` printed `lint_ui_links: ok`, and `grep` for `app.open(URL` or `.open(URL` in AmikaPhoneUITests (excluding AppLinks.swift) found 0. No UI test needed refit.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3378 tool","8bf8fdb8:L3383 agent"],"by":["claude-code"]} -->
+
+## F-tests-1900 Whole-turn brain checks need a fresh store per row
+A whole-turn check of the Python brain over several rows must use a clean store per row. With one shared store the held-wrong count read 6 of 20 wrong (L11504 run); with a clean store per row it read 4 of 20 and the held-right baseline changed too (L11541, L11542). Otherwise earlier rows' facts leak into later rows.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11504 tool","1636f301:L11541 agent","1636f301:L11542 tool"],"by":["claude-code"]} -->
+
+## F-tests-1901 pytest -n auto is not available in amika-brain
+Tried: PYTHONPATH=.:tests ... python -m pytest -q -x -n auto tests (unverified) failed with `python -m pytest: error: unrecognized arguments: -n`. Worked: run the suite without -n: `PYTHONPATH=.:tests /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests` (about 170 s; 3547 passed, 1 skipped, 1 xfailed).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12138 tool","1636f301:L12141 agent","1636f301:L12489 tool"],"by":["claude-code"]} -->
+
+## F-tests-97200 BrainLearnTests 'Cut reaches the engine's abort only while the learn call is in the governor' flakes under load
+In the full AmikaCore swift test run on the merged tree (1842 tests, 2 issues) the test failed with engine.cancels 0, expected 1, at BrainLearnTests.swift:330 and :334. Run alone with the BrainLearnTests filter it passed 3 of 3, and a later full run passed (1885 tests). Re-run the full check before calling it a regression.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L4544 tool","01e77706:L4564 tool","01e77706:L4569 agent","01e77706:L4645 tool"],"by":["claude-code"]} -->
+
+## F-tests-48000 test_turn_vectors_are_current fails on the lead's head and re-recording changes turns
+amika-brain tests/test_brain_swift.py::test_turn_vectors_are_current fails with 'brain_turns.json is behind the Python brain: run amika-brain/tools/record_turns.py'. It also fails on the lead's 078dd8f1 and dcfef11a in a clean worktree, so it is not from the phone-eval branch. Re-recording with amika-brain/tools/record_turns.py changes the recorded turns (for example a tone field becomes a mode field, and reply strings change), so the file was not committed here; the lead owns it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L5686 agent","8072da25:L5690 tool","8072da25:L5693 tool","8072da25:L5709 tool","8072da25:L5712 tool","8072da25:L5728 tool","8072da25:L5742 agent"],"by":["claude-code"]} -->
+
+## F-tests-1507 Easy-setup notice placement at XXXL: about 150 s per place or restore (suspected per-element frame queries)
+In Compile 49050320424 (4dc869a8) the lead read each place or restore of Home's notice at accessibilityXXXL as taking about 150 s. Suspected cause: clearTheEdges read each text's and button's frame with a separate query, about 50 per round. Fix in 32aa074f: frames come from one snapshot, waits run only after a move, TIMING lines print per step. Not confirmed until a Mac run prints the TIMING lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8361 tool","f1ed87bd:L8371 tool","f1ed87bd:L8426 agent"],"by":["claude-code"]} -->
+
+## F-tests-2402 FableReviewLearnStopTests.testLearnStopDoesNotAbortThePromptRead failed once under full-suite load
+In the full check_all run on claude/v15-ways-in (after merging the lead's a0925e31), AmikaCore swift test failed with: error: FableReviewLearnStopTests.testLearnStopDoesNotAbortThePromptRead : XCTAssertGreaterThan failed: ("0") is not greater than ("0") - the engine was never told to stop. The test passed 6 of 6 runs when run alone with --filter FableReviewLearnStopTests, and a full rerun of AmikaCore swift test passed (2904 tests in 525 suites). The test reads a cancel count after a 1 s prefill engine, so it looks timing-sensitive under load. It came in with the lead's merge; the lead was told.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4307 tool","8bf8fdb8:L4312 agent","8bf8fdb8:L4326 tool","8bf8fdb8:L4331 agent","8bf8fdb8:L4332 tool","8bf8fdb8:L4336 tool"],"by":["claude-code"]} -->
+
+## F-tests-17705 Moving code out of PhoneModel breaks source-reading tests; repoint them to the new home
+Moving the Watch turn door state from PhoneModel.swift into AmikaCore's WatchTurnDoor made 18 source-reading tests fail (full AmikaCore run: 2837 tests in 516 suites, 18 issues). They read PhoneModel's text (for example `refusesTurns` and `assemblers = [:]`). Fixed by pointing each check at the door's new code and at the PhoneModel call, and by pinning both in WatchTurnDoorMoveTests.door().
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L18241 tool","722d2df1:L18264 agent","722d2df1:L18277 agent"],"by":["claude-code"]} -->
+
+## F-tests-17706 WatchTurnInterleaving harness clock ticked only on tick steps
+The first version of the WatchTurnInterleavingTests harness advanced its 0.5 s checks only on tick steps, so timeouts looked later than they were and seed failures (j) and (f) were false. Fixed by stepping the 0.5 s checks through every advance (lastTick and now = Double(lastTick) * 0.5). After the fix all 2,000 seeds pass; 10,000 seeds pass in about 41 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19339 tool","722d2df1:L19356 tool","722d2df1:L19359 agent","722d2df1:L19384 agent","722d2df1:L19386 tool"],"by":["claude-code"]} -->
+
+## F-tests-17707 63-1 tests catch the old wipe-end clearing
+Mutation check: restoring droppedAt = [:] in wipeEnds and removing the dropped-id filter on the assemblers loop made these fail: r63_1_aResendAfterTheWipeEndedGetsTheLateLineAndIsNotTaken, noAudioFromBeforeTheWipeIsHandedOutToBeAnswered (fable round 61), aResendOfATalkFromBeforeTheWipeIsNotTakenAfterIt, and noIdIsHandedOutForALineTwice. Source-reading checks in WatchTurnDoorMoveTests and Round49WipeTests needed repointing to the 63-1 wording.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20250 agent","722d2df1:L20251 tool","722d2df1:L20261 tool"],"by":["claude-code"]} -->
+
+## F-tests-1508 Easy-setup largest-size audit: one screen read per placement cut the notice time, but waiting for stillness and the setu
+Compile 49059247519 on ff1604d2 (code 32aa074f; CI simulator, not a phone): testNewScreensPassTheAuditLargestLight passed in 862.8 s (budget 900 s, target 600 s). Reads from one snapshot take 0.1 to 1.2 s. In that run no frame moved during any wait (no 'moved' line at all), so the app kept still; the cost was the test's own 6 s quiet after each scroll. Notice placement was 58.3 s, 44.1 s of it waiting for stillness; setup card part 2 was 102.2 s, 47.7 s waiting. Handled in ec1f2603 (split into two parts, 2 s rest after the test's own drag) and 4cc3bff4 (waits and auditInGroups read from one snapshot). Not confirmed until the next Compile prints the TIMING lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8521 tool","f1ed87bd:L8530 agent","f1ed87bd:L8539 agent","f1ed87bd:L8557 tool","f1ed87bd:L8563 tool","f1ed87bd:L8631 agent","f1ed87bd:L8695 agent"],"by":["claude-code"]} -->
+
+## F-tests-2500 test_phone_crisis_warmup.py fails when its pattern matches comment text
+The full gate on 1a3c7e0 failed `test_phone_crisis_warmup.py` because its pattern matched text in a code comment. The comment was reworded in 382765e, and the quick gate then passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"missed":["2026-12-13 known_failure"],"by":["agent"]} -->
+
+## F-tests-23600 amika-brain's is_an_ai tests fail on the lead's branch at eedb04b
+Three amika-brain tests fail on origin/claude/epic-brown-wgr4lg at eedb04b, outside the crisis code: test_asked_whether_she_is_an_ai_no_streamed_event_carries_a_denial (tests/test_seam_bridge_paths.py), test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial (tests/test_bridge_live.py), and the one in tests/test_brain_protocol.py (asked whether she is an AI, she never denies it). Each failed when run alone with 3 failed, 3 passed. They came in with the lead's merge.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4245 tool","169e526f:L4278 tool","169e526f:L4283 tool"],"by":["claude-code"]} -->
+
+## F-tests-23601 Full AmikaCore debug swift test segfaulted twice in an AmikaSim lab test under load
+A full AmikaCore swift test (check_all) exited with "error: Exited with unexpected signal code 11" after "Bad pointer dereference" in B1aLateResendNoLongerStartsASecondTurn (AmikaSimKit Relay.swift:127, LinkAndRelayTests.swift:147). It passed alone twice with --filter ReviewFindingsInTheLab (4 tests). Treated as a race under parallel load. It has now crashed in two full runs: the check_all run and a plain full swift test run in debug mode.
+Corrected 2026-12-12 by the self-check (L4364, L4348, L4251); it said: "A full AmikaCore swift test (check_all) exited with "error: Exited with unexpected signal code 11" after "Bad pointer dereference" in B1aLateResendNoLongerStartsASecondTurn (AmikaSimKit Relay.swift:127, LinkAndRelayTests.swift:147). It pas…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4251 tool","169e526f:L4255 agent","169e526f:L4356 tool","169e526f:L4360 tool","169e526f:L4364 agent","169e526f:L4348 tool"],"by":["claude-code"]} -->
+
+## F-tests-23602 Bridge full runs fail on /talk 503 when a garbage-collection pause lands in a 1 s timeout test
+On the crisis branch 3 of 5 full Bridge runs failed, each time a different test hit the 503 from /talk at TALK_TIMEOUT_S = 1 (for example tests/test_redteam_bodies.py::test_the_body_still_arrives_whole_for_a_normal_request and tests/test_crisis.py::test_her_reply_is_not_judged, AssertionError). Each test passes alone in about 0.3 s. Cause: generation-2 GC pauses of 0.3 to 1.1 s, about 36 per run. The lead's branch passed 0 of 4 failing runs in the same measurement.
+Unsure (self-check): The note says each failure hit a different test, but the transcript shows the second failing run hit the same test as the first (test_redteam_bodies), and only the third failure was test_crisis. The transcript: "The same Bridge test failed again" (L4858, L4907).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4872 agent","169e526f:L5013 tool","169e526f:L5038 agent","169e526f:L5070 agent","169e526f:L5383 agent","169e526f:L4858 tool","169e526f:L4907 agent"],"by":["claude-code"]} -->
+
+## F-tests-23603 MemoryStoreTests p95 test failed once under a full check_all, and passed alone
+Test "recall and filing with 10,000 facts and 5,000 turns: p95 at most 20 ms each (release build)" recorded an issue at MemoryStoreTests.swift:377:9 in check_all13 (the suite "Her memory on the iPhone: Delete All, import, learn call, speed" also failed). Run alone, MemoryStoreTests passed three times.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L5567 tool","169e526f:L5571 tool"],"by":["claude-code"]} -->
+
+## F-tests-23604 amika-brain test_turn_vectors_are_current fails when recall turns are recorded on a different day
+The test fails with "brain_turns.json is behind the Python brain" (run amika-brain/tools/record_turns.py). Five recall conversations changed because recall turns read the real clock (agent's reading, L5186). It failed on the lead's 136f0f0 and on dcfef11 as well. It passed in check_all 10 (1240 passed) and in check_all 13 (1244 passed); the cause was not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L5137 tool","169e526f:L5151 agent","169e526f:L5186 agent","169e526f:L5195 agent","169e526f:L5392 tool","169e526f:L5565 tool"],"by":["claude-code"]} -->
+
+## F-tests-23605 test_hung_voice_server_still_lets_the_text_out_before_the_timeout passed here before and after the route fix
+tests/test_openamika_live.py::test_hung_voice_server_still_lets_the_text_out_before_the_timeout took 2.02 to 2.22 s here against its 2.5 s bound, both before and after the round 8 load fix, and also pinned to one core with taskset. It loads the screen only when models/crisis-screen/<revision> is linked to the screen folder (a symlink in the git-ignored amika-watch-bridge/models/), and it still passed 5 of 5 with the link. The lead's failure (5 to 6 s) was not reproduced here.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L8903 tool","169e526f:L8921 agent","169e526f:L8930 agent","169e526f:L8936 tool","169e526f:L8982 tool"],"by":["claude-code"]} -->
+
+## F-tests-23606 A learn measurement waiting on the store's turn count never ends
+The wait in tests/test_crisis_learn_measure.py on store.counts()['turns'] timed out at 600 s: the store keeps only its newest turns (keep_turns), so the count stops growing. Count the add_turn calls instead, which the test now does.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11536 tool","169e526f:L11544 agent","169e526f:L11578 tool"],"by":["claude-code"]} -->
+
+## F-tests-1902 Blind sets can slip banned words past the writer
+A blind set written by a subagent contained 'for real' in a step-out row (l4b stepout-18). The check script caught it; scan every row for banned words before scoring.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13896 subagent","1636f301:L14007 subagent"],"by":["claude-code"]} -->
+
+## F-tests-23607 check_all.sh prints only the Swift summary, not each test name
+check_all.sh prints the Swift totals only (for example 'Test run with 2891 tests in 527 suites passed'). It does not show each test by name. To see a named test pass, read the swift test output itself. A total that rose by one only shows that one test was added; it does not show that it passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12622 tool","169e526f:L12625 agent","169e526f:L12608 tool"],"by":["claude-code"]} -->

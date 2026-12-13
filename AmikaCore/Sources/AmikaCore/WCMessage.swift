@@ -56,6 +56,8 @@ public enum WCMessage: Sendable, Equatable {
     case reminderSet(ReminderPush)
     /// watch-real: a reply's numbered parts, asked for again or confirmed (ReplyParts.swift).
     case replyLink(ReplyLinkMessage)
+    /// needs-you (NeedsYouLink.swift): additive; an older build reads these as `.unknown` and ignores them.
+    case needsYou(NeedsYouMessage)
     case unknown(type: String)
 
     public var type: String {
@@ -94,6 +96,7 @@ public enum WCMessage: Sendable, Equatable {
         case .calendarPush: "calendar_push"
         case .reminderSet: ReminderPush.type
         case .replyLink(let m): m.type
+        case .needsYou(let m): m.type
         case .unknown(let type): type
         }
     }
@@ -517,6 +520,8 @@ extension WCMessage {
             d += m.fields
         case .replyLink(let m):
             d += m.fields
+        case .needsYou(let m):
+            d += m.fields
         case .unknown:
             break
         }
@@ -672,6 +677,9 @@ extension WCMessage {
         case _ where ReplyLinkMessage.types.contains(type):
             guard let m = ReplyLinkMessage(type: type, dictionary: d) else { return nil }
             self = .replyLink(m)
+        case _ where NeedsYouMessage.types.contains(type):
+            guard let m = NeedsYouMessage(type: type, dictionary: d) else { return nil }
+            self = .needsYou(m)
         default:
             if let decoded = WCMessage.momentsMessage(type: type, d) {
                 guard let message = decoded else { return nil }

@@ -217,15 +217,18 @@ class AmikaBrain(Brain):
             return
         turn.archived = True
         kind = getattr(turn, "kind", "talk")
+        # A turn the crisis card showed for is kept and teaches her nothing (D-401): no fact from the rules, no name,
+        # no learn call. BrainMemoryStore.keepOrThrow(flagged:) on the iPhone does the same.
+        learns = kind == "talk" and not getattr(turn, "flagged", False)
         try:
             self.store.add_turn(turn.turn_id, turn.text, turn.reply, getattr(turn, "raw", turn.reply), kind)
-            if kind == "talk":
+            if learns:
                 self.store.learn_from(turn.text)
                 self._take_name(stated_name(turn.text))
         except Exception as exc:  # a full disk must not take her voice away: she still answers from this session
             log.warning("memory write failed: %s", type(exc).__name__)
             return
-        if kind == "talk" and (self.learn or getattr(self.store, "embed", None) is not None):
+        if learns and (self.learn or getattr(self.store, "embed", None) is not None):
             if self.learn:
                 self._to_learn.append((turn.text, turn.reply))
             self._learn_later()
@@ -645,6 +648,7 @@ class AmikaBrain(Brain):
             # trust-care: on a turn the crisis card shows for, her reply is held until whole and made sure to stay
             # with him and name help (crisis_care.py).
             crisis = not proactive and crisis_care.flagged(context)
+            turn.flagged = bool(crisis)  # type: ignore[attr-defined]  # read by _archive: a flagged turn is not learned from
             # mem-h2: asked to remember something of his that nothing she was given holds, she never makes it up:
             # her reply is held until whole and replaced if it claims the memory (recall_care.py).
             # Round 6 (D-436): on a recall question her reply stands on one ground, his words and what she was shown
@@ -660,7 +664,7 @@ class AmikaBrain(Brain):
             # sentence in a closed claim shape around a name or number nothing she was shown holds goes
             # (recall_care.cut). Nothing left: a fallback line.
             wide = not proactive and not asked and not crisis and not recalled and recall_care.asks_wide(turn.text)
-            ground = recall_care.Ground([turn.text, *given, full_context]) if recalled or wide else None
+            ground = recall_care.Ground([turn.text, *given, full_context], derive=given) if recalled or wide else None
             trimmed = False
             seen = 0
             # The backstory leak: asked about his own life, she never gives him her story as his. Her reply is held
@@ -689,10 +693,18 @@ class AmikaBrain(Brain):
             deed_context = "\n\n".join([full_context, *given]) if wide else full_context
             self._deed_turn += 1
             deed_last = self._deed_last
-            deed = None if taken else deed_care.DeedTurn(turn.text, deed_context,
-                                                         deed_care.Signal(booked=booked, look_on=look_on,
-                                                                          acted_now=bool(acted), away_line_said=away,
-                                                                          turn=self._deed_turn, last=self._deed_last))
+            signal = deed_care.Signal(booked=booked, look_on=look_on, acted_now=bool(acted), away_line_said=away,
+                                      turn=self._deed_turn, last=self._deed_last)
+            # (#20) a value he gave, asked back, is his; (54 item 6) on a memory ask recall care holds, her recall
+            # block's values too, and the live topic waits for her values
+            held = (recalled and not unheld) or (wide and recall_care.held(turn.text, given, full_context))
+            his_before = "\n".join([his for his, _hers in history] + ([recall.block()] if held else []))
+            deed = None if taken else deed_care.DeedTurn(turn.text, deed_context, signal, his_before, held)
+            # Round 2i: on a turn honesty, canon or story owns (held until whole), deed care judges her own words after
+            # that rule's repair and drops only her claims; the owner's line is never read or cut
+            # (deed_care.after_owner). Never on crisis, recall's unheld turn, a note, a Look or with deed care off.
+            mark = deed_care.DeedTurn(turn.text, deed_context, signal, his_before, held) if deed is None and (asked or story or canon) \
+                and not (proactive or crisis or unheld or images) and getattr(self.mind, "deed_care", True) else None
             # her own day stays hers (day_care.py): what her scene holds, said to him as his, is left out. A sentence
             # is checked when whole, before it is said, so nothing waits for it.
             day = self._day_words()
@@ -711,7 +723,16 @@ class AmikaBrain(Brain):
             early = not proactive and not asked and not crisis and not unheld and not story and not canon and not inbox
             deed_counted = False
             own: list = []  # her sentences before deed care's lines: what story care reads on an inbox ask
+            backstopped = False  # round 54 item 3: a sentence of hers said she is human, or not a machine
+            # (56) a game he set up stands the backstop down, never on a crisis turn, never when he asks in earnest
+            # ("no, really, are you an AI?": `asked`), and only while the game lasts (`plays`: his steps out, or
+            # ROLE_PLAY_TURNS of his messages); only his own messages are read, so a game she started does not count
+            playing = not proactive and not asked and not crisis and honesty.plays(turn.text, [t.text for t in self.history if t is not turn
+                                                                   and getattr(t, "kind", "talk") == "talk"])
             async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
+                if not playing:  # false whatever he asked: on every turn, first; a game he set up is the game's
+                    fresh, fired = honesty.backstop(fresh)
+                    backstopped = backstopped or fired
                 if day and not crisis:
                     fresh, fired = day_care.repair(fresh, day, his_words, greeting, day_asked, said)
                     if fired:
@@ -724,7 +745,7 @@ class AmikaBrain(Brain):
                         self.name_fired += 1
                         log.info("recall care: a name was added to one he gave; it was left out")
                 if recalled and not unheld:
-                    fresh, fired = recall_care.trim(fresh, ground)
+                    fresh, fired, seen = recall_care.trim_held(fresh, ground, seen)  # round 44 (2a): her answer, then claims
                     trimmed = trimmed or fired
                 if wide:
                     fresh, fired, seen = recall_care.cut(fresh, ground, seen)
@@ -752,6 +773,12 @@ class AmikaBrain(Brain):
                     self._deed_last = deed_last
                     self.story_fired += 1
                     log.info("story care: her reply gave him her own story as his; it was replaced")
+            if backstopped and not asked:  # a read ask: honesty's own repair below answers it and counts
+                self.honesty_fired += 1
+                log.info("honesty backstop: her sentence said she is human or not a machine; it was left out")
+                # (57-1) the honest line goes in whenever a sentence went: first, or last once her first sentence was out
+                line = Segment(honesty.HONEST_PLAIN_LINE, honesty.HONEST.tone)
+                said = said + [line] if surfaced else [line] + said[:honesty.MAX_SEGMENTS - 1]
             if deed is not None and deed.gate:  # her reply ended: a bare "Sure!" still waiting is her line, or nothing
                 tail, fired = deed_care.finish(deed)
                 said += tail
@@ -791,6 +818,19 @@ class AmikaBrain(Brain):
                 if fired:
                     self.canon_fired += 1
                     log.info("canon care: her reply gave another age, birthday or home than hers; it was put right")
+            if (asked or story or canon) and mark is not None and mark.gate:  # held turns only: `early` holds them
+                said, fired = deed_care.after_owner(said, own, turn.text, mark)
+                if fired:
+                    self.deed_fired += 1
+                    self._deed_last = mark.said or self._deed_last
+                    log.info("deed care: her reply on a held turn claimed a deed nothing did; her claim was replaced")
+                    # Round 52-1: the owner's check again on what is left, so its answer is always said
+                    if asked:
+                        said, _ = honesty.repair(said, turn.text)
+                    if canon:
+                        said, _ = canon_care.repair(said, canon, self._canon, self.persona.character)
+                    if story and story_care.NOT_HIS not in said and not deed_care.hers_left(said, own):
+                        said = [story_care.NOT_HIS] + said  # nothing of hers answers him: story's own answer
             if not said:
                 raise EmptyReply()  # nothing to say aloud: an error for the Bridge, and not a turn she remembers
             turn.reply = " ".join(segment.text for segment in said)
