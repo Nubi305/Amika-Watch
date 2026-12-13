@@ -390,21 +390,17 @@ final class AuditEvidenceUITests: XCTestCase {
         add(shot)
     }
 
-    // The lead's bar for the stacked Lite line (after nightly 49032989540): at accessibilityXXXL the line and its
-    // Download no taller than a third of the window. A plain launch shows the line only when an earlier test left
-    // that state behind, so this walks the first run to it: Later, then just this iPhone (as EasySetupUITests'
-    // testLaterWithNoMacIsLiveOnLiteNotDemo does). Then the line's size on Home, on Settings' root and on Pair, and
-    // Pair's text-clipped audit with the line up (D-416: whether the unnamed "Text clipped" is the line's).
+    // The lead's bar for the Lite line (after nightly 49032989540): at accessibilityXXXL the line and its Download no
+    // taller than a third of the window. Starts in the Lite state (-AmikaStartState lite, set before the first scene;
+    // Compile 49060850008 walked the first run here instead, and left that state to the tests after it). Then the
+    // line's size on Home, on Settings' root and on Pair (since Compile 49060850008's 35%: on Home only at this size),
+    // and Pair's text-clipped audit (D-416: whether the unnamed "Text clipped" comes back).
     // Evidence: prints AUDIT-LITE-LINE and AUDIT-PAIR-CLIPPED; fails only if a screen is never reached.
     func testLiteLineAndPairAtTheLargestSize() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AmikaUITest", "-AmikaResetOnboarding", "-AmikaSeedMindDownload", "fakehost",
+        app.launchArguments = ["-AmikaStartState", "lite",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        for id in ["onboardingNext", "onboardingAgree", "onboardingMindLater", "onboardingAllow", "onboardingAllow",
-                   "onboardingNext", "onboardingJustPhone", "onboardingNext", "onboardingSkip", "onboardingFinish"] {
-            reachAndTap(app, id)
-        }
         XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 600), "Home after onboarding")
         XCTAssertTrue(app.staticTexts["liteBannerLine"].firstMatch.waitForExistence(timeout: 600), "the Lite line on Home")
         AuditRules.waitStill(app)
