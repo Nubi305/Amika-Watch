@@ -94,6 +94,20 @@ public enum MemoryScreenText {
     public static let maybeTitle = "These might say it too"
     /// The second heading of the Fix sheet.
     public static let fixMaybeTitle = "These might say the old value too"
+    /// The second heading's first group (the lead's structural ruling): lines whose words seem to say the same thing.
+    /// Shown first, unticked; one control ticks them all.
+    public static let saysGroupTitle = "These seem to say the same thing"
+    public static let fixSaysGroupTitle = "These seem to say the old value"
+    public static let saysGroupTickAll = "Tick all of these"
+    public static let saysGroupUntickAll = "Untick all of these"
+    /// After a Forget or Fix: the first group's lines that were left unticked, counted; the row opens to them.
+    public static func groupLeft(_ n: Int) -> String? {
+        switch n {
+        case ..<1: return nil
+        case 1: return "1 line that seemed to say the same thing stayed. Show it"
+        default: return "\(n) lines that seemed to say the same thing stayed. Show them"
+        }
+    }
     public static let maybeFooter = "Tick one and it goes with the rest. Unticked, it stays as it is."
     /// The row under the nearest rows of the second heading: the rest open from it, nothing is hidden for good.
     public static func showMore(_ n: Int) -> String { "Show \(n) more" }

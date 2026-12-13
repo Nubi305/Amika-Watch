@@ -183,17 +183,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   and a quantity value, no piece of the value is taken for the thing it is of, and the whole thing is needed (its
   verb too) (`HeadingOneTests`). The reviewer's rerun (round 69, 24 fresh stores) left 1 of 24: a value of words
   (a firm) and their line about a relation, named by an everyday word no list held, doing the fact's verb there.
-  So it is decided by the closed side, with no list of who: when the fact's subject is the person ("He works at…",
-  "She is a porter…", "She has…"), a sentence is ticked only if nothing but the person stands before that verb
-  ("I", "we", auxiliaries, a few adverbs and openers); when it is the person's thing ("Her locker number is…"),
-  only if the word right before the thing is "my", "our", an article or the fact's own possessive, with no "'s"
-  owner there and no "of my <someone>" after it. Anything else (a name, "my <someone>", "the <someone>") is
-  someone else's or unknown: offered under heading 2, not ticked (`onlyThePersonBeforeTheVerbTicks`). On a fresh
-  set written blind for it (12 stores, each with two or three rows giving the same value about another thing):
-  heading 1 wrong in 12 of 12 stores before, 0 of 12 after, nothing unlisted. Its cost on that set: of 24 rows
-  restating the fact, 12 were ticked before and none after; all 24 are offered under heading 2. On the four older
-  sets heading 1 wrong stays 0, the anchor's own words restated stay ticked (144 of 160 before and after), and 6
-  of 160 own-way rows moved from heading 1 to heading 2. Also by the review, written down as it stands: their-own-
+  Three more blind rounds each left heading 1 wrong in 1 or 2 of 12 stores, so the lead made it structural: heading
+  1 (what the default tap removes) holds only rows the store itself ties to the fact: its own row, the same key, the
+  turns it was filed from, and a row whose whole text is the same after the store's normalising. Nothing reaches
+  heading 1 by reading words (`DefaultTapTiesTests`, a property over 240 seeded stores). The word rules (only the
+  person before the fact's verb, the person's own thing, a counted value, the same words in the first person:
+  `onlyThePersonBeforeTheVerbTicks`) now only choose the second heading's first group, "These seem to say the same
+  thing": shown first, unticked, with one control that ticks them all. After a Forget or Fix, the list says how many
+  of that group stayed and opens to them. Its cost: a row restating the fact in other words now stays unless ticked
+  (on the three spoiled sets 7-9, all 24 restating rows of each stay after the default tap alone; the same-words row
+  is on the first screen in 12 of 12 stores; 12, 15 and 14 of 24 restating rows are in the first group). The spoken
+  "Forget that" still takes what the closed side matches. Not changed by this: the She learned card's one-tap Forget
+  asks first whenever the group is not empty, and it says no count after. Also by the review, written down as it stands: their-own-
   way rows listed nowhere in 6 of 44 (digits said one by one, a dd/mm date, a 24-hour time for a pm time, the
   value's word as a verb, a short first-person line); heading 2's first screen offers 86 of 144 near misses,
   unticked; 33 of 40 plain spoken Forget asks file nothing and 34 get no closed line (no look-alike got it, 0 of

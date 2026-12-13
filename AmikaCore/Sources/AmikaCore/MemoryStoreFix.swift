@@ -20,6 +20,8 @@ public struct FixPlan: Sendable, Equatable {
     /// The second heading's first group: the rows that seem to state the old value by their words. Unticked; one
     /// control ticks them all; their ids lead `maybe`.
     public var saysGroup: [ForgetMaybe] = []
+    /// The first group's rows the tap leaves (not ticked): the screen counts them after the Fix and shows them.
+    public func groupLeft(_ ticked: Set<String>) -> [ForgetMaybe] { saysGroup.filter { !ticked.contains($0.id) } }
     /// The store when the plan was worked out (`MemoryStore.fingerprint`): the tap checks it, not the plan again.
     public internal(set) var fingerprint = ""
     /// Whether it changes anything beyond the fact and its own words, or may: then the confirm asks first.

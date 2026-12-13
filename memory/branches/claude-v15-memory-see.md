@@ -323,6 +323,8 @@ Why: the lead asked for heading 1 wrong 0; stranger set #3 on da0c8243 had headi
 Rejected: the round 4c patch (9105a55c), which the lead turned down; spoken 'Forget that' keeps no second heading, pending the lead's answer.
 Corrected 2026-12-13 by the self-check (L7804); it said: "Decision: Forget and Fix's heading 1 ticks a row only when the store links it to the fact (its key, fact_source or takeback turn) or one sentence holds the fact's whole value together with its anchor. Numbers stay whole, ordinals apart, co…"
 
+**Superseded 2026-12-13:** The lead's structural ruling (06:37) replaces the link-or-whole-value heading 1 rule: heading 1 ticks only rows the stor
+
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["4bb13d23:L5440 tool","4bb13d23:L5638 tool","4bb13d23:L5755 tool","4bb13d23:L5914 agent","4bb13d23:L7804 tool"],"by":["claude-code"]} -->
 
 ## F-memory-2314 Heading-1 property test on the strict rule: first run wrong 1,225; 0 wrong after the fixes
@@ -517,9 +519,9 @@ Why not pushed: the fix is committed locally (723092cb) but held, because the ma
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L8193 agent","4bb13d23:L8200 agent","4bb13d23:L8209 agent","4bb13d23:L8217 tool","4bb13d23:L8236 agent","4bb13d23:L8240 agent"],"by":["claude-code"]} -->
 
 ## F-memory-2325 Stranger sets: how to read one set's heading-1 result
-Run one stranger set by setting AMIKA_STRANGER to its JSON path and running swift test --skip-build --filter StrangerSet in AmikaCore/ (with PATH=/opt/swift/usr/bin:$PATH). The result line reads 'stranger: N stores; unlisted N; heading 1 wrong N'. On the 723092cb tree: set 1 unlisted 11 wrong 0; set 2 unlisted 12 wrong 0; set 3 unlisted 10 wrong 0; set 4 unlisted 11 wrong 0; set 6 12 stores, unlisted 0, wrong 0. The stranger JSON files are in /tmp/claude-0/s/401074821031/scratchpad/.
+Run one stranger set by setting AMIKA_STRANGER to its JSON path and running swift test --filter StrangerSet in AmikaCore/ (with PATH=/opt/swift/usr/bin:$PATH). The result line reads 'stranger: N stores; unlisted N; heading 1 wrong N; all ticked leaves it N; heading 2 unrelated offered median N max N; before Show more median N max N'. Since the structural ruling there is also a 'stranger first screen:' line (same-words row on it, stating rows on it, first-group unrelated). The stranger JSON files are in /tmp/claude-0/s/401074821031/scratchpad/ (stranger1.json to stranger10.json).
 
-<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8222 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L8222 tool","4bb13d23:L8885 agent","4bb13d23:L8886 tool","4bb13d23:L9209 tool","4bb13d23:L9215 tool"],"by":["claude-code"]} -->
 
 ## D-2331 Memory-see round 69 closed side: only the person before the fact's verb or thing ticks
 Decision: when the fact's subject is the person and the fact has no 'is', a row is ticked only if nothing but the person stands before the fact's verb: "I", "we", their contractions, auxiliaries and a few adverbs and openers. Any other noun phrase there (a name, "the bloke next door", "my <someone>") makes the row offered under heading 2, never ticked. For a row about a thing the person owns, the word right before the thing must be first person, the fact's own possessive, or an article ("The locker number: 2291." is the thing, not another owner). Code: personWords in AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift; tests onlyThePersonBeforeTheVerbTicks and theFactInTheFirstPersonInLowerCase in AmikaCore/Tests/AmikaCoreTests/HeadingOneTests.swift.
@@ -634,3 +636,35 @@ Blind set 8 (sha256 11adf3cc8efd88e478f86e1dff9b7ef05f1be407078f8eb1800abff803a6
 On 7f36dc51 (after the three fixes): sets 1, 2, 3, 4 unlisted 11, 12, 10, 11, heading 1 wrong 0 each; set 6 unlisted 0, wrong 0; set 7 unlisted 1, wrong 0 and set 8 unlisted 0, wrong 0 (both spoiled, not blind any more).
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8779 tool","4bb13d23:L8789 agent","4bb13d23:L8797 tool","4bb13d23:L8825 tool"],"by":["claude-code"]} -->
+
+## D-2339 Forget and Fix: heading 1 ticks only rows the store ties to the fact; word-matched rows are an unticked first group of h
+Decision: Forget and Fix's heading 1 ticks only rows the store ties to the fact: its key's rows, the turns it was filed from, rows copying one of their sentences, and rows whose whole text is one of its texts after the store's fold. Rows matched only by words move to the first group of heading 2, unticked, with one control that ticks them all.
+Why: the lead's structural ruling (06:37) after blind sets 8 and 9 each still put rows about someone else on heading 1 (set 9: 2 of 12 stores wrong), so further word rules on heading 1 were stopped.
+Rejected: more word rules on heading 1 (the lead ruled the rule rounds end).
+Why: the bar for rows wrongly ticked is 0, and every fresh blind set so far has brought one or two new ways of naming another owner, so word rules on heading 1 kept missing cases.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L8956 tool","4bb13d23:L9028 agent","4bb13d23:L9034 agent","4bb13d23:L8944 agent"],"by":["claude-code"]} -->
+
+## D-2340 A row stating the fact in the person's own words is on the first group of heading 2, even with no distinctive word
+Decision: a row that states the fact in the same words, said by the person, is on the first group of heading 2 (never left off the first screen), including when the fact has no distinctive word for the word rules to read (for example 'Her bike is called Moth.').
+Why: the lead's second bar, stated in the round after set 7; set 7 store 7 had such a row off the first screen before the fix (stranger first screen: same-words row on it 11 of 12, then 12 of 12 after the fix).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9218 agent","4bb13d23:L9234 agent","4bb13d23:L9247 tool"],"by":["claude-code"]} -->
+
+## D-2341 Forget and Fix: heading 1 is by link or the whole value with its anchor; everything else is only offered
+Replaces D-454.
+
+**Superseded 2026-12-13:** Replaced by the lead's structural ruling (06:37): heading 1 is by store ties only; word and whole-value matches are no l
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["claude-code"]} -->
+
+## F-build-2306 Watch device build (arm64_32) fails on a decimal literal over the 32-bit Int
+Watch device builds (arm64_32, 32-bit Int) fail on a decimal literal over 2,147,483,647 in Watch-compiled Swift. It was in BrainCare.swift and affected trees from ce1639ba on (reported by the lead). check_all now runs lint_int32_literals.py: a literal over that limit needs a 64-bit type on its line.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8862 tool"],"by":["claude-code"]} -->
+
+## F-tools-2309 git stash and git checkout of older commits to compare test results were refused by the auto-mode classifier
+Tried: a Bash command that ran git stash, then swift test on older commits (95cbac8d, 05e41f4c) after git checkout -q <sha> -- Sources, to see whether a test failed before the edits. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." The agent's reading: it would overwrite uncommitted work. Worked instead: debug in place on the working tree, with no checkout of other commits.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9138 tool","4bb13d23:L9141 agent"],"by":["claude-code"]} -->

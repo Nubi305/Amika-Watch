@@ -444,6 +444,8 @@ public struct ForgetPlan: Sendable, Equatable {
     /// The second heading's first group: the rows that seem to say the same by its words (heading 1 by words until
     /// blind round 69). Unticked; one control ticks them all; their ids lead `maybe`.
     public var saysGroup: [ForgetMaybe] = []
+    /// The first group's rows the tap leaves (not ticked): the screen counts them after the Forget and shows them.
+    public func groupLeft(_ ticked: Set<String>) -> [ForgetMaybe] { saysGroup.filter { !ticked.contains($0.id) } }
     /// The store as it was when the plan was worked out (`MemoryStore.fingerprint`): the tap checks it instead of
     /// working the plan out again (round 4).
     public internal(set) var fingerprint = ""

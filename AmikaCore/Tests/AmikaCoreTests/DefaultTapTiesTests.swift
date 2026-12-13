@@ -77,6 +77,10 @@ struct DefaultTapTiesTests {
         let (kept, keyA) = try make()
         let planA = try #require(try kept.forgetPlan(key: keyA))
         #expect(Set(planA.saysGroup.map(\.id)) == ["turn:a", "turn:b"])
+        // the count the screen says after the default tap is the group's unticked rows, and they are still there
+        #expect(planA.groupLeft([]).count == 2 && planA.groupLeft(["turn:a"]).map(\.id) == ["turn:b"])
+        #expect(planA.groupLeft(Set(planA.saysGroup.map(\.id))).isEmpty)
+        #expect(MemoryScreenText.groupLeft(0) == nil && MemoryScreenText.groupLeft(2)?.hasPrefix("2 lines") == true)
         #expect(try kept.forget(key: keyA, shown: planA) != .changed(planA))
         #expect(try kept.read("SELECT turn_id FROM turns ORDER BY turn_id").compactMap { $0[0].text } == ["a", "b", "c"])
         let (gone, keyB) = try make()
@@ -92,6 +96,7 @@ struct DefaultTapTiesTests {
         let plan = try #require(try store.fixPlan(key: "seed:said:3", text: "He keeps a fern called Doris in the kitchen."))
         #expect(plan.saysGroup.map(\.id).contains("turn:seed-t9"))
         #expect(plan.maybe.prefix(plan.saysGroup.count).map(\.id) == plan.saysGroup.map(\.id))
+        #expect(plan.groupLeft([]).map(\.id) == plan.saysGroup.map(\.id))
         #expect(try store.fix(key: "seed:said:3", text: plan.text, shown: plan) == .fixed)
         #expect(!(try store.read("SELECT 1 FROM turns WHERE turn_id = 'seed-t9'")).isEmpty, "a first-group row went untick")
     }

@@ -167,9 +167,10 @@ final class MemoryUITests: XCTestCase {
             timing("\(scheme) launch")
             openFromSettings(app)
             timing("\(scheme) open memory")
-            let before = labels(app, scrollBack: true).count
-            timing("\(scheme) count the list")
-            facts(app).firstMatch.tap()
+            // the fact opened must still be listed after Keep it (counting the whole list cost ~25 s a scheme)
+            let first = facts(app).firstMatch
+            let name = first.label
+            first.tap()
             let forget = app.buttons["memoryForget"].firstMatch
             XCTAssertTrue(forget.waitForExistence(timeout: 10))
             forget.tap()
@@ -196,7 +197,8 @@ final class MemoryUITests: XCTestCase {
             keep.tap()
             XCTAssertTrue(forget.waitForExistence(timeout: 10), "Keep it left the fact's screen")
             app.navigationBars.buttons.element(boundBy: 0).tap()
-            XCTAssertEqual(labels(app, scrollBack: false).count, before, "Keep it removed something")
+            XCTAssertTrue(facts(app).matching(NSPredicate(format: "label == %@", name)).firstMatch.waitForExistence(timeout: 10),
+                          "Keep it removed the fact")
             timing("\(scheme) Keep it, count again")
             app.terminate()
             timing("\(scheme) terminate")
@@ -227,9 +229,10 @@ final class MemoryUITests: XCTestCase {
             app.buttons["memoryFixSave"].firstMatch.tap()
             XCTAssertTrue(app.buttons["memoryFixConfirm"].firstMatch.waitForExistence(timeout: 10), "no Fix confirm sheet")
             timing("\(scheme) sheet up")
-            let row = app.descendants(matching: .any).matching(identifier: "memoryFixLines").firstMatch
-            XCTAssertTrue(row.exists, "the line that says the old words is not on the sheet")
-            row.tap()
+            // the line that says the old words leads the second heading as its first group, unticked (the lead's
+            // structural ruling)
+            let group = app.descendants(matching: .any).matching(identifier: "memoryFixGroupRow").firstMatch
+            XCTAssertTrue(group.exists, "the line that says the old words is not on the sheet")
             AuditRules.settle(app)
             screenshot(app, "memory-fix-sheet-\(scheme)")
             timing("\(scheme) settled")
@@ -248,6 +251,40 @@ final class MemoryUITests: XCTestCase {
             app.terminate()
             timing("\(scheme) terminate")
         }
+    }
+
+    /// The first group (the lead's structural ruling): its one control ticks every row of it and unticks them again;
+    /// the default tap leaves them, and the screen then says how many stayed and opens to them.
+    func testFixGroupControlTicksAllAndDefaultLeavesThem() {
+        let app = launch()
+        openFromSettings(app)
+        let fern = facts(app).matching(NSPredicate(format: "label CONTAINS %@", "Doris")).firstMatch
+        for _ in 0..<6 where !(fern.exists && fern.isHittable) { app.swipeUp() }
+        XCTAssertTrue(fern.waitForExistence(timeout: 10), "no fern on the memory screen")
+        fern.tap()
+        let field = app.descendants(matching: .any).matching(identifier: "memoryFixField").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.9)).tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 60))
+        field.typeText("He keeps a fern called Doris in the kitchen.")
+        app.buttons["memoryFixSave"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["memoryFixConfirm"].firstMatch.waitForExistence(timeout: 10), "no Fix confirm sheet")
+        let rows = app.descendants(matching: .any).matching(identifier: "memoryFixGroupRow")
+        let all = app.buttons["memoryFixGroupTickAll"].firstMatch
+        XCTAssertTrue(all.exists && rows.count > 0, "no first group with its control on the Fix sheet")
+        XCTAssertTrue(rows.allElementsBoundByIndex.allSatisfy { !$0.isSelected }, "a first-group row starts ticked")
+        all.tap()
+        XCTAssertTrue(rows.allElementsBoundByIndex.allSatisfy { $0.isSelected }, "the control left a row of its group unticked")
+        all.tap()
+        XCTAssertTrue(rows.allElementsBoundByIndex.allSatisfy { !$0.isSelected }, "the control did not untick its group")
+        let n = rows.count
+        app.buttons["memoryFixConfirm"].firstMatch.tap()
+        // the fact's screen closes by itself: on the list, the count of the group's lines that stayed opens to them
+        let left = app.descendants(matching: .any).matching(identifier: "memoryGroupLeft").firstMatch
+        XCTAssertTrue(left.waitForExistence(timeout: 10), "the screen does not say the group's lines stayed")
+        XCTAssertTrue(left.label.hasPrefix("\(n) line"), "the count of lines that stayed is not the group's: \(left.label)")
+        left.tap()
+        screenshot(app, "memory-group-left")
     }
 
     func testMemoryAuditAtTheLargestTextSize() throws {

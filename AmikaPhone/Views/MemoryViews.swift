@@ -62,6 +62,9 @@ final class MemoryScreenModel {
     /// A Forget landed while this screen is open and was not undone: its "may still know it" sentence stays after the
     /// 10 s Undo closes, on an empty list too (the lead: nothing true may depend on a 10 s window).
     private(set) var forgotNote = false
+    /// The last Forget's or Fix's first-group lines left unticked (the lead's structural ruling): counted under the
+    /// list and opened from that row, so the count the screen gives is true for the default tap.
+    private(set) var groupLeft: [String] = []
     var query = ""
     @ObservationIgnored private var expiry: Task<Void, Never>?
 
@@ -85,10 +88,12 @@ final class MemoryScreenModel {
     }
 
     /// A Forget landed (MemoryForgetFlow, off the main actor): Undo holds it for 10 seconds.
-    func forgotten(_ gone: MemoryForgotten?) {
+    func forgotten(_ gone: MemoryForgotten?, left: [ForgetMaybe] = []) {
         fixedNote = false
         refresh()
+        groupLeft = []
         guard let gone else { return }
+        groupLeft = left.map { $0.text ?? MemoryScreenText.flaggedLine }
         forgotNote = true
         undo.hold(gone, now: now)
         removed = gone.removed
@@ -108,17 +113,20 @@ final class MemoryScreenModel {
         try? store.restore(gone)
         PhoneForget.undo(gone)
         forgotNote = false
+        groupLeft = []
         refresh()
     }
 
     /// The screen went away: what Undo held is dropped for good.
-    func fixedOne() {
+    func fixedOne(left: [ForgetMaybe] = []) {
         fixedNote = true
+        groupLeft = left.map { $0.text ?? MemoryScreenText.flaggedLine }
         refresh()
     }
 
     func leave() {
         fixedNote = false
+        groupLeft = []
         expiry?.cancel()
         undo.expire(now: now, force: true)
         PhoneForget.expire()
@@ -156,7 +164,7 @@ final class MemoryForgetFlow {
     func tap(_ ask: MemoryForgetAsk, also: Set<String>, model: MemoryScreenModel) {
         guard !tapping, let store = PhoneMemoryAccess.store() else { return }
         tapping = true
-        let entry = ask.entry, shown = ask.plan, listed = ask.plan.listed(also)
+        let entry = ask.entry, shown = ask.plan, listed = ask.plan.listed(also), left = ask.plan.groupLeft(listed)
         task = MemoryPlanLoad.start({ try? store.forget(key: entry.key, shown: shown, also: listed) }) { [weak self] outcome in
             guard let self else { return }
             self.tapping = false
@@ -168,7 +176,7 @@ final class MemoryForgetFlow {
             case .forgotten(let gone)?:
                 self.forgot = true
                 self.asking = nil
-                model.forgotten(gone)
+                model.forgotten(gone, left: left)
             default:
                 self.forgot = true
                 self.asking = nil
@@ -304,12 +312,13 @@ final class MemoryFixFlow {
         working = true
         let key = ask.entry.key, plan = ask.plan, entry = ask.entry
         let listed = also.intersection(plan.maybe.map(\.id))
+        let left = plan.groupLeft(listed)
         MemoryPlanLoad.start({ MemoryFixFlow.apply(store, key: key, plan: plan, also: listed) }) { [weak self] step in
-            self?.landed(step, entry: entry, model: model)
+            self?.landed(step, entry: entry, model: model, left: left)
         }
     }
 
-    private func landed(_ step: Step, entry: MemoryEntry, model: MemoryScreenModel) {
+    private func landed(_ step: Step, entry: MemoryEntry, model: MemoryScreenModel, left: [ForgetMaybe] = []) {
         working = false
         switch step {
         case .nothing:
@@ -318,7 +327,7 @@ final class MemoryFixFlow {
             if changed { model.refresh() }
             fixing = MemoryFixAsk(entry: entry, plan: plan, changed: changed)
         case .done:
-            model.fixedOne()
+            model.fixedOne(left: left)
             if fixing == nil { leaveNow = true } else { leaveAfterSheet = true; fixing = nil }
         }
     }
@@ -422,6 +431,9 @@ struct MemoryView: View {
                     .frame(minHeight: 44, alignment: .leading)
                     .accessibilityIdentifier("memoryAfterFix")
                     .listRowBackground(Color(palette.surface))
+            }
+            if let title = MemoryScreenText.groupLeft(memory.groupLeft.count) {
+                MemoryForgetList(title: title, rows: memory.groupLeft, id: "memoryGroupLeft")
             }
             if let limits = memory.limits, let line = MemoryScreenText.limitsLine(limits) {
                 Text(line)
@@ -662,7 +674,10 @@ struct MemoryFixSheet: View {
                     MemoryForgetList(title: title, rows: plan.lines.filter { !$0.own }.map { $0.text ?? MemoryScreenText.flaggedLine },
                                      id: "memoryFixLines")
                 }
-                MemoryMaybeList(title: MemoryScreenText.fixMaybeTitle, rows: plan.maybe, ticked: $ticked, id: "memoryFixMaybe")
+                MemoryMaybeList(title: MemoryScreenText.fixSaysGroupTitle, rows: plan.saysGroup, ticked: $ticked,
+                                id: "memoryFixGroup", group: true)
+                MemoryMaybeList(title: MemoryScreenText.fixMaybeTitle, rows: Array(plan.maybe.dropFirst(plan.saysGroup.count)),
+                                ticked: $ticked, id: "memoryFixMaybe")
                 Section {
                     Button { change(ticked) } label: {
                         HStack(spacing: AmikaSpacing.s) {
@@ -748,7 +763,11 @@ struct MemoryForgetSheet: View {
                 if let title = MemoryScreenText.goingFacts(plan.facts.count) {
                     MemoryForgetList(title: title, rows: plan.facts, id: "memoryForgetFacts")
                 }
-                MemoryMaybeList(title: MemoryScreenText.maybeTitle, rows: plan.maybe, ticked: $ticked, id: "memoryForgetMaybe")
+                // the first group (the lead's structural ruling): shown first, unticked, one control ticks it all
+                MemoryMaybeList(title: MemoryScreenText.saysGroupTitle, rows: plan.saysGroup, ticked: $ticked,
+                                id: "memoryForgetGroup", group: true)
+                MemoryMaybeList(title: MemoryScreenText.maybeTitle, rows: Array(plan.maybe.dropFirst(plan.saysGroup.count)),
+                                ticked: $ticked, id: "memoryForgetMaybe")
                 // what names it and stays, not already under the second heading
                 let maybeTexts = Set(plan.maybe.compactMap(\.text))
                 let staying = plan.staying.filter { !maybeTexts.contains($0) }
@@ -857,14 +876,32 @@ struct MemoryMaybeList: View {
     let rows: [ForgetMaybe]
     @Binding var ticked: Set<String>
     let id: String
+    /// The first group: every row shows (it is the first screen), with one control that ticks or unticks them all.
+    var group = false
     @State private var all = false
     @Environment(\.amikaPalette) var palette
 
     var body: some View {
         let colors = palette.colors
         if !rows.isEmpty {
-            let shown = all ? rows : Array(rows.prefix(MemoryStore.nearShown))
+            let shown = all || group ? rows : Array(rows.prefix(MemoryStore.nearShown))
             Section {
+                if group {
+                    let ids = Set(rows.map(\.id))
+                    let allOn = ids.isSubset(of: ticked)
+                    Button {
+                        if allOn { ticked.subtract(ids) } else { ticked.formUnion(ids) }
+                    } label: {
+                        Text(allOn ? MemoryScreenText.saysGroupUntickAll : MemoryScreenText.saysGroupTickAll)
+                            .amikaFont(AmikaType.phoneBody)
+                            .foregroundStyle(colors.text)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier(id + "TickAll")
+                    .listRowBackground(Color(palette.surface))
+                }
                 ForEach(shown) { row in
                     let on = ticked.contains(row.id)
                     Button {
