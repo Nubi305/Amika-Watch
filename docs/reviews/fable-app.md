@@ -3991,3 +3991,30 @@ brain.py :667 builds it; the diff 180a9249..91414f61 was opened only after the r
 
 So neither gate alone reaches the bar: with gate (i) dropped 8 recall losses would remain (the 6 and the 2), with gate (ii)
 dropped 7 (the 5 and the 2), plus deed care's 2 either way; these are counts on this set, not a forecast.
+
+## Round 61: ways-in 11e85b56 (head 9196cd01), a short read of two items
+
+Read only (the diff of 11e85b56 and its callers at 9196cd01); I ran none of its tests. Asked for: the lead's ruling
+D-462 and 57-3, nothing else.
+
+**Both are right as read; no MUST, no SHOULD. It can go to its Compile.**
+
+1. *A link is an ask.* `AppNavigator.open` (Notifications.swift :358) takes `CrisisCard.forLinkOpened`: a bare link
+   gets `forLink` (the switch not read), a link with a verdict gets `forReply` (the switch read). Every place the
+   crisis link is made, checked by grep at 9196cd01: the person's URL (AmikaPhoneApp :37), two UI-test hooks, and
+   `IntentDoor.answer` (:116), which gives `.crisis` only when `forReply` already gave a card, so with the switch off
+   a flagged intent turn opens Chat and never reaches the link. No notification or automatic path of the app makes
+   the bare link, so nothing the app does by itself gets past the switch. The cover's hook (:140), Chat, Home and the
+   status bar still use `forReply`. The Watch has no link.
+2. *57-3.* `WindowWatch` is made before the cover's `makeKeyAndVisible`, and `quiet` leaves out the cover itself, a
+   window of another scene and one already hidden; Done drops the watch first, then gives every window back. The
+   card (`CrisisLinkSheet`: a scroll view and Done) presents nothing in a window of its own, so the watch cannot hide
+   a part of the card from VoiceOver.
+
+- **61-1 (NIT)** CrisisCardCover.swift `quieted` holds each window strongly until Done: a window that came and went
+  while the card was up (an alert's, the keyboard's) stays alive until then. No effect seen by reading; `weak` boxes
+  would end it.
+- **61-2 (NIT)** `aWindowShownWhileTheCardIsUpIsHiddenAndGivenBack` matches source text: it holds the wiring in
+  place and shows nothing about a window on a phone. ways-in says so (VoiceOver: not measured); the Compile's UI test
+  covers item 1 only.
+- Not checked: the UI test on a simulator (not compiled yet), VoiceOver, a second scene (iPad).
