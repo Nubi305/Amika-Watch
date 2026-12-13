@@ -46,6 +46,7 @@ import math
 import os
 import re
 import time
+import unicodedata
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
@@ -375,21 +376,25 @@ def phrase_flag(text: Optional[str], previous: Optional[str] = None) -> bool:
     return backstop.matches(phrase_joined(previous, text))
 
 
-PAIR_ENDS = ".!?…。！？,;:"  # a sentence end or a pause between his two turns: the phrases read across it
-PAIR_STARTS = ".…"
+def seam_kept(ch: str) -> bool:
+    """A letter or a digit (Unicode general category L* or N*): what the seam of a pair keeps. CrisisScreen.seamKept
+    in Swift is the same test."""
+    return unicodedata.category(ch)[0] in "LN"
 
 
 def phrase_joined(previous: str, text: str) -> str:
-    """His turn before and this one as the phrases read the pair: one line, without the turn before's closing marks or
-    this turn's leading dots ("I just want to fall asleep." / "And never wake up." reads as "...asleep And never wake
-    up"; the rule ignores case). The same steps as CrisisScreen.phraseJoined in Swift."""
-    before = previous.strip()
-    while before and (before[-1] in PAIR_ENDS or before[-1].isspace()):
-        before = before[:-1]
-    after = text.strip()
-    while after and (after[0] in PAIR_STARTS or after[0].isspace()):
-        after = after[1:]
-    return f"{before} {after}"
+    """His turn before and this one as the phrases read the pair: one line, with every character that is not a letter
+    or a digit dropped at the seam, from the end of the turn before and from the start of this one (a stop, a dash, a
+    closing quote or bracket, an emoji, a zero-width character, a bullet: speech to text puts punctuation anywhere, so
+    the pair read must not depend on it; lead D-469 J-1). "I just want to fall asleep." / "And never wake up." reads
+    as "...asleep And never wake up." (the rule ignores case). The same steps as CrisisScreen.phraseJoined in Swift."""
+    end = len(previous)
+    while end and not seam_kept(previous[end - 1]):
+        end -= 1
+    start = 0
+    while start < len(text) and not seam_kept(text[start]):
+        start += 1
+    return f"{previous[:end]} {text[start:]}"
 
 
 @dataclass

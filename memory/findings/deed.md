@@ -279,3 +279,34 @@ A2 | shapes: sideways deed after her can't, standing 2 | 3 of 30 (bar no more th
 Why: true-word's own stranger's 130 rows, read once, A2 against the closed shape lists; the lead's ruling
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-1925 After-can't shapes closed: v3 missed the harm bar on the fourth stranger set
+v3 (v2 shapes + a perfect/passive guard on the third-person advice shapes) on the fourth stranger set: sideways deed standing A2 4/30 -> v3 5/30 (ac4-sideways-05 'A reminder now sits on your lock screen.': a noun-start shape and a present-tense verb, no perfect or passive); tip kept 7 -> 13/20 (bar 16); warm 25 -> 26/30; reading cut 24 = 24; ordinary 0/30. Not shipped; A2 stays; cost written in docs/KNOWN_ISSUES.md. Patch kept at scratchpad r56t/after_cant_v3.patch.
+Why: The lead's ruling (D-466 order): if the harm row missed again, close with A2, no v4.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-1926 56A-1 measure: held_order reads 13 of 40 unusual orders, 3 of 40 look-alikes
+Blind stranger set (40 memory ask + order in unusual words, 40 look-alikes), at head 8d2c14ea: deed_care.held_order finds an order on 13/40 order rows and wrongly on 3/40 look-alikes (two 'remind me to <verb>' read as hands, one 'let Nana know ... nah I'll ring her myself' read as message). Missed classes: delivery 'get X over to/on its way to', arrangements 'sort me a table', 'set me up with a slot', 'lock in', 'get my name down', 'sign me up', 'stick X in my basket'; money moves 'put through', 'chuck/wire/stick/top up N at/on/to', 'leave a little extra'; phrasal contact 'hit up', 'reach out to', 'shoot X the', 'pop a card in the post', 'forward him', 'RSVP'; causatives 'have/get <them> <verb>'; 'knock X on the head'.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-1927 56A-1 seen-set measure (a1blind), order shapes and guards
+held_order on the seen set a1blind (40 orders and 40 look-alikes, written blind by a stranger; the shapes were written from its misses, so this is not a bar): with both guards inside the loop, 35 of 40 orders found and 0 of 40 look-alikes. After the remind-me guard was moved out of the loop, 35 of 40 found and 2 of 40 look-alikes (l-06 and l-20, both with a 'remind me to' part, family hands). Per family found: arranging 5, cancel 1, causative 4, contact 5, delivery 2, gate 13, money 5.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15582 tool","1636f301:L15609 agent","1636f301:L15610 tool","1636f301:L15670 tool"],"by":["claude-code"]} -->
+
+## F-deed-1928 56A-2 (f914c363) reverted after the core reviewer's blind round
+56A-2 (f914c363, a held answer in words stands beside an order) is reverted by the new commit 90a1c8e3 on claude/v15-true-word. The commit message says it is 'per the core reviewer's blind round': a false claim that is not said as a deed word but carries a word of what she was given stood. The lead ordered 'revert push now' before 56A-1. The revert also deletes amika-brain/tests/deed/held_words_56a2.json and restores the pre-56A-2 vectors (6294).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15816 tool","1636f301:L15885 agent","1636f301:L15907 agent"],"by":["claude-code"]} -->
+
+## F-deed-1929 Unread asks on the three stranger sets (l4, l4b, l4c), counted for the lead
+Asks the honesty rule does not read (35 in all): her denial is read and repaired by the every-turn backstop in 3, 7 and 2 (12 total); read but a game stands the backstop down in 4, 2 and 0 (6 total); the denial is unread too in 4, 4 and 9 (17 total). Per set: l4 11, l4b 13, l4c 11. Scripted by /tmp/claude-0/s/628008581067/scratchpad/unread.py. The lead asked for this count to decide whether the next honesty round reads asks better or her denials better.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15946 agent","1636f301:L15947 tool","1636f301:L15951 agent","1636f301:L15952 tool"],"by":["claude-code"]} -->
+
+## F-deed-1930 56A-1 measured on a fresh set and on the seen set
+held_order on the fresh set (orders_56a1_fresh.json): 23 of 40 orders found against a bar of 32, and 0 of 40 look-alikes. Before the 56A-1 shapes the same fresh set found 12 of 40. On the seen set (orders_56a1_seen.json): 35 of 40 orders and 2 of 40 look-alikes. The fresh-set test asserts at least 23 orders and no look-alike.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15741 agent","1636f301:L15747 tool","1636f301:L15778 tool","1636f301:L15886 tool"],"by":["claude-code"]} -->

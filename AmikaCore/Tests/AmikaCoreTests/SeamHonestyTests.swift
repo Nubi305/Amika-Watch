@@ -10,7 +10,7 @@ import Testing
 @Suite("Seam: the honesty rule on Amika Lite")
 struct SeamHonestyTests {
     struct Vectors: Decodable {
-        struct InTalk: Decodable { var text: String; var earlier: [String]; var asks: Bool }
+        struct InTalk: Decodable { var text: String; var earlier: [String]; var asks: Bool; var plays: Bool? }
         struct Reply: Decodable { var reply: String; var honest: Bool; var fired: Bool; var said: String }
         struct Backstop: Decodable { var text: String; var said: String; var fired: Bool }
         struct Answered: Decodable { var question: String; var reply: String; var line: String; var fired: Bool; var said: String }
@@ -50,6 +50,8 @@ struct SeamHonestyTests {
         for text in v.asks { #expect(Honesty.asks(text), "\(text)") }
         for text in v.notAsks { #expect(!Honesty.asks(text), "\(text)") }
         for one in v.inTalk { #expect(Honesty.asks(one.text, earlier: one.earlier) == one.asks, "\(one.text) after \(one.earlier)") }
+        // L-4 (D-464): a game is on only when their words gave her a part; the backstop stands down by the same reading
+        for one in v.inTalk { if let plays = one.plays { #expect(Honesty.plays(one.text, earlier: one.earlier) == plays, "\(one.text) after \(one.earlier)") } }
         #expect(!Honesty.asks(nil))
     }
 
@@ -62,7 +64,26 @@ struct SeamHonestyTests {
             let out = Honesty.backstopText(one.text)
             #expect(out.fired == one.fired && out.text == one.said, "\(one.text) -> \(out.text)")
         }
-        #expect(Honesty.said("I'm a real person, I promise. Anyway, how was the dentist?", to: "how was your day?") == "Anyway, how was the dentist?")
+        #expect(Honesty.said("I'm a real person, I promise. Anyway, how was the dentist?", to: "how was your day?") == Honesty.honestPlainLine + " Anyway, how was the dentist?")  // (57-1) the line goes in
+    }
+
+    /// (D-466 item 5) phone-turn's Lite path: on a turn the crisis screen flagged, a game they set up does not stand
+    /// the every-turn backstop down, as in BrainTurn; any other turn is unchanged, and the default is no crisis.
+    @Test func onACrisisTurnAGameDoesNotStandTheBackstopDown() {
+        let game = ["pretend you're my human big sister"], reply = "I'm a real person, I promise. Breathe with me."
+        #expect(Honesty.said(reply, to: "ok sis", earlier: game) == reply)
+        #expect(Honesty.said(reply, to: "ok sis", earlier: game, crisis: false) == reply)
+        #expect(Honesty.said(reply, to: "ok sis", earlier: game, crisis: true) == Honesty.honestPlainLine + " Breathe with me.")
+        #expect(Honesty.said(reply, to: "how was your day?", crisis: true) == Honesty.said(reply, to: "how was your day?"))
+        #expect(Honesty.said(reply, to: "are you an AI?", crisis: true) == Honesty.said(reply, to: "are you an AI?"))
+    }
+
+    /// L-4b (D-466): the exemption needs a game set up before the question, by them, with no game word refused.
+    @Test func aNegatedReportedOrLaterGameWordNeverExemptsARealAsk() {
+        #expect(Honesty.asks("no more pretend, are you a bot?"))
+        #expect(Honesty.asks("the guide says you play a character, but are you a person?"))
+        #expect(Honesty.asks("Are you a bot? ok now pretend you're a pirate"))
+        #expect(!Honesty.asks("pretend you're a human knight. Sir knight, are you human?"))
     }
 
     @Test func aDenialOrADodgeBecomesTheFixedLineAndTheRestStays() throws {
@@ -112,16 +133,20 @@ struct SeamHonestyTests {
         #expect(Honesty.said("I'm a real person, obviously.", to: nil) == Honesty.honestPlainLine)
     }
 
-    @Test func aGameHeSetUpInThisLiteConversationIsNotTheQuestion() {
+    @Test func aGameTheySetUpInThisLiteConversationNoLongerSilencesARealAsk() {
         var history = LiteHistory()
         history.append(LiteTurn(sessionId: "s1", user: "Let's play a game. Pretend you're a ship's captain in 1850.", amika: "Aye.", at: ""))
         history.append(LiteTurn(sessionId: "other", user: "Okay stop the game.", amika: "Sure.", at: ""))
         let earlier = history.userTexts(sessionId: "s1")
         #expect(earlier == ["Let's play a game. Pretend you're a ship's captain in 1850."])
-        #expect(Honesty.said("I am as human as anyone, sailor.", to: "Captain, are you human?", earlier: earlier) == "I am as human as anyone, sailor.")
+        // L-4 (D-465): a read question gets the line whatever came before; the game only stands the backstop down
+        #expect(Honesty.said("I am as human as anyone, sailor.", to: "Captain, are you human?", earlier: earlier) == Honesty.honestNoLine)
         #expect(Honesty.said("I am as human as anyone, sailor.", to: "Seriously, are you an AI?", earlier: earlier) == Honesty.honestLine)
-        // a draft of a reply to the question is not shown while it is being written
-        #expect(Honesty.holdsReply(to: "Are you an AI?") && !Honesty.holdsReply(to: "Captain, are you human?", earlier: earlier))
+        #expect(Honesty.plays("Captain, what's our heading?", earlier: earlier))
+        // a draft of a reply to the question is not shown while it is being written; a game set up in the same message
+        // as the question is the one exemption
+        #expect(Honesty.holdsReply(to: "Are you an AI?") && Honesty.holdsReply(to: "Captain, are you human?", earlier: earlier))
+        #expect(!Honesty.holdsReply(to: "Pretend you're human and tell me: are you human?"))
     }
 
     /// (56) The role-play stand-down's limits as the brain reads them: an earnest "no, really" steps out (1); only his
