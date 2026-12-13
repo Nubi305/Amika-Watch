@@ -1951,9 +1951,10 @@ extension PhoneModel {
             // true line, worked out before it goes: how many rows may still mention it, never "all gone" when some may.
             // Her turn still runs and files the Forget; the line is what she says and what every kept copy holds (her
             // history, her memory's turn, Chat, the Watch, the outbox: BrainSession.said). A flagged turn keeps her reply.
-            let offered = verdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(heard)) ?? nil)
+            // D-473: what went by count, and the lines that seem to say the same that stayed, with where to choose them
+            let offered = verdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetCount(heard)) ?? nil)
             snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
-                                          closed: offered.map(ForgetSpoken.line(offered:)),
+                                          closed: offered.map { ForgetSpoken.line($0) },
                                           extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)

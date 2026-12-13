@@ -204,7 +204,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   of that group stayed and opens to them. Its cost: a row restating the fact in other words now stays unless ticked
   (on the three spoiled sets 7-9, all 24 restating rows of each stay after the default tap alone; the same-words row
   is on the first screen in 12 of 12 stores; 12, 15 and 14 of 24 restating rows are in the first group). The spoken
-  "Forget that" still takes what the closed side matches. Not changed by this: the She learned card's one-tap Forget
+  "Forget that" has the same shape (D-473): it takes the thread and what the store ties to it (its turns, and a later
+  turn that moved it, called it off or was asked through the store's marker: such a turn is now kept as one of its
+  sources); a line that only reads like it stays, and her closed line says what went by count, how many lines that
+  seem to say the same stayed, and that they choose in Memory's Forget on the iPhone. Her later question about it in
+  other words now stays (offered, counted). A move or a cancel learned with no turn id (an old store, the phone-turn
+  kit's learn call) has no tie: it stays and is counted, where memory.py takes it by its words (4 parity replays
+  marked D-473). Not measured: whether people choose the offered lines in Memory afterwards. Not changed by this: the She learned card's one-tap Forget
   asks first whenever the group is not empty, and it says no count after. Also by the review, written down as it stands: their-own-
   way rows listed nowhere in 6 of 44 (digits said one by one, a dd/mm date, a 24-hour time for a pm time, the
   value's word as a verb, a short first-person line); heading 2's first screen offers 86 of 144 near misses,

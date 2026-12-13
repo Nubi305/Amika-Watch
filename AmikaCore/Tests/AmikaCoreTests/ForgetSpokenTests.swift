@@ -6,6 +6,20 @@ import Testing
 /// sounds as if everything went when the second heading would have offered rows: one closed line with the count.
 /// Every name and place here is made up.
 struct ForgetSpokenTests {
+    @Test("D-473: her line says what went by count, and the lines that seem to say the same that stayed, and where to choose")
+    func theLineCountsWhatWentAndWhatStayed() {
+        #expect(ForgetSpoken.line(SpokenForgetCount(went: 1, stayed: 0, others: 0)) == ForgetSpoken.forgotten)
+        let went = ForgetSpoken.line(SpokenForgetCount(went: 3, stayed: 0, others: 0))
+        #expect(went.contains("3 things in all") && !went.contains("Memory"), "\(went)")
+        let stayed = ForgetSpoken.line(SpokenForgetCount(went: 2, stayed: 2, others: 4))
+        #expect(stayed.contains("2 things in all") && stayed.contains("2 lines that seem to say the same thing stayed")
+                && stayed.contains("Memory on your iPhone") && stayed.contains("Forget"), "\(stayed)")
+        let one = ForgetSpoken.line(SpokenForgetCount(went: 1, stayed: 1, others: 0))
+        #expect(one.contains("1 line that seems to say the same thing stayed"), "\(one)")
+        let others = ForgetSpoken.line(SpokenForgetCount(went: 1, stayed: 0, others: 2))
+        #expect(others.contains("2 other things you said may still mention it"), "\(others)")
+    }
+
     @Test func theLineSaysTheCountOnlyWhenThereIsOne() {
         #expect(ForgetSpoken.line(offered: 0) == ForgetSpoken.forgotten)
         #expect(!ForgetSpoken.line(offered: 0).contains("Memory"))

@@ -1000,8 +1000,9 @@ public final class MemoryStore: @unchecked Sendable {
         let threads = try self.threads().filter { $0.saidAt <= at }
         guard var last = threads.first else { return false }
         for t in threads.dropFirst() where max(t.saidAt, t.askedAt ?? 0) > max(last.saidAt, last.askedAt ?? 0) { last = t }
-        // memory.py forget_thread: nothing of it kept, not its older words in history, not his words since that moved
-        // or called it off (reviewer 11-2), not a new job or a move a sentence of it made (with what that replaced back).
+        // memory.py forget_thread: nothing of it kept, not its older words in history, not a new job or a move a sentence
+        // of it made (with what that replaced back). Unlike memory.py, his later words that moved it or called it off by
+        // its words alone stay (D-473): only a sentence from a turn that wrote to the thread's key goes (reviewer 11-2).
         let words = [last.text] + (try read("SELECT text FROM facts WHERE key = ? UNION ALL SELECT text FROM fact_history WHERE key = ?",
                                             [.text(last.key), .text(last.key)])).map { $0[0].text ?? "" }
         let unmoved = MemoryRules.changeWords.union(MemoryRules.cancelWords)
@@ -1009,6 +1010,13 @@ public final class MemoryStore: @unchecked Sendable {
         func movesIt(_ sentence: String) -> Bool {
             (MemoryRules.change.test(sentence) || MemoryRules.cancel.test(sentence))
                 && about.intersection(MemoryRules.topic(sentence).subtracting(unmoved)).count >= 2
+        }
+        // D-473: only a sentence the store tied to the thread moves it here: one from a turn that wrote to the thread's
+        // key (its take-back record or sources name that turn). A sentence that only reads like a move stays, counted.
+        let tiedTurns = Set(try read("SELECT turn_id FROM fact_source WHERE key = ? UNION SELECT turn_id FROM takeback WHERE key = ? AND turn_id IS NOT NULL",
+                                     [.text(last.key), .text(last.key)]).compactMap { $0[0].text })
+        func tiedFact(_ key: String) throws -> Bool {
+            !tiedTurns.isDisjoint(with: try read("SELECT turn_id FROM fact_source WHERE key = ?", [.text(key)]).compactMap { $0[0].text })
         }
         let saidOn = day(last.saidAt)
         var derived: [(key: String, text: String)] = []
@@ -1023,11 +1031,17 @@ public final class MemoryStore: @unchecked Sendable {
         }
         // Forgotten for good (fable-review-core round 9): the deletes are not recorded, and what the record held of
         // each key it touches goes too, so no take-back (the next turn flagged) brings it back.
-        var movedWords: [String] = []  // their sentences since that moved or called it off (their turns go too)
+        // D-473 (the lead, after blind round 69): the spoken forget removes only what the store ties to the thread, as
+        // the sheet's default tap does: its key's rows, its source turns, facts copying a sentence of them, rows whose
+        // whole text is one of its texts. A later sentence that only moves it or calls it off by its words stays, and
+        // her closed line counts it (`spokenForgetCount`). Mac and Lite (memory.py) still take those: not changed.
         try unrecorded {
+            var movedWords: [String] = []  // their tied sentences since that moved or called it off
+            let tied = tiedTurns
             try forgetKey(last.key)
             for (key, text, saidAt) in try read("SELECT key, text, at FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?",
                                                 [.real(last.saidAt), .real(at)]).map({ ($0[0].text ?? "", $0[1].text ?? "", $0[2].real ?? 0) }) {
+                guard try tiedFact(key) else { continue }
                 let sentences = MemoryRules.sentences(text)
                 let kept = sentences.filter { !movesIt($0) }
                 if kept.count == sentences.count { continue }
@@ -1049,9 +1063,11 @@ public final class MemoryStore: @unchecked Sendable {
                     try write("DELETE FROM threads WHERE key = ?", [.text(key)])
                 }
             }
+            if transcriptForget, turns {
+                _ = movedWords
+                _ = try Self.memoized { try forgetRows(key: last.key, words: words, alsoTurns: tied, byWords: false) }
+            }
             for (key, text) in derived { try unlearnChange(key: key, text: text, since: last.saidAt, until: at) }
-            // The turns that held its words go too (MemoryStoreForget.swift); the log is emptied once this commits.
-            if transcriptForget, turns { try forgetTurns(ofKey: last.key, words: words + movedWords) }
         }
         if depth == 0 { settleForget() }
         scrub()

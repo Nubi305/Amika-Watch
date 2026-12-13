@@ -550,7 +550,8 @@ extension MemoryStore {
         CREATE TABLE IF NOT EXISTS flagged_turns (turn_id TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS forgotten_turns (turn_id TEXT PRIMARY KEY);
         """
-    /// After takeBackLog (it makes `recording`). A key that moves (MemoryStore.rekeyMarks) takes its sources along.
+    /// After takeBackLog (it makes `recording`). A key that moves (MemoryStore.rekeyMarks) takes its sources along. A
+    /// turn that moves a thread, calls it off or asks about it is one of its sources too (D-473: a tie the store knows).
     static let forgetLog = """
         CREATE TEMP TRIGGER IF NOT EXISTS source_facts_insert AFTER INSERT ON main.facts BEGIN
             INSERT INTO fact_source (key, turn_id, source) SELECT new.key, r.turn_id, r.source FROM recording r
@@ -563,6 +564,9 @@ extension MemoryStore {
             WHERE r.turn_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM fact_source s WHERE s.key = new.key AND s.turn_id = r.turn_id); END;
         CREATE TEMP TRIGGER IF NOT EXISTS source_threads_insert AFTER INSERT ON main.threads BEGIN
             INSERT INTO fact_source (key, turn_id, source) SELECT new.key, r.turn_id, r.source FROM recording r
+            WHERE r.turn_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM fact_source s WHERE s.key = new.key AND s.turn_id = r.turn_id); END;
+        CREATE TEMP TRIGGER IF NOT EXISTS source_threads_update AFTER UPDATE OF text, event_on, state ON main.threads BEGIN
+            INSERT INTO fact_source (key, turn_id, source) SELECT new.key, r.turn_id, 'thread' FROM recording r
             WHERE r.turn_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM fact_source s WHERE s.key = new.key AND s.turn_id = r.turn_id); END;
         CREATE TEMP TRIGGER IF NOT EXISTS source_threads_key AFTER UPDATE OF key ON main.threads WHEN old.key IS NOT new.key BEGIN
             DELETE FROM fact_source WHERE key = new.key AND turn_id IN (SELECT turn_id FROM fact_source WHERE key = old.key);
@@ -643,7 +647,8 @@ extension MemoryStore {
         let rows = try read("SELECT key, kind, text, at, event_on, person FROM facts ORDER BY at, id")
         var sources: [String: [(turnId: String, source: String)]] = [:]
         for row in try read("SELECT key, turn_id, source FROM fact_source ORDER BY rowid") {
-            guard let key = row[0].text, let turn = row[1].text, let source = row[2].text else { continue }
+            // a turn that only moved, called off or asked about it ('thread') is a tie for Forget, not where it was said
+            guard let key = row[0].text, let turn = row[1].text, let source = row[2].text, source != "thread" else { continue }
             sources[key, default: []].append((turn, source))
         }
         return try rows.map { row in
@@ -1272,7 +1277,10 @@ extension MemoryStore {
         // too, whichever key it is filed under (review finding 2: a second fact from the same turn). Only these: a fact
         // that names the same person or thing, or says it from another turn, stays (the confirm lists it).
         var copies = ForgetNeedles()
-        for row in rows["turns"] ?? [] where found.source.contains(row[1].text ?? "") {
+        // a turn tied only by moving, calling off or asking about it ('thread'): its other sentences are not the fact's
+        let touchedOnly = Set(try read("SELECT turn_id FROM fact_source WHERE key = ? AND source = 'thread'", [.text(key)]).compactMap { $0[0].text })
+            .subtracting(try read("SELECT turn_id FROM fact_source WHERE key = ? AND source != 'thread'", [.text(key)]).compactMap { $0[0].text })
+        for row in rows["turns"] ?? [] where found.source.contains(row[1].text ?? "") && !touchedOnly.contains(row[1].text ?? "") {
             for p in MemoryRules.sentences(row[4].text ?? "") where Self.distinctive(Self.fold(p)) {
                 copies.phrases.append(Self.fold(p))
             }

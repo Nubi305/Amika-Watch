@@ -285,8 +285,20 @@ struct MemoryParityTests {
             "patches Python's Path.unlink to fail; MemoryStoreTests makes the Swift remover fail the same way",
     ]
 
+    /// The lead's ruling D-473: a spoken "Forget that" removes only what the store ties to the thread. These replays
+    /// learn with no turn id, so the store holds no tie from the later sentence that moved the thread or called it off,
+    /// and on the phone that sentence stays (offered and counted in her line); memory.py takes it by its words. With a
+    /// turn id, as the phone's own turns have, the phone takes it too (ForgetThatTests, the same cases).
+    static let byRuling: [String: String] = [
+        "tests/test_memory_life.py::test_forget_that_after_a_move_or_a_cancel_leaves_nothing_of_it[Actually the interview at the cannery is on Monday now.]": "D-473",
+        "tests/test_memory_life.py::test_forget_that_after_a_move_or_a_cancel_leaves_nothing_of_it[I'm not going to the interview at the cannery anymore.]": "D-473",
+        "tests/test_memory_life.py::test_forget_that_keeps_other_corrections_and_facts": "D-473",
+        "tests/test_memory_life.py::test_forget_that_takes_only_the_moving_sentence_from_a_message_that_said_more": "D-473",
+    ]
+
     static func replay(_ scenario: Scenario, _ tally: inout Tally) throws {
         if notOnThePhone[scenario.id] != nil { tally.notApplicable += 1; return }
+        if byRuling[scenario.id] != nil { tally.notApplicable += 1; return }
         let zone = try #require(TimeZone(identifier: scenario.tz))
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("amika-memory-parity-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: home) }

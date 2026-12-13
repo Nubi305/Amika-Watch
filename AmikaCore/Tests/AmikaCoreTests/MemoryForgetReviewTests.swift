@@ -10,7 +10,9 @@ struct MemoryForgetReviewTests {
     static let noon = T.noon
     static let exam = "I have a pottery exam at the old granary on Friday."
 
-    @Test("Finding 1: \"Forget that\" also takes her later question about it, in other words")
+    // D-473 (the lead): her question is tied to the thread by nothing the store keeps (it was not asked through the
+    // store's asked marker, which records its turn): it stays, in the offered group, and her line counts it.
+    @Test("Finding 1: after \"Forget that\", her later question about it in other words stays, offered and counted")
     func forgetThatTakesHerQuestion() throws {
         let clock = T.Clock(Self.noon - 9000)
         let store = try T.store(clock)
@@ -21,9 +23,14 @@ struct MemoryForgetReviewTests {
         try store.addTurn(turnId: "other", userText: "The granary roof leaks.", replyText: "Oh no.", replyRaw: "Oh no.",
                           at: Self.noon - 500)
         clock.set(Self.noon - 300)
+        let key = try #require(try store.threads().first?.key)
+        let plan = try #require(try store.forgetPlan(key: key))
+        #expect(plan.saysGroup.map(\.id).contains("turn:q"), "her question is not in the offered group")
+        let count = try #require(try store.spokenForgetCount("Forget that."))
+        #expect(count.stayed >= 1 && ForgetSpoken.line(count).contains("stayed"))
         try T.say(store, "b", "Forget that.", at: Self.noon - 300)
-        #expect(try store.read("SELECT 1 FROM turns WHERE turn_id IN ('a', 'q')").isEmpty)
-        #expect(try T.onDisk(store, "pottery").isEmpty)
+        #expect(try store.read("SELECT 1 FROM turns WHERE turn_id = 'a'").isEmpty, "the thread's own turn stays")
+        #expect(!(try store.read("SELECT 1 FROM turns WHERE turn_id = 'q'")).isEmpty, "her question went by words")
         #expect(!(try store.read("SELECT 1 FROM turns WHERE turn_id = 'other'")).isEmpty, "one shared word is not the thing")
     }
 

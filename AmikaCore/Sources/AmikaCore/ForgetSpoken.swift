@@ -9,7 +9,21 @@ public enum ForgetSpoken {
     /// Nothing else may say it.
     public static let forgotten = "Okay, I've forgotten that."
 
-    /// Her closed line after a spoken Forget: `offered` is how many rows the second heading would have offered.
+    /// Her closed line after a spoken Forget (D-473): what went, by count; the lines that seem to say the same and
+    /// stayed (the first group: nothing goes by words unseen), and where they choose; otherwise the rows that may still
+    /// mention it.
+    public static func line(_ count: SpokenForgetCount) -> String {
+        let went = count.went > 1 ? "Okay, I've forgotten that, \(count.went) things in all." : forgotten
+        if count.stayed > 0 {
+            let lines = count.stayed == 1 ? "1 line that seems to say the same thing stayed" : "\(count.stayed) lines that seem to say the same thing stayed"
+            return "\(went) \(lines). You can choose them in Memory on your iPhone: open it there and tap Forget."
+        }
+        guard count.others > 0 else { return went }
+        let things = count.others == 1 ? "1 other thing you said" : "\(count.others) other things you said"
+        return "\(went) \(things) may still mention it. You can check in Memory on your iPhone."
+    }
+
+    /// The older line, by the second heading's count alone.
     public static func line(offered: Int) -> String {
         guard offered > 0 else { return forgotten }
         let things = offered == 1 ? "1 other thing you said" : "\(offered) other things you said"
@@ -34,7 +48,31 @@ public enum ForgetSpoken {
     static let strictPattern = "^" + opener + ask + closer + "$"
 }
 
+/// What a spoken Forget takes and leaves, worked out before it goes (`MemoryStore.spokenForgetCount`).
+public struct SpokenForgetCount: Sendable, Equatable {
+    /// The thread, and every row the store ties to it (the sheet's heading 1: the fact, other facts, the lines).
+    public var went: Int
+    /// The second heading's first group: rows that seem to say the same by their words; they stay.
+    public var stayed: Int
+    /// The rest of the second heading: rows that may mention it; they stay.
+    public var others: Int
+    public init(went: Int, stayed: Int, others: Int) { self.went = went; self.stayed = stayed; self.others = others }
+}
+
 extension MemoryStore {
+    /// For a strict spoken Forget: what goes (by tie) and what stays, from the sheet's plan for the thread it takes.
+    public func spokenForgetCount(_ text: String, at: Double? = nil) throws -> SpokenForgetCount? {
+        guard ForgetSpoken.isStrict(text), MemoryRules.forget.test(text) else { return nil }
+        lock.lock(); defer { lock.unlock() }
+        let at = at ?? clock()
+        let threads = try self.threads().filter { $0.saidAt <= at }
+        guard var last = threads.first else { return nil }
+        for t in threads.dropFirst() where max(t.saidAt, t.askedAt ?? 0) > max(last.saidAt, last.askedAt ?? 0) { last = t }
+        guard let plan = try forgetPlan(key: last.key) else { return nil }
+        return SpokenForgetCount(went: plan.going(ticked: 0), stayed: plan.saysGroup.count,
+                                 others: plan.maybe.count - plan.saysGroup.count)
+    }
+
     /// For a message that is a strict spoken Forget (`ForgetSpoken.isStrict`, and the learn rule's MemoryRules.forget,
     /// which is what files it): how many rows the second heading would offer for
     /// the thread it forgets (the latest one, as `forgetThread` picks it), worked out before it goes. Nil: the message
