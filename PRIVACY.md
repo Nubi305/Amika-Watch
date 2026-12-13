@@ -113,8 +113,9 @@ heart rate or health is not medical advice. Amika Watch is for personal use by a
 
 Amika reads what you say for signs of a crisis: a phrase list and a small screening model, both on your own devices
 (the iPhone, and the Bridge's computer when one is paired; docs/CRISIS.md). When they flag a message, a card with free
-helplines shows beside her reply. She learns nothing from that message, and Our Story does not quote a line the
-screening flags when the page is written. The words themselves are kept like the rest of the conversation (the table
+helplines shows beside her reply. On your iPhone she learns nothing from that message, and Our Story does not quote a line the
+screening flags when the page is written. With a Mac paired, her brain on the Mac still learns from a message that
+only the screening model flagged (not the phrase list); that is a known fault being fixed (docs/KNOWN_ISSUES.md). The words themselves are kept like the rest of the conversation (the table
 above) until they age out or you use Delete All; whether they should be removed sooner is an open point
 (docs/drafts/PRIVACY_phone_first.md, OPEN 1). The screening misses some messages and flags some ordinary ones
 (docs/KNOWN_ISSUES.md). It is not help. If you are in danger or thinking about hurting yourself, call your local

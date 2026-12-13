@@ -301,8 +301,13 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   card: not measured on this build. The ways-in round that puts the card in a window of its own above every sheet
   is not merged: its Mac run is red in exactly these moments and the cause is being measured.
 - **Crisis: what a flagged message leaves behind** (read from the code on 2026-12-12; nothing run on a device).
-  She learns nothing from a message the crisis screening flags (iPhone and Mac; the Mac's brain did learn from it
-  until this date). Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
+  On the iPhone she learns nothing from a message the crisis screening flags. **With a Mac paired this is only
+  partly true today:** her brain on the Mac learns nothing from a message the phrase list flags on its own (fixed on
+  this date), but a message flagged only by the screening model, by the guard or together with the turn before is
+  still learned from there, because that verdict arrives after her brain has filed the turn (found by crisis-reach
+  reading the fix; `bridge/app.py`, `bridge/streaming.py`, `Screening.finish()`). The fix in progress: her brain on
+  the Mac holds back all learning from a turn until the screening's final verdict arrives, and learns nothing if it
+  is flagged or never arrives. Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
   waiting for a Mac, the Bridge's chat history. So she can bring them back in a later answer ("you said ..."), and
   they are in a "Keep her memory" file. Our Story does not quote a line the screening flags when the page is
   written; a turn flagged only together with the turn before it is read on its own there and can still be quoted.
