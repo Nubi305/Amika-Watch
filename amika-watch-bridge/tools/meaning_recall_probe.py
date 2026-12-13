@@ -42,6 +42,33 @@ RELATIVE = (1.5, 2.0, 2.5, 3.0, 3.5)
 KS = (3,)
 OWNED = (0.55, 0.60, 0.65, "z2.5", "z3.0")
 CHOSEN = "union@0.60,K3,own"  # chosen on set A before set B was run (docs/MEANING.md)
+CHOSEN_FLOOR, CHOSEN_K = 0.60, 3
+BANDS = ((0.60, 0.65), (0.65, 0.70), (0.70, 2.0))
+
+
+def band_of(closeness: float) -> str:
+    for lo, hi in BANDS:
+        if lo <= closeness < hi:
+            return f"{lo:.2f}-{hi:.2f}" if hi < 2 else f">={lo:.2f}"
+    return "below"
+
+
+def near_bands(closeness: np.ndarray, words: list[int], ask: str, rows: list[str], people: dict[str, str],
+               looks: set[int], tally: dict) -> None:
+    """For a near-miss ask, the chosen setup's meaning-only rows by closeness band: added (owner check passed) or
+    blocked by it, and of each how many are look-alikes. Counts only, no texts."""
+    added = 0
+    for j in meaning_handed(closeness, CHOSEN_FLOOR, n=len(rows)):
+        if j in words:
+            continue
+        passed = owner_passes(ask, rows[j], people, strict=False)
+        key = f"{band_of(float(closeness[j]))} {'added' if passed else 'blocked'}"
+        cell = tally.setdefault(key, {"rows": 0, "lookalikes": 0})
+        cell["rows"] += 1
+        cell["lookalikes"] += j in looks
+        added += passed
+        if added >= CHOSEN_K:
+            break
 _REL = re.compile(rf"(?i)\b({mem._RELATION})\b")
 _CAP = re.compile(rf"\b({mem._NAME_WORD})\b")
 
@@ -134,6 +161,7 @@ def measure(data: dict, encode) -> dict:
                                          "near_any": 0, "near_lookalike": 0, "lookalike_on_answered": 0,
                                          "rows_handed": 0})
 
+    bands: dict[str, dict] = {}
     per_ask_words: dict[str, set[int]] = {}
     per_ask_meaning: dict[tuple, set[int]] = {}
     for i, a in enumerate(asks):
@@ -146,6 +174,8 @@ def measure(data: dict, encode) -> dict:
         w = words_handed(a["text"], rows)
         people = store_people(rows)
         per_ask_words[a["id"]] = set(w)
+        if a["kind"] == "near_miss":
+            near_bands(closeness, w, a["text"], rows, people, looks, bands)
         candidates = [("words", w, w[:1])]
         for kind, values in (("abs", ABSOLUTE), ("z", RELATIVE)):
             for v in values:
@@ -182,7 +212,7 @@ def measure(data: dict, encode) -> dict:
             if a["kind"] in ("shared", "no_shared"):
                 c["lookalike_on_answered"] += bool(hs & looks)
     counts = {k: sum(1 for a in asks if a["kind"] == k) for k in ("shared", "no_shared", "none", "near_miss")}
-    return {"asks": counts, "columns": columns}
+    return {"asks": counts, "columns": columns, "near_miss_bands": dict(sorted(bands.items()))}
 
 
 def main() -> int:
@@ -207,6 +237,9 @@ def main() -> int:
         print(f"{name:24} {c['shared']:>4}/{n['shared']:<2} {c['no_shared']:>3}/{n['no_shared']:<2} {c['no_shared_first']:>4} "
               f"{c['none_any']:>2}/{n['none']:<2} {c['near_any']:>2}/{n['near_miss']:<2} {c['near_lookalike']:>4}/{n['near_miss']:<2} "
               f"{c['lookalike_on_answered']:>6} {c['rows_handed'] / total:>8.1f}")
+    print(f"\nnear-miss asks, {CHOSEN}: meaning-only rows by closeness band and owner check (counts, no texts)")
+    for key, cell in out["near_miss_bands"].items():
+        print(f"  {key:22} rows {cell['rows']:>3}  look-alikes {cell['lookalikes']:>3}")
     return 0
 
 

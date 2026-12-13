@@ -61,3 +61,18 @@ def test_the_union_never_drops_a_word_row():
     for name, c in out["columns"].items():
         if name.startswith("union@"):
             assert c["shared"] >= out["columns"]["words"]["shared"]
+
+
+def test_near_miss_rows_are_counted_by_band_and_owner_check():
+    assert [probe.band_of(c) for c in (0.59, 0.60, 0.649, 0.65, 0.70, 0.93)] == [
+        "below", "0.60-0.65", "0.60-0.65", "0.65-0.70", ">=0.70", ">=0.70"]
+    rows = ["my sister Ana bakes bread", "my brother Tom bakes cakes", "I bake on Sundays", "I take the bus to work"]
+    people = probe.store_people(rows)
+    closeness = np.array([0.50, 0.72, 0.62, 0.40], dtype=np.float32)
+    tally: dict = {}
+    # Ana's ask: Tom's row (another owner, a look-alike) is blocked; the row that names no one is added.
+    probe.near_bands(closeness, [], "does my sister Ana bake", rows, people, {1}, tally)
+    assert tally == {">=0.70 blocked": {"rows": 1, "lookalikes": 1}, "0.60-0.65 added": {"rows": 1, "lookalikes": 0}}
+    tally = {}
+    probe.near_bands(closeness, [2], "does my sister Ana bake", rows, people, {1}, tally)  # a word row is not counted
+    assert tally == {">=0.70 blocked": {"rows": 1, "lookalikes": 1}}
