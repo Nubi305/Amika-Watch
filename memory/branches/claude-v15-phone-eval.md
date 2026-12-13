@@ -5285,3 +5285,8 @@ On gv/tells.json (80 tells), the shipped GGUF, both paths, lead a0925e31 (same l
 The extra Python row comes from F's 'a negated one-word line may file': a guessed negated dislike filed beside his real dislike. Swift = Python on F's changes: not shown, since each path moved a different single row.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-phone-48011 Long-number inputs (20+ digits) not yet tested on the Swift brain
+No crash was seen on the shipped model's Swift path for a turn holding a very long number, but none was exercised: the tells, blind sets and week-log turns checked hold no number of 20 or more digits (grep of all of them). Answer to the lead's question on F-his-life-18 is 'not exercised', not 'passed'.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15432 tool","8072da25:L15435 tool","8072da25:L15442 agent"],"by":["claude-code"]} -->
