@@ -506,7 +506,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Since round 6 such a sentence is never read as an event of theirs either.
 - **Her first words with no Mac (speaks-first):** iOS decides when an app gets time, and her lines are booked as local
   notifications while Amika is open and idle, at most every 30 minutes. If the app is not opened, nothing of hers is
-  booked: the hourly's "Good morning" still comes. How often iOS really gives her the chance: not measured. Since
+  booked: the hourly's "Good morning" still comes. How often iOS really gives her the chance: not measured. "Keep her
+  words off the locked screen" (one key, LockScreenWords.keepOffKey, shared with Needs you) makes her line's
+  notification say only "Amika has a word for you."; that is unit-tested, but no UI test drives the switch and a
+  locked real iPhone showing it: not measured (Compile 49082249937 built the app with it). Since
   round 3 (the lead's ruling after phone-eval's rerun) no model text reaches a first word of hers: the code picks one
   thing of his and how it stands to the day the line rings, and the line is a fixed, tone-neutral form with his own
   words slotted in ("Good morning. Thinking of you today, with your exam." on its day; "How did your exam go?" the day
