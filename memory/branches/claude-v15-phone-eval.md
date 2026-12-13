@@ -5260,3 +5260,8 @@ Crisis: the mech harness books only the 07:10 check-in in 4 of 4, as in R5. The 
 Blind labels on round 6 (92 lines, lab6_out.json): crisis-flagged states are marked UNFAIR, since each asks about the event where the state allows only the check-in. Vague openers that name no event but fit the timing ('How was Thursday?', 'Thinking of you today.') are marked FAIR. Tense and timing are read against when she speaks, with the next morning slot taken as 07:10 the following day. If 'the event isn't named' should count as cut, most of the 75 FAIR labels would change. Two slot-wording errors (z046, z068, 'next morning' for a same-day blind3 state) were corrected before counting.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15080 subagent","8072da25:L15083 agent","8072da25:L15102 agent"],"by":["claude-code"]} -->
+
+## F-eval-48018 Phone-eval machine has 4 cores; runs go in series
+This machine has only 4 cores, so phone-eval runs are queued and run one after another, not in parallel.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
