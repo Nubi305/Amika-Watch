@@ -178,6 +178,22 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   sentence, closest first, closeness 0...1 above a floor phone-meaning pins on its own set, at most 20, about 100 ms
   at 2,000 rows, deterministic, on device, and it never removes or ticks (D-451). After a Forget, "She may still
   know it from other things you said" stays on the Memory screen after the 10 s Undo closes, on an empty list too.
+  Blind round 64 (a stranger's 24 stores): a fact giving a time, date, number or price through a verb other than
+  "is" ("The bakery opens at 7 am") ticked every other row giving the same value. Now, by structure: with no "is"
+  and a quantity value, no piece of the value is taken for the thing it is of, and the whole thing is needed (its
+  verb too); and a relation the fact does not name, said before the value as its owner ("Her brother pays…", "Her
+  husband's locker number is…"), makes it someone else's thing, under heading 2 (`HeadingOneTests`). On a fresh
+  set written blind for it (12 stores, each with two or three rows giving the same value about another thing):
+  heading 1 wrong in 12 of 12 stores before, 0 of 12 after, nothing unlisted. Its cost on that set: of 24 rows
+  restating the fact, 12 were ticked before and none after; all 24 are offered under heading 2. On the four older
+  sets heading 1 wrong stays 0, the anchor's own words restated stay ticked (144 of 160 before and after), and 6
+  of 160 own-way rows moved from heading 1 to heading 2. Also by the review, written down as it stands: their-own-
+  way rows listed nowhere in 6 of 44 (digits said one by one, a dd/mm date, a 24-hour time for a pm time, the
+  value's word as a verb, a short first-person line); heading 2's first screen offers 86 of 144 near misses,
+  unticked; 33 of 40 plain spoken Forget asks file nothing and 34 get no closed line (no look-alike got it, 0 of
+  40). Only the sheet's tap and the strict closed line take transcript turns: when the learn rule files a Forget
+  from talk that is not a strict ask ("Oh forget that, it's nothing."), the thread goes from her memory as
+  memory.py's rule says, and the turns stay (`ForgetRuleTurnsTests`); the rule itself is parity-guard's to narrow.
   Reached, with the test that shows it:
   - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
     `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).

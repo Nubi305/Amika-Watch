@@ -802,7 +802,9 @@ public final class MemoryStore: @unchecked Sendable {
             let saidOn = day(at)
             var count = 0
             var keys = Set<String>()
-            if MemoryRules.forget.test(userText) { try forgetThread(at: at) }
+            // blind round 64-4: the rule files the Forget either way (memory.py's), but only the strict closed line
+            // ("Forget that.") takes the transcript turns; the rule firing on talk leaves them (ForgetSpoken.isStrict)
+            if MemoryRules.forget.test(userText) { try forgetThread(at: at, turns: ForgetSpoken.isStrict(userText)) }
             let settled = try settleFrom(userText, at: at)
             var known = try peopleMap()
             for (name, relation) in MemoryRules.peopleFrom(userText, known: Dictionary(uniqueKeysWithValues: known.items)) {
@@ -990,7 +992,9 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// "Forget that": the thread he spoke of last is deleted, with the words of his that hold it. No history kept.
     @discardableResult
-    public func forgetThread(at: Double? = nil) throws -> Bool {
+    /// `turns`: whether the transcript turns that held its words go too (the strict closed line and a direct call
+    /// do; the learn rule firing on talk that is not a strict ask does not: blind round 64-4).
+    public func forgetThread(at: Double? = nil, turns: Bool = true) throws -> Bool {
         lock.lock(); defer { lock.unlock() }
         let at = at ?? clockFunction()
         let threads = try self.threads().filter { $0.saidAt <= at }
@@ -1047,7 +1051,7 @@ public final class MemoryStore: @unchecked Sendable {
             }
             for (key, text) in derived { try unlearnChange(key: key, text: text, since: last.saidAt, until: at) }
             // The turns that held its words go too (MemoryStoreForget.swift); the log is emptied once this commits.
-            if transcriptForget { try forgetTurns(ofKey: last.key, words: words + movedWords) }
+            if transcriptForget, turns { try forgetTurns(ofKey: last.key, words: words + movedWords) }
         }
         if depth == 0 { settleForget() }
         scrub()
