@@ -719,3 +719,37 @@ Running `git branch wip/round-h 064dac63 && git reset -q --hard 42140b19` with a
 **Moved 2026-12-13:** now F-tools-49211 in memory/branches/wip-f.md
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L13348 agent","b4967f56:L13353 tool","b4967f56:L13951 agent"],"by":["claude-code"]} -->
+
+## D-1437 F2 merged with the lead's daef3245 and pushed as claude/v15-parity-guard 024f3c05
+Decision: merged F2 (e7f9e3ff) with the lead's daef3245 on claude/v15-parity-guard, plus a notes-only merge; pushed with [skip ci] at 024f3c05 and sent the head to the lead.
+Why: the lead's instruction: merge the lead's newest code into F2 before the lead takes F and F2; the gate passed on a clean build (6a8f8f18).
+Why the clean build: the first run's Swift tests died with no failing test; the lead said an out-of-date build left by a merge causes this, and a rerun after deleting the build folder passed.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L17893 agent","b4967f56:L17897 agent","b4967f56:L17904 agent"],"by":["claude-code"]} -->
+
+## D-1438 Do not build F3 as first proposed (day charged to the budget); measure only the day-free variant
+Decision: advise against building the F3 change as proposed (a day on every older memory line). Measure only the day-prefix-free variant the lead asked for; it is not built, and the lead decides.
+Why: the first version pushes remembered facts out of the budget (105 of 856 recalls lose a fact; the lead's bar is 0).
+Rejected: the first F3 version (day charged to the budget).
+Why the day-free variant is the one measured: it pushes 0 of 856 recalls' remembered lines out, meeting the lead's bar of 0, and its extra words don't count against her memory budget.
+Why the first F3 version is rejected: its worst case, "When was Mum's operation?", loses the very line that answers it.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L17897 agent","b4967f56:L17904 agent","b4967f56:L18042 agent"],"by":["claude-code"]} -->
+
+## D-1439 Main checkout moved off the local wip/f branch onto claude/v15-parity-guard
+Decision: moved the main checkout from wip/f (no remote branch) to a local claude/v15-parity-guard tracking origin/claude/v15-parity-guard; wip/f stays locally, unpushed.
+Why: the hook stopped every turn because wip/f has no remote branch; the only commit unique to wip/f was a notes commit that is now in the push.
+Rejected: pushing `wip/f` to GitHub, because I'm only allowed to push to `claude/v15-parity-guard`, so `wip/f` stays unpushed.
+Why moving off `wip/f` loses nothing: `claude/v15-parity-guard` on GitHub already has all of `wip/f`'s code through the pushed merge.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L17874 agent","b4967f56:L17912 agent","b4967f56:L17925 agent"],"by":["claude-code"]} -->
+
+## F-memory-1416 F3 memory-line day prefix: the day-charged version loses facts; the day-free version loses none
+Measured on 856 recalls from tools/memory_vectors.py (not built, not pushed). Version 1 (the day added to each life line and charged to the budget): 105 of 856 recalls lose a remembered fact (the lead's bar is 0), 1,772 characters added in total, 215 recalls change. Worst case: 'When was Mum's operation?' loses the line that answers it. Version 2 (lines with no event day, said before today, read 'He told you on <Day>:' and charged their old 'He said:' cost): 0 of 856 recalls lose a fact, 368 change, at most 69 characters added per recall (mean 33.9 per changed recall, 14.6 over all). Version 2 needs the 37 of 298 recorded test conversations and the memory vector files re-recorded; only the brain_turns up-to-date check fails until then. The Swift MemoryStore is not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17904 agent","b4967f56:L17977 tool","b4967f56:L18014 tool","b4967f56:L18018 tool","b4967f56:L18042 agent"],"by":["claude-code"]} -->
+
+## F-tests-1407 Repeat: pytest -n auto was rejected in amika-brain
+Tried `python -m pytest -q -x -p no:cacheprovider -n auto` in amika-brain with the venv python; it failed with `python -m pytest: error: unrecognized arguments: -n`. Run the plain form instead: `python -m pytest -q -p no:cacheprovider` (see F-tests-1901).
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17981 agent","b4967f56:L17982 tool"],"by":["claude-code"]} -->
