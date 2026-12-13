@@ -172,6 +172,41 @@ struct NeedsYouStoreTests {
         #expect(left.isEmpty)
     }
 
+    /// The file's own behaviour (the UI tests start from no file and write none, so it is covered here): what one
+    /// launch writes, the next launch reads, the same items and the same answered ids.
+    @Test func theListWrittenByOneLaunchIsReadByTheNext() {
+        let dir = tempDir()
+        var list = NeedsYouList()
+        list.didNotKnow(turn: "t1", question: "What's my made-up street?", now: day0, lastFlagged: nil)
+        list.couldNot(turn: "t2", title: "Remind me to call Pim", line: "I couldn't set that reminder.",
+                      asked: "Remind me to call Pim", now: day0.addingTimeInterval(10))
+        let answeredId = list.visible(now: day0.addingTimeInterval(20)).last!.id
+        _ = list.answer(answeredId, .dismiss, now: day0.addingTimeInterval(20), timeZone: utc)
+        NeedsYouFile(directory: dir).write(list)
+        let next = NeedsYouFile(directory: dir).read()  // a new launch: a new reader of the same folder
+        #expect(next.visible(now: day0.addingTimeInterval(30)) == list.visible(now: day0.addingTimeInterval(30)))
+        #expect(next.visible(now: day0.addingTimeInterval(30)).count == 1)
+        #expect(next.answered[answeredId] != nil)
+    }
+
+    /// Delete All reaches the file: the store writes it only into the private files' folder, and Delete All removes
+    /// that folder whole and empties the store in memory (PhoneModel's Delete All; app source, read as text).
+    @Test func deleteAllOnThePhoneRemovesTheFile() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let store = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneNeedsYou.swift"), encoding: .utf8)
+        let files = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhonePrivateFiles.swift"), encoding: .utf8)
+        let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
+        #expect(store.contains("PhonePrivateFiles.write(PrivateFiles.needsYou,"))
+        #expect(store.contains("PhonePrivateFiles.file(PrivateFiles.needsYou).read()"))
+        #expect(store.contains("PhonePrivateFiles.file(PrivateFiles.needsYou).remove()"))  // wipe()'s own line
+        #expect(store.components(separatedBy: "PrivateFiles.needsYou").count - 1 == 3)  // read, write, remove: no other path
+        #expect(files.contains("try? FileManager.default.removeItem(at: folder())"))
+        #expect(model.contains("PhonePrivateFiles.deleteAll()"))
+        #expect(model.contains("PhoneNeedsYou.shared.wipe()"))
+        #expect(DeleteAll.knownStoringCalls.values.contains(.privateFiles))
+    }
+
     @Test func theInventoryOfPrivateFilesNamesIt() {
         #expect(PrivateFiles.all.contains(NeedsYouFile.name))
         #expect(PrivateFiles.needsYou == "needs-you.json")
