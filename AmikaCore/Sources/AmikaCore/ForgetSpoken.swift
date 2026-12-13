@@ -69,8 +69,14 @@ extension MemoryStore {
         guard var last = threads.first else { return nil }
         for t in threads.dropFirst() where max(t.saidAt, t.askedAt ?? 0) > max(last.saidAt, last.askedAt ?? 0) { last = t }
         guard let plan = try forgetPlan(key: last.key) else { return nil }
-        return SpokenForgetCount(went: plan.going(ticked: 0), stayed: plan.saysGroup.count,
-                                 others: plan.maybe.count - plan.saysGroup.count)
+        // the messages that moved it or called it off, tied by their stamp, go too (`threadChanges`): counted as gone
+        let changed = try threadChanges(last.key)
+        let goneIds = Set(changed.keys.map { "fact:" + $0 }).union(changed.turns.map { "turn:" + $0 })
+        let lineIds = Set(plan.lines.map(\.id))
+        let extra = changed.keys.count + changed.turns.subtracting(lineIds).count
+        let group = plan.saysGroup.filter { !goneIds.contains($0.id) }.count
+        let rest = plan.maybe.dropFirst(plan.saysGroup.count).filter { !goneIds.contains($0.id) }.count
+        return SpokenForgetCount(went: plan.going(ticked: 0) + extra, stayed: group, others: rest)
     }
 
     /// For a message that is a strict spoken Forget (`ForgetSpoken.isStrict`, and the learn rule's MemoryRules.forget,

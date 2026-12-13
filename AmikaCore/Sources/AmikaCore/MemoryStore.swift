@@ -1002,7 +1002,7 @@ public final class MemoryStore: @unchecked Sendable {
         for t in threads.dropFirst() where max(t.saidAt, t.askedAt ?? 0) > max(last.saidAt, last.askedAt ?? 0) { last = t }
         // memory.py forget_thread: nothing of it kept, not its older words in history, not a new job or a move a sentence
         // of it made (with what that replaced back). Unlike memory.py, his later words that moved it or called it off by
-        // its words alone stay (D-473): only a sentence from a turn that wrote to the thread's key goes (reviewer 11-2).
+        // its words alone stay (D-473): only a message the store tied to it by its stamp goes (reviewer 11-2).
         let words = [last.text] + (try read("SELECT text FROM facts WHERE key = ? UNION ALL SELECT text FROM fact_history WHERE key = ?",
                                             [.text(last.key), .text(last.key)])).map { $0[0].text ?? "" }
         let unmoved = MemoryRules.changeWords.union(MemoryRules.cancelWords)
@@ -1011,13 +1011,8 @@ public final class MemoryStore: @unchecked Sendable {
             (MemoryRules.change.test(sentence) || MemoryRules.cancel.test(sentence))
                 && about.intersection(MemoryRules.topic(sentence).subtracting(unmoved)).count >= 2
         }
-        // D-473: only a sentence the store tied to the thread moves it here: one from a turn that wrote to the thread's
-        // key (its take-back record or sources name that turn). A sentence that only reads like a move stays, counted.
-        let tiedTurns = Set(try read("SELECT turn_id FROM fact_source WHERE key = ? UNION SELECT turn_id FROM takeback WHERE key = ? AND turn_id IS NOT NULL",
-                                     [.text(last.key), .text(last.key)]).compactMap { $0[0].text })
-        func tiedFact(_ key: String) throws -> Bool {
-            !tiedTurns.isDisjoint(with: try read("SELECT turn_id FROM fact_source WHERE key = ?", [.text(key)]).compactMap { $0[0].text })
-        }
+        // D-473: only a message the store tied to the thread moves it here (`threadChanges`: its learn call's stamp).
+        let changed = try threadChanges(last.key)
         let saidOn = day(last.saidAt)
         var derived: [(key: String, text: String)] = []
         for w in words {
@@ -1037,11 +1032,10 @@ public final class MemoryStore: @unchecked Sendable {
         // her closed line counts it (`spokenForgetCount`). Mac and Lite (memory.py) still take those: not changed.
         try unrecorded {
             var movedWords: [String] = []  // their tied sentences since that moved or called it off
-            let tied = tiedTurns
             try forgetKey(last.key)
             for (key, text, saidAt) in try read("SELECT key, text, at FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?",
                                                 [.real(last.saidAt), .real(at)]).map({ ($0[0].text ?? "", $0[1].text ?? "", $0[2].real ?? 0) }) {
-                guard try tiedFact(key) else { continue }
+                guard changed.keys.contains(key) else { continue }
                 let sentences = MemoryRules.sentences(text)
                 let kept = sentences.filter { !movesIt($0) }
                 if kept.count == sentences.count { continue }
@@ -1065,13 +1059,31 @@ public final class MemoryStore: @unchecked Sendable {
             }
             if transcriptForget, turns {
                 _ = movedWords
-                _ = try Self.memoized { try forgetRows(key: last.key, words: words, alsoTurns: tied, byWords: false) }
+                _ = try Self.memoized { try forgetRows(key: last.key, words: words, alsoTurns: changed.turns, byWords: false) }
             }
             for (key, text) in derived { try unlearnChange(key: key, text: text, since: last.saidAt, until: at) }
         }
         if depth == 0 { settleForget() }
         scrub()
         return true
+    }
+
+    /// D-473 (the lead): the messages that moved a thread or called it off, by a tie the store keeps, not by words. One
+    /// learn call uses one `at`: the said-row of that message has `facts.at` equal to `fact_history.replaced_at` of the
+    /// thread's own fact it changed (a move or a call-off), or to the thread's `settled_at` (a call-off). Those rows,
+    /// and the turns they were filed from, go with the thread; a row that only shares its words stays and is counted.
+    func threadChanges(_ key: String) throws -> (keys: Set<String>, turns: Set<String>) {
+        let stamps = Set(try read("SELECT replaced_at FROM fact_history WHERE key = ? AND replaced_at IS NOT NULL UNION "
+                                  + "SELECT settled_at FROM threads WHERE key = ? AND settled_at IS NOT NULL",
+                                  [.text(key), .text(key)]).compactMap { $0[0].real })
+        guard !stamps.isEmpty else { return ([], []) }
+        var keys = Set<String>()
+        for row in try read("SELECT key, at FROM facts WHERE kind = 'said' AND key != ?", [.text(key)]) {
+            if let k = row[0].text, let at = row[1].real, stamps.contains(at) { keys.insert(k) }
+        }
+        var turns = Set<String>()
+        for k in keys { turns.formUnion(try read("SELECT turn_id FROM fact_source WHERE key = ?", [.text(k)]).compactMap { $0[0].text }) }
+        return (keys, turns)
     }
 
     /// Deleted words gone from the disk too, not only from the rows (fable-review-core round 15-3): `secure_delete`

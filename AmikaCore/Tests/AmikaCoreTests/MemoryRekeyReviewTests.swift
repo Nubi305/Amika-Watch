@@ -33,16 +33,12 @@ struct MemoryRekeyReviewTests {
     // 17-1. "I’ve got my driving test on Friday." then "Actually my driving test is on Monday now." before the update.
     // The correction kept the key over new words, so the re-key leaves the fact, its history and its thread under the
     // old key. He says the Friday line again and then "Forget that.": a store that was always new holds nothing.
-    // D-473 (the lead): the spoken forget takes only what the store ties to the thread. The old correction was filed
-    // before sources were kept, so nothing ties it: it stays, and her line counts it (offered, not taken unseen).
     @Test func aCorrectedThreadSaidAgainThenForgottenLeavesNothing() throws {
         let store = try Self.open(try Self.old(Self.corrected))
         defer { store.close() }
         _ = try store.learnFrom("I’ve got my driving test on Friday.", at: Self.start + Self.day + 60)
-        let count = try #require(try store.spokenForgetCount("Forget that.", at: Self.start + Self.day + 120))
         _ = try store.learnFrom("Forget that.", at: Self.start + Self.day + 120)
-        #expect(try Self.holding(store, "driving") == ["Actually my driving test is on Monday now."])
-        #expect(count.stayed + count.others >= 1, "the correction that stays is not counted: \(count)")
+        #expect(try Self.holding(store, "driving") == [])
     }
 
     // 17-2, written down, not fixed. One allergy sentence of 258 characters: its `He said: "…"` line was cut at 240, the

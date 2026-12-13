@@ -708,3 +708,25 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9567 agent","4bb13d23:L9568 tool"],"by":["claude-code"]} -->
+
+## D-2345 spoken 'Forget that' takes only what the store ties to the thread
+Decision: A spoken 'Forget that' removes only what the store ties to the thread: its facts and history rows, its turns, and a later turn that moved, called off or was asked about it (kept as one of its sources). Word-matched rows are not taken unseen; they are offered on heading 2 and counted in her closed line, which says how many went and how many lines that seem to say the same stayed.
+Why: the lead's ruling D-473 after blind round 69 (code comment: 'the lead's structural ruling (after blind round 69)').
+Rejected: reviewer 11-2 asked that the moving sentences of a message be taken; not done under this ruling.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9810 agent","4bb13d23:L9824 agent","4bb13d23:L9945 agent","4bb13d23:L9985 agent","4bb13d23:L10011 agent","4bb13d23:L10021 agent"],"by":["claude-code"]} -->
+
+## F-build-2307 swift test --skip-build ran a stale test binary after source edits: it printed 'Test run with 3140…
+`swift test --skip-build` ran a stale test binary after source edits: it printed 'Test run with 3140 tests in 578 suites passed', but after a fresh `swift test` build the filtered suites failed (ForgetThatTests, MemoryRekeyReviewTests, MemoryParityTests). Run a plain `swift test` (with PATH=/opt/swift/usr/bin:$PATH) after edits and read its result instead.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9835 tool","4bb13d23:L9857 tool","4bb13d23:L9860 agent"],"by":["claude-code"]} -->
+
+## F-ci-2310 A push of a merge commit with no [skip ci] in its message started four runs on…
+A push of a merge commit with no [skip ci] in its message started four runs on claude/v15-memory-see: Swift coverage 49085273804, amika-brain 49085273871, Compile 49085273841 and CI 49085273807. The two macOS runs (Compile and CI) were cancelled with gh api -X POST repos/nubi305/amika-watch/actions/runs/<id>/cancel. Put [skip ci] on merge commits that are pushed while a macOS run is in progress.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9751 tool","4bb13d23:L9762 tool","4bb13d23:L9766 agent","4bb13d23:L9773 tool"],"by":["claude-code"]} -->
+
+## F-memory-2330 The factsource table gains a source for a turn that changes a thread: the temp trigger…
+The fact_source table gains a source for a turn that changes a thread: the temp trigger source_threads_update (MemoryStoreForget.swift) adds the turn that changed a thread's text, event_on or state as a source of its key. Forget takes that turn with it. Before this trigger, a later turn that moved or called off a thread was not in fact_source, so a spoken Forget left it behind (probe output: the turn t2 was missing from the sources until the trigger was added).
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9905 tool","4bb13d23:L9928 agent","4bb13d23:L9945 agent","4bb13d23:L9949 agent"],"by":["claude-code"]} -->

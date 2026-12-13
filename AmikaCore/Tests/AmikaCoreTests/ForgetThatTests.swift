@@ -248,4 +248,44 @@ struct ForgetAnEarlierRulesFactTests {
         try s.tell("Forget that.", day: 1)
         #expect(try s.facts("home") == ["home": Self.oldText])
     }
+
+    // D-473 (the lead): the tie is the store's own stamp. One learn call, one `at`: the said-row of the message that
+    // moved the thing has the same `at` as the thing's history row it replaced. Only that goes; words alone stay.
+    @Test("D-473: a later line sharing words with the thing but changing nothing stays, and her line counts it")
+    func aLineSharingWordsStaysAndIsCounted() throws {
+        let s = try ForgetThatTests.Said()
+        try s.tell(FableRound11Tests.interview, day: 0)
+        try s.tell("Actually the interview at the cannery is on Monday now.", day: 1)
+        try s.tell("The cannery interview room has teal chairs, apparently.", day: 1)
+        let count = try #require(try s.store.spokenForgetCount("Forget that."))
+        try s.tell("Forget that.", day: 2)
+        #expect(try s.lines("Monday").isEmpty, "the moving sentence stayed")
+        #expect(!(try s.lines("teal chairs")).isEmpty, "a line that only shares words went")
+        #expect(count.stayed + count.others >= 1 && count.went >= 3, "\(count)")
+    }
+
+    @Test("D-473: two things moved by two messages: only the forgotten thing's mover goes")
+    func onlyTheRightMoverGoes() throws {
+        let s = try ForgetThatTests.Said()
+        try s.tell("I have a dentist visit at the Larchmere clinic on Tuesday.", day: 0)
+        try s.tell("Actually the dentist visit at the Larchmere clinic is on Thursday now.", day: 1)
+        try s.tell(FableRound11Tests.interview, day: 1)
+        try s.tell("Actually the interview at the cannery is on Monday now.", day: 2)
+        try s.tell("Forget that.", day: 3)
+        #expect(try s.lines("cannery").isEmpty, "the interview or its mover stayed")
+        #expect(!(try s.lines("Larchmere clinic is on Thursday")).isEmpty, "the other thing's mover went")
+    }
+
+    @Test("D-473: a message that moved it and said a second thing: the moving sentence goes, the second stays, its line goes and is counted")
+    func theRestOfAMovingMessage() throws {
+        let s = try ForgetThatTests.Said()
+        try s.tell(FableRound11Tests.interview, day: 0)
+        try s.tell("Actually the interview at the cannery is on Monday now. My nephew Brannoc learned to swim.", day: 1)
+        let count = try #require(try s.store.spokenForgetCount("Forget that."))
+        try s.tell("Forget that.", day: 2)
+        let said = try s.store.facts().filter { $0.kind == "said" }.map(\.text)
+        #expect(said.contains { $0.contains("Brannoc") } && !said.contains { $0.contains("cannery") }, "\(said)")
+        #expect(try s.store.read("SELECT 1 FROM turns WHERE turn_id = 't2'").isEmpty, "the moving message's line stayed")
+        #expect(count.went >= 4, "the thing, its line, the moving row and its line: \(count)")
+    }
 }
