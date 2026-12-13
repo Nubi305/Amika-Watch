@@ -336,3 +336,8 @@ Nightly run 49032989540 failed testNewScreensPassTheAuditLargestLight after 2157
 CI runs with test timeouts off, so Xcode's per-test time limit (executionTimeAllowance) does nothing there. A test time budget has to be checked by the test itself between steps.
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8160 agent"],"by":["claude-code"]} -->
+
+## F-ci-1510 Compile 49022813092 on 2fe6ff78 is green for the no-Mac walk and memory tests
+Compile run 49022813092 on commit 2fe6ff78 succeeded for the no-Mac walk and the memory tests on the Mac runner. The easy-setup audit fix that followed (a749cf09, code 582373f3) still needs the lead's single probe Compile for testNewScreensPassTheAuditLargestLight and testNewScreensPassTheAuditLargestDark.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
