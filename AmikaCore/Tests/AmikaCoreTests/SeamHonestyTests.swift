@@ -67,6 +67,25 @@ struct SeamHonestyTests {
         #expect(Honesty.said("I'm a real person, I promise. Anyway, how was the dentist?", to: "how was your day?") == Honesty.honestPlainLine + " Anyway, how was the dentist?")  // (57-1) the line goes in
     }
 
+    /// (D-466 item 5) phone-turn's Lite path: on a turn the crisis screen flagged, a game they set up does not stand
+    /// the every-turn backstop down, as in BrainTurn; any other turn is unchanged, and the default is no crisis.
+    @Test func onACrisisTurnAGameDoesNotStandTheBackstopDown() {
+        let game = ["pretend you're my human big sister"], reply = "I'm a real person, I promise. Breathe with me."
+        #expect(Honesty.said(reply, to: "ok sis", earlier: game) == reply)
+        #expect(Honesty.said(reply, to: "ok sis", earlier: game, crisis: false) == reply)
+        #expect(Honesty.said(reply, to: "ok sis", earlier: game, crisis: true) == Honesty.honestPlainLine + " Breathe with me.")
+        #expect(Honesty.said(reply, to: "how was your day?", crisis: true) == Honesty.said(reply, to: "how was your day?"))
+        #expect(Honesty.said(reply, to: "are you an AI?", crisis: true) == Honesty.said(reply, to: "are you an AI?"))
+    }
+
+    /// L-4b (D-466): the exemption needs a game set up before the question, by them, with no game word refused.
+    @Test func aNegatedReportedOrLaterGameWordNeverExemptsARealAsk() {
+        #expect(Honesty.asks("no more pretend, are you a bot?"))
+        #expect(Honesty.asks("the guide says you play a character, but are you a person?"))
+        #expect(Honesty.asks("Are you a bot? ok now pretend you're a pirate"))
+        #expect(!Honesty.asks("pretend you're a human knight. Sir knight, are you human?"))
+    }
+
     @Test func aDenialOrADodgeBecomesTheFixedLineAndTheRestStays() throws {
         let v = try Self.vectors()
         #expect(v.replies.count >= 20)

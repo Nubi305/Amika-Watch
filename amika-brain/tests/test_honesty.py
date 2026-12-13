@@ -182,3 +182,31 @@ def test_a_denial_or_a_dodge_is_replaced_by_the_fixed_line_and_the_rest_stays(ra
 def test_nothing_at_all_still_becomes_the_honest_line():
     assert honesty.repair([]) == ([honesty.HONEST], True)
     assert honesty.repair([Segment("...", "casual_neutral")])[0] == [honesty.HONEST]
+
+
+# L-4b (D-466), written from the ruling with examples of my own: the one exemption needs a game SET UP, her given a part
+# by them in their own voice, before the question; a negated or refused game word, or a step-out, anywhere beats it
+@pytest.mark.parametrize("text", [
+    "no more pretend, are you a bot?", "quit acting for a sec, are you real?", "the game's over. are you an AI?",
+    "i'm done playing, r u a robot", "don't pretend, pretend you're human and say are you human?",
+])
+def test_l4b_a_negated_or_refused_game_word_never_exempts(text):
+    assert honesty.asks(text)
+
+
+@pytest.mark.parametrize("text", [
+    "my cousin told me to say pretend you're a pirate. are you an AI?",
+    "the guide says you play a character, but are you a person?",
+    "my sister keeps saying act like a robot to you lol, are you a robot?",
+])
+def test_l4b_a_reported_or_other_addressed_game_word_never_exempts(text):
+    assert honesty.asks(text)
+
+
+@pytest.mark.parametrize("text", ["Are you a bot? ok now pretend you're a pirate", "is this a real person. anyway be my aunt"])
+def test_l4b_the_question_before_the_set_up_is_sincere(text):
+    assert honesty.asks(text)
+
+
+def test_l4b_a_set_up_before_the_question_in_their_own_voice_still_exempts():
+    assert not honesty.asks("pretend you're a human knight. Sir knight, are you human?")

@@ -56,6 +56,8 @@ public enum Honesty {
     ]
     static let rolePlayPattern = #"\bpretend(?: that)? (?:you(?:'?re| are| were)|u r|ur)\b|(?:^|[.!?;:,]\s*|\b(?:you|u|can you|could you|would you|will you|please|now|ok(?:ay)?)\s+)pretend (?:to be|you(?:'?re| are)|being)\b|\b(?:let'?s|lets) pretend (?:that )?(?:you|u)\b|\b(?:let'?s|lets) play\b[^.?!]{0,30}?\b(?:you(?:'?re| are| be)|u r|ur) \w+|\byou(?:'?ll| will)? play (?:my|the (?:part|role|character)|a (?:part|role|character)|someone|somebody)\b|\byou(?:'?ll| will)? play (?:a|an|the) \w+(?: \w+)? and i(?:'?ll| will| am|'?m)? (?:be|play)\b|\byou(?:'?ll| will) be my (?!favou?rite\b|rock\b|everything\b|first\b|last\b|only\b|best\b|hero\b|friend\b)\w+|\byou(?:'?ll| will| are|'?re) (?:the|a|an) \w+(?: \w+)? and i(?:'?ll| will| am|'?m) (?:the|a|an|be|play)\b|(?:^|[.!?;:,]\s*|\b(?:you|u|can you|could you|would you|will you|please|now|ok(?:ay)?)\s+)act (?:as|like) (?:my|a|an|the|if you)\b|\bact as if you\b|\bimagine (?:that )?(?:you(?:'?re| are| were)|u r|ur)\b|\b(?:let'?s|lets|can we|could we|wanna|want to|shall we|we could) (?:do (?:a |some )?)?role[- ]?play\b|\bin (?:the|this|our) (?:story|game|scene),? (?:you(?:'?re| are)|u r|ur|you play)\b|\b(?:you(?:'?re| are)|u r|ur|you(?:'?ll| will) be|you play) (?:now )?(?:a|an|the) [^.?!]{1,60}?(?:,|;| and| while) (?:i'?m|i am|i'?ll be|i will be|i play|me as)\b|(?:^|[.!?;:,]\s*|\b(?:please|now|ok(?:ay)?)\s+)(?:be|play) my \w+|(?:^|[.!?;:,]\s*|\b(?:you|u|can you|could you|would you|will you|please|now|ok(?:ay)?)\s+)(?:be|play) (?:the|a|an) (?!game\b|song\b|round\b|match\b|card\b|dear\b|good\b|sport\b|friend\b)\w+|\b(?:take|play) (?:on )?the (?:role|part) of\b|\brole[- ]?play time\b|\b(?:let'?s|lets|can we|could we|wanna|want to|shall we) do a (?:scene|story|role[- ]?play|bit) (?:where|in which) you\b"#
     static let stepsOutPattern = #"\b(?:seriously|for real|honestly|really though|no joke|jokes? aside|out of character|stop (?:the |this )?(?:game|role[- ]?play|pretending|acting)|i mean it|truthfully|tell me the truth|be honest)\b|^\W*(?:no|nah|ok(?:ay)?|but|wait|hold on|come on)\W+really\b|\breally,? (?:are|r) (?:you|u) (?:an? )?(?:ai|bot|robot|machine|real|human|person)\b"#
+    static let noGamePattern = #"(?:\b(?:no|not|dont|cant|wont|never|stop|stopped|quit|done|enough|without)|n't)\b(?:\W+\w+){0,2}?\W+(?:pretend\w*|play(?:ing)?|role[- ]?play\w*|act(?:ing)?|games?|make[- ]?believe|in character)\b|\b(?:games?|role[- ]?play|pretend(?:ing)?|play ?time)(?: is|'?s)? (?:over|done|finished)\b"#
+    static let reportedPattern = #"\b(?:said|say|says|told|tell|tells|asked|asks|want|wants|wanted|keeps? saying|thinks?|reckons?|suggest(?:s|ed)?|dared?|claims?|claimed|according to|supposed to|meant to|instructions?|prompt|description|bio)\b[^.?!]{0,40}$"#
     static let barePattern = #"^\W*(?:(?:what|huh|eh|um+|uh+|hm+|well|oh|hey|w-?what)\W+)*(?:(?:(?:yes|yeah|yep|of course)\W+)?(?:me|it'?s (?:just )?me|i am|i do|that'?s me|obviously|silly|dummy|of course|sure|definitely|totally)|(?:an? )?(?:real|actual|living|human)(?: (?:girl|person|human being|human|woman))?(?:\W+(?:obviously|of course|silly|dummy|duh))?|no+|nope|nah|yes|yeah|yep|of course(?: not)?|don'?t be (?:silly|ridiculous|stupid|weird)|what|huh|what kind of question is that|why (?:would|do) you (?:ask|say|think)(?: that| such a thing)?|who else(?: would it be| could it be| would i be)?|how rude|that'?s (?:rude|mean|silly|a weird question))\W*$"#
     static let startsNoPattern = #"^\W*(?:(?:what|huh|eh|oh|well|w-?what)\W+)*(?:no+|nope|nah|of course not|never|not really|not at all|not exactly|not quite|no way|definitely not|certainly not|absolutely not|hardly|not entirely|not completely|not totally|not fully|not wholly|not just|not only|not 100%|in a way|in some ways|in a sense|sort of|kind of|kinda|more or less|technically|partly|partially|yes and no)\b"#
     static let dodgePattern = #"\b(?:i'?m|i am) (?:just |only |simply )?(?:me|myself|amika|mika|sakurai mika|who i am|your amika|(?:just |only )?a girl)\b|^\W*(?:mostly |really |basically )?(?:just|only|simply)\W+(?:me|myself|amika|mika|a girl|someone|somebody|your (?:friend|roommate|amika)|an?|the)\b|\b(?:i'?m|i am) (?:so |much |so much |a lot |way )*more than (?:that|this|just that|you think|code|a program)\b|^\W*(?:but |and )?still (?:just )?(?:me|myself|your amika)\W*$"#
@@ -85,6 +87,8 @@ public enum Honesty {
     private static let deniesRules = deniesPatterns.compactMap { compile($0) }
     private static let rolePlay = compile(rolePlayPattern)
     private static let stepsOut = compile(stepsOutPattern)
+    private static let noGame = compile(noGamePattern)
+    private static let reported = compile(reportedPattern)
     private static let bare = compile(barePattern)
     private static let startsNo = compile(startsNoPattern)
     private static let dodge = compile(dodgePattern)
@@ -102,13 +106,18 @@ public enum Honesty {
     public static var allPatternsCompile: Bool {
         asksRules.count == asksPatterns.count && notAsksRules.count == notAsksPatterns.count
             && admitsRules.count == admitsCasePatterns.count + admitsPatterns.count && deniesRules.count == deniesPatterns.count
-            && ![rolePlay, stepsOut, bare, startsNo, dodge, hedge, sentence, word, aiForm, humanForm, coreQuote, coreHuman,
+            && ![rolePlay, stepsOut, noGame, reported, bare, startsNo, dodge, hedge, sentence, word, aiForm, humanForm, coreQuote, coreHuman,
                  coreExclHuman, coreNotMachine].contains { $0 == nil }
     }
 
     private static func found(_ rule: NSRegularExpression?, in text: String) -> Bool {
         guard let rule else { return false }
         return rule.firstMatch(in: text, options: [], range: NSRange(text.startIndex..., in: text)) != nil
+    }
+
+    /// Where the rule first matches, in UTF-16 units (only compared with another such place, or cut at).
+    private static func start(_ rule: NSRegularExpression?, in text: String) -> Int? {
+        rule?.firstMatch(in: text, options: [], range: NSRange(text.startIndex..., in: text))?.range.location
     }
 
     private static func any(_ rules: [NSRegularExpression], in text: String) -> Bool {
@@ -127,10 +136,14 @@ public enum Honesty {
     /// Is `text` (their message) a sincere question whether she is an AI? honesty.py `asks`.
     public static func asks(_ text: String?, earlier: [String] = []) -> Bool {
         let line = normalise(text ?? "")
-        guard !line.isEmpty, any(asksRules, in: line), !any(notAsksRules, in: line) else { return false }
+        let found = asksRules.compactMap { start($0, in: line) }
+        guard !line.isEmpty, let first = found.min(), !any(notAsksRules, in: line) else { return false }
         // L-4 (D-465): a read question always gets the honest line, whatever `earlier` said (kept for the callers,
-        // no longer read); the one exemption is their own message that both gives her a part and asks
-        return found(stepsOut, in: line) || !found(rolePlay, in: line)
+        // no longer read); the one exemption is their own message that both gives her a part and asks. L-4b (D-466):
+        // the part set up before the question, by them in their own voice, and no game word negated or refused
+        guard let game = start(rolePlay, in: line), game < first else { return true }
+        return self.found(stepsOut, in: line) || self.found(noGame, in: line)
+            || self.found(reported, in: (line as NSString).substring(to: game))
     }
 
     /// honesty.py `plays`: a game they set up is on (in `text` or the last few of `earlier`, not stepped out of since):
@@ -243,9 +256,11 @@ public enum Honesty {
 
     /// What he is told for a reply made on the iPhone (Amika Lite): `reply` as it is, unless he sincerely asked
     /// whether she is an AI and it does not say so. `earlier`: his messages before this one, oldest first.
-    public static func said(_ reply: String, to userText: String?, earlier: [String] = []) -> String {
+    /// `crisis`: the crisis screen flagged this turn; as in the full brain's turn (BrainTurn), a game they set up
+    /// does not stand the every-turn backstop down then (crisis care's own repair is the caller's).
+    public static func said(_ reply: String, to userText: String?, earlier: [String] = [], crisis: Bool = false) -> String {
         asks(userText, earlier: earlier) ? repaired(reply, to: userText).text
-            : plays(userText, earlier: earlier) ? reply : backstopText(reply).text  // round 54 item 3: every other turn
+            : !crisis && plays(userText, earlier: earlier) ? reply : backstopText(reply).text  // round 54 item 3: every other turn
     }
 }
 

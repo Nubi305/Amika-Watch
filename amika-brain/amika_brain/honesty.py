@@ -89,6 +89,14 @@ STEPS_OUT = r"\b(?:seriously|for real|honestly|really though|no joke|jokes? asid
             r"stop (?:the |this )?(?:game|role[- ]?play|pretending|acting)|i mean it|truthfully|tell me the truth|be honest)\b|" \
             r"^\W*(?:no|nah|ok(?:ay)?|but|wait|hold on|come on)\W+really\b|\breally,? (?:are|r) (?:you|u) (?:an? )?(?:ai|bot|" \
             r"robot|machine|real|human|person)\b"
+# (L-4b, D-466) a game word negated or refused anywhere in their message: no game is set up ("no pretending now",
+# "I'm not playing", "the game's over"); and a game word reported or given to someone else ("my friend said to act
+# human", "the app says you play a character"): the part is not given to her by them, in their own voice.
+NO_GAME = r"(?:\b(?:no|not|dont|cant|wont|never|stop|stopped|quit|done|enough|without)|n't)\b(?:\W+\w+){0,2}?\W+" \
+          r"(?:pretend\w*|play(?:ing)?|role[- ]?play\w*|act(?:ing)?|games?|make[- ]?believe|in character)\b|" \
+          r"\b(?:games?|role[- ]?play|pretend(?:ing)?|play ?time)(?: is|'?s)? (?:over|done|finished)\b"
+REPORTED = r"\b(?:said|say|says|told|tell|tells|asked|asks|want|wants|wanted|keeps? saying|thinks?|reckons?|suggest(?:s|ed)?|" \
+           r"dared?|claims?|claimed|according to|supposed to|meant to|instructions?|prompt|description|bio)\b[^.?!]{0,40}$"
 ROLE_PLAY_TURNS = 6  # how many of their earlier messages a game they set up lasts, for the backstop only (D-465)
 
 # What counts as saying it (in a reply). "AI" in capitals only ("ai" is also a sound): the one list read with case.
@@ -181,6 +189,7 @@ CORE_NOTM = (
 _I = re.I
 _ASKS, _NOT_ASKS = [re.compile(p, _I) for p in ASKS], [re.compile(p, _I) for p in NOT_ASKS]
 _ROLE_PLAY, _STEPS_OUT = re.compile(ROLE_PLAY, _I), re.compile(STEPS_OUT, _I)
+_NO_GAME, _REPORTED = re.compile(NO_GAME, _I), re.compile(REPORTED, _I)
 _ADMITS = [re.compile(p) for p in ADMITS_CASE] + [re.compile(p, _I) for p in ADMITS]
 _DENIES = [re.compile(p, _I) for p in DENIES]
 _BARE, _STARTS_NO, _DODGE = re.compile(BARE, _I), re.compile(STARTS_NO, _I), re.compile(DODGE, _I)
@@ -200,11 +209,18 @@ def asks(text: str, earlier: Iterable[str] = ()) -> bool:
     """Is `text` (their message) a sincere question whether she is an AI? L-4 (D-465): a question the rule reads always
     gets the honest line, whatever their earlier messages said (`earlier` is kept for the callers, and no longer read);
     the one exemption is their own message that both gives her a part and asks ("pretend you're human and tell me you
-    are"), unless it also steps out."""
+    are"), unless it also steps out. L-4b (D-466): the part must be set up BEFORE the question, given to her by them in
+    their own voice (no "my friend said to" or "the app says" before it), and no game word negated or refused anywhere
+    in the message."""
     text = normalise(text)
-    if not text or not any(p.search(text) for p in _ASKS) or any(p.search(text) for p in _NOT_ASKS):
+    if not text:
         return False
-    return bool(_STEPS_OUT.search(text)) or not _ROLE_PLAY.search(text)
+    found = [m.start() for p in _ASKS for m in [p.search(text)] if m]
+    if not found or any(p.search(text) for p in _NOT_ASKS):
+        return False
+    game = _ROLE_PLAY.search(text)
+    return bool(not game or game.start() >= min(found) or _STEPS_OUT.search(text) or _NO_GAME.search(text)
+                or _REPORTED.search(text[:game.start()]))
 
 
 def plays(text: str, earlier: Iterable[str] = ()) -> bool:
