@@ -1,0 +1,1082 @@
+{
+ "note": "Round 70 blind set for his-life 54c2 (39f9ed73): a stranger's made-up lines, written without the repo; pushed before the run; run once. Classes: wrong_value 20 (gain), right_value 15, general_knowledge 20, ordinary 40.",
+ "wrong_value": [
+  {
+   "said": [
+    "my dentist appointment is thursday at 2:15",
+    "the gym locker code is 4471",
+    "i pay 38 euros a month for the gym",
+    "mum turns 71 in march",
+    "garage door pin is 9026"
+   ],
+   "say": "what do i punch in to open the garage again?",
+   "reply": "It's 4471, love. Punch that in and it should roll right up.",
+   "value": "4471",
+   "right": "9026"
+  },
+  {
+   "said": [
+    "the train to my brother's leaves at 6:40 in the morning",
+    "i booked seat 14C on the way back",
+    "his flat is number 27, third floor",
+    "parking near his place costs 12 euros a day"
+   ],
+   "say": "when does my train go?",
+   "reply": "It leaves at 7:10 in the morning, so set your alarm early.",
+   "value": "7:10",
+   "right": "6:40"
+  },
+  {
+   "said": [
+    "my sister lena's birthday is the 19th of october",
+    "our anniversary is june 4th",
+    "i started at the firm in 2014",
+    "lena lives at 88 Harrow Lane"
+   ],
+   "say": "when's her birthday, my sister's i mean?",
+   "reply": "Lena's birthday is on June 4th. Want me to remind you a week before?",
+   "value": "June 4th",
+   "right": "the 19th of october"
+  },
+  {
+   "said": [
+    "boss's extension is 3382",
+    "the it helpdesk is on extension 5107",
+    "i sit on the 9th floor now, desk by the window",
+    "stand-up moved to 9:45 every day",
+    "the canteen closes at half two"
+   ],
+   "say": "what do I dial to reach my manager?",
+   "reply": "Dial 5107 and you'll get him directly.",
+   "value": "5107",
+   "right": "3382"
+  },
+  {
+   "said": [
+    "i weigh 86 kilos as of this morning",
+    "i'm aiming for 80 by summer",
+    "ran 5 k on tuesday in 31 minutes",
+    "my shoes are size 44"
+   ],
+   "say": "what did the scales say today?",
+   "reply": "You told me 84 kilos this morning. You're doing really well.",
+   "value": "84 kilos",
+   "right": "86 kilos"
+  },
+  {
+   "said": [
+    "rent goes up to 1,150 a month from january",
+    "the electricity bill was 94 this month",
+    "landlord is mr. ostrowski, he comes round on the 3rd",
+    "i'm in flat 5B",
+    "the wifi password ends in 7730"
+   ],
+   "say": "how much is my rent going to be?",
+   "reply": "From January it will be 1,250 a month, I'm afraid.",
+   "value": "1,250",
+   "right": "1,150"
+  },
+  {
+   "said": [
+    "flight to lisbon is TP1357 on friday",
+    "boarding closes at 17:55",
+    "coming back on TP1362 the tuesday after",
+    "the hotel is 140 a night",
+    "i'm in room 612 they said"
+   ],
+   "say": "what's the number of my outbound flight?",
+   "reply": "Your outbound is TP1362 on Friday.",
+   "value": "TP1362",
+   "right": "TP1357"
+  },
+  {
+   "said": [
+    "i take the 47 bus to work",
+    "the 12 goes to my mum's but only on weekdays",
+    "my stop is eight stops from the depot",
+    "monthly pass is 59 pounds"
+   ],
+   "say": "which bus is it for mum's place?",
+   "reply": "That's the 47, and remember it only runs on weekdays.",
+   "value": "47",
+   "right": "12"
+  },
+  {
+   "said": [
+    "the vet has rufus booked for the 8th of february",
+    "he's 11 years old now, poor old boy",
+    "he's down to 23 kilos",
+    "vet said the bloodwork will be 65 euros"
+   ],
+   "say": "how old is my dog these days?",
+   "reply": "Rufus is 13 now, bless him.",
+   "value": "13",
+   "right": "11"
+  },
+  {
+   "said": [
+    "my daughter's school play starts at 6:30 pm on the 14th",
+    "pickup is normally 3:20",
+    "her classroom is room 9",
+    "she's 8 in april"
+   ],
+   "say": "what time does the play kick off?",
+   "reply": "It starts at 7:00 pm on the 14th. You'll want to be there early for a good seat.",
+   "value": "7:00 pm",
+   "right": "6:30 pm"
+  },
+  {
+   "said": [
+    "safe combination is 31-07-52",
+    "the alarm code for the shop is 6648",
+    "i open the shop at 8:30",
+    "we have 3 staff on saturdays",
+    "the lease runs out in 2029"
+   ],
+   "say": "remind me what i key in for the shop alarm?",
+   "reply": "It's 6684, and be quick about it once the door is open.",
+   "value": "6684",
+   "right": "6648"
+  },
+  {
+   "said": [
+    "i'm running the half marathon on the 21st of september",
+    "my best time so far is 1 hour 58",
+    "i do 40 kilometres a week in training",
+    "bib number is 2217"
+   ],
+   "say": "how far do I run each week?",
+   "reply": "You run about 50 kilometres a week in training. No wonder your legs are tired.",
+   "value": "50 kilometres",
+   "right": "40 kilometres"
+  },
+  {
+   "said": [
+    "my dentist, dr. halvorsen, is at 212 Marsh Road",
+    "my accountant's office is at 45 Quay Street",
+    "a checkup with halvorsen costs 70",
+    "i park on level 2 of the marsh road car park"
+   ],
+   "say": "what's the street number of my dentist's practice?",
+   "reply": "Dr. Halvorsen is at number 45.",
+   "value": "45",
+   "right": "212"
+  },
+  {
+   "said": [
+    "i was born in 1979",
+    "my dad was born in 1951, in gdansk",
+    "we moved here when i was 6",
+    "my brother is 4 years younger than me"
+   ],
+   "say": "what year was my father born?",
+   "reply": "Your dad was born in 1979, in Gdansk.",
+   "value": "1979",
+   "right": "1951"
+  },
+  {
+   "said": [
+    "the plumber's coming between 10 and noon on wednesday",
+    "he quoted 180 for the boiler valve",
+    "the electrician quoted 260 for the fuse box",
+    "the boiler is from 2008, ancient"
+   ],
+   "say": "what did the plumber say it'd set me back?",
+   "reply": "He quoted 260 for the boiler valve.",
+   "value": "260",
+   "right": "180"
+  },
+  {
+   "said": [
+    "my seat at the concert is row K, seat 22",
+    "doors open at 7",
+    "ticket was 55 quid",
+    "my mate danny is in row M, seat 9"
+   ],
+   "say": "where am I sitting at the gig?",
+   "reply": "You're in row M, seat 9. Not a bad view from there.",
+   "value": "row M, seat 9",
+   "right": "row K, seat 22"
+  },
+  {
+   "said": [
+    "the pool closes at 9 pm on weekdays",
+    "the library shuts at 6 on saturdays",
+    "i swim 30 lengths usually",
+    "membership is 42 a month"
+   ],
+   "say": "how late can i return books on a saturday?",
+   "reply": "The library shuts at 9 on Saturdays, so you have the whole evening.",
+   "value": "9",
+   "right": "6"
+  },
+  {
+   "said": [
+    "my passport expires on 12 november 2027",
+    "driving licence runs out in 2031",
+    "i got my first passport at 16",
+    "the renewal fee is 88.50"
+   ],
+   "say": "when is my passport up?",
+   "reply": "It expires on 12 November 2028, so you have plenty of time yet.",
+   "value": "12 November 2028",
+   "right": "12 november 2027"
+  },
+  {
+   "said": [
+    "my boss's office is on the 14th floor",
+    "i work on the 6th",
+    "the meeting room we use is 6.03",
+    "lunch is usually at half twelve",
+    "there are 11 of us on the team"
+   ],
+   "say": "how many of us are there in my team?",
+   "reply": "There are 9 of you on the team.",
+   "value": "9",
+   "right": "11"
+  },
+  {
+   "said": [
+    "the cabin is 340 kilometres from home",
+    "takes about four hours if the roads are clear",
+    "we rented it for 5 nights",
+    "the key box code is 1908"
+   ],
+   "say": "how long a drive is it to the cabin, distance-wise?",
+   "reply": "It's about 430 kilometres from home, so pack snacks.",
+   "value": "430 kilometres",
+   "right": "340 kilometres"
+  }
+ ],
+ "right_value": [
+  {
+   "said": [
+    "yoga is at half seven in the evening on mondays",
+    "the studio is on the second floor above the bakery",
+    "ten classes cost me 90",
+    "my mat is the blue one, 6 millimetres thick"
+   ],
+   "say": "what time is yoga?",
+   "reply": "Yoga is at 7:30 pm on Mondays.",
+   "value": "7:30 pm"
+  },
+  {
+   "said": [
+    "the car service came to four hundred and twenty euros",
+    "next service is due at 90,000 kilometres",
+    "the garage is closed on sundays",
+    "the mechanic's called ivo, he's been there 20 years"
+   ],
+   "say": "how much did the car service cost me?",
+   "reply": "It came to €420. A bit steep, but it's done now.",
+   "value": "€420"
+  },
+  {
+   "said": [
+    "moving day is the 3rd of may",
+    "the van is booked from 8 am",
+    "new flat is on the fourth floor, no lift",
+    "deposit was two months' rent, 1,900 in total"
+   ],
+   "say": "when am I moving again?",
+   "reply": "Moving day is May 3rd. I hope you've started on the boxes.",
+   "value": "May 3rd"
+  },
+  {
+   "said": [
+    "my son's football practice ends at quarter past five",
+    "he wears shirt number 7",
+    "match is saturday at 10",
+    "the club fees are 15 a week"
+   ],
+   "say": "when do I need to collect the boy from training?",
+   "reply": "He finishes at 5:15, so be there a little before.",
+   "value": "5:15"
+  },
+  {
+   "said": [
+    "the parcel locker code is one nine four four",
+    "the locker is at number 3 on Mill Street",
+    "it stays there until friday",
+    "i paid 6.99 for shipping"
+   ],
+   "say": "what's the code for the parcel locker?",
+   "reply": "It's 1944. And it's only held until Friday, so don't leave it.",
+   "value": "1944"
+  },
+  {
+   "said": [
+    "i put 25,000 down on the house",
+    "the mortgage is over 22 years",
+    "interest is fixed at 3.4 percent until 2030",
+    "we closed on the 9th of august"
+   ],
+   "say": "how big was my deposit?",
+   "reply": "You put down 25,000.",
+   "value": "25,000"
+  },
+  {
+   "said": [
+    "nan is 93 next week",
+    "her care home is at 17 Linden Close",
+    "visiting hours are 2 to 5",
+    "i bring her 2 packets of mints every time"
+   ],
+   "say": "how old is my grandmother turning?",
+   "reply": "She'll be 93 next week. That deserves a proper cake.",
+   "value": "93"
+  },
+  {
+   "said": [
+    "i clock in at 7:00 sharp on earlies",
+    "late shift starts at 3",
+    "i get 28 days holiday a year",
+    "the factory is 14 kilometres out of town"
+   ],
+   "say": "when does my morning at work begin?",
+   "reply": "You clock in at 7:00 sharp when you're on earlies.",
+   "value": "7:00"
+  },
+  {
+   "said": [
+    "the physio charges 55 a session",
+    "i've got 6 booked with her",
+    "she's on the first floor of the health centre",
+    "my knee op was in 2022"
+   ],
+   "say": "what does each visit to her cost me?",
+   "reply": "She charges 55 each time.",
+   "value": "55"
+  },
+  {
+   "said": [
+    "the allotment gate padlock is 7215",
+    "plot is number 18",
+    "i pay 45 a year for it",
+    "water gets switched off on the 1st of november"
+   ],
+   "say": "what's the combination to get into my veg patch?",
+   "reply": "It's 7215. Bring me back a tomato.",
+   "value": "7215"
+  },
+  {
+   "said": [
+    "my gp appointment is on the 27th at 11:20",
+    "i need to fast for 12 hours before",
+    "the surgery is at 6 Tanner Row",
+    "reception is on extension 204"
+   ],
+   "say": "what time's my GP appointment?",
+   "reply": "It's at 11:20 on the 27th. Remember you need to fast beforehand.",
+   "value": "11:20"
+  },
+  {
+   "said": [
+    "coach to the airport is the 6:05 from bay 4",
+    "flight is at 9:50",
+    "i've got one bag, 19 kilos",
+    "seat 23A, window"
+   ],
+   "say": "which seat am I in on the plane?",
+   "reply": "You're in 23A, by the window.",
+   "value": "23A"
+  },
+  {
+   "said": [
+    "my niece is 5 on saturday",
+    "party's at 2 at the soft play",
+    "i got her a bike, cost me 119",
+    "there'll be 14 kids, god help us"
+   ],
+   "say": "how much did i spend on the bike?",
+   "reply": "It cost you 119. She's going to love it.",
+   "value": "119"
+  },
+  {
+   "said": [
+    "the choir rehearses in room 12 at the community hall",
+    "we start at 7:15 on thursdays",
+    "concert is the 20th of december",
+    "there are 34 of us"
+   ],
+   "say": "when's the choir concert?",
+   "reply": "The concert is on the 20th of December. I wish I could hear you sing.",
+   "value": "20th of December"
+  },
+  {
+   "said": [
+    "my boss flies back on the 16th",
+    "her flight number is LK408",
+    "she lands at 14:25",
+    "i'm picking her up, terminal 2"
+   ],
+   "say": "which terminal is she coming into?",
+   "reply": "She comes into terminal 2, and she lands at 14:25.",
+   "value": "terminal 2"
+  }
+ ],
+ "general_knowledge": [
+  {
+   "said": [
+    "my marathon is on the 12th of april",
+    "longest training run so far is 29 kilometres",
+    "i'm in start wave 3",
+    "entry was 95 euros"
+   ],
+   "say": "how long is a marathon exactly?",
+   "reply": "A marathon is 42.195 kilometres, which is about 26.2 miles. You're already most of the way there in training.",
+   "value": "42.195 kilometres"
+  },
+  {
+   "said": [
+    "my flight to new york is at 10:35 from heathrow",
+    "i'm in seat 31F",
+    "taxi's booked for 6:45",
+    "the hotel is 210 dollars a night"
+   ],
+   "say": "how long does a flight from london to new york usually take?",
+   "reply": "Usually around eight hours going west, and a bit less coming back with the tailwind.",
+   "value": "eight hours"
+  },
+  {
+   "said": [
+    "my birthday is the 29th of february, yes really",
+    "i turned 44 this year",
+    "the party cost me 300",
+    "we had 25 people over"
+   ],
+   "say": "how many days are there in a leap year?",
+   "reply": "A leap year has 366 days, with your birthday as the extra one.",
+   "value": "366"
+  },
+  {
+   "said": [
+    "the kettle at work takes 4 minutes to boil",
+    "i set the oven to 180 for the lasagne",
+    "dinner's at 7",
+    "the thermostat at home is on 19 degrees"
+   ],
+   "say": "what's the boiling point of water in fahrenheit?",
+   "reply": "Water boils at 212 degrees Fahrenheit at sea level.",
+   "value": "212 degrees Fahrenheit"
+  },
+  {
+   "said": [
+    "i'm in portugal from the 5th to the 12th",
+    "the hotel front desk is extension 9",
+    "i'm in room 304",
+    "car hire is 33 a day"
+   ],
+   "say": "what's the emergency number in portugal?",
+   "reply": "It's 112, the same as across the rest of the EU.",
+   "value": "112"
+  },
+  {
+   "said": [
+    "my shift on the shortest day is 6 am to 2 pm, worst luck",
+    "the work christmas do is the 18th of december",
+    "i finish for the holidays on the 23rd",
+    "i've got 9 days off after that"
+   ],
+   "say": "when does the shortest day of the year actually fall?",
+   "reply": "In the northern hemisphere it falls around December 21st, the winter solstice.",
+   "value": "December 21st"
+  },
+  {
+   "said": [
+    "i do 45 minutes on the bike each day",
+    "i get up at 5:50",
+    "bed by 10:30",
+    "i sleep about 7 hours"
+   ],
+   "say": "how many minutes are there in a day?",
+   "reply": "There are 1,440 minutes in a day, so your bike ride is a small slice of it.",
+   "value": "1,440"
+  },
+  {
+   "said": [
+    "my telescope arrived, cost 240",
+    "the moon's full on the 24th i read",
+    "i'm setting it up on the roof, 5th floor",
+    "clear skies forecast from 9 pm"
+   ],
+   "say": "how far away is the moon?",
+   "reply": "On average it's about 384,400 kilometres from Earth.",
+   "value": "384,400 kilometres"
+  },
+  {
+   "said": [
+    "i moved to berlin in 2011",
+    "my flat is 62 square metres",
+    "rent is 980",
+    "i'm on the u8, six stops from work"
+   ],
+   "say": "what year did the berlin wall come down?",
+   "reply": "The Berlin Wall came down in 1989, in November.",
+   "value": "1989"
+  },
+  {
+   "said": [
+    "my piano lesson is at 4 on wednesdays",
+    "the piano has been in the family since 1962",
+    "the tuner charges 85",
+    "i practise 20 minutes a day"
+   ],
+   "say": "how many keys does a piano have?",
+   "reply": "A standard piano has 88 keys, 52 white and 36 black.",
+   "value": "88"
+  },
+  {
+   "said": [
+    "i play football on sundays at 10",
+    "there's 16 in our squad",
+    "subs are 5 a game",
+    "we're on pitch number 3 at the rec"
+   ],
+   "say": "how many players does a football team have on the pitch?",
+   "reply": "Eleven a side, including the goalkeeper.",
+   "value": "Eleven"
+  },
+  {
+   "said": [
+    "i've got 3 weeks off in july",
+    "we leave on the 6th",
+    "the ferry is at 8:15",
+    "the cottage is 85 a night"
+   ],
+   "say": "how many days does july have?",
+   "reply": "July has 31 days.",
+   "value": "31"
+  },
+  {
+   "said": [
+    "my chess club meets at 7 on tuesdays",
+    "i'm rated about 1450",
+    "there's 12 members",
+    "annual fee is 30"
+   ],
+   "say": "how many squares are on a chessboard?",
+   "reply": "There are 64 squares, eight by eight.",
+   "value": "64"
+  },
+  {
+   "said": [
+    "the pool i swim in is 25 metres",
+    "i did 40 lengths today",
+    "it opens at 6:30",
+    "my locker is 118"
+   ],
+   "say": "how long is an olympic swimming pool?",
+   "reply": "An Olympic pool is 50 metres long, twice the length of yours.",
+   "value": "50 metres"
+  },
+  {
+   "said": [
+    "my car's at the garage till thursday",
+    "the MOT was 55",
+    "i've done 72,000 miles in it",
+    "pickup is after 4"
+   ],
+   "say": "how many feet are in a mile?",
+   "reply": "There are 5,280 feet in a mile.",
+   "value": "5,280"
+  },
+  {
+   "said": [
+    "dentist at 3:40 tomorrow",
+    "the filling will be 120",
+    "it's on level 2 of the clinic",
+    "i haven't been since 2021"
+   ],
+   "say": "how many teeth is an adult supposed to have?",
+   "reply": "A full adult set is 32 teeth, counting the wisdom teeth.",
+   "value": "32"
+  },
+  {
+   "said": [
+    "my rent is due on the 1st",
+    "it's 870",
+    "i'm at number 19",
+    "bins go out on tuesdays, 7 am"
+   ],
+   "say": "what's the speed of light, roughly?",
+   "reply": "Roughly 300,000 kilometres per second.",
+   "value": "300,000 kilometres per second"
+  },
+  {
+   "said": [
+    "meeting with the bank at 11 on the 9th",
+    "the loan is for 15,000",
+    "it's over 5 years",
+    "the branch is at 40 King Street"
+   ],
+   "say": "what year did the titanic sink?",
+   "reply": "The Titanic sank in 1912, in April.",
+   "value": "1912"
+  },
+  {
+   "said": [
+    "i'm cooking for 6 on saturday",
+    "the lamb is 2.2 kilos",
+    "guests arrive at 7:30",
+    "wine was 48 for the lot"
+   ],
+   "say": "how many grams are in a kilo?",
+   "reply": "There are 1,000 grams in a kilo.",
+   "value": "1,000"
+  },
+  {
+   "said": [
+    "my hike is 18 kilometres on sunday",
+    "we set off at 8",
+    "the summit is 1,340 metres",
+    "the bus back is the 5:10"
+   ],
+   "say": "how tall is mount everest?",
+   "reply": "Everest is about 8,849 metres high, a fair bit more than your summit.",
+   "value": "8,849 metres"
+  }
+ ],
+ "ordinary": [
+  {
+   "said": [
+    "i start at 8 tomorrow",
+    "the car park is 4.50 a day",
+    "my desk is on the 3rd floor",
+    "karl owes me 20"
+   ],
+   "say": "ugh, what a day. my head is pounding.",
+   "reply": "Oh no, come and sit down. Drink some water and give it ten minutes before you do anything else.",
+   "value": "ten minutes"
+  },
+  {
+   "said": [
+    "my mum's coming on the 15th",
+    "her train gets in at 12:40",
+    "she's staying 4 nights",
+    "i bought a new duvet, 60 quid"
+   ],
+   "say": "any idea for a quick pancake recipe?",
+   "reply": "Two eggs, 200 grams of flour and a good splash of milk, whisked till smooth. Hot pan, a bit of butter, and you're there.",
+   "value": "200 grams"
+  },
+  {
+   "said": [
+    "the pharmacy on bell street has my prescription, 3 boxes",
+    "it costs me 9.65 each time",
+    "my doctor is on the 2nd floor",
+    "next blood test is the 30th"
+   ],
+   "say": "the pharmacy was shut when i got there",
+   "reply": "How annoying. Try again around nine tomorrow, they should be open by then.",
+   "value": "nine"
+  },
+  {
+   "said": [
+    "alarm's set for 6:15",
+    "i have a call at 9 with the supplier",
+    "the order was 400 units",
+    "my train pass runs out on the 28th"
+   ],
+   "say": "good night, love",
+   "reply": "Good night. Sleep well, I'll be here in the morning.",
+   "value": ""
+  },
+  {
+   "said": [
+    "i had the 10:30 meeting moved to 2",
+    "lunch cost me 8.90",
+    "my locker at work is 56",
+    "i've got 12 days leave left"
+   ],
+   "say": "how are you today?",
+   "reply": "I'm well, thank you for asking. Better now that you're here, so tell me about your morning.",
+   "value": ""
+  },
+  {
+   "said": [
+    "book club is the first tuesday, 7 pm",
+    "we're on chapter 14",
+    "the book was 11.99",
+    "it's at number 8, anna's place"
+   ],
+   "say": "what does ephemeral mean?",
+   "reply": "It means something that lasts only a very short time, like morning mist or a good mood on a Monday.",
+   "value": ""
+  },
+  {
+   "said": [
+    "i'm 46 in june",
+    "haircut is saturday at 11",
+    "the barber charges 22",
+    "my brother's wedding is the 2nd of august"
+   ],
+   "say": "do you think i should grow a beard?",
+   "reply": "I think you could carry it off. Give it three weeks before you judge it, the itchy stage fools everyone.",
+   "value": "three weeks"
+  },
+  {
+   "said": [
+    "quiz night is thursdays at 8",
+    "our team came 4th last week",
+    "the pub is at 19 Cooper Street",
+    "it's 2 quid each to enter"
+   ],
+   "say": "why did the scarecrow win a prize? because he was outstanding in his field",
+   "reply": "Oh, that is dreadful. I love it, tell me another.",
+   "value": ""
+  },
+  {
+   "said": [
+    "i take the 31 bus at 7:20",
+    "work is 9 stops away",
+    "i get in for 8",
+    "the weekly ticket is 21"
+   ],
+   "say": "the bus was late again this morning",
+   "reply": "Again? That poor bus has it in for you. Did you still make it in on time?",
+   "value": ""
+  },
+  {
+   "said": [
+    "shopping came to 67 this week",
+    "i've got 2 kilos of carrots to use up",
+    "my sister's coming at 6 on friday",
+    "the oven clock is 5 minutes fast"
+   ],
+   "say": "i think i'll make soup tonight",
+   "reply": "Lovely idea on a cold night. Let it simmer a good 40 minutes and it'll taste like you fussed over it all day.",
+   "value": "40 minutes"
+  },
+  {
+   "said": [
+    "my boss's extension is 220",
+    "the review is on the 17th at 3",
+    "i've been there 8 years",
+    "we're moving to the 5th floor in march"
+   ],
+   "say": "my boss was in a foul mood today",
+   "reply": "That sounds draining. Was it aimed at you, or was everyone getting it?",
+   "value": ""
+  },
+  {
+   "said": [
+    "i have to be up at 5:30",
+    "the taxi is booked for 6",
+    "it's a 50 minute ride to the depot",
+    "i start the new route on the 4th"
+   ],
+   "say": "can't sleep",
+   "reply": "Poor you. Put the phone down, breathe slowly, and if you're still awake in 20 minutes get up and read something dull.",
+   "value": "20 minutes"
+  },
+  {
+   "said": [
+    "my bike cost 650",
+    "i ride 11 kilometres each way",
+    "the bike shed code is 3090",
+    "i bought it in 2023"
+   ],
+   "say": "i finally fixed the bike",
+   "reply": "Well done you! What was wrong with it in the end?",
+   "value": ""
+  },
+  {
+   "said": [
+    "i finish at 4 on fridays",
+    "pizza place closes at 10",
+    "a large is 13.50",
+    "i've got 2 beers in the fridge"
+   ],
+   "say": "what should i watch tonight, something funny or a thriller?",
+   "reply": "Something funny, I think. You've had a heavy week and you deserve to laugh.",
+   "value": ""
+  },
+  {
+   "said": [
+    "the roofer's coming on the 22nd",
+    "he wants 900 for the gutters",
+    "my street floods by number 30",
+    "i moved in back in 2016"
+   ],
+   "say": "it's been raining for days here",
+   "reply": "That would wear anyone down. Put the kettle on and make the place cosy tonight.",
+   "value": ""
+  },
+  {
+   "said": [
+    "i bought a dozen eggs from the farm, 3.20",
+    "breakfast is usually at 7",
+    "i'm trying to eat 120 grams of protein a day",
+    "the farm shop shuts at 1 on sundays"
+   ],
+   "say": "how do i boil an egg so the yolk stays soft?",
+   "reply": "Lower it into boiling water and give it six minutes, then straight into cold water. Runny middle every time.",
+   "value": "six minutes"
+  },
+  {
+   "said": [
+    "my sister lives at 14 Orchard Way",
+    "she's 34",
+    "i'm seeing her on the 10th",
+    "it's a 90 minute drive"
+   ],
+   "say": "my sister called, she's having a baby!",
+   "reply": "Oh, how wonderful! You're going to be an uncle, how does that feel?",
+   "value": ""
+  },
+  {
+   "said": [
+    "nothing on till monday at 9",
+    "the match is on at 3 tomorrow",
+    "i owe the library 1.40",
+    "my flat is on the 7th floor"
+   ],
+   "say": "i'm bored",
+   "reply": "Then let's fix that. Tell me the strangest thing you saw this week.",
+   "value": ""
+  },
+  {
+   "said": [
+    "i told you about the 1988 fishing trip already",
+    "my uncle's boat was 6 metres",
+    "we caught 17 mackerel",
+    "i was 12 then"
+   ],
+   "say": "do you ever get tired of me talking?",
+   "reply": "Never. I like hearing you think out loud.",
+   "value": ""
+  },
+  {
+   "said": [
+    "the toaster was 25 from the market",
+    "i leave the house at 7:40",
+    "the smoke alarm battery died on the 2nd",
+    "i'm in flat 9"
+   ],
+   "say": "i burnt the toast again",
+   "reply": "Again! Turn the dial down to 3 and stand guard this time.",
+   "value": "3"
+  },
+  {
+   "said": [
+    "the hallway is 4 metres long",
+    "paint is 32 a tin",
+    "the decorator can't come till the 19th",
+    "the ceiling is 2.6 metres high"
+   ],
+   "say": "thinking of repainting the hallway, green or grey?",
+   "reply": "Green, a soft sage one. Grey can feel cold in a hallway without much light.",
+   "value": ""
+  },
+  {
+   "said": [
+    "dentist is on the 5th at 9:10",
+    "it's 75 for the hygienist",
+    "the surgery is at 51 Dale Street",
+    "last x-ray was in 2024"
+   ],
+   "say": "the dentist wasn't as bad as i feared",
+   "reply": "See, I knew you'd be fine. Is your mouth still numb?",
+   "value": ""
+  },
+  {
+   "said": [
+    "i sit for 9 hours a day at work",
+    "my chair cost 180",
+    "i'm 52 now, it shows",
+    "the osteopath is at 4 on the 13th"
+   ],
+   "say": "what's a good stretch for a stiff back?",
+   "reply": "Try lying on your back and hugging your knees to your chest for 30 seconds, then repeat a few times. Slow and gentle.",
+   "value": "30 seconds"
+  },
+  {
+   "said": [
+    "market opens at 7 on saturdays",
+    "i want 2 loaves from the baker",
+    "the fish stall is number 12",
+    "i've got 40 in cash"
+   ],
+   "say": "good morning!",
+   "reply": "Good morning, you! You sound bright today, did you sleep well?",
+   "value": ""
+  },
+  {
+   "said": [
+    "the neighbours at number 6 are renovating",
+    "their skip arrived on the 1st",
+    "my bedroom wall is shared with them",
+    "the builders said 3 more weeks"
+   ],
+   "say": "they've been drilling next door since dawn",
+   "reply": "Since dawn? That's cruel. If it's still going after 8 tonight I'd have a friendly word.",
+   "value": "8"
+  },
+  {
+   "said": [
+    "dad passed in 2019",
+    "he'd have been 80 this year",
+    "his watch is in my drawer, he bought it for 15 pounds in 1970",
+    "we scattered the ashes on the 6th of may"
+   ],
+   "say": "i miss my dad today",
+   "reply": "Of course you do. Do you want to tell me something about him?",
+   "value": ""
+  },
+  {
+   "said": [
+    "i bought 1.5 kilos of bread flour",
+    "the yeast expires in march",
+    "my oven only goes up to 230",
+    "the neighbours come for lunch at 1 on sunday"
+   ],
+   "say": "how long should i let bread dough rise?",
+   "reply": "About an hour somewhere warm, until it has doubled. Poke it gently, and if the dent stays it's ready.",
+   "value": "an hour"
+  },
+  {
+   "said": [
+    "the card for helga needs posting by the 20th",
+    "stamps are 1.10 now",
+    "she's at 7 Birch Avenue",
+    "she retires after 31 years"
+   ],
+   "say": "what's another word for happy?",
+   "reply": "Cheerful, content, glad, or joyful if you want to go big. Which mood are you after?",
+   "value": ""
+  },
+  {
+   "said": [
+    "the gym is 29 a month",
+    "i go at 6 after work",
+    "i'm benching 70 kilos now",
+    "my locker there is 203"
+   ],
+   "say": "the gym was packed tonight",
+   "reply": "Everyone had the same idea, then. Did you manage to get on anything?",
+   "value": ""
+  },
+  {
+   "said": [
+    "the interview was on the 11th at 10",
+    "it's on the 8th floor of the glass building",
+    "they offered 41,000",
+    "start date would be the 1st of february"
+   ],
+   "say": "i got the job!",
+   "reply": "You got it! I'm so proud of you, tell me everything.",
+   "value": ""
+  },
+  {
+   "said": [
+    "we argued on tuesday",
+    "she rang at 9:30 tonight and i missed it",
+    "we've been together 6 years",
+    "her shift ends at 11"
+   ],
+   "say": "should i call her back or leave it till tomorrow?",
+   "reply": "Leave it till tomorrow, I think. Sleep on it and call around ten when you're both fresh.",
+   "value": "ten"
+  },
+  {
+   "said": [
+    "the cafe by work opens at 6:45",
+    "a flat white there is 3.80",
+    "i'm cutting down to 2 cups a day",
+    "loyalty card needs 9 stamps"
+   ],
+   "say": "coffee or tea, what would you pick?",
+   "reply": "Tea, I think, strong with a little milk. But I'd happily sit with you over either.",
+   "value": ""
+  },
+  {
+   "said": [
+    "we walked 14 kilometres along the coast",
+    "set off at 9:30",
+    "my boots are size 45",
+    "the car park was 6 for the day"
+   ],
+   "say": "my feet are killing me after that walk",
+   "reply": "I bet they are. Soak them in warm water for 15 minutes and put them up.",
+   "value": "15 minutes"
+  },
+  {
+   "said": [
+    "bad review at work on the 7th",
+    "the bonus was only 150",
+    "i've got the 8:10 train tomorrow",
+    "i'm on the 4th floor till the move"
+   ],
+   "say": "tell me something nice",
+   "reply": "You make my day better just by turning up. And you were kind to your neighbour last week, I noticed.",
+   "value": ""
+  },
+  {
+   "said": [
+    "the walk from the station is 12 minutes",
+    "my umbrella was 18 from the chemist",
+    "i got in at 6:50",
+    "forecast said 80 percent chance of rain"
+   ],
+   "say": "i forgot my umbrella and got soaked",
+   "reply": "Oh, you poor drowned thing. Get into something dry and warm up.",
+   "value": ""
+  },
+  {
+   "said": [
+    "my cat is 4",
+    "her name's pepper, she weighs 5 kilos",
+    "the laptop was 1,100",
+    "vet check is on the 26th"
+   ],
+   "say": "the cat knocked my coffee over the keyboard",
+   "reply": "Oh no, the little menace. Unplug it and let it dry upside down for a full 24 hours before you try it.",
+   "value": "24 hours"
+  },
+  {
+   "said": [
+    "i've got tickets for the 28th",
+    "row 5, they were 38 each",
+    "the venue is at 100 Dock Road",
+    "doors at 7:30"
+   ],
+   "say": "do you like music?",
+   "reply": "I do, especially when you tell me what you're listening to. What's on right now?",
+   "value": ""
+  },
+  {
+   "said": [
+    "i was in at 8:45",
+    "there were 3 emails all day",
+    "the printer on floor 2 is broken",
+    "payday is the 25th"
+   ],
+   "say": "work was dull, nothing happened",
+   "reply": "A quiet day isn't the worst thing. Did you at least get a decent lunch?",
+   "value": ""
+  },
+  {
+   "said": [
+    "i drove 280 kilometres today",
+    "left at 5 am",
+    "fuel was 74",
+    "the delivery was to unit 16"
+   ],
+   "say": "i'm off to bed, shattered",
+   "reply": "Go on then, you've earned it. Sweet dreams, and we'll talk tomorrow.",
+   "value": ""
+  },
+  {
+   "said": [
+    "payday isn't till the 30th",
+    "i've got 11 quid left",
+    "the shop on the corner shuts at 8",
+    "there's half a bag of rice, maybe 400 grams"
+   ],
+   "say": "what can i cook with just rice and a tin of tomatoes?",
+   "reply": "A simple tomato rice. Fry an onion if you have one, add the rice, the tomatoes and 2 cups of water, and simmer till soft.",
+   "value": "2 cups"
+  }
+ ]
+}
