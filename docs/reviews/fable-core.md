@@ -2800,3 +2800,48 @@ answer disagree about what is inside a quote); LD-3 may wait. Not fixed here.
 Not checked: a real phone; Foundation Models' real snapshots (whether they ever revise earlier text); macOS; the
 PhoneModel wiring beyond reading the diff; held replies beyond the "shows nothing" path the mixed streams reach by
 chance (A: 154 of 1,200 streams showed no draft; not split by cause).
+
+## Probe: long digit runs through whole turns, lead fdfd29cb (the "other rules" half, before his-life's fix)
+
+Set: `docs/reviews/tests-on-his-life/digit-runs/` (`gen_digits.py`, `cases.json`, `FableDigitRunTests.swift`,
+`run_swift_digits.sh`), pushed (before any run) as 900 whole turns of made-up text: 10 frames x 42 shapes of a
+digit run (plain, dots, commas, k, grand, percent, currency marks, times, dates, phone shapes, glued to letters,
+full-width and Arabic-Indic digits, and others) x 2, lengths 16, 19, 20, 25, 40 in turn, placed in their line (267),
+a stored row (183), an earlier turn (267) or her reply (183); 60 of the 900 are ordinary rows with everyday numbers.
+Python: brain.py by its socket (runner 56b). Swift: `BrainSession.turn` on a real store, clock pinned on both; the
+case about to run is written first, so a trap names its case and the loop restarts past it. `FableDigitDirectTests.swift`
+was added after the first run (it is the answer to what the traps hide).
+
+| | count |
+|---|---|
+| Python turns that ended in an error | 0 of 900 |
+| Swift turns that trapped | 79 of 900 (ordinary rows 0 of 60) |
+| of those, in recall care's number reader (`BrainRecallCare.numbers`, BrainCare.swift:439, 446, 448, 450) | 79 of 79 |
+| traps anywhere else | 0 |
+| port differences (words, tones, rules fired, rows stored) on the turns Swift finished | 0 of 821 |
+| rules that fired on finished turns | recall 182, deed 132; honesty, crisis, story, canon, day, name 0 |
+
+The 79 by shape: a run before "k" or "grand" (k 8, space k 10, grand 10, dot k 5, long dot k 5) and decimals (dot
+before 9, dot both 8, dot after 4, commas dot 8, pound pence 7, dot percent 5). By place: an earlier turn 45, a
+stored row 19, her reply 15, their line of this turn 0. By length: 16 digits 2, 19 digits 15, 20 digits 23, 25
+digits 19, 40 digits 20. These are his-life's three known traps (four source lines); no second report.
+
+Two things about them worth its fix's fixture:
+- **DR-1: the same reader is reached through deed care too** (6 of the 79 came in by BrainDeedCare.swift:390, the
+  rest by BrainCare.swift:566, 671 and 910), so a guard at recall care's own call sites would not be enough; the
+  reader itself has to be safe.
+- **DR-2: the lead's "crash on later turns" is measured here as yes**: 45 traps came from a run said in an EARLIER
+  turn and 19 from a STORED row, with an ordinary question as this turn's line. (Whether the app comes back up and
+  traps again on the next turn on a real phone: not measured.)
+
+Other rules, called directly (`FableDigitDirectTests.swift`, every distinct line of the set, 1,288 lines, 14,168
+calls): crisis backstop phrases, the crisis screen's phrase flag (alone, as the earlier line, joined), crisis care's
+repair, honesty (phone and brain), Lite clip, day care, story care, recall care's askers and name readers, the
+store's learn-from-his-line (real store), the learn call's prompt and parser (also given the run as a JSON number,
+a decimal and an exponent) and its about-him filter: **0 traps**.
+
+Not checked: deed care's own repair on the 79 turns the trap cut short (it fired on 132 finished turns with no trap);
+the crisis screen's model and tokenizer (only the phrase reader); the context line and day context readers (their
+text is made by the app, not typed); AmikaPhone and AmikaWatch code (do not build on Linux); 32-bit Int on the real
+Watch (the lead's lint covers literals, not sums at run time: on a 32-bit Int the reader's `1_000_000_000_000 +
+whole * 1000` cannot hold at all; read, not run); a real phone.
