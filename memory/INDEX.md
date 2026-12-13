@@ -43,7 +43,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
-- `decisions.md`: 849 decisions
+- `decisions.md`: 850 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -893,6 +893,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-1968 After-can't shapes: no v4; A2 stays, the cost is written in KNOWN_ISSUES
   - D-1969 56A-1: held_order reads closed order shapes after two guards
   - D-1970 Revert 56A-2 as a new commit on claude/v15-true-word, then rebuild 56A-1 on top
+  - D-1530 Setup split: no further change now; tripwire at 550 s twice
 - `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

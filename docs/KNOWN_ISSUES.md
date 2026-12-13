@@ -471,6 +471,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   same set: 47 of 80, and 2 of the 24 no-shared-word rows; meaning is no worse in any class. Adding value forms
   (memory-see's) made it worse (61 of 80), so they are not combined. Meaning only ranks and offers; it never removes or
   files anything (D-451).
+- **The largest-size Setup audit test runs close to its time limit:** EasySetupUITests' testNewScreensPassTheAuditLargestLightSetup
+  took 497 s in Compile 49065149830, 3 s under its 500 s target and 103 s under its 600 s budget (the notice part took
+  385 s). The time is distance: each placement moves the page 120 to 960 pt in drags of at most 300 pt, about 2.6 s a
+  drag plus 2 s of rest, and a 6 s first wait after a reveal. If a nightly shows either part over 550 s twice, the
+  placement gets one drag of the whole distance (the lead's tripwire).
 
 ## Not measured
 

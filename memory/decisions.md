@@ -5907,3 +5907,10 @@ Why 56A-1 is rebuilt while check_all runs: check_all is already running, so the 
 Why the conflicted files are taken from backup-a1-revert: the cherry-pick result must equal the tree already tested there, so the two trees are compared.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15832 tool","1636f301:L15885 agent","1636f301:L15893 agent","1636f301:L15907 agent","1636f301:L15915 agent","1636f301:L15925 agent","1636f301:L15823 agent","1636f301:L15906 agent","1636f301:L15914 agent","1636f301:L15924 agent"],"by":["claude-code"]} -->
+
+## D-1530 Setup split: no further change now; tripwire at 550 s twice
+Decision: No new sha for the largest-size Setup audit split now. If a nightly shows either testNewScreensPassTheAuditLargestLight part over 550 s twice, the placement gets one drag of the whole distance.
+Why: the lead: "a drag plus 2 s of quiet, and a 6 s first wait after a reveal. That is a measured cause, not a tolerance, and another sha for fewer, longer drags risks new movement for about a minute of CI."
+Rejected: a further sha with fewer, longer drags now.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8961 tool","f1ed87bd:L8964 agent","f1ed87bd:L9002 agent"],"by":["claude-code"]} -->
