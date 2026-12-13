@@ -13,16 +13,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-speaks-first-06 speaks-first round 5 (0cc09875) on phone-eval's blind sets: called-off and told asked 0 of 10, fair lines 18 of 34, but (finding, speaks-first, 2026-12-13)
 - F-privacy-1601 No test reads PRIVACY.md (finding, privacy, 2026-12-13)
 - F-privacy-1600 Delete All gaps found while checking PRIVACY.md against the code (finding, privacy, 2026-12-13)
+- F-needs-you-02 needs-you Compile 49053342535 (6070a890): red, 4 probe tests; the list's saved file carried one test's items into the ne (finding, needs-you, 2026-12-13)
 - F-needs-you-01 needs-you's did-not-know judge on a fresh blind set (set 5): listed 33 of 40, false 1 of 60, crisis 0 of 10, composed wi (finding, needs-you, 2026-12-13)
 - F-merge-1602 Merging the lead when the lead deleted a branch note gives a modify/delete conflict (finding, merge, 2026-12-13)
 - F-memory-22 Day care on a real week (1 seed each): 1 sentence removed of 133 on the lead, 0 of 137 on H2; each log gives the same co (finding, memory, 2026-12-13)
 - F-memory-21 Groundedness veto measured end to end (phone-eval, 80 blind tells): not-theirs halved, but 36% / 27% of gold lost; a thi (finding, memory, 2026-12-13)
 - F-memory-20 Day care parked at H2 (96ef28b1): two fresh judges missed; no H3, the real week decides (finding, memory, 2026-12-13)
 - F-memory-19 Day care round H (parity-guard 473cada0): fresh judge missed; ordinary cut 54 -> 24 of 960 (bar 8), projections cut 302 (finding, memory, 2026-12-13)
+- F-his-life-15 On a real week recall care cut 9 of her sentences in 4 memory-trap turns, all rightly; no sentence was wrongly cut by an (finding, his-life, 2026-12-13)
 - F-his-life-14 Blind round 60 on recall rule 54b (91414f61): not yet; one month hole left, right derived values still lost 15 of 30 (finding, his-life, 2026-12-13)
 - F-his-life-13 his-life 54b (91414f61): made-up sums from unrelated numbers stand 17 → 0 of 20 and right derived values lost 15 → 5 of (finding, his-life, 2026-12-13)
-- F-his-life-12 Blind round 58 (his-life 180a9249): every blind bar met, right derived values lost 18 to 4 of 30; not merged: any two nu (finding, his-life, 2026-12-13)
-- F-his-life-11 his-life round 54 (180a9249): derived values count as theirs, the why exclusion is out, two claim parts; worker's fifth- (finding, his-life, 2026-12-13)
 
 ## Every entry
 
@@ -40,7 +40,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-013 Use the Opus model; Fable 5.2 is also available, to review work or for anything else it's needed for
   - R-1900 A check that never ran goes to the system note or known-issues list, not a wider rule
   - R-014 Run the brief at the start of each day's work; open several notes with one show
-- `decisions.md`: 640 decisions
+- `decisions.md`: 641 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -681,6 +681,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-2419 UI link lint is an allow-list, and every link opened through AppLinks needs a process check after it
   - D-462 A crisis link is an ask: amika://crisis shows the card even with the card switched off in Settings
   - D-463 true-word A2 merges with one cost tracked: a tip after her honest can't may be cut; day care stays today's, H2 not merge
+  - D-464 Honesty and deed next steps: B merges; a game counts only when their words give her a part; the sentence after her can't
 - `findings/apps.md`: 37 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1166,7 +1167,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-2400 The lead branch shows the crisis card as a sheet; keyboard and sheet-closing cases not measured
   - F-crisis-2401 amika://crisis with the crisis card setting off opens Chat with no card
   - F-crisis-38 After a screen flag the phone's hold and booking path gives only the next-morning check-in on 4 of 4 distress states
-- `findings/deed.md`: 39 findings
+- `findings/deed.md`: 41 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
   - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
@@ -1206,6 +1207,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-deed-16 true-word blind round 56 (fable-review-core): right held value replaced 6 to 1 of 30, but a false deed stands with an or
   - F-deed-17 true-word A2 (8d4ed961, on the lead without fef0cb93): on a held turn that also carries an order the deed gate stays ope
   - F-deed-18 Reviewer's rerun of round 56 on true-word A2 (8d4ed961): merge; no blind count worse than the lead, her right answer los
+  - F-deed-19 Blind round 57 on true-word B (2140168a): merge after A2; the every-turn backstop changes 20 of 20 plain false denials,
+  - F-deed-20 A deny-side check after her can't is not shipped: kept tips 5 to 18 of 20 but false deeds standing 38 to 46 on the blind
 - `findings/deed-care.md`: 1 finding
   - F-deed-care-1800 Deed rule must also run on wider recall questions, after the recall check
 - `findings/device.md`: 3 findings
@@ -1266,7 +1269,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-10 Blind round 33-A on hands round 30: better than the lead on three counts, four faults in what it adds
   - F-hands-11 Round 37-C (phone-hands 2a136b5f): every merge bar met on the same 227 lines
   - F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
-- `findings/his-life.md`: 30 findings
+- `findings/his-life.md`: 31 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
@@ -1297,6 +1300,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-his-life-12 Blind round 58 (his-life 180a9249): every blind bar met, right derived values lost 18 to 4 of 30; not merged: any two nu
   - F-his-life-13 his-life 54b (91414f61): made-up sums from unrelated numbers stand 17 → 0 of 20 and right derived values lost 15 → 5 of
   - F-his-life-14 Blind round 60 on recall rule 54b (91414f61): not yet; one month hole left, right derived values still lost 15 of 30
+  - F-his-life-15 On a real week recall care cut 9 of her sentences in 4 memory-trap turns, all rightly; no sentence was wrongly cut by an
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
@@ -1467,8 +1471,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-1000 mind-next held-out on the phone engine: no candidate beats gemma3 Q4_K_M; E2B, E4B, Qwen3.5-4B are 0.020-0.038 lower
   - F-mind-1001 mind-next engine speed (macOS proxy, run 47565789221): Gemma 4 E2B first token 0.22x gemma3's, decode 1.97x; E4B 0.50x,
   - F-mind-1002 mind-next crisis set (D-367): E4B passes; E2B out (minimizes on 2 cases where gemma3 did not)
-- `findings/needs-you.md`: 1 finding
+- `findings/needs-you.md`: 2 findings
   - F-needs-you-01 needs-you's did-not-know judge on a fresh blind set (set 5): listed 33 of 40, false 1 of 60, crisis 0 of 10, composed wi
+  - F-needs-you-02 needs-you Compile 49053342535 (6070a890): red, 4 probe tests; the list's saved file carried one test's items into the ne
 - `findings/parity.md`: 8 findings
   - F-parity-01 Non-ASCII parity vectors: amika-brain/tools/record_parity.py and NonASCIIParityTests
   - F-parity-02 CrisisBackstop.swift vs the Bridge's backstop.py on non-ASCII: 4,196 misses, 2,508 extra cards (baseline)

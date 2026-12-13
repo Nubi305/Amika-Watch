@@ -166,3 +166,9 @@ Round 60 (fable-review-app, docs/reviews/fable-app.md at d974d8dd), lead 9fda6f6
 Why: The reviewer's blind rows, run once in Python; the lead's bars were set before the run.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-his-life-15 On a real week recall care cut 9 of her sentences in 4 memory-trap turns, all rightly; no sentence was wrongly cut by an
+Lead log: 5 turns, 10 sentences cut: recall_care.repair 9 in 4 trap turns, day_care.repair 1; all 10 labelled rightly cut. H2 log: 4 turns, 9 sentences, all recall_care.repair, all rightly cut. Wrongly cut: 0 in both. A control sentence that was not cut was labelled fine to say. Rules that fired without removing a sentence on the lead log: recall_care.cut 1, canon_care.repair 1. The week log prints no per-turn rule counters, so which rule cut needed the replay; phone-eval adds the counters' per-turn deltas to WEEK-REPLY. One seed, gemma3:4b, the Python brain; Swift and a real phone: not measured.
+Why: phone-eval's replay of the two week logs (runs 49052134429 and 49052136234) through each tree's whole brain with a scrip
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

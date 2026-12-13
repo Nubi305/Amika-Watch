@@ -9,3 +9,9 @@ The judge is asksHisLife || asks only; a test pins that a line passing asksWide 
 Why: needs-you 2026-12-13 (c006ec24; gate on 8d3488ea ALL PASSED, Swift 2914 tests in 532 suites). After his-life rounds 51-5
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-needs-you-02 needs-you Compile 49053342535 (6070a890): red, 4 probe tests; the list's saved file carried one test's items into the ne
+Failed: testTheHomeRowIsAbsentAtZero (the row said 3: needs-you.json kept the earlier test's seeded items in the same simulator); SparksUITests.testApprovalsInboxApproves (leftover items pushed the approvals below the fold); testAnApprovalIsAnswered (seeded approvals dated 1 December sort below newer items); testTheListShowsOneOfEachKind (every kind shown, then an element-less Contrast failed in the sheet's audit: lowest measured text 5.49:1; the worker's reading, not proven, is the bordered answer buttons). Fix on top, its files only: under the UI-test flag the list never reads or writes the file; answers use the app's card and primary button styles from the contrast proof; probes scroll to a row first and audit the sheet with no tab bar. Second Compile allowed. Not measured: whether the element-less contrast failure is gone.
+Why: needs-you's reading of the job log, 2026-12-13; core-mac and the build were green.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
