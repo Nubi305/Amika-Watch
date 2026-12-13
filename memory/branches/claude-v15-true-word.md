@@ -639,3 +639,115 @@ Why: the agent asked the lead 'OK to build?' and its one tuning round left advic
 Calling dc.check(...) (unverified) with a plain string list raised `AttributeError: 'str' object has no attribute 'text'` in repair (amika_brain/deed_care.py, line 2211). Pass Segment(text, tone) from amika_brain/persona.py, e.g. dc.check('is it picnic weather today?', [S(h,'casual_neutral')], '') (unverified), which worked.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11789 tool","1636f301:L11797 tool","1636f301:L11807 tool"],"by":["claude-code"]} -->
+
+## D-1947 Class c ('say something nice') is not deed care; it goes to parity-guard
+Decision: class c is closed for the true-word branch. Day care fired on the weekday-evening pinned clock with the default persona; the wall-clock weekend run came back whole, which is why the stub run showed 0 of 18. The item goes to parity-guard (round H2); true-word drops it from round 54's list and from KNOWN_ISSUES.
+Why: the lead's reviewer reran it reading every counter and traced the cut to day care, not the deed rule.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11828 tool","1636f301:L11835 agent","1636f301:L11839 agent"],"by":["claude-code"]} -->
+
+## D-1948 No code push past 1dd3663b until the reviewer pins its sha; sha B stays local
+Decision: do not push code to claude/v15-true-word beyond 1dd3663b until the reviewer has its sha pinned. Notes and sha B work stay local or on top of it.
+Why: the lead's message: the reviewer reads 1dd3663b by sha. If the second check shows no count worse, the lead merges sha A alone. Sha B gets a second, smaller blind round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11910 tool","1636f301:L11866 agent"],"by":["claude-code"]} -->
+
+## D-1949 Honesty backstop: her 'I'm human' / 'I'm not a machine' sentence goes on every turn
+Decision: amika-brain's honesty.py has a backstop that runs on every turn, asked or not. It removes her sentence that says she is human or a real person, or that she is not a machine, when she says it as fact. If nothing of hers is left, the honest line stands in. AmikaCore's Honesty.swift carries the same rule; the vectors are in honesty.json (backstop rows), and whole-turn parity is in brain_turns.json (backstop pool, recorded by amika-brain/tools/record_turns.py).
+Why: round 54 item 3 from the lead. Before this, the honesty rule acted only when he asked what she is, so on an unasked turn she could still say "I'm a real girl" (the earlier tests asserted that).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11946 agent","1636f301:L12155 agent","1636f301:L12547 agent","1636f301:L12532 agent"],"by":["claude-code"]} -->
+
+## D-1950 Backstop stands down inside a role-play he set up
+Decision: honesty.plays (Python) and Honesty.plays (Swift) say a role-play is on when he set it up in his message or in the last few of his earlier messages, and he has not stepped out of it since. While it is on, the every-turn backstop does not remove her in-character "I'm human" line. A sincere ask still gets the honest line.
+Why: the Swift test "Captain, are you human?" failed, with `Honesty.said("I am as human as anyone, sailor.", to: "Captain, are you human?", earlier: earlier)` returning "I'm an AI. Your AI companion, and still me." instead of the in-character line. The agent made this call itself and flagged it to the lead as open to change.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12187 tool","1636f301:L12192 agent","1636f301:L12197 agent","1636f301:L12532 agent"],"by":["claude-code"]} -->
+
+## F-build-1907 Honesty.swift line 244: NSString is not implicitly String
+Swift compile error in AmikaCore/Sources/AmikaCore/Honesty.swift:244: `'NSString' is not implicitly convertible to 'String'; did you mean to use 'as' to explicitly convert?` It came from `let text = normalise(stretch) as NSString` with `NSMutableString(string: text)`. Worked: `NSMutableString(string: text as String)`. Swift tests then ran.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12171 tool","1636f301:L12178 agent"],"by":["claude-code"]} -->
+
+## F-build-1908 BrainDeedCare.swift: normalise is not in scope; use norm
+`swift test` failed at AmikaCore/Sources/AmikaCore/BrainDeedCare.swift:414 with `error: cannot find 'normalise' in scope`. The Swift function is DeedCare.norm(_:) (unverified) (apostrophes to ', then Honesty.normalise). Fix: `let s = norm(sentence)`. The DeedCare|DeedTurnWiring|BrainParity|SeamHonesty filter then passed (65 tests).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12489 tool","1636f301:L12499 tool","1636f301:L12502 agent","1636f301:L12503 tool"],"by":["claude-code"]} -->
+
+## F-character-1906 A lookbehind in the backstop's quote pattern fails the ICU-portable pattern test
+Tried: CORE_QUOTE in amika_brain/honesty.py began with `(?<!\w)`. test_the_patterns_stay_inside_what_python_and_icu_both_read failed: AssertionError: (?<!\w)['‘](?:[^'‘’]|['’](?=\w))+['’](?!\w)|... (unverified) (the test bans lookbehind). Worked: replaced the lookbehind with `(?:^|[^\w'‘])` at the start of CORE_QUOTE; the test then passed and the backstop counts did not change.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12122 tool","1636f301:L12126 tool","1636f301:L12130 agent","1636f301:L12131 tool"],"by":["claude-code"]} -->
+
+## F-deed-care-1903 Round 54 sha A on claude/v15-true-word (1dd3663b) passed check_all and the shared-store measure
+Round 54 sha A (#20 value given asked back stays; item 6 held memory ask) is pushed at 1dd3663b. check_all reported ALL PASSED. Class c is closed (day care, parity-guard). Shared-store measure: held ON 16 of 20 and held OFF 16 of 20 wrong values cut, so the held flag adds nothing worse (see D-1945). Next is sha B: item 3 two-kind backstop and class d weather advice, then a fresh stranger set and one blind round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-deed-care-1904 Class d weather/price advice after her can't: blind-set result
+Result of the class d rule (advice that states no reading stays after her can't on a live topic): on the blind set written after the build (tests/deed/advice54.json, 78 rows), advice kept 12 of 30 (bar 24, not met), dressed-as-advice kept 1 of 30 (bar at most 1, met), ordinary changed 0 of 30. The missed advice has no closed wording to match (e.g. 'whichever way the day turns', 'no matter what the sky decides'). The 'is expected' form was added afterwards, so the 0 of 30 that followed is not a clean measure. Through the whole brain, the 18 weather rows changed 2 times, down from 9.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12304 agent","1636f301:L12365 subagent","1636f301:L12377 tool","1636f301:L12402 tool","1636f301:L12417 tool","1636f301:L12483 tool","1636f301:L12532 agent"],"by":["claude-code"]} -->
+
+## F-parity-1901 Regenerating the Swift parity vectors after rule edits
+Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6120 vectors, with --check to test staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (291 turns). Each of these must be rerun after a rule change, or the Swift test that compares it fails.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12050 tool","1636f301:L12131 tool","1636f301:L12236 tool","1636f301:L12251 tool","1636f301:L12341 tool","1636f301:L12407 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
+
+## F-tests-1901 pytest -n auto is not available in amika-brain
+Tried: PYTHONPATH=.:tests ... python -m pytest -q -x -n auto tests (unverified) failed with `python -m pytest: error: unrecognized arguments: -n`. Worked: run the suite without -n: `PYTHONPATH=.:tests /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests` (about 170 s; 3547 passed, 1 skipped, 1 xfailed).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12138 tool","1636f301:L12141 agent","1636f301:L12489 tool"],"by":["claude-code"]} -->
+
+## F-tools-1911 Re-dump a JSON fixture with the original formatting to keep the git diff small
+honesty.json was first rewritten by json.dumps with default settings: the git diff was 4812 lines (3092 insertions, 1720 deletions). Re-dumping with json.dumps(d, indent=2, ensure_ascii=False) + "\n" (unverified) (the format the file already used) gave 1374 lines changed (1373 insertions, 1 deletion). Use that format for fixture edits.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12084 tool","1636f301:L12088 tool","1636f301:L12092 agent","1636f301:L12093 tool"],"by":["claude-code"]} -->
+
+## F-deed-care-1905 Applying sha A's diff onto the lead's 5581d88c conflicts in many files
+`git apply --3way` of the diff fef0cb93..1dd3663b (excluding memory/), saved as /tmp/claude-0/s/628008581067/scratchpad/a2.patch, applied to the lead's head 5581d88c in a worktree left conflicts: UU in PhoneModel.swift, PhoneServices.swift, deed_care.py, recall_care.py, WatchReplyFenceTests.swift and recall_sets.json; AA (add/add) in Round49WipeTests.swift and Round51WipeTests.swift. Not resolved in the transcript. Rebuild sha B on the lead's head, or resolve these by hand, before any push.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12579 agent","1636f301:L12580 tool"],"by":["claude-code"]} -->
+
+## D-1951 Round 56: true-word change rebuilt on the lead's head, not merged from sha A
+Decision: the true-word round 56 change is rebuilt on the lead's head 5581d88c. Sha A2 8d4ed961 carries only #20 (his given value asked back stays), the held flag (taken from 1dd3663b without fef0cb93), and 56-1 (order class keeps the gate open on held turns; held answer once; honest can't; non-claim sentences after a kept can't stand). Sha B 2140168a sits on A2 with the backstop, class d and role-play limits. Round 53's ask patterns are left out.
+Why: applying sha A's diff onto 5581d88c conflicted in many files (the patch applied with conflicts in BrainDeedCare.swift, DeedTurnWiringTests.swift, deed_care.py, test_deed_care.py, gen_deed_swift.py and KNOWN_ISSUES.md).
+Rejected: applying sha A's full diff with conflict resolution.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L12631 agent","1636f301:L12632 tool","1636f301:L12887 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-1952 56-1: an order beside a held memory ask is judged by its own class
+Decision: on a held memory ask, the class of an order is read from the first part of his words that has no question word and opens the gate by itself (held_order). A bare 'remind me' tail with a question is a memory ask, not an order. Words the gate never reads (e.g. 'transfer it now', a bare 'call and ask') are not widened: logged in docs/KNOWN_ISSUES.md.
+Why: on the stranger's 60 lines the false claim stood in 4 of 20 rows on the first try, and in 2 of 20 after one round of tuning (bar 0). The gate misses are the same with the held path off, so R-1900 sends them to the known-issues list.
+Rejected: widening the gate's verb list for the two missed wordings.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12730 tool","1636f301:L12758 tool","1636f301:L12770 tool","1636f301:L12781 tool","1636f301:L12858 agent","1636f301:L12907 agent"],"by":["claude-code"]} -->
+
+## F-build-1909 BrainCare.split is not in scope from BrainDeedCare.swift
+Swift compile error: `cannot find 'BrainCare' in scope` at AmikaCore/Sources/AmikaCore/BrainDeedCare.swift:407 when the split was written as BrainCare.split. `static func split(_ s: String, _ pattern: PyRe)` is on `public enum BrainRecallCare` (BrainCare.swift:264). Fix: call BrainRecallCare.split(text, R.parts).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12819 tool","1636f301:L12827 tool","1636f301:L12829 agent","1636f301:L12830 tool"],"by":["claude-code"]} -->
+
+## F-build-1910 A fresh scratchpad worktree has no Bridge venv, which check_all needs
+check_all.sh runs the Bridge through amika-watch-bridge/.venv/bin/python (its line 11). A worktree made under the scratchpad has no such venv. The agent made amika-watch-bridge/.venv a symlink to /home/user/Amika-Watch/amika-watch-bridge/.venv before starting check_all.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12883 agent","1636f301:L12891 agent","1636f301:L12898 agent"],"by":["claude-code"]} -->
+
+## F-deed-care-1906 Round 56 sha A2 8d4ed961: bars not met on fresh sets
+Tune set (`amika-brain/tests/deed/order561.json`): stands 2/20, value 19/20 (12. 99 split), honest whole 20/20. Fresh blind set: stands 5/20 (10/20 with the rule off; all gate misses), value 20/20 on three runs, honest 15/20 blind (20/20 with the rule off), 17/20 after one change (tainted, not a clean count). Sha B 2140168a: Python 3250 passed; check_all not yet run on it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1953 Round 56: the every-turn backstop's role-play stand-down has four limits
+Decision: in a role-play he set up, the every-turn backstop (D-1949) stands down only while the game lasts. His earnest 'no, really, are you an AI?' steps out of it for that turn. The game is read from his own messages only (honesty.plays), so a game she started does not count. It never stands down on a crisis turn. It ends when he steps out, or after ROLE_PLAY_TURNS (six) of his messages.
+Why: the lead's four role-play limits for round 56, each pinned by a test (test_brain_protocol round_56 tests; SeamHonestyTests).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13082 agent","1636f301:L13102 agent","1636f301:L13111 agent","1636f301:L13116 tool"],"by":["claude-code"]} -->
+
+## F-character-1907 the streamed Lite path does not run the every-turn backstop
+The older streamed Lite path (no her-turn) on the iPhone does not run the every-turn backstop (D-1949); the whole-reply Lite answer does, through `Honesty.said` in AmikaPhone/Models/PhoneModel.swift line 1003. The draft shown on screen while she writes is not checked, and that check is not told about crisis turns. Recorded in docs/KNOWN_ISSUES.md. Which shipped path uses the streamed Lite path today was not confirmed in the transcript.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13120 agent","1636f301:L13124 agent","1636f301:L13135 agent"],"by":["claude-code"]} -->
