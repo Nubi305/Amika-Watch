@@ -127,3 +127,9 @@ parity-guard H2 96ef28b1 (gate green) on a fresh judge: ordinary lines cut 35 of
 Why: Two rounds tuned on written sets missed their fresh judge; more patterns would repeat it (F-rules-01, F-memory-16)
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-memory-21 Groundedness veto measured end to end (phone-eval, 80 blind tells): not-theirs halved, but 36% / 27% of gold lost; a thi
+phone-eval, 80 blind tells (60 durable + 20 traps, 76 gold facts), the shipped 4B model on CPU, both paths (Swift turn to archive to wait_learning; Python add_turn / learn_from / learn_inferred), lead 6e529ec2 against 42140b19 (veto cde2bfa1). The learn call proposed the same items in both trees on 79 of 80 tells. Lead, Swift | Python: learned rows filed 161 | 171; not theirs 54 | 63 (made up 26 | 26, guess 13 | 22, another person's fact as theirs 6 | 7, hedge or joke as fact 9 | 8); gold filed as a learned row 59 | 58 of 76; her rules keep their own words for 72 of 76 gold on every tree. With the veto: not theirs 27 | 29 (bar 'at least halved' met, just); made up 7 | 10; another person's 6 | 5 (the veto does not touch it: such rows reuse their words); gold lost to the veto 24 | 18 of 66 proposed = 36% | 27% (bar 5%, missed), 14 | 9 of those in their own words; worst classes work said sideways 8 to 2, split over two sentences 8 to 3, short forms 7 to 3. Time per tell unchanged (about 13 s mean on CPU). Labels by eye by the runner; phone-eval checked 30 at random and agreed on 30. The tells stay with phone-eval and are never shown to parity-guard.
+Why: The veto's deciding measurement, and the first count of how much of what she learns is not theirs
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
