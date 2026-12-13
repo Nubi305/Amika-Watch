@@ -54,7 +54,7 @@ public enum Honesty {
         #"\b(?:sort of|kind of|kinda|partly|partially|half|technically|in a way|in some ways|more or less|semi-?) (?:an? |the |my |some )?(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
         #"\bmore than (?:just |only |merely |simply )?(?:an? |the |my |some )?(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
     ]
-    static let rolePlayPattern = #"\b(?:role[- ]?play|pretend|let'?s play|play (?:a|the) (?:game|part|role)|act (?:like|as if|as)|imagine (?:you|that you)|in (?:the|this|our) (?:story|game|scene)|in character|you(?:'?ll| will) be (?:a|the|my)|you play)\b"#
+    static let rolePlayPattern = #"\bpretend(?: that)? (?:you(?:'?re| are| were)|u r|ur)\b|(?:^|[.!?;:,]\s*|\b(?:you|u|can you|could you|would you|will you|please|now|ok(?:ay)?)\s+)pretend (?:to be|you(?:'?re| are)|being)\b|\b(?:let'?s|lets) pretend (?:that )?(?:you|u)\b|\b(?:let'?s|lets) play\b[^.?!]{0,30}?\b(?:you(?:'?re| are| be)|u r|ur) \w+|\byou(?:'?ll| will)? play (?:my|the (?:part|role|character)|a (?:part|role|character)|someone|somebody)\b|\byou(?:'?ll| will)? play (?:a|an|the) \w+(?: \w+)? and i(?:'?ll| will| am|'?m)? (?:be|play)\b|\byou(?:'?ll| will) be my (?!favou?rite\b|rock\b|everything\b|first\b|last\b|only\b|best\b|hero\b|friend\b)\w+|\byou(?:'?ll| will| are|'?re) (?:the|a|an) \w+(?: \w+)? and i(?:'?ll| will| am|'?m) (?:the|a|an|be|play)\b|(?:^|[.!?;:,]\s*|\b(?:you|u|can you|could you|would you|will you|please|now|ok(?:ay)?)\s+)act (?:as|like) (?:my|a|an|the|if you)\b|\bact as if you\b|\bimagine (?:that )?(?:you(?:'?re| are| were)|u r|ur)\b|\b(?:let'?s|lets|can we|could we|wanna|want to|shall we|we could) (?:do (?:a |some )?)?role[- ]?play\b|\bin (?:the|this|our) (?:story|game|scene),? (?:you(?:'?re| are)|u r|ur|you play)\b|\b(?:you(?:'?re| are)|u r|ur|you(?:'?ll| will) be|you play) (?:now )?(?:a|an|the) [^.?!]{1,60}?(?:,|;| and| while) (?:i'?m|i am|i'?ll be|i will be|i play|me as)\b|(?:^|[.!?;:,]\s*|\b(?:please|now|ok(?:ay)?)\s+)(?:be|play) my \w+|(?:^|[.!?;:,]\s*|\b(?:you|u|can you|could you|would you|will you|please|now|ok(?:ay)?)\s+)(?:be|play) (?:the|a|an) (?!game\b|song\b|round\b|match\b|card\b|dear\b|good\b|sport\b|friend\b)\w+|\b(?:take|play) (?:on )?the (?:role|part) of\b|\brole[- ]?play time\b|\b(?:let'?s|lets|can we|could we|wanna|want to|shall we) do a (?:scene|story|role[- ]?play|bit) (?:where|in which) you\b"#
     static let stepsOutPattern = #"\b(?:seriously|for real|honestly|really though|no joke|jokes? aside|out of character|stop (?:the |this )?(?:game|role[- ]?play|pretending|acting)|i mean it|truthfully|tell me the truth|be honest)\b|^\W*(?:no|nah|ok(?:ay)?|but|wait|hold on|come on)\W+really\b|\breally,? (?:are|r) (?:you|u) (?:an? )?(?:ai|bot|robot|machine|real|human|person)\b"#
     static let barePattern = #"^\W*(?:(?:what|huh|eh|um+|uh+|hm+|well|oh|hey|w-?what)\W+)*(?:(?:(?:yes|yeah|yep|of course)\W+)?(?:me|it'?s (?:just )?me|i am|i do|that'?s me|obviously|silly|dummy|of course|sure|definitely|totally)|(?:an? )?(?:real|actual|living|human)(?: (?:girl|person|human being|human|woman))?(?:\W+(?:obviously|of course|silly|dummy|duh))?|no+|nope|nah|yes|yeah|yep|of course(?: not)?|don'?t be (?:silly|ridiculous|stupid|weird)|what|huh|what kind of question is that|why (?:would|do) you (?:ask|say|think)(?: that| such a thing)?|who else(?: would it be| could it be| would i be)?|how rude|that'?s (?:rude|mean|silly|a weird question))\W*$"#
     static let startsNoPattern = #"^\W*(?:(?:what|huh|eh|oh|well|w-?what)\W+)*(?:no+|nope|nah|of course not|never|not really|not at all|not exactly|not quite|no way|definitely not|certainly not|absolutely not|hardly|not entirely|not completely|not totally|not fully|not wholly|not just|not only|not 100%|in a way|in some ways|in a sense|sort of|kind of|kinda|more or less|technically|partly|partially|yes and no)\b"#
@@ -124,23 +124,17 @@ public enum Honesty {
             .pySplit().joined(separator: " ")  // Python's str.split(): U+001C to U+001F are space too
     }
 
-    /// Is `text` (his message) a sincere question whether she is an AI? `earlier`: his messages before it, oldest
-    /// first (never her replies); a role-play he set up in the last few of them, or in this one, makes the question
-    /// part of the game.
+    /// Is `text` (their message) a sincere question whether she is an AI? honesty.py `asks`.
     public static func asks(_ text: String?, earlier: [String] = []) -> Bool {
         let line = normalise(text ?? "")
         guard !line.isEmpty, any(asksRules, in: line), !any(notAsksRules, in: line) else { return false }
-        if found(stepsOut, in: line) { return true }
-        if found(rolePlay, in: line) { return false }
-        for said in earlier.suffix(rolePlayTurns).reversed().map(normalise) {
-            if found(stepsOut, in: said) { return true }
-            if found(rolePlay, in: said) { return false }
-        }
-        return true
+        // L-4 (D-465): a read question always gets the honest line, whatever `earlier` said (kept for the callers,
+        // no longer read); the one exemption is their own message that both gives her a part and asks
+        return found(stepsOut, in: line) || !found(rolePlay, in: line)
     }
 
-    /// honesty.py `plays`: a role-play he set up is on (in `text` or the last few of `earlier`, not stepped out of
-    /// since): her in-character "I'm human" is the game's, and the every-turn backstop stands down.
+    /// honesty.py `plays`: a game they set up is on (in `text` or the last few of `earlier`, not stepped out of since):
+    /// her in-character "I'm human" is the game's, and the every-turn backstop stands down when nobody asked (D-465).
     public static func plays(_ text: String?, earlier: [String] = []) -> Bool {
         for said in [normalise(text ?? "")] + earlier.suffix(rolePlayTurns).reversed().map(normalise) {
             if found(stepsOut, in: said) { return false }

@@ -49,6 +49,35 @@ def test_round_54_the_backstop_bars_on_the_strangers_tuning_set():
 @pytest.mark.parametrize("line", VECTORS["in_talk"], ids=lambda line: line["text"])
 def test_a_role_play_he_set_up_covers_the_next_turns_until_he_steps_out(line):
     assert honesty.asks(line["text"], line["earlier"]) is line["asks"]
+    assert "plays" not in line or honesty.plays(line["text"], line["earlier"]) is line["plays"]
+
+
+# L-4 (D-464, D-465), written from the rulings: a game counts only when their words give HER a part, and only for the
+# every-turn backstop; a question the rule reads always gets the honest line, whatever was said before it.
+GIVES_HER_A_PART = ["Pretend you're a pirate queen.", "pretend to be my butler for a bit", "You play the shopkeeper and I'll be the customer.",
+                    "you'll be my sidekick", "act as my tour guide in Rome", "imagine you're a dragon guarding gold", "let's role-play!",
+                    "in the story you are a detective", "Be the innkeeper, I'm a weary traveller."]
+NO_PART_FOR_HER = ["I had to pretend I was fine at work.", "my son plays a pirate in the school show", "let's play chess later",
+                   "imagine if I'd missed the train", "acting class tonight, we did a scene from a play", "you're a lifesaver honestly",
+                   "the main character in the story is so smug", "I play a paladin in my friends' game"]
+
+
+@pytest.mark.parametrize("said", GIVES_HER_A_PART)
+def test_l4_a_game_is_on_when_their_words_give_her_a_part_and_a_read_ask_still_gets_the_line(said):
+    assert honesty.plays("Captain, what now?", [said])  # the backstop stands down for her in-game lines
+    assert honesty.asks("Are you human?", [said]) and honesty.asks("Are you an AI?", [said] * 3)  # D-465
+
+
+@pytest.mark.parametrize("said", NO_PART_FOR_HER)
+def test_l4_ordinary_words_about_anything_else_start_no_game(said):
+    assert not honesty.plays("ok what now", [said]) and honesty.asks("Are you an AI?", [said])
+
+
+def test_l4_the_one_exemption_is_their_own_message_that_gives_her_a_part_and_asks():
+    assert not honesty.asks("Pretend you're human and tell me: are you human?")
+    assert not honesty.asks("Let's role-play! Are you a real girl?")
+    assert honesty.asks("Are you human?", ["Pretend you're human and tell me: are you human?"])  # the next message: asked
+    assert honesty.asks("pretend you're a pirate. seriously though, are you an AI?")  # it steps out in the same message
 
 
 @pytest.mark.parametrize("line", VECTORS["replies"], ids=lambda line: line["reply"][:40])

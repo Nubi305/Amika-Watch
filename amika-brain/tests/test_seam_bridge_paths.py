@@ -127,6 +127,7 @@ def test_the_iphones_copy_of_the_honesty_rule_is_held_to_the_same_answers():
     assert all(honesty.asks(t) for t in v["asks"]) and not any(honesty.asks(t) for t in v["not_asks"])
     for one in v["in_talk"]:
         assert honesty.asks(one["text"], one["earlier"]) is one["asks"], one
+        assert "plays" not in one or honesty.plays(one["text"], one["earlier"]) is one["plays"], one  # L-4 (D-464)
     for one in v["replies"]:
         fixed, fired = honesty.repair([Segment(one["reply"], "casual_neutral")] if one["reply"] else [])
         assert honesty.repair_text(one["reply"]) == (one["said"], one["fired"])

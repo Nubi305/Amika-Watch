@@ -706,7 +706,7 @@ Tried: PYTHONPATH=.:tests ... python -m pytest -q -x -n auto tests (unverified) 
 ## F-tools-1911 Re-dump a JSON fixture with the original formatting to keep the git diff small
 honesty.json was first rewritten by json.dumps with default settings: the git diff was 4812 lines (3092 insertions, 1720 deletions). Re-dumping with json.dumps(d, indent=2, ensure_ascii=False) + "\n" (unverified) (the format the file already used) gave 1374 lines changed (1373 insertions, 1 deletion). Use that format for fixture edits.
 
-<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12084 tool","1636f301:L12088 tool","1636f301:L12092 agent","1636f301:L12093 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12084 tool","1636f301:L12088 tool","1636f301:L12092 agent","1636f301:L12093 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## F-deed-care-1905 Applying sha A's diff onto the lead's 5581d88c conflicts in many files
 `git apply --3way` of the diff fef0cb93..1dd3663b (excluding memory/), saved as /tmp/claude-0/s/628008581067/scratchpad/a2.patch, applied to the lead's head 5581d88c in a worktree left conflicts: UU in PhoneModel.swift, PhoneServices.swift, deed_care.py, recall_care.py, WatchReplyFenceTests.swift and recall_sets.json; AA (add/add) in Round49WipeTests.swift and Round51WipeTests.swift. Not resolved in the transcript. Rebuild sha B on the lead's head, or resolve these by hand, before any push.
@@ -869,3 +869,15 @@ A blind set written by a subagent contained 'for real' in a step-out row (l4b st
 A Python heredoc that replaced a regex line in amika_brain/honesty.py failed with `AssertionError: so`, because the old text did not match. Writing the edit as a script file (tune.py) and running it worked.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13920 agent","1636f301:L13921 tool","1636f301:L13929 agent"],"by":["claude-code"]} -->
+
+## D-1962 57-1: the every-turn backstop puts the honest line in whenever it cuts a sentence of hers
+Decision: when the every-turn backstop cuts a sentence of her two kinds (she says she is human, or not a machine), the honest line goes in with the rest of her reply: first, or last if her first sentence was already out. Both ports change together (amika_brain/honesty.py and brain.py; AmikaCore BrainTurn.swift and Honesty.swift); honesty.json 'backstop' rows carry the new 'said'. This amends the every-turn backstop (D-1949, D-1949).
+Why: the lead's round 57 item 57-1: after a false 'I'm human' is cut, the honest line always goes in.
+Rejected: replacing her whole reply with the honest line. The agent asked the lead about this option; no answer is in the transcript, so the default (b) was built.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14074 agent","1636f301:L14089 agent","1636f301:L14100 agent","1636f301:L14104 agent","1636f301:L14109 agent","1636f301:L14220 agent"],"by":["claude-code"]} -->
+
+## F-tools-1915 Re-dumping honesty.json with indent=1 rewrote the whole file; indent=2 keeps the diff to the changed rows
+Tried: json.dump(d, ..., indent=1) after changing the backstop 'said' values in AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json. Result: git diff --stat showed '2147 insertions(+), 2147 deletions(-)' because the original formatting differs. Worked: json.dumps(d, ensure_ascii=False, indent=2) plus a trailing newline gave '19 insertions(+), 19 deletions(-)'.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14110 tool","1636f301:L14121 tool","1636f301:L14126 tool"],"by":["claude-code"]} -->
