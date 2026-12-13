@@ -395,7 +395,8 @@ final class AuditEvidenceUITests: XCTestCase {
     // Compile 49060850008 walked the first run here instead, and left that state to the tests after it). Then the
     // line's size on Home, on Settings' root and on Pair (since Compile 49060850008's 35%: on Home only at this size),
     // and Pair's text-clipped audit (D-416: whether the unnamed "Text clipped" comes back).
-    // Evidence: prints AUDIT-LITE-LINE and AUDIT-PAIR-CLIPPED; fails only if a screen is never reached.
+    // Prints AUDIT-LITE-LINE and AUDIT-PAIR-CLIPPED; fails if a screen is never reached, if Home's line grows past the
+    // accepted 35% (LiteLineReport.homeShareAtXXXL), or if the line shows on Settings' root or Pair at this size.
     func testLiteLineAndPairAtTheLargestSize() {
         resetToPlainAfterwards()
         let app = XCUIApplication()
@@ -405,10 +406,12 @@ final class AuditEvidenceUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 600), "Home after onboarding")
         XCTAssertTrue(app.staticTexts["liteBannerLine"].firstMatch.waitForExistence(timeout: 600), "the Lite line on Home")
         AuditRules.waitStill(app)
-        LiteLineReport.log(app, screen: "Home XXXL")
+        let home = LiteLineReport.log(app, screen: "Home XXXL")
+        XCTAssertLessThanOrEqual(home ?? 1, LiteLineReport.homeShareAtXXXL,
+                                 "the Lite line on Home at accessibilityXXXL: 308 pt of 874 (35%) accepted, no taller")
         SettingsNav.root(in: app)
         AuditRules.waitStill(app)
-        LiteLineReport.log(app, screen: "Settings root XXXL")
+        XCTAssertNil(LiteLineReport.log(app, screen: "Settings root XXXL"), "the Lite line is on Home only at this size")
         SettingsNav.open(.bridge, in: app)
         let pair = app.buttons["pairBridgeButton"].firstMatch
         guard Reach.element(pair, in: app) else {
@@ -418,7 +421,7 @@ final class AuditEvidenceUITests: XCTestCase {
         pair.tap()
         _ = app.staticTexts["bonjourHelp"].waitForExistence(timeout: 600)  // shown once discovery gives up (F-ci-113)
         AuditRules.waitStill(app)
-        LiteLineReport.log(app, screen: "Pair XXXL")
+        XCTAssertNil(LiteLineReport.log(app, screen: "Pair XXXL"), "the Lite line is on Home only at this size")
         let line = Reach.frame(of: app.staticTexts["liteBannerLine"].firstMatch) ?? .zero
         let count = Counter()
         do {

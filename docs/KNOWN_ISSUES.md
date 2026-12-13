@@ -235,13 +235,16 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   accessibilityXXXL, as the other Voice footers do (45 to 316, 171 to 1486, 225 to 1902). Its code has the same form
   as the footers that pass, with no fixed or capped size. Why the audit names it is not known (a guess, not checked:
   the audit changes the size while the app runs; the measurement relaunches at each size). Left as it is.
-- **At the accessibility text sizes the Lite line is on Home only, and takes a third of it.** With no Mac and her
+- **At the accessibility text sizes the Lite line is on Home only, and takes 35% of it.** With no Mac and her
   mind not asked for after a live first run (PhoneSetup.showsLiteBanner), "Lite for now. Download her mind to hear her
   properly." and Download sat side by side above every tab: at accessibilityXXXL the line wrapped in half the width,
   406 pt (nightly 49032989540, Pair). Stacked (the line full width, Download under it) it measured 308 pt of an 874 pt
   window, 35%, on Home, Settings and Pair (Compile 49060850008), over the lead's bar of a third, and Settings' screens
   were left a band of about 341 pt. So at the accessibility sizes it is stacked and on Home only; the other tabs do
-  not say Lite there. At the other sizes it stays above every tab. The Home-only build is not yet measured.
+  not say Lite there. At the other sizes it stays above every tab. Measured on the Home-only build (Compile
+  49071874209): Home 308 pt of 874, 35%; absent on Settings' root, Pair, Chat, Digest and Camera, and every tab and
+  Settings reachable in that state at accessibilityXXXL. The lead accepted the 35% (it shows only before her mind is
+  downloaded); AuditEvidenceUITests asserts at most 35.5% on Home and none on Settings' root or Pair.
 - **The API key can move to a new phone.** The Keychain item is "after first unlock", not "this device only", so it
   travels in encrypted backups. Rotate the key if a phone is lost (docs/SECURITY.md RT-12).
 - **Plain HTTP at home.** On home Wi-Fi the iPhone may use plain HTTP (with a warning), so anyone on that network can
