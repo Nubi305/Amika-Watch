@@ -5,7 +5,7 @@ branch: claude/v15-easy-setup
 ---
 # Notes from branch `claude/v15-easy-setup`
 
-New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## D-1500 Easy setup: first-run order is mind, permissions, Watch, Mac (optional); mail only on the Mac's path
 OnboardingFlow order: welcome, disclaimer, mind, permissions (no mail), watch, mac, [bridgeSetup + mail only after Add my Mac], demo (Try her), defaults. isLive = Bridge test passed OR her mind chosen (Download). DemoMode.shouldUse(mindChosen:) is false once her mind is chosen. A flow saved at bridgeSetup resumes at .mac (fixtures recorded from 078dd8f). Taps: 10 to her first reply, 12 to Home (EasySetupTests). Rejected: keeping mail on the default path.
@@ -327,7 +327,7 @@ Why the default-size twins are left out of the probe: they run the same code as 
 
 **Superseded 2026-12-13:** The two largest-size tests did not fit the probe step: Dark alone took 787 s, and Light was cut off at the 35-minute lim
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8146 tool","f1ed87bd:L8151 agent","f1ed87bd:L8160 agent"],"missed":["2026-12-13 misled"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8146 tool","f1ed87bd:L8151 agent","f1ed87bd:L8160 agent"],"missed":["2026-12-13 misled","2026-12-13 misled"],"by":["claude-code"]} -->
 
 ## F-ci-1508 Nightly 49032989540: the largest-size easy-setup audit test failed after its second audit pass moved Home
 Nightly run 49032989540 failed testNewScreensPassTheAuditLargestLight after 2157 s with XCTAssertTrue failed - OK closes her mind' at EasySetupUITests.swift:888. The second audit pass scrolled Home about 527 pt, so the notice's OK sat under the tab bar (frame 254.7, 796.3, hittable false) and the test tapped it anyway. In the slow retry every step ran 3 to 5 times slower (first screen 342 s instead of 46 s); no single step hung. Passing runs: 963 s (largest light), 745 s (largest dark). The app was not at fault.
