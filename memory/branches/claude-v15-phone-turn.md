@@ -1291,3 +1291,33 @@ Rejected: not stated.
 Merging the lead's fdfd29cb into claude/v15-phone-turn gave `CONFLICT (modify/delete): memory/branches/claude-v15-phone-turn.md deleted in fdfd29cb and modified in HEAD`. Resolved by keeping this branch's version (git add, then commit as 1bd8d78a with `[skip ci]`). No source file conflicted, including BrainTurn.swift and PhoneModel.swift.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20874 tool","722d2df1:L20878 agent","722d2df1:L20879 tool"],"by":["claude-code"]} -->
+
+## D-17762 Lite draft judges quotes the way the honesty backstop does
+Decision: the Lite draft blanks closed quotes before it reads sentences, as Honesty.backstopped does. A mark inside a closed quote ends no sentence. From a quote that is still open, nothing is shown until it closes or the stream ends.
+Why: the core reviewer's LD-1 found that a claim, then a quote opened in one sentence and closed in a later one, could show a false "I'm a real human" briefly in the draft, and the finished answer then dropped it.
+Rejected: not stated.
+Why: the honesty check pairs quotes across sentences, so a lone opening quote such as "'cause" may be closed by a later quote; holding the draft until the quote closes avoids showing a sentence the final answer would not contain.
+Rejected: fixing the one-dot difference that remains with spaced dots (". . .") between the draft and the final answer, because the fix was not free, and the lead wanted it only if it was free.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["722d2df1:L20952 agent","722d2df1:L20976 agent","722d2df1:L21049 agent","722d2df1:L21066 agent","722d2df1:L21116 agent"],"by":["claude-code"]} -->
+
+## F-ci-17713 Cancelling a queued Compile run through the GitHub API works
+Tried: `gh api -X POST repos/nubi305/amika-watch/actions/runs/49078667609/cancel` to stop Compile 49078667609, which carried fdfd29cb and would have failed the Watch device step. It returned `{}` and the run still showed in_progress at once; the run's output later read "completed cancelled". So the cancel took effect, but the status is not updated immediately.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20949 agent","722d2df1:L20950 tool","722d2df1:L20989 tool"],"by":["claude-code"]} -->
+
+## F-tools-17707 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20949 agent","722d2df1:L20950 tool"],"by":["claude-code"]} -->
