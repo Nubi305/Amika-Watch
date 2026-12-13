@@ -1233,3 +1233,15 @@ Replay probe (L20034): a lone resent chunk from a Talk begun before the wipe, ar
 A temporary test in AmikaCore/Tests/AmikaCoreTests built Round52KeptReplyTests.folder() and WatchTurnInterleavingTests.World(folder:), then printed queues, dropped, finished, answers, ends and got. Build with `swift build --package-path AmikaCore --build-tests`; run with `swift test --package-path AmikaCore --skip-build --filter ZZProbeTmp`. Delete the file after use.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20029 agent","722d2df1:L20034 tool","722d2df1:L20039 agent"],"by":["claude-code"]} -->
+
+## D-17758 63-1: Delete All's dropped Talks stay dropped after the wipe ends; a dropped Talk's audio is never handed out; a fenced
+Decision: after Delete All ends, the dropped Talk ids stay in the door for droppedFor (60 s) counted from the first door event after the last run ends; wipeEnds no longer empties them. A dropped Talk's assembled audio is never handed out to be answered. answerAudio returns for a Watch turn fenced by the wipe before the busy notice ends or a report opens. This changes the wipe-end clearing that D-17753 described.
+Why: the lead's ruling on fable-review-app's round 61 test: a resend of a Talk from before the wipe carries the resend's own send time, so its stamp does not show it came before the wipe, and wipeEnds had emptied the dropped ids, so the door took the resend.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20190 tool","722d2df1:L20203 agent","722d2df1:L20208 agent","722d2df1:L20244 agent","722d2df1:L20260 agent","722d2df1:L20299 tool"],"by":["claude-code"]} -->
+
+## F-tests-17707 63-1 tests catch the old wipe-end clearing
+Mutation check: restoring droppedAt = [:] in wipeEnds and removing the dropped-id filter on the assemblers loop made these fail: r63_1_aResendAfterTheWipeEndedGetsTheLateLineAndIsNotTaken, noAudioFromBeforeTheWipeIsHandedOutToBeAnswered (fable round 61), aResendOfATalkFromBeforeTheWipeIsNotTakenAfterIt, and noIdIsHandedOutForALineTwice. Source-reading checks in WatchTurnDoorMoveTests and Round49WipeTests needed repointing to the 63-1 wording.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20250 agent","722d2df1:L20251 tool","722d2df1:L20261 tool"],"by":["claude-code"]} -->
