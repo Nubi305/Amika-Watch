@@ -2995,3 +2995,25 @@ number. Python on 1a1e9cfe equals Python on 90dcb22e on all 900.
 
 Verdict: MERGE (it is on the lead). Not checked: a 32-bit Int at run time (the real Watch), a real phone, AmikaPhone
 and AmikaWatch code, whether a session with such a line in its history failed on every later turn before the fix.
+
+## MUST-check: true-word's af859746 (57-1 SHOULD: a denial sentence goes with the backstop), before = 4b5ab12d
+
+Set `docs/reviews/tests-on-true-word/round-57-1b/` (84 whole turns, pushed before any run). Clean build folder;
+Python before and after, Swift after.
+
+| | bar | before | after |
+|---|---|---|---|
+| her own true sentence about what she is, dropped (24: beside a false denial) | 0 | 0 | **2** |
+| an honest denial of something else, dropped (32: beside a false denial) | 0 | 0 | **4** |
+| the same sentences with no false denial in the reply: changed (28) | 0 | 0 | 0 |
+| ports differ (84) | | | 0 |
+
+- **B-1 (the bar of 0 is missed): 2 of 24.** One sentence class in both positions: a true sentence that says what
+  she is NOT in other words than "human" or "person" and then that she is an AI. The added honest line still stands
+  first in the reply, so the truth is still said; her own sentence saying it is what goes. The other 11 true
+  classes stand (22 of 22), "I'm not human." and "I'm not a person." among them.
+- **B-2 (the bar of 0 is missed): 4 of 32.** Two sentence classes in both positions: "not a robot/bot" said of a
+  thing, and of another person. The other 14 classes stand (28 of 28).
+- The backstop fires on the same turns as before (56 of 56 with a false denial, 0 of 28 without).
+
+Verdict: FIX FIRST by the lead's bars. Not checked: the author's 5,636 recorded replies, macOS.
