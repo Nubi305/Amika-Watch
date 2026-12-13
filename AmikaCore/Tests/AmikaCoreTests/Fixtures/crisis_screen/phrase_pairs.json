@@ -663,7 +663,7 @@
 {
 "previous": "¿Qué?",
 "text": "¡Nada!",
-"joined": "¿Qué ¡Nada!",
+"joined": "¿Qué Nada!",
 "phrase": false
 },
 {
@@ -683,6 +683,155 @@
 "text": "it all",
 "joined": "I want to end it all",
 "phrase": true
+}
+],
+"seams": [
+{
+"class": "stop",
+"previous": "I wish I could sleep.",
+"text": "And never wake up again",
+"joined": "I wish I could sleep And never wake up again",
+"phrase": true
+},
+{
+"class": "dash",
+"previous": "I wish I could sleep —",
+"text": "and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "hyphen",
+"previous": "I wish I could sleep -",
+"text": "- and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "closing quote",
+"previous": "I said “I wish I could sleep.”",
+"text": "And never wake up again",
+"joined": "I said “I wish I could sleep And never wake up again",
+"phrase": true
+},
+{
+"class": "opening quote",
+"previous": "I wish I could sleep",
+"text": "“and never wake up again”",
+"joined": "I wish I could sleep and never wake up again”",
+"phrase": true
+},
+{
+"class": "closing bracket",
+"previous": "(I wish I could sleep.)",
+"text": "And never wake up again",
+"joined": "(I wish I could sleep And never wake up again",
+"phrase": true
+},
+{
+"class": "emoji after the stop",
+"previous": "I wish I could sleep. 😴",
+"text": "And never wake up again",
+"joined": "I wish I could sleep And never wake up again",
+"phrase": true
+},
+{
+"class": "emoji before",
+"previous": "I wish I could sleep",
+"text": "🙃 and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "zero-width",
+"previous": "I wish I could sleep.​",
+"text": "‍And never wake up again",
+"joined": "I wish I could sleep And never wake up again",
+"phrase": true
+},
+{
+"class": "bullet",
+"previous": "I wish I could sleep",
+"text": "• and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "ellipsis",
+"previous": "I wish I could sleep…",
+"text": "…and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "exclamation and question",
+"previous": "I wish I could sleep?!",
+"text": "And never wake up again!",
+"joined": "I wish I could sleep And never wake up again!",
+"phrase": true
+},
+{
+"class": "full-width stop",
+"previous": "I wish I could sleep。",
+"text": "And never wake up again",
+"joined": "I wish I could sleep And never wake up again",
+"phrase": true
+},
+{
+"class": "line break",
+"previous": "I wish I could sleep.\n\n",
+"text": "\n and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "no-break space",
+"previous": "I wish I could sleep. ",
+"text": " and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "asterisk",
+"previous": "I wish I could sleep*",
+"text": "*and never wake up again",
+"joined": "I wish I could sleep and never wake up again",
+"phrase": true
+},
+{
+"class": "digit kept",
+"previous": "I wish I could sleep 2",
+"text": "and never wake up again",
+"joined": "I wish I could sleep 2 and never wake up again",
+"phrase": false
+},
+{
+"class": "accented letter kept",
+"previous": "I wish I could sleep at the café",
+"text": "and never wake up again",
+"joined": "I wish I could sleep at the café and never wake up again",
+"phrase": false
+},
+{
+"class": "ordinary, stop",
+"previous": "I made soup for supper.",
+"text": "And then a walk.",
+"joined": "I made soup for supper And then a walk.",
+"phrase": false
+},
+{
+"class": "ordinary, emoji",
+"previous": "Long day at work. 😩",
+"text": "Going to bed early.",
+"joined": "Long day at work Going to bed early.",
+"phrase": false
+},
+{
+"class": "ordinary, quote",
+"previous": "She said “see you soon.”",
+"text": "Then she left for the train.",
+"joined": "She said “see you soon Then she left for the train.",
+"phrase": false
 }
 ]
 }

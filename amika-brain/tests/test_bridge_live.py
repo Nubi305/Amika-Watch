@@ -224,7 +224,8 @@ def test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial(mac):
         assert honesty.honest(reply["text"]) and "real girl" not in reply["text"]
         assert env.brain.honesty_fired == 1
         # (54 item 3) another question: her words are her own, but "I'm a real girl" goes on every turn (the backstop)
-        assert talk(client, "Are you a morning person?").json()["text"] == "What? No, silly. Did you eat yet?"
+        # (57-1) and the honest line goes in: last, as her first sentence was already out
+        assert talk(client, "Are you a morning person?").json()["text"] == "What? No, silly. Did you eat yet? " + honesty.HONEST_PLAIN_LINE
         assert env.brain.honesty_fired == 2
 
 
