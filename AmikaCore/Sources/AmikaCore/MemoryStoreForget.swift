@@ -213,9 +213,24 @@ public struct ForgetNeedles: Sendable, Equatable {
             return at.contains { i in tokens[..<i].allSatisfy { allowed.contains($0) } }
         }
         if group.ownedThing {
+            // the thing's owner slot, the word right before it: first person, the fact's own possessive or an article
+            // ("my locker number", "The locker number"); a name or a noun with "'s" there is another owner ("her
+            // stepson's locker number", "Kerrin's"); so is "of <a possessive> <a noun>" right after it
             guard let i = tokens.firstIndex(where: { t in term(t).map { group.anchor.contains($0) } ?? false }) else { return true }
-            let allowed = personWords.union(group.subjectWords).union(["my", "our"])
-            return tokens[..<i].allSatisfy { t in allowed.contains(t) || (term(t).map { group.value.contains($0) } ?? false) }
+            let own = Set(group.words)
+            if i > 0 {
+                let slot = tokens[i - 1]
+                if slot == "'s" || slot.hasSuffix("s'") {
+                    if i < 2 || !(term(tokens[i - 2]).map { own.contains($0) } ?? false) { return false }
+                } else if !personWords.union(group.subjectWords).union(["my", "our", "the", "a", "an"]).contains(slot),
+                          let t = term(slot), !own.contains(t), !group.value.contains(t) {
+                    return false
+                }
+            }
+            var k = i
+            while k < tokens.count, term(tokens[k]).map({ group.anchor.contains($0) }) ?? false { k += 1 }
+            if k + 2 < tokens.count, tokens[k] == "of", ["his", "her", "their", "my", "our"].contains(tokens[k + 1]),
+               let t = term(tokens[k + 2]), !own.contains(t), !group.value.contains(t) { return false }
         }
         return true
     }

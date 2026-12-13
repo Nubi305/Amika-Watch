@@ -144,5 +144,24 @@ extension HeadingOneTests {
         let locker = "Her locker number is 2291."
         #expect(strength(locker, "Her stepson's locker number is 2291.") < .says)
         #expect(strength(locker, "Yeah my locker number is 2291.") == .says)
+        // the thing's own article is no other owner
+        #expect(strength(locker, "The locker number: 2291.") == .says)
+    }
+
+    /// The reviewer's round 69, a same-words row listed nowhere: the fact's own words in the first person, all in
+    /// lower case and with no full stop.
+    @Test func theFactInTheFirstPersonInLowerCase() {
+        let walk = "He walks 7 kilometres every Sunday."
+        #expect(strength(walk, "i walk 7 kilometres every sunday") == .says)
+        #expect(strength(walk, "I walk 7 kilometres every Sunday.") == .says)
+    }
+}
+
+extension HeadingOneTests {
+    @Test func thePersonsThingOwnedBySomeoneNoListHolds() {
+        let locker = "Her locker number is 2291."
+        #expect(strength(locker, "Kerrin's locker number is 2291.") < .says)
+        #expect(strength(locker, "The locker number of my stepson is 2291.") < .says)
+        #expect(strength(locker, "2291, that's my locker number.") == .says)
     }
 }
