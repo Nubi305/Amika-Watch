@@ -263,11 +263,15 @@ public final class BrainSession {
         let deedLastBefore = deedLast
         let taken = proactive || asked || crisis || unheld || story || canon != nil || !deedCare
         let deedContext = wide ? ([fullContext] + recallGiven).joined(separator: "\n\n") : fullContext
-        let deed = taken ? nil : DeedTurn(his: text, context: deedContext, signal: signal)
+        // (#20) a value he gave, asked back, is his; (54 item 6) on a memory ask recall care holds, her recall block's
+        // values too, and the live topic waits for her values
+        let recallHeld = (recalled && !unheld) || (wide && BrainRecallCare.held(text, said: recallGiven, context: fullContext))
+        let hisBefore = (given.map(\.0) + (recallHeld ? [recall.block] : [])).joined(separator: "\n")
+        let deed = taken ? nil : DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: recallHeld)
         // Round 2i: on a turn honesty, canon or story owns, deed care judges her own words after that rule's repair and
         // drops only her claims; the owner's line is never read or cut (DeedCare.afterOwner). Never on crisis or unheld.
         let mark = deed == nil && (asked || story || canon != nil) && !(proactive || crisis || unheld) && deedCare
-            ? DeedTurn(his: text, context: deedContext, signal: signal) : nil
+            ? DeedTurn(his: text, context: deedContext, signal: signal, given: hisBefore, held: recallHeld) : nil
         var deedCounted = false
         func deedFired() {
             if !deedCounted { fired.deed += 1 }

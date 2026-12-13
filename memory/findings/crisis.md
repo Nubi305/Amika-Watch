@@ -247,3 +247,19 @@ Why: F-crisis-36 chose K=10 after seeing counts by length on the older blind set
 Checked 2026-12-13 on claude/v15-phone-ship at 021f9023: grep for "Thinking of you. I'm here whenever" found nothing, so the follow-up check-in after a flagged turn does not exist on this branch.
 
 <!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6616 subagent"],"by":["claude-code"]} -->
+
+## F-crisis-2400 The lead branch shows the crisis card as a sheet; keyboard and sheet-closing cases not measured
+On origin/claude/epic-brown-wgr4lg the crisis card is a SwiftUI sheet: AmikaPhone/AmikaPhoneApp.swift:55-56 `Color.clear.sheet(item: Bindable(AppNavigator.shared).crisisCard)` shows CrisisLinkSheet. Read by code only (L2975-2981): the card can wait behind another open sheet (note 43-3). Not measured: a card over the keyboard, the app closing the sheet under it, whether typed text survives, and whether the lead can crash there.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2975 agent","8bf8fdb8:L2976 tool","8bf8fdb8:L2981 tool"],"by":["claude-code"]} -->
+
+## F-crisis-2401 amika://crisis with the crisis card setting off opens Chat with no card
+By reading the code (not tested): Crisis.forReply returns nil when settings.crisisCard is false (AmikaCore/Sources/AmikaCore/Crisis.swift:370-372), so the link shows no card. No UI test switches the setting off for the link; CrisisUITests switches it off for replies only. Whether a link should show the card anyway is not decided (T-188).
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3554 agent","8bf8fdb8:L3559 tool","8bf8fdb8:L3565 tool"],"by":["claude-code"]} -->
+
+## F-crisis-38 After a screen flag the phone's hold and booking path gives only the next-morning check-in on 4 of 4 distress states
+The 2 distress states whose flag comes only from the model screen (indirect wording; the flag was the Bridge's Python screen's verdict, put in where a screen's verdict enters the turn door as the same card notice the backstop gives) and the 2 the backstop flags: ledger care hold, then decide(afterFlag: .checkIn), booked exactly one slot each, D-443's check-in at the next 07:10, with pending lines cancelled and nothing else. A clock at exactly 07:10 books the next day's 07:10. Limits: the harness ran no screen itself; the on-device Swift screen on these lines is not measured (a row of its own in round 6's table); the eval channel's plan op uses an empty ledger and cannot see a flag.
+Why: phone-eval's Swift harness on speaks-first round 5 0cc09875 and round 4 d5b5e666 (same output), 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
