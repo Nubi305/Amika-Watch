@@ -659,3 +659,25 @@ Rejected: not stated.
 The lead's Mac run was red at the real-Watch device build: a decimal literal over the Watch's 32-bit Int in BrainCare.swift. The lead is adding lint_int32_literals.py to check_all: a decimal literal over 2,147,483,647 in Watch-compiled Swift needs a 64-bit type on its line.
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7051 tool"],"by":["claude-code"]} -->
+
+## D-63923 VoiceCapture peak reader no longer binds raw bytes to Int16
+Decision: AmikaCore/Sources/AmikaCore/VoiceCapture.swift peak(ofPCM16 data: Data) is rewritten so it does not bind the Data's bytes to Int16 (edit at L7269; exact new body not shown here). Tests pass: 14 in VoiceCaptureTests and PauseSetReplay.
+Why: the lead asked for every raw-byte load read as a wider type to be listed; VoiceCapture.swift:87 was the only one in shared code. The probe on the old code ran without a trap on a misaligned slice, so the change is defensive, not a fixed crash.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7208 agent","2b5c70e6:L7225 agent","2b5c70e6:L7249 agent","2b5c70e6:L7250 agent","2b5c70e6:L7251 tool","2b5c70e6:L7269 agent","2b5c70e6:L7274 tool"],"by":["claude-code"]} -->
+
+## F-build-63908 Linux swiftc rejects -sanitize=undefined; -sanitize=address works
+Tried: swiftc -Onone -sanitize=undefined on the probe for x86_64-unknown-linux-gnu failed with `error: unsupported option '-sanitize=undefined' for target 'x86_64-unknown-linux-gnu'`. Worked instead: swiftc -Onone -sanitize=address builds and runs; it reported only LeakSanitizer leaks in the probe.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7251 tool"],"by":["claude-code"]} -->
+
+## F-voice-63900 Old peak reader on a misaligned Data slice did not trap in a Linux probe
+The old peak(ofPCM16 data: Data) (bindMemory to Int16 over a Data slice) ran on a slice with startIndex 1 and printed peak 10000 with exit 0. An AddressSanitizer build of the same probe reported only leaks from the probe itself, not a misaligned access.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7251 tool"],"by":["claude-code"]} -->
+
+## R-63900 Apple-only files with raw byte loads are not edited by phone-memory
+From the lead, as relayed in a cross-session message: for the Apple-only raw loads at AmikaPhone/Services/WakeVerifier.swift:78 and AmikaWatch/Services/AudioManager.swift:703, the lead's words were 'do not edit them. Send me the exact replacement lines as a patch in a message.' The lead routes them to phone-amika and watch-real, which compile them on the Mac.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7246 tool"],"by":["claude-code"]} -->
