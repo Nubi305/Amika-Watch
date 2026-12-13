@@ -424,3 +424,15 @@ Decision: the two new tests in AmikaPhoneUITests/EasySetupUITests.swift audit Ho
 Why: the lead's Task #4 ruling (D-1531). The existing XXXL test never audited the sheet or measured the Mac section (F-setup-1504).
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9160 agent","f1ed87bd:L9175 agent","f1ed87bd:L9193 agent","f1ed87bd:L9210 tool"],"by":["claude-code"]} -->
+
+## D-1533 Task #4 Show all Mac-section audit stays on the ce1639ba base until the lead's Watch fix
+Decision: Task #4 (9908e87a, pushed with [skip ci]) is built on ce1639ba. The lead's newer head fdfd29cb is not merged, and no Compile is requested until the lead sends the fix sha for the Watch device build failure; then the fix is merged, the gate run, and one Compile requested with the probe.
+Why: the lead's message: "Merge the lead's fix sha instead; I send it when its gate is through. ... Until then, build Task #4 on what you have and request no Compile." The lead's run 49073528519 on ce1639ba was red at the Watch device build.
+Rejected: merging fdfd29cb as first asked (merge 617f841e was made, then reset away unpushed, after the lead's correction).
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9280 agent","f1ed87bd:L9290 agent","f1ed87bd:L9317 tool","f1ed87bd:L9320 agent","f1ed87bd:L9328 agent","f1ed87bd:L9341 agent","f1ed87bd:L9396 agent","f1ed87bd:L9401 agent"],"by":["claude-code"]} -->
+
+## F-build-1502 Watch device build (arm64_32) fails on a decimal literal over 2,147,483,647
+Lead's Mac run 49073528519 on ce1639ba is red at 'The Watch app for a real Watch (device build, arm64_32)': a decimal literal over the Watch's 32-bit Int in ./AmikaCore/Sources/AmikaCore/BrainCare.swift, so any Compile on a tree holding ce1639ba or later fails that step. The lead's fix adds lint_int32_literals.py to check_all: a decimal literal over 2,147,483,647 in Watch-compiled Swift needs a 64-bit type on its line.
+
+<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9317 tool"],"by":["claude-code"]} -->
