@@ -606,11 +606,11 @@ struct EasySetupSourceTests {
         let restore = try #require(ui.range(of: "            restore?()\n            try withinBudget("))
         let audit = try #require(ui.range(of: "    private func audit("))
         #expect(audit.lowerBound < restore.lowerBound, "the restore runs inside audit, after each pass")
-        let placed = try #require(ui.range(of: "place(app, notice, notice, \"\\(tag)-home-notice-tap\")"))
+        let placed = try #require(ui.range(of: "placeIfMoved(app, notice, \"\\(tag)-home-notice-tap\")"))
         let guarded = try #require(ui.range(of: "guard reachable else {"))
         let tapped = try #require(ui.range(of: "            ok.tap()"))
         #expect(placed.lowerBound < guarded.lowerBound && guarded.lowerBound < tapped.lowerBound, "placed, then checked, then tapped")
-        #expect(ui.contains("restore: { self.place(app, notice, notice,"), "the notice's audit restores its placement")
+        #expect(ui.contains("restore: { self.placeIfMoved(app, notice,"), "the notice's audit restores its placement")
         #expect(ui.contains("private static let auditBudget: TimeInterval = 1200"))
     }
 

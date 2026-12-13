@@ -322,6 +322,21 @@ final class EasySetupUITests: XCTestCase {
                       "\(name): \(first.frame.minY)...\(end()) not in \(zone.top)...\(zone.bottom)")
     }
 
+    /// place() again only when the element has left the clear zone: a full place() reads every text's frame and waits
+    /// for rest three times, 25 s at best and 2.5 min on a slow runner even when nothing moved (Compile 49050320424,
+    /// light: the restores pushed the two largest audits past the probe's 31-minute stop). At rest, one frame read when it held.
+    private func placeIfMoved(_ app: XCUIApplication, _ element: XCUIElement, _ name: String) {
+        waitStill(app, [element])  // a page still scrolling after the audit is not read as placed
+        let zone = clearZone(app)
+        let f: CGRect = element.frame
+        if f.minY >= zone.top, f.maxY <= zone.bottom {
+            print("AUDIT-EASYSETUP-PLACE [\(name)] still placed: \(f.minY)...\(f.maxY) in zone \(zone.top)...\(zone.bottom)")
+            return
+        }
+        print("AUDIT-EASYSETUP-PLACE [\(name)] moved to \(f.minY)...\(f.maxY), out of zone \(zone.top)...\(zone.bottom): placed again")
+        place(app, element, element, name)
+    }
+
     /// Audits from `anchors[0]` through `end` in consecutive groups that each fit the clear zone, each cut at an
     /// anchor's top (a section's start), the last ending at `end`'s bottom; one group when it all fits.
     /// Where Apple's contrast audit does not complete (-56) at the largest size (the lead's call, probes 47686809951 and
@@ -892,7 +907,7 @@ final class EasySetupUITests: XCTestCase {
                                   elements: noticeTexts)
             }
             try audit(app, "\(tag)-home-notice", measuredOn56: noticeMeasured,
-                      restore: { self.place(app, notice, notice, "\(tag)-home-notice-again") })
+                      restore: { self.placeIfMoved(app, notice, "\(tag)-home-notice-again") })
             // The id is on OK itself at accessibility sizes (one line) and on the whole banner otherwise. At the largest
             // size a static text carries the same id, so `notice` (any element) can be that text: OK is the id'd
             // button when there is one (probes 47703472564 and 47712267071, light: the notice stayed up and no OK
@@ -902,7 +917,7 @@ final class EasySetupUITests: XCTestCase {
                 : (notice.buttons["OK"].firstMatch.exists ? notice.buttons["OK"].firstMatch : app.buttons["OK"].firstMatch)
             // Placed again right before the tap, and OK must be in the zone and hittable, or the test fails here with
             // the frames (the nightly 49032989540 tapped OK at y 796, under the tab bar at 791: hittable false).
-            place(app, notice, notice, "\(tag)-home-notice-tap")
+            placeIfMoved(app, notice, "\(tag)-home-notice-tap")
             let zone = clearZone(app)
             let okFrame: CGRect = ok.frame
             let reachable: Bool = ok.exists && ok.isHittable && okFrame.minY >= zone.top && okFrame.maxY <= zone.bottom
