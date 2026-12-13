@@ -941,7 +941,8 @@ def _passes(sentence: str, ground: Ground) -> bool:
 
 
 # Her sentences (6c): a closed list of abbreviations does not end one ("at 3 a.m. than", "Dr. Patel").
-_SENTENCE = re.compile(r"(?:\b[ap]\.m\.(?=\s*[,;:]|\s+(?-i:[a-z0-9]))|\b[ap]\.(?=m\b)|\b(?:dr|mr|mrs|ms|st)\.(?=\s+\S)|[^.!?…])+"
+# (D-468 1) a dot between two digits is inside a number, never an end: "2.7 km", "4.50", "7.30", "3.2.1" stay whole
+_SENTENCE = re.compile(r"(?:\d\.(?=\d)|\b[ap]\.m\.(?=\s*[,;:]|\s+(?-i:[a-z0-9]))|\b[ap]\.(?=m\b)|\b(?:dr|mr|mrs|ms|st)\.(?=\s+\S)|[^.!?…])+"
                        r"[.!?…]*", _I)
 
 
