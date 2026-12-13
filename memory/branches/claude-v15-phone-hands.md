@@ -71,9 +71,9 @@ Unsure (self-check): The title says 'flake fixed', but the transcript says only 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["812182fb:L1183 tool","812182fb:L1190 tool","812182fb:L1216 tool","812182fb:L1395 tool","812182fb:L1407 tool","812182fb:L1416 tool","812182fb:L1423 agent"],"by":["claude-code"]} -->
 
 ## F-tests-26801 amika-brain 'Are you an AI?' tests failed on lead eedb04b9 and passed after the clock fix
-Three amika-brain tests (test_asked_whether_she_is_an_ai_she_never_denies_it_whatever_the_model_wrote, test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial, test_asked_whether_she_is_an_ai_no_streamed_event_carries_a_denial) failed 3 of 5 in check_all on the merge of eedb04b9 (and 3 failed, 2 passed on a clean worktree of eedb04b9, twice). They passed after the lead's 47162d18 (weekday clock fix) was merged into claude/v15-phone-hands; check_all then ALL PASSED exit 0 on 79df00e. The earlier run before the merge was on the lead's commit, not on phone-hands code.
+Three amika-brain tests (test_asked_whether_she_is_an_ai_she_never_denies_it_whatever_the_model_wrote, test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial, test_asked_whether_she_is_an_ai_no_streamed_event_carries_a_denial) failed 3 of 5 in check_all on the merge of eedb04b9 (and 3 failed, 2 passed on a clean worktree of eedb04b9, twice). They passed after the lead's 47162d18 (weekday clock fix) was merged into claude/v15-phone-hands; check_all then ALL PASSED exit 0 on 79df00e. The earlier run before the merge was on the lead's commit, not on phone-hands code. Seen again in phone-hands bd8c396 merged with eedb04b9 (as 1ad7814): the same tests fail there, and they passed at 71117b8.
 
-<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L1649 tool","812182fb:L1674 agent","812182fb:L1675 tool","812182fb:L1720 agent","812182fb:L1786 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["812182fb:L1649 tool","812182fb:L1674 agent","812182fb:L1675 tool","812182fb:L1720 agent","812182fb:L1786 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## F-tools-26800 A foreground until-wait with a 600000 ms timeout is moved to the background again
 Foreground until grep -q ... ; do sleep 15; done (unverified) waits with timeout 600000 were moved to the background: 'Command did not complete within its 600s timeout and was moved to the background'. Use a background wait (run_in_background) and read its output file, as F-tools-50 says.
@@ -94,9 +94,9 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other……
+Unsure (self-check): The note says any……
 
-<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L1311 agent","812182fb:L1312 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["812182fb:L1311 agent","812182fb:L1312 tool","812182fb:L5710 agent","812182fb:L5711 tool","812182fb:L6854 agent"],"by":["claude-code"]} -->
 
 ## D-26806 Hands.intent: who does the verb (talk is not a request)
 Decision: a clause counts as a hands request only when it opens as an order to her or a question put to her; talk about his own life, heart, or a meeting he is in does not. A calendar list question can carry at most one word outside a fixed calendar and time word list.
@@ -233,3 +233,215 @@ Two failures seen in AmikaCore/: (1) an expression in a test or a source file fa
 Before round 6, 'set an alarm every weekday at 6', 'wake me up at 7 every day', 'set a daily alarm for 6:30' and 'set a repeating alarm for 7am' all read as HandsIntent.alarm and booked one alarm, so the phone seemed to set a repeating alarm and did not. Probe output: 'set an alarm every weekday at 6 -> Optional(AmikaCore.HandsIntent.alarm)'.
 
 <!-- librarian {"since":"2026-12-13","evidence":["812182fb:L4298 tool","812182fb:L4301 agent"],"by":["claude-code"]} -->
+
+## D-26820 a cancel acts only on a whole utterance in a closed grammar
+Decision: a cancel of an alarm, timer or reminder acts only when the whole utterance parses as one cancel order (outside the which-one question) or one answer to "Which one should I cancel?" (on the answer turn), with nothing left over (Sources/AmikaCore/HandsCancelParse.swift). Names match by their words, never by substring. A question, a negation or reported speech starts no cancel. Anything else cancels nothing.
+Why: the lead's round 22 blocker: "a cancel acts only when the whole utterance parses in a closed grammar". Round 22 result: 3398 residue lines cancelled nothing; 28 of 30 valid selections cancelled.
+Rejected: keep/except/not word lists to extend (the agent's earlier approach); the grammar takes no word it does not list.
+Why names match word for word: without that, "gymnastics" or "gym class" would cancel the "gym" alarm.
+Why a cancel said as a question is never acted on: the grammar treats a question as no order. The polite order "Can you cancel my Friday alarm?" still works because it is read as an order.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["812182fb:L5342 agent","812182fb:L5741 agent","812182fb:L5748 agent"],"by":["claude-code"]} -->
+
+## D-26821 Round 26: the which-one question waits one more turn after a pick-nothing answer
+Decision: when his answer to "Which one should I cancel?" picks nothing and the turn goes to her mind, the question stays for one more turn, inside the same 120 s from her first question. On that turn only a whole selection or "never mind" acts; anything else goes to her mind with no re-ask. The slot records notPicked and HandsLine.notPickedNote gives her context a note for the turn.
+Why: the lead's round 26 list, item 1; the lead approved the plan ("Plan approved", L6308).
+Rejected: a question that ends at the first pick-nothing answer (the earlier behaviour).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L6265 tool","812182fb:L6268 agent","812182fb:L6308 tool","812182fb:L6426 agent"],"by":["claude-code"]} -->
+
+## D-26822 Round 26 item 3: which-one only for a whole cancel order the grammar reads
+Decision: a which-one question is asked only when a whole cancel order parses in the closed grammar (G1). A cancel-mention that does not parse goes to her mind, with no list and no question.
+Why: the lead's round 26 blind review found a which-one answer given to lines that were not orders (6 of 40 non-orders got which-one, bar 2). The measurement: 120 cancel-mention lines; 12 act today and still act; 8 move from which-one to her mind; 0 orders that act today are lost.
+Rejected: keeping which-one for every cancel-mention (the cause of the 6 of 40).
+Why the plan went to the lead before building: the lead listed seven follow-ups for one more commit, and two of them need new grammar parts.
+Why the order lines are measured before building: the rule that only a whole cancel order gets "which one?" has a cost, since an order the grammar does not read goes to her mind instead of getting "which one?". The agent measures that loss on the order lines from earlier rounds and reports any loss to the lead before building.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["812182fb:L6275 agent","812182fb:L6331 agent","812182fb:L6458 agent","812182fb:L6279 agent"],"by":["claude-code"]} -->
+
+## F-build-26801 Linux swift test after a slot change: signal 11 in RouteMirror from a stale module
+Running swift test --skip-build after changing HandsSlot crashed: "Thread 6 crashed" in RouteMirror calling the slot, "Exited with unexpected signal code 11". Cause: a stale module compiled against the old HandsSlot layout in AmikaCore/.build/debug. What worked: delete AmikaCore/.build/debug/*.build except AmikaCore.build, then swift build --build-tests; the rerun passed 353 tests in 87 suites.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L5669 agent","812182fb:L5677 agent","812182fb:L5678 agent","812182fb:L5683 tool"],"by":["claude-code"]} -->
+
+## D-26823 Round 26: an unpicked answer keeps the which-one question one more turn
+Decision: after a which-one question, an answer that picks nothing goes to her mind and the question waits one more turn (inside 120 s of the first); only a whole selection or 'never mind' acts on that turn. Why: blind round 26 on 2429d63a (fable-review-app), per the commit made at L6949.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L6949 agent","812182fb:L7107 tool"],"by":["claude-code"]} -->
+
+## D-26824 Round 28: 'a'/'an' and 'one of my' cancels are read as 'my'
+Decision: 'a' or 'an' before the noun, and 'one of my <kind>s', are read as 'my'. With several matches she asks which; with one she cancels it; a name is never taken from them. Why: the lead's round 28 classes (article cancels, 'one of my Xs') and bars at L7100; measured 20 of 20 asked, 0 as a name, 39 of 40 picks right.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7100 agent","812182fb:L7136 agent","812182fb:L7181 tool","812182fb:L7314 tool"],"by":["claude-code"]} -->
+
+## D-26825 Round 28: name rules
+Decision: a leading the, a or an is not part of a name; a name too long to keep whole is not kept (she never says a cut name); a weekday right before 'alarm' names it only when another weekday after 'for' or 'on' is its day. Why: the lead's round 28 bars (wrong or cut names 0 of 20) and the lead's weekday-name item.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7100 agent","812182fb:L7171 agent","812182fb:L7414 agent"],"by":["claude-code"]} -->
+
+## D-26826 Round 28: alarms and reminders are said done only on the system's answer
+Decision: an alarm or timer is said cancelled only when the system cancelled it; if iOS refuses, it stays in her list and she says it may still go off. A reminder is booked only on iOS's own answer, awaited up to 10 s; if the answer is late or missing, the reminder is withdrawn and she says nothing is set. Why: the lead's code read of the phone's hands (AlarmKit cancel error and the 1 s booking check, L7343).
+Why: the iPhone-side fixes can't be compiled in this container. Only tests that read the app's source check them here; they first compile in CI's macOS build, and neither has been run on a phone.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["812182fb:L7343 agent","812182fb:L7372 agent","812182fb:L7388 agent","812182fb:L7439 agent"],"by":["claude-code"]} -->
+
+## D-26827 Round 28: 'never mind' during an open question is the hands'
+Decision: while her which-one question is open (120 s, one kept turn), or after a booking or cancel the hands made in the last turn, a whole-utterance 'cancel', 'never mind', 'none', 'neither', 'forget it' or 'leave it' is the hands' and gets 'Okay, I cancelled nothing.'. Otherwise talk-flow's stop rule handles it. Order: crisis verdict, PhoneHands.line, StopPhrase, her mind. Why: the lead's ruling, relayed to talk-flow.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7547 agent","812182fb:L7571 agent"],"by":["claude-code"]} -->
+
+## D-26828 Round 28: Undo within 10 s and confirm before a multi-item cancel
+Decision: a cancel that takes more than one booking asks first; the last hands act can be undone within 10 s ('undo that' or a button on her reply). Why: the lead's addition to round 28 (task #28); the core is drafted but not wired or tested.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7577 agent","812182fb:L7609 agent"],"by":["claude-code"]} -->
+
+## D-26829 Calendar titles in quotation marks in her history, filed per turn
+Decision: a calendar read keeps its titles in quotation marks in her history (HandsReply.historyLine); the spoken line has none. PhoneHands keeps the line per turn (HandsHistory: last 3 kept, read once, cleared by wipe) and phone-turn wires the filing in AmikaPhone/Models/PhoneModel.swift. Why: phone-turn asked for it; PhoneModel.swift is phone-turn's file, and AmikaPhone does not build on Linux.
+Why the turn's id is an optional input to the hands: existing callers don't change.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["812182fb:L6900 agent","812182fb:L6921 agent","812182fb:L7041 agent","812182fb:L7069 agent"],"by":["claude-code"]} -->
+
+## F-build-26802 AmikaPhone does not compile in the Linux container
+AmikaPhone (the iPhone app) is not compiled on this Linux PC; only the AmikaCore Swift package builds here. Changes to AmikaPhone are checked here by source-step tests that read the file text, and compiled only by CI's macOS build. Nothing about them is measured on a phone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L6900 agent","812182fb:L7388 agent","812182fb:L7443 agent"],"by":["claude-code"]} -->
+
+## F-tests-26804 Moving a store call into a helper fails DeleteAllTests
+Moving the reminder store call in Shared/ReminderBooking.swift into a request() helper made everyStoringCallInTheAppsIsAListedStore() fail: Expectation failed: (known.subtracting(found).sorted() → ["Shared/ReminderBooking.swift .add(UNNotificationRequest"]) == []. Keep the call in the form the test lists by name; putting it back that way passed (26 tests in 5 suites).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7460 tool","812182fb:L7471 agent","812182fb:L7472 tool"],"by":["claude-code"]} -->
+
+## D-26830 Round 29: 'that's all' on the answer turn cancels nothing
+Decision: on the answer turn, 'that's all', 'that's it' and a bare 'cancel' cancel nothing; the hands leave them to her mind (talk-flow's StopPhrase runs after PhoneHands.line).
+Why: 'that's all' used to cancel every timer she had listed, because it was read as 'all'. Measured through RouteMirror on a made-up set and reported to talk-flow.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7787 tool","812182fb:L7808 tool","812182fb:L7814 agent"],"by":["claude-code"]} -->
+
+## D-26831 Round 30: two-number times read as hour and minutes; unreadable minutes ask
+Decision: a time said as two numbers with a space, such as '3 45' or '6 05', is read as hour:minutes in AmikaCore HandsReminder.swift and in bridge/reminders.py. When the minutes cannot be read (such as '10 9'), she asks and books nothing, never the hour alone.
+Why: the lead's blind round bug 29-a: '3 45' was booked on the hour, and her line said 'Okay. Alarm set for 3pm.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8088 agent","812182fb:L8108 tool","812182fb:L8142 agent","812182fb:L8154 agent","812182fb:L8166 tool"],"by":["claude-code"]} -->
+
+## D-26832 Round 30: a superlative over alarms on different days picks only when the readings agree
+Decision: 'the earliest one' or 'the latest' over alarms on different days picks one only when the by-hour and by-day readings give the same alarm; otherwise she asks again ('could mean by the hour or by the day').
+Why: the two readings gave different alarms on a made-up set, so the pick could be wrong. The code comment states the same reason.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8401 agent","812182fb:L8405 agent","812182fb:L8532 agent","812182fb:L8533 tool"],"by":["claude-code"]} -->
+
+## D-26833 Round 30: Undo after 10 s changes nothing and she says it is too late
+Decision: 'undo that' more than 10 s after the act changes nothing, and she says it is too late. The Undo button shows that line for the same window.
+Why: the lead's Undo bars for round 30 (the reason is not quoted in the transcript).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8566 agent","812182fb:L8575 agent","812182fb:L8577 tool"],"by":["claude-code"]} -->
+
+## D-26834 Round 30: Undo button placed in phone-turn's ChatView, under the lead's one-edit allowance
+Decision: the Undo button is AmikaPhone/Views/HandsUndoButton.swift, shown beside her last reply line in ChatView (AmikaPhone/Views/PhoneViews.swift) and calling PhoneModel.undoHands(). The Delete All keepRefused() call waits for phone-turn to wire it.
+Why: the lead allowed one bounded UI edit for the Undo button (L8768). The exact lines were sent to phone-turn first (L8760-L8768).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8760 agent","812182fb:L8768 agent","812182fb:L8770 agent","812182fb:L8775 agent"],"by":["claude-code"]} -->
+
+## D-26835 No push of rounds 29 and 30 until the lead says 80d8af19 is merged
+Decision: f280fd06 (round 29) and 855b7db6 (round 30) stay local. Phone-hands pushes only after the lead says 80d8af19 is merged and the gate passes on the final sha.
+Why: the lead's hold, as restated by the agent: 'No push until you say 80d8af19 is merged' (L8066); the agent also wrote 'The lead is holding pushes until 80d8af19 is merged' (L8768).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8059 agent","812182fb:L8066 agent","812182fb:L8768 agent"],"by":["claude-code"]} -->
+
+## F-phone-hands-26801 Apple's AlarmManager.cancel(id:) page does not give the error for an unknown id
+Apple's documentation for AlarmManager.cancel(id:) says it cancels the alarm with the specified ID and deletes it even with a repeating schedule. The page does not say what is thrown for an unknown id; the AlarmError page had no usable text. Not checked on a phone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8284 agent","812182fb:L8285 tool","812182fb:L8287 agent"],"by":["claude-code"]} -->
+
+## F-testing-26800 Source-text tests fail when the PhoneHands source lines they quote change
+Two tests check the text of AmikaPhone/Services/PhoneHands.swift and PhoneHandsAlarmKit.swift: HandsTruthTests.swift thePhoneTakesTheSystemsAnswer and HandsHistoryTests.swift phoneHandsKeepsItByTurnAndDeleteAllEmptiesIt. Any edit to the quoted lines fails them with 'Expectation failed' until the expected text is updated. Seen in the wide Hands filter.
+Tried: a wide Swift filter after round 30 edits. The tool said: 'recorded an issue at HandsTruthTests.swift:44:9: Expectation failed: !((kit → ...'.
+Worked: updating the expected strings in both tests (HandsHistoryTests.swift passed after the update).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8684 tool","812182fb:L8811 tool","812182fb:L8814 agent","812182fb:L8815 tool"],"by":["claude-code"]} -->
+
+## D-26836 Round 30b (33-6): a pick of more than one after 'Which one' is confirmed first
+Decision: after 'Which one should I cancel?', a pick of two or more (or 'both' or 'all') is confirmed by naming each and asking; only his yes cancels them, through HandsTimer.cancelled and HandsAfter's confirmed yes.
+Why: the lead's blind round 30 (33-6) found picks of two or all were cancelled on the turn that picked them, 6 of 6 in the blind round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9419 agent","812182fb:L9431 agent"],"by":["claude-code"]} -->
+
+## D-26837 Round 30b (33-7): Delete All keeps the ledger of refused cancels and shows her line
+Decision: wipeThisPhone() returns PhoneHands.wipe()'s line with no stored property in the PhoneModel extension; keepRefused() saves the ledger again after PhonePrivateFiles.deleteAll(); deleteAllMyData adds the line to its outcome.
+Why: the lead's blind round 30 (33-7): the file sweep removed the ledger wipe() had saved, so after a relaunch the list was empty while the refused alarm could still ring. phone-turn agreed in writing to this shape.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9511 agent","812182fb:L9528 agent","812182fb:L9557 agent"],"by":["claude-code"]} -->
+
+## F-ci-26801 Compile 47710801478 red: HandsUndoButton.swift needs import AmikaCore
+Compile 47710801478 on 24a96f94 failed in the apple job: AmikaPhone/Views/HandsUndoButton.swift could not find 'AmikaSpacing' in scope (AmikaCore's type). Fix: add import AmikaCore (3121ab52). Compile 47714978373 on that fix is green; core-mac passed in both.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9139 tool","812182fb:L9147 agent","812182fb:L9763 tool"],"by":["claude-code"]} -->
+
+## F-ci-26802 MemoryStoreTests release-build p95 timing failed once in CI run 47720153647
+CI run 47720153647 on c3a758c2 failed only in the phone-memory job: MemoryStoreTests 'recall and filing with 10,000 facts and 5,000 turns: p95 at most 20 ms each (release build)' failed after 33.835 seconds. Not yet checked whether it repeats or is load-sensitive.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10081 tool"],"by":["claude-code"]} -->
+
+## F-testing-26801 DeleteAllDuringLearnTests failed once under the full parallel run
+DeleteAllDuringLearnTests (the Delete All mid-call test) failed once in a full parallel swift test run, where it took about 18 s, and passed 2 of 2 when run alone with --filter DeleteAllDuringLearn. Treated as load-sensitive; not measured further.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9682 tool","812182fb:L9693 tool","812182fb:L9696 agent"],"by":["claude-code"]} -->
+
+## F-tools-26804 Bash tool moves commands past 120 s to background
+Replaces F-tools-97205.
+
+Replaces F-tools-39.
+
+Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
+Unsure (self-check): The note says the Bash tool moves foreground commands to the background at a fixed 600 s maximum, and quotes a 600 s notice for a HomeBisect run; the transcript shows a 120 s limit on a call with no timeout (L9758) and a 600 s limit only on a call that set a 600000 ms timeout (L9789), and no HomeBis The transcript: "Command did not complete within its 120s timeout and was moved to the background" (L9758, L9789).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9758 tool","812182fb:L9789 tool"],"by":["claude-code"]} -->
+
+## D-26838 '12 on a day's night' asks back on the iPhone; the Bridge still books the start of that day
+Decision: on the iPhone, a time like '12 on friday night' or 'friday night at 12:40' asks back: 'Did you mean midnight going into Saturday, or noon on Friday?' and sets nothing. It never books the start of that day. The Bridge is unchanged and still books the start of Friday; this is recorded in docs/KNOWN_ISSUES.md.
+Why: the reviewer's ask (item 37-C) was a closed form ('12' or '12:mm' with a day and 'night'); the Bridge has no ask-back for times.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10252 agent","812182fb:L10380 agent","812182fb:L10377 agent"],"by":["claude-code"]} -->
+
+## D-26839 'night' is a time word, as 'evening' already is
+Decision: 'night' is added to the time-word list in both AmikaCore/Sources/AmikaCore/HandsReminder.swift and amika-watch-bridge/bridge/reminders.py, so 'remind me at 11 on friday night to text Priya' books Friday 23:00.
+Why: before this change that sentence booked nothing on both iPhone and Bridge, while the same sentence with 'evening' booked; 'night' was missing from the list.
+Rejected: not stated.
+Why: the fix is made in the same commit because adding "night" to both `timeWord` lists is a small fix in the same closed list.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["812182fb:L10319 tool","812182fb:L10324 tool","812182fb:L10327 agent","812182fb:L10336 agent"],"by":["claude-code"]} -->
+
+## F-build-26803 Compile 47726355181 apple job failed on 'brain' scope in PhoneModel.swift
+The apple job failed with: PhoneModel.swift:726:9: error: cannot find 'brain' in scope. undoHands in AmikaPhone/Models/PhoneModel.swift called brain.file(...), but 'brain' is a local in another function. Fix: PhoneBrain.shared.file(...). Fixed in 82c504af; Compile 47734033552 on a675cfca passed apple.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10148 tool","812182fb:L10132 agent","812182fb:L10216 tool","812182fb:L10442 agent"],"by":["claude-code"]} -->
+
+## F-testing-26802 DeleteAllDuringLearnTests can fail under a loaded parallel run
+DeleteAllDuringLearnTests.swift:113 ('On her mind's governor: Delete All mid-call stores no row...') failed with `!FileManager.default.fileExists(atPath: folder.path)` returning false (the /tmp/amika-deleteall-learn-<uuid> folder still existed). It took 18.6 s in a loaded wide-filter parallel run and passed 2/2 alone in 0.9 s. Reported to the lead, which routes it to phone-turn.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10117 agent","812182fb:L10225 tool"],"by":["claude-code"]} -->
+
+## D-26840 Ask-back reader is a separate function, not part of the reminder answer
+Decision: the ask-back reader is a new function (reminders.ask_back in the Bridge; HandsReminder askBack in AmikaCore, file HandsAskBack.swift). reminders.answer() and every reminder row are unchanged, and 'ask me ...' sentences return nothing from the reminder reader.
+Why: the Mac's chat would otherwise start answering 'ask me ...' sentences itself instead of her brain.
+Rejected: not stated.
+Why: several points of the lead's contract did not fit as written, so the agent sent them to the lead before building; nothing back from the lead changed the separate-function plan.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["812182fb:L10526 agent","812182fb:L10708 agent","812182fb:L10525 agent"],"by":["claude-code"]} -->
+
+## F-hands-26802 ask_back read 'at 10 9' as 10pm with the thing '9 how it went'
+Tried: the first ask_back reader on 'ask me at 10 9 how it went' returned `Okay. I'll ask you at 10pm 9 how it went.` (kind 'ask_back', thing '9 how it went'), so the set's cannot row failed. Fixed by adding _ASK_UNREADABLE in bridge/reminders.py and HandsReminder.unreadable (AmikaCore): minutes she cannot read now give the cannot line. After the fix ask_back returns `I can't set that check-in yet.`, and the 1358 ask-back vectors agree in both languages.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10612 tool","812182fb:L10617 agent","812182fb:L10618 tool"],"by":["claude-code"]} -->
+
+## F-tools-26805 memory/REPORT.md add/add merge conflict on the lead's merge
+Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-hands gave `CONFLICT (add/add): Merge conflict in memory/REPORT.md`. Resolved by taking the lead's copy (git checkout --theirs), since the notes tool regenerates REPORT.md. Merge commit 89c0c0ad.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10492 tool","812182fb:L10497 agent","812182fb:L10502 tool"],"by":["claude-code"]} -->
