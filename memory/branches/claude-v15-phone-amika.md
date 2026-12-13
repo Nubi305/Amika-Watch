@@ -176,7 +176,7 @@ Probe 47637934285 named AmikaPhoneUITests/LabUITests/testLabPassesTheAccessibili
 ## F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat)
 Bash until-loops that wait for a check file with timeout 590000 or 600000 were moved to the background: 'Command did not complete within its 600s timeout and was moved to the background'. Use a background wait (run_in_background) and read its output file, as F-tools-17700 and F-tools-50 say.
 
-<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6736 tool","01e77706:L6758 tool","01e77706:L6904 tool","01e77706:L6988 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6736 tool","01e77706:L6758 tool","01e77706:L6904 tool","01e77706:L6988 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## D-97207 Probe refuses a test name that matches no test; a named test that never starts fails the Compile
 Decision: compile_probe.py refuses an undeclared class or method before the run; compile.yml has a new step "Probe (every named test started)" that fails with 'named but never started' when a requested test never ran (`--started` mode in compile_probe.py).
@@ -212,3 +212,23 @@ At accessibility XXXL the Lite banner is about 406 pt tall on every tab. It is r
 The lead's nightly 49032989540 showed that SettingsNav.open's one-way swipeUp lost rows 3 and 4 at accessibilityXXXL. The fix replaces it with AmikaPhoneUITests/Reach.swift (short held drags both ways, direction from frame, hint or end-of-list). Fixed in the working tree; not yet committed or measured in CI.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-97209 KeepMemory export sheet is reached with Reach, not swipeUp
+Decision: in AmikaPhoneUITests/KeepMemoryUITests.swift the export sheet's confirm, failure line and cancel are reached with Reach (short drags either way), not a swipeUp loop.
+Why: the commit says it is the same one-way swipeUp fault as SettingsNav (nightly 49032989540), inside the export sheet at the largest size. The lead approved it as a test-only follow-up (L7626).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7564 agent","01e77706:L7621 agent","01e77706:L7626 agent"],"by":["claude-code"]} -->
+
+## F-ci-97205 Key-path guard rejects `\.identifier` in UI tests
+The scripts pytest guard test_ui_tests_use_no_key_paths_to_element_properties (.github/scripts/test_art_proof.py) fails check_all with `AssertionError: SettingsNav.swift: ['(\\.identifier)']; use a closure such as map { $0.label }`. Write `map { $0.identifier }` instead of a key path in AmikaPhoneUITests. Fixed in SettingsNav.swift (L7419); check_all then exited 0 (L7462).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7415 tool","01e77706:L7419 agent","01e77706:L7420 tool"],"by":["claude-code"]} -->
+
+## D-97210 Lite line stacks at accessibility sizes; LiteLineReport prints its height
+Decision: at accessibility text sizes the Lite line in AmikaPhone/Views/SetupViews.swift stacks: the line takes the full width and Download sits under it. AmikaPhoneUITests/LiteLineReport.swift prints AUDIT-LITE-LINE (the line's height against the window, and the drawn text lines against its frame) in DynamicType's clipped audits and in SettingsNav's miss dump.
+Why: side by side, the line wrapped in half the width and took 406 pt above every tab at accessibilityXXXL (nightly 49032989540, Pair).
+Rejected: not stated.
+Not measured: no run on this code yet.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7631 agent","01e77706:L7632 tool","01e77706:L7635 agent"],"by":["claude-code"]} -->
