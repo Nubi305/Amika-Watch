@@ -5147,3 +5147,36 @@ Why: the lead's message: 'Agreed as you planned: no second Compile.' and 'a docs
 Rejected: a second Compile on the merged sha, which the lead had offered to approve first.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4156 tool","8bf8fdb8:L4201 tool"],"by":["claude-code"]} -->
+
+## D-1836 his-life round 54b2: a month is named only from his ask or a row matched to it
+Decision: in her recall reply, a month name is backed only by a date in his asking line or in the held rows matched to his ask. An unrelated held row's numeric date grounds nothing.
+Why: the reviewer's blind round 60 and the lead's ruling 60-1: 'My dentist is on 2027-03-14.' backed 'It's in March.' for 'When's my sister's birthday?'.
+Rejected: not stated.
+Why: the agent's pre-build check found that its measurement sets show no change from the month fix, so the fix was built into both versions without changing those measurements.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10496 agent","3534add4:L10497 tool","3534add4:L10516 agent","3534add4:L10517 tool","3534add4:L10524 tool","3534add4:L10550 agent","3534add4:L10558 tool","3534add4:L10502 agent"],"by":["claude-code"]} -->
+
+## D-1837 his-life D-468 (1): a dot between two digits is never a sentence end
+Decision: `_SENTENCE` in `amika-brain/amika_brain/recall_care.py` and `BrainRules.recallSentence` in `AmikaCore/Sources/AmikaCore/BrainRules.swift` start with \d\.(?=\d) (unverified), so a dot between two digits sits inside a number ('2.7 km', '4.50', '7.30', '3.2.1' stay whole).
+Why: the old splitter cut at every full stop, so 'about 2.7 km long.' came out as '7 km long.' and held values such as '99 a month.' were cut (7 recorded rows changed). Commit 14c3c2a, local.
+Rejected: not stated.
+Why: the decimal-point bug was already in the splitter before 54c, and it shows up more often once the 54c check opens more questions, so it is fixed now.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10840 agent","3534add4:L10886 tool","3534add4:L10900 tool","3534add4:L10920 tool","3534add4:L11027 agent"],"by":["claude-code"]} -->
+
+## D-1838 his-life: merge the lead's a0925e31 before the next sha
+Decision: merged the lead's pushed head a0925e31 (batch 24, with 54b2) into claude/v15-his-life as 6b82a283 (local, not pushed). The modify/delete conflict on `memory/branches/claude-v15-his-life.md` was resolved by keeping the branch's file.
+Why: the lead's message: 'Merge it before the next sha.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10864 tool","3534add4:L10867 tool","3534add4:L10876 tool"],"by":["claude-code"]} -->
+
+## D-1839 54c stays off the branch until the lead rules; if the third set misses, 54c closes
+Decision: 54c draft 2 is not committed to claude/v15-his-life until the lead rules on the typed-row gate idea and the third fresh set meets the bars. If it misses, 54c closes with a KNOWN_ISSUES line carrying both fresh sets' counts, and the class goes to phone-eval's per-rule counters. Class b (a derived value, no total word, no matched row) is the structural round after, design first.
+Why: the lead's message: 'If that misses too, 54c closes'; the agent had already sent the lead one untested idea for a ruling (L10840).
+Rejected: not stated.
+Why: the first 54c draft missed two of the lead's bars on the fresh set of 95: wrong values cut was 14 of 20 (bar at least 18), and general-knowledge answers changed was 4 of 20 (bar at most 2).
+Why a third fresh set is needed: the draft was written against the first set of 95 and fixed on what was seen there, so its scores on that set (20, 1, 0, 0) are tuned and were not counted as a result.
+Why the draft missed: most wrong values were bare noun phrases with no question word and no "?" (such as "gym locker combo"), and "again" in "Mira's wedding date again?" blocked the check; general answers changed because the check opened on a noun with no article, a lower-case famous name, a conversion, and "in the world" questions.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10840 agent","3534add4:L10864 tool"],"by":["claude-code"]} -->

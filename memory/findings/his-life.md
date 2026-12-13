@@ -301,3 +301,24 @@ Why: his-life's own judge set (nomy54c2), read once after the draft froze; its f
 his-life 4c (b8472a6e) failed the blind set. Only its recall-said run 47659851884 and heldout run 47659860030 were kept; report recall-said and mem-h2 as 4c with her real mind. Round 5 sha pending.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-his-life-1838 54c draft 1 (no-my thing gate) misses general and wrong bars on a fresh stranger's set
+Draft asks_thing (closed parts: ask part, not a kind _K_KIND, not a norm _K_NORM, names given, a row shares a key; before tier 2) on nomy54c2: wrong cut 1->14/20 (bar 18), right lost 0/15, general changed 0->4/20 (bar 2), ordinary 0/40. Misses: bare lowercase noun-phrase asks with no ask part; 'again' in _P_CLAUSE blocks the verbless-? test; general opened on a bare mass noun, a lowercase famous name, a conversion 'X to Y?', a superlative 'in the world'. Tier 1 trim splits at a decimal point ('2.7' -> '7 km long.'). Patch kept at scratchpad r54/54c_draft1.patch, not on the branch. Reported to the lead; holding.
+Why: Measured once on nomy54c2 after the draft froze; nomy54c was tuned on
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-his-life-1839 54c draft 1 missed two bars on a fresh 95-case set (not merged)
+Draft 1 (the no-'my' thing gate) on the fresh set `amika-brain/tests/fixtures/his_life_nomy54c2.json` (95 cases, written by a separate agent): wrong values cut 14 of 20 (bar at least 18: missed; before 1 of 20); right values lost 0 of 15 (bar at most 1: met); general-knowledge answers changed 4 of 20 (bar at most 2: missed; before 0 of 20); ordinary answers changed 0 of 40 (met).
+Causes: most wrong values were bare noun phrases with no question word and no '?' ('gym locker combo'); 'again' in 'Mira's wedding date again?' blocked the check. General answers were opened by a noun with no article ('how much caffeine in coffee'), a lower-case famous name, a conversion ('cat years to human years?') and an 'in the world' question.
+Draft saved as `/tmp/claude-0/s/582874239977/scratchpad/r54/54c_draft1.patch`; not on the branch. The draft was tuned on the first set, so its scores there are not a result.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10840 agent","3534add4:L10837 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1840 54c draft 2 (typed-row gate) frozen: tuned-set counts, third set pending
+Draft 2 adds a closed map from ask word to value type (time, date, price, code and similar). The check opens only when a row the user gave holds a value of that type; a clock time counts as the time type, not as a number (the number check runs on `rc._times(rc.straight(row).lower())`).
+Frozen as `/tmp/claude-0/s/582874239977/scratchpad/r54/thing2_frozen.py` (sha1 a3960db28e0d69c43b657d35af4477b3e15f6d6e).
+Counts on sets it was tuned on (not a result): `his_life_nomy54c.json` wrong_nomy changed 19 of 20, right_nomy 1 of 15, general_overlap 0 of 20, ordinary_nomatch 0 of 40; `his_life_heldwrong54.json` wrong_clean 10 of 10, right_noisy 0 of 15, true_noisy 0 of 15; his_life_derive54b.json (unverified) no worse than the lead's gate.
+A third stranger set is being written by agent a500e98ac5c35b61b and is read once.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10985 tool","3534add4:L10995 tool","3534add4:L11007 tool","3534add4:L11016 tool","3534add4:L11022 agent","3534add4:L11024 tool","3534add4:L11027 agent"],"by":["claude-code"]} -->

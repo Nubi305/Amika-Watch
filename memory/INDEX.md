@@ -42,7 +42,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-014 Run the brief at the start of each day's work; open several notes with one show
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
-- `decisions.md`: 744 decisions
+- `decisions.md`: 748 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -787,6 +787,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-470 54c: frozen draft 2 goes to a blind round as 54c2 and merges under no-worse; no draft 3; class b starts with shown work
   - D-2422 Ways-in round 57 follow-up pushed before its own Compile, after the lead's batch 21
   - D-2423 Ways-in follow-up: docs-only merge after the lead's batch 24, no second Compile
+  - D-1836 his-life round 54b2: a month is named only from his ask or a row matched to it
+  - D-1837 his-life D-468 (1): a dot between two digits is never a sentence end
+  - D-1838 his-life: merge the lead's a0925e31 before the next sha
+  - D-1839 54c stays off the branch until the lead rules; if the third set misses, 54c closes
 - `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1479,7 +1483,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-11 Round 37-C (phone-hands 2a136b5f): every merge bar met on the same 227 lines
   - F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
   - F-hands-48000 HandsCalendar.line reads event titles aloud word for word
-- `findings/his-life.md`: 56 findings
+- `findings/his-life.md`: 59 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
@@ -1536,6 +1540,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-his-life-1837 Fifth stranger's set after 54b: right values changed 1 to 3 of 20
   - F-his-life-17 54c first try on a fresh stranger's 95: wrong value cut 1 to 14 of 20 and general-knowledge changed 0 to 4 of 20, both b
   - F-his-life-48000 his-life 4c (b8472a6e) failed blind; only recall-said and heldout runs kept
+  - F-his-life-1838 54c draft 1 (no-my thing gate) misses general and wrong bars on a fresh stranger's set
+  - F-his-life-1839 54c draft 1 missed two bars on a fresh 95-case set (not merged)
+  - F-his-life-1840 54c draft 2 (typed-row gate) frozen: tuned-set counts, third set pending
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
