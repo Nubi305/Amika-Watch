@@ -1279,3 +1279,15 @@ Why: true-word's fb587b50 adds said(crisis:) (backstop on every unasked turn, ga
 Build of AmikaCore/Tests/AmikaCoreTests/LiteDraftTests.swift failed with: incorrect argument label in call (have 'seed:', expected 'state:'); cannot convert value of type 'Duration' to expected argument type 'Int'; and call can throw, but it is not marked with 'try' and the error is not handled, inside #expect. Fixed by using SplitMix(state:), reducing with an explicit closure, and reading the throwing value before #expect.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20669 tool","722d2df1:L20678 agent"],"by":["claude-code"]} -->
+
+## D-17761 Lite honesty follow-up: one Compile, requested by a REQUEST.md-only push
+Decision: the code of the Lite honesty follow-up goes up first as 1bd8d78a with `[skip ci]`; then `docs/compile/REQUEST.md` alone is pushed with no `[skip ci]`, probing `AmikaPhoneUITests/DeleteAllUITests`. That push is the one Compile for this sha.
+Why: the lead's order: "merge the lead fdfd29cb yourself, run the full gate, push the code with a [skip ci] head, then push docs/compile/REQUEST.md alone (no [skip ci]) with probe: AmikaPhoneUITests/DeleteAllUITests. That is your ONE Compile."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20871 tool","722d2df1:L20916 tool","722d2df1:L20921 tool","722d2df1:L20923 agent"],"by":["claude-code"]} -->
+
+## F-merge-17704 Merging the lead's fdfd29cb conflicts on memory/branches/claude-v15-phone-turn.md (modify/delete)
+Merging the lead's fdfd29cb into claude/v15-phone-turn gave `CONFLICT (modify/delete): memory/branches/claude-v15-phone-turn.md deleted in fdfd29cb and modified in HEAD`. Resolved by keeping this branch's version (git add, then commit as 1bd8d78a with `[skip ci]`). No source file conflicted, including BrainTurn.swift and PhoneModel.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20874 tool","722d2df1:L20878 agent","722d2df1:L20879 tool"],"by":["claude-code"]} -->
