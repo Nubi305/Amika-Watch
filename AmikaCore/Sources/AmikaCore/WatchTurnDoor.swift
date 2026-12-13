@@ -149,9 +149,14 @@ public struct WatchTurnDoor {
     /// Find 1: the Talks from during the wipe that no chunk came for in ChunkAssembler.startTimeout: each is over
     /// here and gets the fixed line once (PhoneModel.checkAssemblers).
     public mutating func refusedDue(at now: TimeInterval) -> [(id: String, sessionId: String)] {
+        // Reviewer 59-1: an id can be on the clock and in `assemblers` at once (a resend or talk_start after the wipe
+        // began, before wipeAssemblers); whatever answered it first (wipeAssemblers' late line, its last chunk, a
+        // Stop, a timeout) put it in `finished`, and a finished id gets no second line. One check here covers them all.
+        refusing = refusing.filter { !finished.contains($0.key) }
         let due = refusing.filter { now - $0.value.heardAt >= ChunkAssembler.startTimeout }.keys.sorted()
         return due.map { id in
             let sessionId = refusing.removeValue(forKey: id)?.sessionId ?? ""
+            assemblers[id] = nil  // and the other way round: its line went, so wipeAssemblers has nothing of it
             finished.insert(id)
             return (id, sessionId)
         }

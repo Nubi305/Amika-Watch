@@ -28,6 +28,16 @@ import Testing
 /// Scripted runs first: each interleaving the reviewer found in rounds 32 to 53 that a Watch turn can meet. Then
 /// seeded runs: the seeds are fixed and printed; a failure prints its seed and the shortest script that still fails
 /// (steps dropped one at a time). AMIKA_INTERLEAVINGS=<count> runs that many seeds instead of the gate's count.
+/// Replayed since reviewer 59-2: a resend carries the Watch's send time (the Watch stamps a resend with now), a lost
+/// talk_start, a lost Text (the Watch ends it itself), a Talk none of whose messages reached the iPhone (the Watch
+/// gives up), and two chunks of a Talk arriving in the other order. The Watch resends only for its current Talk
+/// (WatchViewModel: chunkMissing where id == talkId; a new Talk or its own Delete All changes that) and only what the
+/// iPhone asked for. With that Watch, 2000 seeds do not reach 59-1 without its fix (named runs and
+/// WatchTurnDoorOneLineTests' door property do). Still not
+/// replayed: a Watch clock that runs ahead of or behind the iPhone's (WatchTurnDoorOneLineTests drives the door alone
+/// with one), a lost Stop, a Text or talk_start sent twice, a resend the Watch makes before the iPhone asked, and
+/// messages of different turns arriving at the same instant. Reviewer 59-3 stays as it is: a failing seed is not
+/// replayed by name; the printed seed and shortest script are the durable record (paste the script into a named run).
 /// Not covered here: a Watch Look (36-3) and the iPhone's own door queue (39-1, 46-3, 48-5), which no Watch Talk or
 /// Text goes through. Timing on a locked phone: not measured. Every text is made up.
 @Suite struct WatchTurnInterleavingTests {
@@ -50,8 +60,11 @@ import Testing
         case text(crisis: Bool)
         /// The next message of the n-th turn that still has one in flight arrives (each turn's messages keep order).
         case arrive(Int)
-        /// That next message is a chunk, and it is lost (the Watch sends it again when the iPhone asks).
+        /// That next message is lost: a chunk (the Watch sends it again when the iPhone asks), a talk_start (the chunks
+        /// still come), or a Text (nothing comes; the Watch gives up at TalkMachine.giveUpAfter and shows Retry).
         case lose(Int)
+        /// The next two chunks of the n-th Talk arrive in the other order.
+        case swap(Int)
         /// The n-th Talk's last chunk comes again (a resend, as when the iPhone asked for it late).
         case again(Int)
         /// The Watch stops the n-th Talk (talk_interrupted follows its chunks).
@@ -81,6 +94,7 @@ import Testing
             case .text(let crisis): ".text(crisis: \(crisis))"
             case .arrive(let n): ".arrive(\(n))"
             case .lose(let n): ".lose(\(n))"
+            case .swap(let n): ".swap(\(n))"
             case .again(let n): ".again(\(n))"
             case .stop(let n): ".stop(\(n))"
             case .tick(let n): ".tick(\(n))"
@@ -139,6 +153,13 @@ import Testing
         var stoppedByWatch: Set<String> = []
         var watchWipes: [TimeInterval] = []
         var lostAtRelaunch: Set<String> = []
+        /// Texts lost on the way (sendMessage): the Watch ends them itself (TalkMachine.giveUpAfter, Retry).
+        var lostOnTheWay: Set<String> = []
+        /// The Watch's talkId: it resends a chunk only for this turn (WatchViewModel: chunkMissing where id == talkId);
+        /// a new Talk replaces it and the Watch's own Delete All (wipeThisWatch) empties it.
+        var watchTalk: String?
+        /// The Talks the iPhone has asked a chunk of: only those can be resent (`.again`, a resend that comes late).
+        var askedFor: Set<String> = []
         var wipedTurns: Set<String> = []
         var ends: [String: Int] = [:]
         var refusals: [String: Int] = [:]
@@ -209,6 +230,7 @@ import Testing
                 let count = max(1, min(n, 6))
                 let id = String(format: "turn-%04d", turns.count)
                 turns.append(Turn(id: id, createdAt: now, text: nil, chunks: count))
+                watchTalk = id
                 queues.append([.start(id: id, startedAt: now)] + (0..<count).map { .chunk(Self.talkChunk(id, $0, of: count, at: now)) })
             case .text(let crisis):
                 let id = String(format: "turn-%04d", turns.count)
@@ -219,15 +241,24 @@ import Testing
                 let open = queues.indices.filter { !queues[$0].isEmpty }
                 if !open.isEmpty { receive(queues[open[n % open.count]].removeFirst()) }
             case .lose(let n):
-                let open = queues.indices.filter { if case .chunk = queues[$0].first { true } else { false } }
-                if !open.isEmpty { queues[open[n % open.count]].removeFirst() }
+                let open = queues.indices.filter {
+                    switch queues[$0].first { case .chunk, .start, .text: true; default: false }
+                }
+                if !open.isEmpty {
+                    let i = open[n % open.count]
+                    if case .text = queues[i].removeFirst() { lostOnTheWay.insert(turns[i].id) }
+                }
+            case .swap(let n):
+                let open = queues.indices.filter { queues[$0].count >= 2 && queues[$0].prefix(2).allSatisfy { if case .chunk = $0 { true } else { false } } }
+                if !open.isEmpty { queues[open[n % open.count]].swapAt(0, 1) }
             case .again(let n):
                 // The Watch sends a chunk again only when the iPhone asks; an app launched since never asked for one
                 // of a turn from before it.
-                let talks = talkTurns().filter { turns[$0].createdAt > lastLaunch }
+                let talks = talkTurns().filter { askedFor.contains(turns[$0].id) && turns[$0].id == watchTalk }
                 if !talks.isEmpty {
                     let t = turns[talks[n % talks.count]]
-                    queues[talks[n % talks.count]].append(.chunk(Self.talkChunk(t.id, t.chunks - 1, of: t.chunks, at: t.createdAt)))
+                    // Reviewer 59-2: a resend carries the Watch's send time (it stamps a resend with now), not the turn's.
+                    queues[talks[n % talks.count]].append(.chunk(Self.talkChunk(t.id, t.chunks - 1, of: t.chunks, at: now)))
                 }
             case .stop(let n):
                 let talks = talkTurns().filter { !stoppedByWatch.contains(turns[$0].id) }
@@ -316,9 +347,10 @@ import Testing
                     break
                 case .requestRetransmit(let indices):
                     // The Watch sends a chunk it already sent again (SentVoiceChunks); an index it never sent is ignored.
-                    guard let i = turns.firstIndex(where: { $0.id == due.id }) else { break }
+                    askedFor.insert(due.id)
+                    guard due.id == watchTalk, let i = turns.firstIndex(where: { $0.id == due.id }) else { break }
                     for index in indices where index < turns[i].chunks {
-                        queues[i].append(.chunk(Self.talkChunk(due.id, index, of: turns[i].chunks, at: turns[i].createdAt)))
+                        queues[i].append(.chunk(Self.talkChunk(due.id, index, of: turns[i].chunks, at: now)))  // 59-2
                     }
                 case .complete, .proceedWithGaps:
                     answers.append(Answer(id: due.id, text: nil))  // Task { await answerAudio }
@@ -405,6 +437,7 @@ import Testing
                 for talk in door.wipeAssemblers(at: now) { refuse(talk.id, typed: nil, late: true) }
             case 3:
                 watchWipes.append(now)  // delete_all reaches the Watch: its turn under way ends there
+                watchTalk = nil
             default:
                 if door.wipeEnds() {
                     marker.pending = false
@@ -433,6 +466,7 @@ import Testing
             answers = []
             runs = []
             lastLaunch = now
+            askedFor = []  // the new process has asked for nothing
             let marker = marker
             door = WatchTurnDoor(marker: { marker.pending })
             link = Link(folder: folder, defaults: WatchTurnInterleavingTests.defaults)  // the kept reply from its file
@@ -506,7 +540,8 @@ import Testing
                 }
             }
             for turn in turns where (ends[turn.id] ?? 0) == 0 {
-                let watchEnded = stoppedByWatch.contains(turn.id) || lostAtRelaunch.contains(turn.id)
+                let watchEnded = stoppedByWatch.contains(turn.id) || lostAtRelaunch.contains(turn.id) || lostOnTheWay.contains(turn.id)
+                    || (turn.text == nil && lastHeard[turn.id] == nil)  // nothing of it reached the iPhone: the Watch gives up
                     || watchWipes.contains { $0 > turn.createdAt }
                 if !watchEnded { fail("a", "turn \(turn.id) never ended") }
             }
@@ -602,6 +637,7 @@ import Testing
             (4, { .text(crisis: Int.random(in: 0..<3, using: &$0) == 0) }),
             (40, { .arrive(Int.random(in: 0..<8, using: &$0)) }),
             (2, { .lose(Int.random(in: 0..<8, using: &$0)) }),
+            (2, { .swap(Int.random(in: 0..<8, using: &$0)) }),
             (2, { .again(Int.random(in: 0..<8, using: &$0)) }),
             (2, { .stop(Int.random(in: 0..<8, using: &$0)) }),
             (8, { .tick(Int.random(in: 1...12, using: &$0)) }),
@@ -688,6 +724,14 @@ import Testing
         // made its last chunk "said before" that run, and it was answered again with the late line.
         let world = Self.passes("find 1", [.wipe, .wipeStep(2), .wipeStep(1), .talk(chunks: 4), .wipeStep(1), .arrive(6), .wipeStep(0), .wipe])
         #expect(world.texts(0).count == 1)
+    }
+
+    @Test func r59_1_aResendAfterTheWipeBeganBeforeWipeAssemblersGetsOneLine() {
+        // The last chunk came, the middle one was lost; Delete All began; the iPhone asked and the Watch's resend
+        // (stamped with its send time, 59-2) arrived before wipeThisPhone reached wipeAssemblers.
+        let world = Self.passes("59-1", [.talk(chunks: 3), .arrive(0), .arrive(0), .lose(0), .arrive(0), .wipe,
+                                         .tick(6), .arrive(0), .wipeStep(0), .wipeStep(0), .tick(12)])
+        #expect(world.got.filter { $0.id == world.turns[0].id }.count == 1)
     }
 
     @Test func find2_seed5eed04f6Passes() {

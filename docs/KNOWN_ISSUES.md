@@ -298,10 +298,22 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   last chunk (WatchTurnDoor.droppedFor), then forgotten at the next Watch message or 0.5 s check (find 2). The door's
   FinishedTalks, its 5 s clocks and wipeStartedAt live in memory only: not reachable today (the Watch sends by
   sendMessage, nothing survives a relaunch); becomes reachable if a queued transfer is ever used for a Talk.
-  None of the Watch-turn rules during Delete All is measured on a device or in the simulator job: no iPhone UI test
-  drives a Watch Talk (the simulator job runs no Watch), so they are covered by the Linux tests only
-  (WatchTurnInterleavingTests, WatchTurnDoorMoveTests, Round42/46/48/49WipeTests, Round52KeptReplyTests,
-  Round53FixedLineAgainTests).
+  One fixed line per Watch turn id, whatever the order: a turn answered by wipeAssemblers' late line, its last chunk,
+  a Stop or a timeout gets nothing from the 5 s clock, and a turn the clock answered has nothing left for
+  wipeAssemblers (reviewer 59-1). What is not measured about all of this (reviewer 59, the whole of it):
+  (a) PhoneModel's glue (handle, checkAssemblers, refuseDuringWipe, an answer's stages, the wipe's) is run by no test
+  anywhere: on Linux, tests run the door (WatchTurnDoor) and a hand-written replay of that glue
+  (WatchTurnInterleavingTests), and pin PhoneModel's lines as text; no iPhone UI test drives a Watch Talk (the
+  simulator job runs no Watch). (b) The 5 s line and the 60 s age hang on the app's 0.5 s timer: while the app is
+  suspended (locked phone, background) it does not fire, and the line comes at the next wake. (c) "Said before the
+  wipe" compares the Watch's clock (its stamp on a message) with the iPhone's; the difference between the two is not
+  measured. (d) The door's new times use the wall clock (Date), so a clock change moves the line and the age
+  (reviewer 59-4). A monotonic clock is a small change: the `at:` values PhoneModel hands the door, on five lines
+  (chunk, add, talkStart, the timer's `now` for poll and refusedDue, wipeAssemblers), would read
+  ProcessInfo.systemUptime instead, while wipeStartedAt and the Watch's stamps stay wall-clock; not built (more than
+  three lines), and systemUptime does not count the time the phone sleeps. (e) What the Watch shows when a fixed line arrives after it has given up on the turn (40 s, Retry):
+  not checked. Linux tests that cover the door: WatchTurnInterleavingTests, WatchTurnDoorOneLineTests,
+  WatchTurnDoorMoveTests, Round42/46/48/49WipeTests, Round52KeptReplyTests, Round53FixedLineAgainTests.
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
   flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).
