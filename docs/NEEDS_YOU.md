@@ -193,3 +193,10 @@ Anything on a device; a reminder's actions on a locked iPhone; the mirrored Watc
 screens on a real iPhone and Watch (the app code is parsed here, not compiled: the one Compile is asked of the lead);
 Dynamic Type at AX5, VoiceOver and Reduce Motion on the list. The old-build side of the Watch decode is shown
 by this build's decoder default (any type it does not list is `.unknown`), not by running an older build.
+
+What the simulator runs: on the iPhone, `AmikaPhoneUITests/NeedsYouUITests` (the list with one item of each kind and
+the audit, the Home row absent at 0, Approve / Deny / an expired card), green in Compile 49066701559. On the Watch,
+`AmikaWatchUITests/NeedsYouWatchUITests` (Home's row, one item of each kind with its wrist answers, Done, the approval
+card opened again from the list): it runs in ci.yml's apple-watch job, which runs every Watch UI test on the lead's
+runs, and not as a Compile probe, which takes iPhone test names only (`compile_probe.py`); a Compile builds it with the
+Watch's tests but does not run it. Not measured until the lead's next apple-watch run.
