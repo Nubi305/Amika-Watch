@@ -372,3 +372,21 @@ Replaces F-phone-2600.
 `LockScreenWords` (the 'Keep her words off the locked screen' setting, key `amika.keepWordsOffLockScreen`, hidden body `Amika has a word for you.`) was defined in AmikaCore/Sources/AmikaCore/SpeaksFirst.swift on origin/claude/v15-speaks-first only. Merged 2026-12-13 into the speaks-first branch as 5861e4af (local, not pushed): `keepOffKey` is declared once in AmikaCore/Sources/AmikaCore/LockScreenWords.swift, and SpeaksFirst.swift's `LockScreenWords` became an extension (hiddenBody, body) that joins it. NeedsYou reads the same key.
 
 <!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6046 agent","e16b16d4:L6051 agent","e16b16d4:L6066 agent"],"by":["claude-code"]} -->
+
+## D-2230 Speaks-first round 7 errs late on purpose
+Decision: an evening word or a time she can't read counts as 21:00, and a thing with no known end lasts 2 hours, so a late-afternoon thing said as 'tonight' is asked about the next morning.
+Why: the lead's sentence, added to KNOWN_ISSUES; the next morning is the safe side.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6170 agent","e16b16d4:L6235 tool"],"by":["claude-code"]} -->
+
+## D-2231 Round 7 Compile waits for the lead's yes
+Decision: the agent does not dispatch a Compile on d5160a62 until the lead says yes; it asked the lead first.
+Why: the merge changed two iPhone app files (Notifications.swift and HeartRelay.swift) that no Mac has built together yet. Quoted from the message to the lead: "Do you want one Compile on d5160a62? I won't dispatch without your yes."
+Rejected: dispatching the Compile without asking.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6241 agent"],"by":["claude-code"]} -->
+
+## F-build-2204 Full check_all after a big merge can crash the AmikaCore step with a glibc malloc assertion
+After the merge of ce1639ba into claude/v15-speaks-first, check_all's AmikaCore step failed with `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed` and check_all printed only `FAILED: AmikaCore swift test`. What worked: `rm -rf AmikaCore/.build` then a full check_all passed (3181 tests in 587 suites, 1 known issue). The stale build was the cause, as F-build-48001 and F-ci-2600 record.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6130 tool","e16b16d4:L6170 agent","e16b16d4:L6202 agent","e16b16d4:L6227 agent"],"by":["claude-code"]} -->
