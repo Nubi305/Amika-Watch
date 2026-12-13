@@ -130,3 +130,8 @@ amika-brain tests/test_brain_swift.py::test_turn_vectors_are_current fails with 
 In Compile 49050320424 (4dc869a8) the lead read each place or restore of Home's notice at accessibilityXXXL as taking about 150 s. Suspected cause: clearTheEdges read each text's and button's frame with a separate query, about 50 per round. Fix in 32aa074f: frames come from one snapshot, waits run only after a move, TIMING lines print per step. Not confirmed until a Mac run prints the TIMING lines.
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8352 tool","f1ed87bd:L8361 tool","f1ed87bd:L8371 tool","f1ed87bd:L8426 agent"],"by":["claude-code"]} -->
+
+## F-tests-2402 FableReviewLearnStopTests.testLearnStopDoesNotAbortThePromptRead failed once under full-suite load
+In the full check_all run on claude/v15-ways-in (after merging the lead's a0925e31), AmikaCore swift test failed with: error: FableReviewLearnStopTests.testLearnStopDoesNotAbortThePromptRead : XCTAssertGreaterThan failed: ("0") is not greater than ("0") - the engine was never told to stop. The test passed 6 of 6 runs when run alone with --filter FableReviewLearnStopTests, and a full rerun of AmikaCore swift test passed (2904 tests in 525 suites). The test reads a cancel count after a 1 s prefill engine, so it looks timing-sensitive under load. It came in with the lead's merge; the lead was told.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4307 tool","8bf8fdb8:L4312 agent","8bf8fdb8:L4326 tool","8bf8fdb8:L4331 agent","8bf8fdb8:L4332 tool","8bf8fdb8:L4336 tool"],"by":["claude-code"]} -->

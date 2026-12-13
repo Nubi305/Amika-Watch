@@ -5133,3 +5133,17 @@ Changes D-468 point 3. (1) The decimal-point splitter fix 119c8d14 merges as its
 Why: Draft 2 (typed-row gate) on a third fresh 95 met every cost bar (right lost 0 of 15, general changed 1 of 20, ordinary 0
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-2422 Ways-in round 57 follow-up pushed before its own Compile, after the lead's batch 21
+Decision: merge the lead's 9fda6f61 (batch 21) into claude/v15-ways-in, run check_all on the merged tree, push 9196cd01 with `[skip ci]` on the head commit, and start ways-in's one Compile only after the lead's Compile 49053200870 result and fable-review-app's read.
+Why: rule R-003 (tests pass before push), and the lead's order: "Wait for the lead's Compile result before you request yours, so a red there is fixed in the same sha."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3954 tool","8bf8fdb8:L3991 agent","8bf8fdb8:L4020 agent"],"by":["claude-code"]} -->
+
+## D-2423 Ways-in follow-up: docs-only merge after the lead's batch 24, no second Compile
+Decision: ways-in does not dispatch a second Compile. After the lead pushes batch 24, ways-in merges that head, adds its KNOWN_ISSUES line, runs check_all, pushes with `[skip ci]` and sends the head to the lead. The lead has read 49055471117 and merged 9196cd01 as a0925e31.
+Why: the lead's message: 'Agreed as you planned: no second Compile.' and 'a docs-only merge, no Compile.'
+Rejected: a second Compile on the merged sha, which the lead had offered to approve first.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4156 tool","8bf8fdb8:L4201 tool"],"by":["claude-code"]} -->

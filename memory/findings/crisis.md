@@ -295,3 +295,8 @@ Scored on a scratch merge of the lead 938148d7 and crisis-reach 5a0c7748 (never 
 Why: D-469 put the journal fixes first and D-429 wants the lead's own blind scoring before a merge; the only decision-changin
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-2402 Round 57-3 (crisis card's hidden windows) has no UI test; only a wiring test reads the source
+The crisis card's cover hides windows the scene adds while the card is up (reviewer round 57-3). No UI test covers this; only a wiring test reads the source text, and fable-review-app's NIT 61-2 says so. Not measured on Mac or simulator. The KNOWN_ISSUES entry stays 'fixed by reading'. Its NIT 61-1 (quieted holds windows strongly until Done) also stays.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4056 agent","8bf8fdb8:L4216 agent"],"by":["claude-code"]} -->
