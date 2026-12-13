@@ -256,3 +256,25 @@ Rejected: not stated.
 NeedsYouStoreTests.deleteAllOnThePhoneRemovesTheFile failed with: Expectation failed: (store.components(separatedBy: "PrivateFiles.needsYou").count - 1 → 3) == 2. The phone's PhoneNeedsYou.swift has three uses: the read (line 37), the write (line 201) and wipe()'s own remove (line 214). The test now expects 3 and checks for `PhonePrivateFiles.file(PrivateFiles.needsYou).remove()`; 41 tests then passed.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2333 tool","1417de36:L2336 tool","1417de36:L2341 agent","1417de36:L2345 tool"],"by":["claude-code"]} -->
+
+## D-2619 Needs-you PRIVACY row waits for the lead's merge and goes to phone-ship
+Decision: the PRIVACY.md row for needs-you goes to phone-ship together with the lead's merge, not before.
+Why: the lead's instruction: "The PRIVACY row goes to phone-ship with your merge, not before (it describes something not on the lead yet)."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2423 tool"],"by":["claude-code"]} -->
+
+## F-needs-you-2607 Needs-you gate 11 green on 4ae0d1ee
+Gate 11 on claude/v15-needs-you at 4ae0d1ee passed: scripts 580 passed, 1 skipped; brain 2613 passed, 1 skipped, 2 xfailed; evals 405 passed; art 257 passed; tools 25 passed; memory 299 and 46 passed; Bridge 3704 passed, 23 skipped; Swift 2917 tests in 532 suites passed; check_guards 17 guards, no problems. Pushed with [skip ci].
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2460 tool","1417de36:L2466 agent","1417de36:L2467 tool"],"by":["claude-code"]} -->
+
+## F-needs-you-2608 Needs-you second Compile 49060738417 on e46f03e6 is green
+Compile 49060738417 on e46f03e6 (claude/v15-needs-you, code 4ae0d1ee) completed success: apple and core-mac success. Probes passed: NeedsYouUITests testAnApprovalIsAnsweredInTheListAndAnExpiredOneSendsNothing, testTheHomeRowIsAbsentAtZero, testTheListShowsOneOfEachKindAndPassesTheAudit; SparksUITests testApprovalsInboxApproves, testSparksBoardShowsTheFourColumns. Its only AUDIT line is 'AUDIT-IGNORED (partially unsupported, D-46)' on the toolbar's Done button.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2494 tool","1417de36:L2499 tool"],"by":["claude-code"]} -->
+
+## F-needs-you-2609 Needs-you file excluded from backup by code; real backup not measured
+AmikaPhone/Services/PhoneHerMind.swift:49 sets values.isExcludedFromBackup = true inside PhoneProtectedFolders.make, which AmikaCore/Sources/AmikaCore/PrivateFiles.swift:28 calls for the protected folder. Not measured: a real iCloud or computer backup leaving the file out.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2427 agent","1417de36:L2431 tool","1417de36:L2434 tool"],"by":["claude-code"]} -->
