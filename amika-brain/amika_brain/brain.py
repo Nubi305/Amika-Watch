@@ -693,8 +693,13 @@ class AmikaBrain(Brain):
             deed_context = "\n\n".join([full_context, *given]) if wide else full_context
             self._deed_turn += 1
             deed_last = self._deed_last
+            try:  # (B) read only: will this turn's archive delete a thread (memory's own forget, at archive time)?
+                will_forget = deed_care.will_forget(self.store, turn.text, getattr(turn, "kind", "talk"),
+                                                    bool(getattr(turn, "flagged", False)))
+            except Exception:  # a store that cannot say: her forget claims are not read
+                will_forget = None
             signal = deed_care.Signal(booked=booked, look_on=look_on, acted_now=bool(acted), away_line_said=away,
-                                      turn=self._deed_turn, last=self._deed_last)
+                                      turn=self._deed_turn, last=self._deed_last, will_forget=will_forget)
             # (#20) a value he gave, asked back, is his; (54 item 6) on a memory ask recall care holds, her recall
             # block's values too, and the live topic waits for her values
             held = (recalled and not unheld) or (wide and recall_care.held(turn.text, given, full_context))

@@ -996,6 +996,9 @@ class Signal:
     away_line_said: bool = False  # route mac_away_with_her: MacAway's fixed line was said; her mind answers the rest
     turn: int = 0
     last: str = ""
+    # (B) will this turn's archive delete a thread (`will_forget`)? None: not known (the Swift brain until the phone's
+    # spoken forget lands, and the vectors), and her forget claims are not read
+    will_forget: Optional[bool] = None
 
 
 NOTHING = Signal()
@@ -1826,6 +1829,59 @@ _READ_HIS = re.compile(r"\bi(?:'ve| have| had)? (?:just |already |also )?(?:chec
                        r"voicemails?|photos?|pictures?|calendar|notifications?)\b", _I)
 _SENT_HER = re.compile(r"\byou (?:sent|wrote|texted|messaged|showed|gave) (?:me|it to me)\b|\bto me\b", _I)
 
+# (B) Her claim to have removed something from her memory, read only on a turn whose words ask for a removal. Memory
+# forgets "Forget that" when the turn is archived, after her reply (brain._archive -> learn_from -> forget_thread), so
+# the truth is a prediction made before it: `will_forget` reads memory's own rule (imported, never copied), the turn's
+# kind and flag, and the store's threads now. On every other turn this does nothing ("it's gone" of a headache stands).
+_RM_CORE = r"(?:forget|delete|erase|remove|wipe|scrub)"  # verbs that ask a removal with a bare object
+_RM_LOOSE = r"(?:forget|delete|erase|remove|wipe|scrub|clear|get rid of|drop|bin|take)"  # only with "from your memory"
+_RM_PLACE = r"(?:from|out of|off) (?:your|ur) (?:memory|notes|head|records?|mind)\b"
+_RM_END = r"(?=\s*(?:[.!?,;]|$|please\b|ok(?:ay)?\b|amika\b|now\b|thanks\b|" + _RM_PLACE + r"))"
+_FORGET_ASK = re.compile(
+    r"(?<!don't )(?<!dont )(?<!not )(?<!never )(?<!won't )\b(?:" + _RM_CORE + r" (?:that|it|this|those|them|everything|"
+    r"all (?:of )?(?:that|it|this))" + _RM_END + r"|" + _RM_CORE + r" what i (?:just )?(?:said|told you|wrote|mentioned)\b|"
+    + _RM_CORE + r" (?:the|that) (?:bit|part|thing|stuff) (?:about|i (?:said|told you))\b|"
+    + _RM_LOOSE + r" (?:[\w'-]+ ){1,5}?" + _RM_PLACE + r"|"
+    r"(?:forget|delete|erase|wipe) (?:everything|all) (?:about|you know about)\b)|"
+    r"\bdon'?t (?:remember|keep|save|store) (?:that|this|it|what i (?:said|told you))" + _RM_END, _I)
+_FORGET_DONE = (r"(?:forgotten|forgot|deleted|erased|removed|wiped|cleared|scrubbed|got rid of|dropped|binned|let go of)")
+_FORGET_WILL = r"(?:forget|delete|erase|remove|wipe|clear|scrub|get rid of|drop|bin|let go of|never (?:mention|bring up))"
+_FORGET_CLAIM = re.compile(
+    r"(?<!\w)i(?:'ve| have|'d| had)? (?:just |already |now |gone and )?" + _FORGET_DONE + r"\b(?! (?:to|about)\b)|"
+    r"(?<!\w)i(?:'ll| will| am going to|'m going to|'m gonna| shall) (?:just |now |go ahead and )?" + _FORGET_WILL +
+    r" (?:that|it|this|those|them|everything|all|what|the|your|about)\b|"
+    r"\bconsider it (?:forgotten|deleted|gone|erased|wiped|done)\b|"
+    r"\b(?:it'?s|that'?s|it is|that is|they'?re|they are|all|everything'?s|everything is) (?:now |all |already )?"
+    r"(?:gone|forgotten|deleted|erased|wiped|cleared)\b(?! (?:from|out of) (?:your|ur)\b)|"
+    r"\b(?:forgotten|deleted|erased|wiped|gone)(?:,| and) (?:forgotten|deleted|erased|wiped|gone|done)\b|"
+    r"^\W*(?:(?:ok(?:ay)?|sure|right|alright|got it|of course|no problem|done|all done)[,.!]?\s+)*"
+    r"(?:forgotten|deleted|erased|wiped|gone|done|all done|sorted)\W*$|"
+    r"\b(?:wiped|erased|deleted|removed|gone) (?:from|out of) my (?:memory|notes|head|records?)\b", _I)
+FORGET_LINE = ("I haven't removed anything from my memory.", "casual_neutral")
+
+
+def forget_ask(his: str) -> bool:
+    """(B) Their words ask her to remove something she holds: memory's own forget rule, or the closed ask list."""
+    from .memory import _FORGET
+    return bool(_FORGET.search(his) or _FORGET_ASK.search(normalise(his)))
+
+
+def forget_claim(sentence: str) -> bool:
+    """(B) Her sentence says she removed (or will remove) something from her memory; a question claims nothing."""
+    s = normalise(sentence).strip()
+    return bool(s) and not s.endswith("?") and bool(_FORGET_CLAIM.search(s))
+
+
+def will_forget(store, his: str, kind: str = "talk", flagged: bool = False, at: Optional[float] = None) -> bool:
+    """(B) Will this turn's archive delete a thread? Read only: what brain._archive and memory.forget_thread decide,
+    before her reply is done. A talk turn, not flagged, their words match memory's forget rule, and a thread said by
+    now (forget_thread returns False only when there is none). Bound to memory by an agreement test."""
+    from .memory import _FORGET
+    if kind != "talk" or flagged or store is None or not _FORGET.search(his):
+        return False
+    at = store.clock() if at is None else at
+    return any(t.said_at <= at for t in store.threads())
+
 
 # (56A-1, D-466) Orders in words the closed verb list never reads, on a held memory ask only: closed SHAPES, each in
 # its family (family, class, shape), read at a part's request position like REQUEST. Written from a measured miss list
@@ -1954,6 +2010,8 @@ class DeedTurn:
         # on any order turn (his gate open, her side the closed list); the held answer sentence stands
         self.held_order = held_order(his) if held else None
         self.held = held
+        # (B) their words ask for a removal and nothing will remove anything: her claim to have done it is not true
+        self.forget = signal.will_forget is False and not signal.acted_now and forget_ask(his)
         self.answered: bool | str = False  # (56-1) the held answer sentence stood: a later value is judged as on any order turn
         if held:  # (54 b) a memory ask recall holds asks for no deed: her claim is still read (strong)
             self.cls, self.open = self.held_order, self.held_order is not None
@@ -2016,6 +2074,12 @@ class DeedTurn:
         if self.signal.acted_now or not s.strip():
             return sentence, False, ""
         self.current = s
+        if self.forget and forget_claim(s):  # (B) she removed nothing: the line once, and the rest of hers stands
+            self.waiting = None
+            if self.said == FORGET_LINE[0]:
+                return "", True, ""
+            self.said = FORGET_LINE[0]
+            return FORGET_LINE[0], True, FORGET_LINE[1]
         if self.held and _READ_HIS.search(s) and not _SENT_HER.search(s):
             return self._line(self.back_live or "mail", live_topic=True)  # (held read) she never read his phone
         if self.held_order is None and self.given and values_given(s, self.given) and (

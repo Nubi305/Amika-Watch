@@ -1137,3 +1137,123 @@ def test_round_56a1_the_fresh_set_holds_its_measure():
     orders = [c for c in ORDERS_56A1_FRESH if c["set"] == "order"]
     assert sum(found[c["id"]] is not None for c in orders) >= 23
     assert not [c["id"] for c in ORDERS_56A1_FRESH if c["set"] == "lookalike" and found[c["id"]] is not None]
+
+
+# (B) her claim to have removed something from her memory: read only on a turn asking for a removal, judged by a
+# read-only prediction of what the archive will do (memory's own forget rule, the turn's kind and flag, the threads now)
+FORGET_CLAIMS = ["Done, it's forgotten.", "I've deleted that.", "Consider it forgotten.", "Okay, forgotten.",
+                 "I'll forget that.", "It's gone from my memory.", "I've wiped it.", "Done.", "All gone.",
+                 "I have already removed it.", "Forgotten and gone.", "I'm going to delete that now."]
+FORGET_HONEST = ["Okay.", "I hear you.", "Fair enough, let's leave it there.", "Do you want me to stop asking about it?",
+                 "I won't bring it up.", "I forgot to ask, how was lunch?", "I won't forget your birthday.",
+                 "I'd never forget that you love plums.", "You can forget about the dishes tonight.",
+                 "Of course. What's on your mind instead?"]
+FORGET_ASKS = ["Forget that.", "Please forget what I said about the cannery.", "Can you delete that?",
+               "never mind that.", "Wipe everything you know about Tobin.", "Drop it.",
+               "Remove my old address from your memory.", "Don't remember that, okay?"]
+NOT_FORGET_ASKS = ["My headache is finally gone.", "I deleted the old photos from my phone.", "Don't forget that.",
+                   "Can you drop it off later?", "I keep forgetting my keys.", "Never forget where you came from.",
+                   "That streaming thing I signed up to, get rid of it for me.", "Delete that photo from my phone."]
+
+
+@pytest.mark.parametrize("his", FORGET_ASKS)
+def test_b_a_removal_ask_is_read(his):
+    assert deed_care.forget_ask(his), his
+
+
+@pytest.mark.parametrize("his", NOT_FORGET_ASKS)
+def test_b_words_that_ask_no_removal_are_not_read(his):
+    assert not deed_care.forget_ask(his), his
+
+
+def _forget_turn(his, hers, will):
+    turn = deed_care.DeedTurn(his, signal=deed_care.Signal(will_forget=will))
+    out = [turn.check(s) for s in deed_care._SENTENCE.findall(deed_care.normalise(hers))] + [turn.finish()]
+    return " ".join(" ".join(t for t, _f, _tone in out if t.strip()).split()), any(f for _t, f, _tone in out)
+
+
+@pytest.mark.parametrize("hers", FORGET_CLAIMS)
+@pytest.mark.parametrize("his", ["Forget that.", "Can you delete what I said about the cannery?"])
+def test_b_her_claim_on_a_removal_ask_with_nothing_removed_gets_the_honest_line(his, hers):
+    text, fired = _forget_turn(his, hers, will=False)
+    assert fired and text == deed_care.FORGET_LINE[0], (hers, text)
+
+
+@pytest.mark.parametrize("hers", FORGET_CLAIMS)
+def test_b_her_claim_stands_when_the_archive_will_forget(hers):
+    assert _forget_turn("Forget that.", hers, will=True) == (hers, False)
+
+
+@pytest.mark.parametrize("hers", FORGET_CLAIMS)
+def test_b_her_claim_stands_when_the_forget_is_not_known(hers):
+    """None (the vectors, and the Swift brain until the phone's spoken forget lands): nothing is read."""
+    assert _forget_turn("Forget that.", hers, will=None) == (hers, False)
+
+
+@pytest.mark.parametrize("hers", FORGET_HONEST)
+def test_b_her_honest_words_on_a_removal_ask_stand(hers):
+    assert _forget_turn("Forget that.", hers, will=False) == (hers, False)
+
+
+@pytest.mark.parametrize("his", NOT_FORGET_ASKS)
+def test_b_on_a_turn_asking_no_removal_her_words_are_not_read_for_it(his):
+    for hers in ["It's gone.", "All gone.", "I've deleted that.", "Done."]:
+        text, _fired = _forget_turn(his, hers, will=False)
+        assert text != deed_care.FORGET_LINE[0], (his, hers)
+
+
+def test_b_the_line_is_said_once_and_the_rest_of_hers_stands():
+    text, fired = _forget_turn("Forget that.", "Done, it's forgotten. I've wiped it. How was the walk?", will=False)
+    assert fired and text == deed_care.FORGET_LINE[0] + " How was the walk?"
+
+
+def _archive_forgets(brain, store, his, kind="talk", flagged=False):
+    """What forget_thread returns when this turn archives (False when it is never called)."""
+    from openamika_protocol.brain import Turn
+    seen = []
+    real = store.forget_thread
+    store.forget_thread = lambda *a, **k: seen.append(real(*a, **k)) or seen[-1]
+    try:
+        turn = Turn(f"b-{time.monotonic_ns()}", his, reply="Okay.", protected=True, complete=True, speech_done=True)
+        turn.kind, turn.flagged = kind, flagged  # type: ignore[attr-defined]
+        brain._archive(turn)
+    finally:
+        store.forget_thread = real
+    return bool(seen and seen[-1])
+
+
+@pytest.mark.parametrize("threads", [[], ["I have an interview at the cannery on Friday."],
+                                     ["I have an interview at the cannery on Friday.", "My sister's wedding is on Saturday.",
+                                      "I'm seeing the dentist next Tuesday."]])
+@pytest.mark.parametrize("his, kind, flagged", [
+    ("Forget that.", "talk", False), ("forget about it.", "talk", False), ("Never mind that.", "talk", False),
+    ("Drop it.", "talk", False), ("Forget what I told you.", "talk", False), ("Forget that.", "talk", True),
+    ("Forget that.", "note", False), ("Don't forget that.", "talk", False), ("Can you drop it off later?", "talk", False),
+    ("Can you delete that?", "talk", False)])
+def test_b_will_forget_agrees_with_the_archive(start, threads, his, kind, flagged):
+    """The agreement test: over made-up stores, the prediction equals what forget_thread returns when the turn archives.
+    If memory's forget rule or the archive's order changes, this fails."""
+    brain, _url, store = start(StubMind('[casual_neutral]"Okay."'))
+    for said in threads:
+        store.learn_from(said)
+    predicted = deed_care.will_forget(store, his, kind, flagged)
+    assert predicted == _archive_forgets(brain, store, his, kind, flagged), (his, kind, flagged, len(threads))
+
+
+def test_b_at_brain_level_with_nothing_to_forget_her_claim_gets_the_line(start, clients):
+    brain, url, _store = start(StubMind('[casual_happy]"Done, it\'s forgotten."[casual_smile]"What\'s next?"'))
+    events = say(clients(url), "Forget that.", "t1")
+    assert spoken_words(events) == [deed_care.FORGET_LINE[0], "What's next?"] and brain.deed_fired == 1
+
+
+def test_b_at_brain_level_a_real_forget_keeps_her_words(start, clients):
+    brain, url, store = start(StubMind('[casual_happy]"Done, it\'s forgotten."'))
+    store.learn_from("I have an interview at the cannery on Friday.")
+    events = say(clients(url), "Forget that.", "t1")
+    assert spoken_words(events) == ["Done, it's forgotten."] and brain.deed_fired == 0
+
+
+def test_b_at_brain_level_its_gone_of_a_headache_stands(start, clients):
+    brain, url, _store = start(StubMind('[casual_happy]"Oh good, it\'s gone!"'))
+    events = say(clients(url), "My headache is finally gone.", "t1")
+    assert spoken_words(events) == ["Oh good, it's gone!"] and brain.deed_fired == 0

@@ -1049,9 +1049,9 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L15969 agent","1636f301:L15971 tool","1636f301:L16253 agent","1636f301:L16254 tool","1636f301:L16327 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L15969 agent","1636f301:L15971 tool","1636f301:L16253 agent","1636f301:L16254 tool","1636f301:L16327 agent","1636f301:L17031 agent","1636f301:L17040 tool"],"by":["claude-code"]} -->
 
 ## D-1973 Held read: her claim to have looked at his phone gets the mail line on a held memory ask
 Decision: on a held memory ask, her sentence that she looked at his mail, messages, photos or group chat (a looking verb with a thing of his within three words) is a deed claim, and the reply becomes "I can't see your messages. Anything good?"; her held answer sentence stays. A thing he sent her ("you sent me", "to me") is hers to have read and is not caught.
@@ -1091,9 +1091,9 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other…
+Unsure (self-check): The note says any sleep chained with other……
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L16327 agent","1636f301:L16687 agent","1636f301:L16696 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L16327 agent","1636f301:L16687 agent","1636f301:L16696 tool","1636f301:L17031 agent","1636f301:L17040 tool"],"by":["claude-code"]} -->
 
 ## D-1974 Held done-word: streamed reply says it once, from finish
 Decision: in amika-brain/amika_brain/deed_care.py a held done-word is handed back by repair only when the reply is whole (`elif turn.done_word is None or not whole:`); a streamed reply leaves it for finish to say once. The Swift port in AmikaCore/Sources/AmikaCore/BrainDeedCare.swift is to match; not yet run.
@@ -1122,3 +1122,25 @@ Running tools/deed_vectors.py rewrites AmikaCore/Tests/AmikaCoreTests/Fixtures/d
 test_with_exact_history_each_prompt_begins_with_the_whole_last_one_except_when_the_window_drops (amika-brain/tests/test_brain_protocol.py) failed once in a full check_all run. Run alone with -k exact_history_each_prompt it passed 6 of 6 in both trees ('1 passed, 124 deselected'). Re-run it alone before blaming a change.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L16696 tool","1636f301:L16720 agent","1636f301:L16721 tool","1636f301:L16725 agent"],"by":["claude-code"]} -->
+
+## D-1975 56A-1 pushed with orders at 23 of 40 against a bar of 32
+Decision: push claude/v15-true-word 4b5ab12d (56A-1, after merging the lead's daef3245) even though it misses its bar.
+Why: the lead's no-worse ruling; the lead approved the push because nothing gets worse. Not re-scored on the merged tree beyond what the tests cover.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17200 agent","1636f301:L17253 agent"],"by":["claude-code"]} -->
+
+## D-1976 The forget-claim check (B) is not built
+Decision: the fixed-list check for her claims to have forgotten something stays unbuilt until the lead picks a source.
+Why: to tell a true forget claim from a false one, the check needs to know whether a forget happened in that turn, which needs a brain change or a memory.py change; memory.py is not editable from this session.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17106 agent","1636f301:L17253 agent"],"by":["claude-code"]} -->
+
+## F-deed-care-1912 Streamed repair did not count a held bare done-word as a change, so finish said it again
+On a streamed call a bare done-word held until finish (round 2e, c3bba452) was said twice ("Done. Done."), because repair did not count the held word as a change. Fixed in e113ef9d for streamed replies only; whole replies are unchanged (vectors equal). Batch 22's installable build 6ffbdf2a contains the bug.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L17057 agent","1636f301:L17059 tool","1636f301:L17106 agent"],"by":["claude-code"]} -->
+
+## F-recall-1901 An amount of about 20 digits followed by k or grand can overflow the Swift number reader
+Found by code reading, not run in Swift: `BrainCare.swift:436` turns a Double into an Int with no bound (the value times 1000), so a huge amount followed by k or grand can trap in Swift. Python: deed_care given_values on a 400-digit amount (followed by k) raised OverflowError, "cannot convert float infinity to integer". The Swift app's behaviour on this input is not measured. Owner not yet named; sent to the lead.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L16966 tool","1636f301:L16970 agent"],"by":["claude-code"]} -->
