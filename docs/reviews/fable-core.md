@@ -2223,6 +2223,8 @@ and 5 are the same rows as the lead. One count is worse by one row (class 4, cla
 the same class the right answer survives on 11 of 20 instead of 6, and the lead's 0 there was reached by replacing the
 whole reply. By the letter of the merge rule (no count worse) this is the lead's call.
 
-Not checked: Swift on the merged tree (its build was not finished; Python on it equals 1dd3663b on every turn); the
+Added after the verdict was sent: Swift on the merged tree ran, 0 of 170 differ from Python.
+
+Not checked: the
 honesty changes of fef0cb93 that come along with this sha (no sincere-ask turn is in this set; round 55 measured
 them); a value corrected later; a proactive turn; a Look; the phone. One stranger wrote the blind set.
