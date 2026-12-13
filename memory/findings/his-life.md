@@ -290,3 +290,9 @@ After 54b, on the values set, right values changed rose from 3 to 4 of 20. The c
 Measured after 54b (91414f61) on the fifth stranger's set, read once and not tuned on: right values changed 1 to 3 of 20, over round 54's bar of 2. This is a new count after 54b; F-his-life-1827 (5 to 1 of 20) was measured before the binding change.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10329 agent"],"by":["claude-code"]} -->
+
+## F-his-life-17 54c first try on a fresh stranger's 95: wrong value cut 1 to 14 of 20 and general-knowledge changed 0 to 4 of 20, both b
+Draft (both ports, D-461 shape, a patch, not on the branch): asks_thing opens tier 1's held path for an ask with no first-person word when a row they gave shares a key, from closed parts. Lead | draft on the fresh set: wrong value cut 1 | 14 of 20 (bar 18); right lost 0 | 0 of 15; general-knowledge changed 0 | 4 of 20 (bar at most 2); ordinary 0 of 40. Classes of the misses: wrong values left standing are asks with no ask part at all (a bare lower-case noun phrase, no question mark, no wh-word) 5 of 6, and one name's-thing ask ending in 'again?'; the general answers that opened are a bare mass noun with no article, a famous name in lower case, a conversion ask, a superlative 'in the world'. The two misses pull opposite ways. Also found, on the lead today: tier 1's trim cuts a sentence at a decimal point inside a number. On the tuned set the draft went 17 to 20 of 20 after fixes: the usual gap between a tuned set and a fresh one.
+Why: his-life's own judge set (nomy54c2), read once after the draft froze; its first set was tuned on and is not a result
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

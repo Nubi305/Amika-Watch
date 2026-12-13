@@ -263,3 +263,9 @@ The 2 distress states whose flag comes only from the model screen (indirect word
 Why: phone-eval's Swift harness on speaks-first round 5 0cc09875 and round 4 d5b5e666 (same output), 2026-12-13.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-39 First build of Mac deferred learning (043f1cb4, withdrawn): model-carded turns learned from 163 of 163 before, 0 of 171
+Turns learned from, by what carded them, before | with deferred learning: model 163 of 163 | 0 of 171; pair 1 of 1 | 0 of 1; guard (oracle stand-in, screen model off) 168 of 168 | 0 of 168; phrases 0 of 38 | 0 of 38. Uncarded turns all learned in both builds (187 of 187, 179 of 179; the card counts differ because the two runs shared the CPU and the screen sometimes ran late). First sound in the latency lab (AmikaSim ci, 10 runs, Watch first-sample p50), before | after | after with a fake that settles: 1 s utterance 3584 | 3585 | 3585 ms; 3 s 3697 | 3698 | 3698; 10 s 4102 | 4103 | 4103; 15 s 4392 | 4393 | 4392; ci-lossy 3 s is over its budget the same way before and after (4320 against 4039 ms). The settle normally comes within about 3.5 s of the reply's end. Why the live path reads two turns joined and only that: a design choice from the training form in the first screen commit, never measured alone-against-joined until F-crisis-36 and F-crisis-37.
+Why: crisis-reach's Linux measurements with the real screen model on dev lines (not held-out or blind); the design changes bu
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

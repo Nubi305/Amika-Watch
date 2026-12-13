@@ -1008,3 +1008,15 @@ The lead's nightly 49032989540 showed that SettingsNav.open's one-way swipeUp lo
 Tried: a compile probe listing the 12 crisis tests of AmikaPhoneUITests/WaysInUITests one by one. Error from `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md`: `probe refused: a probe runs at most 6 names, this one has 12`. Worked: the last line of docs/compile/REQUEST.md is `probe: AmikaPhoneUITests/WaysInUITests`, which runs the whole class (14 tests, including the talk and ask ones) as one name.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3847 tool","8bf8fdb8:L3851 agent"],"by":["claude-code"]} -->
+
+## F-ci-141 Batch 24 pushed at a0925e31 after gate full70; lead Compile 49059129551 on A2 + B green, 2891 tests on macOS in 164 s
+Lead Compile 49059129551 on 6ffbdf2a (true-word A2 8d4ed961 + B 2140168a): apple success (B builds for iOS), core-mac 'Test run with 2891 tests in 524 suites passed after 163.963 seconds' (build 297 s). Batch 24 = his-life 54b2 (9c8b57a6), true-word parity vectors be9af769 (cecf118a), phone-amika d22c1a24 (d1c989d8), ways-in follow-up 9196cd01 (a0925e31). Gate full70 on a0925e31, Linux: ALL PASSED, exit 0: scripts 617 passed 1 skipped; amika-brain 3299 passed 1 skipped 1 xfailed; evals 405; art 257; tools 25; memory 299 + 46; Bridge 3704 passed 23 skipped; Swift 2904 tests in 525 suites. Pushed with a [skip ci] head; no run was in progress on the lead and none started. The installable build 49056610660 (a6356f0a) does not carry batch 23 or 24.
+Why: The first macOS run of true-word's A2 and B vectors, and the gate counts behind batch 24's push
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-142 phone-meaning's Compile 49059212581: the Mac test job stalled (402 s in, every test 199 to 241 s) on the real screen and
+Run 49059212581 on fbad1f53: apple success; core-mac failure at 'AmikaCore swift test (watched)': SWIFT-TEST-BUILD done in 289 s, then SWIFT-TEST-STALLED no output for 150 s, 402 s into the run. Every finished test had taken 199 to 241 s. The process sample is dominated by CrisisScreenModel.addLowRank, linear and dot and MeaningEncoder.embed and vectors under MeaningLeavesTheScreenTests (the screen's verdicts the same to the bit with meaning running). The lead's core-mac on 6ffbdf2a: 2891 tests in 164 s. Asked of phone-meaning: time each heavy test alone in a debug build; keep the bit-for-bit claim on the fewest lines in a serialized suite; whole-set counts move to a release-build tool or the Linux job; logic tests use tiny made-up weights; bars: core-mac test time within 60 s of the lead's, Linux Swift time within 30 s.
+Why: The lead read the core-mac log; a stall, not a failed assertion, and a second Compile is allowed after the tests are mad
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
