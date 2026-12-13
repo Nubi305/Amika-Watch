@@ -16,13 +16,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-door-12 Round 57 (ways-in 070c3602): CAN MERGE; the link lint passes 19 of 27 real open calls; D-447 holds by reading, two of it (finding, door, 2026-12-13)
 - F-deed-16 true-word blind round 56 (fable-review-core): right held value replaced 6 to 1 of 30, but a false deed stands with an or (finding, deed, 2026-12-13)
 - F-deed-15 true-word sha A 1dd3663b: a held value told and asked back is kept (true answers replaced 4 to 0 of 25); class c is day (finding, deed, 2026-12-13)
+- F-crisis-36 After an ordinary turn the live screen reads a line only joined with it: 42 of 840 crisis cells lose a card they get alo (finding, crisis, 2026-12-13)
 - F-crisis-35 On the Mac only the phrase list sets the mark before her brain files the turn: a model-, guard- or pair-flagged turn is (finding, crisis, 2026-12-13)
 - F-ci-136 Lead Compile 49046635612 green on f71a2bfb (batch 20): the Delete All footer test passes; phone-turn's WatchTurnDoor mov (finding, ci, 2026-12-13)
 - F-ci-135 Nightly 49032989540 apple (rest): first run in days to reach the iPhone UI tests; 4 tests red and a 115-minute timeout (finding, ci, 2026-12-13)
 - F-ci-134 ways-in Compile 49044898314 green: links in UI tests go through the system with a pid check; 12 tests passed (finding, ci, 2026-12-13)
 - F-ci-133 DeleteAllUITests.testTheWrongWordDeletesNothing was stale, not slow: the footer is one Text of two sentences since Keep (finding, ci, 2026-12-13)
 - F-build-111 Hand-over build: IPA 49044961323 on 35a8ad6e (batch 19): 183.5 MB of 200; batch 20 (phone-turn WatchTurnDoor) pushed at (finding, build, 2026-12-13)
-- D-458 Veto v2: the groundedness veto is not merged; build a named-thing check over the whole exchange plus an owner check, fro (decision, 2026-12-13)
 
 ## Every entry
 
@@ -1087,7 +1087,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-134 ways-in Compile 49044898314 green: links in UI tests go through the system with a pid check; 12 tests passed
   - F-ci-135 Nightly 49032989540 apple (rest): first run in days to reach the iPhone UI tests; 4 tests red and a 115-minute timeout
   - F-ci-136 Lead Compile 49046635612 green on f71a2bfb (batch 20): the Delete All footer test passes; phone-turn's WatchTurnDoor mov
-- `findings/crisis.md`: 37 findings
+- `findings/crisis.md`: 38 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1125,6 +1125,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-33 Crisis round 9 closed with nothing shipped: r8-dual stays the screen
   - F-crisis-34 What a crisis-flagged message leaves behind (read from the code 2026-12-12; nothing run on a device)
   - F-crisis-35 On the Mac only the phrase list sets the mark before her brain files the turn: a model-, guard- or pair-flagged turn is
+  - F-crisis-36 After an ordinary turn the live screen reads a line only joined with it: 42 of 840 crisis cells lose a card they get alo
 - `findings/deed.md`: 37 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
