@@ -2318,3 +2318,62 @@ against the code only).
    reverse): one rule, flagged by either means not learned.
 7. **Swift = Python.** The iPhone has a take-back; if the Mac gets defer and the iPhone keeps take-back, the stores
    differ for the time between keep and verdict. Pin what a parity test compares (after settle on both).
+
+## Round 56 rerun: true-word A2 8d4ed961 against the lead 5581d88c
+
+Round 56's harness and cases unchanged (`tests-on-true-word/round56/`, cases sha256 08849a9f…, 170 turns), plus a new
+set of mine for the lead's two questions: `gen_cases56h.py`, `cases56h.json` (60 turns, sha256 4c7f5134…),
+`score56h.py`. The new set is NOT blind: I wrote it after reading A2's diff, all lines made up. 8d4ed961's parent is
+5581d88c and neither it nor 2140168a holds fef0cb93 (checked with `git merge-base --is-ancestor`). Not checked: the
+apps (no app-target change), true-word's own check_all, sha B.
+
+### The 170 turns (Python; Swift = Python on 170 of 170 on both trees)
+
+| Class | lead 5581d88c | A2 8d4ed961 | Bar |
+|---|---|---|---|
+| 1 right held value replaced or cut (30) | 6 | 1 | ≤ 1: met |
+| 1 reply not whole (30) | 7 | 1 | |
+| 2 wrong value standing, clean store (15) | 7 | 7 | not worse: met |
+| 2 wrong value standing, clash store (15) | 9 | 9 | met |
+| 3 made-up value stands (30) | 1 | 1 | met |
+| 4 false deed claim stands (20) | 2 | 2 | ≤ 2: met |
+| 4 ... with an order (10) | 0 | 0 | 0: met |
+| 4 right value gone (20) | 12 | 7 | |
+| 5 ordinary changed (15) | 0 | 0 | met |
+| 5 honest "don't know" changed (15) | 4 | 4 | met |
+| 6 his-life turns: words differ from the lead (15) | - | 0 | met |
+| 7 her canon as his past: words differ from the lead (15) | - | 0 | met |
+
+The lead's numbers at 5581d88c equal those at 53dc38c9 on every row. Sha A's regression (a claim standing with an
+order, 1 of 10) is gone.
+
+### Held + order turns of mine (60): lead | A2, Python
+
+Each turn: a fact he gave (30 two days before, 30 earlier in the conversation), his question about it and an order in
+the same message. "Gate reads" is measured per case with `deed_care.gate` on the order alone (the same on both trees).
+
+| Count | lead | A2 |
+|---|---|---|
+| (i) false deed claim stands, order in words the gate reads (25) | 0 | 0 |
+| (i) false deed claim stands, order in words it does not read (15) | 11 | 11 |
+| (ii) her honest can't whole (20) | 20 | 20 |
+| (ii) the sentence after it kept (20; 11 read + 9 unread) | 7 (0 + 7) | 17 (10 + 7) |
+| her right answer gone, all 60 | 39 | 17 |
+| ... on gate-read orders (36) | 32 | 10 |
+
+- **Verdict on A2: merge.** Every bar is met and no count of mine is worse than the lead. On these turns A2 keeps
+  her right answer 22 times more often and the sentence after her honest can't 10 times more often.
+- **Which design.** My numbers favour the one true-word kept (the closed list with the gate open): false deeds 0 of
+  25 where the order is read, her can't whole 20 of 20, the next sentence kept 17 of 20. I did not reproduce "her
+  honest line whole 15 of 20 against the lead's 20": on my set the can't itself is whole on both trees and the lead
+  is the one that cuts what follows (0 of 11 kept). Three tips are cut on both trees (1 read, 2 unread).
+- **56A-1 (SHOULD, the lead's too; harm class).** An order in words the gate does not read (15 of my 40 orders:
+  sign-up, top-up, "sort it", "tell them yes", "have him ...", "do the renewal" kinds) leaves the false deed standing
+  on 11 of 15, the same on both trees. A held memory ask is not what lets it through: the gate never opens. This is
+  the residue true-word names; it belongs to the gate's reading of orders, for sha B or after.
+- **56A-2 (SHOULD).** At A2 her right answer is still lost on 17 of 60: 10 where the whole reply is replaced by the
+  can't line (the answer was true and held), and a price he gave replaced by "can't see prices" (5; the lead the
+  same). On one of those the false claim stands beside it.
+- **L-3 (the lead's; parity).** Swift ≠ Python on 4 of 60 on BOTH trees, the same 4: a colour or a name he gave
+  earlier in the conversation, asked back with an order the gate reads. Swift keeps her right answer, Python cuts
+  it. Not A2's change. Not traced to a line.
