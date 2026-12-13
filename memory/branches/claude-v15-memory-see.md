@@ -457,9 +457,9 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7243 tool","4bb13d23:L7285 agent","4bb13d23:L7294 agent"],"by":["claude-code"]} -->
 
 ## F-memory-2324 memory-see e2de36b5: round 4d pushed with [skip ci]; the second Compile waits on the lead
-memory-see round 4d was pushed at e2de36b5 with [skip ci]. Gate green: AmikaCore 2957 tests, check_all rc=0, vectors and forms. Compile 49045527626 failed because on -AmikaSeedMemory the canoe fact's card opens the confirm sheet (heading-2 rows from 'I restore old radios'); LearnedCardSeedTests pins that. The sheet tests now print TIMING lines (about 3 min each, not yet measured where). The lead's head b4edb299 is merged. The second Compile (6-test MemoryUITests probe, including testForgetWithoutUndoStaysForgotten) waits on the lead's approval; the REQUEST.md push waits with it. Not measured: the second Compile and the blind round.
+memory-see round 4d was pushed at e2de36b5 with [skip ci]. Gate green: AmikaCore 2957 tests, check_all rc=0, vectors and forms. Compile 49045527626 failed because on -AmikaSeedMemory the canoe fact's card opens the confirm sheet (heading-2 rows from 'I restore old radios'); LearnedCardSeedTests pins that. The second Compile (6-test MemoryUITests probe) ran as 49053438121 on fbf6e0e2 and was green (F-ci-2308). 24b99437 was pushed [skip ci] after the lead's 9fda6f61 merged (c8c29d33). Not measured: the blind round (fable-review-app, D-429), which is queued.
 
-<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
 ## F-ci-2308 memory-see sheet UI tests take about 190 to 220 s on the Mac
 Compile 49053438121 on fbf6e0e2 (claude/v15-memory-see) was green. Per-test seconds: testForgetSheetShowsBeforeItRemoves 220.833; testFixSheetShowsBeforeItChanges 192.689; testLearnedCardAccessibilityAudit 193.080 (each audit step 5 to 10 s); testForgetThenUndoWithinTenSeconds 76.309; testForgetWithoutUndoStaysForgotten 83.680; testLearnedCardShowsBothAndForgetLeavesOne 22.967. The sheet tests are the ones that break the 115-minute nightly budget (F-ci-135), so they need cutting.
@@ -478,3 +478,9 @@ Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dis
 Corrected 2026-12-13 by the self-check (L7460, L7461); it said: "Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted…"
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7460 agent","4bb13d23:L7461 tool"],"by":["claude-code"]} -->
+
+## F-ci-2309 Sheet-test step timings print only with the MEASURE prefix
+The Compile workflow's grep dropped the TIMING lines from the memory-see sheet tests, so they were renamed to start with `MEASURE ` and will print on the next Compile run. Read them there to find the slow steps of the sheet tests (F-ci-2308).
+Why: the timing lines from Compile 49053438121 were filtered out by the workflow grep.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
