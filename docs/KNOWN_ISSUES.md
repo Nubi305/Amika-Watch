@@ -74,7 +74,6 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   which was read while fixing. The reviewer's rerun is the blind count.
   After the F2 follow-up (a delay opens and settles no thread; a call-off with no word of the thing retires the one
   coming thread, read on the whole message), on parity-guard's set 4 (frozen before reading, then read while fixing):
-  - a delay to a plain date with a weekday ("postponed to Wednesday the 16th") files the weekday's nearer date: 1 of 10;
   - a delay with no word of the thing ("they moved it to next friday ugh") keeps the old day: 4 of 10 two-way, 3 of 10
     one-way (the rule allows doing nothing; she may ask on the old day).
 - **A sentence the diet rule files opens no thread (memory.py `learn_from`, MemoryStore.swift the same):**

@@ -345,6 +345,9 @@ def _month(name: str) -> int:
     return next(i + 1 for i, m in enumerate(_MONTHS) if m.startswith(name.lower()[:3]))
 
 
+_WEEKDAY_NTH = re.compile(r",?\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b", re.I)
+
+
 def event_date(text: str, said: date) -> Optional[date]:
     """The day a sentence of his points to, worked out from the day he said it: "on Friday" (the next Friday, or
     today when said on a Friday), "next Saturday", "tomorrow", "November 20th", "the 12th". None when it names no
@@ -371,6 +374,11 @@ def event_date(text: str, said: date) -> Optional[date]:
             elif kind == "weekday":
                 if re.search(rf"\blast\s+{m.group(2).lower()}", lowered):
                     return None
+                nth = _WEEKDAY_NTH.match(text, m.end())
+                if nth:  # "Wednesday the 16th": the date, not the nearer Wednesday (F2, set 4)
+                    n = int(nth.group(1))
+                    day = date(said.year, said.month, n)
+                    return day if day >= said else date(said.year + (said.month == 12), said.month % 12 + 1, n)
                 ahead = (_WEEKDAYS.index(m.group(2).lower()) - said.weekday()) % 7
                 if (m.group(1) or "").lower() == "next" and ahead == 0:
                     ahead = 7

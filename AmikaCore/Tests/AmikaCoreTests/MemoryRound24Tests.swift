@@ -191,4 +191,17 @@ struct MemoryRound24Tests {
         let got = try store.threads().map { "\($0.text)|\($0.state)|\($0.eventOn ?? "nil")" }
         #expect(got == ["My audition is on Thursday.|" + thread])
     }
+
+    /// memory.py `test_f2_a_weekday_with_a_date_is_the_date`.
+    @Test(arguments: [
+        ("viewing's postponed to Wednesday the 16th", "2026-12-16" as String?),
+        ("Friday, 18th", "2026-12-18"),
+        ("on Friday the 1st", "2027-01-01"),
+        ("on Friday", "2026-12-11"),
+        ("Friday the 40th", nil),
+    ])
+    func f2AWeekdayWithADateIsTheDate(_ text: String, _ day: String?) throws {
+        let said = try #require(MemoryDay(year: 2026, month: 12, day: 8))
+        #expect(MemoryRules.eventDate(text, said: said)?.iso == day)
+    }
 }

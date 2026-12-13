@@ -729,6 +729,9 @@ public enum MemoryRules {
     /// The day a sentence of his points to, worked out from the day he said it. Nil when it names no day, or when it
     /// is about the past. (Python raises where "Feb 29" said more than 60 days later moves to a year with none; here
     /// that day is nil.)
+    /// memory.py `_WEEKDAY_NTH`.
+    static let weekdayNth = PyRegex(#",?\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b"#, ignoreCase: true)
+
     public static func eventDate(_ text: String, said: MemoryDay) -> MemoryDay? {
         let lowered = text.pyLower
         if birthdayDay.test(lowered) { return nil }
@@ -752,6 +755,13 @@ public enum MemoryRules {
             case .weekday:
                 let name = (m.group(2) ?? "").pyLower
                 if PyRegex(#"\blast\s+"# + name).test(lowered) { return nil }
+                let rest = String(text[m.end...])
+                if let nth = weekdayNth.finditer(rest).first, nth.start == rest.startIndex {
+                    // "Wednesday the 16th": the date, not the nearer Wednesday (F2, set 4); no such date: none
+                    guard let n = Py.int(nth.group(1) ?? ""), let d = MemoryDay(year: said.year, month: said.month, day: n) else { return nil }
+                    if d >= said { return d }
+                    return MemoryDay(year: said.year + (said.month == 12 ? 1 : 0), month: said.month % 12 + 1, day: n)
+                }
                 var ahead = ((weekdays.firstIndex(of: name) ?? 0) - said.weekday + 7) % 7
                 if (m.group(1) ?? "").pyLower == "next" && ahead == 0 { ahead = 7 }
                 return said.addingChecked(days: ahead)

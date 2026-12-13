@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -200,3 +201,15 @@ def test_f2_a_delay_opens_and_settles_nothing_and_a_bare_call_off_retires(tmp_pa
     got = [(t.text, t.state, t.event_on) for t in store.threads()]
     store.close()
     assert got == threads
+
+
+@pytest.mark.parametrize("text, day", [
+    ("viewing's postponed to Wednesday the 16th", "2026-12-16"),  # F2 (set 4): the date, not the nearer Wednesday
+    ("Friday, 18th", "2026-12-18"),
+    ("on Friday the 1st", "2027-01-01"),
+    ("on Friday", "2026-12-11"),
+    ("Friday the 40th", None),
+])
+def test_f2_a_weekday_with_a_date_is_the_date(text, day):
+    got = M.event_date(text, date(2026, 12, 8))
+    assert (got.isoformat() if got else None) == day
