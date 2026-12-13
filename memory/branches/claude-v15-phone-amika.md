@@ -304,3 +304,31 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 `laterIsLiveOnLiteAndOnlySkipIsDemoMode` (AmikaCore/Tests/AmikaCoreTests/EasySetupTests.swift:826) counts the text `.liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)` in AmikaPhone/Views/PhoneViews.swift and expects 6. After Home's call gained `, home: true`, the count was 5: 'Expectation failed: (tabs.components(separatedBy: ".liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)").count → 5) == 6'. Fix used: match the text without its closing parenthesis, keep the count of 6, and also assert Home's `home: true` and the slot's accessibility-size rule. Passed on re-run of check_all (EXIT=0).
 
 <!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8230 tool","01e77706:L8234 tool","01e77706:L8237 agent","01e77706:L8243 agent","01e77706:L8244 tool"],"by":["claude-code"]} -->
+
+## D-97214 Tests that set a start state reset it afterwards; Crisis starts plain
+Decision: CrisisUITests launches with -AmikaStartState plain, and LiteStateUITests resets to plain after its Lite test (launch plain, wait up to 600 s for the tab bar, terminate).
+Why: the Lite state persisted across tests in the simulator (see the Lite-state finding), so the Crisis test's band was too short for the card's last line on Compile 49071874209.
+Rejected: not stated.
+Not measured: no run on this code yet.
+Unsure (self-check): The decision's reason says the Lite state persisted across tests and caused the Crisis band, but the transcript only calls the leftover Lite state a possibility; it was not confirmed. The transcript: "a test before this one may leave the Lite state behind (AuditEvidence's Lite-line test runs just before)" (L8541).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["01e77706:L8541 agent","01e77706:L8582 agent","01e77706:L8589 agent"],"by":["claude-code"]} -->
+
+## F-build-97200 Main-actor isolation error in UITestStart passes Linux parse and fails only on macOS
+Compile 49068910898 (f6987678) failed at build on AmikaPhone/Onboarding/UITestStart.swift:19:52: "main actor-isolated static property 'consentKey' can not be referenced from a nonisolated context". Linux `/opt/swift/usr/bin/swiftc -parse` had passed the file. Fixed by making MindDownload.consentKey `nonisolated static let` and marking enum UITestStart @MainActor. Only the macOS apple job catches this.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8367 tool","01e77706:L8377 agent","01e77706:L8384 tool","01e77706:L8390 tool"],"by":["claude-code"]} -->
+
+## F-ci-97210 A Lite-state UI test leaves the Lite state saved for later tests in the simulator
+Compile 49071874209: after LiteStateUITests and AuditEvidenceUITests ran -AmikaStartState lite at XXXL, CrisisUITests (which named no state) inherited Lite. On Chat the Lite line left a band of 238...745 too short for the card's last line; the region note at y 863 was never judged, and CrisisUITests failed at CrisisUITests.swift:29 after 533.667 s. Fix in progress: the Crisis test launches with -AmikaStartState plain, and LiteStateUITests resets to plain after itself. Not measured until the next probe.
+Unsure (self-check): The note states as fact that CrisisUITests inherited the Lite state from earlier tests, but the transcript shows that only as a hypothesis ("may leave"), and the cause was never confirmed. The transcript: "a test before this one may leave the Lite state behind (AuditEvidence's Lite-line test runs just before)" (L8541).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["01e77706:L8505 tool","01e77706:L8511 tool","01e77706:L8521 tool","01e77706:L8546 agent","01e77706:L8582 agent","01e77706:L8541 agent"],"by":["claude-code"]} -->
+
+## F-tools-97205 Bash tool moves commands past 120 s to background
+Replaces F-tools-39.
+
+Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8583 tool"],"by":["claude-code"]} -->
