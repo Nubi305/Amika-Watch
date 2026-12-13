@@ -38,3 +38,8 @@ tools/memory_vectors.py runs the brain's memory tests and the week, follow-up an
 memory-long q20 ("Who's my boss at the new job?", expects `marco`). With the filing rules only (no learn call, no model), recall already contains "Marco is his team lead" and "Marco says I'm learning fast". `boss` reaches `lead` through the `_SYNONYMS` group in amika-brain/amika_brain/memory.py. The competing lines are Priya's: "Priya is his old boss" and "My boss there is Priya." The filing rule drops "old" from "my old boss Priya". All 20 questions have their expected answer in recall; the miss comes from the model's choice.
 
 <!-- librarian {"since":"2026-12-05","evidence":["2b5c70e6:L974 agent","2b5c70e6:L975 tool","2b5c70e6:L978 agent","2b5c70e6:L986 tool","2b5c70e6:L1030 agent"],"by":["claude-code"]} -->
+
+## F-memory-eval-1800 memory vectors go out of date when the recall gate changes
+After the round 53 recall change, `python3 tools/memory_vectors.py --check` printed 'memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors'. Re-recording with `python3 tools/memory_vectors.py` then `--check` printed 'the same as a fresh recording'. evals.json changed in one scenario (ops 765 to 767, store calls the same).
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8541 tool","3534add4:L8547 agent","3534add4:L8548 tool"],"by":["claude-code"]} -->

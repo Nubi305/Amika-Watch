@@ -77,4 +77,95 @@ struct MeaningRankTests {
         near.forgetAll()
         #expect(near.vector(texts[3]) == nil)
     }
+
+    final class Saved: @unchecked Sendable {
+        let lock = NSLock()
+        var batches: [[String]] = []
+        func add(_ texts: [String]) { lock.lock(); batches.append(texts); lock.unlock() }
+        var all: [[String]] { lock.lock(); defer { lock.unlock() }; return batches }
+    }
+
+    @Test func aFillGoesInBatchesSavesEachAndReadsARowOnce() async throws {
+        let (encoder, fixture) = try tinyMeaning()
+        let texts = Array(fixture.texts.prefix(10).map(\.text))
+        let near = MeaningNear(encoder: encoder)
+        let saved = Saved()
+        // Kept from before (a launch earlier): never read again.
+        near.seed([texts[0]: encoder.vector(texts[0]), "a vector of another length": [1, 2]])
+        #expect(near.vector("a vector of another length") == nil)
+        let read = try await near.fill(texts, batch: 4, paused: { false }, save: { saved.add($0.map(\.text)) })
+        #expect(read == 9)
+        #expect(saved.all.map(\.count) == [4, 4, 1])
+        #expect(!saved.all.joined().contains(texts[0]))
+        #expect(try await near.fill(texts, paused: { false }) == 0)  // all read: nothing again
+        #expect(texts.allSatisfy { near.vector($0) == encoder.vector($0) })
+    }
+
+    @Test func aFillStopsInLowPowerMode() async throws {
+        let (encoder, fixture) = try tinyMeaning()
+        let near = MeaningNear(encoder: encoder)
+        let texts = Array(fixture.texts.prefix(6).map(\.text))
+        #expect(try await near.fill(texts, batch: 2, paused: { true }) == 0)
+        #expect(texts.allSatisfy { near.vector($0) == nil })
+        let calls = Saved()
+        let read = try await near.fill(texts, batch: 2, paused: { calls.add(["x"]); return calls.all.count > 2 })
+        #expect(read == 4)  // two batches, then power went low
+        #if !canImport(Darwin)
+        #expect(MeaningNear.lowPower() == false)
+        #endif
+    }
+
+    @Test func forgetAllThenAFillThatStartedBeforeItKeepsNothing() async throws {
+        let (encoder, fixture) = try tinyMeaning()
+        let gate = encoder.gate
+        let near = MeaningNear(encoder: encoder)
+        let texts = Array(fixture.texts.prefix(4).map(\.text))
+        let hold = gate.beginTurn()  // the fill waits inside its first batch
+        let fill = Task { try await near.fill(texts, batch: 4, paused: { false }) }
+        try await Task.sleep(for: .milliseconds(100))
+        near.forgetAll()
+        hold.end()
+        #expect(try await fill.value == 0)
+        #expect(texts.allSatisfy { near.vector($0) == nil })
+        let saved = Saved()
+        #expect(try await near.fill(texts, batch: 4, paused: { false }, save: { saved.add($0.map(\.text)) }) == 4)
+        #expect(saved.all.joined().count == 4)  // the next fill starts from nothing
+    }
+
+    @Test func theRankerIsRebuiltWhenTheScreensModelOrGateIsReplaced() throws {
+        let (first, fixture) = try tinyMeaning()
+        let screenURL = try meaningFixtureURL("crisis_screen/tiny", "bin")
+        let factors = try meaningFixtureURL("meaning/tiny_factors", "bin")
+        let builds = Saved()
+        let follows = MeaningFollowsScreen { model, gate in
+            builds.add(["build"])
+            return try MeaningEncoder(model: model, screenFile: screenURL, factors: factors, expectedSHA256: fixture.factors_sha256,
+                                      gate: gate)
+        }
+        let gate = first.gate
+        let one = try #require(follows.near(model: first.model, gate: gate))
+        #expect(one.encoder.model === first.model && one.encoder.gate === gate)
+        #expect(follows.near(model: first.model, gate: gate) === one)  // nothing replaced: the same one
+        #expect(builds.all.count == 1)
+        let reloaded = try CrisisScreenModel.load(contentsOf: screenURL, expectedSHA256: fixture.screen_sha256)
+        let two = try #require(follows.near(model: reloaded, gate: gate))
+        #expect(two !== one && two.encoder.model === reloaded && two.encoder.gate === gate)
+        let newGate = ScreenFirstGate()
+        let three = try #require(follows.near(model: reloaded, gate: newGate))
+        #expect(three !== two && three.encoder.gate === newGate)
+        #expect(follows.near(model: nil, gate: newGate) == nil)  // no model loaded: word ranking
+        #expect(builds.all.count == 3)
+    }
+
+    @Test func aRankerThatCannotBeBuiltIsNilAndNotRetriedForTheSameModel() throws {
+        let (first, _) = try tinyMeaning()
+        let builds = Saved()
+        let follows = MeaningFollowsScreen { _, _ in
+            builds.add(["build"])
+            throw MeaningEncoder.LoadError.missing
+        }
+        #expect(follows.near(model: first.model, gate: first.gate) == nil)
+        #expect(follows.near(model: first.model, gate: first.gate) == nil)
+        #expect(builds.all.count == 1)
+    }
 }

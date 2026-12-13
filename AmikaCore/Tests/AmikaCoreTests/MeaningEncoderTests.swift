@@ -73,7 +73,7 @@ struct MeaningEncoderTests {
 
     @Test func withNoFactorsItIsTheScreensOwnPooledVector() throws {
         let (encoder, _) = try tinyMeaning()
-        let plain = MeaningEncoder(unadapted: encoder.model)
+        let plain = MeaningEncoder(unadapted: encoder.model, gate: ScreenFirstGate())
         for text in ["My sister lives in Leeds", "", "Caf\u{00E9} \u{4E2D}"] {
             let ids = encoder.model.tokenizer.ids(CrisisScreenTokenizer.prepare(text))
             #expect(plain.embed(ids) == encoder.model.embed(ids))
@@ -113,11 +113,11 @@ struct MeaningEncoderTests {
         let screen = try meaningFixtureURL("crisis_screen/tiny", "bin")
         let factors = try meaningFixtureURL("meaning/tiny_factors", "bin")
         #expect(throws: MeaningEncoder.LoadError.bad("sha256")) {
-            try MeaningEncoder(model: model, screenFile: screen, factors: factors)
+            try MeaningEncoder(model: model, screenFile: screen, factors: factors, gate: ScreenFirstGate())
         }
         let nowhere = FileManager.default.temporaryDirectory.appendingPathComponent("no-such-meaning-\(UUID()).bin")
         #expect(throws: MeaningEncoder.LoadError.missing) {
-            try MeaningEncoder(model: model, screenFile: screen, factors: nowhere, expectedSHA256: fixture.factors_sha256)
+            try MeaningEncoder(model: model, screenFile: screen, factors: nowhere, expectedSHA256: fixture.factors_sha256, gate: ScreenFirstGate())
         }
         let data = try Data(contentsOf: factors)
         // Factors for another adapter than the screen file merged.
@@ -227,13 +227,50 @@ struct MeaningGateTests {
         #expect(screened.isSet && toldToGiveWay.isSet && !gate.screening)
     }
 
+    @Test func aTurnHoldsMeaningBackAsAScreeningDoes() async throws {
+        let gate = ScreenFirstGate()
+        let (encoder, _) = try tinyMeaning(gate: gate)
+        let hold = gate.beginTurn()
+        #expect(gate.inTurn && gate.busy && !gate.screening)
+        #expect(gate.step({ _ in 1 }) == nil)
+        let done = MeaningFlag()
+        let task = Task { () throws -> [[Float]] in
+            let v = try await encoder.vectors(["Walks the dog at seven"])
+            done.set()
+            return v
+        }
+        // A check that something does NOT happen: no window is read while the turn runs.
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!done.isSet)
+        hold.end()
+        hold.end()  // a second end does nothing
+        #expect(!gate.inTurn)
+        #expect(try await task.value == [encoder.vector("Walks the dog at seven")])
+        let inside = await gate.turn { gate.inTurn && gate.step({ _ in 1 }) == nil }
+        #expect(inside && !gate.inTurn)
+        do { _ = gate.beginTurn() }  // dropped without end(): it ends then
+        #expect(!gate.inTurn)
+    }
+
+    @Test func aQueryWaitsForAScreeningThenReadsAnyway() async throws {
+        let gate = ScreenFirstGate()
+        let (encoder, _) = try tinyMeaning(gate: gate)
+        #expect(encoder.query("Likes oat milk") == encoder.vector("Likes oat milk"))
+        let hold = gate.beginTurn()
+        let start = Date()
+        let v = encoder.query("Likes oat milk", wait: .milliseconds(150))
+        #expect(Date().timeIntervalSince(start) >= 0.14)  // it waited for the turn, then read
+        #expect(v == encoder.vector("Likes oat milk"))
+        hold.end()
+    }
+
     @Test func aWindowGivesWayAtItsNextLayer() throws {
         let (encoder, fixture) = try tinyMeaning()
         let ids = encoder.windows(fixture.texts[5].text)[0]
         #expect(encoder.embed(ids, giveWay: { true }) == nil)
         var asked = 0
         #expect(encoder.embed(ids, giveWay: { asked += 1; return false }) == encoder.embed(ids))
-        #expect(asked == encoder.layers.count)
+        #expect(asked == 4 * encoder.layers.count)  // before each of a layer's four steps
     }
 }
 
@@ -271,14 +308,18 @@ func screenVerdictBits(_ model: CrisisScreenModel, _ texts: [String]) -> [UInt32
 /// crisis-reach's checks, on the made-up files (the real ones: MeaningRealFilesTests): the screen's verdicts are the
 /// same to the bit with meaning work present and running beside it, its arrays are not changed, it gets no factors
 /// (its layers' `low` stays empty), and the encoder reads the screen's arrays where they are (no copy).
-@Suite("Meaning work leaves the crisis screen as it was")
+/// Six lines, serialized: these run the encoder beside the screen in a debug build on core-mac, so they prove the
+/// claim on the fewest lines (Compile 49059212581 stalled on the whole set). Every line of the set, and the real files:
+/// MeaningRealFilesTests.theScreensVerdictsAreTheSameToTheBit (release, the real files, 222 texts).
+@Suite("Meaning work leaves the crisis screen as it was", .serialized)
 struct MeaningLeavesTheScreenTests {
+    static let lines = 6
     @Test func theScreensArraysAndLayersAreUnchangedAndShared() async throws {
         let (encoder, fixture) = try tinyMeaning()
         let model = encoder.model
         let before = screenArrayBits(model)
         #expect(model.layers.allSatisfy { [$0.qkv, $0.out, $0.ff1, $0.ff2].allSatisfy { $0.low.isEmpty } })
-        _ = try await encoder.vectors(fixture.texts.map(\.text))
+        _ = try await encoder.vectors(Array(fixture.texts.map(\.text).prefix(Self.lines)))
         #expect(screenArrayBits(model) == before)
         #expect(model.layers.allSatisfy { [$0.qkv, $0.out, $0.ff1, $0.ff2].allSatisfy { $0.low.isEmpty } })
         #expect(encoder.layers.allSatisfy { [$0.qkv, $0.out, $0.ff1, $0.ff2].allSatisfy { !$0.low.isEmpty } })
@@ -294,7 +335,7 @@ struct MeaningLeavesTheScreenTests {
         let fixture = try JSONDecoder().decode(MeaningFixture.self,
                                                from: Data(contentsOf: meaningFixtureURL("meaning/tiny_vectors", "json")))
         let screenURL = try meaningFixtureURL("crisis_screen/tiny", "bin")
-        let texts = fixture.texts.map(\.text)
+        let texts = Array(fixture.texts.map(\.text).prefix(Self.lines))
         // Read with no meaning code built at all.
         let alone = try CrisisScreenModel.load(contentsOf: screenURL, expectedSHA256: fixture.screen_sha256)
         let expected = screenVerdictBits(alone, texts)
@@ -303,7 +344,7 @@ struct MeaningLeavesTheScreenTests {
         let (encoder, _) = try tinyMeaning(gate: gate)
         let running = Task { () throws -> Int in
             var rounds = 0
-            while !Task.isCancelled { _ = try await encoder.vectors(texts, pause: .milliseconds(1)); rounds += 1 }
+            while !Task.isCancelled { _ = try await encoder.vectors(texts, pause: .milliseconds(1)); rounds += 1; await Task.yield() }
             return rounds
         }
         let model = encoder.model
@@ -317,6 +358,6 @@ struct MeaningLeavesTheScreenTests {
         // And through CrisisScreen, the object the app asks.
         let screen = CrisisScreen(model: model, clock: { Date(timeIntervalSince1970: 0) })
         let plain = CrisisScreen(model: alone, clock: { Date(timeIntervalSince1970: 0) })
-        for text in texts.prefix(60) { #expect(screen.care(for: text) == plain.care(for: text)) }
+        for text in texts { #expect(screen.care(for: text) == plain.care(for: text)) }
     }
 }

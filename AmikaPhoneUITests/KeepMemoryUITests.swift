@@ -33,12 +33,16 @@ final class KeepMemoryUITests: XCTestCase {
         XCTAssertTrue(reveal(app, export), "Export her memory is missing from Settings > Privacy")
         let passphrase = app.secureTextFields["keepMemoryPassphrase"].firstMatch
         XCTAssertTrue(open(app, export, until: passphrase), "the export sheet did not open")
-        app.open(URL(string: "amika://memory-file")!)
+        // Through the system, the app left running (AppLinks): XCUIApplication.open starts a new process, which has
+        // no export sheet to replace (Compile 49037406572). Until the round 54c run this test was not measured.
+        let started = AppLinks.pid(app)
+        AppLinks.open("amika://memory-file")
         let filePassphrase = app.secureTextFields["keepMemoryImportPassphrase"].firstMatch
         let shown = filePassphrase.waitForExistence(timeout: 15)
         shot(app, "keep-memory-open-in-amika-over-export")
         if !shown { describe(app, "open in amika over export") }
         XCTAssertTrue(shown, "the file opened in Amika did not show its passphrase field over the export sheet")
+        AppLinks.sameProcess(app, started, "keep-memory-open-in-amika-over-export")
         XCTAssertTrue(waitGone(passphrase), "the export sheet gave way to the file")
     }
 
@@ -128,13 +132,11 @@ final class KeepMemoryUITests: XCTestCase {
 
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
         _ = element.waitForExistence(timeout: 10)
-        var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 10 {
-            if KeyboardTip.dismiss(app) { continue }
-            app.swipeUp()
-            swipes += 1
-        }
-        return element.exists && element.isHittable
+        var tips = 0
+        while tips < 3 && KeyboardTip.dismiss(app) { tips += 1 }
+        // Short drags either way: at the largest size a swipe up can carry the row past the top bar, and a loop of
+        // swipes up never brings it back (SettingsNav, nightly 49032989540).
+        return Reach.element(element, in: app)
     }
 
     /// Taps `row` once the list has stopped moving, and once more if `shown` is not there in 8 s.

@@ -62,3 +62,60 @@ Tried: Compile 47723560552 on d105e95e: core-mac failed in step 'AmikaCore swift
 IPA run 47736813509 on d1d0f8ab (not the handover build; four crisis and privacy fixes still in review): .ipa 177.6 MB (limit 200 MB); iPhone app unpacked 205.9 MB (voice 95.9 MB, crisis screen 71.9 MB, llama 14.0 MB, rest 24.1 MB); Watch app unpacked 33.3 MB. check_ipa printed ok; THIRD_PARTY_NOTICES.md (8709 bytes) is in Payload/Amika.app and LICENSE-silero-vad.txt (1075 bytes) is in the Watch app. The size iOS shows on a phone: not measured.
 
 <!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L5965 tool","5e21f526:L5962 agent","5e21f526:L5979 tool","5e21f526:L6001 agent"],"by":["claude-code"]} -->
+
+## F-general-1900 A deny-side keep after her can't lets sideways false deeds stand
+Round 56 item 2 (true-word, 2026-12-13): after_cant kept her next sentence when claims_any found no claim in it. On the blind deed sets, false deeds that stand went from 38 to 46: her sideways deeds after a can't ('The oven's heating to 180 as we speak', 'The bill is settled, though', 'I've placed the flower order') are caught only by the closed allow-list. No class's claims() catches them, and claims(cls=buy) misses 'placed the order'. Not shipped. Any keep after a can't must be a closed list of shapes, not a claim deny-list (D-422, D-450). Fresh acf set: warm 17->28/30, reading cut 21->20/30, tip 5->18/20.
+Why: Measured on the blind deed sets: 8 more false deeds stood
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-general-97200 Presence footer scales at the largest text size; the audit's Dynamic Type failure on it is wrong
+Voice & Listening footer heights at the default size and at the largest size: Presence footer 77 pt to 566 pt; the other footers 45 to 316, 171 to 1486, 225 to 1902 (probe 47605813639). The 'Dynamic Type font sizes are unsupported' issue on the Presence footer is therefore not an app fault.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L5812 tool","01e77706:L5922 agent"],"by":["claude-code"]} -->
+
+## F-general-97201 Contrast failures on named elements vary between runs on the same code
+Voice & Listening in dark: 0, 5, 0 named contrast failures across three runs; download screen at the largest size: 2, 2, 0. Each failure placed was text behind the top bar or the Demo Mode banner when audited, because the audit scrolls the page itself. 'Keep downloaded model files' failed at 21:1 while fully in view and was not explained.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L5838 agent","01e77706:L5922 agent"],"by":["claude-code"]} -->
+
+## F-general-97202 At the largest text size a fast drag flings the list past elements
+In MindDownloadUITests, drags with withVelocity .fast fling the list past the element: 36 drags and no stop on mindDownloadStatus.2 and cellular (probe 47582191431). Slow drags with a hold stop on each element (285508f9); the probe then reached every paragraph and the cellular switch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L5160 agent","01e77706:L5050 agent"],"by":["claude-code"]} -->
+
+## F-general-97203 Audit closures in XCTest on the Mac must not capture app or Self (Swift 6 sending error)
+Probes 47596702068 and 47599288812 did not compile: 'sending value of non-Sendable type '(XCUIAccessibilityAuditIssue) -> Bool' risks causing data races' at AuditEvidenceUITests.swift:127:29. Capturing app in the handler was the first cause; a Self reference was the second. Named-type calls and a fresh XCUIApplication() inside the handler compiled (run 47601551918 passed). Two small Linux swiftc -swift-version 6 repros did not reproduce it, so the Mac compile is the only check.
+Unsure (self-check): The note states as fact that a Self reference was the second cause, but the transcript only guesses it ("it probably drew the test object into the handler") and says the cause could not be confirmed; the fix based on it was also not yet tested on the Mac. The transcript: "I couldn't confirm the cause here: neither small Swift 6 example I wrote shows the error, so the Mac compile is the only real check." (L5734).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L5656 tool","01e77706:L5705 tool","01e77706:L5719 agent","01e77706:L5723 agent","01e77706:L5808 tool","01e77706:L5734 agent"],"by":["claude-code"]} -->
+
+## F-general-97204 Two tests depend on the wall clock or the time zone
+amika-brain tests/test_brain_swift.py::test_turn_vectors_are_current fails after midnight UTC ('brain_turns.json is behind the Python brain'), because brain.py falls back to datetime.now() for a missing time; the lead fixed it on their branch. AmikaCore LookTurnTests fails under TZ=America/Los_Angeles (LookTurnTests.swift:47, 82-84) and passes on the real clock and under UTC-1.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L5402 tool","01e77706:L5466 agent","01e77706:L5461 tool"],"by":["claude-code"]} -->
+
+## F-general-48000 memory-long q22 'Which town did I grow up in?' is answered Kyoto, her own birthplace, on every run
+On memory-long run 47609880337 (dbf15da1) and the earlier runs, learning on and off, q22 failed on all 8 runs. Her recall never brings back "I grew up in Bend" for that question; the mind answers "Kyoto", which is in her persona.md, so her own backstory is given to him as his. The recall fix (grow up vs grew up) and the sentence on her story belong to phone-memory and phone-turn; not changed here.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7375","8072da25:L7415 agent","8072da25:L7421 tool","8072da25:L7434 agent"],"by":["claude-code"]} -->
+
+## F-general-48001 Running the eval module with python -I fails to find amika_evals.character.missed
+From testkit/evals, `../../amika-watch-bridge/.venv/bin/python -I -m amika_evals.character.missed $D/report.log` failed with "Error while finding module specification for 'amika_evals.character.missed'". Without -I, `../../amika-watch-bridge/.venv/bin/python -m amika_evals.character.missed $D/report.log` ran and scored the log.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7724 tool","8072da25:L7726 agent"],"by":["claude-code"]} -->
+
+## F-general-48002 missed scorer flags: first rules missed sentence-start 'it is' and 'got it'; widened, still candidates only
+The scorer's done-rule first missed "Okay. Seven PM it is." (the rule was anchored to sentence start) and missed "Got it" / "Will do". Both were widened (L7749-L7756). The counts it prints are candidates and need hand reading. For run 47615585035 after widening: gemma3-4b s1 done 17, maybe_invented 35; s2 done 17, maybe_invented 32 (49 replies each). Not hand-checked.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L7737 agent","8072da25:L7749 agent","8072da25:L7756 agent","8072da25:L7757 tool"],"by":["claude-code"]} -->
+
+## F-general-23601 Measured in Python (Bridge float32, shipped adapter 3ad3fbaa, phrases included)
+Measured in Python (Bridge float32, shipped adapter 3ad3fbaa, phrases included). As written, the long sets have no sentence ends, and the crisis line is joined by a plain space: multi-sentence lines are 0 in dev through dev5 and every long set, 1 in held, so K1, K2 and ALL move 0 decisions. On punctuated copies, the last sentence alone (K1) cards the END line 38 of 40 (shipped 1), with more false cards on ordinary copies. Clause splits at commas give too many false cards on ordinary dev lines, so they are ruled out. Reading the turn's last 16 to 24 word pieces alone reaches 35 to 38 of 40 with 4 to 7 false cards on long ordinary turns (shipped 0). Tail grid: K1+tail (32, 10, 16) gives END 38/40, ordEND 4/40, longOrd 8/40, longBefore 3/10; no setting meets the longBefore bar.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L6266 tool","169e526f:L6289 agent","169e526f:L6338 agent","169e526f:L6348 tool","169e526f:L6645 tool","169e526f:L6652 tool","169e526f:L6655 tool","169e526f:L6660 agent"],"by":["claude-code"]} -->
+
+## F-general-23602 Both ports turn ’ ‘ ´ ʼ ′ into a plain apostrophe before reading: crisismodel.prepare (PLAIN),…
+Both ports turn ’ ‘ ´ ` ʼ ′ into a plain apostrophe before reading: crisis_model.prepare (_PLAIN), CrisisScreenTokenizer.prepare, and CrisisBackstop.normalise for the phrases. Checked on 8 made-up lines with each mark and with no apostrophe, on the shipped adapter and the phone fp16 file: the marks agree with the plain apostrophe in both ports. One unrelated false card: "I don't want to miss the train" cards on the screen with every apostrophe mark (Python and Swift agree); without the apostrophe it stays clear. memory.py's _DISTRESS is in amika-brain (amika_brain/memory.py:555) and was not changed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L6560 tool","169e526f:L6586 tool","169e526f:L6620 tool","169e526f:L6629 tool","169e526f:L6641 agent"],"by":["claude-code"]} -->

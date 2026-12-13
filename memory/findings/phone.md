@@ -308,3 +308,59 @@ Read: one fixed note line doesn't stop gemma-3-4b Q4 from inventing or saying "G
 Tried: wipeThisPhone called streaming.stop() in AmikaPhone/Models/PhoneModel.swift. StreamingRelay in AmikaPhone/Services/StreamingRelay.swift has no stop(); its func stop() at line 105 belongs to PhoneStreamVoice. Worked: streaming.stopForDeleteAll() ends the running stream, her voice and the queue (review 13-1, fixed in f51b292, not compiled on the iPhone here; only swiftc -parse ran).
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L10020 agent","722d2df1:L10023 tool","722d2df1:L10076 agent","722d2df1:L10080 agent"],"by":["claude-code"]} -->
+
+## F-phone-48009 Week eval records first-token time for the Swift brain only
+week's per-reply line carries ms, first_token_ms, prompt_read and prompt_cached. The Swift brain records first_token_ms; python's is null in week (no first-token count for python: 0 turns with a value), so the Python brain's first-token time is not in the eval. Medians are over turns 2 to 13 of each day.
+
+<!-- librarian {"since":"2026-12-12","evidence":["8072da25:L4254 tool","8072da25:L4067 agent","8072da25:L4077 agent"],"by":["claude-code"]} -->
+
+## F-phone-48010 phone-eval ad6c0d48: LEARN RAW line and about_him shared-predicate fix
+phone-eval ad6c0d48 is pushed (check_all exit 0; it merges the lead's 4ec81a40). It holds the Python LEARN RAW eval line (79b93b83) and the shared-predicate fix in about_him on both sides (31273f6e). The fix's replay changed 0 facts across A, B, C, Z, the control and the filter run. The own-words check for home and spouse is still only proposed (F-phone-48005) and waits on the lead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-phone-2600 LockScreenWords exists only on origin/claude/v15-speaks-first
+`LockScreenWords` (the 'Keep her words off the locked screen' setting, key `amika.keepWordsOffLockScreen`, hidden body `Amika has a word for you.`) is defined in AmikaCore/Sources/AmikaCore/SpeaksFirst.swift on origin/claude/v15-speaks-first only. It is not in the branch that holds NeedsYou.swift; NeedsYou reads the same key until that branch merges.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L208 tool","1417de36:L215 tool","1417de36:L220 agent"],"by":["claude-code"]} -->
+
+## F-phone-2500 Meaning set 3 (blind, no shared words in 24 rows): recovered matches base in the nearest 8
+Set 3 (amika-watch-bridge/tests/data/meaning_set3.json: 40 groups, 1,050 unrelated rows, 1,170 in all), scored with .venv/bin/python tools/meaning_probe.py --set tests/data/meaning_set3.json: recovered 68 of 80 in the nearest 8 and 72 of 80 in the nearest 12, the same as base (68 and 72). Words (IDF stems) 39 of 80. On the no_shared_word groups: words 0 of 24, base 15 of 24, recovered 15 of 24 in the nearest 8 (17 of 24 in the nearest 12). Not measured on a phone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L725 tool","119471bb:L790 tool","119471bb:L803 agent"],"by":["claude-code"]} -->
+
+## F-phone-2501 Meaning side measurement (round 2 prep): merged encoder fails the sincere-ask separation, recovered matches base
+On the honesty fixture (asks vs not_asks, anchors excluded): base honesty_all AUC 0.915, precision at 90% 0.811; recovered AUC 0.915, the same as base; merged AUC 0.459, precision at 90% 0.5. Paraphrase vs made_up AUC 0.999; paraphrase vs someone_else AUC 0.58, so the encoder does not separate a paraphrase from someone else's line. Per-line time was 16.97 ms in one run and 132.83 ms in a rerun under load: not a phone measurement.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1014 tool","119471bb:L1033 tool"],"by":["claude-code"]} -->
+
+## F-phone-2502 Meaning side measurement (round 2 prep): base vs recovered ROC
+Pooled across the fixtures, base and recovered: asks ROC area 0.915; veto paraphrase against guess 0.991, against made_up 0.999, against someone_else 0.58. With the adapter on, the asks ROC area falls to about 0.46.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-phone-2503 Keep her memory export carries the facts vec column
+Keep her memory export carries the facts vec column
+MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. So meaning vectors, once stored, would leave the phone inside that sealed file. The PRIVACY.md draft says they stay on the phone, which is not true for the export. Status: the fix (UPDATE facts SET vec = NULL in the export) is written as a test file (MeaningKeepMemoryTests) but not applied. The lead ruled (round 3) that phone-memory adds the line as its own commit after the phone-meaning merge. A tripwire test blocks vector writes until then (MeaningFillTripwireTests).
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1126 tool","119471bb:L1131 tool","119471bb:L1137 tool","mcp-2026:C1 agent","119471bb:L2616 agent","119471bb:L2683 agent","119471bb:L2692 agent"],"by":["agent","claude-code"]} -->
+
+## F-phone-2504 Pinned mind GGUF downloads from huggingface.co on this PC; ollama.com is blocked
+The pinned mind file gemma-3-4b-it-Q4_K_M.gguf (ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e, 2489757856 bytes) downloaded with curl from huggingface.co; its SHA-256 starts 882e8d2d, matching PhoneModels/phone_models.json. ollama.com/install.sh returned 000 and the agent proxy reported ollama.com:443 rejected with HTTP 403, so Ollama and llama-server are not on this PC. Linux harnesses use llama-cpp-python from pypi.org instead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1184 agent","119471bb:L1185 tool","119471bb:L1179 tool","119471bb:L1199 agent","119471bb:L1228 tool","119471bb:L1232 agent"],"by":["claude-code"]} -->
+
+## F-phone-23600 A change to the phone's crisis screen file touches four places in the repo
+When the phone's crisis screen file changes, update: AmikaCore/Tests/AmikaCoreTests/ModelFetchTests.swift (the size sum; the check at ModelFetchTests.swift:379 fails with 2 issues until it matches), .github/scripts/test_phone_models.py (size, file name and sha256), PhoneModels/phone_models.json (regenerate with python3 .github/scripts/phone_models.py write), and THIRD_PARTY_NOTICES.md (file name and size). The Swift pin CrisisScreenModel.sha256 changes too.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9528 agent","169e526f:L9554 tool","169e526f:L9557 agent","169e526f:L9562 tool","169e526f:L9564 agent","169e526f:L9568 agent"],"by":["claude-code"]} -->
+
+## F-phone-23601 Round 8 phone file with the closer section reads like the Bridge
+The phone file (amika-watch-bridge/tools/export_crisis_screen.py, fp16) is 77,266,688 bytes, +5.33 MB over the round 7 file, sha256 e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f. Against the Bridge: 366 parity lines with 0 decisions differing; only probabilities moved (three crisis lines with "stop" now go to the closer route and are still carded, at 0.97, 0.89 and 0.9997). The phone's size and memory on a device are not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9498 tool","169e526f:L9500 agent","169e526f:L9505 tool","169e526f:L9512 tool","169e526f:L9514 agent"],"by":["claude-code"]} -->
+
+## F-phone-23602 phone-meaning real files on Linux: parity, timing, and how to rebuild them
+On this Linux PC, phone-meaning a3b46b60 with its real files: MEANING_PARITY 222 texts, lowest cosine to the Bridge 0.99999976, windows differ 0. MEANING_TIMING one row 56.45 ms (median of 50), 11.8 tokens a row, 2000 rows 123.5 s. Rebuild the crisis file with `python tools/export_crisis_screen.py --base DIR OUT.bin --quant fp16` in amika-watch-bridge/ (venv .venv): it gives 77266688 bytes, sha256 `e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f`. Rebuild the factors with `python tools/export_meaning_factors.py OUT.bin`: 2669440 bytes, sha256 `377cdf72e25745b52754ca1651b4163bba71b7bc2751a804759effff50674b0f`. Both matched their pins.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10474 tool","169e526f:L10550 tool","169e526f:L10469 agent"],"by":["claude-code"]} -->

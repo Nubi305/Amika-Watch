@@ -921,13 +921,13 @@ Then update `HelplineTable.checked`.
   which app.py and streaming.py build from `backstop.matches` before her reply. A card from the screen's model, the
   guard or the pair comes from `Screening.finish` after her reply, when her brain has already kept the turn, so on
   the Mac that turn is still learned from (open; KNOWN_ISSUES). Our Story does not quote a line the screening flags
-  when the page is written (`journal.py` `_quotable`). Each line is read alone, with his line before it and with his
+  when the page is written (`journal.py` `_quotable`). Each line is read alone, with their line before it and with their
   line after it, each pair as a live turn reads one: the same conversation, at most `PAIR_WINDOW_S` (10 minutes)
   apart, with the earlier line's own verdict (`crisis.held_for_care(..., previous=...)`). A line is not quoted when it
   flags alone or in either pair, so when a pair flags neither half is quoted; nor is the line right after a line that
   flags (alone or as a pair) in the same conversation and window, which can carry on what was said (an ordinary line
   there is withheld too: the accepted cost). The other half is looked up in all of
-  his lines kept in chat_history (500 lines at most), whatever their day, so a pair across midnight or across the
+  their lines kept in chat_history (500 lines at most), whatever their day, so a pair across midnight or across the
   page's end is read as one; a line whose other half is no longer kept is read without it. The phrases read a pair
   with every character that is not a letter or a digit (Unicode L* or N*) dropped at the seam, from the end of the
   turn before and the start of this one (`crisis.phrase_joined`; CrisisScreen.phraseJoined on the phone, pinned by

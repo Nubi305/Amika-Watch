@@ -373,6 +373,19 @@ struct ModelFetchTests {
 
     // MARK: the manifest in the repo
 
+    @Test func theManifestsMeaningFactorsAreMeaningEncodersPinBuiltNeverDownloaded() throws {
+        let manifest = try Self.repoManifest()
+        let factors = try #require(manifest.meaningFactors)
+        #expect(factors.local == "meaning/meaning-factors-3ad3fbaa-fp16.bin" && factors.sha256 == MeaningEncoder.sha256)
+        #expect(factors.builtBy == "amika-watch-bridge/tools/export_meaning_factors.py" && factors.url.isEmpty)
+        #expect(!manifest.isFetchable(factors))  // the app never downloads it
+        #expect(manifest.crisisScreen != factors)
+        let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Services/PhoneMeaning.swift"),
+                                encoding: .utf8)
+        #expect(source.contains("manifest?.meaningFactors") && source.contains("size == file.size ? url : nil"))
+        #expect(!source.contains("print(") && !source.contains("NSLog(") && !source.contains("Logger("))
+    }
+
     @Test func theManifestsCrisisScreenIsCrisisScreenModelsPinBuiltNeverDownloaded() throws {
         let manifest = try Self.repoManifest()
         let screen = try #require(manifest.crisisScreen)

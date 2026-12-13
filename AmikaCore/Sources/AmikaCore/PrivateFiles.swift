@@ -66,7 +66,9 @@ public enum PrivateFiles {
     public static let memoryCache = "phone-memory-cache.json"
     /// watch-real: the unconfirmed reply's text for the Watch (ReplyLedger.Kept), across an iPhone relaunch.
     public static let replyKept = "reply-kept.json"
-    public static let all = [outbox, chat, hands, memoryCache, replyKept]
+    /// needs-you: what waits on the person (NeedsYouFile): reminder titles, their questions, approval details.
+    public static let needsYou = NeedsYouFile.name
+    public static let all = [outbox, chat, hands, memoryCache, replyKept, needsYou]
 }
 
 /// Delete All and a turn in flight (review fable-app item 12): a turn that began before a wipe files nothing after it.

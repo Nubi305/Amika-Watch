@@ -38,22 +38,89 @@ crisis-reach's four checks, and how each is met and tested:
 |---|---|---|
 | Shared base arrays changed in place | The encoder keeps its own `layers` array: copies of the screen's `Layer` values with `low` filled in. A Swift array is copied only when it is written. Nothing writes the shared weight arrays, so they stay the screen's buffers, read-only. | `theScreensArraysAndLayersAreUnchangedAndShared` (made-up file): every array of the model, its routed and closer models included, is the same to the bit after 222 texts are read. The encoder's `qkv.w` and `ff2.w` have the screen's own buffer addresses, so nothing was copied. On the real file, `theScreensVerdictsAreTheSameToTheBit` checks the arrays too. |
 | Adapter state left on the shared encoder | The factors live only in the encoder's `layers[*].low`. The screen's `layers[*].low` stays empty. The init refuses a model that already has `low`. | The same test: the screen's `low` is empty before and after, and the encoder's is filled. |
-| A lock or queue a crisis read would share with a ranking | There is none. `ScreenFirstGate` is one `Atomic<Int>` (Synchronization). `screen { }` adds 1, runs on the caller's thread and subtracts 1, so it takes no lock and waits for nothing. Meaning work starts a window only while the count is 0. A window already running checks the count before each of its 12 layers and drops out when a screening starts; it is read again later. `MeaningNear`'s vector cache has its own `Mutex`, which the screen never touches. | `aScreeningNeverWaitsForAStepAlreadyRunning`: a step is blocked mid-way on a semaphore, and the screening still runs to its end. The step is told to give way. `aWindowGivesWayAtItsNextLayer`, `noRowStartsWhileAScreeningRuns`, `aWaitingCallCanBeCancelled`. |
+| A lock or queue a crisis read would share with a ranking | There is none. `ScreenFirstGate` is one `Atomic<Int>` (Synchronization). `screen { }` adds 1, runs on the caller's thread and subtracts 1, so it takes no lock and waits for nothing. Meaning work starts a window only while the count is 0. A window already running checks the count before each of the 4 steps of each of its 12 layers (attention, attention out, feed-forward in, feed-forward out) and drops out when a screening starts; it is read again later. `MeaningNear`'s vector cache has its own `Mutex`, which the screen never touches. | `aScreeningNeverWaitsForAStepAlreadyRunning`: a step is blocked mid-way on a semaphore, and the screening still runs to its end. The step is told to give way. `aWindowGivesWayAtItsNextLayer`, `noRowStartsWhileAScreeningRuns`, `aWaitingCallCanBeCancelled`. |
 | Load order on the phone file | The screen loads first, exactly as now: `CrisisScreen.prepare()`, the whole SHA-checked file. The encoder is built afterwards from that already-loaded model. It reads only the screen file's header (to pair the adapter's SHA) and the 2.7 MB factors file. If the screen's model is not there, there is no encoder and the sheet keeps word ranking (`nearRanker` nil). | The refusal tests (another adapter, a cut file, the wrong SHA). The bits test builds the encoder on a loaded model. |
 | Verdict the same to the bit | It follows from the rows above: same arrays, same arithmetic, no shared mutable state. | `theScreensVerdictsAreTheSameToTheBitWithMeaningRunning` (made-up file) and `MeaningRealFilesTests.theScreensVerdictsAreTheSameToTheBit` (real file): `score` (alone, and with a turn before) and `read` bits on every text, measured with no meaning code built and again while `vectors` runs in a loop beside them, with the gate and without. They must be equal. A `CrisisScreen(model:)` on the shared model gives the same `care` as one on its own. The crisis parity suites (route, closer, parity, sentences) were also run with this code in the tree: 0 decisions differ. |
 
-**The gate makes meaning give way only once the screen marks itself.** That needs a hook in `CrisisScreen.swift`,
-which is crisis-reach's file and was not edited here. Without the hook, a screening still waits for nothing: the
-two only compete for CPU. The exact change:
+**The screen marks itself: crisis-reach's hook is in** (its commit 6615ff5e, cherry-picked as it is; CrisisScreen.swift
+was not edited here). `CrisisScreen` has `public let gate: ScreenFirstGate`, and `care(for:)` runs its whole screening
+inside `gate.screen { }`, waiting for its lock included. `gate.screen` takes no lock, so this adds no wait to a crisis
+read. `loadedModel` hands over the model it read, under its state lock only. crisis-reach's `CrisisScreenGateTests`
+go through `care()` itself.
 
-- add `public let gate: ScreenFirstGate`, set in each `init` with a default `ScreenFirstGate()` parameter;
-- in `care(for:)`, change `return locked { careLocked(text, forgotWhenCalled: forgotWhenCalled) }` to
-  `return gate.screen { locked { careLocked(text, forgotWhenCalled: forgotWhenCalled) } }`. `gate.screen` takes no
-  lock, so this adds no wait to a crisis read.
+The app builds meaning in one place, `AmikaPhone/Services/PhoneMeaning.swift`:
+`PhoneMeaning.follows.near(for: PhoneCrisisScreen.shared)` builds the encoder from that screen's `loadedModel` and its
+own `gate`, and the bundled factors (`PhoneModelManifest.meaningFactors`). Nothing calls `near` yet.
 
-The app then gives the encoder the screen's loaded model and the screen's `gate`. That needs either a read-only
-accessor for the loaded model on `CrisisScreen`, or the app loading the model once and passing it to
-`CrisisScreen(model:)`. Both are crisis-reach's choice.
+### Her turns go first too, and the fill
+
+`ScreenFirstGate` has a second count, for her turns: `gate.turn { }` (or `beginTurn()` / `end()` for a turn that
+does not fit one closure), from his message to her last sound. Meaning work gives way to a turn exactly as it does to
+a screening: no window starts while one is marked, and a running window stops at its next step. A turn waits for
+nothing.
+
+`MeaningNear.fill(_:batch:paused:save:)` works like this:
+- it reads in batches of 8;
+- after each batch it hands the vectors to `save`, which the store writes to `facts.vec`;
+- `seed(_:)` brings back what the store kept at launch, so a row is read once across launches;
+- before each batch it stops while `paused` says so. That is Low Power Mode by default
+  (`ProcessInfo.isLowPowerModeEnabled` on iOS and macOS, never on Linux), and the app calls `fill` again when power
+  is back.
+
+Tests: `aTurnHoldsMeaningBackAsAScreeningDoes`, `aFillGoesInBatchesSavesEachAndReadsARowOnce`,
+`aFillStopsInLowPowerMode`.
+
+**Her first sound with a fill running beside the turn** (`amika-watch-bridge/tools/meaning_fill_turn.py`, this Linux
+machine, 4 cores):
+- Her mind: the phone's pinned file (gemma-3-4b-it Q4_K_M, SHA-256 checked), run by llama.cpp on 4 threads.
+- Timed: his message to her first sentence written. Her voice is not run, so its time is not in these numbers, and
+  it is the same in every way.
+- The fill: the recovered encoder on 2,000 made-up rows, on one thread.
+- 8 alternating blocks, one turn a way each.
+
+| way | first sentence p50 | first token p50 | worst | fill windows read during turns |
+|---|---|---|---|---|
+| alone | 1.078 s | 0.111 s | 2.083 s | - |
+| gated (gives way to the turn) | 0.971 s (-9.9%) | 0.135 s | 1.929 s | 8 (one a turn: the window already running) |
+| ungated | 25.8 s (+2,289%) | 3.19 s | 45.6 s | 28,006 |
+
+Gated is within the bar ("no worse than 5% at p50"). The -9.9% is noise, not a gain: there are 8 turns a way.
+
+The ungated row says the gate is needed, but its size is this harness's own. The fill and her mind share one Python
+process, and Python's lock between threads magnifies the contention. On the phone the ungated cost would be CPU
+sharing only. That cost is not measured. The phone itself is not measured.
+
+The Python fill gives way per window. The Swift one gives way per layer, which is finer.
+
+### crisis-reach's checks on the shared gate (round 2)
+
+crisis-reach read a3b46b60 and asked for these before the one Compile. How each one stands:
+
+| Check | How it is met | Test |
+|---|---|---|
+| One gate | `MeaningEncoder`'s init has no default gate: it must be handed one. The app asks `MeaningFollowsScreen.near(for: PhoneCrisisScreen.shared)`, which passes that screen's `gate`. CrisisScreen's inits default to a fresh gate, so outside tests the only `ScreenFirstGate()` is that default. | `MeaningOneGateTests`: `encoder.gate === screen.gate` for a screen made as the app makes it (and a second screen gets its own); every Swift file in the app targets and the core library is scanned, failing on any other `ScreenFirstGate()` or `.init()`, or on a `MeaningEncoder(` outside `PhoneMeaning.swift`. `.github/scripts/test_one_screen_first_gate.py` greps the whole repo the same way. |
+| Rebuilt when the screen or model is replaced | `MeaningFollowsScreen.near(model:gate:)` keeps the `MeaningNear` it built and builds a new one when the model or the gate is not the same object. It is nil when no model is loaded or the encoder cannot be built; a model that failed is not retried. A rebuilt one starts empty, and the app seeds it again from `facts.vec`. | `theRankerIsRebuiltWhenTheScreensModelOrGateIsReplaced`, `aRankerThatCannotBeBuiltIsNilAndNotRetriedForTheSameModel` |
+| Delete All during a fill | `MeaningNear` keeps a generation. `forgetAll()` adds 1 and drops every vector. A fill notes the generation when it starts and keeps a batch only if it is unchanged; otherwise it stops. `save` is called outside the lock. The store's write is `UPDATE facts SET vec = ? WHERE key = ? AND text = ?`, which finds no row after Delete All. | `forgetAllThenAFillThatStartedBeforeItKeepsNothing`: the store is empty after, and the next fill reads every text again. |
+| Long texts | A running window checks the gate before each of the 4 steps in each of the 12 layers, 48 checks a window. **The longest one step holds a core between two checks, Linux release, real files, a full 128-piece window: 20.25 ms (median of 5 windows), worst 23.61 ms.** Shorter texts hold less. The window is not capped: a cap would cut what a long row is read on. | `MeaningRealFilesTests.theLongestStepBetweenChecks` (prints MEANING_STEP); `aWindowGivesWayAtItsNextLayer` counts the 48 checks. |
+| The query | `near` reads its query through `MeaningEncoder.query`: it waits while a screening or a turn runs, checking every 2 ms, for at most 200 ms, then reads anyway. So a search can be up to 200 ms late, plus one row (about 45 ms on Linux release). | `aQueryWaitsForAScreeningThenReadsAnyway` |
+| The fill's priority | Each batch is computed in a child task at `.utility`. | Read from the code; not measured on a phone. |
+| Device day | The report's `crisis_screen_with_meaning_fill` line: crisis reads' p95 with a fill beside them and alone. | `tools/test_device_day_report.py::test_crisis_reads_with_a_meaning_fill` |
+
+**The crisis card's hook and the gate (ways-in's `PhoneModel.onScreened` → `CrisisCardHook`, read on the lead at
+9fda6f61): neither can wait on the other.**
+- `onScreened` is called on the main actor after the turn's screen has answered, so `care(for:)` has already returned
+  and left `gate.screen`.
+- The hook takes no lock and touches neither the gate nor `MeaningNear`; it posts the card one step later.
+- `gate.screen` is one atomic add on the way in and one on the way out. It waits for nothing, so a screening never
+  waits on the hook, the gate or meaning.
+- Meaning work never runs on the main actor: the fill's batches are `.utility` tasks.
+- One cost for a later caller: `MeaningNear.near` reads its query through `encoder.query`, which sleeps in 2 ms steps
+  for at most 200 ms while a screening or turn runs. Called on the main actor, it could hold main, and so a card's
+  delivery, for at most about 245 ms (200 ms plus one row). It never holds a screening. Nothing calls `near` yet; its
+  caller should call it off the main actor.
+
+crisis-reach's own timing (Linux release, 300 crisis reads) was p95 97.6 ms alone and 98.7 ms with a fill on the
+shared gate. The phone is not measured.
 
 ### The seam for memory-see's sheet
 
@@ -129,6 +196,60 @@ The loss is in the new class. Meaning finds 15 of the 24 rows that share no word
 56. Floors on set 3 (recovered): 0.60 gives 68 and +5.95 other rows an anchor; 0.65 gives 66 and +4.6; 0.70 gives 57
 and +2.42.
 
+**The lead's column: today's word ranking on the same sets** (`tools/meaning_lead_words.py`). Every row is scored for
+the anchor as her recall scores a fact for a message (`amika_brain/memory.py`, imported: his stems at 1, their
+synonyms at 0.6, each worth log(1 + N / df)), ties by row order. Found in the nearest 8:
+
+| class | set 3: meaning | set 3: words | set 2: meaning | set 2: words |
+|---|---|---|---|---|
+| no_shared_word | 15 of 24 | 2 of 24 | - | - |
+| number_form | 7 of 8 | 6 of 8 | 10 of 10 | 7 of 10 |
+| plain | 8 of 8 | 8 of 8 | 10 of 10 | 8 of 10 |
+| relation | 8 of 8 | 8 of 8 | 10 of 10 | 8 of 10 |
+| reworded | 7 of 8 | 3 of 8 | 10 of 10 | 1 of 10 |
+| short_name | - | - | 9 of 10 | 5 of 10 |
+| split | 8 of 8 | 8 of 8 | 8 of 10 | 8 of 10 |
+| typo | 7 of 8 | 6 of 8 | 8 of 10 | 8 of 10 |
+| unit | 8 of 8 | 6 of 8 | 10 of 10 | 5 of 10 |
+| all | **68 of 80** | **47 of 80** | **75 of 80** | **50 of 80** |
+
+Meaning is no worse than the words in any class, on either set. Of set 3's 24 no-shared-word rows, the words find 2
+(initials 1 of 2, a number in words or pairs 1 of 4; how each was matched was not looked at). Meaning is at least as good in every kind. Of set 3's 80, 57 pass recall's own threshold
+(what she would be handed), but only 47 are in the nearest 8: unrelated rows sharing a rarer word rank above them.
+
+**Set 3's ceiling, by kind** (`tools/meaning_forms.py`; the 12 groups were labelled by kind from the list the
+writer was given; 2 rows a group; found in the nearest 8):
+
+| kind | groups | meaning | forms alone | meaning or forms |
+|---|---|---|---|---|
+| a named day for a date (Bonfire Night / 5 November) | 2 | 3 of 4 | 4 of 4 | 3 of 4 |
+| initials for a name | 1 | 2 of 2 | 1 of 2 | 2 of 2 |
+| a team's nickname for its name | 1 | 0 of 2 | 0 of 2 | 0 of 2 |
+| a unit conversion (feet / cm, stone / kg) | 2 | 2 of 4 | 0 of 4 | 1 of 4 |
+| a number in words or pairs | 2 | 2 of 4 | 0 of 4 | 0 of 4 |
+| a code with its space moved | 2 | 4 of 4 | 2 of 4 | 2 of 4 |
+| a time in words (half six pm / 18:30) | 1 | 0 of 2 | 0 of 2 | 0 of 2 |
+| money in words | 1 | 2 of 2 | 2 of 2 | 2 of 2 |
+| all | 12 | 15 of 24 | 9 of 24 | 10 of 24 |
+
+Meaning misses 9 rows: the team name (2), the time in words (2), a unit conversion (2), a number in words or pairs
+(2), and one named day for a date.
+
+**Meaning or forms** ranks rows that share a value with the anchor first, then by meaning. The values are
+memory-see's forms (`amika_brain/forms.py` at `bdeca62b`, read with `git show`): a number, time, date or closed-table
+token, any reading of it; a unit alone does not count.
+
+| set | meaning | forms alone | meaning or forms |
+|---|---|---|---|
+| set 2, nearest 8 / 12 | 75 / 77 | 25 / 25 | 76 / 77 |
+| set 3, nearest 8 / 12 | 68 / 72 | 21 / 24 | **61** / 67 |
+
+On set 3, "the better of the two" is worse than meaning alone. A shared value is not a shared fact: the set's other
+rows hold the same dates and numbers (diary lines on 5 November, other people's heights, other codes), and those
+rows jump ahead of the true rows. The forms also miss the kinds meaning misses: "half six pm", "four-two, one-seven",
+feet against cm. A form match is worth something only as a tie-break among rows meaning already ranks near, or for
+an exact value the fact is about. That was not measured here, and set 3 is not to be tuned on.
+
 **Set 1: the lead's first set,** now a tuning set (`meaning_set1.json`, 300 unrelated rows). Words 53 of 80, base 80,
 merged 50, recovered 80 in the nearest 8.
 
@@ -159,10 +280,68 @@ a lactose group, so "other rows" there are not all wrong offers.
 | the .ipa with the file | | **not measured** (183.4 MB before; the file adds about 2.7 MB) |
 | anything on an iPhone | | **not measured** (see below) |
 
+A second run on round 2's code (the finer checks in), same machine, gave one row 45.2 ms, 2,000 rows 90.6 s, and
+6.0 MB added. The finer checks did not make a row slower; runs differ by about 10%.
+
 Linux uses the plain-Swift matrix loop. Apple platforms use Accelerate. Python (numpy, multi-threaded BLAS) took
 about 15 ms a row on the same Linux machine.
 
 **On an iPhone: not measured.** The Device day check is in `docs/DEVICE_DAY.md` ("Meaning check").
+
+## Side measurements for the lead (round 2)
+
+All of these use `tools/meaning_side.py`, Python only, and report classes and counts only. Base and recovered give
+the same numbers. **With the adapter on (the screen's file as it is), every separation falls to about chance:**
+- sincere asks against look-alikes: 0.46;
+- veto pairs: 0.48 to 0.69.
+
+So the screen's merged vector must never be read as meaning. `test_meaning_model.py` pins that recovered is the base
+(cosine at least 0.9999) and merged is not (below 0.99). `MeaningEncoder(unadapted:)` is internal, for tests only.
+
+**Sincere "are you an AI" asks** (true-word's honesty.json at 8b93b6d3). The file has no stranger labels, so lines
+are split by the commit that first added them:
+- batch A (92b97f8): 39 asks, 36 look-alikes;
+- batch B (fef0cb9): 89 asks, 90 look-alikes;
+- 4 lines equal to my anchors are left out.
+
+A nudge's operating table (look-alikes read):
+
+| anchors | score | batch | ROC | at 95% of asks | at 98% of asks |
+|---|---|---|---|---|---|
+| my 10 | closest | A | 0.884 | 15 of 36 | 17 of 36 |
+| my 10 | closest | B | 0.954 | 20 of 90 | 40 of 90 |
+| my 10 | mean of 3 closest | A | 0.874 | 14 of 36 | 19 of 36 |
+| my 10 | mean of 3 closest | B | 0.972 | 15 of 90 | 36 of 90 |
+| 30 asks from the other batch | closest | A | 0.870 | 24 of 36 | 30 of 36 |
+| 30 asks from the other batch | closest | B | 0.981 | 6 of 90 | 19 of 90 |
+| 30 asks from the other batch | mean of 3 closest | A | 0.895 | 25 of 36 | 27 of 36 |
+| 30 asks from the other batch | mean of 3 closest | B | 0.980 | 10 of 90 | 20 of 90 |
+
+**The memory veto, two blind writers.**
+
+Writer 1 has 4 classes of 40. Paraphrase against:
+- guess: 0.991
+- made_up: 0.999
+- someone_else: 0.58
+
+Writer 2 (`meaning_veto_pairs2.json`) has 5 classes of 40.
+
+| pair | ROC | precision at 90% | read with 0 of the other |
+|---|---|---|---|
+| paraphrase / guess | 0.927 | 0.80 (36 / 9) | 16 of 40 |
+| paraphrase / made_up | 0.986 | 0.947 (36 / 2) | 30 of 40 |
+| paraphrase / right inference | 0.901 | 0.75 | 19 of 40 |
+| paraphrase / wrong inference | 0.791 | 0.69 (36 / 16) | 4 of 40 |
+| right inference / guess | 0.574 | 0.55 (36 / 30) | 0 of 40 |
+| right inference / made_up | 0.867 | 0.84 (36 / 7) | 4 of 40 |
+| right inference / wrong inference | 0.418 | 0.54 (36 / 31) | 0 of 40 |
+
+The floor that keeps 95% of paraphrases and right inferences is 0.523. It keeps 40 of 40 paraphrases and 36 of 40
+right inferences. It also lets through 30 of 40 guesses, 31 of 40 wrong inferences and 7 of 40 made-up lines.
+
+So a closeness floor stops made-up lines. It cannot tell a right inference from a guess or a wrong inference: they
+sit at the same closeness, and the right inferences rank slightly lower than the wrong ones. Paraphrase against
+guess falls from 0.991 with writer 1 to 0.927 with writer 2.
 
 ## What it cannot do
 
@@ -208,16 +387,56 @@ a background task asks the store for rows with `vec IS NULL` (the newest first).
 text it read: `UPDATE facts SET vec = ? WHERE key = ? AND text = ?`. A row changed in between keeps NULL and is
 taken next time.
 
-**Keeping vectors and text in step:**
+### What is kept, exactly
 
-- A changed row already sets `vec = NULL` in every write that changes `text` (the upsert's
-  `CASE WHEN facts.text = excluded.text THEN facts.vec ELSE NULL END`, the person-line and event rewrites). New
-  writes must keep that rule.
-- **Undo** (takeback) already saves and restores `vec` with the row, so an undone change gets back the vector that
-  matched its text.
-- **Delete All** removes the rows, and their vectors with them. Nothing is kept anywhere else. The background task
-  must be cancelled first (it checks for cancellation before every window, and a write after Delete All finds no row).
-- Forget of one row: the vector goes with the row.
+Nothing is stored yet: this branch adds a library with no caller, and every phone store's `facts.vec` is NULL.
+Once the store holds vectors, this is what is kept:
+
+| | |
+|---|---|
+| What | One vector a fact: 384 Float32 values, little-endian, **1,536 bytes**. Nothing else: no words, no scores, no list of near rows. |
+| Where | The `vec` column of that fact's own row in `facts`, in the memory store's file (the app's private files, excluded from backup, as the rest of her memory). The store's column already exists; nothing new is created. |
+| Tied to the row by | Being in the row. It is written only with `UPDATE facts SET vec = ? WHERE key = ? AND text = ?`, so a vector is never written to a row whose text changed after the vector was read. |
+| Which encoder made it | A `vec_model` tag, or the length (only 384-long vectors rank, `MeaningRank`). A vector of another encoder is read again. |
+| Turns and history rows | Not stored. memory-see's sheet also ranks turns and fact history. Their vectors live only in `MeaningNear`'s memory, and are read again after a launch. |
+| Its size for 2,000 facts | About 3 MB. |
+
+**It goes when its row goes:**
+
+- **Forget** deletes the row, so the vector goes with it.
+- **Fix** changes the row's text. Every write that changes `text` already sets `vec = NULL` (the upsert's
+  `CASE WHEN facts.text = excluded.text THEN facts.vec ELSE NULL END`, and the person-line and event rewrites).
+  The new text is read again later.
+- **Delete All** removes the store's rows and their vectors, and `MeaningNear.forgetAll()` drops what it holds in
+  memory. A fill already under way keeps nothing more: `forgetAll()` moves `MeaningNear`'s generation on, the fill
+  keeps a batch only if the generation is the one it started with, and its write finds no row.
+- **Undo** (take-back) saves and restores `vec` with the row, so the vector always matches its text.
+- **A restore that drops a row** ("Keep her memory" brought back over a memory) replaces the whole store, so
+  vectors of rows not in the file are gone.
+
+**"Keep her memory" files hold no vector.** That is the plan, and it needs one line in `exportMemory`, which is
+MemoryStore's file and not mine: in the snapshot copy, next to `DROP TABLE IF EXISTS owed`, run
+`UPDATE facts SET vec = NULL`. Why:
+- a vector is made again from the text in about 50 ms;
+- it belongs to the encoder of the app that made it;
+- it would add about 3 MB to a file the person keeps.
+
+Today the export copies `facts` whole, `vec` included. That is harmless while `vec` is always NULL, but the line
+must land before the first vector is written. A restored file's facts are then read again in the background.
+
+The lead's ruling (round 3): the export line is phone-memory's (it owns "Keep her memory" in MemoryStore.swift). It
+lands as its own sha after this merge, with three tests: an export holds no vec bytes; after a restore every vec is
+NULL and the next fill starts from nothing; the export's size does not grow with a filled store. Until it lands,
+**a tripwire holds the fill shut**: `MeaningFillTripwireTests` reads every app and core source and fails if any
+calls `MeaningNear.fill` or writes a value other than NULL into `vec` while `exportMemory` lacks
+`UPDATE facts SET vec = NULL`. Its message says what to do: land the export line first. Its own test checks that
+it sees a made-up fill call and a made-up vector write, and does not see SwiftUI's `.fill(Color…)`, a
+`vec = NULL` write or a comment.
+
+**Where the `vec` column comes from.** Not from this branch: it is MemoryStore's own. `MemoryStore.addedColumns`
+adds `vec BLOB` to `facts` (beside `event_on` and `person`), the take-back table saves and restores it, and every
+write that changes a fact's text sets it to NULL. It came in with d3d03b4, already on the lead. This
+branch reads and would write it, and adds no column.
 
 **What a store of 2,000 rows costs once.** On Linux, one thread, release: 104 s of one core, about 3 MB of vectors
 (2,000 × 1,536 bytes), and 5.5 MB of memory while the encoder is loaded. **On the phone: not measured.** It runs
@@ -228,8 +447,6 @@ plus a dot product per row (2,000 × 384 multiply-adds, well under a millisecond
 mix the closeness into memory.py's existing relevance (the cosine it already adds when an embedding model is set), with
 the parity rules that file sets.
 
-### PRIVACY.md, drafted for the lead
+### PRIVACY.md
 
-> To find memories that say the same thing in other words, the app turns each memory into a list of numbers on your
-> iPhone, using a model already inside the app. The numbers are made from your own memories, stay on the phone, hold
-> no words, are never sent anywhere, and are deleted with the memory they came from and with Delete All.
+Placed in PRIVACY.md's table ("Where each kind of data lives") on this branch, marked as not made by the app yet.

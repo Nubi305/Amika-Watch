@@ -15,6 +15,11 @@ import Testing
 // (Accelerate may use more on Apple platforms; VECLIB_MAXIMUM_THREADS=1 holds it to one).
 
 private let meaningEnvironment = ProcessInfo.processInfo.environment
+#if DEBUG
+private let meaningDebugBuild = true
+#else
+private let meaningDebugBuild = false
+#endif
 
 #if DEBUG
 private let meaningBuild = "debug"
@@ -71,7 +76,7 @@ struct MeaningRealFilesTests {
         let screen = URL(fileURLWithPath: try #require(meaningEnvironment["CRISIS_SCREEN_FILE"]))
         let model = try CrisisScreenModel.load(contentsOf: screen)
         let factors = URL(fileURLWithPath: try #require(meaningEnvironment["MEANING_FACTORS_FILE"]))
-        return try MeaningEncoder(model: model, screenFile: screen, factors: factors)
+        return try MeaningEncoder(model: model, screenFile: screen, factors: factors, gate: ScreenFirstGate())
     }
 
     @Test func everyParityTextMatchesTheBridge() async throws {
@@ -122,13 +127,40 @@ struct MeaningRealFilesTests {
         #expect(screenArrayBits(model) == arrays)
     }
 
+    /// crisis-reach: the longest one meaning step holds a core beside a crisis read (between two give-way checks), on
+    /// the longest window (128 pieces). Median of 5 windows, longest step in each.
+    @Test func theLongestStepBetweenChecks() async throws {
+        let line = try await OffPool.run { () throws -> String in
+            let encoder = try Self.encoder()
+            let text = Array(repeating: "my sister moved to the coast last spring and the dog loves the beach", count: 30)
+                .joined(separator: " ")
+            let ids = encoder.windows(text)[0]
+            var worst: [Double] = []
+            for _ in 0..<5 {
+                var last = DispatchTime.now().uptimeNanoseconds, longest: UInt64 = 0
+                _ = encoder.embed(ids, giveWay: {
+                    let now = DispatchTime.now().uptimeNanoseconds
+                    longest = max(longest, now - last)
+                    last = now
+                    return false
+                })
+                longest = max(longest, DispatchTime.now().uptimeNanoseconds - last)
+                worst.append(Double(longest) / 1e6)
+            }
+            worst.sort()
+            return String(format: "MEANING_STEP real files: %d pieces, longest step between checks %.2f ms (median of 5), worst %.2f ms",
+                          ids.count, worst[2], worst[4])
+        }
+        print(line)
+    }
+
     @Test func timeAndMemory() async throws {
         let line = try await OffPool.run { () throws -> String in
             let screen = URL(fileURLWithPath: try #require(meaningEnvironment["CRISIS_SCREEN_FILE"]))
             let model = try CrisisScreenModel.load(contentsOf: screen)
             let before = crisisScreenFootprint()
             let factors = URL(fileURLWithPath: try #require(meaningEnvironment["MEANING_FACTORS_FILE"]))
-            let encoder = try MeaningEncoder(model: model, screenFile: screen, factors: factors)
+            let encoder = try MeaningEncoder(model: model, screenFile: screen, factors: factors, gate: ScreenFirstGate())
             let after = crisisScreenFootprint()
             let added = zip([before], [after]).compactMap { b, a in b.flatMap { b in a.map { ($0 - b) } } }.first
             let t = meaningTime(encoder, rows: 2000)
@@ -261,7 +293,10 @@ enum MeaningShape {
     }
 }
 
-@Suite("Meaning vectors: time on bge-small's shape (made-up weights)", .serialized)
+/// A measurement, not a unit test: release builds only, or MEANING_SHAPE_TIMING=1 (a debug build on core-mac timed
+/// 2,000 rows of bge-small's shape beside the whole suite in Compile 49059212581).
+@Suite("Meaning vectors: time on bge-small's shape (made-up weights)", .serialized,
+       .enabled(if: !meaningDebugBuild || meaningEnvironment["MEANING_SHAPE_TIMING"] != nil))
 struct MeaningShapeTimingTests {
     @Test func timeOneRowAnd2000() async throws {
         let line = try await OffPool.run { () throws -> String in

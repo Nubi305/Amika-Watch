@@ -15,16 +15,17 @@ import Synchronization
 // several windows the plain mean of its windows' vectors, scaled to length 1. CPU only; nothing is stored, logged or
 // sent.
 //
-// The screen goes first, and never waits for this: a crisis read shares no lock, queue or mutable state with meaning
-// work. The two only read the same weight arrays (never written after load). The screen's hook marks a screening on
-// a ScreenFirstGate (one atomic add, no lock); `vectors` starts a window only while no screening is marked, and a
+// The screen and her turns go first, and never wait for this: a crisis read shares no lock, queue or mutable state
+// with meaning work. The two only read the same weight arrays (never written after load). The screen's hook marks a screening on
+// a ScreenFirstGate (one atomic add, no lock); `vectors` starts a window only while no screening or turn is marked, and a
 // window already running stops at its next layer (about 1/12 of a window) when one is, and is read again later.
 
-/// Orders the crisis screen and background meaning work on the weights they share, with no lock: a screening adds
-/// itself to an atomic count for as long as it runs; background work looks at the count and gives way. A screening
-/// never waits on anything here.
+/// Orders the crisis screen, her turns and background meaning work on the CPU they share, with no lock: a screening
+/// or a Talk or Text turn adds itself to an atomic count for as long as it runs; background work looks at the counts
+/// and gives way. Neither a screening nor a turn ever waits on anything here.
 public final class ScreenFirstGate: Sendable {
     private let screens = Atomic<Int>(0)
+    private let turns = Atomic<Int>(0)
 
     public init() {}
 
@@ -36,14 +37,46 @@ public final class ScreenFirstGate: Sendable {
         return try body()
     }
 
+    /// A Talk or Text turn, from his message to her last sound: marked as a turn while `body` runs.
+    public func turn<T>(_ body: () async throws -> T) async rethrows -> T {
+        let hold = beginTurn()
+        defer { hold.end() }
+        return try await body()
+    }
+
+    /// A turn marked by hand, for a turn that does not fit one closure: `end()` once it is over (a second `end()`
+    /// does nothing; a hold dropped without `end()` ends then).
+    public func beginTurn() -> TurnHold {
+        turns.add(1, ordering: .sequentiallyConsistent)
+        return TurnHold(self)
+    }
+
+    public final class TurnHold: Sendable {
+        private let gate: ScreenFirstGate
+        private let ended = Atomic<Bool>(false)
+        fileprivate init(_ gate: ScreenFirstGate) { self.gate = gate }
+        public func end() {
+            if !ended.exchange(true, ordering: .sequentiallyConsistent) {
+                gate.turns.subtract(1, ordering: .sequentiallyConsistent)
+            }
+        }
+        deinit { end() }
+    }
+
     /// Whether a screening is running.
     public var screening: Bool { screens.load(ordering: .sequentiallyConsistent) > 0 }
 
-    /// One background step, only when no screening is running; `body` gets a check to give way mid-step (it returns
-    /// nil to give way). nil when it did not run or gave way.
+    /// Whether a turn is running.
+    public var inTurn: Bool { turns.load(ordering: .sequentiallyConsistent) > 0 }
+
+    /// Whether background work must give way now (a screening or a turn).
+    public var busy: Bool { screening || inTurn }
+
+    /// One background step, only when no screening or turn is running; `body` gets a check to give way mid-step (it
+    /// returns nil to give way). nil when it did not run or gave way.
     func step<T>(_ body: (_ giveWay: () -> Bool) -> T?) -> T? {
-        guard !screening else { return nil }
-        return body { self.screening }
+        guard !busy else { return nil }
+        return body { self.busy }
     }
 }
 
@@ -70,9 +103,10 @@ public final class MeaningEncoder: @unchecked Sendable {
     public var dimension: Int { model.hidden }
 
     /// `model` read from `screenFile` (CrisisScreenModel.load); `factors` the pinned meaning factors for the adapter that
-    /// file merged. Reads only the screen file's header (to pair the two) and the factors.
+    /// file merged. Reads only the screen file's header (to pair the two) and the factors. `gate` is the crisis screen's own
+    /// (`CrisisScreen.gate`): there is no default, so meaning can never run on a gate the screen does not mark.
     public convenience init(model: CrisisScreenModel, screenFile: URL, factors: URL,
-                            expectedSHA256: String = MeaningEncoder.sha256, gate: ScreenFirstGate = ScreenFirstGate()) throws {
+                            expectedSHA256: String = MeaningEncoder.sha256, gate: ScreenFirstGate) throws {
         guard FileManager.default.fileExists(atPath: factors.path) else { throw LoadError.missing }
         let data: Data
         do { data = try Data(contentsOf: factors) } catch { throw LoadError.missing }
@@ -130,7 +164,7 @@ public final class MeaningEncoder: @unchecked Sendable {
     }
 
     /// Tests: the screen's own layers, no factors (the vectors must then be the screen's own pooled vectors).
-    init(unadapted model: CrisisScreenModel, gate: ScreenFirstGate = ScreenFirstGate()) {
+    init(unadapted model: CrisisScreenModel, gate: ScreenFirstGate) {
         (self.model, self.layers, self.gate) = (model, model.layers, gate)
     }
 
@@ -171,10 +205,28 @@ public final class MeaningEncoder: @unchecked Sendable {
         Self.unit(windows(text).map { embed($0) }, dimension)
     }
 
-    /// One unit vector a text, in order. Off the caller's actor; one window at a time, each only when no screening is
-    /// running (`gate`), pausing `pause` while one is; a window a screening starts during is dropped at its next layer
-    /// and read again. Throws CancellationError when cancelled; nothing is
-    /// kept of a cancelled call.
+    /// One text's unit vector for a query read now (MeaningNear.near, a synchronous call): each window through the
+    /// gate, waiting `pause` while a screening or turn runs, for at most `wait` in all; after that it is read anyway
+    /// (the screen still never waits: the two then share the CPU). A query is one short text: a few ms.
+    func query(_ text: String, wait: Duration = .milliseconds(200), pause: TimeInterval = 0.002) -> [Float] {
+        let clock = ContinuousClock()
+        let deadline = clock.now + wait
+        var read: [[Float]] = []
+        for ids in windows(text) {
+            while true {
+                if let v = gate.step({ giveWay in embed(ids, giveWay: giveWay) }) { read.append(v); break }
+                if clock.now >= deadline { read.append(embed(ids)); break }
+                Thread.sleep(forTimeInterval: pause)
+            }
+        }
+        return Self.unit(read, dimension)
+    }
+
+    /// One unit vector a text, in order. Off the caller's actor; one window at a time, each only when no screening or
+    /// turn is running (`gate`), pausing `pause` while one is; a window one starts during is dropped at its next layer
+    /// and read again. It yields after each window, so a long call never keeps the tasks beside it from a thread (one
+    /// pool thread was all core-mac had left in Compile 49059212581). Throws CancellationError when cancelled; nothing
+    /// is kept of a cancelled call.
     @concurrent
     public func vectors(_ texts: [String], pause: Duration = .milliseconds(2)) async throws -> [[Float]] {
         var out: [[Float]] = []
@@ -186,6 +238,7 @@ public final class MeaningEncoder: @unchecked Sendable {
                     try Task.checkCancellation()
                     if let v = gate.step({ giveWay in embed(ids, giveWay: giveWay) }) {
                         read.append(v)
+                        await Task.yield()  // never holds a shared pool thread past one window (a core-mac stall)
                         break
                     }
                     try await Task.sleep(for: pause)
@@ -210,7 +263,8 @@ public final class MeaningEncoder: @unchecked Sendable {
 
     /// The mean of the token vectors for `ids`: CrisisScreenModel.embed's arithmetic on `layers` (the screen's arrays
     /// with the factors added). With no factors it is the screen's own (MeaningEncoderTests checks it bit for bit).
-    /// nil when `giveWay` says so before a layer (a screening started): nothing is kept of the window.
+    /// nil when `giveWay` says so (checked before each of a layer's four steps: attention, its output, the two feed
+    /// forward halves; a screening or turn started): nothing is kept of the window.
     func embed(_ ids: [Int32]) -> [Float] { embed(ids, giveWay: { false }) ?? [] }
 
     func embed(_ ids: [Int32], giveWay: () -> Bool) -> [Float]? {
@@ -247,12 +301,15 @@ public final class MeaningEncoder: @unchecked Sendable {
                     }
                 }
             }
+            if giveWay() { return nil }
             CrisisScreenModel.linear(att, n, layer.out, into: &y)
             for i in 0..<(n * h) { y[i] += x[i] }
             CrisisScreenModel.layerNorm(&y, n, h, layer.ln1W, layer.ln1B, m.eps)
             x = y
+            if giveWay() { return nil }
             CrisisScreenModel.linear(x, n, layer.ff1, into: &ff)
             for i in ff.indices { let v = ff[i]; ff[i] = 0.5 * v * (1 + erff(v * 0.70710678118654752)) }
+            if giveWay() { return nil }
             CrisisScreenModel.linear(ff, n, layer.ff2, into: &y)
             for i in 0..<(n * h) { y[i] += x[i] }
             CrisisScreenModel.layerNorm(&y, n, h, layer.ln2W, layer.ln2B, m.eps)

@@ -181,6 +181,10 @@ final class AmikaNotifications: NSObject {
             speech.speak(found.map { $0.result ?? $0.error ?? "\($0.server) is still working on it." } ?? "I couldn't find that job.")
         case .look(let id):
             await answerPendingLook(tappedId: id)
+        case .needsYou(let item, let answer):
+            // Needs you: Done or Later (1 hour) from the reminder's notification, through the same store call.
+            PhoneNeedsYou.shared.attach(model)
+            await PhoneNeedsYou.shared.answer(item, answer)
         case .open(let link):
             AppNavigator.shared.open(link)  // the app is in front (`.foreground` actions and taps): select the tab
         case .ignore:
@@ -272,6 +276,8 @@ final class AppNavigator {
     var tab: PhoneTab = .amika
     /// The Settings tab's pushed groups (SettingsGroupViews.swift); empty = Settings' root list.
     var settingsPath: [SettingsGroup] = []
+    /// Needs you's list screen on screen (Home's row, or "Open on iPhone" from the Watch).
+    var needsYouShown = false
 
     /// The storage-full banner's Delete All (spec 23.5): straight to Settings > Privacy & Data, where Delete All My
     /// Amika Data is, not the root list and a second hop (lead's decision: at the largest text two hops are too many
@@ -284,6 +290,8 @@ final class AppNavigator {
     /// Keep her memory's sheet on screen: export, or bring (with an .amikamemory file they opened in Amika, from Files
     /// or the share sheet, or nil when they choose one in it).
     var memorySheet: MemorySheet?
+    /// UI tests only (amika://memory-file-then-crisis): run once, in the turn the next memory sheet is set.
+    @ObservationIgnored private var uiTestAfterSheet: (() -> Void)?
     /// The last export's or import's line, for Settings' Keep her memory section.
     var memoryLine: String?
 
@@ -299,6 +307,21 @@ final class AppNavigator {
             try? (Data("AMIKAMEM".utf8) + Data(repeating: 1, count: 96)).write(to: file)
             return open(file)
         }
+        // UI tests only (WaysInUITests, round 54-3): the moments round 51-1 names, produced in the app, since two links
+        // from the test never overlap a sheet's animation. amika://memory-file-then-crisis: the card is set in the same
+        // turn the import sheet starts coming in. amika://close-sheet-then-crisis: the sheet is closed and the card set
+        // in the same turn, while the sheet is going.
+        if url.scheme == DeepLink.scheme, ProcessInfo.processInfo.arguments.contains("-AmikaUITestMemoryLink") {
+            switch url.host {
+            case "memory-file-then-crisis":
+                uiTestAfterSheet = { [weak self] in self?.open(AmikaLink.crisis) }
+                return open(URL(string: "\(DeepLink.scheme)://memory-file")!)
+            case "close-sheet-then-crisis":
+                memorySheet = nil
+                return open(AmikaLink.crisis)
+            default: break
+            }
+        }
         if url.isFileURL {
             guard url.pathExtension.lowercased() == KeepMemoryWords.fileExtension else { return }
             // Read off the main actor, its size and first bytes before its body (review 15-5): a file far too large
@@ -311,6 +334,8 @@ final class AppNavigator {
                 let inbox = PhoneMemoryFiles.inbox().resolvingSymlinksInPath().path + "/"
                 if url.resolvingSymlinksInPath().path.hasPrefix(inbox) { try? FileManager.default.removeItem(at: url) }
                 memorySheet = MemorySheet(kind: .bring(file))
+                uiTestAfterSheet?()  // UI tests only: the card while this sheet comes in (nil otherwise)
+                uiTestAfterSheet = nil
             }
             return
         }
@@ -322,21 +347,32 @@ final class AppNavigator {
     }
 
     /// amika://crisis on screen (reviewer round 38-3a): the card at once, by itself, not waiting for her line in Chat.
-    var crisisCard: ShownCrisisCard?
+    private(set) var crisisCard: ShownCrisisCard?  // set through showCrisis only
 
     /// The one link type (AmikaCore AmikaLink, ways-in), as AmikaLink.action says: the tab, and for amika://crisis the
     /// card. A link never starts the microphone (D-447): amika://talk opens the Amika tab, where the Talk button is.
     /// Before first run is finished a link changes no tab (first run stays on screen); the crisis card still shows.
     /// `care`: the verdict when the link comes from a flagged intent turn in this process (its own card: harm to others
-    /// has its own); a bare link has none and shows the self-harm card.
+    /// has its own); a bare link has none and shows the self-harm card,
+    /// even with the card off in Settings (the lead's ruling, round 57).
     func open(_ link: AmikaLink, care: CareNotice? = nil) {
         let action = link.action(firstRunDone: PhoneOnboarding.shared.firstRunDone)
         if let tab = action.tab { self.tab = tab }
-        // The card the app shows for a crisis verdict, with the person's settings (country, card on or off).
+        // A bare link is the person's ask: its card shows even with the card switched off in Settings (the lead's
+        // ruling, round 57; CrisisCard.forLink). A flagged intent turn's own verdict is the app's screening: its card
+        // keeps to the switch (forReply), as every card the app shows by itself does.
         if action.showsCrisisCard, let settings = PhoneIntentDoor.model?.settings,
-           let card = CrisisCard.forReply(care ?? CareNotice(categories: [.selfHarm]), settings: settings) {
-            crisisCard = ShownCrisisCard(card: card)
+           let card = CrisisCard.forLinkOpened(care: care, settings: settings) {
+            showCrisis(ShownCrisisCard(card: card))
         }
+    }
+
+    /// Sets the card owed and tells the cover at once (round 51): the view that follows `crisisCard` is under the card
+    /// while it is up and is not updated there, so Done's clear never reached the cover through it (Compile
+    /// 49018503882: the card still on screen after Done). nil takes the card away.
+    func showCrisis(_ shown: ShownCrisisCard?) {
+        crisisCard = shown
+        CrisisCardCover.shared.show(shown)
     }
 }
 
