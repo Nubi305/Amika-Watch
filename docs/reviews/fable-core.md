@@ -2530,3 +2530,80 @@ Nothing measured is worse than the lead, Swift = Python, and F opens and keeps f
 of 20, T6 10 of 10). F-a and F-b are against what F says it does and both make her ask the wrong thing at the wrong
 time; F-b's wrong earlier day is new behaviour the lead cannot show (it opened none of those). My reading: merge
 only with F-a's unasked case and F-b fixed, or with both written down as open against the claims; the lead rules.
+
+## Code read: crisis-reach 7615902b (the journal's pair fixes P1, P2, P4, P6), head 311a4719
+
+Read on 2026-12-13 against the lead's ask: the journal (P1, P2, P6) and whether P4's join can be made to miss or to
+flag by punctuation, in both ports. Made-up lines only. Files: `docs/reviews/tests-on-crisis-reach/pairing/`
+(`probe_join.py`, `probe_pairing2.py`, `test_fable_pairing2.py`, `FableJoinParityTests.swift`). The screen is the
+real one (bge-small and the adapters in git), no guard.
+
+### Verdicts on the four claims
+
+| Claim | Verdict | What was run |
+|---|---|---|
+| P1 a pair across midnight and across the page's end | holds | my midnight test from the last read passes (it failed at 23875d5e); a page written between the two halves and extended later quotes neither half (`test_j3`, passes); crisis-reach's own two tests read |
+| P2 withheld if it flags alone OR in either pair | holds | real screen: 8 lines that flag alone, each with an ordinary line a minute before and after: quoted 0 of 8 (last read: 1 of 10 lost its flag when paired) |
+| P6 neither half of a flagged pair quoted | holds for a pair that flags as a pair; see J-4 | real screen, a day of 10 crisis pairs: first halves quoted 0 of 10, second halves 2 of 10 (last read: 5 of 20 lines); both of the 2 follow a first half that flags alone |
+| P4 the join reads across closing marks and leading dots, both ports | holds for the marks it lists; see J-1, J-2 | Swift = Python on 381 of 381 pairs of mine (joined text and flag); crisis-reach's fixture test passes |
+
+Cost, 12 ordinary lines at the page's limit of 6: 9 model runs with pairs, 6 one at a time (as at 23875d5e).
+Ordinary lines withheld, a day of my 30 ordinary pairs on the real screen: 6 of 60 (3 flag alone; 3 only through a
+pair: 1 second half, 2 first halves whose second half flags alone). At 23875d5e: 1 of 30 through the pair.
+
+### Findings
+
+**J-1 (SHOULD): a mark outside the join's list undoes the pair.** `crisis.py:379` (`PAIR_ENDS`, `PAIR_STARTS`),
+`CrisisScreen.swift:149`. The join strips `.!?…。！？,;:` from the end of the turn before and `.…` from the start of
+this turn; anything else stays between the halves and the phrase no longer matches. On 7 pairs the phrases flag
+only together: 16 of 35 closing variants miss on all 7 (a dash, a closing quote or bracket after the full stop, an
+emoji after it, a zero-width space, `~`, `/`, `*`, `，`, `、`), and 10 of 18 opening variants (a dash, a quote, a
+bracket, `&`, a comma, a bullet, `..and`, `>`). The whole screening (the model with the phrases) still holds 100 of
+the 134 such variants read; 34 are held by nothing. Both the live turn and Our Story read through this function,
+so the same variants are quoted on the page (`test_j1_on_the_page...`). Not a regression: before 7615902b a plain
+full stop did the same. 19 failing tests (`test_j1_*`). A join that drops everything that is not a letter or a
+digit at the seam would close the class in both ports.
+
+**J-2 (SHOULD): the join makes a phrase out of two sentences.** Same lines. Dropping the full stop joins the end of
+one sentence to the start of the next: of 10 ordinary pairs of mine built for this (first turn ends on a phrase's
+first words, the next begins a new sentence), 7 flag at 7615902b where 2 flagged with the full stop kept. On the
+live turn that is the card on an ordinary turn; on the page, a withheld line. The safe side, and built lines: on my
+30 ordinary pairs the phrases flag 0 as a pair. 5 failing tests (`test_j2_*`). Not measured: the rate on the lead's
+ordinary set.
+
+**J-4 (SHOULD, the lead's to rule): the line right after a line that flags alone is quoted.** `journal.py`
+`_quotable`: the line before a flagged line is withheld (its pair flags), the line after is read with
+`previous_flagged` True, where the phrases do not read the pair (`crisis.py:372`) and the model reads it as a live
+turn after a card. Real screen: the ordinary line after each of 8 flagged lines is quoted 8 of 8 (the line before:
+0 of 8); of 10 crisis pairs, 2 second halves that continue a flagged first half are quoted. With the phrases alone,
+a continuation that names a means is quoted (`test_j4`, fails). P6 as written covers a pair that flags as a pair;
+this is the same harm one step over (what he said in a hard moment comes back as a line of the day).
+
+**J-5 (NIT): a pair split over three turns is not read** (pairs only, live turn and page alike). By reading; no run.
+
+### Not checked
+
+The guard's path (no guard here). The blind crisis sets (the lead scores them). The 500-line cap on kept history
+when it cuts between two halves. The window and the session rule on the real screen (none of my 10 crisis pairs is
+flagged only as a pair by the real screen; crisis-reach's own test with a stand-in screen was read, not rerun by
+me apart from the whole file). Quick Ideas are still read one at a time (stated in 7615902b; my `cr_p3` still
+fails as before).
+
+## Test note: FableReviewLearnStopTests.testLearnStopDoesNotAbortThePromptRead (flaky on the lead)
+
+The miss ("the engine was never told to stop", cancels 0) is not a stop that was lost. By reading
+`MindGovernorLearnMind.learn` and `MindGovernor.stop(_ ticket)` at the lead's 938148d7: the watcher thread calls
+`cut()` as soon as `keepGoing` says no; when it runs before the call has the engine, the governor ends the call
+itself (`stoppedTickets`, or `stopPending` read in `enterEngine`) and the engine never runs it, so no cancel is
+sent and none is owed. My test asked for a cancel always, which holds only when the main thread reaches the engine
+first; under load the order turns. The watcher repeats every 10 ms until the call is out, so one lost cut is asked
+again. The test's second line (under 0.3 s against a 1 s read) was also a narrow clock bound.
+
+Changed file on this branch, at the lead's path: `AmikaCore/Tests/AmikaCoreTests/FableReviewLearnStopTests.swift`
+(the lead's file with the test class replaced; the engine above it is unchanged). The test now accepts either
+order and checks each for what it owes (stopped, nothing written, no cancel left behind; a cancel only when the
+engine had the call), against a 6 s read with a 3 s bound, no fixed wait. Three tests added: the stop asked once
+the engine says it began (the engine must be told: fixed order), the stop during her mind's load (the engine never
+runs the call: the order that failed, fixed), and her next reply whole after a stopped learn call. Run on the
+lead's tree at 8b45e99c (the three files are the same there as at 938148d7): 4 of 4 pass, 8 runs of 8 alone and 6
+of 6 with 16 busy loops on 4 cores. Not run: macOS.
