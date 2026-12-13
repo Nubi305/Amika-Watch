@@ -5371,3 +5371,9 @@ Fresh set blind7 (18 states, scratch only), seeds 1-3, Swift phone engine, Linux
 The blind labeller for R7 (blind7) read timing from `she_speaks`, which is the day after `state.clock`, so asking how an event went the next day counted as fair. The states' own fair and unfair lists were written for clock time. Check the label input's time basis before trusting any timing verdict on a speaks-first round.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L16691 subagent"],"by":["claude-code"]} -->
+
+## F-character-48001 Own-day-as-his greet turns on daef3245 all come from the morning slot's today line
+On daef3245, the three greet turns where she gave her own morning to him as his were: Mon 08:05 (weekday/morning, miso soup), Sat 09:00 (weekend/morning, flea-market cup), Sun 09:00 (weekend/morning, sunburn; also in that slot's scene line). Each noun is in the today line of the slot that day_words reads at that hour; none came from an earlier slot, and none was unknown. So at that hour day_words already holds the word she wrongly gave to him.
+Unsure (self-check): The note says the sunburn noun is in the Sun 09:00 weekend/morning today line, but the printed weekend/morning today lines are about a cloth on the grass and lay in the sun and the flea-market cup, with no sunburn; sunburnt appears only in that slot's scene line, so the note runs the scene and today The transcript: "that slot's "today" line, and its scene line too" (L16793, L16812).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8072da25:L16812 agent","8072da25:L16807 agent","8072da25:L16793 tool"],"by":["claude-code"]} -->
