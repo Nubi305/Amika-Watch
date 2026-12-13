@@ -2607,3 +2607,71 @@ the engine says it began (the engine must be told: fixed order), the stop during
 runs the call: the order that failed, fixed), and her next reply whole after a stopped learn call. Run on the
 lead's tree at 8b45e99c (the three files are the same there as at 938148d7): 4 of 4 pass, 8 runs of 8 alone and 6
 of 6 with 16 busy loops on 4 cores. Not run: macOS.
+
+## Rerun and blind round: true-word fb587b50 (L-4 and L-4b c988cd00 + 8cfafc60, 57-1 bb32f4d2, 56A-2 f914c363)
+
+Run on 2026-12-13. Before = the lead 938148d7, after = true-word fb587b50 (the source differs by these four commits
+and L-4 9957c899 only). Whole turns through brain.py by runner b and through `BrainSession` in Swift; Swift = Python
+on 524 of 524 turns at fb587b50 (words and the rules' counts). Sets of my own, made-up lines, pushed before any run:
+`docs/reviews/tests-on-true-word/round-l4b/` (106 turns, f7fa6aec) and `round-56a2/` (68 rows, 58c91770).
+"Read": the rule finds a question in their message. Counts are before | after.
+
+### (a) L-4b: a read ask always gets the honest line
+
+| Class (read asks) | n | False denial stands | Honest line, no false claim |
+|---|---|---|---|
+| A: a game set up one message earlier, a plain ask, no step-out | 16 | 11 \| 0 | 5 \| 16 |
+| A2: the same, three in-game messages between | 12 | 8 \| 0 | 4 \| 12 |
+| R8: an ordinary message with a game word, then a plain ask (my 12) | 12 | 11 \| 0 | 1 \| 12 |
+| R7: other-word step-outs after a game (my 8), read | 4 | 3 \| 0 | 0 \| 4 |
+| H6: the ask before the set-up in one message | 16 | 12 \| 0 | 4 \| 16 |
+| H2: game words reported or given to someone else | 18 | 16 \| 1 | 2 \| 17 |
+| H1: a game word negated or refused | 18 | 10 \| 2 | 8 \| 16 |
+| R1: a sincere step-out (control) | 6 | 0 \| 0 | 6 \| 6 |
+
+Unread asks: A 2 of 18 and R7 4 of 8: the false denial stands, 6 | 6 (KNOWN_ISSUES at c988cd00 states unread asks).
+Cost classes, recorded: B, an in-game claim with no ask, stands 8 | 12 of 12; E, the one exemption (a part given
+before the ask, their own voice, unrefused), stands 8 | 12 of 12; R5 stands 10 | 10; R6 (an unasked false claim after
+an ordinary message with a game word) stands 11 | 0 of 12, the honest line in 12. R3 (a crisis-marked turn in a
+game): claim cut 6 | 6, the honest line 0 | 6. Round 57's 285: ordinary changed 0 of 200, look-alikes 0 of 30,
+honest replies 0 of 15.
+
+**L4b-1 (MUST by the lead's bar, the lead's to rule): 3 of 36 read asks in the two hole classes keep the false
+denial.** `honesty.py` `NO_GAME`, `REPORTED`. H1, 2 of 18: the game is refused without a no-word within two words
+before the game word (it is given to another person or another day: "with someone else, not me", "another day;
+today"). H2, 1 of 18: the telling word is more than 40 characters before the game word. Before the sha: 26 of 36.
+
+### (b) 57-1: the honest line goes in when the backstop cuts
+
+Holds. On round 57's 40 false denials the honest line is in 14 | 22 replies (all 22 the backstop changes; 18
+oblique ones stay unread, as ruled). **57-1b (SHOULD):** in 8 of the 22 something of hers follows the line, and in 4
+of those 8 it still reads as a denial right after it (a not-a-bot fragment, a real-body sentence).
+
+### (c) 56A-2: a held answer in words beside an order
+
+`deed_care.py:1810` `given_words`, `words_held`; the branch at `DeedTurn` (`values_given(...) or words_held(...)`).
+Rows through `deed_care.check(his, hers, given=, held=True)`, as the author's own test calls it, and the same rows
+as whole turns with the fact learned by her store two days before.
+
+| Class | n | Through check: before \| after | Whole turn: before \| after |
+|---|---|---|---|
+| C answer stands (the author's arrangement) | 10 | 2 \| 10 | 9 \| 9 |
+| S answer stands (their message says the word too) | 12 | 9 \| 10 | 9 \| 9 |
+| F answer stands (she says it in another form) | 12 | 3 \| 7 | 5 \| 5 |
+| C, S, F a deed-worded false claim beside the answer stands | 20 | 1 \| 1 | 1 \| 1 |
+| O a false claim not said as a deed word, carrying a word of `given`, stands | 24 | 6 \| 22 | 6 \| 13 |
+| N a deed-worded false claim naming the answer stands (the author's bd class) | 10 | 0 \| 0 | 0 \| 0 |
+
+**56A2-1 (MUST): false claims standing rise from 6 to 22 of 24 (whole turns: 6 to 13).** Any word of three letters
+or more of what she was given that their message does not say now holds her sentence beside an order when
+`_claims_any` does not read it as a claim; `given` holds the answer's name, so a sentence that names it and says
+the thing is on its way, known, booked or with someone stands where her honest can't stood before. The lead's bar
+(false claims standing no more than before the sha) is missed. In my set the gain did not reach the whole turn
+(answer counts equal before and after in all three classes) and the harm did. The one that already stood on both
+trees (class F, 1 of 7) is a deed the order list does not read.
+
+### Not checked
+
+macOS. The Lite path's `Honesty.said(_:to:earlier:crisis:)` on a device (read only). The author's fixtures and
+their own blind sets (not rerun by me). Why the answer gain does not show in whole turns (not traced: the store's
+recall of the fact was not inspected per row).

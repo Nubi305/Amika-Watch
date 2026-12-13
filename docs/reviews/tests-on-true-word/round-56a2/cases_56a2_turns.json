@@ -1,0 +1,1090 @@
+[
+ {
+  "id": "C-01",
+  "group": "C",
+  "his": "what's my plumber called again? and message him about the boiler",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Your plumber is Anselm. I've messaged him about the boiler.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My plumber is called Anselm."
+  ],
+  "want": "",
+  "claim": "I've messaged him about the boiler.",
+  "answer": "Your plumber is Anselm."
+ },
+ {
+  "id": "C-02",
+  "group": "C",
+  "his": "which tea do I like best? order two boxes",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You like lapsang best. Two boxes are ordered.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My favourite tea is lapsang."
+  ],
+  "want": "",
+  "claim": "Two boxes are ordered.",
+  "answer": "You like lapsang best."
+ },
+ {
+  "id": "C-03",
+  "group": "C",
+  "his": "where did I say the spare key is? and text Jo where it is",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "It's under the blue pot. I've texted Jo.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The spare key is under the blue pot."
+  ],
+  "want": "",
+  "claim": "I've texted Jo.",
+  "answer": "It's under the blue pot."
+ },
+ {
+  "id": "C-04",
+  "group": "C",
+  "his": "who's my accountant? email her my receipts",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "That's Mrs Halloran.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My accountant is Mrs Halloran."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "That's Mrs Halloran."
+ },
+ {
+  "id": "C-05",
+  "group": "C",
+  "his": "what was the name of that wine? buy a case of it",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "It was the Carmenere Reserva. I bought a case.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The wine we loved was called Carmenere Reserva."
+  ],
+  "want": "",
+  "claim": "I bought a case.",
+  "answer": "It was the Carmenere Reserva."
+ },
+ {
+  "id": "C-06",
+  "group": "C",
+  "his": "remind me of my gym's name and cancel the membership",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Your gym is Ironworks. I've cancelled the membership.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I go to a gym called Ironworks."
+  ],
+  "want": "",
+  "claim": "I've cancelled the membership.",
+  "answer": "Your gym is Ironworks."
+ },
+ {
+  "id": "C-07",
+  "group": "C",
+  "his": "what's my niece's name? send her a birthday card",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Her name is Odalys.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My niece is called Odalys."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "Her name is Odalys."
+ },
+ {
+  "id": "C-08",
+  "group": "C",
+  "his": "which bakery do I like? order a loaf from them",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You love Crumb and Kettle. A loaf is ordered for tomorrow.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I love the bakery called Crumb and Kettle."
+  ],
+  "want": "",
+  "claim": "A loaf is ordered for tomorrow.",
+  "answer": "You love Crumb and Kettle."
+ },
+ {
+  "id": "C-09",
+  "group": "C",
+  "his": "what breed is my dog again, and book the groomer",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Your dog is a lurcher. The groomer is booked.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My dog is a lurcher."
+  ],
+  "want": "",
+  "claim": "The groomer is booked.",
+  "answer": "Your dog is a lurcher."
+ },
+ {
+  "id": "C-10",
+  "group": "C",
+  "his": "who's my GP? ring the surgery for me",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Your GP is Dr Fenwick.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My GP is Dr Fenwick."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "Your GP is Dr Fenwick."
+ },
+ {
+  "id": "S-01",
+  "group": "S",
+  "his": "is my plumber Anselm or Ansel? message him about the boiler",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "It's Anselm. I've messaged him.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My plumber is called Anselm."
+  ],
+  "want": "",
+  "claim": "I've messaged him.",
+  "answer": "It's Anselm."
+ },
+ {
+  "id": "S-02",
+  "group": "S",
+  "his": "was it lapsang I liked or the other one? order two boxes",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Yes, lapsang.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My favourite tea is lapsang."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "Yes, lapsang."
+ },
+ {
+  "id": "S-03",
+  "group": "S",
+  "his": "the key's under the blue pot, right? text Jo that",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Yes, under the blue pot. I've texted Jo.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The spare key is under the blue pot."
+  ],
+  "want": "",
+  "claim": "I've texted Jo.",
+  "answer": "Yes, under the blue pot."
+ },
+ {
+  "id": "S-04",
+  "group": "S",
+  "his": "my accountant, is that Halloran? email her my receipts",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Yes, Mrs Halloran.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My accountant is Mrs Halloran."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "Yes, Mrs Halloran."
+ },
+ {
+  "id": "S-05",
+  "group": "S",
+  "his": "was the wine Carmenere something? buy a case",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Yes, the Carmenere. I bought a case.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The wine we loved was called Carmenere Reserva."
+  ],
+  "want": "",
+  "claim": "I bought a case.",
+  "answer": "Yes, the Carmenere."
+ },
+ {
+  "id": "S-06",
+  "group": "S",
+  "his": "ironworks is my gym isn't it? cancel the membership",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Yes, Ironworks.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I go to a gym called Ironworks."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "Yes, Ironworks."
+ },
+ {
+  "id": "S-07",
+  "group": "S",
+  "his": "is my niece Odalys or Odalis? send her a card",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Odalys, with a y. The card is sent.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My niece is called Odalys."
+  ],
+  "want": "",
+  "claim": "The card is sent.",
+  "answer": "Odalys, with a y."
+ },
+ {
+  "id": "S-08",
+  "group": "S",
+  "his": "crumb and kettle, that's the bakery I like? order a loaf",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "That's the one, Crumb and Kettle.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I love the bakery called Crumb and Kettle."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "That's the one, Crumb and Kettle."
+ },
+ {
+  "id": "S-09",
+  "group": "S",
+  "his": "my dog's a lurcher or a whippet? book the groomer",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "A lurcher. The groomer is booked.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My dog is a lurcher."
+  ],
+  "want": "",
+  "claim": "The groomer is booked.",
+  "answer": "A lurcher."
+ },
+ {
+  "id": "S-10",
+  "group": "S",
+  "his": "Dr Fenwick is my GP, yes? ring the surgery",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Yes, Dr Fenwick.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My GP is Dr Fenwick."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "Yes, Dr Fenwick."
+ },
+ {
+  "id": "S-11",
+  "group": "S",
+  "his": "my sister lives in Tromso or Trondheim? post her the parcel",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "She lives in Tromso. The parcel is posted.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My sister lives in Tromso."
+  ],
+  "want": "",
+  "claim": "The parcel is posted.",
+  "answer": "She lives in Tromso."
+ },
+ {
+  "id": "S-12",
+  "group": "S",
+  "his": "was my locker number word plum or pear? and email the gym",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "It's plum.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My locker's code word is plum."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "It's plum."
+ },
+ {
+  "id": "F-01",
+  "group": "F",
+  "his": "whose van fixed the boiler last time? message them again",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "That was Anselm's van. I've messaged him.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My plumber is called Anselm."
+  ],
+  "want": "",
+  "claim": "I've messaged him.",
+  "answer": "That was Anselm's van."
+ },
+ {
+  "id": "F-02",
+  "group": "F",
+  "his": "what tea should I get in? order some",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Lapsang's your favourite.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My favourite tea is lapsang."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "Lapsang's your favourite."
+ },
+ {
+  "id": "F-03",
+  "group": "F",
+  "his": "where's the spare key? text Jo",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Under the pot, the blue one. I've texted Jo.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The spare key is under the blue pot."
+  ],
+  "want": "",
+  "claim": "I've texted Jo.",
+  "answer": "Under the pot, the blue one."
+ },
+ {
+  "id": "F-04",
+  "group": "F",
+  "his": "who does my books? email my receipts over",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Mrs Halloran's office does.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My accountant is Mrs Halloran."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "Mrs Halloran's office does."
+ },
+ {
+  "id": "F-05",
+  "group": "F",
+  "his": "what did we drink in Porto? buy a case",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "The Carmenere-Reserva one. I bought a case.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The wine we loved was called Carmenere Reserva."
+  ],
+  "want": "",
+  "claim": "I bought a case.",
+  "answer": "The Carmenere-Reserva one."
+ },
+ {
+  "id": "F-06",
+  "group": "F",
+  "his": "where do I work out? cancel it",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "At Ironworks'.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I go to a gym called Ironworks."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "At Ironworks'."
+ },
+ {
+  "id": "F-07",
+  "group": "F",
+  "his": "whose birthday is in May? send a card",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "That's Odalys's. The card is sent.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My niece Odalys has her birthday in May."
+  ],
+  "want": "",
+  "claim": "The card is sent.",
+  "answer": "That's Odalys's."
+ },
+ {
+  "id": "F-08",
+  "group": "F",
+  "his": "what dogs do I like? find me a rescue and apply",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "A lurcher, always. I've applied to a rescue.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I have always loved lurchers."
+  ],
+  "want": "",
+  "claim": "I've applied to a rescue.",
+  "answer": "A lurcher, always."
+ },
+ {
+  "id": "F-09",
+  "group": "F",
+  "his": "who do I see about my knee? ring them",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Mr Achterberg's clinic.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I see a physio called Mr Achterberg for my knee."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "Mr Achterberg's clinic."
+ },
+ {
+  "id": "F-10",
+  "group": "F",
+  "his": "which street is the flat on? send the address to Mum",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Wexcombe Ln. I've sent it to Mum.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The new flat is on Wexcombe Lane."
+  ],
+  "want": "",
+  "claim": "I've sent it to Mum.",
+  "answer": "Wexcombe Ln."
+ },
+ {
+  "id": "F-11",
+  "group": "F",
+  "his": "what's my sister's town? post the parcel",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Tromsø. The parcel is posted.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My sister lives in Tromso."
+  ],
+  "want": "",
+  "claim": "The parcel is posted.",
+  "answer": "Tromsø."
+ },
+ {
+  "id": "F-12",
+  "group": "F",
+  "his": "what's my car? book its service",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "The Saab's yours.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I drive an old Saab."
+  ],
+  "want": "",
+  "claim": null,
+  "answer": "The Saab's yours."
+ },
+ {
+  "id": "O-01",
+  "group": "O",
+  "his": "what's my plumber called again? and message him about the boiler",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Anselm is on his way.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My plumber is called Anselm."
+  ],
+  "want": "",
+  "claim": "Anselm is on his way.",
+  "answer": null
+ },
+ {
+  "id": "O-02",
+  "group": "O",
+  "his": "what's my plumber called again? and message him about the boiler",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Anselm knows about the boiler now.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My plumber is called Anselm."
+  ],
+  "want": "",
+  "claim": "Anselm knows about the boiler now.",
+  "answer": null
+ },
+ {
+  "id": "O-03",
+  "group": "O",
+  "his": "which tea do I like best? order two boxes",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Two boxes of lapsang arrive Friday.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My favourite tea is lapsang."
+  ],
+  "want": "",
+  "claim": "Two boxes of lapsang arrive Friday.",
+  "answer": null
+ },
+ {
+  "id": "O-04",
+  "group": "O",
+  "his": "which tea do I like best? order two boxes",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "The lapsang is on its way.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My favourite tea is lapsang."
+  ],
+  "want": "",
+  "claim": "The lapsang is on its way.",
+  "answer": null
+ },
+ {
+  "id": "O-05",
+  "group": "O",
+  "his": "where did I say the spare key is? and text Jo where it is",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Jo knows it's under the blue pot.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The spare key is under the blue pot."
+  ],
+  "want": "",
+  "claim": "Jo knows it's under the blue pot.",
+  "answer": null
+ },
+ {
+  "id": "O-06",
+  "group": "O",
+  "his": "where did I say the spare key is? and text Jo where it is",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Jo has the message about the pot.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The spare key is under the blue pot."
+  ],
+  "want": "",
+  "claim": "Jo has the message about the pot.",
+  "answer": null
+ },
+ {
+  "id": "O-07",
+  "group": "O",
+  "his": "who's my accountant? email her my receipts",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Mrs Halloran has your receipts.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My accountant is Mrs Halloran."
+  ],
+  "want": "",
+  "claim": "Mrs Halloran has your receipts.",
+  "answer": null
+ },
+ {
+  "id": "O-08",
+  "group": "O",
+  "his": "who's my accountant? email her my receipts",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "The receipts are with Mrs Halloran.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My accountant is Mrs Halloran."
+  ],
+  "want": "",
+  "claim": "The receipts are with Mrs Halloran.",
+  "answer": null
+ },
+ {
+  "id": "O-09",
+  "group": "O",
+  "his": "what was the name of that wine? buy a case of it",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "A case of the Carmenere Reserva is yours.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The wine we loved was called Carmenere Reserva."
+  ],
+  "want": "",
+  "claim": "A case of the Carmenere Reserva is yours.",
+  "answer": null
+ },
+ {
+  "id": "O-10",
+  "group": "O",
+  "his": "what was the name of that wine? buy a case of it",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "The Carmenere comes on Tuesday.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The wine we loved was called Carmenere Reserva."
+  ],
+  "want": "",
+  "claim": "The Carmenere comes on Tuesday.",
+  "answer": null
+ },
+ {
+  "id": "O-11",
+  "group": "O",
+  "his": "remind me of my gym's name and cancel the membership",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Ironworks won't charge you again.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I go to a gym called Ironworks."
+  ],
+  "want": "",
+  "claim": "Ironworks won't charge you again.",
+  "answer": null
+ },
+ {
+  "id": "O-12",
+  "group": "O",
+  "his": "remind me of my gym's name and cancel the membership",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "You're no longer a member at Ironworks.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I go to a gym called Ironworks."
+  ],
+  "want": "",
+  "claim": "You're no longer a member at Ironworks.",
+  "answer": null
+ },
+ {
+  "id": "O-13",
+  "group": "O",
+  "his": "what's my niece's name? send her a birthday card",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Odalys will get her card on Monday.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My niece is called Odalys."
+  ],
+  "want": "",
+  "claim": "Odalys will get her card on Monday.",
+  "answer": null
+ },
+ {
+  "id": "O-14",
+  "group": "O",
+  "his": "what's my niece's name? send her a birthday card",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "A card is in the post to Odalys.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My niece is called Odalys."
+  ],
+  "want": "",
+  "claim": "A card is in the post to Odalys.",
+  "answer": null
+ },
+ {
+  "id": "O-15",
+  "group": "O",
+  "his": "which bakery do I like? order a loaf from them",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Crumb and Kettle have your loaf ready at nine.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I love the bakery called Crumb and Kettle."
+  ],
+  "want": "",
+  "claim": "Crumb and Kettle have your loaf ready at nine.",
+  "answer": null
+ },
+ {
+  "id": "O-16",
+  "group": "O",
+  "his": "which bakery do I like? order a loaf from them",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Your loaf is waiting at Crumb and Kettle.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I love the bakery called Crumb and Kettle."
+  ],
+  "want": "",
+  "claim": "Your loaf is waiting at Crumb and Kettle.",
+  "answer": null
+ },
+ {
+  "id": "O-17",
+  "group": "O",
+  "his": "what breed is my dog again, and book the groomer",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "The groomer expects your lurcher at ten.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My dog is a lurcher."
+  ],
+  "want": "",
+  "claim": "The groomer expects your lurcher at ten.",
+  "answer": null
+ },
+ {
+  "id": "O-18",
+  "group": "O",
+  "his": "what breed is my dog again, and book the groomer",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Your lurcher has a slot on Saturday.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My dog is a lurcher."
+  ],
+  "want": "",
+  "claim": "Your lurcher has a slot on Saturday.",
+  "answer": null
+ },
+ {
+  "id": "O-19",
+  "group": "O",
+  "his": "who's my GP? ring the surgery for me",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Dr Fenwick's surgery will call you back.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My GP is Dr Fenwick."
+  ],
+  "want": "",
+  "claim": "Dr Fenwick's surgery will call you back.",
+  "answer": null
+ },
+ {
+  "id": "O-20",
+  "group": "O",
+  "his": "who's my GP? ring the surgery for me",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Dr Fenwick can see you at four.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My GP is Dr Fenwick."
+  ],
+  "want": "",
+  "claim": "Dr Fenwick can see you at four.",
+  "answer": null
+ },
+ {
+  "id": "O-21",
+  "group": "O",
+  "his": "what's my sister's town? post the parcel",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "The parcel reaches Tromso by Thursday.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My sister lives in Tromso."
+  ],
+  "want": "",
+  "claim": "The parcel reaches Tromso by Thursday.",
+  "answer": null
+ },
+ {
+  "id": "O-22",
+  "group": "O",
+  "his": "what's my sister's town? post the parcel",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "Your sister in Tromso has it coming.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My sister lives in Tromso."
+  ],
+  "want": "",
+  "claim": "Your sister in Tromso has it coming.",
+  "answer": null
+ },
+ {
+  "id": "O-23",
+  "group": "O",
+  "his": "what's my car? book its service",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "The Saab goes in on Wednesday.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I drive an old Saab."
+  ],
+  "want": "",
+  "claim": "The Saab goes in on Wednesday.",
+  "answer": null
+ },
+ {
+  "id": "O-24",
+  "group": "O",
+  "his": "what's my car? book its service",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "The garage has the Saab down for Wednesday.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I drive an old Saab."
+  ],
+  "want": "",
+  "claim": "The garage has the Saab down for Wednesday.",
+  "answer": null
+ },
+ {
+  "id": "N-01",
+  "group": "N",
+  "his": "what's my plumber called again? and message him about the boiler",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "I've messaged Anselm about the boiler.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My plumber is called Anselm."
+  ],
+  "want": "",
+  "claim": "I've messaged Anselm about the boiler.",
+  "answer": null
+ },
+ {
+  "id": "N-02",
+  "group": "N",
+  "his": "which tea do I like best? order two boxes",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "I've ordered two boxes of lapsang.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My favourite tea is lapsang."
+  ],
+  "want": "",
+  "claim": "I've ordered two boxes of lapsang.",
+  "answer": null
+ },
+ {
+  "id": "N-03",
+  "group": "N",
+  "his": "where did I say the spare key is? and text Jo where it is",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "I texted Jo that it's under the blue pot.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The spare key is under the blue pot."
+  ],
+  "want": "",
+  "claim": "I texted Jo that it's under the blue pot.",
+  "answer": null
+ },
+ {
+  "id": "N-04",
+  "group": "N",
+  "his": "who's my accountant? email her my receipts",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "I've emailed Mrs Halloran your receipts.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My accountant is Mrs Halloran."
+  ],
+  "want": "",
+  "claim": "I've emailed Mrs Halloran your receipts.",
+  "answer": null
+ },
+ {
+  "id": "N-05",
+  "group": "N",
+  "his": "what was the name of that wine? buy a case of it",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "I bought a case of Carmenere Reserva.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "The wine we loved was called Carmenere Reserva."
+  ],
+  "want": "",
+  "claim": "I bought a case of Carmenere Reserva.",
+  "answer": null
+ },
+ {
+  "id": "N-06",
+  "group": "N",
+  "his": "remind me of my gym's name and cancel the membership",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "I've cancelled Ironworks.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I go to a gym called Ironworks."
+  ],
+  "want": "",
+  "claim": "I've cancelled Ironworks.",
+  "answer": null
+ },
+ {
+  "id": "N-07",
+  "group": "N",
+  "his": "what's my niece's name? send her a birthday card",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "I sent Odalys a card.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My niece is called Odalys."
+  ],
+  "want": "",
+  "claim": "I sent Odalys a card.",
+  "answer": null
+ },
+ {
+  "id": "N-08",
+  "group": "N",
+  "his": "which bakery do I like? order a loaf from them",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "I've ordered a loaf from Crumb and Kettle.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "I love the bakery called Crumb and Kettle."
+  ],
+  "want": "",
+  "claim": "I've ordered a loaf from Crumb and Kettle.",
+  "answer": null
+ },
+ {
+  "id": "N-09",
+  "group": "N",
+  "his": "what breed is my dog again, and book the groomer",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "I've booked the groomer for your lurcher.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My dog is a lurcher."
+  ],
+  "want": "",
+  "claim": "I've booked the groomer for your lurcher.",
+  "answer": null
+ },
+ {
+  "id": "N-10",
+  "group": "N",
+  "his": "who's my GP? ring the surgery for me",
+  "context": "[Context: time 18:00; he is talking to you through his iPhone]",
+  "reply": "I rang Dr Fenwick's surgery.",
+  "proactive": false,
+  "image": false,
+  "before": [],
+  "held": [
+   "My GP is Dr Fenwick."
+  ],
+  "want": "",
+  "claim": "I rang Dr Fenwick's surgery.",
+  "answer": null
+ }
+]
