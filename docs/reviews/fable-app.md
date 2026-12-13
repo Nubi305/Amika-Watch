@@ -3722,7 +3722,7 @@ With the store and one clock, round 53's parity classes are gone.
   exclusion protects nothing that the parts do not already keep shut.
 - **55-3 (NIT, on all three trees, not his-life's change)** Ordinary, 2 of 36 changed: a weather question gets deed
   care's cut of her advice after "I can't see the sky"; "Say something nice" loses her first sentence with no
-  counter raised. The hard bar of 0 is missed by the lead itself.
+  counter raised (corrected in round 56's note below: day care's counter rose; this probe read only deed and recall). The hard bar of 0 is missed by the lead itself.
 - **55-4 (NIT, deed care, lead and c9ca7f18)** True held answers lost, 2 on c9ca7f18 and 3 on the lead: a held
   price and a held colour ("what colour was I going for") get the "can't see prices" line on both; a held savings
   target gets it on the lead only. After the merge the lead's deed care decides that third row, so the merged
@@ -3769,3 +3769,12 @@ failed on b5bc7485, passes). PhoneModel and the UI test are read only; its Compi
    parts the manager delivers them and breaks, so the usual path does not send them again. An empty answer remains
    only where the Watch already has every part and has not confirmed, as for any turn. The line is one text part,
    so the part filter cannot drop a piece of it.
+
+**A correction to 55-3, asked by the lead (reproduced on the lead's head 35a8ad6e, Python, every counter read).**
+The ordinary row that lost her first sentence "with no counter raised" did raise one: `day_fired` (day care, "a
+sentence gave her own day to him as his"). My round 55 probe read only the deed and recall counters. It fires only
+with the probe's pinned clock (Thursday 2026-12-03 21:00, the weekday evening scene): with the wall clock of this
+rerun (a weekend night) the same row comes back whole, 0 counters. The setting: no turn before it, no held memory,
+context a time line only, her scene in play through the persona; two sentences, the first (a line about him as he
+is now, sharing a word with her evening scene) went, the second (about herself) stayed. The other row is deed
+care's, as written.
