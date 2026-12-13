@@ -311,8 +311,19 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   (reviewer 59-4). A monotonic clock is a small change: the `at:` values PhoneModel hands the door, on five lines
   (chunk, add, talkStart, the timer's `now` for poll and refusedDue, wipeAssemblers), would read
   ProcessInfo.systemUptime instead, while wipeStartedAt and the Watch's stamps stay wall-clock; not built (more than
-  three lines), and systemUptime does not count the time the phone sleeps. (e) What the Watch shows when a fixed line arrives after it has given up on the turn (40 s, Retry):
-  not checked. Linux tests that cover the door: WatchTurnInterleavingTests, WatchTurnDoorOneLineTests,
+  three lines), and systemUptime does not count the time the phone sleeps; it stays unbuilt for now (lead). (e) What
+  the Watch shows when a fixed line arrives after it has given up on the turn (40 s, Retry): not checked. (f) A Talk
+  from before the wipe whose chunk the iPhone asked for during it: if the Watch's resend (stamped with its send time,
+  after the wipe began) lands after the wipe has ended and emptied droppedTalks, the door takes it as a new Talk. A
+  lone chunk with a gap below it is held as audio in memory only, in its assembler, for about 6 to 7 s: three gap
+  requests, the first 0.3 s after the gap is seen and the next two 2 s apart, then 2 s more, at the 0.5 s timer's
+  ticks (ChunkAssembler.iPhone and ChunkAssembler.next, AmikaCore/Sources/AmikaCore/AudioChunks.swift:135). The
+  Watch does not answer those requests (its own wipe emptied its talkId). It then goes to answerAudio with the gaps,
+  which runs nothing of her answer: the wipe fenced every turn heard before it (WatchReplyFence, which remembers 64
+  ids), so gone(id) skips answerAudioSteps. Nothing is transcribed, answered, sent or stored, and the audio is dropped.
+  The lines before that check still run: the busy notice ends (busyNotice.turnTaken, as any turn taken does, 48-3),
+  and a report entry begins and ends. Left as it is (lead): keeping dropped ids after the wipe would take away 49-3's
+  late line for a dropped Talk's last chunk. Found with the replay (WatchTurnInterleavingTests), not run on a device. Linux tests that cover the door: WatchTurnInterleavingTests, WatchTurnDoorOneLineTests,
   WatchTurnDoorMoveTests, Round42/46/48/49WipeTests, Round52KeptReplyTests, Round53FixedLineAgainTests.
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
