@@ -511,6 +511,7 @@ public enum BrainRecallCare {
                 asked = keys(norm(texts[0]), widen: true)
                 his = Ground.numbersIn(texts[0])
                 var last = false
+                var dated: [String] = []  // 54b2 (60-1): the matched rows, the only ones whose numeric date names a month
                 for t in facts {
                     for line in t.components(separatedBy: "\n") {
                         for r in sentences(line) where !r.pyStrip().isEmpty {
@@ -522,6 +523,7 @@ public enum BrainRecallCare {
                                 last = false
                             }
                             rows.append((k, BrainRecallCare.numbers(r, alone: true)))
+                            if group.contains(rows.count - 1) { dated.append(r) }
                         }
                     }
                 }
@@ -534,7 +536,9 @@ public enum BrainRecallCare {
                     for (i, row) in rows.enumerated() where group.contains(i) { for x in row.nums { near.formUnion(x) } }
                     derived = Ground.pairs(near.sorted())
                     if BrainRules.recallDateAsk.found(norm(texts[0])) {
-                        for t in [texts[0]] + facts {
+                        // 54b2 (60-1): his asking line and the rows matched to his ask only; an unrelated row's date
+                        // grounds nothing
+                        for t in [texts[0]] + dated {
                             for m in BrainRules.recallDDate.finditer(t) {
                                 for g in 1...4 { if let x = m.group(g).flatMap({ Int($0) }), (1...12).contains(x) { words.insert(BrainRules.recallMonths[x - 1]) } }
                             }

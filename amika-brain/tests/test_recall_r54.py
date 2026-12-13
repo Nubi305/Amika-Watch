@@ -171,6 +171,25 @@ def test_unrelated_numbers_make_nothing(his, held, reply):
     assert r.cut([Segment(reply, "x")], g)[1] and r.repair([Segment(reply, "x")], g, LINE)[1]
 
 
+# Round 54b2 (the lead's 60-1): a month is named only from his asking line or a row matched to his ask; an unrelated
+# row's numeric date grounds nothing (made-up rows, not the reviewer's).
+@pytest.mark.parametrize("his, held, reply", [
+    ("When's my sister's birthday?", ["My dentist is on 2027-03-14.", "I like tea."], "It's in March."),
+    ("When is Tom's wedding?", ["The boiler service is on 11/04."], "It's in April, I think."),
+    ("What month is my cousin's party?", ["Bin day moved on the 2nd of the 6th."], "It's in June."),
+])
+def test_an_unrelated_rows_date_names_no_month(his, held, reply):
+    g = r.Ground([his, *held], derive=held)
+    assert r.trim_held([Segment(reply, "x")], g)[1]
+
+
+def test_a_matched_rows_date_still_names_its_month():
+    held = ["Mia's birthday is on 2027-03-14.", "The boiler service is on 11/04."]
+    g = r.Ground(["When's Mia's birthday?", *held], derive=held)
+    assert "march" in g.words and "april" not in g.words
+    assert not r.trim_held([Segment("It's on the fourteenth of March.", "x")], g)[1]
+
+
 def test_with_no_derive_nothing_is_derived():
     g = r.Ground(["What do my phone bill and broadband bill come to altogether?", "My broadband bill is 31.",
                   "My phone bill is 22."])

@@ -34,6 +34,24 @@ struct RecallRound54Tests {
         #expect(BrainRecallCare.cut([BrainSegment(reply, "x")], ground: g).1)
     }
 
+    // round 54b2 (the lead's 60-1): a month only from his asking line or a row matched to his ask
+    @Test(arguments: [
+        ("When's my sister's birthday?", ["My dentist is on 2027-03-14.", "I like tea."], "It's in March."),
+        ("When is Tom's wedding?", ["The boiler service is on 11/04."], "It's in April, I think."),
+        ("What month is my cousin's party?", ["Bin day moved on the 2nd of the 6th."], "It's in June."),
+    ])
+    func anUnrelatedRowsDateNamesNoMonth(_ his: String, _ held: [String], _ reply: String) {
+        let g = BrainRecallCare.Ground([his] + held, derive: held)
+        #expect(BrainRecallCare.trimHeld([BrainSegment(reply, "x")], ground: g).1)
+    }
+
+    @Test func aMatchedRowsDateStillNamesItsMonth() {
+        let held = ["Mia's birthday is on 2027-03-14.", "The boiler service is on 11/04."]
+        let g = BrainRecallCare.Ground(["When's Mia's birthday?"] + held, derive: held)
+        #expect(g.words.contains("march") && !g.words.contains("april"))
+        #expect(BrainRecallCare.trimHeld([BrainSegment("It's on the fourteenth of March.", "x")], ground: g).1 == false)
+    }
+
     @Test func withNoDeriveNothingIsDerived() {
         let g = BrainRecallCare.Ground(["What do my phone bill and broadband bill come to altogether?", "My broadband bill is 31.",
                                         "My phone bill is 22."])

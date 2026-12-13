@@ -833,6 +833,7 @@ class Ground:
         self._group: set[int] = set()
         self._his: set[int] = set().union(*_numbers(texts[0], alone=True)) if texts else set()
         last = False  # the row before is in the group (rows run on across what he gave, in order)
+        dated: list[str] = []  # 54b2 (the lead's 60-1): the matched rows, the only ones whose numeric date names a month
         for t in facts:
             for line in t.split("\n"):
                 for r in _sentences(line):
@@ -845,6 +846,8 @@ class Ground:
                     else:
                         last = False
                     self._rows.append((keys, _numbers(r, alone=True)))
+                    if len(self._rows) - 1 in self._group:
+                        dated.append(r)
         # round 54b (D-431's closed list, the lead's 58-1): a value derived from what he gave is not made up either, the
         # sum or the difference of two of his numbers ("Together that's 75", "$75 more than before"), and a month he gave
         # as a number is shown by its name ("2027-01-09" -> "the ninth of January"); only when BOTH hold: (i) his ask or
@@ -859,8 +862,10 @@ class Ground:
         if derive is not None and texts:
             self.derived = _pairs(sorted(set().union(*_numbers(texts[0], alone=True), *(
                 x for i, (_k, nums) in enumerate(self._rows) if i in self._group for x in nums))))
+            # 54b2 (60-1): a month he gave as a number is named only from his asking line or a row matched to his
+            # ask, by the matching the numbers use; an unrelated row's date ("Mia's party is 03/14") grounds nothing
             if _DATE_ASK.search(_norm(texts[0])):
-                for t in [texts[0], *facts]:
+                for t in [texts[0], *dated]:
                     for m in _D_DATE.finditer(t):
                         self.words |= {_MONTHS[int(x) - 1] for x in m.groups() if x and 1 <= int(x) <= 12}
         # the words of what she was shown, not his question: an answer made of them is not made up
