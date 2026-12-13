@@ -954,3 +954,15 @@ The steps block of compile.yml (checkout, then the Toolchain step) is the same i
 Compile 49044898314 on claude/v15-ways-in at d435ea1a: build succeeded; core-mac AmikaCore swift test passed (2843 tests in 518 suites); apple probe passed 12 of 12 (WaysInUITests, KeepMemoryUITests/testOpenInAmikaWithTheExportSheetUpShowsTheFile). Keep-memory test passed in the same process (pid 28742). CRASH-NONE since the job's start. Not measured: VoiceOver focus and speech, app switcher snapshot, permission alert on screen, a real iPhone.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3331 tool","8bf8fdb8:L3339 agent"],"by":["claude-code"]} -->
+
+## F-ci-137 Lead Compile 49053200870 (ways-in merged, 9fda6f61): green; all 14 probe tests passed on a Mac, no crash report
+WaysInUITests whole (13) and KeepMemoryUITests/testOpenInAmikaWithTheExportSheetUpShowsTheFile passed; CRASH-NONE from the new crash-report step. First Mac runs of testTheTalkLinkOpensTheAmikaTabAndDoesNotStartListening (11.9 s) and testTheCrisisCardOverFirstRunAndDoneReturnsToIt (20.5 s): both passed. The 13 WaysIn tests took about 320 s together and the export test 97.5 s, so the whole class fits the 35-minute probe step. Batch 22 (true-word A2, a6356f0a) went on top after gate full68 passed (amika-brain 2952 passed, Bridge 3704, Swift 2886 tests in 523 suites); IPA run 49056610660 on a6356f0a was dispatched for the next hand-over build. On a real iPhone: not measured.
+Why: The job log of run 49053200870, apple job 150886870468, read 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-138 easy-setup Compile 49050320424: not green; the probe step hit its 35 minutes, each place or restore of the setup notice
+No assertion failed. testNewScreensPassTheAuditLargestDark passed in 787 s. testNewScreensPassTheAuditLargestLight was cut at about 1086 s: fast up to Home (298 s), then placing the notice took 155 s, the restore after the measured contrast pass 145 s and the next restore 149 s; Apple's contrast audit returned -56 after 26 s and the measured contrast was 16.99:1 and 6.45:1. So restoring after every audit pass (582373f3) is right in kind but too slow to fit the test's own 1200 s budget or two tests in one probe step. Sent back: TIMING lines around each step, frames from one snapshot and one scroll, 20 s or less per restore, the Light test alone in the probe, split the test rather than lengthen the step. Not merged. The claim stays: the nightly red on the notice's OK is a test fault (Apple's audit scrolls Home); a person reaching OK at that size on a real iPhone: not measured.
+Why: The job log of run 49050320424 on claude/v15-easy-setup 4dc869a8 (code 582373f3), read 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
