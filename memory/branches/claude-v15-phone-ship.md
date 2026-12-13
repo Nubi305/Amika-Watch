@@ -1170,3 +1170,42 @@ Merging the lead's b3734078 into claude/v15-phone-ship stopped with `You have un
 The phone-ship hand-over build is IPA 49039414259, 183.5 MB (F-build-110). Compare the 200 MB bar against this run, not against the older 183.4 MB run 49014852948.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1615 PRIVACY.md is the phone-first text of today's behaviour; the draft keeps only the two OPEN choices
+Decision: PRIVACY.md now describes the iPhone-first app as the code on claude/v15-phone-ship does today (pushed ff1c0de0, [skip ci]). Each row names its source file. Open choices are written as today's behaviour plus a line that it may change. docs/drafts/PRIVACY_phone_first.md is marked superseded and keeps only the two OPEN choices.
+Why: the lead asked for a phone-first PRIVACY.md 'true today' (lead's message, L6493).
+Rejected: keeping the Mac-first PRIVACY.md until the user answers the OPEN points (the draft's earlier header said that).
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6493 agent","5e21f526:L6698 tool","5e21f526:L6729 tool","5e21f526:L6741 agent","5e21f526:L6790 tool"],"by":["claude-code"]} -->
+
+## F-crisis-1601 The next-morning line after a crisis flag (D-443) is not in the code
+Checked 2026-12-13 on claude/v15-phone-ship at 021f9023: grep for "Thinking of you. I'm here whenever" found nothing, so the follow-up check-in after a flagged turn does not exist on this branch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6616 subagent"],"by":["claude-code"]} -->
+
+## F-merge-1602 Merging the lead when the lead deleted a branch note gives a modify/delete conflict
+Merging origin/claude/epic-brown-wgr4lg (35a8ad6e) into claude/v15-phone-ship failed with 'CONFLICT (modify/delete): memory/branches/claude-v15-phone-ship.md deleted in origin/claude/epic-brown-wgr4lg and modified in HEAD.' The fix was to keep the HEAD copy with git add, then commit the merge (1c34b034). An earlier merge attempt had not completed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6648 tool","5e21f526:L6654 agent","5e21f526:L6646 agent"],"by":["claude-code"]} -->
+
+## F-privacy-1600 Delete All gaps found while checking PRIVACY.md against the code
+Found 2026-12-13 by reading code, nothing run on a device. (1) The Bridge's Delete All misses backups that `backup.sh DEST` wrote outside BACKUP_DIR (default ~/AmikaBackups): data_lifecycle.py:70-91 vs backup.sh:30. (2) Delete All re-saves the hands ledger for alarms iOS refused to cancel (PhoneModel.swift:1205, PhoneHands.shared.keepRefused()). (3) The Watch mic file fallback is built but off (MicFileFallback.enabled = false, MicWatchdog.swift:141).
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6616 subagent"],"by":["claude-code"]} -->
+
+## F-privacy-1601 No test reads PRIVACY.md
+A grep for PRIVACY across .github/scripts, amika-watch-bridge/tests and AmikaCore/Tests found nothing. PRIVACY.md's accuracy is checked only by reading the code, so re-read it after each change to storage, Delete All or the Mac's network calls.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6688 tool"],"by":["claude-code"]} -->
+
+## F-tools-1605 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sleep 10 followed by tail ra…
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6767 agent","5e21f526:L6769 tool"],"by":["claude-code"]} -->
