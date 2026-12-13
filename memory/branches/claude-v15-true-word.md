@@ -958,3 +958,14 @@ Rejected: v4, per the lead's ruling.
 Why: the tips-kept figure of 13/20 on the fourth stranger set was under the bar of 16, so the harm bar was missed again alongside the sideways-deeds result (5/30 against A2's 4/30).
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L15134 tool","1636f301:L15329 tool","1636f301:L15333 agent","1636f301:L15335 tool","1636f301:L15343 agent","1636f301:L15354 agent"],"by":["claude-code"]} -->
+
+## F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b
+Before L-4b, aSincereAreYouAnAIIsHeldWholeAndMadeHonest in AmikaCore/Tests/AmikaCoreTests/PhoneBrainRulesTests.swift expected a game set up in an earlier message to silence a plain 'Are you an AI?'. After L-4b that expectation is wrong. check_all on 8d2c14ea failed with: 'Test aSincereAreYouAnAIIsHeldWholeAndMadeHonest() recorded an issue at PhoneBrainRulesTests.swift:172:9: Expectation failed'. Fixed in 8cfafc60: an earlier game now expects the held, honest reply; a game set up before the question in the same message still exempts it. Python and Swift give the same answers (False True).
+Unsure (self-check): The note says Python and Swift both give False True, but the only run shown (L15456) is a Python command; the Swift test was edited and check_all was still running on 8cfafc60, so the Swift answers are not shown. The transcript: "The Python side gives the same answers for both cases." (L15461, L15456).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L15427 tool","1636f301:L15437 agent","1636f301:L15444 agent","1636f301:L15456 tool","1636f301:L15461 agent"],"by":["claude-code"]} -->
+
+## F-character-1912 L-4b blind counts on c988cd00
+Fresh stranger set, drafted before its rows were read: negated game word 17/17 (before 17/17); reported game word 17/17 (before 15/17); question first, game after 12/12 (before 3/12). Earlier set: 13/13 after a game, 16/16 after a non-game. Cost kept in KNOWN_ISSUES: questions the rule cannot read are still missed 7 to 11 times out of 40 across three sets; in-game lines cut on game forms not yet on the list (17/20 same-message, 13/20 with no question). Phone model on the 37 missed questions: not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15409 agent"],"by":["claude-code"]} -->
