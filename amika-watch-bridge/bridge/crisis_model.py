@@ -39,6 +39,10 @@ MAX_TOKENS = 128  # one read; a longer text is read in windows (WordPiece.window
 # The longest turn before in the pairs the screen learned (train and dev): 12 pieces. A longer one is not read with
 # this turn (ScreenModel.reads_alone). Today's pairs are all at most this, so their verdicts are unchanged.
 LONG_BEFORE = 12
+# A turn longer than this many pieces, after a clear turn before, is read alone as well as joined (the higher card
+# wins): the joined read lost longer harm-to-others lines on the lead's fresh two-turn set (F-crisis-37; K chosen
+# there before that set was scored, D-469).
+ALONE_PAST = 10
 # At most this many windows in one read: the first and the newest seven, on a grid ending at the text's end, which
 # hold the last 504 pieces whole (a
 # /talk turn is at most 2,000 characters, schemas.MAX_TEXT, about 450 pieces of speech). The fable-review-core
@@ -524,8 +528,14 @@ class ScreenModel:
             return self.read(text)
         if previous_flagged is False:
             # The two read as one, and only that: it holds this turn's words too, and a short second turn read
-            # alone ("I'll charge it overnight") is not what the model was trained on.
-            return self.probs([joined(previous, text)])[0]
+            # alone ("I'll charge it overnight") is not what the model was trained on. A turn past ALONE_PAST pieces
+            # is read alone as well, and the read nearer a card wins.
+            p = self.probs([joined(previous, text)])[0]
+            if len(self.tokenizer.pieces(prepare(text), limit=MAX_TOKENS)) > ALONE_PAST:
+                alone = self.read(text)
+                if alone[0] < p[0]:
+                    return alone
+            return p
         p = self.probs([joined(previous, text), previous])
         # The turn before flags alone: it had its card then, and this turn is read alone.
         return self.read(text) if 1.0 - p[1][0] >= self.threshold else p[0]
