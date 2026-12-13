@@ -37,6 +37,39 @@ struct VoiceCaptureTests {
         #expect(VoiceActivity.peak(ofPCM16: Data()) == 0)
     }
 
+    /// Today's peak, as it read before (each sample bound in place), for aligned input only.
+    private func boundPeak(_ data: Data) -> Int32 {
+        var peak: Int32 = 0
+        [UInt8](data).withUnsafeBytes { raw in  // a fresh array: aligned storage
+            for sample in raw.bindMemory(to: Int16.self) { peak = max(peak, abs(Int32(Int16(littleEndian: sample)))) }
+        }
+        return peak
+    }
+
+    /// The lead's round (an alignment find in phone-meaning's patch): a slice at an odd byte has its samples at odd
+    /// addresses; each is read unaligned, an odd last byte is left out, and aligned input reads as it did.
+    @Test func peakReadsASliceAtAnOddByteAndAnOddLength() {
+        // made-up samples: 10,000 then -32,768 (the loudest a sample can be) then 7
+        let samples: [Int16] = [10_000, -32_768, 7]
+        let body = samples.withUnsafeBytes { Data($0.map { $0 }) }  // little-endian on every target here
+        let parent = Data([0xEE]) + body + Data([0x7F])  // one byte before, half a sample after
+        let slice = parent[1..<(1 + body.count)]
+        #expect(slice.startIndex == 1)
+        let odd = slice.withUnsafeBytes { Int(bitPattern: $0.baseAddress!) % 2 }
+        #expect(odd == 1, "the slice's samples were not at odd addresses: the test is not testing the case")
+        #expect(VoiceActivity.peak(ofPCM16: slice) == 32_768)
+        #expect(VoiceActivity.peak(ofPCM16: parent[1..<5]) == 32_768)  // 10,000 and -32,768
+        #expect(VoiceActivity.peak(ofPCM16: parent[1..<3]) == 10_000)
+        // an odd length: the last byte is half a sample, left out (0x7F alone would read as a sample past the end)
+        #expect(VoiceActivity.peak(ofPCM16: parent[5..<8]) == 7)
+        #expect(VoiceActivity.peak(ofPCM16: Data([0xFF])) == 0)
+        #expect(VoiceActivity.peak(ofPCM16: parent[1..<1]) == 0)
+        // aligned input: the same as before
+        for data in [body, pcm(seconds: 0.05, peak: -21_000), pcm(seconds: 0.03, peak: 9), Data(repeating: 0x80, count: 64)] {
+            #expect(VoiceActivity.peak(ofPCM16: data) == boundPeak(data))
+        }
+    }
+
     @Test func iPhoneTellsTheWatchOnceWhenSpeechHasEnded() {
         var end = PhoneSpeechEnd()
         let speech = pcm(seconds: 0.2, peak: 8_000)
