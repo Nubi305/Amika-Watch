@@ -881,7 +881,7 @@ Rejected: replacing her whole reply with the honest line. The agent asked the le
 ## F-tools-1915 Re-dumping honesty.json with indent=1 rewrote the whole file; indent=2 keeps the diff to the changed rows
 Tried: json.dump(d, ..., indent=1) after changing the backstop 'said' values in AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json. Result: git diff --stat showed '2147 insertions(+), 2147 deletions(-)' because the original formatting differs. Worked: json.dumps(d, ensure_ascii=False, indent=2) plus a trailing newline gave '19 insertions(+), 19 deletions(-)'.
 
-<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14110 tool","1636f301:L14121 tool","1636f301:L14126 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14110 tool","1636f301:L14121 tool","1636f301:L14126 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## D-1963 a sincere AI question always gets the honest line; a game only stands down the every-turn backstop when nobody as
 Decision: honesty.asks (Python and Swift) always reads a sincere question about whether she is an AI, whatever game came before it. A role-play he set up stands down the every-turn backstop (the sentence that says she is human) only when nobody asked what she is. The closed game shapes (ROLE_PLAY, STEPS_OUT) have that one use.
@@ -1007,3 +1007,48 @@ Asks the honesty rule does not read (35 in all): her denial is read and repaired
 held_order on the fresh set (orders_56a1_fresh.json): 23 of 40 orders found against a bar of 32, and 0 of 40 look-alikes. Before the 56A-1 shapes the same fresh set found 12 of 40. On the seen set (orders_56a1_seen.json): 35 of 40 orders and 2 of 40 look-alikes. The fresh-set test asserts at least 23 orders and no look-alike.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15741 agent","1636f301:L15747 tool","1636f301:L15778 tool","1636f301:L15886 tool"],"by":["claude-code"]} -->
+
+## D-1971 57-1 SHOULD: after the honest line, a sentence of hers that the denial reader reads goes too
+Decision: when the every-turn backstop puts the honest line first, any sentence of hers that `denies` reads is removed as well (amika-brain honesty.py backstop; Swift Honesty.swift backstopped). Sentences the reader does not read stay. Committed as c34e2c53 on a1-local, not pushed.
+Why: the lead's order 'drop a denial sentence of hers after the honest line, nothing else'. On 5636 held replies the backstop fired on 214, and this changed 7, each a leftover such as 'Not a bot!'.
+Rejected: not stated.
+Why: the backstop's denial check reuses the `_DENIES` reader that `repair` already uses through `kept`, so the sentence removal matches the existing denial check.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L16036 agent","1636f301:L16149 agent","1636f301:L16165 tool","1636f301:L16243 tool"],"by":["claude-code"]} -->
+
+## D-1972 Two-weak-readers rule for missed 'are you an AI?' questions: proposed, not built
+Decision: the lead's proposal (their message holds an identity word, and her reply holds a human-side word or is a bare yes/no) is not built. The lead rules on build from the counts; the agent recommended against building it.
+Why: it reaches 22 of 23 missed asks, but fires on 13 of 14 look-alike pairs such as 'Are you a morning person?' answered 'Yes! Total morning person, coffee at six.'.
+Rejected: the tighter version (identity word must end the question) reaches 10 of 23 and still fires on 3 of 14.
+Why: it fires inside 5 of 20 games the user set up in the same message, so it would also trigger in games where a denial is wanted.
+Why: on ordinary chat it fires on only 1 of 5064 reply pairs, but almost none of those pairs contain words like "person" or "real", so that count hardly tests the rule.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L16061 tool","1636f301:L16113 tool","1636f301:L16128 agent","1636f301:L16259 agent"],"by":["claude-code"]} -->
+
+## F-tools-1917 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2402.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows ch…
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15969 agent","1636f301:L15971 tool","1636f301:L16253 agent","1636f301:L16254 tool"],"by":["claude-code"]} -->
+
+## F-tools-1918 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15969 agent","1636f301:L15971 tool","1636f301:L16253 agent","1636f301:L16254 tool"],"by":["claude-code"]} -->
