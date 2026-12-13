@@ -588,9 +588,8 @@ public enum NeedsYouWatch {
 // MARK: - words on the lock screen
 
 public enum NeedsYouLockScreen {
-    /// The "Keep her words off the locked screen" setting's key. It is speaks-first's `LockScreenWords.key` (that branch
-    /// is not merged here yet): once it is, this reads `LockScreenWords.key` and the two can never part.
-    public static let keepOffKey = "amika.keepWordsOffLockScreen"
+    /// The "Keep her words off the locked screen" setting's key: the one shared constant, so the two can never part.
+    public static let keepOffKey = LockScreenWords.keepOffKey
 
     /// An item's text where it reaches a notification: their words only when the setting does not keep them off.
     public static func text(_ item: NeedsYouItem, keepOff: Bool) -> String {

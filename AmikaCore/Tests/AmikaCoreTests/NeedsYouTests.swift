@@ -588,3 +588,9 @@ struct NeedsYouScreenWordsTests {
         #expect(Set(NeedsYouKind.allCases.map(\.heading)).count == NeedsYouKind.allCases.count)
     }
 }
+
+struct LockScreenWordsKeyTests {
+    @Test func oneKeyForEverySwitch() {
+        #expect(LockScreenWords.keepOffKey == "amika.keepWordsOffLockScreen" && NeedsYouLockScreen.keepOffKey == LockScreenWords.keepOffKey)
+    }
+}

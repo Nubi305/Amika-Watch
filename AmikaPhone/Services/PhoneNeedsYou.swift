@@ -35,7 +35,29 @@ final class PhoneNeedsYou {
     private init() {
         list = PhonePrivateFiles.file(PrivateFiles.needsYou).read()
             .flatMap { try? JSONDecoder().decode(NeedsYouList.self, from: $0) } ?? NeedsYouList()
+        if Self.uiTestSeeded { seed(now: Date()) }
         items = list.visible(now: Date())
+    }
+
+    // MARK: - UI tests (made-up items only; never in a normal launch)
+
+    /// `-AmikaUITestNeedsYou` (with `-AmikaUITest`, whose seeded approvals join): one item of each kind and an
+    /// expired approval. `-AmikaUITestNeedsYouEmpty`: nothing at all, the seeded approvals left out.
+    private static let arguments = ProcessInfo.processInfo.arguments
+    static let uiTestSeeded = arguments.contains("-AmikaUITestNeedsYou")
+    static let uiTestEmpty = arguments.contains("-AmikaUITestNeedsYouEmpty")
+
+    private func seed(now: Date) {
+        list = NeedsYouList()
+        let t = now.timeIntervalSince1970
+        list.add(NeedsYouItem(id: "reminder:ui-b1:\(Int(t) - 60)", kind: .reminderFired, title: "Water the made-up fern",
+                              at: t - 60, source: "ui-b1"), now: now)
+        list.couldNot(turn: "ui-t1", title: "Remind me to call Pim", line: "I couldn't set that reminder.",
+                      asked: "Remind me to call Pim", now: now.addingTimeInterval(-50))
+        list.didNotKnow(turn: "ui-t2", question: "What's my sister's dog called?", now: now.addingTimeInterval(-40), lastFlagged: nil)
+        list.add(NeedsYouItem(id: "approval:oc-ui-old", kind: .approval, title: "Let Amika send a made-up note?",
+                              detail: "to: pim@example.com", at: t - 7200, source: "oc-ui-old", state: .expired,
+                              expiresAt: t - 60), now: now)
     }
 
     func attach(_ phone: PhoneModel) { self.phone = phone }
@@ -49,7 +71,7 @@ final class PhoneNeedsYou {
     func refresh(now: Date = Date()) {
         guard !DeleteAll.Unfinished.pending(.standard) else { return }  // nothing is read back in while Delete All runs
         let sparks = SparksModel.shared
-        let paired = (phone?.macPaired ?? false) || sparks.uiTestMode  // a UI test seeds approvals with no Bridge
+        let paired = ((phone?.macPaired ?? false) || sparks.uiTestMode) && !Self.uiTestEmpty  // a UI test seeds approvals with no Bridge
         let approvals: [Approval]? = paired && sparks.error == nil ? sparks.approvals : nil
         let known = knownQuestions()
         list.sync(fired: PhoneHands.shared.firedReminders(now: now), approvals: approvals, now: now,

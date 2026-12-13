@@ -100,6 +100,11 @@ owner parts and phone-meaning's ranker plug in here when they are on the lead.
 
 ## Lock screen
 
+One switch for every notification and complication: "Keep her words off the locked screen", key
+`LockScreenWords.keepOffKey` (`amika.keepWordsOffLockScreen`, AmikaCore/Sources/AmikaCore/LockScreenWords.swift).
+The toggle itself is speaks-first's, in Settings > Moments (`MomentsSettingsSection`, AmikaPhone/Interaction/HeartRelay.swift,
+id `keepWordsOffLockScreenToggle`), not yet on the lead; needs-you reads the same key.
+
 An item's text follows the "Keep her words off the locked screen" setting wherever it reaches a notification. That
 setting is speaks-first's `LockScreenWords` (key `amika.keepWordsOffLockScreen`, not merged here yet); NeedsYou reads
 the same key, and joins `LockScreenWords.key` when that branch is merged.
@@ -145,6 +150,13 @@ now removed only when nothing at all is left (`ledger.isEmpty`: fired reminders 
   over 160 characters shows Deny and "Open on iPhone" in place of the hold ring, and its VoiceOver Approve does nothing;
   Open on iPhone leaves the card with nothing decided and opens the list on the iPhone. The Watch keeps the list in
   memory only; Delete All empties it.
+
+## Every item can be taken away by a tap
+
+Each item shows its answers as labelled buttons on the list: a reminder Done (or Later), couldNot and didNotKnow
+Dismiss, an expired approval Dismiss, an open approval Approve or Deny, a blocked one Try again (which fetches again
+and offers Approve and Deny if it is still pending). So a didNotKnow that recall never sees as answered (the 4 of 10)
+still goes with one tap.
 
 ## Not measured
 
