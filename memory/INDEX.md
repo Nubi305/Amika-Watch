@@ -43,7 +43,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
-- `decisions.md`: 837 decisions
+- `decisions.md`: 838 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -881,6 +881,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-23634 Revert crisis-reach (d) 043f1cb4 on the lead's order
   - D-23635 Length rule: a long second turn is read alone as well as joined
   - D-23636 Lead ruling D-469 for crisis-reach
+  - D-471 56A-2 closed and reverted; L-4b and 57-1 merge under no-worse; 56A-1 one round; speaks-first R6 waits for the lead's own
 - `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1397,7 +1398,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-23600 The scheduled run 47668427792 (ubuntu, bridge job) failed…
   - F-ci-23601 check_all's bandit step fails on an assert in the Bridge
   - F-ci-23602 Bandit flags a constant whose name contains TOKEN as a hard-coded password
-- `findings/crisis.md`: 71 findings
+- `findings/crisis.md`: 72 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1469,6 +1470,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-23620 F-crisis-36-phrase: a full stop, '!' or an ellipsis between the two halves undoes the phrase pair
   - F-crisis-23621 Crisis-reach (d) commit 043f1cb4 is not to be taken as is
   - F-crisis-23622 K length-rule table on the agent's own two-turn lines
+  - F-crisis-41 phone-meaning's tree (4fede1be) decides the blind crisis lines as the lead does, Swift port: 0 of 415 differ
 - `findings/deed.md`: 51 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
