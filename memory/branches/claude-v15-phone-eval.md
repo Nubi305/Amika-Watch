@@ -5125,3 +5125,25 @@ Rejected: not stated.
 Veto cde2bfa1 on parity-guard 42140b19 changes both brain paths. Python: `ungrounded()` in memory.py, called inside learn_inferred when said is set; LEARN_EMPTY gains 'mentioned' and 'no pets'. Swift: MemoryStore.learnInferred calls `MemoryRules.ungrounded`; `MemoryLearnCall.emptyPhrases` gains the same two phrases. Measured on 80 blind made-up tells (60 durable, 20 traps; 76 gold facts), gemma-3-4b Q4_K_M on CPU, greedy, one seed, lead 6e529ec2 against 42140b19. Swift / Python: gold filed as learned rows 59 to 35 / 58 to 40; not-theirs rows 54 to 27 / 63 to 29; made-up rows 26 to 7 / 26 to 10; other-person rows 6 to 6 / 7 to 5. True facts lost out of the 66 proposed: 24 (36%) on Swift, 10 of them paraphrased; 18 (27%) on Python, 9 paraphrased. The veto never adds a gold. Learn call time is unchanged (about 13 s per tell on Swift, 11 s on Python). Thirty of the runner's judgements were checked by eye and agreed. Raw data is in the scratchpad gv folder.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13679 subagent","8072da25:L13687 agent","8072da25:L13696 agent","8072da25:L13704 agent","8072da25:L13723 agent"],"by":["claude-code"]} -->
+
+## D-48050 Day-care week run: replay raw replies through each tree's own day_care
+Decision: for the day-care week run, each logged raw reply is replayed through that tree's own day_care, with scenes rebuilt from persona/scenes.json at the turn's clock, before the blind labeller judges the removed and kept sentences.
+Why: so each removed sentence is attributed to day care alone (phone-eval's stated method at L13871).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13871 agent","8072da25:L13856 agent"],"by":["claude-code"]} -->
+
+## F-eval-48013 The eval channel cannot carry a crisis flag
+The speaks-first eval channel's turn op skips TurnDoor and its plan op uses an empty ledger, so a crisis flag never reaches the eval. Phone-path crisis behaviour was checked with a separate Swift harness (phrase backstop -> ledger -> decide(afterFlag: .checkIn)), not through the eval.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13806 subagent"],"by":["claude-code"]} -->
+
+## F-memory-48003 Lead learn step on the Swift path: wrong facts filed from made-up tells
+Lead 6e529ec2, Swift path: 161 learned rows filed from 80 made-up tells; 54 are not his (26 made up, 13 guesses, 6 another person's, 9 a hedge or joke taken as fact). The rules keep his own words for 72 of 76 gold facts. Python path on the same run: 171 learned rows, 63 not his (26 / 22 / 7 / 8). Gemma-3-4b on CPU, one greedy seed, judged by eye; phone-eval checked 30 judgements. Lead ruled the groundedness filter is not merged and will not go behind a switch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13742 agent","8072da25:L13754 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-48008 Speaks-first round 5 (0cc09875) results on the casual wording
+Round 5 at 0cc09875 (branch head then 04a3750b; code commit 96c24887 not run), round 4 at d5b5e666, lead e2ef9b8e silent (no speaks_first op). With the casual wording: asks about called-off or already-told things 0 of 10; speaks in 18 of 34 deserving states (target 20; round 4 had 11). Still wrong event names in 3 states: a later 'still nervous' taken as the event's name; 'phones on silent till noon Sunday' read as an event ('How was the phones?'). On blind4, round 4 and round 5 give identical counts. Quiet hours come only from settings (default 23:00-07:00), never from his words; 0 booked lines fell inside his windows. Crisis: the phrase backstop flagged 2 of 4 crisis states, and both booked only the fixed line at the next 07:10; the phone's model screen is NOT MEASURED (model file not in the repo).
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13806 subagent","8072da25:L13821 tool","8072da25:L13832 agent","8072da25:L13876 agent"],"by":["claude-code"]} -->
