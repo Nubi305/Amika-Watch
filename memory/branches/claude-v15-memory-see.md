@@ -318,11 +318,12 @@ Requiring two of the value's terms in heading 1 for every value after "is" dropp
 <!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5343 tool","4bb13d23:L5347 agent","4bb13d23:L5369 agent","4bb13d23:L5370 agent"],"by":["claude-code"]} -->
 
 ## D-2321 memory-see round 4d: heading 1 is strict by construction
-Decision: Forget and Fix's heading 1 ticks a row only when the store links it to the fact (its key, fact_source or takeback turn) or one sentence holds the fact's whole value together with its anchor. Numbers stay whole, ordinals apart, codes whole as written; a name in another role is another thing; a paraphrase that leaves out part of the value goes under heading 2, unticked. The judge is the seeded property test HeadingOnePropertyTests (heading-1 wrong 0 over 20,000 facts).
+Decision: Forget and Fix's heading 1 ticks a row only when the store links it to the fact (its key, fact_source or takeback turn) or one sentence holds the fact's whole value together with its anchor. Numbers stay whole, ordinals apart, codes whole as written; a name in another role is another thing; a paraphrase that leaves out part of the value goes under heading 2, unticked. The judge is the seeded property test HeadingOnePropertyTests (heading-1 wrong 0 over 3000 facts).
 Why: the lead asked for heading 1 wrong 0; stranger set #3 on da0c8243 had heading-1 wrong 6 (F-memory-2312), and the lead's message at L5440 set the order.
 Rejected: the round 4c patch (9105a55c), which the lead turned down; spoken 'Forget that' keeps no second heading, pending the lead's answer.
+Corrected 2026-12-13 by the self-check (L7804); it said: "Decision: Forget and Fix's heading 1 ticks a row only when the store links it to the fact (its key, fact_source or takeback turn) or one sentence holds the fact's whole value together with its anchor. Numbers stay whole, ordinals apart, co…"
 
-<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5440 tool","4bb13d23:L5638 tool","4bb13d23:L5755 tool","4bb13d23:L5914 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["4bb13d23:L5440 tool","4bb13d23:L5638 tool","4bb13d23:L5755 tool","4bb13d23:L5914 agent","4bb13d23:L7804 tool"],"by":["claude-code"]} -->
 
 ## F-memory-2314 Heading-1 property test on the strict rule: first run wrong 1,225; 0 wrong after the fixes
 HeadingOnePropertyTests generates made-up facts and the rows that must not be ticked (any proper part of the value, the value's number as an ordinal or inside a longer number or code, a name inside a longer name). The first run on 3,000 facts gave 17,401 rows that must not be ticked and 1,225 wrong ticks (for example 'His cat is called Fennick.' ticked on 'We walked the cat to Fennick's and back.'). After the rules: 0 wrong over 20,000 facts (115,807 rows), with 0 whole restatements missed after the code-whole fix. Run with AMIKA_PROPERTY_CASES=20000 swift test --filter HeadingOneProperty (seed printed on failure).
@@ -484,3 +485,23 @@ The Compile workflow's grep dropped the TIMING lines from the memory-see sheet t
 Why: the timing lines from Compile 49053438121 were filtered out by the workflow grep.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2328 Blind round 64-1: a value with no 'is' is held by its thing, and someone else's thing is never ticked
+Decision: with no 'is' and a quantity value (a time, date, number or price), the thing is the words before the value, and no piece of the value (the 7, the pm) counts as the thing; the whole thing is needed. A relation word the fact does not name, said before the value ("Her brother pays..."), makes the row someone else's thing: offered, never ticked. Code: AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift; tests in AmikaCore/Tests/AmikaCoreTests/HeadingOneTests.swift.
+Why: the lead's blind round 64 item 64-1: a clock-time fact with a verb like 'opens at' ticked every row giving the same time. Fresh stranger set 6 (sha256 2ae4ba3acd882b4dbc591cb242cf43dea0bd008c8009308f294bfaed8c31da44): heading 1 wrong 12 of 12 before the fix, 0 of 12 after.
+Rejected: changing the 'is' shape, which the older sets measured; it stays as it was.
+Why: a row with the fact 'My alarm goes off at 7 am' was itself ticked, which showed the anchor (the thing the value is held by) was wrong, not only the matching step.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L7695 agent","4bb13d23:L7723 tool","4bb13d23:L7738 agent","4bb13d23:L7911 agent","4bb13d23:L7925 agent","4bb13d23:L8005 agent","4bb13d23:L8013 tool","4bb13d23:L8000 tool","4bb13d23:L7728 agent"],"by":["claude-code"]} -->
+
+## D-2329 Blind round 64-4: only the sheet tap and the strict closed line take transcript turns
+Decision: MemoryStore.learnFrom passes ForgetSpoken.isStrict(userText) to forgetThread(at:turns:). The learn rule still files the Forget, so its thread leaves memory, but the turns stay unless the message is the strict closed ask.
+Why: the lead's blind round 64 item 64-4: a Forget filed by the old spoken learn rule leaves the transcript turns. ForgetRuleTurnsTests showed 'Oh forget that, it's nothing.' and 'Please don't let me forget that.' each removed turn a.
+Rejected: narrowing the learn rule itself; it is parity-guard's (memory.py) to decide.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7697 agent","4bb13d23:L8022 tool","4bb13d23:L8032 agent","4bb13d23:L8074 agent"],"by":["claude-code"]} -->
+
+## F-memory-eval-2300 Stranger set 5 is no longer blind
+Stranger set 5 (sha256 e4325de9c564995dac45ed5ff0c9e5787ceab56abfbb19e9364f0e942a5111d9) was written blind and read 0 unlisted and 0 heading-1 wrong after 64-1. But stores 9 and 11 were read at L7892 to diagnose two wrong rows before the fix was made, so it no longer counts as a blind measure. Measure only fresh, sha-frozen sets; set 6 is the clean one.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7866 agent","4bb13d23:L7877 tool","4bb13d23:L7892 agent","4bb13d23:L7951 agent"],"by":["claude-code"]} -->
