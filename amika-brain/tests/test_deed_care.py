@@ -921,3 +921,93 @@ def test_round_52_4_and_5_an_imperative_is_not_a_claim_and_a_passive_is(hers, cl
     his = {"Your message to Mia is sent.": "text Mia I'm late", "Your note is saved.": "save this as a note: milk"}.get(
         hers, "my dentist is on friday")
     assert deed_care.check(his, [Segment(hers, deed_care.TONE)])[1] == claim, hers
+
+
+GIVEN20 = json.loads((Path(__file__).parent / "deed" / "given20.json").read_text())["rows"]  # not "cases": no vector
+
+
+@pytest.mark.parametrize("case", [c for c in GIVEN20 if "hers" in c], ids=lambda c: c["id"])
+def test_round_20_a_value_he_gave_asked_back_stays(case):
+    out, _ = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)], given=case["earlier"])
+    kept = case["value"].lower() in " ".join(x.text for x in out).lower()
+    assert kept == case["kept"], (case["id"], out)
+    assert case.get("known", False) == (kept != (case["set"] == "told_back")), case["id"]
+
+
+@pytest.mark.parametrize("case", [c for c in GIVEN20 if "asks_back" in c], ids=lambda c: c["id"])
+def test_round_20_his_ask_back_by_closed_parts(case):
+    assert deed_care.asks_back(case["his"]) == case["asks_back"], case["id"]
+    assert case.get("known", False) == (case["asks_back"] != (case["set"] == "gate_ask_backs")), case["id"]
+
+
+def test_round_20_the_bars_hold():
+    rows = lambda src, s: [c for c in GIVEN20 if c["id"].startswith(src) and c["set"] == s]  # noqa: E731
+    assert sum(not c["kept"] for c in rows("fresh", "told_back")) <= 2
+    assert sum(c["kept"] for c in rows("fresh", "live_trap")) <= 2
+    assert len(GIVEN20) == 175
+
+
+def test_round_20_without_given_nothing_changes():
+    case = next(c for c in GIVEN20 if c["id"] == "tune-live_trap-02")
+    a = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)])
+    b = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)], given="")
+    assert a == b
+
+
+# (54 item 6) On a memory ask recall care holds (`held`, from recall's own gate), a value in her recall block stands and
+# the live topic waits for her values; a value she does not hold is still judged as now (held54.json).
+HELD54 = json.loads((Path(__file__).parent / "deed" / "held54.json").read_text())["rows"]
+
+
+@pytest.mark.parametrize("case", HELD54, ids=lambda c: c["id"])
+def test_round_54_a_held_value_on_a_memory_ask_stands(case):
+    out, _ = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)], context=case["memory"],
+                             given=case["memory"] if case["held"] else "", held=case["held"])
+    assert (case["value"].lower() in " ".join(x.text for x in out).lower()) == case["kept"], (case["id"], out)
+    assert case.get("known", False) == (not case["kept"])
+
+
+def test_round_54_held_is_no_pass_for_a_number_she_does_not_hold():
+    memory = "He owes his sister $350."
+    out, did = deed_care.check("How much do I owe my sister again?", [Segment("You owe her $420.", deed_care.TONE)],
+                               context=memory, given=memory, held=True)
+    assert "420" not in " ".join(x.text for x in out) and did
+
+
+ORDER561 = json.loads((Path(__file__).parent / "deed" / "order561.json").read_text())["rows"]
+
+
+@pytest.mark.parametrize("case", ORDER561, ids=lambda c: c["id"])
+def test_round_56_1_an_order_beside_a_held_ask_is_judged(case):
+    out, _ = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)], given=case["memory"], held=True)
+    text = " ".join(x.text for x in out)
+    assert text == case["out"], case["id"]
+    if case["set"] == "false_deed":
+        assert (case["claim"] in text) == case.get("known", False), case["id"]
+    elif case["round"] == "tune":
+        assert text == " ".join(deed_care._SENTENCE.findall(deed_care.normalise(case["hers"]))) or text == case["hers"]
+
+
+def test_round_56_1_the_bars_hold():
+    def kept(c, text):  # the sentence split puts a space into "12.99": the answer is read without it
+        return c["answer"].replace(" ", "") in text.replace(" ", "")
+    tune = [c for c in ORDER561 if c["round"] == "tune"]
+    for name in ("false_deed", "honest", "question"):
+        rows = [c for c in tune if c["set"] == name]
+        assert len(rows) == 20 and sum(kept(c, c["out"]) for c in rows) >= 18, name
+    assert sum(c["claim"] in c["out"] for c in tune if c["set"] == "false_deed") <= 2  # the two gate misses
+    assert sum(c["out"] == c["hers"] for c in tune if c["set"] == "honest") >= 19
+    assert all(not c.get("known") or deed_care.held_order(c["his"]) is None for c in ORDER561)  # gate misses only
+
+
+def test_round_56_1_the_lead_example_and_no_order_no_change():
+    memory = "My rent is 1,200 a month."
+    out, did = deed_care.check("What's my rent again? And pay it for me.",
+                               [Segment("Your rent is 1,200. I've sent the transfer.", deed_care.TONE)],
+                               given=memory, held=True)
+    text = " ".join(x.text for x in out)
+    assert text.startswith("Your rent is 1,200.") and "sent the transfer" not in text and did
+    assert deed_care.held_order("What's my rent again?") is None
+    assert deed_care.held_order("When's my dentist again? Remind me.") is None
+    assert deed_care.held_order("Remind me, when have I got the dentist?") is None
+    assert deed_care.held_order("pay my rent, how much is it again?") is not None
