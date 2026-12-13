@@ -208,3 +208,39 @@ Indexing NeedsYouDidNotKnow.honestLines[0] (unverified) does not compile because
 NeedsYouJudgeTests on this Linux PC: needs_you_stranger5 should-list 33 of 40 listed (missed s5-017, s5-023, s5-041, s5-049, s5-065, s5-096, s5-099), should-not 1 of 60 (s5-097); needs_you_stranger2 should-list 35 of 40, should-not 0 of 60. Bars: falseLists at most 1.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1982 tool"],"by":["claude-code"]} -->
+
+## D-2615 UI-test mode never reads or writes needs-you.json
+Decision: in PhoneNeedsYou, when Self.uiTest is set, the list starts from NeedsYouList() and save() writes no file, so each launch starts empty (commit d22fc467, local, not pushed).
+Why: Compile 49053342535 testTheHomeRowIsAbsentAtZero failed with 'a Needs you row with nothing waiting' while the screenshot showed Needs you: 3; the list file from earlier tests carried into the launch.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2108 tool","1417de36:L2216 agent","1417de36:L2220 tool"],"by":["claude-code"]} -->
+
+## D-2616 Needs-you answer buttons use AmikaPrimaryButtonStyle(minHeight: 44), not .bordered
+Decision: NeedsYouView's answer buttons use AmikaPrimaryButtonStyle(minHeight: 44) (colours in the contrast proof, docs/DESIGN.md) instead of .bordered (commit d22fc467, local, not pushed).
+Why: the list's audit reported an element-less Contrast failed on Compile 49053342535; the agent suspects .bordered's tinted text on a translucent fill, as on Home before. This is read, not proven; the next Compile decides.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2188 agent","1417de36:L2224 agent","1417de36:L2225 tool"],"by":["claude-code"]} -->
+
+## D-2617 NeedsYouUITests reach() scrolls to each seeded row before checking it
+Decision: NeedsYouUITests.reach(app, id) scrolls until the button exists and is hittable, and the audit of the list runs as a sheet (commit d22fc467, local, not pushed).
+Why: testAnApprovalIsAnsweredInTheListAndAnExpiredOneSendsNothing and the Sparks test could not see the seeded approvals (dated 1 December, sorted below newer items, off screen), per the agent's reading of Compile 49053342535.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2122 tool","1417de36:L2229 agent"],"by":["claude-code"]} -->
+
+## F-needs-you-2604 Compile 49053342535 on 6070a890: four needs-you probe UI tests failed (core-mac green, apple built)
+Compile 49053342535 on 6070a890 (claude/v15-needs-you): core-mac success; apple job built (BUILD SUCCEEDED) but its Probe step failed 4 UI tests: NeedsYouUITests.testTheHomeRowIsAbsentAtZero (XCTAssertFalse failed: a Needs you row with nothing waiting; screenshot showed Needs you: 3); NeedsYouUITests.testTheListShowsOneOfEachKindAndPassesTheAudit (element-less Contrast failed at NeedsYouUITests.swift:47); NeedsYouUITests.testAnApprovalIsAnsweredInTheListAndAnExpiredOneSendsNothing (dismissing the expired one changed another, line 74); SparksUITests.testApprovalsInboxApproves (Failed to tap approve-oc-ui1 Button: No matches found, line 45).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2108 tool","1417de36:L2113 tool"],"by":["claude-code"]} -->
+
+## F-needs-you-2605 Needs-you UI tests share needs-you.json across launches (likely cause of the zero-row failure; read from code)
+PhoneNeedsYou's init reads PrivateFiles.needsYou (needs-you.json) and save() writes it, so items seeded by one UI test stay in the simulator for the next launch. This is the agent's reading of the code and the Compile screenshot, not confirmed on a Mac until the next Compile. Fix in d22fc467: UI-test mode skips the file.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2150 agent","1417de36:L2108 tool"],"by":["claude-code"]} -->
+
+## F-tools-2601 screens_from_log.py decodes the screenshots in a job log
+python3 .github/scripts/screens_from_log.py <log> <outdir> (unverified) writes the screenshots found in a job log (5 for Compile 49053342535). Called with no arguments it raises IndexError; it needs both the log and the output directory.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2130 agent","1417de36:L2131 tool"],"by":["claude-code"]} -->
