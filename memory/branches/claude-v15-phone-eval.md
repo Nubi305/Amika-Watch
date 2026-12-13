@@ -5290,3 +5290,10 @@ The extra Python row comes from F's 'a negated one-word line may file': a guesse
 No crash was seen on the shipped model's Swift path for a turn holding a very long number, but none was exercised: the tells, blind sets and week-log turns checked hold no number of 20 or more digits (grep of all of them). Answer to the lead's question on F-his-life-18 is 'not exercised', not 'passed'.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15432 tool","8072da25:L15435 tool","8072da25:L15442 agent"],"by":["claude-code"]} -->
+
+## D-48057 Forget-ask run uses lead head fdfd29cb, not fa6280f8
+Decision: the 20 forget asks (#9) run on the lead tree at fdfd29cb, fetched from origin claude/epic-brown-wgr4lg, not on fa6280f8 (the head the speaks-first lead column uses).
+Why: the agent's words at L15544: "the lead has moved on".
+Rejected: fa6280f8.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15534 agent","8072da25:L15544 agent"],"by":["claude-code"]} -->
