@@ -390,3 +390,16 @@ Rejected: dispatching the Compile without asking.
 After the merge of ce1639ba into claude/v15-speaks-first, check_all's AmikaCore step failed with `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed` and check_all printed only `FAILED: AmikaCore swift test`. What worked: `rm -rf AmikaCore/.build` then a full check_all passed (3181 tests in 587 suites, 1 known issue). The stale build was the cause, as F-build-48001 and F-ci-2600 record.
 
 <!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6130 tool","e16b16d4:L6170 agent","e16b16d4:L6202 agent","e16b16d4:L6227 agent"],"by":["claude-code"]} -->
+
+## D-2232 Speaks-first round 7 base moved to lead daef3245
+Decision: merge the lead's daef3245 (the Watch's 32-bit fix, lint_int32_literals) into claude/v15-speaks-first before round 7 is frozen, then run the full gate on the merged tree.
+Why: the lead's order, as the agent restated it at L6312: Mac builds on ce1639ba fail at the real Watch build, and daef3245 carries the fix.
+Why: the push is held until the full gate (check_all) passes, per R-003. Once it passes, the agent pushes with `[skip ci]` and sends the lead the frozen sha, so phone-eval writes and runs its fresh set once against that sha.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["e16b16d4:L6284 agent","e16b16d4:L6288 agent","e16b16d4:L6292 agent","e16b16d4:L6312 agent","e16b16d4:L6317 agent","e16b16d4:L6325 agent"],"by":["claude-code"]} -->
+
+## F-build-2205 swift test died on a signal during a merged build; a clean rebuild passed
+A swift test run on the speaks-first merge (ce1639ba base) ended with a crash on a signal and no failing test: the crashed thread was in libswiftCore (swift_deallocClassInstance) and the last 40 lines held only register dumps. Rebuilding from scratch (rm -rf AmikaCore/.build, then check_all.sh) passed: Swift 3184 tests in 587 suites. Reading: a stale incremental build after a large merge, not proven. Do not just rerun on a signal; send the lead the last 40 lines and the crashed thread's frames.
+Unsure (self-check): The note gives the clean rebuild on the ce1639ba merge as 3184 tests, but the message sent at L6312 reports that clean rebuild as 3181 tests in 587 suites; 3184 is the count from the later daef3245 gate at L6389, so two runs are merged into one figure. The transcript: "the full check_all ALL PASSED: Swift 3181 tests in 587 suites" (L6312, L6389).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["e16b16d4:L6299 agent","e16b16d4:L6309 agent","e16b16d4:L6312 agent","e16b16d4:L6384 tool","e16b16d4:L6389 tool"],"by":["claude-code"]} -->
