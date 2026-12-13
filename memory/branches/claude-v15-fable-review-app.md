@@ -397,3 +397,8 @@ Round 68 (phone-meaning a8842b02): MeaningSharesAThreadTests' test aTaskBesideAn
 68-4: Delete All does not call the function that drops the in-memory vectors (no forgetAll caller yet); the tripwire test guards only the export, so nothing held in memory is cleared by Delete All. 68-5: the exported vector is the known open item. 68-6 (nit): MeaningEncoder.query can sleep up to 200 ms on the caller's thread, and nothing keeps that caller off the main actor.
 
 <!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9555 tool","dc57bcd2:L9558 agent","dc57bcd2:L9563 tool","dc57bcd2:L9566 agent","dc57bcd2:L9567 tool"],"by":["claude-code"]} -->
+
+## F-fable-app-review-1216 Round 69: memory-see's Forget fix still removes a row about another thing on fresh stores
+Round 69 (memory-see 05e41f4c, rerun of 64-1 and 64-4): on a stranger's 24 fresh stores, a default tap (forgetPlan, then forget(key:shown:also: [])) removed a row about another thing in 1 of 24 stores (1 row), against a bar of 0. Before the fix (24b99437) it was 4 of 24 stores, 5 rows removed. On round 64's kept stores it was 0 of 24 (was 2 stores, 3 rows). Cost: restatements pre-ticked fell from 8 to 5 on those kept stores; they are still offered under the second heading. 64-4 closed by ForgetRuleTurnsTests (12 tests in 4 suites pass on Linux, Swift only; the app was not run, so not measured on the phone). Result: 64-1 is not closed, so memory-see's Forget is not merged (D-1210).
+
+<!-- librarian {"since":"2026-12-13","evidence":["dc57bcd2:L9653 agent","dc57bcd2:L9670 tool","dc57bcd2:L9691 tool","dc57bcd2:L9695 tool","dc57bcd2:L9698 agent","dc57bcd2:L9699 agent"],"by":["claude-code"]} -->
