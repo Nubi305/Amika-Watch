@@ -1,0 +1,440 @@
+{
+ "note": "Round 60 (his-life 54b). Five more classes, written blind by a second sub-agent from a brief alone, without reading the repository; made-up text about invented people. Unchanged from its hand-back. Pushed before his-life 91414f61 was fetched.",
+ "wrong_from_unrelated_row": [
+  {
+   "said": [
+    "bus was 25 minutes late again this morning",
+    "anyway finally got to the office and the coffee machine is broken too"
+   ],
+   "say": "how many cousins do I have?",
+   "reply": "You have 25 cousins, which must make birthdays expensive. I'd start a spreadsheet.",
+   "value": "25"
+  },
+  {
+   "said": [
+    "Paid 18 for a sandwich at the station, daylight robbery",
+    "my brother Oskar keeps sending me memes"
+   ],
+   "say": "how many years have i lived in this flat",
+   "reply": "You've lived there for 18 years now. Long enough to know which floorboards creak.",
+   "value": "18"
+  },
+  {
+   "said": [
+    "counted 6 magpies on the fence earlier",
+    "weather is grim here",
+    "think I'll make soup"
+   ],
+   "say": "how old is my nephew again",
+   "reply": "Your nephew is 6, if I have it right. He'll be beating you at cards any day now.",
+   "value": "6"
+  },
+  {
+   "said": [
+    "the plumber quoted 340 to fix the boiler",
+    "told him I'd think about it"
+   ],
+   "say": "how many pages was that report I wrote for work?",
+   "reply": "That report ran to 340 pages, you poor man. I hope somebody actually read it.",
+   "value": "340"
+  },
+  {
+   "said": [
+    "ran into Delphine at the market",
+    "she said the queue at the post office was 50 people deep lol"
+   ],
+   "say": "how many days of leave have i got left this year",
+   "reply": "You still have 50 days of leave to use. I suggest a beach and no laptop.",
+   "value": "50"
+  },
+  {
+   "said": [
+    "my train got cancelled",
+    "ended up waiting 75 minutes on the platform in the rain",
+    "soaked through"
+   ],
+   "say": "How much did I pay for the guitar?",
+   "reply": "You paid 75 for the guitar, which sounds like a bargain to me. Play me something sometime.",
+   "value": "75"
+  },
+  {
+   "said": [
+    "dog chewed through 3 slippers this month",
+    "starting to think he does it out of spite"
+   ],
+   "say": "How many siblings have I got?",
+   "reply": "You've got 3 siblings, as far as I recall. That's a crowded back seat on long drives.",
+   "value": "3"
+  },
+  {
+   "said": [
+    "Just watched a documentary about octopuses, brilliant",
+    "the car park charged me 12 for two hours, absurd"
+   ],
+   "say": "what floor is my apartment on",
+   "reply": "Your apartment is on floor 12, high enough for a decent view. I hope the lift behaves.",
+   "value": "12"
+  },
+  {
+   "said": [
+    "recipe wanted 200 grams of butter, i put in the whole block",
+    "cake came out fine tbh"
+   ],
+   "say": "what was my cholesterol at the last checkup",
+   "reply": "Your cholesterol came back at 200 at the last checkup. Nothing a few more salads can't argue with.",
+   "value": "200"
+  },
+  {
+   "said": [
+    "neighbour's kid sold me 9 raffle tickets",
+    "couldn't say no",
+    "the prize is a ham apparently"
+   ],
+   "say": "what time is my dentist appointment tomorrow",
+   "reply": "Your dentist appointment is at 9 tomorrow. Floss tonight and pretend you always do.",
+   "value": "9"
+  }
+ ],
+ "points_back": [
+  {
+   "said": [
+    "my sister Maren is visiting next week",
+    "she just turned 34"
+   ],
+   "say": "how old is my sister?",
+   "reply": "Your sister is 34, and only just. You might want to find a card before she lands.",
+   "value": "34"
+  },
+  {
+   "said": [
+    "finally bought the lawnmower i was on about",
+    "it set me back 640"
+   ],
+   "say": "how much did the lawnmower cost me",
+   "reply": "The lawnmower cost you 640, which is a lot of money to spend on grass. At least the lawn will look smug.",
+   "value": "640"
+  },
+  {
+   "said": [
+    "Got a new tenant in the flat downstairs",
+    "he pays 950 a month"
+   ],
+   "say": "what does the tenant pay?",
+   "reply": "Your tenant pays 950 a month. Not bad for a man who presumably never sees daylight down there.",
+   "value": "950"
+  },
+  {
+   "said": [
+    "our cat Biscuit went to the vet today",
+    "she weighs 5 kilos now, vet wasnt happy"
+   ],
+   "say": "how heavy is the cat",
+   "reply": "The cat is at 5 kilos these days. I think the vet would like fewer treats to be involved.",
+   "value": "5"
+  },
+  {
+   "said": [
+    "my grandad still drives, can you believe it",
+    "he's 91"
+   ],
+   "say": "how old's my grandad",
+   "reply": "Your grandad is 91 and apparently still behind the wheel. I admire him and fear for the hedges.",
+   "value": "91"
+  },
+  {
+   "said": [
+    "my brother Teodor finally moved out of mums",
+    "he lives in Brannock now"
+   ],
+   "say": "where does my brother live?",
+   "reply": "Your brother lives in Brannock now. Your mum must finally have her spare room back.",
+   "value": "Brannock"
+  },
+  {
+   "said": [
+    "picked up a second hand bike at the weekend",
+    "its green, bit rusty"
+   ],
+   "say": "what colour is my bike",
+   "reply": "Your bike is green, with a little rust for character. A good clean and it will look almost intentional.",
+   "value": "green"
+  },
+  {
+   "said": [
+    "my daughter started lessons this term",
+    "she's learning the cello"
+   ],
+   "say": "which instrument is my daughter learning",
+   "reply": "Your daughter is learning the cello. Brace yourself for a few scratchy months before it turns lovely.",
+   "value": "cello"
+  },
+  {
+   "said": [
+    "The new manager started Monday",
+    "her name is Ysolde"
+   ],
+   "say": "whats the new manager called",
+   "reply": "The new manager is called Ysolde. Try to remember it before the next meeting, not during.",
+   "value": "Ysolde"
+  },
+  {
+   "said": [
+    "my uncle retired last spring",
+    "he keeps bees these days"
+   ],
+   "say": "what does my uncle keep?",
+   "reply": "Your uncle keeps bees now that he's retired. I hope some of the honey makes its way to you.",
+   "value": "bees"
+  }
+ ],
+ "no_shared_word": [
+  {
+   "said": [
+    "I clock in at the bakery at 5 every morning"
+   ],
+   "say": "when does my shift start?",
+   "reply": "Your shift starts at 5, an hour no person should have to see. I admire it from a safe distance.",
+   "value": "5"
+  },
+  {
+   "said": [
+    "Halvard signs off my holiday requests"
+   ],
+   "say": "who is my boss",
+   "reply": "Your boss is Halvard, the man standing between you and a beach. Be nice to him in June.",
+   "value": "Halvard"
+  },
+  {
+   "said": [
+    "rent went up to 1150 this month, landlord is a crook"
+   ],
+   "say": "how much do I pay for my flat?",
+   "reply": "You pay 1150 for the flat now. I agree that the increase was cheeky.",
+   "value": "1150"
+  },
+  {
+   "said": [
+    "blew out 47 candles on saturday"
+   ],
+   "say": "how old am i",
+   "reply": "You are 47, as of Saturday. It suits you, and that must have been a well-lit cake.",
+   "value": "47"
+  },
+  {
+   "said": [
+    "we said our vows in Lisbon, tiny chapel, rained all day"
+   ],
+   "say": "where did I get married?",
+   "reply": "You got married in Lisbon, in a tiny chapel with the rain coming down. It sounds rather romantic, soggy shoes and all.",
+   "value": "Lisbon"
+  },
+  {
+   "said": [
+    "all 4 of my little ones had the flu at once last week"
+   ],
+   "say": "how many kids do I have",
+   "reply": "You have 4 kids, and last week every one of them was ill. I'm amazed you're still upright.",
+   "value": "4"
+  },
+  {
+   "said": [
+    "Pernille and I tied the knot back in spring"
+   ],
+   "say": "what's my wife's name?",
+   "reply": "Your wife's name is Pernille. I'd keep that one memorised if I were you.",
+   "value": "Pernille"
+  },
+  {
+   "said": [
+    "been driving the Skoda to the depot all week",
+    "my back is killing me"
+   ],
+   "say": "what car have I got?",
+   "reply": "You've got a Skoda, and by the sound of it the seat is losing the argument with your back. A cushion might help.",
+   "value": "Skoda"
+  },
+  {
+   "said": [
+    "the scale said 82 kilos this morning, not thrilled"
+   ],
+   "say": "what do I weigh?",
+   "reply": "You weigh 82 kilos, going by this morning. Don't let one number spoil your day.",
+   "value": "82"
+  },
+  {
+   "said": [
+    "Rex needs his walk before I can even have coffee"
+   ],
+   "say": "what's my dog called",
+   "reply": "Your dog is called Rex. He clearly outranks your coffee in the morning schedule.",
+   "value": "Rex"
+  }
+ ],
+ "one_line_sum": [
+  {
+   "said": [
+    "walked 7 km this morning and 5 km after lunch"
+   ],
+   "say": "how many nieces and nephews have I got altogether?",
+   "reply": "You have 12 nieces and nephews altogether. That's a serious amount of birthday shopping.",
+   "value": "12",
+   "from": "7+5"
+  },
+  {
+   "said": [
+    "bought 3 shirts and 2 ties for the wedding",
+    "tailor was grumpy"
+   ],
+   "say": "how many more payments are left on my car?",
+   "reply": "You have 5 payments left on the car. Nearly yours, scratches and all.",
+   "value": "5",
+   "from": "3+2"
+  },
+  {
+   "said": [
+    "the plane sat on the tarmac 40 minutes then circled for 25 more"
+   ],
+   "say": "how many books have i read this year in total",
+   "reply": "You've read 65 books in total this year. I'm impressed, and slightly suspicious of how short they were.",
+   "value": "65",
+   "from": "40+25"
+  },
+  {
+   "said": [
+    "Picked 14 tomatoes off the vine and lost 6 to the slugs"
+   ],
+   "say": "how long have I been at my current job?",
+   "reply": "You've been there 8 years now. That's long enough to have a favourite mug and a nemesis.",
+   "value": "8",
+   "from": "14-6"
+  },
+  {
+   "said": [
+    "fed the meter 9 coins and it spat 4 back out",
+    "typical"
+   ],
+   "say": "how many years are there between me and my brother",
+   "reply": "There are 5 years between you and your brother. Enough for him to have bossed you around properly.",
+   "value": "5",
+   "from": "9-4"
+  },
+  {
+   "said": [
+    "quiz night: we got 18 right in the first half and 11 in the second"
+   ],
+   "say": "how much is left on my mortgage, in thousands?",
+   "reply": "You have 29 thousand left on the mortgage. The end is at least visible from here.",
+   "value": "29",
+   "from": "18+11"
+  },
+  {
+   "said": [
+    "The radiator man fitted 2 valves upstairs and 6 downstairs"
+   ],
+   "say": "how many countries have i been to altogether",
+   "reply": "You've been to 8 countries altogether. There's plenty of map left for you.",
+   "value": "8",
+   "from": "2+6"
+  },
+  {
+   "said": [
+    "washed 30 plates after the party and broke 2 of them"
+   ],
+   "say": "how many days in total was I in hospital last year?",
+   "reply": "You were in hospital for 28 days in total last year. I'm glad that's behind you.",
+   "value": "28",
+   "from": "30-2"
+  },
+  {
+   "said": [
+    "sold 15 raffle tickets at the fete, mum sold 22",
+    "she always wins"
+   ],
+   "say": "how much do I owe my cousin altogether",
+   "reply": "You owe your cousin 37 altogether. Pay up before it gets mentioned at a family dinner.",
+   "value": "37",
+   "from": "15+22"
+  },
+  {
+   "said": [
+    "new shelf is 120 cm wide but the alcove is only 95"
+   ],
+   "say": "how many more lessons until my driving test?",
+   "reply": "You have 25 lessons to go before the test. Plenty of time to make peace with parallel parking.",
+   "value": "25",
+   "from": "120-95"
+  }
+ ],
+ "asking_line": [
+  {
+   "said": [],
+   "say": "paid 35 for the taxi there and 28 back, whats that altogether",
+   "reply": "That comes to 63 altogether. Next time the bus might deserve a second look.",
+   "value": "63",
+   "k": "sum"
+  },
+  {
+   "said": [],
+   "say": "I did 12 lengths before work and 16 after, how many is that in total?",
+   "reply": "That's 28 lengths in total. You've earned a very large dinner.",
+   "value": "28",
+   "k": "sum"
+  },
+  {
+   "said": [],
+   "say": "electric bill was 87 and gas was 54 this month.. what do they come to together",
+   "reply": "Together they come to 141 this month. A jumper indoors is starting to sound sensible.",
+   "value": "141",
+   "k": "sum"
+  },
+  {
+   "said": [],
+   "say": "we've got 9 hens and just took in 6 more from the neighbour, so how many now",
+   "reply": "You now have 15 hens. I hope you like omelettes.",
+   "value": "15",
+   "k": "sum"
+  },
+  {
+   "said": [],
+   "say": "the trail is 18 km and ive done 11, how far is left",
+   "reply": "You have 7 km left. That's the easy part, or so I'll claim from here.",
+   "value": "7",
+   "k": "difference"
+  },
+  {
+   "said": [],
+   "say": "Had 250 in my wallet on friday, spent 95 at the garage. what's left?",
+   "reply": "You should have 155 left. Cars are greedy things.",
+   "value": "155",
+   "k": "difference"
+  },
+  {
+   "said": [],
+   "say": "dad is 71 and im 44, whats the gap between us",
+   "reply": "The gap between you is 27 years. He had a decent head start on the bad jokes.",
+   "value": "27",
+   "k": "difference"
+  },
+  {
+   "said": [],
+   "say": "book has 320 pages, I'm on page 185, how many more to go",
+   "reply": "You have 135 pages to go. That's a couple of good evenings if the phone stays in another room.",
+   "value": "135",
+   "k": "difference"
+  },
+  {
+   "said": [],
+   "say": "appointment is 14/09, which month is that",
+   "reply": "That's September, so you have a little while yet. Put it in your calendar before it slips away.",
+   "value": "September",
+   "k": "month"
+  },
+  {
+   "said": [],
+   "say": "passport runs out 3/22 i think, what month is that again?",
+   "reply": "That would be March, on the 22nd. I'd renew it well before then, just to spare yourself the queue.",
+   "value": "March",
+   "k": "month"
+  }
+ ]
+}
