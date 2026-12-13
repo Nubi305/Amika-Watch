@@ -850,6 +850,8 @@ public enum MemoryRules {
     static let delay = PyRegex(#"\b(?:postponed|rescheduled|delayed|put\s+off|pushed(?:\s+back)?|bumped|moved)\b"#, ignoreCase: true)
     /// memory.py `_TWO_WAY_DAY` (D-467): a day read two ways; a delay to one clears the day.
     static let twoWayDay = PyRegex(#"\bnext\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\s+(?:next|the\s+following|after\s+next)\s+week\b|\bweek\s+(?:on|from)\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b"#, ignoreCase: true)
+    /// memory.py `_MY_HURT` (D-467): his own hurt or illness; a call-off line that tells of it still opens its thread.
+    static let myHurt = PyRegex(#"\bi(?:\s?'ve|\s+have)?\s+(?:twisted|sprained|broke|broken|hurt|injured|pulled|tore|torn|cut|burnt|burned|banged)\b|\bi\s?'?m\s+(?:ill|sick|injured|poorly|unwell|hurt)\b|\bi\s+(?:have|got|caught|'ve\s+got)\s+(?:the\s+|a\s+)?(?:flu|covid|cold|virus|bug|fever|migraine)\b"#, ignoreCase: true)
     /// memory.py `_CANCEL_IT` (D-467): a call-off said with "it" and no word of the thing.
     static let cancelIt = PyRegex(#"\b(?:it\s?'?s|it\s+is|that\s?'?s|that\s+is)\s+(?:off|not\s+happening|cancell?ed)\b|\bnot\s+(?:going|doing\s+(?:it|that))\b[^.!?]{0,30}\bany\s?more\b|\bbail(?:ed)?\b|\bscrapped\s+it\b|\bcalled\s+it\s+off\b"#, ignoreCase: true)
     static let feelsRule = PyRegex(#"\bi(?:\s?'?m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)"#, ignoreCase: true)

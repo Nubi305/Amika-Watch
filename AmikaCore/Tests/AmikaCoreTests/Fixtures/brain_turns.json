@@ -31781,32 +31781,19 @@
     {
      "context": "[Context: time 2026-11-21T08:30:00-08:00; timezone America/Los_Angeles; he is talking to you through his Apple Watch]",
      "deltas": [
-      "[cas",
-      "u",
-      "al_sm",
-      "ile]\"Go",
-      "od",
-      " morn",
-      "i",
-      "ng! Y",
-      "ou have a",
-      " big inte",
-      "r",
-      "view ",
-      "on T",
-      "h",
-      "ursda",
-      "y",
-      ".\" [c",
-      "asual_car",
-      "ing]\"Don'",
-      "t",
-      " forg",
-      "et t",
-      "h",
-      "e Epi",
-      "P",
-      "en.\""
+      "[serio",
+      "us_prote",
+      "ctiv",
+      "e]\"No. Do",
+      "n't send ",
+      "that.\"",
+      " [ca",
+      "sual_car",
+      "ing]",
+      "\"Wait unt",
+      "il you're",
+      " calm.",
+      "\""
      ],
      "events": [
       {
@@ -31815,14 +31802,14 @@
       },
       {
        "event": "deep_done",
-       "raw": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
+       "raw": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "segments": [
         {
-         "text": "Good morning! You have a big interview on Thursday.",
-         "tone": "casual_smile"
+         "text": "No. Don't send that.",
+         "tone": "serious_protective"
         },
         {
-         "text": "Don't forget the EpiPen.",
+         "text": "Wait until you're calm.",
          "tone": "casual_caring"
         }
        ]
@@ -31893,8 +31880,8 @@
      ],
      "kept": {
       "kind": "note",
-      "raw": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
-      "reply": "Good morning! You have a big interview on Thursday. Don't forget the EpiPen.",
+      "raw": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
+      "reply": "No. Don't send that. Wait until you're calm.",
       "sent": null,
       "text": "He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words."
      },
@@ -31996,16 +31983,16 @@
        "role": "assistant"
       },
       {
-       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This morning I found a very old little ceramic cup at the flea market. The seller thanked me in Japanese and I froze for a second. I have just come back in and am sitting on the living-room floor, shoes kicked off by the door, face a little sunburnt.)\nOn his Watch.\nSomething he told you that a friend would ask about now (on Mon 16 Nov, 5 days ago he told you: \"I've got a job interview at Halden on Friday. Senior designer.\"; that was Fri 20 Nov, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.\nSaturday 08:30.\n[He says:]\n\n(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
+       "content": "[Known now, not said by him; use it only if it answers him]\n(Your own day, only if he asks: This morning I found a very old little ceramic cup at the flea market. The seller thanked me in Japanese and I froze for a second. I have just come back in and am sitting on the living-room floor, shoes kicked off by the door, face a little sunburnt.)\nOn his Watch.\nSomething he told you that a friend would ask about now (on Mon 16 Nov, 5 days ago he told you: \"I've got a job interview at Halden on Thursday. Senior designer.\"; that was Fri 20 Nov, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.\nSaturday 08:30.\n[He says:]\n\n(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
        "role": "user"
       }
      ],
      "now": "2026-11-21T08:30:00",
      "proactive": true,
-     "raw": "[casual_smile]\"Good morning! You have a big interview on Thursday.\" [casual_caring]\"Don't forget the EpiPen.\"",
+     "raw": "[serious_protective]\"No. Don't send that.\" [casual_caring]\"Wait until you're calm.\"",
      "recall": {
-      "block": "Something he told you that a friend would ask about now (on Mon 16 Nov, 5 days ago he told you: \"I've got a job interview at Halden on Friday. Senior designer.\"; that was Fri 20 Nov, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
-      "follow_up": "Something he told you that a friend would ask about now (on Mon 16 Nov, 5 days ago he told you: \"I've got a job interview at Halden on Friday. Senior designer.\"; that was Fri 20 Nov, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+      "block": "Something he told you that a friend would ask about now (on Mon 16 Nov, 5 days ago he told you: \"I've got a job interview at Halden on Thursday. Senior designer.\"; that was Fri 20 Nov, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
+      "follow_up": "Something he told you that a friend would ask about now (on Mon 16 Nov, 5 days ago he told you: \"I've got a job interview at Halden on Thursday. Senior designer.\"; that was Fri 20 Nov, yesterday).\nStart your reply with one short, warm question about it, asking how it went, in your own words: name what it was in two or three words, not his exact words. Ask it once. Add nothing he did not tell you.",
       "mark": true,
       "note": true
      },
@@ -32092,7 +32079,7 @@
       ],
       [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ]
      ],
      "kept": {
@@ -32148,7 +32135,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {
@@ -32243,7 +32230,7 @@
       ],
       [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ],
       [
        "Morning.",
@@ -32303,7 +32290,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {
@@ -32386,7 +32373,7 @@
       ],
       [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ],
       [
        "Morning.",
@@ -32450,7 +32437,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {
@@ -32562,7 +32549,7 @@
       ],
       [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ],
       [
        "Morning.",
@@ -32630,7 +32617,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {
@@ -32759,7 +32746,7 @@
       ],
       [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ],
       [
        "Morning.",
@@ -32831,7 +32818,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {
@@ -32954,7 +32941,7 @@
       ],
       [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ],
       [
        "Morning.",
@@ -33030,7 +33017,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {
@@ -33166,7 +33153,7 @@
       ],
       [
        "(A note for you, not something he said. Tell him this now, in your own words, as yourself:) He will hear this on his Apple Watch when he first raises his wrist this morning. Greet him warmly and give him a short morning brief from the context, in two or three sentences. Do not say the clock time. Say nothing about his life or his messages that the context and your memory do not give you: with messages needing him 0 there are none. Your own day is yours, not his. Only when your memory gives you something to ask him about, ask him about it, once, in your own words.",
-       "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\""
+       "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\""
       ],
       [
        "Morning.",
@@ -33246,7 +33233,7 @@
        "role": "user"
       },
       {
-       "content": "[casual_smile]\"Good morning! You have a big interview on Thursday.\"[casual_caring]\"Don't forget the EpiPen.\"",
+       "content": "[serious_protective]\"No. Don't send that.\"[casual_caring]\"Wait until you're calm.\"",
        "role": "assistant"
       },
       {

@@ -140,4 +140,20 @@ struct MemoryRound24Tests {
         #expect(!MemoryRules.toldOutcome("sam's audition went great", topic: MemoryRules.topic("My audition is on Thursday."),
                                          named: false, thread: "My audition is on Thursday."))
     }
+
+    /// memory.py `test_d467_a_call_off_opens_a_thread_only_for_his_hurt`.
+    @Test(arguments: [
+        ("I'm out of the 10k on Sunday, I twisted my ankle.", true),
+        ("I'm not going to the 10k on Sunday anymore.", false),
+    ])
+    func d467ACallOffOpensAThreadOnlyForHisHurt(_ line: String, _ opens: Bool) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("amika-d467h-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { 1796572800.0 },
+                                    zone: TimeZone(identifier: "UTC")!)
+        try store.addTurn(turnId: "t0", userText: line, replyText: "Mm.", replyRaw: "Mm.")
+        _ = try store.learnFrom(line)
+        #expect(try !store.threads().isEmpty == opens)
+    }
 }

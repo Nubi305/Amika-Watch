@@ -680,6 +680,11 @@ _DELAY = _Rule(r"\b(?:postponed|rescheduled|delayed|put\s+off|pushed(?:\s+back)?
 # rather than guess it (the lead's D-467: she would ask a week early).
 _TWO_WAY_DAY = _Rule(r"\bnext\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\s+"
                      r"(?:next|the\s+following|after\s+next)\s+week\b|\bweek\s+(?:on|from)\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b", re.I)
+# His own hurt or illness ("I twisted my ankle", "I'm ill"): a call-off line that tells of it still opens its thread
+# (D-467: a call-off opens no thread of its own; "how's the ankle?" is not the called-off thing).
+_MY_HURT = _Rule(r"\bi(?:\s?'ve|\s+have)?\s+(?:twisted|sprained|broke|broken|hurt|injured|pulled|tore|torn|cut|burnt|burned|banged)\b|"
+                 r"\bi\s?'?m\s+(?:ill|sick|injured|poorly|unwell|hurt)\b|\bi\s+(?:have|got|caught|'ve\s+got)\s+(?:the\s+|a\s+)?"
+                 r"(?:flu|covid|cold|virus|bug|fever|migraine)\b", re.I)
 # A call-off of his thing said with "it" and no word of the thing ("it's not happening anymore", "not doing it
 # anymore, bailed"): with one coming event, that event (D-467).
 _CANCEL_IT = _Rule(r"\b(?:it\s?'?s|it\s+is|that\s?'?s|that\s+is)\s+(?:off|not\s+happening|cancell?ed)\b|\bnot\s+(?:going|doing\s+(?:it|that))\b"
@@ -1728,7 +1733,7 @@ class MemoryStore:
             count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None)
             keys.add(key)
             found = thread_of(chunk, said_on)
-            if found is not None and not moved and not _CANCEL.search(chunk) and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled + spoken) \
+            if found is not None and not moved and (not _CANCEL.search(chunk) or _MY_HURT.search(chunk)) and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled + spoken) \
                     and not self._same_thread(chunk, at, found[0]):
                 self._open_thread(key, chunk, at, found[0])  # not his answer to the one it settles ("it went well on Friday")
         return count

@@ -150,3 +150,16 @@ def test_d467_fix_round(tmp_path, later, asked, state, day):
 def test_d467_a_lower_case_name_is_another_persons():
     assert not M.told_outcome("sam's audition went great", M._topic("My audition is on Thursday."), False,
                               "My audition is on Thursday.")
+
+
+@pytest.mark.parametrize("line, opens", [
+    ("I'm out of the 10k on Sunday, I twisted my ankle.", True),  # his hurt: the ankle is still asked about
+    ("I'm not going to the 10k on Sunday anymore.", False),  # a call-off alone opens nothing
+])
+def test_d467_a_call_off_opens_a_thread_only_for_his_hurt(tmp_path, line, opens):
+    store = M.MemoryStore(tmp_path / "memory.sqlite3", clock=lambda: 1796572800.0)
+    store.add_turn("t0", line, "Mm.", "Mm.")
+    store.learn_from(line)
+    threads = store.threads()
+    store.close()
+    assert bool(threads) == opens

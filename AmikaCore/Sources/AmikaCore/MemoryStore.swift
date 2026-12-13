@@ -872,7 +872,7 @@ public final class MemoryStore: @unchecked Sendable {
                 let key = MemoryRules.keyFor(chunk, "life")
                 count += try learn(key: key, kind: "said", text: chunk, at: at, eventOn: eventDay?.iso) ? 1 : 0
                 keys.insert(key)
-                if let found = MemoryRules.threadOf(chunk, saidOn: saidOn), !moved, !MemoryRules.cancel.test(chunk),
+                if let found = MemoryRules.threadOf(chunk, saidOn: saidOn), !moved, !MemoryRules.cancel.test(chunk) || MemoryRules.myHurt.test(chunk),
                    !(settled + spoken).contains(where: { MemoryRules.topic(chunk).intersection(MemoryRules.topic($0.text)).count >= 2 }),
                    try !sameThread(chunk, at: at, day: found.day) {
                     try openThread(key: key, text: chunk, at: at, day: found.day)
