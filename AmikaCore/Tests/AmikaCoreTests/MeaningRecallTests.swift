@@ -79,8 +79,10 @@ struct MeaningRecallTests {
     }
 
     /// Her turn waits `within` at most: a query still waiting for the gate then is dropped, even though reading it would
-    /// have given a proposal (the row is the ask's own vector). The time bar is loose on purpose: in a parallel suite the
-    /// pool's threads, not the proposer, set when a task wakes (4 threads here, fewer on core-mac).
+    /// have given a proposal (the row is the ask's own vector). What decides it is the empty result: held, the query
+    /// reads anyway at its own deadline (4 x within), so without the time limit it would propose the row. The time is
+    /// only bounded at 600 s (the project's rule for waits, R-97200): in a parallel suite the pool's threads, not the
+    /// proposer, set when a task wakes (the full gate on 12084365 saw 32 s on 4 threads).
     @Test func aQueryNotReadInTimeGivesNoProposals() async throws {
         let gate = ScreenFirstGate()
         let (encoder, _) = try tinyMeaning(gate: gate)
@@ -95,7 +97,7 @@ struct MeaningRecallTests {
         let waited = ContinuousClock.now - start
         hold.end()
         #expect(got.isEmpty)
-        #expect(waited < .seconds(2), "her turn waited \(waited)")
+        #expect(waited < .seconds(600), "her turn waited \(waited)")
         // The read lost to the timer: it was cancelled (proposals returns only once its child task ended: a task group)
         // and it kept nothing. The ranker still holds no vector for the ask, also after the read's own wait is over.
         try await Task.sleep(for: .milliseconds(200))
