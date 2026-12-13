@@ -99,6 +99,32 @@ final class EasySetupUITests: XCTestCase {
         if counts { taps += 1 }
     }
 
+    /// The lead's no-Mac walk: with no Mac set up, no screen names the Bridge, and the Mac only where the design offers
+    /// it as optional (the Mac step, the Setup card's row, its Add button). Two filtered queries, no whole-tree read.
+    private static let optionalMacLabels: Set<String> = [
+        "Your Mac (optional)", "Mac (optional)", "Add my Mac", "Just my iPhone and Watch",
+        "Amika works with just your iPhone and Watch. A Mac can add a bigger brain and your mail, now or later.",
+        // The Digest's and Camera's made-up demos offer the Mac (DemoMode.digestNote, DemoMode.lookLine,
+        // LookWithMe.needsMac; the same set the AmikaCore no-Mac test allows). Compile 49017790121 saw the Digest's.
+        "Made-up messages, to show how it works. Add your Mac in Settings to see yours.",
+        "Made up: I can't see yet. Add your Mac in Settings, Setup and ask me to look.",
+        "I can't see yet: looking needs your Mac. Add it in Settings, Setup, then Look and I'll tell you what I see.",
+    ]
+    /// The demo badge and its note can read as one element: "Demo, <note>". Only that exact prefix is taken off.
+    private static func allowed(_ label: String) -> Bool {
+        optionalMacLabels.contains(label)
+            || (label.hasPrefix("Demo, ") && optionalMacLabels.contains(String(label.dropFirst("Demo, ".count))))
+    }
+    private func assertNoMacWords(_ app: XCUIApplication, _ screen: String, file: StaticString = #filePath, line: UInt = #line) {
+        // A new predicate per query: one NSPredicate sent to two queries is a data race to Swift 6 (Compile 47766809809).
+        func names() -> NSPredicate { NSPredicate(format: "label CONTAINS 'Bridge' OR label CONTAINS 'Mac'") }
+        let found: [String] = (app.staticTexts.matching(names()).allElementsBoundByIndex
+            + app.buttons.matching(names()).allElementsBoundByIndex).map { $0.label }
+        let wrong: [String] = found.filter { !Self.allowed($0) }
+        print("AUDIT-EASYSETUP-NOMAC [\(screen)] Mac or Bridge labels: \(found), not allowed: \(wrong)")
+        XCTAssertTrue(wrong.isEmpty, "\(screen) names a Mac or the Bridge with no Mac set up: \(wrong)", file: file, line: line)
+    }
+
     private func waitForTitle(_ app: XCUIApplication, _ title: String, file: StaticString = #filePath, line: UInt = #line) {
         let step = app.staticTexts.matching(NSPredicate(format: "identifier == 'onboardingTitle' AND label == %@", title)).firstMatch
         let shown = step.waitForExistence(timeout: 10)
@@ -584,19 +610,28 @@ final class EasySetupUITests: XCTestCase {
     func testLaterWithNoMacIsLiveOnLiteNotDemo() {
         let app = launch([])
         waitForTitle(app, "Meet Amika on your wrist")
+        assertNoMacWords(app, "welcome")
         tap(app, "onboardingNext")
+        waitForTitle(app, "Before we start")
+        assertNoMacWords(app, "disclaimer")
         tap(app, "onboardingAgree")
         waitForTitle(app, "Her mind")
+        assertNoMacWords(app, "mind")
         tap(app, "onboardingMindLater")
         waitForTitle(app, "Notifications")
+        assertNoMacWords(app, "notifications")
         tap(app, "onboardingAllow")
         waitForTitle(app, "Microphone")
+        assertNoMacWords(app, "microphone")
         tap(app, "onboardingAllow")
         waitForTitle(app, "Your Apple Watch")
+        assertNoMacWords(app, "watch")
         tap(app, "onboardingNext")
         waitForTitle(app, "Your Mac (optional)")
+        assertNoMacWords(app, "mac")
         tap(app, "onboardingJustPhone")
         waitForTitle(app, "Try her out")
+        assertNoMacWords(app, "try")
         // The lead's gap check, problem 7 (a): with no Mac and her mind not downloaded, Say hi never reads "Lite:
         // Bridge offline - Check Mac is on": a real reply, labelled, or a plain line about her mind.
         tap(app, "onboardingTry-talk", counts: false)
@@ -607,8 +642,10 @@ final class EasySetupUITests: XCTestCase {
         tap(app, "onboardingNext")
         // The helpline country can be skipped (7 (c)): the card keeps its stated default.
         waitForTitle(app, "Your helpline country")
+        assertNoMacWords(app, "helpline country")
         tap(app, "onboardingSkip", counts: false)
         waitForTitle(app, "Pick your defaults")
+        assertNoMacWords(app, "defaults")
         tap(app, "onboardingFinish")
         XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10), "Finish lands on Home")
 
@@ -623,6 +660,7 @@ final class EasySetupUITests: XCTestCase {
             for word in ["Demo Mode", "Connect Bridge", "Connect the Bridge"] {
                 XCTAssertFalse(labelled(app, word).exists, "'\(word)' on \(tab)")
             }
+            assertNoMacWords(app, "\(tab) tab")
         }
         shot(app, "later-lite")
         app.buttons["liteBannerDownload"].tap()

@@ -44,3 +44,13 @@ Judge after the round: memory mismatches 0, Unicode-version 481, rule vectors 0 
 Also found: AmikaCore/Tests/AmikaCoreTests/Fixtures/brain_turns.json goes stale every day. The recall labels ("in 6 days") come from the wall clock, so record_turns --check fails on any head once the date changes. It was re-recorded on 2026-12-06; my changes alter no turn (compared byte for byte).
 
 <!-- librarian {"since":"2026-12-05","evidence":[],"by":["agent"]} -->
+
+## F-parity-1800 Swift PyRe has no back-reference replacement and no split
+Swift's PyRe in AmikaCore/Sources/AmikaCore/BrainText.swift has no back-reference replacement (Python's \1 in sub) and no split. Port Python regex code that uses them by putting the replacement in code on both sides; for recall_care _SPOKEN this is one pattern plus a Swift sub with a closure. A split helper was added for the clause test.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L784 agent","3534add4:L790 agent","3534add4:L796 tool"],"by":["claude-code"]} -->
+
+## F-parity-1900 tools/parity-fuzz does not run on the current recall_care.repair
+tools/parity-fuzz/rules/gen_vectors.py still calls recall_care.repair(s) with one argument; the function now takes (segments, ground, line). The Python side fails with: TypeError: repair() missing 2 required positional arguments: 'ground' and 'line'. The Swift side calls BrainRecallCare.repair(S(a[0])) in tools/parity-fuzz/swift/ParityVectorsTests.swift line 62, which is also stale. For one run the recall_repair kind was left out by a temporary patch, then both files were restored with git checkout; the lead must fix them.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L8119 tool","1636f301:L8123 agent","1636f301:L8129 tool","1636f301:L8151 agent","1636f301:L8162 tool","1636f301:L8192 agent"],"by":["claude-code"]} -->

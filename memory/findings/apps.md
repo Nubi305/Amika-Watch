@@ -181,3 +181,13 @@ DynamicTypeUITests.testKeyTextsReachableAndNothingClippedAtLargestAccessibilityS
 Probe run 47522393927: DynamicTypeUITests.swift:142 testKeyTextsAtAccessibilityXXXL failed: 'text-clipped audit could not run at accessibilityXXXL: Error Domain=com.apple.accessibilityAudit Code=-902 "Invalid target app 16275"'. This is not the Safari cause in F-apps-20; the cause is not yet known. Fix in 8a974ba: the test logs whether the app is in front and any system alerts, activates the app, and retries once; a second loss fails the test.
 
 <!-- librarian {"since":"2026-12-05","evidence":["01e77706:L3260 tool"],"by":["claude-code"]} -->
+
+## F-apps-1600 Apple developer documentation pages are JavaScript-rendered; read their JSON instead
+Apple's developer.apple.com doc pages are rendered by JavaScript, so a plain fetch returns no text. Read the page's JSON at developer.apple.com/tutorials/data/documentation/<path>.json and flatten its inline content. The research subagent found this and the rules in force (Xcode 26 SDK since 2026-04-28; iOS target 13+ since 2026-09-09).
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L3549 tool","5e21f526:L3550 subagent"],"by":["claude-code"]} -->
+
+## F-apps-1601 Apple help pages need curl -sSL; the DocC JSON form works
+Tried: curl without -L on developer.apple.com/help/app-store-connect/reference/app-review-information returned 301 Moved Permanently. What worked: curl -sSL follows to the page. Apple DocC pages (metrickit, xcode crash pages, bundleresources) return their text from developer.apple.com/tutorials/data/documentation/<path>.json.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4791 tool","5e21f526:L4792 agent","5e21f526:L4763 agent"],"by":["claude-code"]} -->

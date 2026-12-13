@@ -56,3 +56,14 @@ The user, 2026-12-05: "From now on, start every worker with node .context-librar
 The user's words, 2026-12-05: "be unreasonably ambitious use as many agents as you need. Nothing is off limits let's make this an amazing companion nothing off Limits fable 5.2 is available it can review work or anything u might need it for". Opus stays the model for building (R-007); Fable 5.2 (claude-fable-5-2) may be used to review work, or for anything else it is needed for.
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L31039 person"],"by":["agent"]} -->
+
+## R-1900 A check that never ran goes to the system note or known-issues list, not a wider rule
+Per the lead's direction, as restated by the assistant at L4731: when a deed-care check never ran because it did not recognise the user's request, that kind of failure goes to the system note or the known-issues list rather than to a wider rule. The lead's own words are not in this transcript; only this restatement is shown.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L4731 agent"],"by":["claude-code"]} -->
+
+## R-014 Run the brief at the start of each day's work; open several notes with one show
+The user, 2026-12-13: "From now on: run node .context-librarian/cli.mjs brief at the start of each day's work, and open several notes at once with node .context-librarian/cli.mjs show <ID> <ID>." Installed with it: context-librarian 0.2.0+ef00e06530 (from 0.2.0+897a37282d) by `update`, which changed .context-librarian/cli.mjs and AGENTS.md; workers get it when they next merge the lead.
+Why: The user's instruction when the tool's new version was installed (2026-12-13)
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L55593 person"],"by":["agent"]} -->

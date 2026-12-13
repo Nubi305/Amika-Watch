@@ -15,11 +15,13 @@ memory from a file…** there, with a passphrase ([TestFlight day](TESTFLIGHT_DA
 You need a Mac, your iPhone and its cable, your Apple Watch, and a free Apple ID. Nothing here has been tried on
 iOS 27 or watchOS 27 yet: every step is **not measured on iOS 27**.
 
-**Room on the iPhone.** The app is under 200 MB to download: 171 MB in IPA run 47690350070, and its crisis screen
-has grown by about 5 MB since (the new size is not measured yet). Her mind comes
+**Room on the iPhone.** The app is 183.4 MB to download, and about 212 MB once unpacked (the Watch app adds about
+35 MB). These sizes are from IPA run 49014852948 on e57f47fa (artifact 16633759840), the build the lead hands over.
+The size iOS shows on a phone is not measured. Her mind comes
 later, inside the app, as a **2.5 GB** download on Wi-Fi. Before it starts, Amika asks for **3.5 GB** free: the
 2.5 GB file and 1.0 GB to spare. While she thinks, her mind took about **3.0 GB** of memory on a test computer
-(run 47581414656); on an iPhone it is not measured.
+(run 47581414656); on an iPhone it is not measured. If the iPhone gives Amika less than 3.0 GB, she warns you before
+the download; she does not stop you.
 Without her mind she still answers as Lite: shorter replies, on this iPhone. (The same numbers as the app's own
 checks and the .ipa's size report; `.github/scripts/test_check_ipa.py` holds them together.)
 
@@ -35,7 +37,8 @@ checks and the .ipa's size report; `.github/scripts/test_check_ipa.py` holds the
 7. Turn on Developer Mode on the Watch, from WatchBridge ([how](#developer-mode)).
 8. In WatchBridge, choose the app and install it ([how](#choosing-the-app-in-watchbridge)).
 9. On the iPhone, trust your spare Apple ID: Settings > General > **VPN & Device Management** > its name > **Trust**.
-10. Open Amika on the iPhone: it walks you through the rest (her mind, the Watch, the Mac if you want it).
+10. Open Amika on the iPhone: it walks you through the rest (her mind, the Watch, the Mac if you want it). After
+    "Say hi" it asks for your helpline country, suggested from your region; Continue keeps the suggestion.
 11. Open Amika on the Watch, allow what it asks, and talk to her.
 
 The script ends by saying what is left, and by printing this page's address.

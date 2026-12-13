@@ -19,7 +19,8 @@ public enum OnboardingText {
         "Amika is an AI. She is not a human, a therapist or a doctor.",
         "Nothing she says is medical advice.",
         "For personal adult use only, not for children.",
-        "Your data stays on your devices and your Mac. Delete it any time in Settings > Delete All My Amika Data.",
+        // "Your devices" takes in a Mac once one is added; first run is read by people with none (the no-Mac walk).
+        "Your data stays on your devices. Delete it any time in Settings > Delete All My Amika Data.",
     ]
     public static let agree = "I understand"
     public static let allow = "Allow"
