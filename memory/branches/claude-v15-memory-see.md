@@ -415,3 +415,24 @@ Tried: store.onForgot { turn.forget($0) } in AmikaCore/Tests/AmikaCoreTests/Forg
 Probed with a throwaway test (deleted): the sentence 'Friday cannot come soon enough.' becomes its own open thread next to 'I have an interview at the cannery on Friday.' A later 'Forget that' takes only the idiom's thread; the interview thread stays. Not fixed: the rule lives in memory.py, which memory-see cannot edit. Reported to the lead.
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6778 tool","4bb13d23:L6820 agent"],"by":["claude-code"]} -->
+
+## D-2325 Merge conflicts in REQUEST.md and REPORT.md resolved by keeping both sides and the lead's notes
+Decision: docs/compile/REQUEST.md keeps both sides of the merge with the lead's lines first and ours last; memory/REPORT.md takes the lead's copy.
+Why: the next build request should come from our last line, and the notes tool regenerates memory/REPORT.md, so the lead's copy is kept.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6878 agent","4bb13d23:L6883 tool","4bb13d23:L6891 agent","4bb13d23:L6901 agent"],"by":["claude-code"]} -->
+
+## F-ci-2307 Compile 49045527626 on cc9ffeb5: build passed, learned-card test red
+Compile 49045527626 on cc9ffeb5 (claude/v15-memory-see): apple job build succeeded; 4 tests passed; the learned-card accessibility audit passes in about 32 s (it was 821 s). One test failed: testLearnedCardShowsBothAndForgetLeavesOne, with `Failed to not hittable` for the button identifier learnedKeep (label 'Keep: He is restoring an old canoe.') at MemoryUITests.swift:261. Read the apple job log with gh api jobs logs and grep for 'Test Case' lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6980 tool","4bb13d23:L6988 agent","4bb13d23:L6990 tool","4bb13d23:L6994 tool"],"by":["claude-code"]} -->
+
+## F-memory-2322 Seed-card probe: one turn's two lines give no cross-line reach in AmikaCore
+Probe on Linux (temporary test, removed): the seed turn 'We spent all of Saturday sanding the canoe. My knees ache from all that kneeling.' filed both lines under turn seed-card with own=true; for each line facts [] , maybe [] and beyond false. So the AmikaCore plan does not make forgetting one line offer the other; the Compile failure is therefore not explained by this plan. Read the Swift card code in AmikaPhone/Views/MemoryViews.swift first.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7000 tool","4bb13d23:L7007 agent","4bb13d23:L7046 agent","4bb13d23:L7048 tool"],"by":["claude-code"]} -->
+
+## F-tests-2302 NothingDoneTests checks PhoneModel source text, so a call-shape edit fails it
+NothingDoneTests.swift's test theAppPassesItOnBothOfHerPaths reads the source of AmikaPhone/Models/PhoneModel.swift and expects the exact text 'extra: NothingDone.extra(route.path, acted: false), turnId: id)'. After the spoken-Forget closed line changed the snapshot call, the full local swift test run on the merged tree (2956 tests in 544 suites) reported 1 issue in this test. Any change to that call text must update this test too. The test lives in AmikaCore/Tests/AmikaPhoneTurnTests/NothingDoneTests.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7022 tool","4bb13d23:L7024 agent","4bb13d23:L7028 agent","4bb13d23:L7029 tool"],"by":["claude-code"]} -->
