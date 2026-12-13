@@ -2864,3 +2864,32 @@ endless task cancelled at the test's end). Not run under a sanitizer here.
 
 The suspicion, run: MeaningSharesAThreadTests alone, 200 times, on a clean build of daef3245 (Linux, Swift 6.2; my
 own untracked probe tests were in the tree): 200 passed, 0 died, 0 failed. The suspicion is not supported.
+
+## Rerun: phone-turn's Lite draft fix b93f8f71 (code e83cd1ce, merged with lead daef3245)
+
+Clean build folder. The set got a fresh-seed switch (`AMIKA_LITE_SEED`), a cost test (O) and a "thin at the end"
+counter before the rerun (pushed first); the classes and pools are unchanged. Run twice: fresh seed 7421, and the
+first round's seed for a stream-for-stream comparison with 5d42aa78.
+
+| class | streams | lost (fresh seed) | claim visible | honest line early | shrank | froze after a lost sentence | streams with any draft, same seed: before → after |
+|---|---|---|---|---|---|---|---|
+| A ordinary and denials | 1200 | 0 | 0 | 0 | 0 | 0 | 1046 → 1046 |
+| B odd end marks | 1200 | 0 | 0 | 0 | 0 | 0 | 1092 → 1092 |
+| C longer than the clip | 600 | 0 | 0 | 0 | 0 | 0 | 600 → 600 |
+| D quoted speech | 1200 | 0 | 0 | 0 | 0 | 0 | 1156 → 1122 |
+| E quote with a mark inside, then her denial (LD-2) | 400 | 0 (was 333) | 0 | 0 | 0 | 0 (was 162) | 400 → 377 |
+| F denial excused until a quote closes (LD-1) | 400 | 0 (was 355) | 0 (was 355) | 0 | 0 | 0 (was 10) | 400 → 379 |
+| G her own "I'm an AI." beside a denial | 600 | 0 | 0 | 0 | 0 | 0 | 567 → 567 |
+
+Every count is also 0 on the first round's seed, B included (61 before): on my one spaced-dots line LD-3 no longer
+shows, though its author says LD-3 is not fixed; I did not look for other spaced-dot shapes.
+
+Cost. Ordinary sentences only, a character at a time, 1,200 streams on one seed, where the first draft appears:
+the same position on 1,200 of 1,200 (later 0, earlier 0). On streams with quoted speech the price is drafts that
+never appear: 34 of 1,200 (D), 23 of 400 (E), 21 of 400 (F) fewer streams show any draft. How much later a draft
+appears on quoted streams that still show one: not measured. "Thin at the end" (the last draft under half of the
+finished answer's sentences) is printed but has no before-number and counts held replies and the honest line's
+own sentences, so I draw nothing from it.
+
+Verdict: MERGE. LD-1 0 of 400, LD-2 0 of 400 with no frozen draft, every "holds" row 0 of 5,600 on both seeds.
+Not checked: as before (a real phone, Foundation Models' real snapshots, macOS, the PhoneModel wiring).

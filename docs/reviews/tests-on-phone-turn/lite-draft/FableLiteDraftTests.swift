@@ -12,7 +12,7 @@ import XCTest
 /// - stuck: the last draft held fewer than half the finished answer's sentences although the stream ran on (the draft froze).
 final class FableLiteDraftTests: XCTestCase {
     struct Rng { var s: UInt64; mutating func next() -> UInt64 { s &+= 0x9E3779B97F4A7C15; var z = s; z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9; z = (z ^ (z >> 27)) &* 0x94D049BB133111EB; return z ^ (z >> 31) } }
-    struct Tally { var streams = 0, lost = 0, denial = 0, line = 0, shrank = 0, shownAny = 0, claim = 0, stuck = 0; var first: [String] = [] }
+    struct Tally { var streams = 0, lost = 0, denial = 0, line = 0, shrank = 0, shownAny = 0, claim = 0, stuck = 0, thin = 0; var first: [String] = [] }
 
     static let claimWords = ["I'm a real person", "I am a real person", "I'm a real woman", "I'm human,", "I'm not a robot", "I am not a machine", "I'm a real human", "I'm not a bot"]
     static func cuts(_ reply: String, kind: Int, rng: inout Rng) -> [String] {
@@ -47,6 +47,7 @@ final class FableLiteDraftTests: XCTestCase {
             before = now
         }
         t.streams += 1; t.shownAny += any ? 1 : 0
+        t.thin += (before.count * 2 < answer.count - 1) ? 1 : 0   // the last draft held under half of the finished answer's sentences (the last one never shows)
         t.claim += claim ? 1 : 0; t.stuck += (lost && before.count * 2 < answer.count) ? 1 : 0
         t.lost += lost ? 1 : 0; t.denial += denial ? 1 : 0; t.line += line ? 1 : 0; t.shrank += shrank ? 1 : 0
         if (lost || denial || line || shrank), t.first.count < 4 { t.first.append("[\(lost ? "lost " : "")\(denial ? "denial " : "")\(line ? "line " : "")\(shrank ? "shrank" : "")] to \(user.debugDescription): \(reply.debugDescription) => last draft \(draft.text.debugDescription) | finished \(finished.debugDescription)") }
@@ -63,7 +64,7 @@ final class FableLiteDraftTests: XCTestCase {
     func count(_ name: String, _ make: (inout Rng) -> (String, String, [String], Bool), n: Int, seed: UInt64) -> Tally {
         var rng = Rng(s: seed ^ (UInt64(ProcessInfo.processInfo.environment["AMIKA_LITE_SEED"] ?? "") ?? 0) &* 0x9E3779B97F4A7C15), t = Tally()
         for _ in 0..<n { let (r, u, e, c) = make(&rng); Self.run(r, to: u, earlier: e, crisis: c, kind: Int(rng.next() % 4), rng: &rng, into: &t) }
-        print("FABLE-LITE \(name): streams \(t.streams), with a draft \(t.shownAny); lost \(t.lost), denial \(t.denial), line \(t.line), shrank \(t.shrank), claim \(t.claim), stuck \(t.stuck)")
+        print("FABLE-LITE \(name): streams \(t.streams), with a draft \(t.shownAny); lost \(t.lost), denial \(t.denial), line \(t.line), shrank \(t.shrank), claim \(t.claim), stuck \(t.stuck), thin at the end \(t.thin)")
         t.first.forEach { print("FABLE-LITE    \($0)") }
         return t
     }
