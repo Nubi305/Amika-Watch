@@ -723,3 +723,10 @@ Why: the parallel RouteMirror run aborted on the incremental build (L12498), so 
 The lead's core reviewer measured the baseline on daef3245: 68 of 900 inputs trap on digit runs in recall care. The lead's fix must bring this to 0 traps, with earlier rows unchanged, judged on a clean build folder.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12559 tool"],"by":["claude-code"]} -->
+
+## D-1850 Day-care 'given' fix waits for the lead's ruling; no code built
+Decision: no change to day_care.py or BrainDayCare yet. The proposal (shrink the two-word 'you' branch, fill the `{city}` placeholder) goes to the lead, and the build waits for the ruling.
+Why: not stated beyond the agent's message: 'I'll build nothing until the lead says so.'
+Rejected: splitting on a hedge word ('probably', 'maybe'), because 'You're probably making tea' is her day.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12831 agent"],"by":["claude-code"]} -->
