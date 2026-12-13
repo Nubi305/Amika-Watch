@@ -41,7 +41,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-1900 A check that never ran goes to the system note or known-issues list, not a wider rule
   - R-014 Run the brief at the start of each day's work; open several notes with one show
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
-- `decisions.md`: 693 decisions
+- `decisions.md`: 695 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -735,6 +735,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-97206 Home's 'Her mind is ready' notice is one line at accessibility sizes
   - D-97207 Probe refuses a test name that matches no test; a named test that never starts fails the Compile
   - D-97208 Settings group rows are reached with short held drags through Reach, not a swipeUp loop
+  - D-2420 A bare amika://crisis link shows the crisis card even with the card switch off; a flagged intent verdict keeps the switc
+  - D-2421 A window the scene shows while the crisis card is up is hidden from VoiceOver and given back at Done
 - `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1012,7 +1014,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1905 Honesty denies() reads clock times as denials
   - F-character-1906 A lookbehind in the backstop's quote pattern fails the ICU-portable pattern test
   - F-character-1907 the streamed Lite path does not run the every-turn backstop
-- `findings/ci.md`: 184 findings
+- `findings/ci.md`: 185 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1197,6 +1199,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-97202 xcodebuild runs nothing and prints nothing for an -only-testing name that matches no test class
   - F-ci-97203 Probe 47637934285: steady audit held still on every screen; Crisis Text Line 6.83:1 flagged red under D-416
   - F-ci-97204 Nightly 49032989540: one-way swipeUp in SettingsNav lost Settings rows 3 and 4 at XXXL
+  - F-ci-2408 compile_probe.py refuses a probe with more than 6 test names
 - `findings/crisis.md`: 43 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)

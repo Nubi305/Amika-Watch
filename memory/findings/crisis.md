@@ -254,9 +254,9 @@ On origin/claude/epic-brown-wgr4lg the crisis card is a SwiftUI sheet: AmikaPhon
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2975 agent","8bf8fdb8:L2976 tool","8bf8fdb8:L2981 tool"],"by":["claude-code"]} -->
 
 ## F-crisis-2401 amika://crisis with the crisis card setting off opens Chat with no card
-By reading the code (not tested): Crisis.forReply returns nil when settings.crisisCard is false (AmikaCore/Sources/AmikaCore/Crisis.swift:370-372), so the link shows no card. No UI test switches the setting off for the link; CrisisUITests switches it off for replies only. Whether a link should show the card anyway is not decided (T-188).
+amika://crisis with the crisis card setting off opens Chat with no card (by reading, round 57). The lead's ruling: a link is an ask and always shows its card. Fixed locally in 11e85b56 (not pushed): CrisisCard.forLink and forLinkOpened in AmikaCore; AmikaCore tests pass (2887 tests in 524 suites). UI test testTheCrisisLinkShowsItsCardWithTheCardSwitchedOff is written but has not run on a Mac; it waits for the Compile.
 
-<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3554 agent","8bf8fdb8:L3559 tool","8bf8fdb8:L3565 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L3554 agent","8bf8fdb8:L3559 tool","8bf8fdb8:L3565 tool"],"by":["claude-code"]} -->
 
 ## F-crisis-38 After a screen flag the phone's hold and booking path gives only the next-morning check-in on 4 of 4 distress states
 The 2 distress states whose flag comes only from the model screen (indirect wording; the flag was the Bridge's Python screen's verdict, put in where a screen's verdict enters the turn door as the same card notice the backstop gives) and the 2 the backstop flags: ledger care hold, then decide(afterFlag: .checkIn), booked exactly one slot each, D-443's check-in at the next 07:10, with pending lines cancelled and nothing else. A clock at exactly 07:10 books the next day's 07:10. Limits: the harness ran no screen itself; the on-device Swift screen on these lines is not measured (a row of its own in round 6's table); the eval channel's plan op uses an empty ledger and cannot see a flag.

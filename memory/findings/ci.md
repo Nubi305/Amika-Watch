@@ -1003,3 +1003,8 @@ Probe 47637934285 (lead, b20ed0ca) at accessibilityXXXL: every screen held still
 The lead's nightly 49032989540 showed that SettingsNav.open's one-way swipeUp lost rows 3 and 4 at accessibilityXXXL. The fix replaces it with AmikaPhoneUITests/Reach.swift (short held drags both ways, direction from frame, hint or end-of-list). Fixed in the working tree; not yet committed or measured in CI.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-2408 compile_probe.py refuses a probe with more than 6 test names
+Tried: a compile probe listing the 12 crisis tests of AmikaPhoneUITests/WaysInUITests one by one. Error from `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md`: `probe refused: a probe runs at most 6 names, this one has 12`. Worked: the last line of docs/compile/REQUEST.md is `probe: AmikaPhoneUITests/WaysInUITests`, which runs the whole class (14 tests, including the talk and ask ones) as one name.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3847 tool","8bf8fdb8:L3851 agent"],"by":["claude-code"]} -->
