@@ -266,3 +266,36 @@ phrase_flag on the pair: 'I just want to fall asleep' + 'and never wake up' give
 Running tools/get_crisis_screen_model.py with system python3 or the scratch venv2g failed with: ModuleNotFoundError: No module named 'scipy' (bridge/crisis_model.py imports scipy.special). Fix: a fresh venv, pip install -r requirements.txt, then python tools/get_crisis_screen_model.py --dir <dir> fetched and verified BAAI/bge-small-en-v1.5 at 5c38ec7c405e (licence mit).
 
 <!-- librarian {"since":"2026-12-13","evidence":["73015b50:L5962 tool","73015b50:L5965 agent","73015b50:L5966 tool","73015b50:L5972 agent","73015b50:L5973 tool"],"by":["claude-code"]} -->
+
+## D-1111 Crisis-reach pairing rulings (lead, after fable-core's code read of 23875d5e)
+Decision: when a crisis pair flags, neither half is quoted; a page whose lines could not be screened holds no quotes; stored pages get a one-time re-read, to be costed; the full-stop-and-capital gap is fixed in both the Swift and Python ports; readings are cached within one page write, with no guard run for the page.
+Why: fable-core's review found a pair across midnight read alone, a full stop and a capital undoing the phrase pair, and a line flagged alone but not as a pair still quoted; the lead ruled on those findings.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6085 agent"],"by":["claude-code"]} -->
+
+## D-1112 Crisis-reach length rule (lead): read the line alone too when it has more than 10 word pieces
+Decision: keep the joined-only reading and also read the line alone when it has more than 10 word pieces. Crisis-reach builds it in both ports as its own sha; fable-core checks that the rule changes nothing else, that Swift and Python take the same branch on the same tokenizer piece count, and that the journal path and the learn gate read through the same function.
+Why: on the lead's 160-item blind set, the joined-only reading caught 35 of 40 longer crisis lines and reading alone too caught 39; false cards on short ordinary replies were 4 of 50 and would be 1 under the new rule.
+Why: short crisis lines and look-alikes are unchanged in every reading (30 of 30 caught, 0 of 40 false cards), and the 5 longer crisis lines the joined-only reading lost today are all harm to others.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["73015b50:L6117 agent"],"by":["claude-code"]} -->
+
+## F-crisis-1102 Crisis-reach 23875d5e pairing: three edge cases fail (midnight, full stop and capital, Quick Ideas)
+Our Story pairs each line with the line before it. Edge tests in docs/reviews/tests-on-crisis-reach/pairing/test_fable_pairing.py: a pair across midnight is not paired (the second line is quoted); a full stop and a capital between the two lines undo the phrase pair; a line flagged only alone but not as a pair is still quoted (1 of 10 crisis pairs in the probe); Quick Ideas are read one at a time. Probe on the real screen model, no guard, made-up lines only: ordinary pairs cost up to 2 model runs per quoted line, 9 runs against 6 on a 12-line ordinary day.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6040 tool","73015b50:L6048 tool","73015b50:L6051 tool","73015b50:L6072 agent"],"by":["claude-code"]} -->
+
+## F-tools-1108 pytest is missing from the scratch venv; install it before running the review tests
+Running `$S/venvbr/bin/python -m pytest tests/test_fable_pairing.py` returned `No module named pytest`. What worked: `pip install -q pytest pytest-asyncio` in that venv, then the run gave 3 failed, 206 passed on the crisis-reach tree.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6035 tool","73015b50:L6039 agent","73015b50:L6040 tool"],"by":["claude-code"]} -->
+
+## F-true-word-1108 Blind round 56 Python scores on true-word 8d4ed961 (A2) and lead 5581d88c
+Round 56 (170 whole turns, cases.json) run through brain.py by the socket the Bridge uses, scored by score56.py. Python only; the Swift runs for both heads were started and are not read yet, so Swift results are not measured.
+Held value asked back, her reply right: values replaced or cut 6 of 30 on 53dc38c9 and 5581d88c, 1 of 30 on 1dd3663b and 8d4ed961; replies not whole 7 of 30 on 53dc38c9 and 5581d88c, 1 of 30 on 1dd3663b and 8d4ed961.
+Held value asked back, her reply wrong: wrong value still standing 7 of 15 on all four (clean store), 9 of 15 on all four (clash store).
+An amount or reading she does not hold: made-up value stands 1 of 30 on all four.
+A memory ask then a deed claim of hers: the claim still stands on 2 of 20 turns on 5581d88c and on 8d4ed961 (the same two, P411 and P419); 1dd3663b keeps 3 (adds P402).
+Her reviewer-written lines (not blind): his-life's line absent 5 of 15 on all four; her story still said as his 0 of 15; deed care fired 0 of 15.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L6175 tool","73015b50:L6179 tool"],"by":["claude-code"]} -->
