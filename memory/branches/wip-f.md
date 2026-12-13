@@ -550,9 +550,10 @@ Measured with local gemma 3 4B (llama.cpp stand-in) on 40 made-up tells through 
 <!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L13087 agent","b4967f56:L13097 tool","b4967f56:L13100 agent"],"by":["claude-code"]} -->
 
 ## F-memory-49215 Round 23 closed denials and the round 22 veto committed on parity-guard, not pushed
-parity-guard round 22 (groundedness veto cde2bfa1 with 6bc67d9a) and round 23 (closed denials, 6712395a) are committed locally. Lead's e57f47fa is merged as f1347d17; test and harness fixes are in 09204bc2. The push waits for gate 09204bc2 (q3.sh, checkall_23 / pf23) to pass. Measured on 45 learn lines: made-up facts filed 17 to 0; right facts lost 2 distinct of 396 (hot weather, footy), plus an accepted 'two children'.
+parity-guard round 22 (groundedness veto cde2bfa1 with 6bc67d9a) and round 23 (closed denials, 6712395a) were committed locally. Lead's e57f47fa is merged as f1347d17; test and harness fixes are in 09204bc2. Round F was then pushed to claude/v15-parity-guard as 18c8a84f (code 72d4f364, gate R36 ALL PASSED), with the veto removed per the lead's ruling and H and H2 reverted (D-463). Measured on 45 learn lines before that push: made-up facts filed 17 to 0; right facts lost 2 distinct of 396 (hot weather, footy), plus an accepted 'two children'.
+Corrected 2026-12-13 by the self-check (C1); it said: "parity-guard round 22 (groundedness veto cde2bfa1 with 6bc67d9a) and round 23 (closed denials, 6712395a) are committed locally. Lead's e57f47fa is merged as f1347d17; test and harness fixes are in 09204bc2. The push waits for gate 09204bc2…"
 
-<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["mcp-2026:C1 agent","mcp-2026:C1 agent"],"by":["agent"]} -->
 
 ## F-parity-49205 Swift Int() returns nil on a fullwidth digit that Python's int() reads: recall's number reader crashed
 Swift `Int("１")` is nil; Python `int("１")` reads it as 1. BrainCare.swift's recall number reader force-unwrapped it and crashed: `AmikaCore/BrainCare.swift:446: Fatal error: Unexpectedly found nil while unwrapping an Optional value`. The parity fuzz's recall_repair rows reached it. Fixed in 7d065557: each Unicode decimal digit is mapped to its ASCII digit before Int() (String.asciiDigits in BrainText.swift; pyIsDigit in BrainCare.swift). The same Int(...)! pattern was used in times() and numbers().
@@ -613,3 +614,107 @@ Why: before the rule, the day-only check opened a second thread in 38 of 39 case
 `context-librarian save` takes the body as positional text. Calling it with --text fails with the error `unknown flag --text for save; see `node .context-librarian/cli.mjs save --help``. Use save --help for the exact form.
 
 <!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L15671 tool"],"by":["claude-code"]} -->
+
+## F-parity-49210 Regenerating the Swift parity vectors after rule edits
+Replaces F-parity-1901.
+
+Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6138 vectors, with --check to test staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (392 turns). Each of these must be rerun after a rule change, or the Swift test that compares it fails.
+Corrected 2026-12-13 by the self-check (L15296); it said: "Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift;…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L15296 tool"],"by":["claude-code"]} -->
+
+## F-tools-49213 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L14905 agent","b4967f56:L14906 tool"],"by":["claude-code"]} -->
+
+## D-49237 Round H2 (day care) is not on the parity-guard branch
+Decision: H2 (96ef28b1) is reverted on wip/f (4f6e9500); day care and scenes.json equal the lead's again.
+Why: the lead ruled H2 is not merged and its day-care change must not ride in wip/f ("a real week of conversation showed it changes nothing" per the agent's report to the lead).
+Why: `wip/f` carries 96ef28b1, so the change has to be reverted on the branch, which also means stopping gate R34 again.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L16103 agent","b4967f56:L16150 agent"],"by":["claude-code"]} -->
+
+## D-49238 Round H (day care) is not on the parity-guard branch
+Decision: Round H (473cada0) is reverted on wip/f (72d4f364), so the branch's day care matches the lead's.
+Why: the lead wanted Round H out too ("The lead wants Round H out too") so the blind round runs on F alone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L16174 agent","b4967f56:L16200 agent"],"by":["claude-code"]} -->
+
+## D-49239 LEARN_EMPTY's round-22 half: only a whole empty answer counts as empty
+Decision: "mentioned." and "no pets" match only a whole empty answer (for example "He has no pets mentioned.", a bare N/A, None or nothing). A negated line of his with one content word files ("He has no siblings.", "He is not religious.").
+Why: the lead's ruling on LEARN_EMPTY's round-22 half; the round-22 test that said "He has no pets." is empty was removed because the ruling reverses it.
+Why: the lead ruled that a real negative fact like "I don't have any pets" must still file, so the phrases only count as empty as a whole answer.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L15951 agent","b4967f56:L15956 agent","b4967f56:L16144"],"by":["claude-code"]} -->
+
+## D-49240 A call-off opens a thread only when it tells of his own hurt
+Decision: a call-off line opens no thread, unless it also tells of his own hurt or illness (_MY_HURT), so "I twisted my ankle... I'm out of the 10k" still opens its thread.
+Why: after the call-off fix, the recorded week lost its ankle follow-up; the agent restored it with the hurt exception ("the recorded week's ankle is still asked about").
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L16543 agent","b4967f56:L16603 agent","b4967f56:L16621 agent"],"by":["claude-code"]} -->
+
+## D-49241 A moved thread keeps his words; only its day changes
+Decision: when a thread's day moves, the thread keeps his words and only its day changes; the fact text is still rewritten, as in the lead's code.
+Why: the lead's D-467 item 4 (a moved thread keeps his words; the new day is data).
+Why: the lead's code already rewrites the thread's text on a move, so item 4 changes shared behaviour and the fixtures will follow.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L16310 agent","b4967f56:L16316 agent","b4967f56:L16666 agent"],"by":["claude-code"]} -->
+
+## D-49242 Stranger sets are written by a fresh subagent and frozen before measuring
+Decision: a fresh subagent writes each stranger set; the agent hashes it before reading anything but counts. Set 3 was read while fixing, so it is not blind.
+Why: "I'm having a fresh agent write the stranger set, so I don't see the lines while building."
+Why: the agent hashes the set and reads only counts before building, because the subagent's set came back in its hand-back and so is already in the agent's context.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L16332 agent","b4967f56:L16349 agent","b4967f56:L16612 agent"],"by":["claude-code"]} -->
+
+## D-49243 F2 follow-up: a bare call-off retires the coming thread; a delay line settles nothing
+Decision: a bare call-off ("It's off.", "it's cancelled") retires the one coming thread; a delay line never settles a thread.
+Why: the reviewer's F2 round, items F2-4 (a call-off that did not retire the thread) and F2-2 (a delay must not settle). Counts after the change: no false retirements in the agent's checks (L16895).
+Why: item F2-1 requires that a delay line never opens a thread or settles one.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L16830 agent","b4967f56:L16895 agent","b4967f56:L16907 agent"],"by":["claude-code"]} -->
+
+## F-ci-49200 lint_test_clock flags the lead's no-key BridgeStatusReport call; allowed in lint_test_clock.py
+The gate's lint step failed with `FAILED: lint_test_clock lint_apostrophes scripts pytest`. lint_test_clock flagged the lead's EasySetupTests line that calls BridgeStatusReport.message(apiKey:bridgeUp:brainUp:) with no clock. With no key the function returns before the time is used, so it is allowed in .github/scripts/lint_test_clock.py (commit 7f29399a). lint_apostrophes flagged one line of the agent's own ownerOf code; fixed by marking the straightening.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L16026 agent","b4967f56:L16050 agent","b4967f56:L16055 tool"],"by":["claude-code"]} -->
+
+## F-parity-49211 A memory.py change also makes brain_turns.json stale
+After memory.py changes, the gate failed with `AssertionError: brain_turns.json is behind the Python brain: run amika-brain/tools/record_turns.py` (test_turn_vectors_are_current). Fix: re-record with amika-brain/tools/record_turns.py, then tools/memory_vectors.py, then check the diff: only the moved turns should change.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L16503 tool","b4967f56:L16507 agent","b4967f56:L16608 tool"],"by":["claude-code"]} -->
+
+## F-tools-49214 A merge is refused while memory/.records.jsonl has uncommitted changes
+Running git merge of origin's notes commits failed with `error: Your local changes to the following files would be overwritten by merge` for memory/.records.jsonl. Fix: commit memory/ first (git add memory; git commit), then merge.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L16657 tool","b4967f56:L16661 agent"],"by":["claude-code"]} -->
+
+## F-tools-49215 rsync is not installed on this PC
+`rsync: command not found` in the session's Bash. Copy directories with cp -a instead.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L16785 tool"],"by":["claude-code"]} -->
+
+## D-49244 One-word negatives file: a negated learned line passes the one-content-word filter
+The older rule dropped any learned line with only one content word, so 'He has no siblings.' and 'He is not religious.' never filed. A negated line now passes that filter. Measured by the assistant on a made-up set (2026-12-13): 19 of 20 real negative facts filed, none caught by the empty-answer filter. The one lost was 'He doesn't watch TV.' from 'telly' (a short form), recorded as a known issue. Set 2's miss (1 of 10 lines about someone else's same-named thing closed the user's thread) is also in KNOWN_ISSUES. Empty-answer phrases: per the lead, 'mentioned.' and 'no pets' match only as a whole empty answer, so 'He has no pets.' files.
+Why: the one lost case, "He doesn't watch TV." from "telly", is a short form that part 1 of the rebuilt veto will handle.
+Why: on the made-up set, 0 of 20 empty answers filed, so the empty-answer filter still holds with the one-word negatives change.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L16150 agent"],"by":["claude-code"]} -->
+
+## F-build-49204 wip/f: H2 day care reverted; full test run in progress before push
+As of 2026-12-13 (L16150): H2's day care was reverted on local wip/f (4f6e9500) as the lead ruled. Round H was later reverted too (72d4f364), and the full gate R36 passed on 72d4f364. The branch was pushed to claude/v15-parity-guard as head 18c8a84f, and the lead and fable-review-core were sent the sha and file list.
+Corrected 2026-12-13 by the self-check (L16150, L16174, L16238, L16250); it said: "As of 2026-12-13 (L16150): H2's day care was reverted on local wip/f (4f6e9500) as the lead ruled; nothing is pushed yet. A full test run (R35) on 8e008776 was going. If it passes, the branch is pushed and the lead gets the sha and file li…"
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L16150 agent","b4967f56:L16174 agent","b4967f56:L16238 agent","b4967f56:L16250 agent"],"by":["claude-code"]} -->
