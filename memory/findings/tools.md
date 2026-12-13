@@ -431,18 +431,6 @@ Running `python3 .github/scripts/screens_from_log.py` on the raw gh run view --l
 
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L2047 tool","8bf8fdb8:L2081 agent","8bf8fdb8:L2082 tool"],"by":["claude-code"]} -->
 
-## F-tools-2402 A chained sleep longer than the Bash limit is blocked
-Replaces F-tools-17701.
-
-Replaces F-tools-42.
-
-A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
-Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows ch…
-
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["8bf8fdb8:L2397 agent","8bf8fdb8:L2531 agent"],"by":["claude-code"]} -->
-
 ## F-tools-1806 A chained sleep is blocked even at 60 s
 Running sleep 60; ls -la ... (unverified) in one Bash call was blocked with the error 'Blocked: sleep 60 followed by: ls -la ... To wait for a condition, use Monitor with an until-loop'. Use Monitor with an until-loop, or run_in_background, to wait for a background output file.
 
@@ -529,3 +517,74 @@ Unsure (self-check): The note says the crash was in HandsLedger.add via RouteMir
 python3 .github/scripts/screens_from_log.py <log> <outdir> (unverified) writes the screenshots found in a job log (5 for Compile 49053342535). Called with no arguments it raises IndexError; it needs both the log and the output directory.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2130 agent","1417de36:L2131 tool"],"by":["claude-code"]} -->
+
+## F-tools-2500 Meaning vectors: recovered bge-small finds 75/80 same-fact rows on a stranger's set (words 40/80)
+phone-meaning round 1 (2026-12-12). On `amika-watch-bridge/tests/data/meaning_set2.json` (blind writer, 40 groups, 1,050 unrelated rows, never tuned on), same-fact rows in the nearest 8 / 12 of 80: words 40/43, base bge-small mean-pooled 75/77, the screen file as it is (adapter merged) 53/56, recovered (screen file + meaning factors) 75/77. Factors file `meaning-factors-3ad3fbaa-fp16.bin`: 2,669,440 bytes, sha256 `377cdf72e25745b5…` (pinned in `MeaningEncoder.swift`). Swift against Python on the real files: lowest cosine 0.99999976 on 222 made-up texts. Swift on Linux, release, one thread: 51 ms a row, 2,000 rows in 103.7 s; the encoder adds 5.5 MB. Floor table: `docs/MEANING.md`. iPhone: not measured.
+Why: The judge's numbers for phone-meaning; the lead picks the floor from docs/MEANING.md.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-tools-2501 Meaning set 3 (stranger's, no-shared-word class): recovered 68/80 in the nearest 8, the same as base
+`amika-watch-bridge/tests/data/meaning_set3.json` was written blind by a subagent on 2026-12-12. It has 40 groups: 12 `no_shared_word` and 4 for each other class, plus 1,050 unrelated rows, 759 of them diary lines built from templates. Nothing was tuned on it.
+
+`tools/meaning_probe.py --set tests/data/meaning_set3.json --classes-12 --floors` gives, in the nearest 8 / nearest 12:
+- words: 39 / 41
+- base: 68 / 72
+- merged: 45 / 48
+- recovered: 68 / 72
+
+For `no_shared_word` (24 rows), words find 0 and recovered finds 15. Recovered finds 53 of the 56 rows in the other classes.
+
+That is below the 72/80 bar on this set. On set 2 (the judge's set) recovered is 75. Set 3 is reported, never tuned on.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-tools-2502 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows sh…
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L1553 agent","119471bb:L1626 agent","119471bb:L2411 agent","119471bb:L2416 agent"],"by":["claude-code"]} -->
+
+## F-tools-2503 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2402.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent","119471bb:L3094 agent","119471bb:L3095 tool"],"by":["claude-code"]} -->
+
+## F-tools-2504 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent","119471bb:L3094 agent","119471bb:L3095 tool"],"by":["claude-code"]} -->
+
+## F-tools-2505 Monitor timeout_ms is capped at 3600000
+A Monitor call with timeout_ms 7200000 was refused: "timeout_ms must be ≤ 3600000" (InputValidationError). Worked: a Bash call with timeout 7200000 and run_in_background true, which ran and reported its output file.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2741 tool","119471bb:L2743 agent","119471bb:L2744 tool"],"by":["claude-code"]} -->
+
+## F-tools-2506 column is not installed on this Linux PC
+`column` is not installed on this Linux PC: `/bin/bash: line 1: column: command not found`. Format sorted timing tables with awk instead.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2982 tool","119471bb:L2985 agent"],"by":["claude-code"]} -->

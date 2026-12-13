@@ -805,3 +805,38 @@ Indexing NeedsYouDidNotKnow.honestLines[0] (unverified) does not compile because
 Tried: `couldNot` in AmikaCore/Sources/AmikaCore/NeedsYou.swift ended in a call with no return: `/home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/NeedsYou.swift:296:9: error: missing return in instance method expected to return 'Bool'`. Fixed by adding `return` to that call. Then tests that called the mutating couldNot directly inside #expect failed with `macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`. Worked: assign each couldNot result to a let first, then #expect on the let. Result: `swift test --filter "NeedsYou|HandsOutcome|RouteMirror"` passed, 64 tests in 14 suites.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2610 tool","1417de36:L2614 agent","1417de36:L2626 tool","1417de36:L2632 tool"],"by":["claude-code"]} -->
+
+## F-build-2500 Release swift test: two MeaningTimingTests expressions failed to type-check and an async call lacked await
+swift test -c release -Xswiftc -enable-testing --filter Meaning (unverified) in AmikaCore failed to compile MeaningTimingTests.swift with `the compiler is unable to type-check this expression in reasonable time; try breaking up the expression into distinct sub-expressions` (lines 41 and 174) and `expression is 'async' but is not marked with 'await'` (line 76). Fixed by splitting the string-builder expression into typed lets and awaiting the call; the release run then compiled and passed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L338 tool","119471bb:L342 agent","119471bb:L343 tool"],"by":["claude-code"]} -->
+
+## F-build-2501 tools/meaning_probe.py needs the Bridge venv; system python3 has no scipy
+Running `python3 tools/meaning_probe.py --help` in amika-watch-bridge/ fails with `ModuleNotFoundError: No module named 'scipy'`. Run it with .venv/bin/python from amika-watch-bridge/.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L719 agent","119471bb:L720 tool","119471bb:L728 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
+
+## F-build-2502 test_notices_coverage fails when a built-at-build-time file is not named in THIRD_PARTY_NOTICES.md
+scripts pytest `test_this_repos_notices_name_everything_that_ships` failed with `AssertionError: assert ['PhoneModels...ad3fbaa-fp16'] == []` after the meaning factors file (2,669,440 bytes, built by .github/scripts/build_meaning_factors.sh) was added to the bundle. Adding its entry to THIRD_PARTY_NOTICES.md (a fp16 factors file from tools/export_meaning_factors.py, built at build time, SHA-256 checked, not in the repo) made the test pass: 6 passed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L613 tool","119471bb:L626 tool","119471bb:L636 agent","119471bb:L637 tool"],"by":["claude-code"]} -->
+
+## F-build-2503 Meaning round 1 gate: notices and test counts must include the meaning factors
+On claude/v15-phone-meaning round 1, the first full gate failed until THIRD_PARTY_NOTICES named the meaning factors and the ModelFetchTests counts included them. Fixed in 73a2d08 (local, not pushed). Measured on this Linux PC.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-build-2504 Editing Swift files during swift test aborts the build
+Editing a Swift file while `swift test` is building makes SwiftPM abort with "modified during the build". Wait for the build to finish before editing Swift files.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"missed":["2026-12-13 known_failure"],"by":["agent"]} -->
+
+## F-build-2505 MeaningEncoder init: argument order matters to the Swift compiler
+Passing `gate:` before `expectedSHA256:` in a MeaningEncoder call fails to compile: `error: argument 'gate' must precede argument 'expectedSHA256'`, and the knock-on error `cannot infer contextual base in reference to member 'milliseconds'` appears too. The fix that compiled: `expectedSHA256:` before `gate:` in MeaningEncoder.init and at every call site (MeaningEncoderTests, MeaningRankTests, MeaningOneGateTests). Crisis-reach's CrisisScreenGateTests use the order `gate` then `expectedSHA256`, which is why that file failed until the init was changed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2051 tool","119471bb:L2061 agent","119471bb:L2062 tool","119471bb:L2067 agent","119471bb:L2077 agent","119471bb:L2084 tool"],"by":["claude-code"]} -->
+
+## F-build-2506 AmikaCore full swift test time on the phone-meaning tree
+On this Linux PC (Swift 6.2.4, debug) the full AmikaCore suite on 1d4c001 passed: 2931 tests in 534 suites, after 82.203 seconds. The same check on the lead's commit 8ee4d96, run in a git worktree, passed 2886 tests in 523 suites, after 106.806 seconds. Newer than the 1234-test count in F-build-03.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3025 tool","119471bb:L3030 tool","119471bb:L3037 agent"],"by":["claude-code"]} -->

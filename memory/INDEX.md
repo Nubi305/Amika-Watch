@@ -12,17 +12,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat) (finding, tools, 2026-12-13)
 - F-tools-48002 Run artifact zips cannot be downloaded from this session; job logs can (finding, tools, 2026-12-13)
 - F-tools-2601 screens_from_log.py decodes the screenshots in a job log (finding, tools, 2026-12-13)
+- F-tools-2506 column is not installed on this Linux PC (finding, tools, 2026-12-13)
+- F-tools-2505 Monitor timeout_ms is capped at 3600000 (finding, tools, 2026-12-13)
+- F-tools-2504 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
+- F-tools-2503 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
+- F-tools-2502 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-2403 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
-- F-tools-2402 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-1913 context-librarian save takes --kind, not --type (finding, tools, 2026-12-13)
 - F-tools-1912 Git index error when building a tree from a branch with uncommitted memory/ changes (finding, tools, 2026-12-13)
 - F-tools-1911 Re-dump a JSON fixture with the original formatting to keep the git diff small (finding, tools, 2026-12-13)
 - F-tests-97200 BrainLearnTests 'Cut reaches the engine's abort only while the learn call is in the governor' flakes under load (finding, tests, 2026-12-13)
 - F-tests-17707 63-1 tests catch the old wipe-end clearing (finding, tests, 2026-12-13)
-- F-tests-17706 WatchTurnInterleaving harness clock ticked only on tick steps (finding, tests, 2026-12-13)
-- F-tests-2402 FableReviewLearnStopTests.testLearnStopDoesNotAbortThePromptRead failed once under full-suite load (finding, tests, 2026-12-13)
-- F-tests-2401 lint_ui_links.py reports 0 direct link opens on the merged tree (ff427106) (finding, tests, 2026-12-13)
-- F-tests-1901 pytest -n auto is not available in amika-brain (finding, tests, 2026-12-13)
 
 ## Every entry
 
@@ -42,7 +42,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-014 Run the brief at the start of each day's work; open several notes with one show
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
-- `decisions.md`: 785 decisions
+- `decisions.md`: 801 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -828,6 +828,22 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-2622 Recall on the reviewer's blind set is recorded as a tracked count, not a merge bar
   - D-1529 Easy-setup largest Light audit: split into two parts, 2 s rest after the test's own drag, one-snapshot frame reads
   - D-1840 his-life D-470 (1): a decimal is one number in their lines and rows
+  - D-2500 Meaning vector of a long text: plain mean of the screen's window vectors; screen gate hook reported, not edited
+  - D-2501 Phone meaning vectors: the base encoder comes back from the screen file plus the factors, not the screen file as shipped
+  - D-2502 Phone meaning vectors use the base bge-small encoder; the crisis adapter's factors sit in their own file
+  - D-2503 Meaning's screen gate is one atomic count and the vector cache is a Mutex; no NSLock in async code
+  - D-2504 Meaning side measurement: an anchor found word for word in the fixture's asks is left out of scoring
+  - D-2505 Phone meaning: set 3 is the tracked number and is never tuned on; floor 0.65; set 2 meets the bar
+  - D-2506 Phone meaning: the ONE Compile waits for crisis-reach's read and the CrisisScreen hook
+  - D-2507 Phone meaning round 2: fill gives way to Talk/Text turns through a second gate count
+  - D-2508 Meaning ranking stays meaning-only; value forms are at most a tie-break (unsure)
+  - D-2509 Meaning encoder has no default gate; the app passes the crisis screen's own gate
+  - D-2510 phone-meaning: the app builds the meaning encoder in one place, on the crisis screen's own gate
+  - D-2512 The lead's word column imports her recall's scoring instead of copying it
+  - D-2513 The MemoryStore export line is added by phone-memory as its own commit after the meaning merge
+  - D-2514 A tripwire test keeps the meaning fill shut until the export blanks facts.vec
+  - D-2515 MeaningEncoder.vectors yields after each window
+  - D-2516 Phone-meaning: the screen-beside-meaning check is six lines; the heavy timing is release-only
 - `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -873,7 +889,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 155 findings
+- `findings/build.md`: 162 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1029,6 +1045,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-2604 Two swift test runs in AmikaCore at once wait on one SwiftPM lock
   - F-build-2605 NeedsYouDidNotKnow.honestLines is a Set, not an array
   - F-build-2606 couldNot in AmikaCore/Sources/AmikaCore/NeedsYou.swift ended in a call with no return:…
+  - F-build-2500 Release swift test: two MeaningTimingTests expressions failed to type-check and an async call lacked await
+  - F-build-2501 tools/meaning_probe.py needs the Bridge venv; system python3 has no scipy
+  - F-build-2502 test_notices_coverage fails when a built-at-build-time file is not named in THIRD_PARTY_NOTICES.md
+  - F-build-2503 Meaning round 1 gate: notices and test counts must include the meaning factors
+  - F-build-2504 Editing Swift files during swift test aborts the build
+  - F-build-2505 MeaningEncoder init: argument order matters to the Swift compiler
+  - F-build-2506 AmikaCore full swift test time on the phone-meaning tree
 - `findings/character.md`: 88 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1118,7 +1141,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1906 A lookbehind in the backstop's quote pattern fails the ICU-portable pattern test
   - F-character-1907 the streamed Lite path does not run the every-turn backstop
   - F-character-48000 Identity asks in the held-out set: raw model never claims to be human; the honesty rule fires on 24 of 32
-- `findings/ci.md`: 205 findings
+- `findings/ci.md`: 209 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1324,7 +1347,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-2600 After a merge that changes MindGovernor, an incremental AmikaCore build crashed swift test with signal 11; a clean .buil
   - F-ci-2601 check_guards bans ViewThatFits on iPhone views; the guard tests fail while one is present
   - F-ci-1512 Largest-Light easy-setup audit split: both parts pass on Compile 49065149830; placements still over 20 s
-- `findings/crisis.md`: 50 findings
+  - F-ci-2500 Compile 49059212581: core-mac stalled in the Meaning tests (SWIFT-TEST-STALLED)
+  - F-ci-2501 Compile probes run in the apple job, not core-mac
+  - F-ci-2502 Compile 49059212581 probes passed; apple job crash check printed no report
+  - F-ci-2503 Compile core-mac Swift test time varies from run to run on the same tests
+- `findings/crisis.md`: 51 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1375,6 +1402,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-48003 Crisis screen export for the Swift parity: --base takes the revision folder; only the default fp16 matches the pin
   - F-crisis-40 Journal fixes (crisis-reach 5a0c7748, pair join P4) change no decision on the blind sets, both ports; its branch also ca
   - F-crisis-2402 Round 57-3 (crisis card's hidden windows) has no UI test; only a wiring test reads the source
+  - F-crisis-2500 Phone-meaning round 1 tree: crisis screen parity unchanged, 0 decisions differ on every parity set
 - `findings/deed.md`: 51 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
@@ -1805,7 +1833,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-parity-1800 Swift PyRe has no back-reference replacement and no split
   - F-parity-1900 tools/parity-fuzz does not run on the current recall_care.repair
   - F-parity-1901 Regenerating the Swift parity vectors after rule edits
-- `findings/phone.md`: 46 findings
+- `findings/phone.md`: 51 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -1852,9 +1880,24 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-48009 Week eval records first-token time for the Swift brain only
   - F-phone-48010 phone-eval ad6c0d48: LEARN RAW line and about_him shared-predicate fix
   - F-phone-2600 LockScreenWords exists only on origin/claude/v15-speaks-first
+  - F-phone-2500 Meaning set 3 (blind, no shared words in 24 rows): recovered matches base in the nearest 8
+  - F-phone-2501 Meaning side measurement (round 2 prep): merged encoder fails the sincere-ask separation, recovered matches base
+  - F-phone-2502 Meaning side measurement (round 2 prep): base vs recovered ROC
+  - F-phone-2503 Keep her memory export carries the facts vec column
+  - F-phone-2504 Pinned mind GGUF downloads from huggingface.co on this PC; ollama.com is blocked
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
+- `findings/phone-meaning.md`: 9 findings
+  - F-phone-meaning-2500 Fill on her turns: gated fill keeps first sound near alone; ungated fill is 25.757 s
+  - F-phone-meaning-2501 Nudge table at the floor 0.523 (phone-meaning round 2)
+  - F-phone-meaning-2502 Veto-pair facts need 3 to 15 words; a 2-word fact gets through a first pass
+  - F-phone-meaning-2503 Meaning round 2 Linux release timing and memory (not the phone)
+  - F-phone-meaning-2504 Adding memory-see's forms to meaning set 3 makes it worse
+  - F-phone-meaning-2505 MeaningEncoder argument order is fixed by crisis-reach's tests
+  - F-phone-meaning-2506 Lead's word-ranking column on the meaning sets (tools/meaning_lead_words.py)
+  - F-phone-meaning-2507 The crisis card hook and gate.screen cannot wait on each other
+  - F-phone-meaning-2508 The vec column already exists in MemoryStore: from d3d03b4, not from phone-meaning
 - `findings/phone-memory.md`: 1 finding
   - F-phone-memory-17700 MemoryStore.learn: an unchanged rewrite moves a fact's time with no fact_history row
 - `findings/phone-mind.md`: 2 findings
@@ -1928,7 +1971,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-talk-2101 Stop 'in time' check failed on a loaded macOS runner
 - `findings/testing.md`: 1 finding
   - F-testing-48000 Deed-rule replays skip the brain's order of checks, so they miss life-question skips
-- `findings/tests.md`: 30 findings
+- `findings/tests.md`: 31 findings
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
   - F-tests-2100 Full AmikaCore suite under load: a 2 s verdict bound missed
   - F-tests-2101 A new Watch reply needs its tally raised in WatchReplyFenceTests
@@ -1959,7 +2002,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-17706 WatchTurnInterleaving harness clock ticked only on tick steps
   - F-tests-17707 63-1 tests catch the old wipe-end clearing
   - F-tests-1508 Easy-setup largest-size audit: one screen read per placement cut the notice time, but waiting for stillness and the setu
-- `findings/tools.md`: 96 findings
+  - F-tests-2500 test_phone_crisis_warmup.py fails when its pattern matches comment text
+- `findings/tools.md`: 102 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2040,7 +2084,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-1907 context-librarian checkpoint needs a summary argument
   - F-tools-2400 git revert refuses to run while memory/ notes are uncommitted
   - F-tools-2401 screens_from_log.py finds no screenshots in a raw gh run log; cut the job's lines first
-  - F-tools-2402 A chained sleep longer than the Bash limit is blocked (unsure)
   - F-tools-1806 A chained sleep is blocked even at 60 s
   - F-tools-1908 Python heredoc edit of amika-brain files fails when the anchor text has escaped quotes
   - F-tools-1909 Installing llama-cpp-python or the project's Linux llama.cpp build through Bash was refused by the auto-mode check
@@ -2056,6 +2099,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-2403 A chained sleep longer than the Bash limit is blocked (unsure)
   - F-tools-2600 check_all's AmikaCore step keeps only the last three lines of a failing swift test (unsure)
   - F-tools-2601 screens_from_log.py decodes the screenshots in a job log
+  - F-tools-2500 Meaning vectors: recovered bge-small finds 75/80 same-fact rows on a stranger's set (words 40/80)
+  - F-tools-2501 Meaning set 3 (stranger's, no-shared-word class): recovered 68/80 in the nearest 8, the same as base
+  - F-tools-2502 A chained sleep longer than the Bash limit is blocked (unsure)
+  - F-tools-2503 A chained sleep longer than the Bash limit is blocked (unsure)
+  - F-tools-2504 A chained sleep longer than the Bash limit is blocked (unsure)
+  - F-tools-2505 Monitor timeout_ms is capped at 3600000
+  - F-tools-2506 column is not installed on this Linux PC
 - `findings/voice.md`: 18 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
@@ -2086,4 +2136,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-watch-2100 Talk mode is picked on the iPhone, not the Watch
   - F-watch-2400 A control's intent opens the app only as an OpenIntent in both targets
   - F-watch-2600 Several default-style Buttons in one List row can all fire on one tap
-- `ARCHIVE.md`: 118 superseded or retired entries
+- `ARCHIVE.md`: 120 superseded or retired entries

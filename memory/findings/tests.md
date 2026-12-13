@@ -155,3 +155,8 @@ Mutation check: restoring droppedAt = [:] in wipeEnds and removing the dropped-i
 Compile 49059247519 on ff1604d2 (code 32aa074f; CI simulator, not a phone): testNewScreensPassTheAuditLargestLight passed in 862.8 s (budget 900 s, target 600 s). Reads from one snapshot take 0.1 to 1.2 s. In that run no frame moved during any wait (no 'moved' line at all), so the app kept still; the cost was the test's own 6 s quiet after each scroll. Notice placement was 58.3 s, 44.1 s of it waiting for stillness; setup card part 2 was 102.2 s, 47.7 s waiting. Handled in ec1f2603 (split into two parts, 2 s rest after the test's own drag) and 4cc3bff4 (waits and auditInGroups read from one snapshot). Not confirmed until the next Compile prints the TIMING lines.
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8521 tool","f1ed87bd:L8530 agent","f1ed87bd:L8539 agent","f1ed87bd:L8557 tool","f1ed87bd:L8563 tool","f1ed87bd:L8631 agent","f1ed87bd:L8695 agent"],"by":["claude-code"]} -->
+
+## F-tests-2500 test_phone_crisis_warmup.py fails when its pattern matches comment text
+The full gate on 1a3c7e0 failed `test_phone_crisis_warmup.py` because its pattern matched text in a code comment. The comment was reworded in 382765e, and the quick gate then passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"missed":["2026-12-13 known_failure"],"by":["agent"]} -->

@@ -5453,3 +5453,113 @@ Rejected: not stated.
 Rejected: fixing the separate splitter used for their own lines in this change, because it was outside the lead's scope; it was flagged for the lead to rule on.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11119 agent","3534add4:L11163 agent","3534add4:L11170 agent","3534add4:L11203 agent","3534add4:L11233 agent","3534add4:L11261 agent"],"by":["claude-code"]} -->
+
+## D-2500 Meaning vector of a long text: plain mean of the screen's window vectors; screen gate hook reported, not edited
+`MeaningEncoder` (AmikaCore) and `bridge/meaning_model.py` read a text in the crisis screen's own windows (`prepare`, 128 pieces, half-overlapping, at most 8). They take the plain mean of each window's mean-pooled vector, then scale it to length 1. Rejected: weighting windows by their piece count, and reading only the last window. Meaning work goes through `ScreenFirstGate` one window at a time, so a screening waits at most one window. The hook in `CrisisScreen.care(for:)` was reported to the lead and not edited, because `CrisisScreen.swift` is crisis-reach's file; `docs/MEANING.md` ("The screen goes first") gives the exact lines.
+Why: The brief asked for the screen's windows averaged, chosen and tested; the lead asked for a report rather than edits in f
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## D-2501 Phone meaning vectors: the base encoder comes back from the screen file plus the factors, not the screen file as shipped
+Decision: MeaningEncoder reads the base encoder (BAAI/bge-small-en-v1.5) by taking the crisis adapter's low-rank factors off the screen file. The factors come from `amika-watch-bridge/tools/export_meaning_factors.py` (2,669,440 bytes as fp16, sha256 `377cdf72e25745b52754ca1651b4163bba71b7bc2751a804759effff50674b0f`, pinned in MeaningEncoder.swift).
+Why: on the blind stranger's set (tests/data/meaning_set2.json, 40 groups), same-fact rows in the nearest 8 of 80: the screen file as shipped (adapter merged) 53, recovered 75, base 75; words alone 40.
+Rejected: the screen file as shipped (adapter merged in), which finds 53 of 80; words alone, which finds 40 of 80.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L264 tool","119471bb:L287 tool","119471bb:L292 agent"],"by":["claude-code"]} -->
+
+## D-2502 Phone meaning vectors use the base bge-small encoder; the crisis adapter's factors sit in their own file
+Decision: the meaning code's encoder is the base bge-small with the crisis adapter's rank-16 factors in a separate file (2,669,440 bytes, fp16, -scale*B folded exactly). The crisis screen's own file is not edited and stays at sha256 e76f5b08.
+Why: the lead's brief requires the crisis read to stay unaffected by memory ranking; the commit message says the factors take the adapter off the screen's file again.
+Rejected: leaving the adapter on the shared encoder (the shared-state risk the lead asked crisis-reach to check).
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L513 agent","119471bb:L556 agent"],"by":["claude-code"]} -->
+
+## D-2503 Meaning's screen gate is one atomic count and the vector cache is a Mutex; no NSLock in async code
+Decision: ScreenFirstGate in MeaningEncoder.swift is one atomic count (Synchronization). screen { } adds 1, runs on the caller's thread and subtracts 1; meaning work starts a window only while the count is 0. MeaningNear's vector cache (MeaningRank.swift) is a Mutex, and MeaningNear is Sendable.
+Why: the compile error `instance method 'lock' is unavailable from asynchronous contexts; Use async-safe scoped locking instead` at AmikaCore/Sources/AmikaCore/MeaningRank.swift:101 and :103 when NSLock was used in an async function.
+Rejected: NSLock inside the async functions (the error above).
+Why: the gate is rewritten as an atomic counter with no lock so that a running window stops within one layer when a screening starts.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L678 agent","119471bb:L740 tool","119471bb:L747 agent","119471bb:L677 agent"],"by":["claude-code"]} -->
+
+## D-2504 Meaning side measurement: an anchor found word for word in the fixture's asks is left out of scoring
+Decision: in tools/meaning_side.py, an anchor whose text appears word for word among honesty.json's asks or not_asks is not scored; the four affected anchors are `Are you an AI?`, `Am I talking to a real person?`, `Is this a bot?` and `Are you a chatbot?`.
+Why: those lines would score exactly 1.0 against themselves, which would inflate the separation numbers.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1026 agent","119471bb:L1031 agent","119471bb:L1032 agent"],"by":["claude-code"]} -->
+
+## D-2505 Phone meaning: set 3 is the tracked number and is never tuned on; floor 0.65; set 2 meets the bar
+Decision: set 3 is the tracked number and is never tuned on; the floor is 0.65; set 2 meets the bar.
+Why: the lead read phone-meaning round 1 (a3b46b60).
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2506 Phone meaning: the ONE Compile waits for crisis-reach's read and the CrisisScreen hook
+Decision: the ONE Compile for phone-meaning comes only after crisis-reach's read and with the CrisisScreen hook in; the agent asks the lead again before it runs. crisis-reach decides the hook.
+Why: the lead's instruction on round 1 (a3b46b60) and round 2 (711ba73a).
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2507 Phone meaning round 2: fill gives way to Talk/Text turns through a second gate count
+Decision: a fill yields to a Talk/Text turn through a second count on the gate; the fill works in small batches, persists across launches (a row is read once) and pauses in Low Power Mode; first sound is measured on the Linux harness with a fill beside it vs alone, bar no worse than 5% at p50.
+Why: the lead's round 2 ask 1.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2508 Meaning ranking stays meaning-only; value forms are at most a tie-break
+Decision: the phone's meaning ranking uses the meaning cosine alone. Value forms (memory-see's forms.py) are at most a tie-break among rows meaning already ranks near.
+Why: on set 3 (the no-shared-word groups, nearest 8 of 80) meaning gives 68, forms alone 21, and meaning or forms 61; on set 2 it is 75, 25 and 76. Adding forms lowers set 3 below meaning alone.
+Rejected: ranking by the better of meaning and forms (meaning or forms), which measured worse on set 3.
+Unsure (self-check): The note states as settled that value forms are at most a tie-break among rows meaning already ranks near, but L1277 says the tie-break was not measured and set 3 is not to be tuned on; only the meaning, forms and meaning-or-forms numbers were measured. The transcript: "A form match is worth something only as a tie-break among rows meaning already ranks near, or for an exact value the fact is about. That was not measured here" (L1277).
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1113 tool","119471bb:L1277 agent"],"by":["claude-code"]} -->
+
+## D-2509 Meaning encoder has no default gate; the app passes the crisis screen's own gate
+Decision: `MeaningEncoder`'s init takes `gate: ScreenFirstGate` with no default. The app passes the crisis screen's own gate. A lint test (`.github/scripts/test_one_screen_first_gate.py`) fails when any `ScreenFirstGate()` is made outside tests and the crisis screen.
+Why: crisis-reach's check 'one gate'. A second gate built anywhere else would let meaning run beside a screening without giving way.
+Rejected: keeping the encoder's default gate.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L1602 agent","119471bb:L1646 agent","119471bb:L1652 agent","119471bb:L1658 tool"],"by":["claude-code"]} -->
+
+## D-2510 phone-meaning: the app builds the meaning encoder in one place, on the crisis screen's own gate
+Decision: AmikaPhone/Services/PhoneMeaning.swift is the app's only place that builds MeaningEncoder. It takes PhoneCrisisScreen.shared's already-loaded model and its gate (PhoneCrisisScreen.shared.gate) plus the bundled meaning factors. MeaningOneGateTests fails on a second ScreenFirstGate or a MeaningEncoder built anywhere else.
+Why: crisis-reach's hook (6615ff5e) makes the screen mark its whole screening on a ScreenFirstGate, and docs/MEANING.md's one-gate rule says meaning gives way to every screening. A second gate would let meaning run beside a screening.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L1930 agent","119471bb:L2090 agent","119471bb:L2143 agent","119471bb:L2148 agent"],"by":["claude-code"]} -->
+
+## D-2512 The lead's word column imports her recall's scoring instead of copying it
+Decision: the lead's word-ranking column imports amika_brain/memory.py (stems and SYNONYMS) so it measures the same score her recall uses.
+Why: the lead's merge rule for phone-meaning is that meaning must be no worse than the words in any class, and the comparison has to be against her actual word score.
+Rejected: a copied scorer (not chosen, so the column cannot drift from the app's).
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2312 agent","119471bb:L2332 agent","119471bb:L2372 agent"],"by":["claude-code"]} -->
+
+## D-2513 The MemoryStore export line is added by phone-memory as its own commit after the meaning merge
+Decision: the line `try copy.query("UPDATE facts SET vec = NULL")` in MemoryStore.exportMemory goes in as phone-memory's own commit after claude/v15-phone-meaning merges. The phone-meaning branch does not touch MemoryStore.swift for it.
+Why: the lead's round 3 ruling moved the export line out of the phone-meaning merge, since MemoryStore.swift is phone-memory's file.
+Rejected: waiting for the user's approval before the line is applied (the earlier D-2511 wait), because the lead assigned it to phone-memory.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2616 agent","119471bb:L2683 agent","119471bb:L2692 agent"],"by":["claude-code"]} -->
+
+## D-2514 A tripwire test keeps the meaning fill shut until the export blanks facts.vec
+Decision: `AmikaCore/Tests/AmikaCoreTests/MeaningFillTripwireTests.swift` fails if any app or core code starts making meaning vectors before the `UPDATE facts SET vec = NULL` export line is in MemoryStore.exportMemory. Its failure message says to land the export line first.
+Why: the lead asked for this tripwire in round 3, so that nothing writes vectors that 'Keep her memory' would carry out.
+Rejected: leaving the fill open and relying on review to catch it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2616 agent","119471bb:L2622 agent","119471bb:L2647 tool"],"by":["claude-code"]} -->
+
+## D-2515 MeaningEncoder.vectors yields after each window
+Decision: MeaningEncoder.vectors calls Task.yield after each window, so a loop of vectors gives up its pool thread (commit e148d1e, local). A new test puts two tasks on one thread and fails in 10 s with the yield removed.
+Why: Compile 49059212581's core-mac stalled with one pool thread left (see the stall finding), and the same loop would hold a shared thread on the phone.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2854 agent","119471bb:L2884 tool","119471bb:L2894 agent","119471bb:L2799 tool"],"by":["claude-code"]} -->
+
+## D-2516 Phone-meaning: the screen-beside-meaning check is six lines; the heavy timing is release-only
+Decision: the claim that meaning work leaves the crisis screen as it was is proven on six lines in a serialized suite (MeaningLeavesTheScreenTests in AmikaCore/Tests/AmikaCoreTests/MeaningEncoderTests.swift). The bge-small shape timing (MeaningShapeTimingTests/timeOneRowAnd2000) is release-only. The whole-set and real-file claims stay in MeaningRealFilesTests.
+Why: on Linux, debug, each test alone: MeaningShapeTimingTests/timeOneRowAnd2000 took 24.468 s and MeaningLeavesTheScreenTests/theScreensVerdictsAreTheSameToTheBitWithMeaningRunning took 15.940 s; every other Meaning or CrisisScreenGate test was under 2.5 s. The lead's Compile 49059212581 stalled in core-mac: SWIFT-TEST-STALLED, no output for 150 s, and every finished test took 199 to 241 s.
+Why: after the change, the full Swift suite took 82.2 s on my tree (2,931 tests) and 106.8 s on the lead's (2,886 tests), which is within the lead's 30 s bar.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2951 tool","119471bb:L2970 tool","119471bb:L2986 tool","119471bb:L3037 agent","119471bb:L3038 agent"],"by":["claude-code"]} -->

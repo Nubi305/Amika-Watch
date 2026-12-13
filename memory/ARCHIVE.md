@@ -1058,3 +1058,25 @@ On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket A
 **Superseded 2026-12-13:** replaced by F-ci-2600 (from branch claude/v15-needs-you)
 
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["722d2df1:L5170 agent","722d2df1:L5182 tool","722d2df1:L5243 agent","722d2df1:L5244 agent","722d2df1:L5252 agent","722d2df1:L5262 agent","722d2df1:L5278 tool","722d2df1:L5289 tool"],"by":["claude-code"]} -->
+
+## D-2511 Export change in MemoryStore.swift waits for the user's approval; not applied by the phone-meaning session
+Decision: the one-line change to MemoryStore's export (UPDATE facts SET vec = NULL) is not applied by the phone-meaning session. Status 2026-12-13: phone-meaning head c0466e67 is pushed (full gate passed on eb1efe9, Swift 2924); its Compile is held until the user approves the change. The diff and tests are in /tmp/claude-0/s/704288981835/scratchpad/r3/ (memorystore_line.diff, MeaningKeepMemoryTests.swift). Why: the permission system refused the edit because the file is not this session's; the go-ahead came from another session.
+Why: the Compile is held because the lead wants it run on the final code, which includes the `MemoryStore.swift` export line.
+
+**Superseded 2026-12-13:** The lead's round 3 ruling (L2616) moved the export line to phone-memory's own commit after the merge; the user's approva
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent","claude-code"]} -->
+
+## F-tools-2402 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows ch…
+
+**Superseded 2026-12-13:** replaced by F-tools-2503 (from branch claude/v15-phone-meaning)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["8bf8fdb8:L2397 agent","8bf8fdb8:L2531 agent"],"by":["claude-code"]} -->

@@ -457,6 +457,15 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
     active playback (13,860), Talk held on the wake mic's mode (13,474), and holders on an inactive session after a
     system deactivation (38,132, until the next acquire). None of them deactivates an idle session or one under a
     holder; what they do to sound on a real Watch is not measured.
+- **Meaning vectors miss some rows that share no word (phone-meaning, docs/MEANING.md; not in the app's memory yet,
+  nothing calls them):** on a stranger's blind set (set 3, written before any tuning, never tuned on), the encoder
+  finds 68 of 80 same-fact rows in the nearest 8 (bar 72, missed; equal to the plain model, so the factors file loses
+  nothing). Rows that share no word with the ask: 15 of 24. Missed by kind: a team's nickname for its name 0 of 2 and
+  a clock time in words 0 of 2, so 0 of 4 together; unit conversions 2 of
+  4; numbers in words or pairs 2 of 4; a named day for a date 3 of 4. Today's word ranking (her recall's score) on the
+  same set: 47 of 80, and 2 of the 24 no-shared-word rows; meaning is no worse in any class. Adding value forms
+  (memory-see's) made it worse (61 of 80), so they are not combined. Meaning only ranks and offers; it never removes or
+  files anything (D-451).
 
 ## Not measured
 

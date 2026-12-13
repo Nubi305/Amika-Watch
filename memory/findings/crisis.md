@@ -300,3 +300,8 @@ Why: D-469 put the journal fixes first and D-429 wants the lead's own blind scor
 The crisis card's cover hides windows the scene adds while the card is up (reviewer round 57-3). No UI test covers this; only a wiring test reads the source text, and fable-review-app's NIT 61-2 says so. Not measured on Mac or simulator. The KNOWN_ISSUES entry stays 'fixed by reading'. Its NIT 61-1 (quieted holds windows strongly until Done) also stays.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4056 agent","8bf8fdb8:L4216 agent"],"by":["claude-code"]} -->
+
+## F-crisis-2500 Phone-meaning round 1 tree: crisis screen parity unchanged, 0 decisions differ on every parity set
+On the phone-meaning round 1 tree (d5ccca2), the Swift crisis screen read from the pinned file matched Python on every set: CRISIS_SCREEN_PARITY 366 lines, 0 differ, largest P(card) difference 0.0009; CRISIS_SCREEN_ROUTE_PARITY 729 lines (routed 729), 0 differ; CRISIS_SCREEN_CLOSER_PARITY 900 lines (closer route 360), 0 differ, largest 0.0007; CRISIS_SCREEN_SENTENCES_PARITY off, last1 and pair 846 lines each, 0 differ, largest 0.000002. CRISIS_SCREEN_LONG 320 lines, turn before clear: card 39 of 40, false cards 4 of 40. Measured on this Linux PC, not the phone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L532 tool"],"by":["claude-code"]} -->

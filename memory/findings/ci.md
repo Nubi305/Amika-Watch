@@ -1116,3 +1116,23 @@ On claude/v15-phone-turn at 23a5b37 (merge of phone-mind's MindGovernor ticket A
 Compile 49065149830 on 791e2b3e is green (apple and core-mac). testNewScreensPassTheAuditLargestLightNotice passed in 385 s and testNewScreensPassTheAuditLargestLightSetup in 497 s (target 500 s; the split test was 863 s before). Four placements were over the 20 s target: notice 35.7 s, closing the notice in the setup part 38.8 s, first setup card part 22.9 s, second setup card part 33.3 s. No element needed the old one-by-one search, and no 2 s wait let a late shift through. Cause: the page must move 120 to 960 pt, but each drag moves at most 300 pt and costs about 2.6 s, plus 2 s rest and reads. The first wait after a page appears adds 6 s. Shorter reads (0.2 s each) are no longer the cost.
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L8920 tool","f1ed87bd:L8925 agent","f1ed87bd:L8930 tool","f1ed87bd:L8940 agent"],"by":["claude-code"]} -->
+
+## F-ci-2500 Compile 49059212581: core-mac stalled in the Meaning tests (SWIFT-TEST-STALLED)
+core-mac's 'AmikaCore swift test (watched)' printed SWIFT-TEST-STALLED no output for 150 s, 402 s into the run, and the job was stopped. The sample showed the test process with the main thread and one pool thread; the pool thread was in ScreenFirstGate.step (MeaningEncoder.swift:79) under MeaningEncoder.vectors, in a loop that never gave up its thread. The lead's Compile 49059129551 ran the same suite in 164 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2799 tool","119471bb:L2837 tool","119471bb:L2849 tool","119471bb:L2830 tool"],"by":["claude-code"]} -->
+
+## F-ci-2501 Compile probes run in the apple job, not core-mac
+In compile.yml the probe named on the last line of docs/compile/REQUEST.md runs in the apple job; core-mac runs AmikaCore swift test (watched) through .github/scripts/swift_test_watch.sh. The agent first named core-mac as the probe job without checking; reading compile.yml corrected it. Probe results in 49059212581: CrisisUITests/testCrisisCardShowsBesideHerReplyAndPassesTheAudit passed in 192.153 s; WaysInUITests/testTheCrisisCardOverFirstRunAndDoneReturnsToIt passed in 30.727 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2912 tool","119471bb:L2916 agent","119471bb:L2917 agent","119471bb:L2925 tool"],"by":["claude-code"]} -->
+
+## F-ci-2502 Compile 49059212581 probes passed; apple job crash check printed no report
+Compile 49059212581 apple job: the probe 'Crisis card beside her reply' passed in 192.153 s and 'card over first run' passed in 30.727 s. The crash step printed `CRASH-NONE no AmikaPhone report in /Users/runner/Library/Logs/DiagnosticReports since 1797130812`. compile.yml does not print the .ipa size.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3047 agent","119471bb:L3053 tool","119471bb:L3060 tool"],"by":["claude-code"]} -->
+
+## F-ci-2503 Compile core-mac Swift test time varies from run to run on the same tests
+On 2026-12-13 the same AmikaCore tests took 146.6 to 213.8 s in other green core-mac runs and 242.986 s in Compile 49064985846 (build 373 s, against 297 s in the lead's run 49059129551, which took 163.963 s). A single run is not a bar. The core-mac log has no per-test times, so the extra time cannot be attributed to one test from the log.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3129 tool","119471bb:L3138 tool"],"by":["claude-code"]} -->
