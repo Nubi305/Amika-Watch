@@ -505,3 +505,34 @@ After re-recording recall_sets.json for 54b, a diff keyed by set, kind, id and t
 his-life binding (4ac2f951) and round 54b pushed as 91414f61 on claude/v15-his-life (branch head ccc4f7f7 per the report). Gate green (check_all35 ALL PASSED). On a new stranger's 50: made-up values from unrelated numbers 0 of 20 (before 17); right derived values lost 5 of 30 (before 15; bar 6). Reported to the lead, who reviews 54b before 54c is built.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-1834 54c is built only after the lead reviews 54b
+Decision: 54c (D-461, no-'my' value asks) is not built until the lead says the 54b review is back; 54b's code sha 91414f61 is reviewed and rerun first.
+Why: the lead set the order: "finish 54b first, and its sha goes to the reviewer" and "54c comes after 54b is reviewed".
+Rejected: building 54c on the same branch before the review.
+Why: the lead counts questions with and without "my" together, so 54c is judged on its new set (all without "my") together with the earlier set of 20, which has "my" in every question.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L10247 agent","3534add4:L10285 agent"],"by":["claude-code"]} -->
+
+## D-1835 Two numbers on one unrelated line no longer count as a derived value
+Decision: in the 54b binding, two numbers on a single line that shares no key with his ask do not count, so the made-up value is not allowed to stand.
+Why: a score like "lost 3-9" would let "He's 12 now" pass.
+Rejected: not stated beyond the agent's own choice; the lead's rule did not cover it (flagged to the lead as a choice beyond the rule).
+Why: the reviewer flagged made-up values built from unrelated numbers as a must-fix; before this change 17 of 20 such values stood, and now none do (0 of 20).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L10329 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1835 Round 54c stranger set (no 'my' asks) measured before any change on 91414f61
+Stranger set tests/fixtures/his_life_nomy54c.json (95 cases; no question uses my, I, me, mine or our). Measured on today's code (54b): wrong values with no 'my' cut 1 of 20 (gate open on 2, made-up stays 19); right values changed 0 of 15 (gate open 0); general-knowledge questions sharing a word with something he said changed 0 of 20 (gate open 0); ordinary questions matching nothing changed 0 of 40 (gate open 0). So almost no such question reaches recall care today; that is the gap 54c targets.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10272 tool","3534add4:L10277 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1836 'phone' is a stop word, so a phone-cost line matches no ask
+After 54b, on the values set, right values changed rose from 3 to 4 of 20. The cause: 'phone' is a stop word, so "My phone is 30 a month" matches nothing in his question. Three more right values are now cut because their numbers sit in lines that share no word with the question.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10329 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1837 Fifth stranger's set after 54b: right values changed 1 to 3 of 20
+Measured after 54b (91414f61) on the fifth stranger's set, read once and not tuned on: right values changed 1 to 3 of 20, over round 54's bar of 2. This is a new count after 54b; F-his-life-1827 (5 to 1 of 20) was measured before the binding change.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10329 agent"],"by":["claude-code"]} -->
