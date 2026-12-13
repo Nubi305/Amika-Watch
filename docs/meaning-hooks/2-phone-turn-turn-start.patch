@@ -1,0 +1,63 @@
+diff --git a/AmikaCore/Sources/AmikaCore/BrainOnIPhone.swift b/AmikaCore/Sources/AmikaCore/BrainOnIPhone.swift
+index 18fb46b..5d68081 100644
+--- a/AmikaCore/Sources/AmikaCore/BrainOnIPhone.swift
++++ b/AmikaCore/Sources/AmikaCore/BrainOnIPhone.swift
+@@ -273,9 +273,12 @@ public enum BrainOnIPhone {
+     /// her model, and the crisis screen the app screens with (its verdict is made once a turn, before the hands).
+     /// After a restart her name for him is the one he told her before (brain.py's start: the "name" fact).
+     public static func turn(persona: BrainPersona, store: MemoryStore, model: BrainModel, screen: BrainCrisisScreen,
+-                            maxTurns: Int = 12, learnsAtKeep: Bool = true, clock: @escaping () -> BrainClock) -> BrainPhoneTurn {
++                            maxTurns: Int = 12, learnsAtKeep: Bool = true,
++                            proposer: (@Sendable (String, Duration) async -> [MemoryProposal])? = nil,
++                            clock: @escaping () -> BrainClock) -> BrainPhoneTurn {
+         if persona.userName.isEmpty { persona.userName = BrainPersona.plainName(store.statedNameFact()) }
+         let memory = MemoryStoreBrainMemory(store: store, learnsAtKeep: learnsAtKeep)
++        memory.proposer = proposer  // meaning's rows for recall (docs/MEANING.md); nil: words alone
+         let session = BrainSession(persona: persona, memory: memory, model: model,
+                                    maxTurns: maxTurns, clock: clock)
+         return BrainPhoneTurn(session: session, screen: screen)
+diff --git a/AmikaCore/Sources/AmikaCore/BrainTurn.swift b/AmikaCore/Sources/AmikaCore/BrainTurn.swift
+index 87b9690..71817ff 100644
+--- a/AmikaCore/Sources/AmikaCore/BrainTurn.swift
++++ b/AmikaCore/Sources/AmikaCore/BrainTurn.swift
+@@ -46,6 +46,10 @@ public protocol BrainMemory: AnyObject {
+     /// What she remembers that fits `text` (memory.py `recall`): `note` for her own note, `mark` false for a turn
+     /// the Bridge may still drop (no follow-up is marked asked).
+     func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool) -> BrainRecalled
++    /// Rows meaning proposes for `text` (docs/MEANING.md, the wiring), waited for at most `within`; [] when none.
++    func proposals(for text: String, within: Duration) async -> [MemoryProposal]
++    /// `recall` with meaning's proposals, taken only from the budget the word ranking leaves ([]: `recall` itself).
++    func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool, proposed: [MemoryProposal]) -> BrainRecalled
+     /// The newest turns she kept, oldest first (memory.py `recent_turns`): her history after a restart.
+     func recentTurns(_ maxTurns: Int) -> [BrainKeptTurn]
+     /// Keep a finished turn (brain.py `_archive`: `add_turn`, and for a Talk what his words tell). Returns the name
+@@ -67,6 +71,10 @@ extension BrainMemory {
+     }
+     public func cut(_ turnId: String, reply: String, raw: String) {}
+     public func drop(_ turnId: String) {}
++    public func proposals(for text: String, within: Duration) async -> [MemoryProposal] { [] }
++    public func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool, proposed: [MemoryProposal]) -> BrainRecalled {
++        recall(text, maxTurns: maxTurns, note: note, mark: mark)
++    }
+ }
+ 
+ /// Her model, as her turn uses it (phone-mind owns what is behind it): her reply to the prompt, as it is written.
+@@ -114,6 +122,8 @@ struct EmptyReply: Error {}
+ 
+ /// Her conversation on this device: her persona, her history window, and the turn (brain.py `AmikaBrain`).
+ public final class BrainSession {
++    /// How long recall waits for meaning's proposals before it goes by words alone (docs/MEANING.md: B, measured).
++    public static let meaningWait: Duration = .milliseconds(60)
+     public let persona: BrainPersona
+     public let memory: BrainMemory
+     public let model: BrainModel
+@@ -223,7 +233,8 @@ public final class BrainSession {
+         let kind = proactive ? "note" : "talk"
+         history = Array(history.suffix(4 * maxTurns))  // brain.py `_drop_unprotected`: only the newest matter
+         emit(.begin(proactive: proactive))
+-        let recall = memory.recall(text, maxTurns: maxTurns, note: proactive, mark: !provisional)
++        let proposed = proactive ? [] : await memory.proposals(for: text, within: BrainSession.meaningWait)
++        let recall = memory.recall(text, maxTurns: maxTurns, note: proactive, mark: !provisional, proposed: proposed)
+         let cut = proactive ? "" : cutNote
+         if !proactive { cutNote = "" }
+         let fullContext = [BrainContextGuard.guarded(context).pyStrip(), cut, recall.block].filter { !$0.isEmpty }.joined(separator: "\n\n")

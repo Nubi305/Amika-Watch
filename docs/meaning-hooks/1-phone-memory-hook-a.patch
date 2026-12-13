@@ -1,0 +1,160 @@
+diff --git a/AmikaCore/Sources/AmikaCore/BrainMemoryStore.swift b/AmikaCore/Sources/AmikaCore/BrainMemoryStore.swift
+index a111703..a354ec9 100644
+--- a/AmikaCore/Sources/AmikaCore/BrainMemoryStore.swift
++++ b/AmikaCore/Sources/AmikaCore/BrainMemoryStore.swift
+@@ -21,6 +21,20 @@ public final class MemoryStoreBrainMemory: BrainMemory {
+         return BrainRecalled(block: found.block(), followUp: found.followUp)
+     }
+ 
++    /// Meaning's proposer (docs/MEANING.md, the wiring): nil, no proposals, is today's recall. The app sets it.
++    public var proposer: (@Sendable (String, Duration) async -> [MemoryProposal])?
++
++    public func proposals(for text: String, within: Duration) async -> [MemoryProposal] {
++        await proposer?(text, within) ?? []
++    }
++
++    public func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool, proposed: [MemoryProposal]) -> BrainRecalled {
++        guard let found = try? store.recall(text, skipRecent: maxTurns, note: note, mark: mark, proposed: proposed) else {
++            return BrainRecalled()
++        }
++        return BrainRecalled(block: found.block(), followUp: found.followUp)
++    }
++
+     /// memory.py `recent_turns`, oldest first.
+     public func recentTurns(_ maxTurns: Int) -> [BrainKeptTurn] {
+         ((try? store.recentTurns(maxTurns)) ?? []).map {
+diff --git a/AmikaCore/Sources/AmikaCore/MemoryStore.swift b/AmikaCore/Sources/AmikaCore/MemoryStore.swift
+index ee77de3..85c7e00 100644
+--- a/AmikaCore/Sources/AmikaCore/MemoryStore.swift
++++ b/AmikaCore/Sources/AmikaCore/MemoryStore.swift
+@@ -41,6 +41,13 @@ public struct MemoryThread: Equatable, Sendable {
+     public var settledAt: Double?
+ }
+ 
++/// A row meaning proposes for recall (docs/MEANING.md, the wiring): its fact key and its closeness to the ask.
++public struct MemoryProposal: Equatable, Sendable {
++    public let key: String
++    public let closeness: Float
++    public init(key: String, closeness: Float) { (self.key, self.closeness) = (key, closeness) }
++}
++
+ /// What recall gives her context for one message (memory.py `Recall`).
+ public struct MemoryRecall: Equatable, Sendable {
+     public var facts: [String]
+@@ -1306,7 +1313,8 @@ public final class MemoryStore: @unchecked Sendable {
+     /// in her history. `note`: she speaks first (a note): a thread comes up only through its follow-up line. `mark`:
+     /// false looks without marking the thread asked.
+     public func recall(_ message: String, skipRecent: Int = 12, maxFacts: Int = 12, maxMoments: Int = 2,
+-                       budgetTokens: Int? = nil, note: Bool = false, mark: Bool = true) throws -> MemoryRecall {
++                       budgetTokens: Int? = nil, note: Bool = false, mark: Bool = true,
++                       proposed: [MemoryProposal] = []) throws -> MemoryRecall {
+         lock.lock(); defer { lock.unlock() }
+         let budget = budgetTokens ?? self.budgetTokens
+         let now = clockFunction()
+@@ -1489,6 +1497,13 @@ public final class MemoryStore: @unchecked Sendable {
+                 used += MemoryRules.tokens(moment) + 1
+             }
+         }
++        // Meaning's proposals (docs/MEANING.md): only from the budget the word ranking and the moments leave, never in
++        // a word row's place (a proposed line that holds a chosen one is left out); none, the default, is today's recall.
++        for p in proposed.sorted(by: { $0.closeness != $1.closeness ? $0.closeness > $1.closeness : $0.key < $1.key }) {
++            guard let id = index.byKey[p.key], !out.contains(id), !index.core.contains(id), let f = entries[id]?.fact,
++                  !chosen.contains(where: { Py.contains(bare(f.text), $0.bare) }) else { continue }
++            _ = take(f)
++        }
+         // Asked about food, what he can't eat comes first, then what he only dislikes
+         let ordered = chosen.map(\.fact).enumerated().sorted { a, b in
+             let fa = a.element, fb = b.element
+@@ -1509,6 +1524,25 @@ public final class MemoryStore: @unchecked Sendable {
+         return MemoryRecall(facts: ordered.map { lines[$0.key]! }, moments: moments, followUp: followUp)
+     }
+ 
++    /// Meaning's vectors kept with their facts (docs/MEANING.md): text to vector, for MeaningNear.seed at launch.
++    public func factVectors() throws -> [String: [Float]] {
++        lock.lock(); defer { lock.unlock() }
++        var out: [String: [Float]] = [:]
++        for row in try read("SELECT text, vec FROM facts WHERE vec IS NOT NULL") {
++            guard let text = row[0].text, case .blob(let bytes) = row[1], bytes.count % 4 == 0 else { continue }
++            out[text] = bytes.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
++        }
++        return out
++    }
++
++    /// Writes each vector to the facts whose text is still the one it was read from (a fact changed since keeps NULL).
++    public func saveVectors(_ pairs: [(text: String, vector: [Float])]) throws {
++        lock.lock(); defer { lock.unlock() }
++        for p in pairs {
++            _ = try write("UPDATE facts SET vec = ? WHERE text = ?", [.blob(p.vector.withUnsafeBytes { [UInt8]($0) }), .text(p.text)])
++        }
++    }
++
+     // MARK: counts, wipe, Delete All, import
+ 
+     public func counts() throws -> (turns: Int, facts: Int) {
+diff --git a/AmikaCore/Tests/AmikaCoreTests/MemoryParityTests.swift b/AmikaCore/Tests/AmikaCoreTests/MemoryParityTests.swift
+index 3cb877a..58802f7 100644
+--- a/AmikaCore/Tests/AmikaCoreTests/MemoryParityTests.swift
++++ b/AmikaCore/Tests/AmikaCoreTests/MemoryParityTests.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import Synchronization
+ import Testing
+ @testable import AmikaCore
+ 
+@@ -74,6 +75,10 @@ struct MemoryParityTests {
+         }
+     }
+ 
++    /// Recorded recalls asked again with every fact proposed: how many, how many lines meaning added, and any that lost
++    /// a word row, a moment or the follow-up (none may).
++    static let proposals = Mutex<(calls: Int, added: Int, displaced: [String])>((0, 0, []))
++
+     struct Tally {
+         var compared = 0, rows = 0, returns = 0, functions = 0, embedSkipped = 0, notApplicable = 0, mismatches: [String] = []
+         mutating func fail(_ message: String) { mismatches.append(message) }
+@@ -199,9 +204,24 @@ struct MemoryParityTests {
+         case "facts":
+             return .array(try store.facts().map(json))
+         case "recall":
+-            return json(try store.recall(a.str("message") ?? "", skipRecent: a.int("skip_recent") ?? 12, maxFacts: a.int("max_facts") ?? 12,
+-                                         maxMoments: a.int("max_moments") ?? 2, budgetTokens: a.int("budget_tokens"),
+-                                         note: a.bool("note") ?? false, mark: a.bool("mark") ?? true))
++            // Meaning's proposals never displace (docs/MEANING.md, the wiring): every fact proposed, before the recorded
++            // call (mark false: nothing written), keeps each line, moment and follow-up the call itself gives.
++            let message = a.str("message") ?? "", skip = a.int("skip_recent") ?? 12, most = a.int("max_facts") ?? 12
++            let moments = a.int("max_moments") ?? 2, budget = a.int("budget_tokens"), note = a.bool("note") ?? false
++            let all = try store.facts().enumerated().map { MemoryProposal(key: $0.element.key, closeness: Float(($0.offset * 7919) % 101) / 100) }
++            let proposed = try store.recall(message, skipRecent: skip, maxFacts: most, maxMoments: moments, budgetTokens: budget,
++                                            note: note, mark: false, proposed: all)
++            let found = try store.recall(message, skipRecent: skip, maxFacts: most, maxMoments: moments, budgetTokens: budget,
++                                         note: note, mark: a.bool("mark") ?? true)
++            Self.proposals.withLock {
++                $0.calls += 1
++                $0.added += proposed.facts.count - found.facts.count
++                let lost = found.facts.filter { !proposed.facts.contains($0) }
++                if !lost.isEmpty || proposed.moments != found.moments || proposed.followUp != found.followUp {
++                    $0.displaced.append("\(message.prefix(80)): lost \(lost.prefix(2))")
++                }
++            }
++            return json(found)
+         case "counts":
+             let c = try store.counts()
+             return .object(["turns": .number(Double(c.turns)), "facts": .number(Double(c.facts))])
+@@ -385,6 +405,9 @@ struct MemoryParityTests {
+         let tally = try MemoryParityTests.run("brain")
+         #expect(tally.compared > 1000)
+         #expect(tally.mismatches.count == 0)
++        let p = Self.proposals.withLock { $0 }
++        print("MEMORY-PROPOSALS \(p.calls) recalls asked again with every fact proposed; \(p.added) lines added; \(p.displaced.count) displaced")
++        #expect(p.calls > 0 && p.displaced.isEmpty, "\(p.displaced.prefix(5))")
+     }
+ 
+     @Test("the week, follow-up and memory-long evals: every call and every row the same as memory.py")
+@@ -392,5 +415,7 @@ struct MemoryParityTests {
+         let tally = try MemoryParityTests.run("evals")
+         #expect(tally.compared > 1000)
+         #expect(tally.mismatches.count == 0)
++        let p = Self.proposals.withLock { $0 }
++        #expect(p.calls > 0 && p.displaced.isEmpty, "\(p.displaced.prefix(5))")
+     }
+ }
