@@ -422,3 +422,8 @@ fable-review-core reviewed crisis-reach 6a871d1e with the files of its last read
 Probe on lead fdfd29cb: 79 of 900 Swift turns trap, all in BrainRecallCare.numbers (also reached via deed care), 0 traps elsewhere; 0 port differences on 821 turns; direct calls 14,168 with 0 traps. Write-up in commit 18e29700. Waiting on the lead's his-life number-reader fix sha for a rerun.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-phone-1101 phone-turn Lite draft 5d42aa78: a false claim shows in the streamed draft and is later removed
+Set: docs/reviews/tests-on-phone-turn/lite-draft/FableLiteDraftTests.swift, run on Linux (Swift 6.2.4) on 5,600 seeded streams. LD-1: on one class, her false claim showed in the streamed draft in 355 of 400 streams, because a quote opened in that sentence and closed in a later one. LD-2: half of a quoted span showed and the finished answer lacked it (333 of 400); in 162 the draft froze to the end of the stream. The added honest line never showed early and no sentence-shaped denial showed, in 0 of 5,600. Not measured: how often a real model writes this shape, a real phone, Foundation Models' real snapshots, and macOS.
+
+<!-- librarian {"since":"2026-12-13","evidence":["73015b50:L7441 tool","73015b50:L7449 tool"],"by":["claude-code"]} -->
