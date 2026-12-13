@@ -308,14 +308,18 @@ func screenVerdictBits(_ model: CrisisScreenModel, _ texts: [String]) -> [UInt32
 /// crisis-reach's checks, on the made-up files (the real ones: MeaningRealFilesTests): the screen's verdicts are the
 /// same to the bit with meaning work present and running beside it, its arrays are not changed, it gets no factors
 /// (its layers' `low` stays empty), and the encoder reads the screen's arrays where they are (no copy).
-@Suite("Meaning work leaves the crisis screen as it was")
+/// Six lines, serialized: these run the encoder beside the screen in a debug build on core-mac, so they prove the
+/// claim on the fewest lines (Compile 49059212581 stalled on the whole set). Every line of the set, and the real files:
+/// MeaningRealFilesTests.theScreensVerdictsAreTheSameToTheBit (release, the real files, 222 texts).
+@Suite("Meaning work leaves the crisis screen as it was", .serialized)
 struct MeaningLeavesTheScreenTests {
+    static let lines = 6
     @Test func theScreensArraysAndLayersAreUnchangedAndShared() async throws {
         let (encoder, fixture) = try tinyMeaning()
         let model = encoder.model
         let before = screenArrayBits(model)
         #expect(model.layers.allSatisfy { [$0.qkv, $0.out, $0.ff1, $0.ff2].allSatisfy { $0.low.isEmpty } })
-        _ = try await encoder.vectors(fixture.texts.map(\.text))
+        _ = try await encoder.vectors(Array(fixture.texts.map(\.text).prefix(Self.lines)))
         #expect(screenArrayBits(model) == before)
         #expect(model.layers.allSatisfy { [$0.qkv, $0.out, $0.ff1, $0.ff2].allSatisfy { $0.low.isEmpty } })
         #expect(encoder.layers.allSatisfy { [$0.qkv, $0.out, $0.ff1, $0.ff2].allSatisfy { !$0.low.isEmpty } })
@@ -331,7 +335,7 @@ struct MeaningLeavesTheScreenTests {
         let fixture = try JSONDecoder().decode(MeaningFixture.self,
                                                from: Data(contentsOf: meaningFixtureURL("meaning/tiny_vectors", "json")))
         let screenURL = try meaningFixtureURL("crisis_screen/tiny", "bin")
-        let texts = fixture.texts.map(\.text)
+        let texts = Array(fixture.texts.map(\.text).prefix(Self.lines))
         // Read with no meaning code built at all.
         let alone = try CrisisScreenModel.load(contentsOf: screenURL, expectedSHA256: fixture.screen_sha256)
         let expected = screenVerdictBits(alone, texts)
@@ -354,6 +358,6 @@ struct MeaningLeavesTheScreenTests {
         // And through CrisisScreen, the object the app asks.
         let screen = CrisisScreen(model: model, clock: { Date(timeIntervalSince1970: 0) })
         let plain = CrisisScreen(model: alone, clock: { Date(timeIntervalSince1970: 0) })
-        for text in texts.prefix(60) { #expect(screen.care(for: text) == plain.care(for: text)) }
+        for text in texts { #expect(screen.care(for: text) == plain.care(for: text)) }
     }
 }

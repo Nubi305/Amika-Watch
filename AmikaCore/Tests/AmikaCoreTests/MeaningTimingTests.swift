@@ -15,6 +15,11 @@ import Testing
 // (Accelerate may use more on Apple platforms; VECLIB_MAXIMUM_THREADS=1 holds it to one).
 
 private let meaningEnvironment = ProcessInfo.processInfo.environment
+#if DEBUG
+private let meaningDebugBuild = true
+#else
+private let meaningDebugBuild = false
+#endif
 
 #if DEBUG
 private let meaningBuild = "debug"
@@ -288,7 +293,10 @@ enum MeaningShape {
     }
 }
 
-@Suite("Meaning vectors: time on bge-small's shape (made-up weights)", .serialized)
+/// A measurement, not a unit test: release builds only, or MEANING_SHAPE_TIMING=1 (a debug build on core-mac timed
+/// 2,000 rows of bge-small's shape beside the whole suite in Compile 49059212581).
+@Suite("Meaning vectors: time on bge-small's shape (made-up weights)", .serialized,
+       .enabled(if: !meaningDebugBuild || meaningEnvironment["MEANING_SHAPE_TIMING"] != nil))
 struct MeaningShapeTimingTests {
     @Test func timeOneRowAnd2000() async throws {
         let line = try await OffPool.run { () throws -> String in

@@ -282,3 +282,25 @@ Rejected: leaving the fill open and relying on review to catch it.
 MemoryStore.addedColumns adds `vec BLOB` to the facts table (beside event_on and person), and every write that changes a fact's text sets it to NULL. It came in with d3d03b4 on the lead's branch. The phone-meaning branch reads it and would write it, and adds no column. The store's INSERT writes NULL for vec at creation.
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2594 agent","119471bb:L2662 agent","119471bb:L2666 tool","119471bb:L2670 agent"],"by":["claude-code"]} -->
+
+## D-2515 MeaningEncoder.vectors yields after each window
+Decision: MeaningEncoder.vectors calls Task.yield after each window, so a loop of vectors gives up its pool thread (commit e148d1e, local). A new test puts two tasks on one thread and fails in 10 s with the yield removed.
+Why: Compile 49059212581's core-mac stalled with one pool thread left (see the stall finding), and the same loop would hold a shared thread on the phone.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2854 agent","119471bb:L2884 tool","119471bb:L2894 agent","119471bb:L2799 tool"],"by":["claude-code"]} -->
+
+## F-ci-2500 Compile 49059212581: core-mac stalled in the Meaning tests (SWIFT-TEST-STALLED)
+core-mac's 'AmikaCore swift test (watched)' printed SWIFT-TEST-STALLED no output for 150 s, 402 s into the run, and the job was stopped. The sample showed the test process with the main thread and one pool thread; the pool thread was in ScreenFirstGate.step (MeaningEncoder.swift:79) under MeaningEncoder.vectors, in a loop that never gave up its thread. The lead's Compile 49059129551 ran the same suite in 164 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2799 tool","119471bb:L2837 tool","119471bb:L2849 tool","119471bb:L2830 tool"],"by":["claude-code"]} -->
+
+## F-ci-2501 Compile probes run in the apple job, not core-mac
+In compile.yml the probe named on the last line of docs/compile/REQUEST.md runs in the apple job; core-mac runs AmikaCore swift test (watched) through .github/scripts/swift_test_watch.sh. The agent first named core-mac as the probe job without checking; reading compile.yml corrected it. Probe results in 49059212581: CrisisUITests/testCrisisCardShowsBesideHerReplyAndPassesTheAudit passed in 192.153 s; WaysInUITests/testTheCrisisCardOverFirstRunAndDoneReturnsToIt passed in 30.727 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2912 tool","119471bb:L2916 agent","119471bb:L2917 agent","119471bb:L2925 tool"],"by":["claude-code"]} -->
+
+## F-tools-2505 Monitor timeout_ms is capped at 3600000
+A Monitor call with timeout_ms 7200000 was refused: "timeout_ms must be ≤ 3600000" (InputValidationError). Worked: a Bash call with timeout 7200000 and run_in_background true, which ran and reported its output file.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2741 tool","119471bb:L2743 agent","119471bb:L2744 tool"],"by":["claude-code"]} -->
