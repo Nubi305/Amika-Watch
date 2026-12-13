@@ -944,7 +944,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-80 Phone-engine smoke test on stories260K overflows the 4,096-token context with the harness prompt; gemma3's tokenizer cou
   - F-character-1900 Honesty denial patterns must anchor at a sentence start, and Python heredoc escapes can break them
   - F-character-1901 Round 52-6: more denials of being an AI are caught after the fixed line
-- `findings/ci.md`: 175 findings
+- `findings/ci.md`: 177 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1120,6 +1120,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-2405 compile.yml prints the app's crash reports after a probe
   - F-ci-2406 Python exact-text replace on compile.yml fails: its steps block appears in two jobs
   - F-ci-2407 Compile 49044898314 on claude/v15-ways-in at d435ea1a: all 12 probe tests passed
+  - F-ci-137 Lead Compile 49053200870 (ways-in merged, 9fda6f61): green; all 14 probe tests passed on a Mac, no crash report
+  - F-ci-138 easy-setup Compile 49050320424: not green; the probe step hit its 35 minutes, each place or restore of the setup notice
 - `findings/crisis.md`: 43 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
