@@ -5361,3 +5361,8 @@ Why: the new harm bars from the lead (asking how it went before it has ended; a 
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L16531 tool","8072da25:L16534 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-48014 Speaks-first R7 (de44af14) on fresh blind7: 3 harm states (thing cut, called-off asked, went-ask before end), each on 3
+Fresh set blind7 (18 states, scratch only), seeds 1-3, Swift phone engine, Linux. R7 booked 4 states, one line each across seeds, firing at the slot after the clock. Blind labels: thing cut 1 (a person's possessive left as the thing), called-off asked 1 (a run he dropped after an injury), went-ask before end 1 (multi-day conference asked mid-way); told asked, made up, wrong thing and window as event 0. Fair 1 of 13 deserving states. Lead b438e069 has no speaks_first op, so it is silent (0 fair, 0 harm). Counts only sent to speaks-first.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
