@@ -347,7 +347,8 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Logs outside `bridge.log`:** uvicorn's own console tracebacks (docs/SECURITY.md).
 - **A quiet window said in words is not read (speaks-first):** "no pings before nine" or "don't message me after 10"
   books nothing and changes nothing: no code reads a quiet window from their words. Her lines keep to the quiet
-  hours in Settings. Since round 6 such a sentence is never read as an event of theirs either.
+  hours set in Settings > Hourly: the "Quiet Hours" switch, and "Quiet Hours times" for when they start and end.
+  Since round 6 such a sentence is never read as an event of theirs either.
 - **Her first words with no Mac (speaks-first):** iOS decides when an app gets time, and her lines are booked as local
   notifications while Amika is open and idle, at most every 30 minutes. If the app is not opened, nothing of hers is
   booked: the hourly's "Good morning" still comes. How often iOS really gives her the chance: not measured. Since
