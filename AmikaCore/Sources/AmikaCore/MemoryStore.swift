@@ -1642,7 +1642,7 @@ public final class MemoryStore: @unchecked Sendable {
             try copy.query("DROP TABLE IF EXISTS takeback")
             try copy.query("DROP TABLE IF EXISTS owed")
             // No meaning vector leaves the phone (docs/MEANING.md): it is made again from the text, belongs to this
-            // app's encoder, and would grow the file he keeps. The copy only; her live store keeps its vectors.
+            // app's encoder, and would grow the file they keep. The copy only; her live store keeps its vectors.
             try copy.query("UPDATE facts SET vec = NULL")
             try copy.query("VACUUM")
             copy.close()
