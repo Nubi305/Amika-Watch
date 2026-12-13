@@ -5377,3 +5377,14 @@ On daef3245, the three greet turns where she gave her own morning to him as his 
 Unsure (self-check): The note says the sunburn noun is in the Sun 09:00 weekend/morning today line, but the printed weekend/morning today lines are about a cloth on the grass and lay in the sun and the flea-market cup, with no sunburn; sunburnt appears only in that slot's scene line, so the note runs the scene and today The transcript: "that slot's "today" line, and its scene line too" (L16793, L16812).
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8072da25:L16812 agent","8072da25:L16807 agent","8072da25:L16793 tool"],"by":["claude-code"]} -->
+
+## D-48060 F2 80-tell rerun runs on parity-guard's merged head 024f3c05, both ports
+Decision: the 80-tell rerun (tree H) is built from parity-guard 024f3c05 and runs the Swift learn path, then the Python path, through the shim.
+Why: the agent's task #14 said to run it when parity-guard's merged head arrives; the lead's bars for the run are wrong facts filed at most 63 (Python) and 54 (Swift), true facts at least 58 and 59.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L16861 agent","8072da25:L16888 agent","8072da25:L16892 agent"],"by":["claude-code"]} -->
+
+## F-week-48002 Week run 49079825570 on lead head daef3245: where the 12 made-up-detail turns come from
+Traced in the rebuilt prompts (sha matched on all). 3 come from a recalled line with no day: d6-04 'told her yesterday' (the line is 4 days old), on py1, sw1 and sw2. 2 come from a recalled line that had a day: d5-05, the dog, from a line tagged [Sat 21 Nov, tomorrow]. 4 are her own day given to him: the 3 morning greets, plus one evening turn (sw1 d7-09) where her call became his. 3 are his own words guessed forward: 'ankle still swollen' twice on d4-01 (recall empty), 'the plant was new' once on d3-05. A recall-line change reaches at most 3 of the 12; the own-day handling would reach 4.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L16903 tool","8072da25:L16911 tool","8072da25:L16915 tool","8072da25:L16924 tool","8072da25:L16942 agent"],"by":["claude-code"]} -->
