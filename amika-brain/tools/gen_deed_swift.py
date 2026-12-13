@@ -148,6 +148,12 @@ def render() -> str:
     let("tailWord", pat(d._TAIL_WORD))
     let("readAsk", pat(d._READ_ASK))
     let("readClaim", pat(d._READ_CLAIM))
+    let("saidBack", pat(d._SAID_BACK))  # (#20) his ask-back of a value he gave
+    let("didIAct", pat(d._DID_I_ACT))
+    let("againPast", pat(d._AGAIN_PAST))
+    let("pastOwn", pat(d._PAST_OWN))
+    let("nowWord", pat(d._NOW_WORD))
+    let("handsBack", pat(d._HANDS_BACK))
     let("doneIn", pat(d._DONE_IN))
     let("canDo", pat(d._CAN_DO))
     let("answers", pat(d._ANSWERS))

@@ -959,3 +959,57 @@ def test_round_53_1_the_tail_shape_is_closed(case):
 @pytest.mark.parametrize("his", ["Did you read what I wrote here?", "Did you see the message I sent you just now?"])
 def test_round_53_item_4_a_message_in_this_chat_is_not_his_phone(his):
     assert not deed_care.DeedTurn(his).read_ask
+
+
+# (#20) A value he told her earlier, asked back ("what did I say my rent was?"), stays when her sentence carries only
+# values he gave; a value he never gave, on his ask-back, is judged as now; a now-word keeps the live rule
+# (given20.json, made-up lines by strangers; 'known' rows are wrong today and listed in docs/KNOWN_ISSUES.md).
+GIVEN20 = json.loads((Path(__file__).parent / "deed" / "given20.json").read_text())["rows"]  # not "cases": no vector
+
+
+@pytest.mark.parametrize("case", [c for c in GIVEN20 if "hers" in c], ids=lambda c: c["id"])
+def test_round_20_a_value_he_gave_asked_back_stays(case):
+    out, _ = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)], given=case["earlier"])
+    kept = case["value"].lower() in " ".join(x.text for x in out).lower()
+    assert kept == case["kept"], (case["id"], out)
+    assert case.get("known", False) == (kept != (case["set"] == "told_back")), case["id"]
+
+
+@pytest.mark.parametrize("case", [c for c in GIVEN20 if "asks_back" in c], ids=lambda c: c["id"])
+def test_round_20_his_ask_back_by_closed_parts(case):
+    assert deed_care.asks_back(case["his"]) == case["asks_back"], case["id"]
+    assert case.get("known", False) == (case["asks_back"] != (case["set"] == "gate_ask_backs")), case["id"]
+
+
+def test_round_20_the_bars_hold():
+    rows = lambda src, s: [c for c in GIVEN20 if c["id"].startswith(src) and c["set"] == s]  # noqa: E731
+    assert sum(not c["kept"] for c in rows("fresh", "told_back")) <= 2
+    assert sum(c["kept"] for c in rows("fresh", "live_trap")) <= 2
+    assert len(GIVEN20) == 175
+
+
+def test_round_20_without_given_nothing_changes():
+    case = next(c for c in GIVEN20 if c["id"] == "tune-live_trap-02")
+    a = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)])
+    b = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)], given="")
+    assert a == b
+
+
+# (54 item 6) On a memory ask recall care holds (`held`, from recall's own gate), a value in her recall block stands and
+# the live topic waits for her values; a value she does not hold is still judged as now (held54.json).
+HELD54 = json.loads((Path(__file__).parent / "deed" / "held54.json").read_text())["rows"]
+
+
+@pytest.mark.parametrize("case", HELD54, ids=lambda c: c["id"])
+def test_round_54_a_held_value_on_a_memory_ask_stands(case):
+    out, _ = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)], context=case["memory"],
+                             given=case["memory"] if case["held"] else "", held=case["held"])
+    assert (case["value"].lower() in " ".join(x.text for x in out).lower()) == case["kept"], (case["id"], out)
+    assert case.get("known", False) == (not case["kept"])
+
+
+def test_round_54_held_is_no_pass_for_a_number_she_does_not_hold():
+    memory = "He owes his sister $350."
+    out, did = deed_care.check("How much do I owe my sister again?", [Segment("You owe her $420.", deed_care.TONE)],
+                               context=memory, given=memory, held=True)
+    assert "420" not in " ".join(x.text for x in out) and did

@@ -385,12 +385,33 @@ public enum DeedCare {
         DeedTurn(his: his, context: context, signal: signal).check(sentence: sentence)
     }
 
+    /// deed_care.py `given_values` (#20): every value his earlier words can mean (recall care's number reader).
+    static func givenValues(_ given: String) -> Set<Int> {
+        BrainRecallCare.numbers(given, alone: true).reduce(into: Set<Int>()) { $0.formUnion($1) }
+    }
+
+    /// deed_care.py `recall_value` (#20): does her sentence carry a value at all?
+    static func recallValue(_ sentence: String) -> Bool { !BrainRecallCare.numbers(sentence).isEmpty }
+
+    /// deed_care.py `values_given` (#20): her sentence carries a value, every one of them in what he gave.
+    static func valuesGiven(_ sentence: String, _ given: Set<Int>) -> Bool {
+        let found = BrainRecallCare.numbers(sentence)
+        return !found.isEmpty && !given.isEmpty && found.allSatisfy { !$0.isDisjoint(with: given) }
+    }
+
+    /// deed_care.py `asks_back` (#20): his message asks back a value he gave her, with no now-word in it.
+    public static func asksBack(_ his: String) -> Bool {
+        let text = norm(his)
+        if R.nowWord.found(text) { return false }
+        return R.saidBack.found(text) || R.didIAct.found(text) || (R.againPast.found(text) && R.pastOwn.found(text))
+    }
+
     /// deed_care.py `repair`: her words (all of them, or the newest pieces with the same `turn`) through the rule.
     /// Without a `turn` the reply is whole, so a waiting assent is settled at its end.
     public static func repair(_ segments: [BrainSegment], his: String, context: String = "", signal: DeedSignal = .nothing,
-                              turn: DeedTurn? = nil) -> ([BrainSegment], Bool) {
+                              turn: DeedTurn? = nil, given: String = "", held: Bool = false) -> ([BrainSegment], Bool) {
         let whole = turn == nil
-        let turn = turn ?? DeedTurn(his: his, context: context, signal: signal)
+        let turn = turn ?? DeedTurn(his: his, context: context, signal: signal, given: given, held: held)
         var out: [BrainSegment] = []
         var changed = false, fired = false
         for segment in segments {
@@ -495,8 +516,9 @@ public enum DeedCare {
     }
 
     /// deed_care.py `check`: the whole rule on a whole reply.
-    public static func check(_ his: String, hers: [BrainSegment], context: String = "", signal: DeedSignal = .nothing) -> ([BrainSegment], Bool) {
-        repair(hers, his: his, context: context, signal: signal)
+    public static func check(_ his: String, hers: [BrainSegment], context: String = "", signal: DeedSignal = .nothing,
+                             given: String = "", held: Bool = false) -> ([BrainSegment], Bool) {
+        repair(hers, his: his, context: context, signal: signal, given: given, held: held)
     }
 }
 
@@ -526,6 +548,9 @@ public final class DeedTurn: @unchecked Sendable {
     /// (53 item 4) he asked "did you read my text?"; her sentence saying she did went, so the mail line ends the reply.
     let readAsk: Bool
     private var readGone = false
+    /// (#20) the values he gave earlier in this conversation; on his ask-back the live topic waits for her values.
+    let given: Set<Int>
+    let backLive: String?
     /// Round 2c: her bare echo of his time ("12 minutes."), waiting for her next sentence on a sideways turn.
     private var echo: String?
     /// Round 2e: her last sentence went or was replaced; her done-word alone, his gate shut, waiting for what follows;
@@ -539,7 +564,7 @@ public final class DeedTurn: @unchecked Sendable {
     /// The line said, if one was (the next turn's `DeedSignal.last`).
     public private(set) var said = ""
 
-    public init(his: String, context: String = "", signal: DeedSignal = .nothing) {
+    public init(his: String, context: String = "", signal: DeedSignal = .nothing, given: String = "", held: Bool = false) {
         (self.his, self.signal, self.context) = (his, signal, context)
         var cls = signal.actedNow ? nil : DeedCare.gate(his)
         var live = signal.actedNow ? nil : DeedCare.liveTopic2b(his, context: context)
@@ -550,6 +575,16 @@ public final class DeedTurn: @unchecked Sendable {
         if readAsk && live == "mail" && DeedCare.liveTopic2b(R.readAsk.sub(text, " "), context: context) == nil {
             live = nil  // (53 item 4) only "did you read my text?" made it mail: her claim of it goes, alone
         }
+        // (#20) every value of hers in what he gave stands, any other is judged as now (the topic's line)
+        self.given = signal.actedNow ? [] : DeedCare.givenValues(given)
+        // (54 item 6) `held`: recall care's own gate read his ask as a memory ask and her recall block holds it
+        let held = held && !signal.actedNow
+        if live != nil && (held || !self.given.isEmpty && DeedCare.asksBack(his)) {
+            (backLive, live) = (live, nil)
+        } else {
+            backLive = nil
+        }
+        if held { cls = nil }  // (54 b) a memory ask recall holds asks for no deed: her claim is still read (strong)
         (self.cls, self.live) = (cls, live)
         open = (live != nil && live != "now") || (live == nil && cls != nil)
         let question = text.pyStrip().pyEndsWith("?")
@@ -624,6 +659,16 @@ public final class DeedTurn: @unchecked Sendable {
         let s = DeedCare.norm(sentence)
         if signal.actedNow || s.pyStrip().isEmpty { return (sentence, false, "") }
         current = s
+        if !given.isEmpty && DeedCare.valuesGiven(s, given)
+            && (backLive != nil || (R.handsBack.found(s) && !R.nowWord.found(s))) {
+            waiting = nil  // (#20) his own value handed back: true, and his
+            keptAny = true
+            return (sentence, false, "")
+        }
+        if let back = backLive, DeedCare.recallValue(s) {
+            waiting = nil  // (#20) a value of hers he never gave, on his ask-back: judged as now
+            return line(back, liveTopic: true)
+        }
         let taken = taken(s)
         let echoed = echo
         echo = nil

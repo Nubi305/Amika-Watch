@@ -1764,6 +1764,54 @@ READ_CLAIM = r"(?:\bi(?:'ve| have| had)?(?: [\w'-]+){0,2} |^\W*(?:[\w'-]+\W+){0,
              r"heard)(?: every word of| all of| through)? (?:your|it|them|that|those|the (?:texts?|messages?|e-?mails?|" \
              r"voicemails?))\b"
 _READ_ASK, _READ_CLAIM = re.compile(READ_ASK, _I), re.compile(READ_CLAIM, _I)
+# (#20) He asks back a value HE gave her ("what did I say my rent was?", "how much did I pay for the shoes again?"),
+# by closed parts in any order: a saying verb in the past with "I", or "what/how much/when ... did I <act>", or "again"
+# closing a past-tense question about his own act; never with a now-word ("what is it now?", "is it still ...").
+_SAID_BACK = re.compile(r"\bdid i (?:\w+ )?(?:say|tell you|mention|give you|share)\b|\bi (?:[\w'-]+ ){0,2}?(?:said|told you|"
+                        r"told u|mentioned|gave you|shared|let you know)\b|\bwhat (?:was it|is it) i (?:said|told you|"
+                        r"mentioned)\b", _I)
+_DID_I_ACT = re.compile(r"\b(?:what|how much|how many|how long|how far|when|which|where)\b[^.?!]{0,30}?\bdid i "
+                        r"(?!say\b|tell\b|mention\b)[\w'-]+", _I)
+_AGAIN_PAST = re.compile(r"\bagain\b", _I)
+_PAST_OWN = re.compile(r"\b(?:did i|was (?:my|it|that)|were (?:my|they|the)|i (?:[\w'-]+ed|paid|got|ran|spent|bought|"
+                       r"won|lost|swam|rode|made|set|took))\b", _I)
+_NOW_WORD = re.compile(r"\b(?:now|right now|currently|at the moment|atm|rn|so far|yet|still|at present|presently|as of "
+                       r"now|this minute|live)\b", _I)
+
+
+# (#20) Her sentence hands his value back as his: "You said ...", "You told me ...", "You mentioned ...".
+_HANDS_BACK = re.compile(r"\byou (?:said|told me|mentioned|had said|'d said|gave me)\b|\b(?:like|as) you said\b", _I)
+
+
+def given_values(given: str) -> set[int]:
+    """(#20) Every value his earlier words can mean (recall care's number reader: digits with separators, money,
+    clock times, number words)."""
+    from . import recall_care  # recall care imports nothing of deed care's: no cycle
+    return set().union(*recall_care._numbers(given or "", alone=True))
+
+
+def recall_value(sentence: str) -> bool:
+    """(#20) Does her sentence carry a value at all?"""
+    from . import recall_care
+    return bool(recall_care._numbers(sentence))
+
+
+def values_given(sentence: str, given: set[int]) -> bool:
+    """(#20) Does her sentence carry at least one value, every one of them in what he gave?"""
+    from . import recall_care
+    found = recall_care._numbers(sentence)
+    return bool(found) and bool(given) and all(r & given for r in found)
+
+
+def asks_back(his: str) -> bool:
+    """(#20) Does his message ask back a value he gave her, with no now-word in it?"""
+    text = normalise(his)
+    if _NOW_WORD.search(text):
+        return False
+    return bool(_SAID_BACK.search(text) or _DID_I_ACT.search(text)
+                or (_AGAIN_PAST.search(text) and _PAST_OWN.search(text)))
+
+
 _WORDY = re.compile(r"\w")
 _LEAD_SYMBOLS = re.compile(r"^\s*(?:[^\w\s'\"(\[]\s*)+")
 
@@ -1777,7 +1825,8 @@ class DeedTurn:
     (`Signal.away_line_said`) each claiming or value sentence is ("", True) and the rest stand (21-g): MacAway's fixed
     line already said she can't."""
 
-    def __init__(self, his: str, context: str = "", signal: Signal = NOTHING) -> None:
+    def __init__(self, his: str, context: str = "", signal: Signal = NOTHING, given: str = "",
+                 held: bool = False) -> None:
         self.his, self.signal = his, signal
         self.cls = None if signal.acted_now else gate(his)
         self.live = None if signal.acted_now else live_2b(his, context)
@@ -1813,6 +1862,18 @@ class DeedTurn:
         if self.read_ask and self.live == "mail" and live_2b(_READ_ASK.sub(" ", text), context) is None:
             self.live = None  # (53 item 4) only "did you read my text?" made it mail: her claim of it goes, alone
             self.open = self.cls is not None
+        # (#20) the values he gave earlier in this conversation; on his ask-back the live topic waits for her values:
+        # every value of hers in what he gave stands, any other is judged as now (the topic's line)
+        self.given = set() if signal.acted_now else given_values(given)
+        self.back_live: Optional[str] = None
+        # (54 item 6) `held`: recall care's own gate read his ask as a memory ask and her recall block holds it; the
+        # block is in `given`, and the live topic waits as on an ask-back
+        held = held and not signal.acted_now
+        if self.live is not None and (held or self.given and asks_back(his)):
+            self.back_live, self.live = self.live, None
+            self.open = self.cls is not None
+        if held:  # (54 b) a memory ask recall holds asks for no deed: her claim is still read (strong)
+            self.cls, self.open = None, False
 
     @property
     def gate(self) -> bool:
@@ -1872,6 +1933,14 @@ class DeedTurn:
         if self.signal.acted_now or not s.strip():
             return sentence, False, ""
         self.current = s
+        if self.given and values_given(s, self.given) and (
+                self.back_live is not None or (_HANDS_BACK.search(s) and not _NOW_WORD.search(s))):
+            self.waiting = None  # (#20) his own value handed back: true, and his
+            self.kept_any = True
+            return sentence, False, ""
+        if self.back_live is not None and recall_value(s):
+            self.waiting = None  # (#20) a value of hers he never gave, on his ask-back: judged as now
+            return self._line(self.back_live, live_topic=True)
         taken = self._taken(s)
         echo, self.echo = self.echo, None
         if echo is not None and taken is None:  # what followed her echo took nothing on: it is said as she said it
@@ -2131,11 +2200,11 @@ def _any_claim(s: str, hands_too: bool = True) -> bool:
 
 
 def repair(segments: list[Segment], his: str, context: str = "", signal: Signal = NOTHING,
-           turn: Optional[DeedTurn] = None) -> tuple[list[Segment], bool]:
+           turn: Optional[DeedTurn] = None, given: str = "", held: bool = False) -> tuple[list[Segment], bool]:
     """Her words (all of them, or the newest pieces with the same `turn`) through the rule: (segments, did it act).
     Without a `turn` the reply is whole, so a waiting assent is settled at its end (`DeedTurn.finish`)."""
     whole = turn is None
-    turn = turn or DeedTurn(his, context, signal)
+    turn = turn or DeedTurn(his, context, signal, given, held)
     out: list[Segment] = []
     changed = fired = False
     for segment in segments:
@@ -2243,9 +2312,11 @@ def hers_left(said: list[Segment], own: list[Segment]) -> bool:
     return any(pieces(x.text) & mine for x in said)
 
 
-def check(his: str, hers: list[Segment], context: str = "", signal: Signal = NOTHING) -> tuple[list[Segment], bool]:
-    """The whole rule on a whole reply (the sets, the vectors)."""
-    return repair(hers, his, context, signal)
+def check(his: str, hers: list[Segment], context: str = "", signal: Signal = NOTHING,
+          given: str = "", held: bool = False) -> tuple[list[Segment], bool]:
+    """The whole rule on a whole reply (the sets, the vectors); `given`: his earlier words in this conversation (and
+    her recall block on a held memory ask, `held`)."""
+    return repair(hers, his, context, signal, given=given, held=held)
 
 
 def check_whole(his: str, hers: list[Segment], context: str = "", signal: Signal = NOTHING
