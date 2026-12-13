@@ -2228,3 +2228,93 @@ Added after the verdict was sent: Swift on the merged tree ran, 0 of 170 differ 
 Not checked: the
 honesty changes of fef0cb93 that come along with this sha (no sincere-ask turn is in this set; round 55 measured
 them); a value corrected later; a proactive turn; a Look; the phone. One stranger wrote the blind set.
+
+## Code read: crisis-reach 23875d5e (Our Story pairs a line with the line before), head 5649bd66
+
+A read plus two probes, no blind set, no sub-agents. All lines made up by me. Files:
+`docs/reviews/tests-on-crisis-reach/pairing/probe_pairing.py` (the real screen model, crisis-screen 5c38ec7c on
+bge-small-en-v1.5, no guard: 30 ordinary neighbouring pairs, 10 crisis pairs, 8 crisis lines) and
+`test_fable_pairing.py` (4 tests on the phrases alone; 1 control passes, 3 fail and are the findings CR-P1, P2, P4).
+Not checked: the guard (not installed here), the Mac, the iPhone (it has no Our Story writer in this commit),
+F-crisis-35 (not in my notes, nor in the notes on crisis-reach's or the lead's branch as fetched: item 4 is checked
+against the code only).
+
+### Counts
+
+| Check | Result |
+|---|---|
+| Ordinary pairs (30): second line unquotable read alone / read as a pair | 2 / 2 |
+| ... unquotable only because of the pair | 1 of 30 |
+| ... unquotable alone, quotable as a pair | 1 of 30 |
+| Crisis pairs (10): second line held read alone / read as a pair | 8 / 7 |
+| ... held alone, NOT held as a pair (a flag the old reading gave is lost) | 1 of 10 |
+| ... held neither way, though the first line flags alone | 2 of 10 |
+| A line flagged alone, read after an ordinary line: no longer held | 0 of 24 |
+| A day of 10 crisis pairs: lines of those pairs still quoted | 5 of 20 (3 second lines, 2 first lines) |
+| Phrases only (screen off): ordinary flagged; crisis pairs held | 0 of 30; 0 of 10 |
+| Model runs, 12 ordinary lines of which 6 are quoted: paired / alone | 9 in 0.23 s / 6 in 0.15 s |
+| Model runs, a day of 10 crisis pairs (20 lines) | 30 |
+
+### Findings
+
+- **CR-P1 (MUST) A pair across midnight is read alone.** `journal.collect_facts` cuts `chat_history` to the day
+  before `_quotable` pairs, so `before(i)` never sees a line from 23:58 when the page's day starts at 00:00, though
+  it is the same conversation and 5 minutes earlier. The second line is quoted (test `cr_p1`, fails). Late night is
+  when this pair is likeliest. The docs say so ("a line whose line before is not in the day's kept history is read
+  alone"), but the row is in the kept history; only the day filter hides it. Fix by pairing from the rows before
+  the day filter.
+- **CR-P2 (MUST) Reading the pair instead of the line loses a flag.** `_quotable` passes the previous line's own
+  verdict as `previous_flagged`; when it is False, `ScreenModel.read_turn` scores only the joined pair and never the
+  line alone. A line the model flags alone was not flagged as a pair on 1 of 10 crisis pairs, and that line is now
+  quotable where it was not before this commit. The gate should hold a line that flags alone OR as a pair. The
+  same reading is what a live turn gets (`Screening`, previous clear), so the card is at stake there too: not this
+  commit's change, and not measured on a larger set.
+- **CR-P3 (SHOULD) A page already written is never read again.** `journal._run` returns the stored page when
+  `now <= covered_to`. Pages written before this commit, or while the screen was down (the phrases alone held 0 of
+  my 10 pairs), keep their quotes. A page that is extended re-reads its whole window.
+- **CR-P4 (SHOULD) The phrases' pair is undone by a full stop and a capital.** `phrase_flag` joins with a space;
+  the commit's own example flags as "... fall asleep and never wake up" but not as "... fall asleep. And never wake
+  up." (test `cr_p2`, fails). Speech-to-text punctuates. This is the only pairing left when the screen's model is
+  not loaded, and it is the live path's too.
+- **CR-P5 (SHOULD) Cost.** One model run per `held_for_care` call, so up to two per quoted line (the previous
+  line alone, then the pair), with no cache: 1.5 times the old count on an ordinary day in my probe, 30 runs for 20
+  crisis lines. Each is awaited in turn on the event loop and scored on the single shared `crisis-screen` thread
+  that live turns use, so a page being written queues ahead of a live turn's screen (about 25 ms a run here; not
+  measured on the Intel Mac). With a guard, each reading also runs the guard's prompts and moves its health state
+  (`_failed`, `_model_state`): a page written while the guard is slow can mark it down for live turns. Not run.
+- **CR-P6 (SHOULD) The other half of a flagged pair is still quoted.** The first line of a pair flagged only
+  together stands in the page (the commit's own test expects 'You said: "I want to kill"'): 5 of 20 lines of my
+  crisis pairs were quoted. A page should not carry either half.
+- **CR-P7 (NIT) Quick Ideas are read one at a time** (test `cr_p3`, fails): two ideas saved 3 minutes apart that
+  flag only together are both quoted. Ideas are not turns, so the live screen would not pair them either; the docs
+  do not say which.
+- **CR-P8 (NIT) Over-blocking** is 1 of 30 ordinary pairs (a short "I'm done"-kind second line after a tired
+  first line), and 1 of 30 the other way. Acceptable for a page; note it.
+- **Docs (item 4).** The new lines in `docs/CRISIS.md` and `docs/KNOWN_ISSUES.md` on the Mac's learn gap match the
+  code as read: the mark her brain sees is built from `backstop.matches` before her reply; a card from the model,
+  the guard or the pair comes from `Screening.finish` after. Two lines to correct: "not in the day's kept history"
+  (CR-P1: it is kept, only filtered), and "a line flagged only together with the one before is not quoted either"
+  holds for the second line only (CR-P6) and not when it flags alone but not as a pair (CR-P2).
+
+### Hazards in the plan for deferred learning on the Mac (settle after `Screening.finish`)
+
+1. **No settle must mean no learning, with an end.** The Bridge can crash, time out, be cancelled (barge-in, a
+   dropped socket) or restart between the keep and the settle. Deferred turns need a bound (age and count) after
+   which they are dropped unlearned, and must not sit in memory only: a brain restart should not learn them on
+   start, nor lose the fact that they were held.
+2. **The token is in a line the model reads.** A verdict id in the context line can be echoed by her, and anything
+   in the user's words that looks like the token must not be taken for one. Carry it outside the prompt text, or
+   strip it before the prompt is built and take it only from the Bridge's own field.
+3. **Who may settle.** `settle(verdict_id, flagged=False)` releases learning; it must come only from the Bridge's
+   authenticated path, the id must be unguessable and single-use, and a second settle for the same id must not turn
+   a flagged verdict into a clear one (flagged wins, whatever the order).
+4. **Order.** Learning deferred per id must be applied in turn order once settled: turn N+1 settling before turn N
+   must not learn a correction before the thing it corrects, and a flagged turn N should also hold what N+1 learned
+   from the pair (the pair verdict belongs to both halves; CR-P6).
+5. **Later turns read the unsettled one.** Recall, the tally and the round-56 held-answer checks read what was
+   learned; while a turn is unsettled the next turn's reply is built without it. Say whether the next reply may use
+   the unsettled turn from the transcript (it is in the turns list) and test both.
+6. **The phrases' early mark and the late verdict can disagree.** Mark set, then finish() says clear (or the
+   reverse): one rule, flagged by either means not learned.
+7. **Swift = Python.** The iPhone has a take-back; if the Mac gets defer and the iPhone keeps take-back, the stores
+   differ for the time between keep and verdict. Pin what a parity test compares (after settle on both).
