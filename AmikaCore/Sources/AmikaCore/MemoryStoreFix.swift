@@ -17,6 +17,9 @@ public struct FixPlan: Sendable, Equatable {
     /// The second heading, "These might say the old value too": rows that may still state it, nearest first; each
     /// stays as it is unless ticked (then it goes).
     public var maybe: [ForgetMaybe] = []
+    /// The second heading's first group: the rows that seem to state the old value by their words. Unticked; one
+    /// control ticks them all; their ids lead `maybe`.
+    public var saysGroup: [ForgetMaybe] = []
     /// The store when the plan was worked out (`MemoryStore.fingerprint`): the tap checks it, not the plan again.
     public internal(set) var fingerprint = ""
     /// Whether it changes anything beyond the fact and its own words, or may: then the confirm asks first.
@@ -74,7 +77,8 @@ extension MemoryStore {
     /// fact (ForgetNeedles, as at Forget), they hold a term of the old words the new ones drop ("4417" fixed to
     /// "5237": 4417), and none the new ones bring (a later line that already says the new value stays).
     func oldValue(key: String, newKey: String, old: String, new: String) throws
-        -> (keys: [String], turns: Set<String>, needles: ForgetNeedles, holdsOld: @Sendable (LineTerms) -> Bool) {
+        -> (keys: [String], turns: Set<String>, needles: ForgetNeedles, holdsOld: @Sendable (LineTerms) -> Bool,
+            states: (String) -> Bool) {
         var needles = Self.forgetNeedles([old])
         needles.naming = try namingTerms()
         let oldTerms = Self.terms(old).filter(\.content), newTerms = Set(Self.terms(new).filter(\.content).map(\.term))
@@ -85,7 +89,7 @@ extension MemoryStore {
         let holdsOld: @Sendable (LineTerms) -> Bool = { line in
             dropped.contains { line.has($0, dropGroup, weak: true) } && brought.allSatisfy { !line.has($0, dropGroup, weak: false) }
         }
-        guard !needles.isEmpty, !dropped.isEmpty else { return ([], [], needles, { _ in false }) }
+        guard !needles.isEmpty, !dropped.isEmpty else { return ([], [], needles, { _ in false }, { _ in false }) }
         func states(_ text: String) -> Bool {
             guard needles.matches(text) else { return false }
             let line = Set(Self.terms(text).map(\.term))
@@ -99,7 +103,7 @@ extension MemoryStore {
         for row in try read("SELECT turn_id, user_text FROM turns") {
             if let id = row[0].text, states(row[1].text ?? "") { turns.insert(id) }
         }
-        return (keys, turns, needles, holdsOld)
+        return (keys, turns, needles, holdsOld, states)
     }
 
     /// The Fix itself, inside a transaction (`planning`: inside fixPlan's savepoint, rolled back; nobody hears of it).
@@ -128,9 +132,11 @@ extension MemoryStore {
                 let old = words.filter { Self.fold(text).contains(Self.fold($0)) == false }
                 let thread = try read("SELECT text, said_at, event_on, state, asked_at, settled_at FROM threads WHERE key = ?",
                                       [.text(key)]).first
+                // Only the rows tied to the fact change by default; the rows that seem to state the old value by their
+                // words (`stating`) are the second heading's first group and go only when ticked (blind round 69)
                 let gone = try forgetRows(key: key, words: old, keywords: false, planning: planning,
-                                          alsoTurns: stating.turns.union(ticked.turns), alsoKeys: stating.keys + ticked.keys,
-                                          alsoHistory: ticked.history)
+                                          alsoTurns: ticked.turns, alsoKeys: ticked.keys,
+                                          alsoHistory: ticked.history, byWords: false)
                 plan.facts = (gone.rows["facts"] ?? []).filter { $0[1].text != key && $0[1].text != newKey }.compactMap { $0[3].text }
                 plan.lines = (gone.rows["turns"] ?? []).compactMap { row -> ForgetPlan.Line? in
                     guard let id = row[1].text else { return nil }
@@ -156,7 +162,13 @@ extension MemoryStore {
                 try write("INSERT INTO fact_source (key, turn_id, source) VALUES (?, ?, 'person')",
                           [.text(newKey), .text("fix:\(Int(at))")])
                 // What may still state the old value (the second heading), from the rows left: only worked out for the sheet.
-                if planning { plan.maybe = try maybeRows(stating.needles, anchor: row[1].text ?? "", skipKeys: [key, newKey], accept: stating.holdsOld) }
+                if planning {
+                    let oldText = row[1].text ?? ""
+                    plan.saysGroup = try saysRows(stating.needles, facts: [oldText], skipKeys: [key, newKey],
+                                                  states: { stating.states($0) || Self.sameWords($0, oldText) })
+                    plan.maybe = Self.groupFirst(plan.saysGroup, try maybeRows(stating.needles, anchor: row[1].text ?? "",
+                                                                               skipKeys: [key, newKey], accept: stating.holdsOld))
+                }
             }
         }
         if planning { try work() } else { try atomically { try work() } }

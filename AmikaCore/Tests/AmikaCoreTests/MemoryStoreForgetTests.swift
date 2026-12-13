@@ -361,8 +361,13 @@ struct MemoryStoreForgetTests {
         let before = try Self.allRows(store)
         let n = try store.forgetPreview(key: key)
         #expect(try Self.allRows(store) == before, "the preview deletes nothing")
-        #expect(n == 4, "its own line and the 3 that say it; the one that only names the cello stays")
-        #expect(MemoryScreenText.lines(n) == "This also removes 4 lines of your talk.")
+        // blind round 69's ruling: by default only its own line goes; the 3 that say it in other words lead the
+        // second heading (the first group, unticked); the one that only names the cello is not in that group
+        #expect(n == 1, "its own line only")
+        let plan = try #require(try store.forgetPlan(key: key))
+        #expect(Set(plan.saysGroup.map(\.id)) == ["turn:x0", "turn:x1", "turn:x2"])
+        #expect(plan.maybe.prefix(3).map(\.id) == plan.saysGroup.map(\.id), "the first group leads the second heading")
+        #expect(MemoryScreenText.lines(4) == "This also removes 4 lines of your talk.")
         #expect(MemoryScreenText.lines(1) == "This also removes 1 line of your talk.")
         #expect(MemoryScreenText.lines(0) == nil)
         let gone = try #require(try store.forget(key: key))

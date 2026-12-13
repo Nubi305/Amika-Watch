@@ -180,7 +180,8 @@ public struct ForgetNeedles: Sendable, Equatable {
         i we 've 'd 'm 's 're 'll am is are was were be been have has had do does did will would shall can could \
         should might may must not n't never don't doesn't didn't can't won't haven't hasn't wasn't isn't aren't \
         still also always usually often sometimes ever now just really actually normally mostly currently generally \
-        both all only even already used to yeah yes yep oh well so and but um uh ok okay honestly anyway then too
+        both all only even already used to yeah yes yep oh well so and but um uh ok okay honestly anyway then too \
+        how what when where why which
         """.split(whereSeparator: { $0 == " " || $0 == "\\" || $0.isNewline }).map(String.init))
 
     /// A sentence's words, lower case, with "'ve", "'d", "'m", "'s", "'re" and "'ll" split off ("I've" is "i", "'ve").
@@ -438,7 +439,11 @@ public struct ForgetPlan: Sendable, Equatable {
     /// The word they mention it by, as written in the first of them ("Ottoline").
     public var name: String?
     /// The second heading, "These might say it too": rows that may say it, nearest first; each stays unless ticked.
+    /// The first group (`saysGroup`) leads it.
     public var maybe: [ForgetMaybe] = []
+    /// The second heading's first group: the rows that seem to say the same by its words (heading 1 by words until
+    /// blind round 69). Unticked; one control ticks them all; their ids lead `maybe`.
+    public var saysGroup: [ForgetMaybe] = []
     /// The store as it was when the plan was worked out (`MemoryStore.fingerprint`): the tap checks it instead of
     /// working the plan out again (round 4).
     public internal(set) var fingerprint = ""
@@ -690,20 +695,23 @@ extension MemoryStore {
 
     // MARK: Forget
 
-    /// Forget on the screen: the fact under `key` and everything that holds its words goes, then the log is emptied.
-    /// Returns what went (for Undo, in memory only), or nil when she holds nothing under `key`.
+    /// Forget with no sheet: the fact under `key` and everything that holds its words goes (as the sheet with its
+    /// first group ticked: the rows that seem to say the same), then the log is emptied. The screen's tap is
+    /// `forget(key:shown:also:)`, whose default takes only the rows tied to the fact. Returns what went (for Undo, in
+    /// memory only), or nil when she holds nothing under `key`.
     @discardableResult
     public func forget(key: String) throws -> MemoryForgotten? { try forget(key: key, ticked: ForgetTicked()) }
 
-    func forget(key: String, ticked: ForgetTicked) throws -> MemoryForgotten? {
+    func forget(key: String, ticked: ForgetTicked, byWords: Bool = true) throws -> MemoryForgotten? {
         lock.lock(); defer { lock.unlock() }
-        return try Self.memoized { try forgetLocked(key: key, ticked: ticked) }
+        return try Self.memoized { try forgetLocked(key: key, ticked: ticked, byWords: byWords) }
     }
 
-    private func forgetLocked(key: String, ticked: ForgetTicked) throws -> MemoryForgotten? {
+    private func forgetLocked(key: String, ticked: ForgetTicked, byWords: Bool) throws -> MemoryForgotten? {
         guard let words = try forgetWords(key: key) else { return nil }
         let out = try atomically { try unrecorded {
-            try forgetRows(key: key, words: words, alsoTurns: ticked.turns, alsoKeys: ticked.keys, alsoHistory: ticked.history)
+            try forgetRows(key: key, words: words, alsoTurns: ticked.turns, alsoKeys: ticked.keys, alsoHistory: ticked.history,
+                           byWords: byWords)
         } }
         forgetWords()
         return out
@@ -724,12 +732,12 @@ extension MemoryStore {
         // nothing changed since the sheet: its plan is what the tap removes, not worked out again
         if !shown.fingerprint.isEmpty, shown.fingerprint == (try fingerprint()) {
             guard let ticked = Self.ticked(also, of: shown.maybe) else { return .changed(shown) }
-            guard let gone = try forget(key: key, ticked: ticked) else { return .changed(nil) }
+            guard let gone = try forget(key: key, ticked: ticked, byWords: false) else { return .changed(nil) }
             return .forgotten(gone)
         }
         let now = try forgetPlan(key: key)
         guard let now, now == shown, let ticked = Self.ticked(also, of: now.maybe) else { return .changed(now) }
-        guard let gone = try forget(key: key, ticked: ticked) else { return .changed(nil) }
+        guard let gone = try forget(key: key, ticked: ticked, byWords: false) else { return .changed(nil) }
         return .forgotten(gone)
     }
 
@@ -870,7 +878,10 @@ extension MemoryStore {
                 g.personVerb = verb; g.subjectWords = [first]
             }
         } else if let first = said.first, ["my", "his", "her", "their", "our"].contains(first), said.count > 1,
-                  let next = terms(said[1]).first(where: \.content)?.term, g.anchor.contains(next) {
+                  let next = terms(said[1]).first(where: \.content)?.term, g.anchor.contains(next),
+                  // a relation or pet is the person's thing when the fact says what it is ("His dog is called…"); with
+                  // a verb of its own it is the subject ("His cousin Ottoline keeps her cello…")
+                  !roleWords.contains(next) || before != nil {
             g.ownedThing = true; g.subjectWords = [first]
         }
         if before == nil, quantity {
@@ -1137,17 +1148,20 @@ extension MemoryStore {
 
     /// The turns a Forget of `key` takes: its source turns (by id: the source and take-back records) and the other
     /// turns that mention its distinctive words.
-    func forgetTurnIds(key: String, words: [String], keywords: Bool = true) throws -> (source: Set<String>, mentions: Set<String>) {
+    func forgetTurnIds(key: String, words: [String], keywords: Bool = true, byWords: Bool = true) throws -> (source: Set<String>, mentions: Set<String>) {
         var source = Set(try read("SELECT turn_id FROM fact_source WHERE key = ?", [.text(key)]).compactMap { $0[0].text })
         source.formUnion(try read("SELECT turn_id FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads') AND turn_id IS NOT NULL",
                                   [.text(key)]).compactMap { $0[0].text })
         var mentions = Set<String>()
         var needles = Self.forgetNeedles(words, keywords: keywords)
         needles.naming = try namingTerms()
-        if !needles.isEmpty {
+        // the sheet's default (`byWords` false): only a turn whose whole words are one of the fact's texts
+        let wholes = Set(words.map(Self.fold).filter { !$0.isEmpty })
+        let says: (String) -> Bool = byWords ? { needles.matches($0) } : { wholes.contains(Self.fold($0)) }
+        if !needles.isEmpty || !byWords {
             for row in try read("SELECT turn_id, user_text, reply_text, reply_raw FROM turns") {
                 guard let id = row[0].text, !source.contains(id) else { continue }
-                if row[1...3].contains(where: { needles.matches($0.text ?? "") }) { mentions.insert(id) }
+                if row[1...3].contains(where: { says($0.text ?? "") }) { mentions.insert(id) }
             }
         }
         // a source turn id that names no kept turn is not counted as a line of talk
@@ -1184,7 +1198,7 @@ extension MemoryStore {
         let print = try fingerprint()
         try write("SAVEPOINT forget_plan")
         defer { _ = try? write("ROLLBACK TO forget_plan"); _ = try? write("RELEASE forget_plan") }
-        let gone = try unrecorded { try forgetRows(key: key, words: words, planning: true) }
+        let gone = try unrecorded { try forgetRows(key: key, words: words, planning: true, byWords: false) }
         let flagged = Set(try read("SELECT turn_id FROM flagged_turns").compactMap { $0[0].text })
         var plan = ForgetPlan(needles: gone.needles)
         plan.fingerprint = print
@@ -1197,8 +1211,10 @@ extension MemoryStore {
             return ForgetPlan.Line(id: id, at: at, text: text, own: own.contains(id))
         }.sorted { $0.at < $1.at }
         plan.facts = (gone.rows["facts"] ?? []).filter { $0[1].text != key }.compactMap { $0[3].text }
-        // What may say it and stays unless ticked (the second heading), from the rows left once these are gone.
-        plan.maybe = try maybeRows(gone.needles, anchor: words.first ?? "", skipKeys: [key])
+        // What may say it and stays unless ticked (the second heading), from the rows left once these are gone; first
+        // the rows that seem to say the same by its words (the first group, unticked, one control ticks them all)
+        plan.saysGroup = try saysRows(gone.needles, facts: words, skipKeys: [key])
+        plan.maybe = Self.groupFirst(plan.saysGroup, try maybeRows(gone.needles, anchor: words.first ?? "", skipKeys: [key]))
         // What stays that names it: the facts left once these rows are gone (still inside the savepoint).
         for row in try read("SELECT text FROM facts ORDER BY at") {
             guard let text = row[0].text, let word = gone.needles.names(text) else { continue }
@@ -1220,11 +1236,18 @@ extension MemoryStore {
     /// Inside a transaction, with nothing recorded: removes and returns the rows. `turnsOnly`: the turns (and the
     /// sources pointing at them) only; the fact, thread and history are forgetThread's own to delete.
     /// `planning`: inside forgetPlan's savepoint, which is rolled back; nobody hears of it and the log owes nothing.
+    /// `byWords` false (the sheet's Forget and Fix, the lead's ruling after blind round 69): only rows the store ties
+    /// to the fact go (its key's rows, its source turns, rows copying a sentence of them, rows whose whole text is one
+    /// of its texts); a row that only says it by its words is the first group of the second heading, and goes only
+    /// when ticked (`alsoTurns`, `alsoKeys`, `alsoHistory`).
     func forgetRows(key: String, words: [String], turnsOnly: Bool = false, keywords: Bool = true,
                     planning: Bool = false, alsoTurns: Set<String> = [], alsoKeys: [String] = [],
-                    alsoHistory: [MemoryValue] = []) throws -> MemoryForgotten {
+                    alsoHistory: [MemoryValue] = [], byWords: Bool = true) throws -> MemoryForgotten {
         var needles = Self.forgetNeedles(words, keywords: keywords)
         needles.naming = try namingTerms()
+        // the whole text is one of the fact's texts, after the store's own fold: a tie, not a reading of words
+        let wholes = Set(words.map(Self.fold).filter { !$0.isEmpty })
+        let says: (String) -> Bool = byWords ? { needles.matches($0) } : { wholes.contains(Self.fold($0)) }
         var rows: [String: [[MemoryValue]]] = [:]
         func take(_ table: String, _ condition: String, _ params: [MemoryValue]) throws {
             let columns = MemoryStore.forgetColumns.first { $0.table == table }!.columns
@@ -1234,7 +1257,7 @@ extension MemoryStore {
             try write("DELETE FROM \(table) WHERE \(condition)", params)
         }
         // The turns it came from (by id), and the other turns that mention its distinctive words.
-        let found = try forgetTurnIds(key: key, words: words, keywords: keywords)
+        let found = try forgetTurnIds(key: key, words: words, keywords: keywords, byWords: byWords)
         let turnIds = found.source.union(found.mentions).union(alsoTurns)
         let ids = turnIds.sorted()
         for id in ids {
@@ -1264,10 +1287,10 @@ extension MemoryStore {
             }
             // Another fact or open thread that says it, under any key (the same fact said again in other words): it
             // goes with its history and sources (round 3: the sheet lists it under "These say it" first).
-            if !needles.isEmpty {
+            if !needles.isEmpty || !byWords {
                 for row in try read("SELECT key, text FROM facts WHERE key != ? UNION ALL SELECT key, text FROM threads WHERE key != ?",
                                     [.text(key), .text(key)]) {
-                    guard let other = row[0].text, needles.matches(row[1].text ?? "") else { continue }
+                    guard let other = row[0].text, says(row[1].text ?? "") else { continue }
                     for table in ["facts", "fact_history", "threads", "fact_source"] { try take(table, "key = ?", [.text(other)]) }
                     try take("takeback", "key = ? AND tbl IN ('facts', 'threads')", [.text(other)])
                 }
@@ -1286,15 +1309,15 @@ extension MemoryStore {
             try take("takeback", "key = ? AND tbl IN ('facts', 'threads')", [.text(key)])
             // A retired sentence that says it, under any key (MS-5: a key the list no longer shows, from a correction
             // or a rekey): history is no fact of its own, so nothing stays for it to name.
-            if !needles.isEmpty {
-                for row in try read("SELECT id, text FROM fact_history") where needles.matches(row[1].text ?? "") {
+            if !needles.isEmpty || !byWords {
+                for row in try read("SELECT id, text FROM fact_history") where says(row[1].text ?? "") {
                     try take("fact_history", "id = ?", [row[0]])
                 }
             }
         }
         // What the take-back record still holds of these words (a "before" row of another write) goes too.
-        if !needles.isEmpty {
-            for row in try read("SELECT rowid, text FROM takeback WHERE text IS NOT NULL") where needles.matches(row[1].text ?? "") {
+        if !needles.isEmpty || !byWords {
+            for row in try read("SELECT rowid, text FROM takeback WHERE text IS NOT NULL") where says(row[1].text ?? "") {
                 try take("takeback", "rowid = ?", [row[0]])
             }
         }

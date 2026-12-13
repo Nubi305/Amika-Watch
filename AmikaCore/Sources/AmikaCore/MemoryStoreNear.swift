@@ -152,6 +152,56 @@ extension MemoryStore {
         return out
     }
 
+    /// The second heading's first group: the rows left (after the tied rows are gone, inside the plan's savepoint)
+    /// that seem to say the same by its words (`needles.matches`, or the same words the person's way as one of
+    /// `facts`; `states` for a Fix: the old value), oldest
+    /// first. They are only offered: a row here goes when the person ticks it, or the group.
+    func saysRows(_ needles: ForgetNeedles, facts: [String] = [], skipKeys: Set<String>,
+                  states: ((String) -> Bool)? = nil) throws -> [ForgetMaybe] {
+        guard !needles.isEmpty || !facts.isEmpty else { return [] }
+        let says: (String) -> Bool = states ?? { t in needles.matches(t) || facts.contains { Self.sameWords(t, $0) } }
+        let flagged = try flaggedTurns()
+        func at(_ v: MemoryValue) -> Double { v.real ?? v.int.map(Double.init) ?? 0 }
+        var out: [ForgetMaybe] = []
+        for r in try read("SELECT turn_id, at, user_text, reply_text, reply_raw FROM turns ORDER BY at, id") {
+            guard let id = r[0].text, r[2...4].contains(where: { says($0.text ?? "") }) else { continue }
+            let shown = flagged.contains(Py.prefix(id, 80)) ? nil : [r[2].text, r[3].text].compactMap { $0 }.first { !$0.isEmpty } ?? ""
+            out.append(ForgetMaybe(id: "turn:" + id, kind: .line, text: shown, at: at(r[1]), score: 1))
+        }
+        var keys = Set<String>()
+        for r in try read("SELECT key, text, at FROM facts UNION ALL SELECT key, text, said_at FROM threads ORDER BY 3") {
+            guard let key = r[0].text, !skipKeys.contains(key), !keys.contains(key), says(r[1].text ?? "") else { continue }
+            keys.insert(key)
+            out.append(ForgetMaybe(id: "fact:" + key, kind: .fact, text: r[1].text, at: at(r[2]), score: 1))
+        }
+        for r in try read("SELECT id, text, replaced_at FROM fact_history ORDER BY replaced_at, id") {
+            guard let id = r[0].int, says(r[1].text ?? "") else { continue }
+            out.append(ForgetMaybe(id: "history:\(id)", kind: .history, text: r[1].text, at: at(r[2]), score: 1))
+        }
+        return out
+    }
+
+    /// Whether `row` says `fact` in the same words, the person's way: the same words in the same order once who it is
+    /// about is set aside ("her", "his", "their", "my", "our" one word; "he", "she", "they", "I", "we" another) and
+    /// each word is taken by its stem ("walks", "walk"), case and end marks aside. Only for the first group: it
+    /// orders and offers, it removes nothing.
+    static func sameWords(_ row: String, _ fact: String) -> Bool {
+        let owner: Set<String> = ["her", "his", "their", "my", "our"], subject: Set<String> = ["he", "she", "they", "i", "we"]
+        func words(_ t: String) -> [String] {
+            ForgetNeedles.personTokens(t).map { w in
+                owner.contains(w) ? "<owner>" : subject.contains(w) ? "<subject>" : MemoryRules.stem(w)
+            }
+        }
+        let a = words(row), b = words(fact)
+        return !b.isEmpty && a == b
+    }
+
+    /// The second heading with its first group leading, in the group's order, and every other row after it as ranked.
+    static func groupFirst(_ group: [ForgetMaybe], _ ranked: [ForgetMaybe]) -> [ForgetMaybe] {
+        let ids = Set(group.map(\.id))
+        return group + ranked.filter { !ids.contains($0.id) }
+    }
+
     /// The rows left that may say what `needles` say (after the first heading's rows are gone, inside the plan's
     /// savepoint), nearest first. `skipKeys`: facts not to list (the fact itself, a Fix's new one). `accept`: a Fix
     /// lists only rows that still hold the old value and not the new one.

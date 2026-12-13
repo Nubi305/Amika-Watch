@@ -145,15 +145,15 @@ struct ForgetBarsTests {
         let c = Self.cases[1]
         let store = try T.store(T.Clock(Self.noon))
         try T.say(store, "s", c.said, at: Self.noon - 5000)
-        // round 4d: a line that holds the whole value with its anchor, so it is under the first heading
+        // a line that holds the whole value with its anchor: the second heading's first group (blind round 69)
         try store.addTurn(turnId: "f", userText: "Bramwell, my cousin, is learning the bassoon at Ashcombe and practises nightly.",
                           replyText: "I'm here.", replyRaw: "I'm here.", at: Self.noon - 3000)
         try store.markFlagged(turnId: "f")
         let fact = try #require(try store.facts().first { $0.text.contains("bassoon") })
         let plan = try #require(try store.forgetPlan(key: fact.key))
-        let line = try #require(plan.lines.first { $0.id == "f" })
+        let line = try #require(plan.saysGroup.first { $0.id == "turn:f" })
         #expect(line.text == nil)
-        #expect(!plan.lines.compactMap(\.text).contains { $0.contains("practises") })
+        #expect(!plan.maybe.compactMap(\.text).contains { $0.contains("practises") })
     }
 
     @Test("The tap removes only what the sheet showed: a learn call, a second Forget or Delete All in between removes nothing")

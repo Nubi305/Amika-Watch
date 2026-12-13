@@ -191,17 +191,18 @@ struct MemoryScreenTests {
 
 @Suite("What she remembers: the UI tests' seed")
 struct MemoryScreenSeedTests {
-    @Test("MS-2: the seed's fern, fixed, asks first: the later line that says the old words goes, shown; Leave it changes nothing")
+    @Test("MS-2: the seed's fern, fixed, asks first: the later line that says the old words is offered first, goes when ticked")
     func seedFixAsks() throws {
         let store = try MemoryStoreForgetTests.store(MemoryStoreForgetTests.Clock(MemoryStoreForgetTests.noon))
         try MemoryScreenSeed.seed(store, now: MemoryStoreForgetTests.noon)
         let before = try MemoryStoreForgetTests.allRows(store)
         let plan = try #require(try store.fixPlan(key: "seed:said:3", text: "He keeps a fern called Doris in the kitchen."))
         #expect(try MemoryStoreForgetTests.allRows(store) == before, "the plan changes nothing")
-        #expect(plan.reachesBeyond && plan.lines.map(\.id) == ["seed-t9"], "\(plan)")
+        // blind round 69's ruling: it leads the second heading (the first group, unticked), not the first
+        #expect(plan.reachesBeyond && plan.lines.isEmpty && plan.saysGroup.map(\.id).contains("turn:seed-t9"), "\(plan)")
         #expect(MemoryScreenText.fixLines(1) == "This also removes 1 line of your talk that says the old words.")
         #expect(MemoryScreenText.fixFacts(2) == "2 other things she remembers say the old words. They go, and this says it from now on.")
-        #expect(try store.fix(key: "seed:said:3", text: plan.text, shown: plan) == .fixed)
+        #expect(try store.fix(key: "seed:said:3", text: plan.text, shown: plan, also: Set(plan.saysGroup.map(\.id))) == .fixed)
         #expect(try store.entries().count == MemoryScreenSeed.count)
         #expect(try !store.entries().contains { $0.text.contains("stairs") })
         #expect(try store.read("SELECT 1 FROM turns WHERE turn_id = 'seed-t9'").isEmpty)

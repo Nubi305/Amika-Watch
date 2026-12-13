@@ -22,7 +22,11 @@ struct StrangerSetTests {
         var perStore: [String] = []
         var stated = 0, notTickedAll = 0, offeredFirstScreen = 0, offeredAfterMore = 0
         var notes: [String] = []
+        // the lead's structural ruling (after blind round 69): the first group, the same-words row, and what stays
+        // after the default tap alone (the safe default's cost, reported)
+        var sameWords = 0, sameWordsShown = 0, statingShown = 0, groupUnrelated: [Int] = [], stayAfterDefault = 0
         for s in stores {
+          for pass in 0..<2 {
             let clock = T.Clock(T.noon)
             let store = try T.store(clock)
             var at = T.noon - 90_000
@@ -48,6 +52,19 @@ struct StrangerSetTests {
             clock.set(T.noon)
             let key = String(anchor.dropFirst(5))
             let plan = try #require(try store.forgetPlan(key: key))
+            if pass == 1 {
+                // the default tap alone, on a store built again the same way
+                guard case .forgotten = try store.forget(key: key, shown: plan) else { notes.append("\(s.id) changed"); continue }
+                let ids = Set(try store.read("SELECT turn_id FROM turns").compactMap { $0[0].text }.map { "turn:" + $0 })
+                    .union(try store.facts().map { "fact:" + $0.key })
+                stayAfterDefault += stating.intersection(ids).count
+                continue
+            }
+            let group = Set(plan.saysGroup.map(\.id))
+            let firstScreen = Set(plan.lines.map { "turn:" + $0.id }).union(group)
+            if s.states.first?.kind == "line" { sameWords += 1; if firstScreen.contains("turn:s0") { sameWordsShown += 1 } else { notes.append("\(s.id) same-words row not on the first screen") } }
+            statingShown += stating.intersection(firstScreen.union(try FormsBarsTests.listed(plan, store, key).first)).count
+            groupUnrelated.append(group.subtracting(stating).count)
             let (first, second) = try FormsBarsTests.listed(plan, store, key)
             let left = stating.subtracting(first).subtracting(second)
             if !left.isEmpty { unlisted += 1; notes.append("\(s.id) [\(s.value)] unlisted \(left.sorted())") }
@@ -70,12 +87,16 @@ struct StrangerSetTests {
             let ids = Set(try store.read("SELECT turn_id FROM turns").compactMap { $0[0].text }.map { "turn:" + $0 })
                 .union(try store.facts().map { "fact:" + $0.key })
             if !stating.isDisjoint(with: ids) { allTickedLeft += 1 }
+          }
         }
         print("stranger heading 2: \(stated) stating rows, \(notTickedAll) not under heading 1; heading 2 offers \(offeredFirstScreen) "
               + "on its first screen, \(offeredAfterMore) after Show more")
         print("stranger: \(stores.count) stores; unlisted \(unlisted); heading 1 wrong \(firstWrong); all ticked leaves it \(allTickedLeft); "
               + "heading 2 unrelated offered median \(FormsBarsTests.median(offered)) max \(offered.max() ?? 0); "
               + "before Show more median \(FormsBarsTests.median(offeredShown)) max \(offeredShown.max() ?? 0)")
+        print("stranger first screen: same-words row on it \(sameWordsShown) of \(sameWords); stating rows on it \(statingShown) of \(stated); "
+              + "first group unrelated median \(FormsBarsTests.median(groupUnrelated)) max \(groupUnrelated.max() ?? 0); "
+              + "stating rows that stay after the default tap alone \(stayAfterDefault) of \(stated)")
         for n in notes { print("stranger note: \(n)") }
         for p in perStore { print("stranger store \(p)") }
     }
