@@ -1,0 +1,49 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+/// Reviewer round 61 (phone-turn e3f59b79). Made-up data only.
+/// 48-2: a Talk said before Delete All is dropped, none of it kept or answered. The Watch stamps a resent chunk
+/// with the resend's time (WatchViewModel :662), so a resend of a pre-wipe Talk that lands after the wipe ended is
+/// not "said before" by its stamp, and wipeEnds has emptied `droppedAt`.
+@Suite struct FableRound61ResendAfterWipe {
+    static func chunk(_ id: String, _ index: Int, final: Bool = false, at timestamp: TimeInterval) -> TalkChunk {
+        TalkChunk(id: id, sessionId: "watch-s1", audioData: Data(repeating: UInt8(index + 1), count: 320), chunkIndex: index,
+                  totalChunks: -1, isFinal: final, timestamp: timestamp, context: WatchContext())
+    }
+
+    /// The door with a Talk half arrived before the wipe (chunk 1 only; the iPhone asked for chunk 0), wiped, wipe over.
+    static func wiped() -> WatchTurnDoor {
+        var door = WatchTurnDoor(marker: { false })
+        let first = chunk("t1", 1, at: 1_000)
+        _ = door.chunk(first, at: 1_000); door.add(first, at: 1_000)
+        door.wipeBegins(at: Date(timeIntervalSince1970: 1_001))
+        _ = door.wipeAssemblers(at: 1_001.2)
+        _ = door.wipeEnds()
+        return door
+    }
+
+    /// The resent chunk, stamped at the resend, is not taken as a new turn.
+    @Test func aResendOfATalkFromBeforeTheWipeIsNotTakenAfterIt() {
+        var door = Self.wiped()
+        let step = door.chunk(Self.chunk("t1", 0, at: 1_002), at: 1_002)
+        #expect(step != .take, "audio said before Delete All is taken as a turn after it")
+    }
+
+    /// And if it is taken, the assembler does not sit until a timeout: the door hands its audio out to be answered.
+    @Test func noAudioFromBeforeTheWipeIsHandedOutToBeAnswered() {
+        var door = Self.wiped()
+        let resent = Self.chunk("t1", 0, at: 1_002)
+        if door.chunk(resent, at: 1_002) == .take { door.add(resent, at: 1_002) }
+        var handed = 0
+        for t in stride(from: 1_002.0, through: 1_020.0, by: 0.5) {
+            for due in door.poll(at: t) {
+                switch due.next {
+                case .complete(let pcm), .proceedWithGaps(let pcm, _): handed += pcm.count
+                default: break
+                }
+            }
+        }
+        #expect(handed == 0, "\(handed) bytes said before Delete All handed to answerAudio after it")
+    }
+}
