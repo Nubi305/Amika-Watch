@@ -190,3 +190,31 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 Unsure (self-check): The note says any sleep chained with other……
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4259 agent","119471bb:L4420 agent"],"by":["claude-code"]} -->
+
+## D-2527 A read that loses to her turn's timer is cancelled and keeps nothing
+Decision: when her turn's timer beats the query, the query is cancelled, its task must not write a vector or touch the ranker afterwards, and the proposer returns only after it has stopped. The read now stops at the next layer of the window it is reading.
+Why: the lead's note on the proposer: the query's task must be cancelled and must not write a vector or touch the ranker afterwards; a 60 ms overshoot of 85 ms on Linux (L4618) also made the stop need to be sooner.
+Unsure (self-check): The note says a 60 ms overshoot of 85 ms, but L4618 shows a maximum of 84.95 ms against a 60 ms wait, which is an overshoot of about 25 ms, not 60 ms. The transcript: "max 84.95 ms" (L4618).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["119471bb:L4510 tool","119471bb:L4553 agent","119471bb:L4618 tool","119471bb:L4623 agent"],"by":["claude-code"]} -->
+
+## D-2528 Tripwire 2 names the file, function and line phone-turn must add
+Decision: the phone-meaning tripwire records a plain message naming the file, the function and the exact line phone-turn must add (for wipeThisPhone and memoryReplaced), pointing at docs/meaning-hooks/3-phone-turn-app-lines.md.
+Why: the lead's note (cross-session message L4510): tripwire 2 reads source text of app files, so make sure it fails with a plain message naming the file and the missing call, since phone-turn will be the one to meet it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4510 tool","119471bb:L4548 tool","119471bb:L4553 agent"],"by":["claude-code"]} -->
+
+## F-build-2507 Issue.record with a string concatenation fails to compile in Swift tests
+Error: referencing operator function '+' on 'Sequence' requires the types 'String.Element' (aka 'Character') and 'String' be equivalent. Fixed by building the message as a let String with the interpolation and calling Issue.record(Comment(rawValue: message)).
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4519 tool","119471bb:L4526 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2521 Recall by meaning on Linux (release): reading the question takes about the whole 60 ms wait
+Measured on Linux only, release build, real model files (not the phone). Fill: 61.36, 51.67 and 54.03 ms per fact (3 runs of 64, batches of 8). Proposals over 2000 facts with the ask read as her turn does: p50 61.86 ms, p95 83.17 ms, max 84.95 ms; 31 of 50 at or over the 60 ms wait. Ranking alone (ask read before): p50 3.25 ms, p95 3.83 ms. Facts per turn in phone-memory's eval recordings: 0.72 average, max 3. The iPhone figures are not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4618 tool","119471bb:L4639 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2522 Seeded vectors look free when measured by resident memory
+Tried: measuring the memory of 2000 vectors seeded into a fresh ranker reported +24 KiB resident. Wrong: the seeded vectors shared storage with arrays the fill had already made. Worked: count vectors read back fresh from the store; that gives about 3000 KiB of numbers for 2000 vectors (2000 x 384 floats).
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4618 tool","119471bb:L4639 agent"],"by":["claude-code"]} -->
