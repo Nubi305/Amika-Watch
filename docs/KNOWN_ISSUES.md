@@ -281,21 +281,47 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   turn asked during a wipe is refused and answered with a fixed line ("I'm deleting everything right now. Ask me again
   in a moment."); typed words are read by the phrase backstop and a flag adds the crisis card. Spoken crisis words
   (the Talk button, a Watch Talk) get the fixed line and no card: nothing is transcribed mid-wipe (lead's ruling on
-  48-6). How long the window is: the idea relay waits at most 20 s, lite uploads at most 20 s, the Mac's delete up to
+  48-6). A line refused or dropped during Delete All is read by the phrase backstop only, not by the model screen
+  (reviewer 49-2). How long the window is: the idea relay waits at most 20 s, lite uploads at most 20 s, the Mac's delete up to
   its 130 s idle timeout when paired; the local wipes have no timer (their length is not measured). A launch that
   finishes a wipe the app was killed in refuses turns until it ends. A crisis card on the Watch's refusal reply lasts
   only until the Watch's own wipe lands (reviewer 48-4): the iPhone sends delete_all to the Watch at the end of its own
   wipe, after any refusal reply, and wipeThisWatch empties the reply text; the iPhone keeps its own card. Refusals
-  during the Mac part come after that and stay.
+  during the Mac part come after that and stay. The same holds for the late line to a Watch Talk whose last chunk came
+  before the wipe (49-3): it reaches the Watch just before delete_all, and the Watch's own wipe takes it off the screen
+  at once; a copy after that matches no turn and is not shown (by reading, round 51). No fixed line sent during a wipe
+  is written to the iPhone's kept-reply file (reviewer 51-4). If its one send fails, the Watch's request for it, or
+  the whole text sent when the Watch is away, brings that line again, and only that line (reviewer 53-C).
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
   flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).
+- **Ways in: with a sheet already open, the crisis link's card waits behind it** (by reading, F-door-06). The card
+  is a sheet of its own, so when amika://crisis arrives while another sheet is up (Settings, the memory file sheet),
+  the card does not show until that sheet closes. Over the keyboard, and when the app closes the sheet under the
+  card: not measured on this build. The ways-in round that puts the card in a window of its own above every sheet
+  is not merged: its Mac run is red in exactly these moments and the cause is being measured.
+- **Crisis: what a flagged message leaves behind** (read from the code on 2026-12-12; nothing run on a device).
+  On the iPhone she learns nothing from a message the crisis screening flags. **With a Mac paired this is only
+  partly true today:** her brain on the Mac learns nothing from a message the phrase list flags on its own (fixed on
+  this date), but a message flagged only by the screening model, by the guard or together with the turn before is
+  still learned from there, because that verdict arrives after her brain has filed the turn (found by crisis-reach
+  reading the fix; `bridge/app.py`, `bridge/streaming.py`, `Screening.finish()`). The fix in progress: her brain on
+  the Mac holds back all learning from a turn until the screening's final verdict arrives, and learns nothing if it
+  is flagged or never arrives. Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
+  waiting for a Mac, the Bridge's chat history. So she can bring them back in a later answer ("you said ..."), and
+  they are in a "Keep her memory" file. Our Story does not quote a line the screening flags when the page is
+  written; a turn flagged only together with the turn before it is read on its own there and can still be quoted.
+  Whether the words are removed when the conversation ends is the person's choice and is open
+  (docs/drafts/PRIVACY_phone_first.md, OPEN 1). Builds before this date say "Nothing about it is saved." in
+  Settings > Crisis support; that sentence was not true of the words.
 - **CI installs XcodeGen without a version pin** (`.github/workflows/ci.yml`; docs/REUSE.md, "Fix first" 3). The pin
   is on the Lab follow-up branch.
 - **Someone else's fact can hold the user's question:** "My brother studied law." earlier in the conversation makes "What did I study?" read as held, so Amika answers instead of saying she doesn't have it (recall_care.held is a shared-word test with no subject). It errs towards holding, the safer side; a subject check was not added because recall lines ("He said: ...") and "my brother and I" make it easy to get wrong (his-life, fable round 16-b).
 - **A fact said in other words does not hold the user's question:** when what the user said and what they ask share no word (made-up example: "I'm a nurse." then "What do I do for a living?"), recall_care.held finds nothing and Amika says she doesn't have it, although she was told. Holding is matched by words (with everyday word groups), so a fact and a question with no word in common can't be matched. One of round 19's two wrong not-helds (his-life, round 4).
 - **A wider question about the user's life often opens no check, so a made-up answer stays (tier 2 is not done):** on a fourth outside tester's set of 15 indirect questions whose answer Amika was never told, her made-up answer stayed on 13 of 15 (same as before tier 2), and all 5 guesses stayed; she kept every true answer whole (15 of 15) and denied nothing. The cause is the gates: no check opens for these ask shapes, so nothing is cut. The classes found (made-up examples): a noun phrase of his then a tag on her ("the bar we met in, you recall it don't you", "..., you've got that", "..., got a name for him"); "could you dig out what"; "I'd like to hear what I"; "surely you've got the"; "been racking my brain over what my"; "humour me: the cafe where I worked, what was it called"; "I need the address ... off you"; "its name's gone from my head, give me it"; "guess you'd know what"; "I can't for the life of me think what my"; "name the town I grew up in, I dare you"; "any chance you've got my"; "how many years have me and Sam ..., go". Next: these classes as closed forms, traps first, judged on a fifth outside set (his-life, round 37-B).
 - **A price the user told her, asked back, is replaced with "I can't see prices":** "I pay 900 a month in rent." then "how much rent do I pay?" gets a live-price line, not "You pay 900 a month." (made-up example; the same on the lead). Deed care drops any number on a live topic before it reads what he gave her; the fix needs a parameter in deed_care (true-word's). Pinned as an expected failure (his-life, finding 43-1).
+- **A reminder that asks her to bring back what was said is not caught:** "remind me tomorrow what we said about the car" opens no gate (made-up example; the same before and after the salary tail form), so a bare "Sure!" to it stays (true-word; the lead's ruling: written here, not fixed now).
+- **"Remind me what to pack tomorrow" is not read as an order:** a "remind me what ..." with a time in it opens no gate (made-up example; the same before and after 51-5, which shuts the gate on recall asks only), so a bare "Sure!" to it stays (true-word).
 - **A recall check sometimes drops a line of chat:** on a question tier 1 takes, a second sentence of chat with a capitalised word or a figure of speech can be dropped: 6 of 40 natural replies changed on the fourth outside set (3 true answers kept the answer and lost the chat; 3 honest replies lost a joke, 2 of them becoming a fallback line). Tracked as a count to bring down (his-life, round 37-B).
 - **Her reply's link, left from Round 34 (fable-review-app on watch-real b5d31518, its own simulation; nothing ran on a
   Watch):**
@@ -350,6 +376,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Xcode copies it into Amika.app is shown only by `AmikaPhoneTests/GivenNamesShipTests` running on a Mac (a compile
   probe names it). The loader fails closed, so if the file were missing every lower-case name would be dropped without
   a sound. Not measured until that test has run green on macOS (round 20).
+
+## Sizes (measured in the build, not on a phone)
+
+From IPA run 49014852948 on e57f47fa (artifact 16633759840), the build the lead hands over:
+
+- **Download:** the .ipa is 183.4 MB (the limit this project sets is 200 MB).
+- **Unpacked from the .ipa:** the iPhone app is 212.0 MB, made up of her voice and VAD 95.9 MB, the crisis screen
+  77.3 MB, llama.framework 14.0 MB and the rest 24.8 MB. The Watch app is 34.7 MB.
+- **Her mind:** downloaded later, inside the app: 2.5 GB, and the iPhone asks for 3.5 GB free first. Under 3.0 GB of
+  memory for Amika, the setup warns before the download and does not block it.
+- **Not measured:** the size iOS shows in Settings > General > iPhone Storage, and on the Watch; her mind's memory
+  on an iPhone.
 
 ## Limits of a free Apple ID
 
