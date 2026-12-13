@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -94,7 +95,16 @@ def test_the_sets_give_the_same_replies_through_the_channel(fake_ollama, tmp_pat
     assert piped["meta"]["brain"]["pieces"]["turn"] == "AmikaBrain (Python)"
     assert _strip(local) == _strip(piped)
     turns = [t for c in local["conversations"] for t in c["turns"]]
-    assert len(turns) >= 3 and all("Code " in t["spoken"] for t in turns)
+    # round 6 (D-436): only on a recall question (asks()) may a rule take the stand-in's made-up "Code <digest>." out,
+    # and then what she says is her raw reply less exactly that sentence, or a fallback line; anywhere else it fails
+    from amika_brain import recall_care
+    fallback = {line.text for line in recall_care.FALLBACK}
+
+    def cut_by_recall(t):
+        words = re.findall(r'"([^"]*)"', t["raw"])[0]
+        return recall_care.asks(t["user"]) and (t["spoken"] in fallback or t["spoken"] == words)
+    assert len(turns) >= 3 and all("Code " in t["spoken"] or cut_by_recall(t) for t in turns)
+    assert sum("Code " in t["spoken"] for t in turns) >= 2
     # the prompt is in the artifacts, beside context, recalled, raw and spoken
     assert all(t["prompt"] and t["prompt"][0]["role"] == "system" and t["prompt"][-1]["content"].endswith(t["user"])
                for t in turns)
@@ -290,9 +300,21 @@ def test_each_reply_line_carries_what_her_turn_cost_to_read(tmp_path, capsys):
 
     report = {"meta": {"set": "missed", "variant": {"name": "nothing-done"}, "seed": 1},
               "conversations": [{"id": "c1", "turns": [{"user": "a", "raw": "b", "spoken": "b", "tokens": 9,
-                                                         "prompt_tokens": 812, "read_ms": 640, "first_token_ms": 705}]}]}
+                                                         "prompt_tokens": 812, "read_ms": 640, "first_token_ms": 705,
+                                                         "deed_fired": True}]}]}
     path = tmp_path / "r.json"
     path.write_text(json.dumps(report))
     assert cli.lines(argparse.Namespace(report=str(path))) == 0
     got = json.loads(capsys.readouterr().out.split("REPLY ", 1)[1])
     assert (got["prompt_tokens"], got["read_ms"], got["first_token_ms"]) == (812, 640, 705)
+    assert got["deed_fired"] is True  # true-word's deed care, per turn (None where her brain counts none)
+
+
+def test_a_turn_records_deed_care_only_where_her_brain_counts_it():
+    """harness.py's turn record: deed_fired is None for a brain with no deed counter (this tree's, until true-word's
+    lands), and whether the counter rose on that turn where it has one (PipeBrain's "deed", AmikaBrain.deed_fired)."""
+    import inspect
+
+    source = inspect.getsource(harness)
+    assert 'deed_fired = getattr(brain, "deed_fired", None)' in source
+    assert '"deed_fired": None if deed_fired is None else getattr(brain, "deed_fired", 0) > deed_fired' in source

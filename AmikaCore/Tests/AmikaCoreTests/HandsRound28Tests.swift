@@ -19,6 +19,7 @@ private func booking(_ r: HandsReply?) -> HandsBooking? {
 private func cancelled(_ r: HandsReply?) -> [String] {
     var ids: [String] = []
     for action in r?.actions ?? [] { if case .cancel(let b) = action { ids += b.map(\.id) } }
+    ids += r?.confirms.map(\.id) ?? []  // round 30b (33-6): more than one is named in her confirm, not cancelled yet
     return ids
 }
 
@@ -108,8 +109,16 @@ struct HandsRound28Tests {
         #expect(cancelled(answer(timers, "the longest one").0) == ["q"])
         #expect(cancelled(answer(timers, "shortest timer").0) == ["t"])
         #expect(cancelled(answer(timers, "the soonest").0) == ["p"])
-        #expect(cancelled(answer(alarms, "the earliest one").0) == ["g"])
-        #expect(cancelled(answer(alarms, "the latest").0) == ["w"])
+        // Round 30: by the hour and by the day both pick the same one: it is that one.
+        let agree = [alarm("e", 1, 5, name: "flight"), alarm("m", 2, 6, name: "gym"), alarm("l", 3, 9, name: "work")]
+        #expect(cancelled(answer(agree, "the earliest one").0) == ["e"])
+        #expect(cancelled(answer(agree, "the latest").0) == ["l"])
+        // They differ (gym tomorrow 6am vs work Thursday 6am tie by the hour; 7:30 tomorrow is the latest hour, Thursday
+        // 6am the last to ring): asked again, nothing cancelled.
+        for said in ["the earliest one", "the latest"] {
+            let (r, _) = answer(alarms, said)
+            #expect(cancelled(r).isEmpty && r?.asksWhich == .alarm, "\(said): \(r?.text ?? "nil")")
+        }
         // Not a timer's: asked again, nothing cancelled.
         let (r, _) = answer(timers, "the earliest one")
         #expect(cancelled(r).isEmpty && r?.asksWhich == .timer, "\(r?.text ?? "nil")")

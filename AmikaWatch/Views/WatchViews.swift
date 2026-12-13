@@ -11,6 +11,7 @@ private let pink = Color(red: 1, green: 0x6F / 255, blue: 0xAE / 255)  // spec 1
 /// Screen 1: Amika home (spec 4.1).
 struct AmikaHomeView: View {
     @Bindable var model: WatchViewModel
+    @Environment(\.scenePhase) private var scenePhase  // ways in: a Talk from the App Group mailbox, taken in front
     /// Her whole face on Home's first screen (WatchHomeLayout.fittedAvatarSize): the screen's height, and where the
     /// time line ends on it (its top as first laid out, with Home at the top, plus its height now, which follows
     /// Dynamic Type); the hold hint's room, scaled with its text. Lead runs 47008121945 and 47019368397: the scroll
@@ -85,6 +86,7 @@ struct AmikaHomeView: View {
                     .accessibilityLabel("Talk, double-tap to talk to Amika")
                     HomeButtonGrid(model: model)  // two rows of two: 44 pt on every Watch (WatchScreens.swift)
                     ListeningStatusLine(engine: model.alwaysListening)  // Always Listening status, only when it is on (D-007)
+                    NeedsYouWatchRow()  // needs-you: "Needs you: N", absent at 0 (NeedsYouWatchView.swift)
                     JobsHomeRow()  // v1.5 approvals and jobs (JobsView.swift)
                     MomentsHomeRow()  // v1.5 heart & rituals: Breathe, Morning, moments (MorningView.swift)
                 }
@@ -95,6 +97,8 @@ struct AmikaHomeView: View {
         }
         // "Hey Siri, talk to Amika" / the Action Button (AppIntents.swift) land here.
         .onChange(of: IntentInbox.shared.talkRequests, initial: true) { if IntentInbox.shared.takeTalkRequest() { model.talkInput(.tap) } }
+        // Ways in: a Talk asked by the control's intent in the extension, or by an amika://talk link (App Group mailbox).
+        .onChange(of: scenePhase, initial: true) { _, phase in if phase == .active { IntentInbox.shared.takeFromMailbox() } }
     }
 
     /// Home's time (28 pt, AmikaType.watchHomeTime) and date: smaller than the 48 pt clock so her chin fits.
@@ -138,7 +142,7 @@ struct TalkView: View {
                 .overlay(alignment: .top) {
                     Color.clear.frame(height: 1)
                         .accessibilityElement()
-                        .accessibilityLabel(model.talk.state.label)
+                        .accessibilityLabel(model.talkLabel)
                         .accessibilityAddTraits(.isStaticText)
                         .accessibilityIdentifier("talkStateLabel")
                 }
@@ -154,7 +158,7 @@ struct TalkView: View {
                 }
                 .defaultScrollAnchor(.bottom)
                 TalkStage(model: model)  // Amika, or Retry / Type instead after a failed turn (spec 16.10)
-                Text(model.talk.state.label).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
+                Text(model.talkLabel).amikaFont(AmikaType.watchTitle).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("talkStateLabel")
             }
@@ -175,6 +179,7 @@ struct TalkView: View {
         // The height Talk is given is set by the screen, not by what is in it, so measuring it cannot feed back.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { visibleHeight = $0 }
+        .onAppear { model.talkScreenAppeared() }  // watch-real: the session and the mic engine warm off the main thread
     }
 
     /// Three lines of the streamed text's font, or more on a larger Watch.

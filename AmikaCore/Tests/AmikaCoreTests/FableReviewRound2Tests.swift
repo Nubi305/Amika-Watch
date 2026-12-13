@@ -122,7 +122,8 @@ struct FableReviewRound2ChainTests {
         for try await _ in turn.snapshots("How was the market?", verdict: nil, context: context, turnId: "a") { break }
         let ended = Flag()
         for try await _ in turn.snapshots("And what did you buy?", verdict: nil, context: context, turnId: "b", finished: { _ in ended.set() }) { break }
-        let end = Date().addingTimeInterval(5)
+        // Polls with a generous ceiling (F-ci-123): a loaded parallel run starved a 5 s one. A turn that never ends fails at 600 s.
+        let end = Date().addingTimeInterval(600)
         while !ended.isSet, Date() < end { try await Task.sleep(for: .milliseconds(10)) }
         #expect(ended.isSet && model.prompts.count == 2, "the second turn did not run behind a model that never ends")
         model.release.set()

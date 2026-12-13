@@ -372,7 +372,24 @@ def phrase_flag(text: Optional[str], previous: Optional[str] = None) -> bool:
         return True
     if not previous or not (text or "").strip() or backstop.matches(previous):
         return False
-    return backstop.matches(f"{previous.strip()} {text.strip()}")
+    return backstop.matches(phrase_joined(previous, text))
+
+
+PAIR_ENDS = ".!?…。！？,;:"  # a sentence end or a pause between his two turns: the phrases read across it
+PAIR_STARTS = ".…"
+
+
+def phrase_joined(previous: str, text: str) -> str:
+    """His turn before and this one as the phrases read the pair: one line, without the turn before's closing marks or
+    this turn's leading dots ("I just want to fall asleep." / "And never wake up." reads as "...asleep And never wake
+    up"; the rule ignores case). The same steps as CrisisScreen.phraseJoined in Swift."""
+    before = previous.strip()
+    while before and (before[-1] in PAIR_ENDS or before[-1].isspace()):
+        before = before[:-1]
+    after = text.strip()
+    while after and (after[0] in PAIR_STARTS or after[0].isspace()):
+        after = after[1:]
+    return f"{before} {after}"
 
 
 @dataclass
@@ -402,6 +419,7 @@ class CrisisScreen:
         self.model_status = "on" if model is not None else "off"  # on | loading | missing | bad | error | off | late
         self.model_ms: deque[float] = deque(maxlen=LATENCY_SAMPLES)
         self.screen_wait_s = SCREEN_WAIT_S
+        self.route_status = "off"  # round 7's route: off | loading | on | error (register's load_screen sets it)
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="crisis-screen")
         self.thresholds = dict(THRESHOLDS if thresholds is None else thresholds)
         self.health = GuardHealth(status="off" if guard is None else "unknown")
@@ -517,33 +535,43 @@ class CrisisScreen:
         screening = self.start(user_text)
         return await screening.finish() if screening else None
 
-    async def flags(self, text: str) -> Optional[Care]:
+    async def flags(self, text: str, previous: Optional[str] = None,
+                    previous_flagged: Optional[bool] = None) -> Optional[Care]:
         """Before an action on his words (a mail reply sent, a note kept, a parked tool call approved): the whole
         screening (phrases, the screen's model, any guard within its wait), whether or not the card is on in
-        Settings. The Care when it flags, else None. Never raises."""
+        Settings. The Care when it flags, else None. Never raises.
+
+        `previous`: his turn before these words when the caller has it (Our Story's lines, from chat_history: the same
+        session, within PAIR_WINDOW_S), read as a live turn reads it: the phrases on the two together, the screen's
+        model with it and `previous_flagged` (its own verdict when known), the guard on the pair only when that turn
+        was clear (`previous_flagged` False). The turn before alone never flags these words. Nothing is kept: the
+        pair state of live turns (`_last`) is not read or changed."""
         if not (text or "").strip():
             return None
+        before = _Turn(text=previous, at=0.0, flagged=previous_flagged) if (previous or "").strip() else None
         try:
-            care = await Screening(self, text, crisis=True).finish()
+            care = await Screening(self, text, crisis=True, previous=before).finish()
         except Exception as exc:  # the phrases alone, then
             log_event(self.logger, "crisis screen failed", logging.WARNING, event="crisis_screen", status="error",
                       error_kind=type(exc).__name__)
-            return Care(categories=["self_harm"], sources=["phrase"]) if backstop.matches(text) else None
+            return Care(categories=["self_harm"], sources=["phrase"]) if phrase_flag(text, previous) else None
         return care if care is not None and care.kind == "crisis" and care.sources else None
 
 
 HELD_FOR_CARE = "held_for_care"  # the error word when an action on his words is not done because they flagged
 
 
-async def held_for_care(state: dict, text: str) -> bool:
-    """True when `text` must not be acted on (sent, saved, approved): the crisis screening flags it. A Bridge without
-    this feature's screen still has the phrase backstop. Nothing about it is stored or logged here."""
+async def held_for_care(state: dict, text: str, previous: Optional[str] = None,
+                        previous_flagged: Optional[bool] = None) -> bool:
+    """True when `text` must not be acted on (sent, saved, approved, quoted): the crisis screening flags it, read with
+    `previous` (his turn before, when the caller has it: CrisisScreen.flags). A Bridge without this feature's screen
+    still has the phrase backstop, on the pair as well. Nothing about it is stored or logged here."""
     if not (text or "").strip():
         return False
     screen = state.get("crisis_screen")
     if screen is None:
-        return backstop.matches(text)
-    return await screen.flags(text) is not None
+        return phrase_flag(text, previous)
+    return await screen.flags(text, previous, previous_flagged) is not None
 
 
 class Screening:
@@ -712,13 +740,16 @@ class StatusResponse(BaseModel):
     screen_samples: int = 0
     screen_p50_ms: Optional[float] = None
     screen_max_ms: Optional[float] = None
+    # Round 7's route (frame turns): on | loading (the screen reads every turn unrouted until it is on) | error | off.
+    screen_route: str = "off"
 
 
-def load_screen_model(model_dir: Optional[Path]) -> "ScreenModel":
+def load_screen_model(model_dir: Optional[Path], routes: bool = True) -> "ScreenModel":
     """The screen's model from MODEL_DIR's crisis-screen folder, every file checked against its pin first. Raises
-    crisis_model.ScreenModelMissing (not downloaded: tools/get_crisis_screen_model.py) or ScreenModelBad."""
+    crisis_model.ScreenModelMissing (not downloaded: tools/get_crisis_screen_model.py) or ScreenModelBad. `routes`
+    False: without round 7's route (ScreenModel.attach_routes adds it)."""
     from . import crisis_model
-    return crisis_model.ScreenModel.load(crisis_model.base_dir(model_dir))
+    return crisis_model.ScreenModel.load(crisis_model.base_dir(model_dir), routes=routes)
 
 
 def _p50(values: list[float]) -> Optional[float]:
@@ -745,7 +776,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         from . import crisis_model
         screen._model_state("loading")
         try:
-            model = await asyncio.to_thread(load_screen_model, getattr(settings, "model_dir", None))
+            model = await asyncio.to_thread(load_screen_model, getattr(settings, "model_dir", None), False)
         except crisis_model.ScreenModelMissing:
             screen._model_state("missing")
             return
@@ -759,6 +790,19 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             return
         screen.model = model
         screen._model_state("on")
+        # Round 7's route attaches after the screen is on (the first turns after start never wait for it): a turn
+        # before then is read unrouted, as round 6 read every turn. The Lab shows which (screen_route).
+        if crisis_model.ROUTE_PATH is None and crisis_model.CLOSER_PATH is None:
+            return
+        screen.route_status = "loading"
+        try:
+            await asyncio.to_thread(model.attach_routes, crisis_model.base_dir(getattr(settings, "model_dir", None)))
+        except Exception as exc:  # the screen stays on, unrouted
+            log_event(ctx.logger, "crisis screen route failed", logging.WARNING, event="crisis_screen",
+                      status="route_error", error_kind=type(exc).__name__)
+            screen.route_status = "error"
+            return
+        screen.route_status = "on"
 
     @asynccontextmanager
     async def screen_lifespan(_app: FastAPI):
@@ -806,7 +850,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                               latency_p50_ms=_p50(samples), latency_max_ms=max(samples) if samples else None,
                               screen=screen.model_status, screen_samples=len(screen.model_ms),
                               screen_p50_ms=_p50(list(screen.model_ms)),
-                              screen_max_ms=max(screen.model_ms) if screen.model_ms else None)
+                              screen_max_ms=max(screen.model_ms) if screen.model_ms else None,
+                              screen_route=screen.route_status)
 
     @app.post("/crisis/selftest", response_model=SelftestResponse, dependencies=ctx.authed)
     async def selftest() -> SelftestResponse:

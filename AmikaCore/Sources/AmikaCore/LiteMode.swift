@@ -376,8 +376,14 @@ public enum LiteText {
         }
     }
 
-    /// The on-device model declined (Apple's guardrails). Still labelled lite.
-    public static let refused = "I can't answer that one in lite mode. Ask me again when your Mac is awake."
+    /// The on-device model declined (Apple's guardrails). Still labelled lite. With a Mac paired it says the Mac
+    /// can take the question; with none it never names a Mac (review round 41-2: as `.lite(...)` it is not an app-made
+    /// line, so NoMacText leaves it alone, and the words are chosen here at the cause).
+    public static func refused(macPaired: Bool) -> String {
+        macPaired ? refusedWithMac : refusedNoMac
+    }
+    public static let refusedWithMac = "I can't answer that one in lite mode. Ask me again when your Mac is awake."
+    public static let refusedNoMac = "I can't answer that one in lite mode. Try asking it another way."
 
     /// The Swift twin of bridge/sanitize.py `clean_untrusted`: one line, no control characters, none of our
     /// bracket markers, cut to `limit` with an ellipsis.

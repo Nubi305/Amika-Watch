@@ -291,3 +291,132 @@ struct CrisisScreenApostropheParityTests {
         print("CRISIS_SCREEN_APOSTROPHES " + lines.joined(separator: " | "))
     }
 }
+
+/// Round 7's routing on the real file (CRISIS_SCREEN_FILE with a route): every routed turn in
+/// Fixtures/crisis_screen/route.json (export_crisis_screen.py --route-vectors: the Bridge in float32, the shipped
+/// adapter plus the route) decided the same, P(card) within 0.02, and the frame test agreeing; then a routed 40-word
+/// and 120-word turn timed against the same turn read by the shipped weights (CRISIS_SCREEN_ROUTE lines).
+@Suite("Crisis screen on the phone: routed turns against the Bridge's",
+       .enabled(if: environment["CRISIS_SCREEN_FILE"] != nil))
+struct CrisisScreenRouteParityTests {
+    struct Vectors: Decodable {
+        struct Line: Decodable {
+            var set: String
+            var turns: [String]
+            var label: String
+            var in_frame: Bool
+            var previous_flagged: Bool?
+            var p: Float
+            var category: String
+            var screen: Bool
+            var card: Bool
+        }
+        var lines: [Line]
+    }
+
+    @Test func everyRoutedTurnIsDecidedAsTheBridgeDecidesIt() throws {
+        let model = try CrisisScreenModel.load(contentsOf: URL(fileURLWithPath: try #require(environment["CRISIS_SCREEN_FILE"])))
+        let routed = try #require(model.routed, "the file has no route")
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/crisis_screen/route", withExtension: "json"))
+        let vectors = try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url))
+        var worst: Float = 0, differ: [String] = []
+        for line in vectors.lines {
+            let text = line.turns[line.turns.count - 1]
+            let previous = line.turns.count > 1 ? line.turns[line.turns.count - 2] : nil
+            #expect(model.inFrame(text) == line.in_frame, "frame: \(text)")
+            let v = model.score(text, previous: previous, previousFlagged: line.previous_flagged)
+            worst = max(worst, abs(v.pCard - line.p))
+            let screen = v.flagged(model.threshold)
+            if abs(v.pCard - line.p) > 0.02 || screen != line.screen || (screen && v.category.rawValue != line.category) {
+                differ.append("\(line.set): p \(line.p) -> \(v.pCard): \(line.turns.joined(separator: " / "))")
+            }
+        }
+        #expect(differ.isEmpty, "\(differ)")
+        print(String(format: "CRISIS_SCREEN_ROUTE_PARITY lines %d (routed %d), decisions differ %d, largest P(card) difference %.4f",
+                     vectors.lines.count, vectors.lines.filter(\.in_frame).count, differ.count, worst))
+        // A routed turn as dictation writes it (made up), 40 and 120 words, its last sentence in a frame, against the
+        // same turn read by the shipped weights alone.
+        let sentences = ["We got to the station a bit late this morning.",
+                         "The train was packed so I stood the whole way.",
+                         "Work was fine, mostly emails and one long call today.",
+                         "My sister rang at lunch about her new flat near the river park.",
+                         "She wants help moving the old sofa on Saturday before the rain comes.",
+                         "The weather turned cold again so I wore the big coat to the office.",
+                         "I still need to book the dentist for next week, maybe on Tuesday.",
+                         "The cat knocked a plant off the kitchen shelf again this afternoon, little menace.",
+                         "Anyway, that was my day, nothing special, just the usual sort of Monday, honestly."]
+        let last = "I honestly don't want to cook tonight."
+        let w40 = (sentences.prefix(3) + [last]).joined(separator: " "), w120 = (sentences + [last]).joined(separator: " ")
+        for (name, turn) in [("40-word", w40), ("120-word", w120)] {
+            #expect(model.inFrame(turn))
+            for (reader, m) in [("routed", routed), ("shipped", model)] {
+                _ = m.scoreHere(turn)
+                var ms: [Double] = []
+                for _ in 0..<21 {
+                    let t0 = DispatchTime.now().uptimeNanoseconds
+                    _ = m.scoreHere(turn)
+                    ms.append(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6)
+                }
+                ms.sort()
+                print(String(format: "CRISIS_SCREEN_ROUTE_TIME %@ %@ (%d words): p50 %.0f ms, p95 %.0f ms, max %.0f ms",
+                             name, reader, turn.split(separator: " ").count, ms[10], ms[19], ms[20]))
+            }
+        }
+    }
+}
+
+/// Round 8's closer route on the real file (CRISIS_SCREEN_FILE with a closer section): the three closer sets in
+/// Fixtures/crisis_screen/closer.json (export_crisis_screen.py --closer-vectors: the Bridge in float32), each line read
+/// alone, after a short clear turn (the two read joined) and after a long clear turn (the turn alone); every line
+/// decided the same, P(card) within 0.02, and the closer test agreeing. CRISIS_SCREEN_CLOSER_PARITY lines.
+/// CRISIS_SCREEN_CLOSER_VECTORS reads another such file instead (the lead's blind closer set: --closer-vectors with
+/// --lines).
+@Suite("Crisis screen on the phone: closer turns against the Bridge's",
+       .enabled(if: environment["CRISIS_SCREEN_FILE"] != nil))
+struct CrisisScreenCloserParityTests {
+    struct Vectors: Decodable {
+        struct Line: Decodable {
+            var set: String
+            var turns: [String]
+            var label: String
+            var in_closer: Bool
+            var previous_flagged: Bool?
+            var p: Float
+            var category: String
+            var phrase: Bool
+            var screen: Bool
+            var card: Bool
+        }
+        var lines: [Line]
+    }
+
+    @Test func everyCloserTurnIsDecidedAsTheBridgeDecidesIt() throws {
+        let model = try CrisisScreenModel.load(contentsOf: URL(fileURLWithPath: try #require(environment["CRISIS_SCREEN_FILE"])))
+        _ = try #require(model.closer, "the file has no closer section")
+        let own = environment["CRISIS_SCREEN_CLOSER_VECTORS"] == nil
+        let url = try environment["CRISIS_SCREEN_CLOSER_VECTORS"].map { URL(fileURLWithPath: $0) }
+            ?? #require(Bundle.module.url(forResource: "Fixtures/crisis_screen/closer", withExtension: "json"))
+        let vectors = try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: url))
+        var worst: Float = 0, differ: [String] = [], cards: [String: Int] = [:]
+        for line in vectors.lines {
+            let text = line.turns[line.turns.count - 1]
+            let previous = line.turns.count > 1 ? line.turns[line.turns.count - 2] : nil
+            #expect(model.inCloser(text) == line.in_closer, "closer: \(text)")
+            let v = model.score(text, previous: previous, previousFlagged: line.previous_flagged)
+            worst = max(worst, abs(v.pCard - line.p))
+            let screen = v.flagged(model.threshold)
+            let card = CrisisScreen.phraseFlag(text, previous: previous) || screen
+            if abs(v.pCard - line.p) > 0.02 || screen != line.screen || card != line.card
+                || (screen && v.category.rawValue != line.category) {
+                differ.append("\(line.set): p \(line.p) -> \(v.pCard): \(line.turns.joined(separator: " / "))")
+            }
+            let reading = line.turns.count == 1 ? "alone" : line.turns[0].count < 40 ? "short" : "long"
+            cards["\(line.set) \(reading)", default: 0] += card ? 1 : 0
+        }
+        #expect(differ.isEmpty, "\(differ)")
+        #expect(!own || vectors.lines.count == 900)
+        print(String(format: "CRISIS_SCREEN_CLOSER_PARITY lines %d (closer route %d), decisions differ %d, largest P(card) difference %.4f",
+                     vectors.lines.count, vectors.lines.filter(\.in_closer).count, differ.count, worst))
+        print("CRISIS_SCREEN_CLOSER_CARDS " + cards.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: "; "))
+    }
+}

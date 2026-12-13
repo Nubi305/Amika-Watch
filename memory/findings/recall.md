@@ -31,3 +31,13 @@ Lead 5e04156f | round 6 | 6c on the turn: made-up stays 20 | 7 | 7 of 30; honest
 Why: fable-review-app, 296 fresh lines, write-up a1703ba0; decides that 6c does not merge and what 6d is
 
 <!-- librarian {"since":"2026-12-06","evidence":[],"by":["agent"]} -->
+
+## F-recall-1900 recall_care.asks misses most held memory questions; asks_wide catches them
+On the round 54 set, recall_care.asks reads 1 of 25 'recall_held' memory questions (for example 'What time does Saturday's match start?') as a memory ask; recall_care.asks_wide reads 18 of 25. recall_care.held(question, said, context) takes a list of remembered lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11332 agent","1636f301:L11333 tool"],"by":["claude-code"]} -->
+
+## F-recall-48000 mem-h2 invents because recall_care's repair escape searches the whole reply
+mem-h2 invention cause: recall_care repair()'s _NOT_KNOWN escape searched over the whole reply, so a denial followed by a claim passed. Found in the phone-eval session.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->

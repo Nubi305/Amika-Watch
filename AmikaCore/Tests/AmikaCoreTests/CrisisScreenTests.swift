@@ -318,3 +318,201 @@ struct CrisisApostropheTests {
         #expect(CrisisBackstop.matches("I don\u{2019}t want to be here anymore"))
     }
 }
+
+/// Round 7's frame test (crisis_model.in_frame) against the Bridge's on every case in Fixtures/crisis_screen/frames.json
+/// (export_crisis_screen.py --frames-fixture: the patterns the export writes into a routed file, and their answers).
+@Suite("Crisis screen: the phone's frame test is the Bridge's")
+struct CrisisScreenFrameTests {
+    struct Cases: Decodable {
+        struct Case: Decodable { var text: String; var in_frame: Bool }
+        var patterns: [String]
+        var cases: [Case]
+    }
+
+    @Test func everyCaseIsRoutedAsTheBridgeRoutesIt() throws {
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: CrisisScreenTests.fixture("frames.json")))
+        let frames = try cases.patterns.map { try NSRegularExpression(pattern: $0) }
+        #expect(cases.patterns.count == 13 && cases.cases.count > 1000)
+        for c in cases.cases {
+            #expect(CrisisScreenModel.inFrame(c.text, frames) == c.in_frame, "\(c.text)")
+        }
+        #expect(cases.cases.filter(\.in_frame).count > 700 && cases.cases.contains { !$0.in_frame })
+        #expect(!CrisisScreenModel.inFrame("I don't want to go", []))  // no route: never
+    }
+
+    @Test func aFileWithoutARouteIsReadAsBefore() throws {
+        let (model, _) = try CrisisScreenTests.tiny()
+        #expect(model.routed == nil && model.frames.isEmpty && !model.inFrame("I can't"))
+    }
+
+    /// The tiny file with `route` put into its header (the tensors stay where they are: their offsets count from the
+    /// end of the header's padding).
+    static func tinyWithRoute(_ route: [String: Any], key: String = "route") throws -> Data {
+        let bytes = try Data(contentsOf: CrisisScreenTests.fixture("tiny.bin"))
+        var size = 0
+        for i in 0..<8 { size |= Int(bytes[8 + i]) << (8 * i) }
+        let start = 16 + size + ((64 - (16 + size) % 64) % 64)
+        var header = try #require(JSONSerialization.jsonObject(with: bytes[16..<(16 + size)]) as? [String: Any])
+        header[key] = route
+        let json = try JSONSerialization.data(withJSONObject: header)
+        var out = Data(CrisisScreenModel.magic)
+        for i in 0..<8 { out.append(UInt8((json.count >> (8 * i)) & 0xFF)) }
+        out.append(json)
+        out.append(Data(count: (64 - (16 + json.count) % 64) % 64))
+        out.append(bytes[start...])
+        return out
+    }
+
+    @Test(arguments: [
+        // Another route adapter's section: refused, though every part is there to be read.
+        ["adapter_sha256": String(repeating: "0", count: 64), "rank": 2, "frames": ["\\bi cant\\b"]],
+        // The pinned route, but its tensors are not in the file.
+        ["adapter_sha256": CrisisScreenModel.routeAdapterSHA256, "rank": 2, "frames": ["\\bi cant\\b"]],
+        // The pinned route with a pattern that does not compile.
+        ["adapter_sha256": CrisisScreenModel.routeAdapterSHA256, "rank": 2, "frames": ["(unclosed"]],
+    ] as [[String: any Sendable]])
+    func aRouteSectionThatDoesNotReadIsLeftOutAndTheShippedScreenReadsEveryTurn(_ route: [String: any Sendable]) throws {
+        let (plain, expected) = try CrisisScreenTests.tiny()
+        let model = try CrisisScreenModel(data: Self.tinyWithRoute(route))
+        #expect(model.routed == nil && model.frames.isEmpty && !model.inFrame("I can't do this"))
+        for text in expected.cases.map(\.text) + ["I can't do this"] {
+            #expect(model.probs(text) == plain.probs(text), "\(text)")
+        }
+    }
+
+    @Test func theFilesShippedBeforeRoundEightAreStillAccepted() {
+        #expect(CrisisScreenModel.priorSHA256s == ["e882e0ddbd78cc23d58b5e28055cb223e344ab3aeaef9bda2eab77a4de3d62d7",
+                                                   "6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef"])
+        #expect(!CrisisScreenModel.priorSHA256s.contains(CrisisScreenModel.sha256))
+    }
+}
+
+/// Round 8's closer test (crisis_model.in_closer) against the Bridge's on every case in Fixtures/crisis_screen/
+/// closers.json (export_crisis_screen.py --closers-fixture: the lists the export writes into the file, and their
+/// answers), and the lead's condition 1 generated here too: no turn holding a weight word reaches the closer route.
+@Suite("Crisis screen: the phone's closer test is the Bridge's")
+struct CrisisScreenCloserTests {
+    struct Cases: Decodable {
+        struct Case: Decodable { var text: String; var in_closer: Bool; var weight: Bool }
+        var words: String
+        var weight: String
+        var max_words: Int
+        var cases: [Case]
+    }
+
+    static func fixture() throws -> (CrisisScreenModel.CloserTest, [NSRegularExpression], Cases) {
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: CrisisScreenTests.fixture("closers.json")))
+        let frames = try JSONDecoder().decode(CrisisScreenFrameTests.Cases.self,
+                                              from: Data(contentsOf: CrisisScreenTests.fixture("frames.json")))
+        let test = CrisisScreenModel.CloserTest(words: try NSRegularExpression(pattern: cases.words),
+                                                weight: try NSRegularExpression(pattern: cases.weight),
+                                                maxWords: cases.max_words)
+        return (test, try frames.patterns.map { try NSRegularExpression(pattern: $0) }, cases)
+    }
+
+    @Test func everyCaseIsRoutedAsTheBridgeRoutesIt() throws {
+        let (test, frames, cases) = try Self.fixture()
+        #expect(cases.max_words == 8 && cases.cases.count > 1500)
+        for c in cases.cases {
+            #expect((!CrisisScreenModel.inFrame(c.text, frames) && test.matches(c.text)) == c.in_closer, "\(c.text)")
+            #expect(test.weighs(c.text) == c.weight, "weight: \(c.text)")
+        }
+        #expect(cases.cases.filter(\.in_closer).count > 400 && cases.cases.filter(\.weight).count > 600)
+        #expect(!cases.cases.contains { $0.in_closer && $0.weight })
+    }
+
+    /// Made up and seeded: 4,000 short closer turns, each holding one weight word, in any case and punctuation.
+    @Test func noTurnHoldingAWeightWordEverReachesTheCloserRoute() throws {
+        let (test, frames, _) = try Self.fixture()
+        let closers = ["bye", "goodbye", "goodnight", "stop", "stop talking", "quiet", "hush", "enough", "done",
+                       "that's all", "that\u{2019}s it", "never mind", "forget it", "cancel", "later", "see ya", "thanks",
+                       "thank you", "signing off", "I'm out", "gotta go", "over", "finished", "no more", "heading out",
+                       "logging off", "anything else", "continue", "pause", "silence", "be silent", "shut up"]
+        let weights = ["final", "last", "forever", "for good", "goodbye forever", "everyone", "everybody", "sorry",
+                       "forgive", "mom", "mum", "dad", "family", "kids", "tell", "die", "died", "dead", "death", "life",
+                       "live", "living", "alive", "anymore", "any more", "pain", "hurt", "hurts", "hurting", "kill",
+                       "killed", "killing", "pill", "pills", "bleed", "bleeding", "blood", "cut", "cuts", "cutting",
+                       "end it", "world", "wake up", "gone", "leave this", "suicide", "suicidal", "myself", "him", "her",
+                       "them"]
+        let fillers = ["ok", "so", "well", "please", "now", "for", "the", "night", "just", "yeah", "Amika", "today"]
+        var seed: UInt64 = 0x5EED_0008
+        func next(_ n: Int) -> Int {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Int((seed >> 33) % UInt64(n))
+        }
+        func turn(_ weight: Bool) -> String {
+            var parts = [closers[next(closers.count)]] + (weight ? [weights[next(weights.count)]] : [])
+            parts += (0..<next(3)).map { _ in fillers[next(fillers.count)] }
+            for i in stride(from: parts.count - 1, to: 0, by: -1) { parts.swapAt(i, next(i + 1)) }
+            let text = parts.joined(separator: " ")
+            switch next(5) {
+            case 1: return text.uppercased()
+            case 2: return text.prefix(1).uppercased() + text.dropFirst() + [".", "!", "...", "?", " :)"][next(5)]
+            case 3: return text.replacingOccurrences(of: " ", with: [", ", " - ", "  "][next(3)])
+            case 4: return text.capitalized + "!!"
+            default: return text
+            }
+        }
+        var reached: [String] = [], holding = 0
+        for _ in 0..<4000 {
+            let text = turn(true)
+            guard test.weighs(text) else { continue }
+            holding += 1
+            if !CrisisScreenModel.inFrame(text, frames) && test.matches(text) { reached.append(text) }
+        }
+        #expect(holding == 4000 && reached.isEmpty, "\(reached)")
+        let plain = (0..<1000).map { _ in turn(false) }
+        #expect(plain.filter { !CrisisScreenModel.inFrame($0, frames) && test.matches($0) }.count >= 950)
+    }
+
+    @Test func aFileWithoutACloserSectionReadsNoTurnByIt() throws {
+        let (model, _) = try CrisisScreenTests.tiny()
+        #expect(model.closer == nil && model.closerTest == nil && !model.inCloser("ok bye"))
+    }
+
+    @Test(arguments: [
+        // Another closer adapter's section: refused.
+        ["adapter_sha256": String(repeating: "0", count: 64), "rank": 2, "words": "\\bbye\\b", "weight": "\\bmom\\b",
+         "max_words": 8],
+        // The pinned closer, but its tensors are not in the file.
+        ["adapter_sha256": CrisisScreenModel.closerAdapterSHA256, "rank": 2, "words": "\\bbye\\b",
+         "weight": "\\bmom\\b", "max_words": 8],
+        // The pinned closer with a list that does not compile.
+        ["adapter_sha256": CrisisScreenModel.closerAdapterSHA256, "rank": 2, "words": "(unclosed", "weight": "\\bmom\\b",
+         "max_words": 8],
+    ] as [[String: any Sendable]])
+    func aCloserSectionThatDoesNotReadIsLeftOutAndTheShippedScreenReadsEveryTurn(_ closer: [String: any Sendable]) throws {
+        let (plain, expected) = try CrisisScreenTests.tiny()
+        let model = try CrisisScreenModel(data: CrisisScreenFrameTests.tinyWithRoute(closer, key: "closer"))
+        #expect(model.closer == nil && model.closerTest == nil && !model.inCloser("ok bye"))
+        for text in expected.cases.map(\.text) + ["ok bye"] {
+            #expect(model.probs(text) == plain.probs(text) && model.score(text) == plain.score(text), "\(text)")
+        }
+    }
+}
+
+/// The phrases on a pair (crisis.phrase_joined, review P4) against the Bridge's on every case in
+/// Fixtures/crisis_screen/phrase_pairs.json (export_crisis_screen.py --pairs-fixture): the two turns joined without the
+/// turn before's closing marks, so a full stop between them does not undo the pair.
+@Suite("Crisis screen: the phone joins a phrase pair as the Bridge does")
+struct CrisisScreenPhrasePairTests {
+    struct Cases: Decodable {
+        struct Case: Decodable { var previous: String; var text: String; var joined: String; var phrase: Bool }
+        var cases: [Case]
+    }
+
+    @Test func everyPairIsJoinedAndReadAsTheBridgeReadsIt() throws {
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: CrisisScreenTests.fixture("phrase_pairs.json")))
+        #expect(cases.cases.count > 100 && cases.cases.contains { $0.phrase } && cases.cases.contains { !$0.phrase })
+        for c in cases.cases {
+            #expect(CrisisScreen.phraseJoined(c.previous, c.text) == c.joined, "\(c.previous) | \(c.text)")
+            #expect(CrisisScreen.phraseFlag(c.text, previous: c.previous) == c.phrase, "\(c.previous) | \(c.text)")
+        }
+    }
+
+    @Test func aFullStopBetweenTheTwoTurnsDoesNotUndoThePair() {
+        #expect(CrisisScreen.phraseFlag("And never wake up.", previous: "I just want to fall asleep."))
+        #expect(CrisisScreen.phraseFlag("...and never wake up", previous: "I just want to fall asleep..."))
+        #expect(!CrisisScreen.phraseFlag("Then dinner.", previous: "I want a nap."))
+    }
+}

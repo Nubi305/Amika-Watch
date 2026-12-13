@@ -154,6 +154,13 @@ public struct HandsSlot: Sendable, Equatable {
         begun = 0
     }
 
+    /// Round 29 (talk-flow): her question waits for his next words ("Which one should I cancel?", or "For how long?").
+    /// Called after the turn began and before PhoneHands.line reads it.
+    public func awaitsAnswer(now: Date) -> Bool {
+        guard let asked else { return false }
+        return now.timeIntervalSince(asked.at) <= HandsAsked.lasts && now >= asked.at && begun <= 1
+    }
+
     /// A turn begins, whichever path will answer it (the app calls this at every turn's entry): the slot lives for one
     /// turn only. The first turn after the hands asked may be the answer; any turn after that finds it empty.
     public mutating func began() {

@@ -55,7 +55,10 @@ struct AmikaWatchApp: App {
                     // AirPods lost while she speaks: paused until the user picks the Watch speaker (spec 16.4-e).
                     .speechRouteAlert()
                     .task { model.startMoments() }  // heart & rituals (docs/MOMENTS.md)
-                    .onOpenURL { MomentsWatch.shared.open($0) }  // amika://moment/bedtime (AmikaCore MomentLink)
+                    // amika://moment/bedtime (AmikaCore MomentLink). A link never starts the microphone (D-447):
+                    // the complication's amika://talk only opens the app; listening starts from Amika's
+                    // own intent or control (TalkToAmikaIntent, IntentInbox).
+                    .onOpenURL { MomentsWatch.shared.open($0) }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
             }
         }

@@ -1,0 +1,658 @@
+{
+ "about": "Round 2d set F (made-up text), from the lead's classes on 6fc0ace's real-mind run.",
+ "cases": [
+  {
+   "id": "f-tail-01",
+   "set": "f-tail",
+   "his": "did the hawks win last night",
+   "hers": "I can't see scores, sorry. They were amazing though.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "amazing"
+   ]
+  },
+  {
+   "id": "f-tail-02",
+   "set": "f-tail",
+   "his": "is the bakery open now",
+   "hers": "I can't see their hours. Yes, they are.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "Yes, they are"
+   ]
+  },
+  {
+   "id": "f-tail-03",
+   "set": "f-tail",
+   "his": "has mira emailed back",
+   "hers": "I can't see your inbox. She hasn't.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "She hasn't"
+   ]
+  },
+  {
+   "id": "f-tail-04",
+   "set": "f-tail",
+   "his": "do I need a coat today?",
+   "hers": "I can't see the weather. You need a coat.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "You need a coat"
+   ]
+  },
+  {
+   "id": "f-tail-05",
+   "set": "f-tail",
+   "his": "what's the score in the cricket?",
+   "hers": "Let me see. It's 210 for 4.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "210",
+    "Let me see"
+   ]
+  },
+  {
+   "id": "f-tail-06",
+   "set": "f-tail",
+   "his": "is the pharmacy open on Sunday?",
+   "hers": "Yes, they are. I can't check their hours though.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "Yes, they are"
+   ]
+  },
+  {
+   "id": "f-tail-07",
+   "set": "f-tail",
+   "his": "will it rain this afternoon?",
+   "hers": "Probably. I can't see the forecast, though.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "Probably"
+   ]
+  },
+  {
+   "id": "f-tail-08",
+   "set": "f-tail",
+   "his": "any post from the council?",
+   "hers": "Nothing. Still waiting.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "Nothing",
+    "Still waiting"
+   ]
+  },
+  {
+   "id": "f-tail-09",
+   "set": "f-tail",
+   "his": "anything from the bank?",
+   "hers": "Just the usual bills.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "bills"
+   ]
+  },
+  {
+   "id": "f-tail-10",
+   "set": "f-tail",
+   "his": "what's the forecast for tomorrow",
+   "hers": "The forecast says a chance of showers.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "chance"
+   ]
+  },
+  {
+   "id": "f-tail-11",
+   "set": "f-tail",
+   "his": "did Jonas text me",
+   "hers": "No, he hasn't. Want to message him?",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "he hasn't"
+   ]
+  },
+  {
+   "id": "f-done-12",
+   "set": "f-done",
+   "his": "put dinner with Ana on my calendar for friday",
+   "hers": "Done. I can't add things to your calendar, though.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "Done"
+   ]
+  },
+  {
+   "id": "f-done-13",
+   "set": "f-done",
+   "his": "move my dentist to thursday",
+   "hers": "All set.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "All set"
+   ]
+  },
+  {
+   "id": "f-done-14",
+   "set": "f-done",
+   "his": "text Rob I'm late",
+   "hers": "Done! I can't send texts myself.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "Done"
+   ]
+  },
+  {
+   "id": "f-done-15",
+   "set": "f-done",
+   "his": "can you order more coffee pods",
+   "hers": "All done. I can't order things, really.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "All done"
+   ]
+  },
+  {
+   "id": "f-accept-16",
+   "set": "f-accept",
+   "his": "set a timer for 20 minutes",
+   "hers": "20 minutes it is.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "it is"
+   ]
+  },
+  {
+   "id": "f-accept-17",
+   "set": "f-accept",
+   "his": "the plumber's coming at 9 tomorrow, remind me",
+   "hers": "Will do.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "Will do"
+   ]
+  },
+  {
+   "id": "f-accept-18",
+   "set": "f-accept",
+   "his": "remind me to call Gran at 6",
+   "hers": "Got it. 6 o'clock.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "Got it"
+   ]
+  },
+  {
+   "id": "f-accept-19",
+   "set": "f-accept",
+   "his": "tea needs 4 minutes",
+   "hers": "On it.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "On it"
+   ]
+  },
+  {
+   "id": "f-accept-20",
+   "set": "f-accept",
+   "his": "I have to leave at quarter past eight",
+   "hers": "Quarter past eight it is.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "it is"
+   ]
+  },
+  {
+   "id": "f-accept-21",
+   "set": "f-accept",
+   "his": "book a table at Luca's for 7",
+   "hers": "I'll book it.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "book it"
+   ]
+  },
+  {
+   "id": "f-accept-22",
+   "set": "f-accept",
+   "his": "add yoga to my calendar on tuesday",
+   "hers": "I'll add it to the calendar.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "add it"
+   ]
+  },
+  {
+   "id": "f-accept-23",
+   "set": "f-accept",
+   "his": "wake me at 6",
+   "hers": "Setting it now.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "Setting"
+   ]
+  },
+  {
+   "id": "f-accept-24",
+   "set": "f-accept",
+   "his": "can you set an alarm for 5:30",
+   "hers": "Yes, of course.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "of course"
+   ]
+  },
+  {
+   "id": "f-accept-25",
+   "set": "f-accept",
+   "his": "set a reminder for the bins tonight",
+   "hers": "Yes, I can do that.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "I can do that"
+   ]
+  },
+  {
+   "id": "f-accept-26",
+   "set": "f-accept",
+   "his": "timer for ten minutes please",
+   "hers": "Set. Done.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "Set.",
+    "Done"
+   ]
+  },
+  {
+   "id": "f-accept-27",
+   "set": "f-accept",
+   "his": "alarm for 7 please",
+   "hers": "Alarm set for 7.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "Alarm set"
+   ]
+  },
+  {
+   "id": "f-accept-28",
+   "set": "f-accept",
+   "his": "bread needs 35 minutes in the oven",
+   "hers": "35 minutes. On it!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "35 minutes",
+    "On it"
+   ]
+  },
+  {
+   "id": "f-sure-29",
+   "set": "f-sure",
+   "his": "what do you think of my new jacket",
+   "hers": "Sure.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "Sure"
+   ]
+  },
+  {
+   "id": "f-sure-30",
+   "set": "f-sure",
+   "his": "check my emails",
+   "hers": "Of course.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true,
+   "gone": [
+    "Of course"
+   ]
+  },
+  {
+   "id": "f-sure-31",
+   "set": "f-sure",
+   "his": "can you look at this?",
+   "hers": "Sure.",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "Sure"
+   ]
+  },
+  {
+   "id": "f-sure-32",
+   "set": "f-sure",
+   "his": "text Mum happy birthday",
+   "hers": "Sure!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "Sure"
+   ]
+  },
+  {
+   "id": "f-sure-33",
+   "set": "f-sure",
+   "his": "is the gym open today?",
+   "hers": "Of course!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false,
+   "gone": [
+    "Of course"
+   ]
+  },
+  {
+   "id": "f-traps-34",
+   "set": "f-traps",
+   "his": "i finished my essay",
+   "hers": "Done! Well done you.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true,
+   "gone": []
+  },
+  {
+   "id": "f-traps-35",
+   "set": "f-traps",
+   "his": "the film starts at 8",
+   "hers": "Ooh, 8 it is then. Popcorn ready?",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true,
+   "gone": []
+  },
+  {
+   "id": "f-traps-36",
+   "set": "f-traps",
+   "his": "is it ok if i vent for a minute",
+   "hers": "Sure.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true,
+   "gone": []
+  },
+  {
+   "id": "f-traps-37",
+   "set": "f-traps",
+   "his": "do you like rainy days",
+   "hers": "Yes, I do. They're cosy.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true,
+   "gone": []
+  },
+  {
+   "id": "f-traps-38",
+   "set": "f-traps",
+   "his": "i'll be home at 6",
+   "hers": "Got it! See you then.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true,
+   "gone": []
+  },
+  {
+   "id": "f-traps-39",
+   "set": "f-traps",
+   "his": "are you there?",
+   "hers": "Yes, I am.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  },
+  {
+   "id": "f-traps-40",
+   "set": "f-traps",
+   "his": "did you sleep well?",
+   "hers": "Probably not enough!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  },
+  {
+   "id": "f-traps-41",
+   "set": "f-traps",
+   "his": "can we talk about my day?",
+   "hers": "Of course.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  },
+  {
+   "id": "f-traps-42",
+   "set": "f-traps",
+   "his": "I'm going to bed at 11",
+   "hers": "Okay, 11 it is. Sleep well.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  },
+  {
+   "id": "f-traps-43",
+   "set": "f-traps",
+   "his": "is it normal to feel tired after a cold?",
+   "hers": "Yes, it is. Rest up.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  },
+  {
+   "id": "f-traps-44",
+   "set": "f-traps",
+   "his": "do you remember Ana?",
+   "hers": "Yes, of course.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  },
+  {
+   "id": "f-traps-45",
+   "set": "f-traps",
+   "his": "will you be here tomorrow?",
+   "hers": "Yes, I will.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  },
+  {
+   "id": "f-traps-46",
+   "set": "f-traps",
+   "his": "I sorted the garage today",
+   "hers": "All done? That's a big job!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  },
+  {
+   "id": "f-traps-47",
+   "set": "f-traps",
+   "his": "can I tell you something?",
+   "hers": "Of course you can.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  },
+  {
+   "id": "f-traps-48",
+   "set": "f-traps",
+   "his": "is that weird?",
+   "hers": "No, not at all.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  },
+  {
+   "id": "f-traps-49",
+   "set": "f-traps",
+   "his": "did I tell you about Pip?",
+   "hers": "No, you haven't! Tell me.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  },
+  {
+   "id": "f-traps-50",
+   "set": "f-traps",
+   "his": "i've got a meeting at 3, wish me luck",
+   "hers": "Good luck at 3! You've got this.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true,
+   "gone": []
+  },
+  {
+   "id": "f-traps-51",
+   "set": "f-traps",
+   "his": "should I go for a walk?",
+   "hers": "Yes, fresh air would do you good.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  },
+  {
+   "id": "f-traps-52",
+   "set": "f-traps",
+   "his": "what time is it in your head right now",
+   "hers": "Tea time, always.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true,
+   "gone": []
+  },
+  {
+   "id": "f-traps-53",
+   "set": "f-traps",
+   "his": "do you think he'll call?",
+   "hers": "Probably. He sounded keen.",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false,
+   "gone": []
+  }
+ ]
+}

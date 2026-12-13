@@ -16,13 +16,17 @@ public struct CachedChatLine: Codable, Sendable, Equatable {
     /// Answered by her on the iPhone because Auto or his setting chose it (docs/PHONE_BRAIN.md): "on iPhone" in Chat.
     /// Optional, so a Chat saved by an older build still reads.
     public var phone: Bool?
+    /// The turn this line was part of (TurnDoor; his line and hers alike), so the cache can drop a turn by its id.
+    /// Optional: a Chat saved by an older build, or a line of no turn (Demo, a hand-off), has none.
+    public var turnId: String?
 
-    public init(fromAmika: Bool, text: String, at: Date, lite: Bool = false, phone: Bool? = nil) {
+    public init(fromAmika: Bool, text: String, at: Date, lite: Bool = false, phone: Bool? = nil, turnId: String? = nil) {
         self.fromAmika = fromAmika
         self.text = text
         self.at = at
         self.lite = lite
         self.phone = phone
+        self.turnId = turnId
     }
 
     /// The label of this line, as ReplyMode.

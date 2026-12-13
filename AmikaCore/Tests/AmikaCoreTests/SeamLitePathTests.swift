@@ -121,7 +121,7 @@ struct SeamLitePathTests {
         #expect(relay.contains("TurnOrigin(sessionId: sessionId)") && relay.contains("origin.repliesToWatch"),
                 "a reply made on the iPhone does not know where the turn came from")
         #expect(try Self.body(of: "onPhone", in: source).contains("CrisisBackstop.screened("))
-        #expect(try Self.body(of: "phoneTurn", in: source).contains("TurnOrigin.phoneSessionId(turnId: id)"))
+        #expect(try Self.body(of: "phoneTurnSteps", in: source).contains("TurnOrigin.phoneSessionId(turnId: id)"))
     }
 
     // MARK: Delete All and what the iPhone holds only in memory (v1.5: the queue of typed messages)
@@ -137,7 +137,7 @@ struct SeamLitePathTests {
         #expect(wipe.contains("streaming.stopForDeleteAll()"), "Delete All on the iPhone leaves the typed messages waiting")
         let relay = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Services/StreamingRelay.swift"), encoding: .utf8)
         #expect(try Self.body(of: "stopForDeleteAll", in: relay).contains("clearQueue()"), "Delete All leaves the typed messages waiting")
-        for line in ["replyRelays = []", "assemblers = [:]", "liteDraft = \"\"", "chat = []", "wipeLite()"] {
+        for line in ["replyRelays = []", "watchDoor.wipeAssemblers(at: Date().timeIntervalSince1970)", "liteDraft = \"\"", "chat = []", "wipeLite()"] {
             #expect(wipe.contains(line), "Delete All on the iPhone leaves this in memory: \(line)")
         }
     }

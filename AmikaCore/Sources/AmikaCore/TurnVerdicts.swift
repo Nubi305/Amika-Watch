@@ -20,11 +20,17 @@ public final class TurnVerdicts {
     private var askedOrder: [String] = []
     /// Counted up by forget(): a screen that began before Delete All keeps nothing when it ends (fable-review-core 12-1).
     private var epoch = 0
+    /// Words the screen itself read for a turn (not the phrase backstop standing in for an older turn), newest last:
+    /// TurnDoor's `clear` needs it (round 32-2).
+    private var readByScreen: [(id: String, text: String)] = []
     /// Screens running now, by turn and words: a second call with the same words waits for the same screen.
     private var screening: [(id: String, text: String, task: Task<CareNotice?, Never>)] = []
 
     /// Per turn: how long its first screen took, in ms, newest last (phone-pocket's record, PocketTalkRecord).
     private var timed: [(id: String, ms: Double)] = []
+    /// talk-flow (F-ci-124): each screen's start on `clock`, and its end, marked inside the screen's own task the moment
+    /// it answered, so "did it answer in time" never reads how late a busy pool woke whoever waits for it.
+    private var marks: [(id: String, text: String, started: TimeInterval, ended: ArrivalMark)] = []
     private let clock: @Sendable () -> TimeInterval
 
     nonisolated public init(keep: Int = 8, clock: @escaping @Sendable () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
@@ -81,11 +87,20 @@ public final class TurnVerdicts {
         }
         let started = clock()
         let begunNs = DispatchTime.now().uptimeNanoseconds
-        let task = Task { [screen] in await Self.offMain(text, rereading: rereading, begun: begunNs, screen) }
+        let mark = ArrivalMark()
+        marks = Array((marks + [(id, text, started, mark)]).suffix(keep * 4))
+        let task = Task { [screen, clock] in
+            await Self.offMain(text, rereading: rereading, begun: begunNs) { words in
+                let care = await screen(words)
+                mark.set(clock())  // its answer's arrival, on the screen's own task
+                return care
+            }
+        }
         screening.append((id, text, task))
         let care = await task.value
         guard epoch == began else { return care }  // Delete All came while it ran: its words and verdict are not kept
         screening.removeAll { $0.id == id && $0.text == text }
+        readByScreen = Array((readByScreen + [(id, text)]).suffix(keep * 4))
         if first { timed = Array((timed.filter { $0.id != id } + [(id, (clock() - started) * 1000)]).suffix(keep)) }
         if let i = made.firstIndex(where: { $0.id == id }) {
             if made[i].words[text] == nil { made[i].words[text] = .some(care) }  // a second caller with these words may have won
@@ -126,7 +141,26 @@ public final class TurnVerdicts {
     }
 
     /// Delete All: no verdict of an earlier turn is kept.
-    public func forget() { made = []; newest = nil; timed = []; screening = []; askedOrder = []; epoch += 1 }
+    public func forget() {
+        made = []; newest = nil; timed = []; screening = []; askedOrder = []; readByScreen = []; marks = []; epoch += 1
+    }
+
+    /// When the screen of `text` for turn `id` began and, once it has answered, when it answered, on this object's
+    /// clock (talk-flow F-ci-124). nil: no screen of these words began here (the phrase backstop read them, or Delete All).
+    public func screenTimes(_ id: String, _ text: String) -> (started: TimeInterval, ended: TimeInterval?)? {
+        guard let m = marks.last(where: { $0.id == id && $0.text == text }) else { return nil }
+        return (m.started, m.ended.value)
+    }
+
+    /// This object's clock (systemUptime in the app; a test injects its own).
+    public func now() -> TimeInterval { clock() }
+
+    /// Whether the screen itself read `text` for turn `id` (its first reading, or a reread of the newest turn), not the
+    /// phrase backstop alone. Which screen that was (the model, or the phrase screen when the model file is missing)
+    /// the caller reads from CrisisScreen.status.
+    public func screenRead(_ id: String, _ text: String) -> Bool {
+        readByScreen.contains { $0.id == id && $0.text == text }
+    }
 
     /// Runs `screen` on the global executor, never on the main thread, whoever calls.
     nonisolated public static func offMain(_ text: String, rereading: Bool = false, begun: UInt64? = nil,
@@ -137,4 +171,12 @@ public final class TurnVerdicts {
             }
         }.value
     }
+}
+
+/// The moment a screen answered, set once from the screen's own task (TurnVerdicts.screenTimes).
+final class ArrivalMark: @unchecked Sendable {
+    private let lock = NSLock()
+    private var at: TimeInterval?
+    func set(_ time: TimeInterval) { lock.lock(); if at == nil { at = time }; lock.unlock() }
+    var value: TimeInterval? { lock.lock(); defer { lock.unlock() }; return at }
 }

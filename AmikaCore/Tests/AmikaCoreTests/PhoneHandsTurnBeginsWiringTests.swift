@@ -23,7 +23,7 @@ import Testing
     }
 
     /// The three entries: the Watch's audio, the Watch's typed words, the iPhone's own (its queued turns go through it).
-    @Test(arguments: ["answerAudio", "answerText", "phoneTurn"])
+    @Test(arguments: ["answerAudioSteps", "answerTextSteps", "phoneTurnSteps"])
     func eachEntryBeginsTheTurnBeforeAnyPathIsChosen(entry: String) throws {
         let body = try Self.body(of: entry, in: Self.phoneModel())
         let begins = try #require(body.range(of: Self.call), "\(entry) never tells the hands a turn began")

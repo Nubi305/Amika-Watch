@@ -178,6 +178,7 @@ struct ChatView: View {
                     }
                     ForEach(lines) { line in
                         ChatBubble(text: line.text, fromAmika: line.fromAmika, time: line.at)
+                        if line.fromAmika, line.id == lines.last?.id { HandsUndoButton(model: model, line: line.text, turnId: line.turnId) }  // round 30: Undo, 10 s
                         if line.mode.madeOnIPhone && line.fromAmika {
                             LiteBadge(mode: line.mode).frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -191,8 +192,9 @@ struct ChatView: View {
                         HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
                     }
                     StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
-                    if model.showsLite, let reason = model.liteSwitch.reason {
-                        Text(reason.banner).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                    if model.showsLite, let reason = model.liteSwitch.reason,
+                       let line = PhoneOnlyWording.liteBanner(reason, macPaired: model.macPaired, herMindReady: PhoneHerMind.shared.ready) {
+                        Text(line).font(.footnote).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(.horizontal, AmikaSpacing.l)
@@ -469,7 +471,7 @@ struct PhoneSettingsView: View {
                     NavigationLink { SetupScreen(model: model) } label: { Text("Setup") }
                         .accessibilityIdentifier("settingsSetup")
                     ForEach(SettingsGroup.allCases) { group in
-                        NavigationLink(value: group) { Text(group.title) }
+                        NavigationLink(value: group) { Text(group.title(macPaired: !model.apiKey.isEmpty)) }
                             .accessibilityIdentifier(group.identifier)
                     }
                 }

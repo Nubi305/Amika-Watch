@@ -37,6 +37,7 @@ import re
 import sqlite3
 import threading
 import time
+import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -467,19 +468,93 @@ class Thread:
     settled_at: Optional[float] = None
 
 
-_NAME = _Rule(r"\b(?:my name is|my name\s?'?s|call me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on)\b)", re.I)
+_NAME = _Rule(r"\b(?:my name is|my name\s?'?s|calls? me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on|ok|okay|instead|for short)\b)", re.I)
 
 
-def _his_name(sentence: str) -> str:
+def _his_name(sentence: str, names: Optional[frozenset[str]] = None) -> str:
     """The name this sentence gives him, capitalised, or "". A name is one or two capitalised words, or one word typed in
     lower case, and the clause ends after it ("My name's mud around here", "I'm called every name under the sun" give
-    none; round 15). After "call me" the name is only one he typed with a capital: "call me" is said of anything ("Call
-    me surprised."), so the class taken is the capitalised word, not every word but a list (D-431; review 17b-2)."""
-    if not (m := _NAME.search(sentence)) or (name := m.group(1) or m.group(2)).lower() in _NOT_NAMES:
-        return ""
-    if m.group(1) is None and m.group(0)[:7].lower() == "call me":
-        return ""
-    return name[:1].upper() + name[1:]
+    none; round 15). The frame must be his own (`_own_frame`, round 19): "Don't call me Alex.", "My boss said call me
+    Alex." and "tell her to call me alex" give none. After "call me" or "I'm called" a name typed in lower case files only
+    when it is one of the given names (D-431; review 17b-2, rounds 18 and 19); after "call me" it must also end the
+    clause. "My name is Robert but call me Bob" gives Bob. A refusal files nothing and leaves a name already filed as it
+    is (the learn call may still change it)."""
+    found = ""
+    for m in _NAME.finditer(sentence):
+        name = m.group(1) or m.group(2)
+        frame = sentence[m.start():m.start(1 if m.group(1) is not None else 2)].strip()
+        if name.lower() in _NOT_NAMES or not _own_frame(sentence[:m.start()], frame):
+            continue
+        listed = _folded(name) in (_given_names() if names is None else names)
+        calls = frame.lower().endswith(" me")
+        if m.group(1) is None and (calls or frame.lower().endswith("called")) and not listed:
+            continue
+        if calls and (_PHONE_AFTER.match(sentence[m.end():]) or (m.group(1) is None and not _CALL_ME_TAIL.match(sentence[m.end():]))):
+            continue
+        name = name[:1].upper() + name[1:]
+        if found and not (calls and _BUT_HEAD.match(sentence[:m.start()])):
+            continue  # the first name stands, but "<name> but call me <name>" gives the second
+        found = name
+    return found
+
+
+# Round 19: whose words a name frame is. "call me X" is his own instruction only at the start of the clause, after a
+# closed list of openers ("so", "please", "just", "actually", "ok", "you can", "hi,", ...), or after "my name is X but"; "calls me" and
+# "call me" after a closed list of subjects ("everyone calls me X", "they call me X") give the name others use for him.
+# Anything else before it (a refusal: "don't", "never", "they used to"; someone else's words: "my boss said", "tell her
+# to") is not his own, so gives nothing. Another frame ("my name is X", "I'm called X") is his own unless a negation or
+# a reporting word comes before it in the sentence.
+_OPENERS = r"(?:(?:so|please|just|actually|ok|okay|oh|and|well|hi|hey|hello|hi\s+there|hello\s+there|good\s+(?:morning|afternoon|evening)|from\s+now\s+on|you\s+can|you\s+may|go\s+ahead\s+and|feel\s+free\s+to|i\s?'?d\s+like\s+you\s+to|i\s+want\s+you\s+to)\b[\s,]*)*"
+_CALL_ME_HEAD = _Rule(r"\s*" + _OPENERS + r"$", re.I)
+_SUBJECTS = r"(?:everyone|everybody|people|folks|they|friends|my\s+friends|most\s+(?:people|folks))"
+_CALLS_ME_HEAD = _Rule(r"\s*" + _OPENERS + _SUBJECTS + r"\s+$", re.I)
+_BUT_HEAD = _Rule(r"\s*" + _OPENERS + r"(?:my\s+(?:given\s+|first\s+|real\s+|full\s+)?name\s+is|(?:my|the)\s+name\s?'?s|it\s?'?s|i\s?'?m|i\s+am)\s+[\w'\-]+(?:\s+[\w'\-]+)?(?:,?\s+but\s+|,\s*)"
+                  + _OPENERS + r"(?:" + _SUBJECTS + r"\s+)?$", re.I)
+_NOT_HIS_OWN = _Rule(r"\b(?:don'?t|do\s+not|never|nobody|no\s+one|stop|quit|used\s+to|would|said|says|say|told|tells|tell|"
+                     r"asked|asks|ask|wrote|writes|goes|went|not)\b", re.I)
+
+
+def _own_frame(head: str, frame: str) -> bool:
+    """Whether a name frame preceded by `head` (the sentence before it) is his own (round 19)."""
+    f = frame.lower()
+    if f.endswith("calls me"):
+        return bool(_CALLS_ME_HEAD.match(head) or _BUT_HEAD.match(head))
+    if f.endswith("call me"):
+        return bool(_CALL_ME_HEAD.match(head) or _CALLS_ME_HEAD.match(head) or _BUT_HEAD.match(head))
+    return not _NOT_HIS_OWN.search(head)
+
+
+# A name typed in lower case after "call me" files only when it is one of these given names (D-431; review 17b-2):
+# AmikaCore's Resources/given_names.txt, which MemoryRules.swift reads too (tools/given_names.py made it). Missing, no
+# lower-case name files after "call me".
+_GIVEN_NAMES_FILE = Path(__file__).resolve().parents[2] / "AmikaCore" / "Sources" / "AmikaCore" / "Resources" / "given_names.txt"
+# ...and only when the name ends the clause, or a closed tail follows it then a comma, a stop or the end ("call me alex
+# please", "call me alex for short."; "call me alex when you land" files nothing).
+_CALL_ME_TAIL = _Rule(r"\s*(?:(?:please|ok|okay|instead|for short|from now on)\s*)*(?:[,.!;]|$)", re.I)
+# ...and a call on the telephone is not a name, in either case: "call me alex, would you", "Call me Sam, when you land"
+# (round 19); "call me alex, please" still is
+_PHONE_AFTER = _Rule(r"\s*,\s*(?:would|will|can|could|won'?t|wouldn'?t|yeah|yes|alright|right|when|if|after|before|"
+                     r"tonight|tomorrow|later|now|soon|asap)\b", re.I)
+
+
+def _load_given_names(path: Path) -> frozenset[str]:
+    """The names in `path`, one a line, "#" lines left out. It fails closed: a file that cannot be read (missing,
+    not UTF-8) is no names, so no lower-case name files after "call me"."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return frozenset()
+    return frozenset(line.strip() for line in lines if line.strip() and not line.startswith("#"))
+
+
+@functools.lru_cache(maxsize=1)
+def _given_names() -> frozenset[str]:
+    return _load_given_names(_GIVEN_NAMES_FILE)
+
+
+def _folded(word: str) -> str:
+    """The word in lower case with its accents taken off ("Zoë" is "zoe"): marks of class 0 stay."""
+    return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c)).lower()
 
 
 _FAVORITE = _Rule(r"\bmy (?:favou?rite|fave)\s+([\w ]{2,30}?)\s+is\s+([^.!?]{1,60})", re.I)
@@ -880,6 +955,188 @@ def _one_name(text: str) -> bool:
     meaning = words(text)
     return len(meaning) == 1 and any(i > 0 and w[:1].isupper() and straight(w).lower() in meaning
                                      for i, w in enumerate(m.group(0) for m in _WORD_IN.finditer(text)))
+
+
+# A learned line that names him ("His name is March.", learn-shapes run 47677249332, round 18), and the word it names.
+_LEARNED_NAME = _Rule(r"\b(?:his name is|his name\s?'?s|he is called|he\s?'?s called|he is named|he\s?'?s named|he goes by)\s+([^\s.,!?;:]+)", re.I)
+# His own name frames: the name follows one of them in his words ("my name is Tobin", "I'm called Tobin").
+_NAME_FRAME = r"\b(?:my name is|(?:my\s+)?name\s?'?s|calls?\s+me|i go by|this is|(?:i am|i\s?'?m)(?:\s+(?:called|named))?)\s+"
+
+
+def unframed_name(text: str, said: str) -> bool:
+    """Whether a learned line names him with a word that his own words do not give in a name frame of his own (my name
+    is / I'm / I am / call me / name's / I go by / they call me / everyone calls me / this is): a capitalised word outside
+    one (a place, a month, a weekday: "I moved to March.") is never his name (round 18), nor a name in someone else's
+    words or one he refuses ("My boss said call me Dave.", "Don't call me Al."; `_own_frame`, round 19). After "I'm
+    called" the word must be capitalised or one of the given names ("I'm called upon a lot"). A line that names no one
+    is not unframed."""
+    if not (m := _LEARNED_NAME.search(text)):
+        return False
+    rule = _Rule(_NAME_FRAME + "(" + re.escape(straight(m.group(1))) + r")(?![\w'\-])", re.I)
+    for sentence in _sentences(said):
+        for f in rule.finditer(sentence):
+            frame, typed = sentence[f.start():f.start(1)].strip(), f.group(1)
+            if not _own_frame(sentence[:f.start()], frame):
+                continue
+            if frame.lower().endswith(("called", "named")) and not (typed[:1].isupper() or _folded(typed) in _given_names()):
+                continue
+            return False
+    return True
+
+
+# A learned like or dislike ("He likes Easter Island.", "He dislikes cold weather.": learn-shapes runs 47705100335 and
+# 47705121488, line 10, from "I'm from Easter Island.") does not file from a plain fact with no liking word in it
+# (round 20, `unliked`): "I love jazz" gives "He loves jazz.", "I'm from Easter Island." gives no like.
+_LEARNED_LIKE = _Rule(r"\b(?:he\s+(?:(?:really|also|still|truly|especially|absolutely|always|deeply)\s+)*(?:likes|loves|enjoys|adores|hates|dislikes|detests|despises|prefers|can'?t\s+stand|cannot\s+stand|does\s*n[o']?t\s+like|is\s+(?:a\s+(?:big\s+|huge\s+)?fan\s+of|into|fond\s+of|passionate\s+about|crazy\s+about|obsessed\s+with))|his\s+(?:(?:all[\s-]time|very)\s+)?favou?rite)\b", re.I)
+_LIKING_WORD = _Rule(r"\b(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b", re.I)
+# A liking word in a question to her or about her ("Do you like jazz?", "What's your favourite colour?") is not his.
+_YOUR_LIKING = _Rule(r"\b(?:you(?:'d|'ll|'re)?|your|yours)\s+(?:\w+\s+)?(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b", re.I)
+
+
+# His words as a plain fact ("I'm from Easter Island.", "I work at the mill.", "My dog is called Rex."): with no liking
+# word, a learned like or dislike from them is the learn call's own invention (round 20, lead's ruling (B): a closed frame
+# list, so likes said in words no list catches, "fishing's my thing", still file).
+_PLAIN_FACT = _Rule(r"\b(?:i\s*'?m|i\s+am)\s+from\b|\bi\s+(?:live[sd]?|work(?:s|ed)?|moved|went|grew\s+up|was\s+born|own(?:ed)?|have|bought)\b|\bi\s*'?ve\s+got\b|\bmy\s+\w+(?:\s+\w+)?\s+(?:is|was|'s)\s+(?:called|named|an?)\b", re.I)
+
+
+# Round 21: a liking word counts as his only in his own frame (closed and positive):
+# - a subject that is his (I / I'm / I've / I'd / me / we / us / "me and the wife" / "the wife and I") + up to four words
+#   + the liking word; or the same subject + up to eight words + "and" + the liking word, two verbs under one pronoun
+#   ("I tried pottery and loved it"), with no other person or report in between; or "I" + an aside in commas or dashes
+#   + the liking word ("I, of all people, love the opera");
+# - "my favourite / fave / jam / passion / go-to / thing"; a liking word then "me" ("love me a bit of footy"); "I'd
+#   rather", "drives me nuts", "nothing beats"; a sentence that opens on one ("Big fan of a long walk").
+# Not inside quotes (his own words quoted by him, "I always say 'I love a good curry'", stay his), not in a sentence
+# that reports, supposes, hedges, holds another's belief about him ("my wife thinks I love fishing") or a like he has
+# dropped ("used to", "went off", "any more"), not in words that deny it ("just kidding", "yeah right"). An opening
+# hedge in his own voice ("honestly", "if I'm honest", "I have to say", "not gonna lie") is read through. A "don't" or
+# "never" before it keeps it only as a dislike ("I don't like spicy food", not "I don't hate my boss"), except "never ...
+# as much as / more than", which praises. "into" is one only after a form of be or get ("I'm really into it", not "the
+# train into Harwick"); "like" after feel / look / sound / seem is not his liking ("I feel like a nap").
+_LIKING = _LIKING_WORD.pattern[len(r"\b(?:"):-len(r")\b")]
+_HIS_SUBJECT = (r"(?:i|im|ive|i'm|i\s+am|i've|i'd|me|myself|we|we're|we've|us(?:\s+lot)?|me\s+and\s+(?:the\s+|my\s+)?\w+"
+                r"|(?:my\s+|the\s+)?\w+\s+and\s+i)")
+_OWN_GAP = r"((?:\s+(?!(?:he|she|they|it|you|his|her|their|but|and|or|because|so|says?|said)\b)[\w']+,?){0,4}?)"
+_TWO_VERB_GAP = (r"((?:\s+(?!(?:he|she|they|you|we|everyone|everybody|nobody|people|but|or|because|so|says?|said|think"
+                 r"|thinks|thought|reckons?|heard|hear|told|tells?|guess)\b)[\w']+,?){1,8}?)")
+_OWN_ADVERB = r"(?:(?:really|just|absolutely|totally|honestly|actually|still|properly|truly|always)\s+)?"
+_OWN_LIKING = _Rule(
+    r"\b" + _HIS_SUBJECT + _OWN_GAP + r"\s+(" + _LIKING + r")\b"
+    r"|\b" + _HIS_SUBJECT + _TWO_VERB_GAP + r"\s+and\s+(?:i\s+)?" + _OWN_ADVERB + r"(" + _LIKING + r")\b"
+    r"|\bi\s*(?:,[^,]{1,40},|\s[-–—]\s?[^-–—]{1,60}\s?[-–—])\s*" + _OWN_ADVERB
+    + r"(" + _LIKING + r")\b"
+    r"|\bmy\s+(?:all[\s-]time\s+)?(?:favou?rites?|fave|jam|passion|go-?to|thing)\b|\b(?:" + _LIKING + r")\s+me\b"
+    r"|\bi(?:'d|\s+would)\s+(?:much\s+)?rather\b|\b(?:drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)"
+    r"|nothing\s+beats)\b"
+    r"|^\W*((?:(?:honestly|really|a|big|huge|massive|total|never|not|don'?t|dont)\s+){0,2})(" + _LIKING + r")\b", re.I)
+_NOT_HIS_SENTENCE = _Rule(r"\b(?:if|suppose|supposing|imagine|do\s+you\s+think|would\s+you|wouldn'?t\s+say"
+                          r"|would\s+not\s+say|never\s+said|not\s+that|not\s+saying|apparently|says|said|reckons?"
+                          r"|keeps?\s+saying|told\s+me|according\s+to|wonder(?:ed|ing|s)?|whether|used\s+to"
+                          r"|any\s?more|no\s+longer|went\s+off|gone\s+off|grew\s+out\s+of)\b"
+                          r"|(?<!\bi\s)\b(?:thinks?|thought|assumes?|assumed|believes?|believed|swears|figures|figured"
+                          r"|(?:is|are)\s+convinced)\s+(?:that\s+)?(?:i|im|i'm|i'd|i've)\b", re.I)
+_DENIED = _Rule(r"\b(?:just|only)\s+(?:kidding|joking)\b|\bi'?m\s+(?:kidding|joking)\b|\byeah,?\s+right\b", re.I)
+_OWN_HEDGE = _Rule(r"\b(?:if\s+i'?m\s+(?:being\s+)?honest|if\s+you\s+ask\s+me|to\s+be\s+honest|i\s+(?:have|had|gotta|got)"
+                   r"\s+to\s+say|i\s+must\s+say|i'?ve\s+got\s+to\s+say|i'?ll\s+be\s+honest|not\s+gonna\s+lie"
+                   r"|truth\s+be\s+told|honestly)\b", re.I)
+_OWN_QUOTE = _Rule(r"\bi\s+(?:(?:always|often|keep|just|once)\s+)?(?:say|said|tell|told|keep\s+saying)(?:\s+(?:her|him"
+                   r"|them|people|everyone|my\s+\w+))?\s*,?\s*(['\"])(.*?)\1", re.I)
+_QUOTED = _Rule(r"(?:^|(?<=\s))'[^']*'(?=[\s.,!?]|$)|\"[^\"]*\"")
+_SENTENCE_END = _Rule(r"(?<=[.!?;])\s+|,\s+(?=but\b)", re.I)
+_OWN_NOT = _Rule(r"\b(?:don'?t|do\s+not|didn'?t|did\s+not|never|not|dont|won'?t|wouldn'?t)\b", re.I)
+_PRAISE_AFTER = _Rule(r"\b(?:as\s+much\s+as|more\s+than|better\s+than)\b", re.I)
+_POSITIVE = _Rule(r"(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|prefer\w*|fan\s+of|into|fond\s+of"
+                  r"|keen\s+on|big\s+on)", re.I)
+_LEARNED_DISLIKE = _Rule(r"\b(?:dislikes|hates|detests|despises|can'?t\s+stand|cannot\s+stand|does\s*n[o']?t\s+like"
+                         r"|is\s+not\s+a\s+fan)\b", re.I)
+_BE_BEFORE = _Rule(r"(?:'m|\bim|\bam|\bis|\bare|\bwas|\bwere|\bbe|\bbeen|'re|\bget|\bgot|\bgetting)"
+                   r"(?:\s+(?:really|totally|so|well|very|properly|massively))?\s*$", re.I)
+_SENSE_BEFORE = _Rule(r"\b(?:feel|feels|felt|feeling|look|looks|looked|looking|sound|sounds|sounded|seem|seems|seemed)"
+                      r"\s*$", re.I)
+
+
+def _a_liking_word(text: str, start: int, word: str) -> bool:
+    return word.lower() != "into" or bool(_BE_BEFORE.search(text[:start]))
+
+
+def _his_liking_word(text: str, start: int, word: str) -> bool:
+    return _a_liking_word(text, start, word) and not (word.lower() == "like" and _SENSE_BEFORE.search(text[:start]))
+
+
+def _carries_liking(text: str) -> bool:
+    return any(_a_liking_word(text, m.start(), m.group(0)) for m in _LIKING_WORD.finditer(text))
+
+
+def _liking_clauses(text: str) -> list[str]:
+    out, at = [], 0
+    for m in _SENTENCE_END.finditer(text):
+        out.append(text[at:m.start()])
+        at = m.end()
+    return out + [text[at:]]
+
+
+# _OWN_LIKING's groups: (gap, word) for the plain frame, the two-verb frame and a sentence's opening; (word) after an
+# aside. The other forms have none: they are his as they stand.
+_OWN_GROUPS = ((1, 2), (3, 4), (0, 5), (6, 7))
+
+
+def _liking_in_own_frame(sentence: str, text: str) -> bool:
+    """Whether a sentence of his carries a liking word in his own frame, for the learned line `text`."""
+    for m in _OWN_LIKING.finditer(sentence):
+        found = next(((g, w) for g, w in _OWN_GROUPS if m.group(w) is not None), None)
+        if found is None:
+            return True
+        word, gap = m.group(found[1]), (m.group(found[0]) or "") if found[0] else ""
+        if not _his_liking_word(sentence, m.start(found[1]), word):
+            continue
+        if _OWN_NOT.search(gap):
+            if _POSITIVE.fullmatch(word) and (_PRAISE_AFTER.search(sentence[m.end(found[1]):])
+                                               or _LEARNED_DISLIKE.search(text)):
+                return True
+            continue
+        return True
+    return False
+
+
+def liked_by_another(text: str, said: str) -> bool:
+    """Whether his words carry a liking word but none in his own frame, so a learned like or dislike of his is not his
+    (round 21): "My wife loves gardening." gives no "He loves gardening.", and it is not moved onto her either."""
+    if not _carries_liking(said):
+        return False
+    said = straight(said)
+    if _DENIED.search(said):
+        return True
+    quoted = [m.group(2) for m in _OWN_QUOTE.finditer(said)]
+    own = _YOUR_LIKING.sub(" ", _QUOTED.sub(" ", _OWN_HEDGE.sub(" ", _OWN_QUOTE.sub(" ", said))))
+    for sentence in quoted + _liking_clauses(own):
+        if _carries_liking(sentence) and not _NOT_HIS_SENTENCE.search(sentence) and _liking_in_own_frame(sentence, text):
+            return False
+    return True
+
+
+def unliked(text: str, said: str) -> bool:
+    """Whether a learned line gives him a like or dislike that is not his: from words that only state a plain fact (a
+    closed frame list) and carry no liking word (round 20), or from words whose liking words are all someone else's
+    (round 21). A line that gives no like is not unliked."""
+    said = said or ""
+    if not _LEARNED_LIKE.search(text):
+        return False
+    if _PLAIN_FACT.search(said) and not _LIKING_WORD.search(_YOUR_LIKING.sub(" ", said)):
+        return True
+    return liked_by_another(text, said)
+
+
+# A learned line that places him ("He moved to March.", "His location is March.", learn-shapes run 47692927184 line 11,
+# round 19), and the word it places him at.
+_LEARNED_PLACE = _Rule(r"\b(?:he\s+(?:lives|lived|is living|moved|is moving|moves|is from|comes from|came from|grew up|is based|"
+                       r"is staying|stays)|he\s?'?s\s+(?:living|moving|from|based|staying)|his\s+(?:location|home|hometown|"
+                       r"home town|city|town|country|place of origin)\s+is)\s+(?:(?:in|to|at|from)\s+)?(?:the\s+)?([^\s.,!?;:]+)", re.I)
+
+
+def dated_place(text: str) -> bool:
+    """Whether a learned line places him at a month or a weekday: never a place, any more than it is his name (round
+    19). A line that places him nowhere is not one."""
+    return bool((m := _LEARNED_PLACE.search(text)) and straight(m.group(1)).lower() in _MONTHS + _WEEKDAYS)
 
 
 def unsaid(text: str, said: str, initial: bool = False) -> list[str]:
@@ -1404,8 +1661,8 @@ class MemoryStore:
             text = one_line(item.get("text") if isinstance(item.get("text"), str) else "")
             if len(text) < 8 or (len(words(text)) < 2 and not (said is not None and _one_name(text))):
                 continue
-            if said is not None and (unsaid(text, said) or (isinstance(item.get("person"), str)
-                                                            and unsaid(item["person"], said, initial=True))):
+            if said is not None and (unsaid(text, said) or unframed_name(text, said) or dated_place(text) or unliked(text, said) or (isinstance(item.get("person"), str)
+                                                                                         and unsaid(item["person"], said, initial=True))):
                 continue
             day = None
             if not isinstance(item.get("date"), str) and (iso := re.search(r"\b(20\d\d-\d\d-\d\d)\b", text)):

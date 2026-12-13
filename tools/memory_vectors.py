@@ -426,6 +426,10 @@ LEARN_EMPTY_FACTS = [
     "His name is unspecified.", "His age is UNSPECIFIED", "His job is not stated.", "Not Stated", "He stated his plans.",
     "He specified the date.", "He is not stating it.", "His name is not provided.", "His job is NOT PROVIDED",
     "He provided the snacks.", "He is not providing it.",
+    # the learn prompt's own words echoed back (round 18): dropped; a fact that only shares a word with them stays
+    "His close friend would remember his name.", "His close friend would remember his place of origin.",
+    "His Close Friend Would Remember it.", "He remembers every birthday.", "He is a friend of Lena's.",
+    "It will still be true next month.", "He hates small talk.", "He talks a lot.",
 ]
 
 

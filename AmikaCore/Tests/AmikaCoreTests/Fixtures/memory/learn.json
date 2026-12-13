@@ -93,9 +93,7 @@
   {
    "raw": "{\"facts\": [\"He said \\\"hi\\\" \\u00e9.\"]}",
    "said": "He said.",
-   "facts": [
-    "He said \"hi\" é."
-   ]
+   "facts": []
   },
   {
    "raw": "{\"nope\": [\"x\"]}",
@@ -141,7 +139,33 @@
    "not stated",
    "unknown",
    "unspecified",
-   "not provided"
+   "not provided",
+   "would remember",
+   "close friend",
+   "still be true",
+   "the user",
+   "user:",
+   "he said",
+   "he mentioned that",
+   "he told you",
+   "he told her",
+   "he stated that",
+   "he asked you",
+   "he talked about",
+   "in this conversation",
+   "in the chat",
+   "lasting like",
+   "will still be",
+   "next month",
+   "likes his name",
+   "people and pets",
+   "plans with a date",
+   "where he lives",
+   "his mood today",
+   "about the woman",
+   "empty list",
+   "short sentence",
+   "yyyy-mm-dd"
   ],
   "cases": [
    {
@@ -242,6 +266,38 @@
    },
    {
     "fact": "He is not providing it.",
+    "empty": false
+   },
+   {
+    "fact": "His close friend would remember his name.",
+    "empty": true
+   },
+   {
+    "fact": "His close friend would remember his place of origin.",
+    "empty": true
+   },
+   {
+    "fact": "His Close Friend Would Remember it.",
+    "empty": true
+   },
+   {
+    "fact": "He remembers every birthday.",
+    "empty": false
+   },
+   {
+    "fact": "He is a friend of Lena's.",
+    "empty": false
+   },
+   {
+    "fact": "It will still be true next month.",
+    "empty": true
+   },
+   {
+    "fact": "He hates small talk.",
+    "empty": false
+   },
+   {
+    "fact": "He talks a lot.",
     "empty": false
    }
   ]

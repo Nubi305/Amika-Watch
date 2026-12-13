@@ -98,6 +98,9 @@ private struct OnboardingStepView: View {
         case .demo:
             TryStep(onboarding: onboarding, flow: flow)
             MindProgressLine()
+        case .crisisCountry:
+            CrisisCountryStep(onboarding: onboarding)
+            MindProgressLine()
         case .defaults:
             DefaultsStep(onboarding: onboarding)
             MindProgressLine()
@@ -135,6 +138,16 @@ private struct MindStep: View {
                     .accessibilityIdentifier("onboardingMindSpace")
                 SecondaryButton(SetupAction.checkSpace.title) { setup.refreshFreeSpace() }
                     .accessibilityIdentifier("onboardingMindCheckSpace")
+            }
+            // Memory (the lead's gap check 7 (b)): warns under phone-mind's measured peak, never blocks (the phone's
+            // own footprint is not measured); "not measured" when there is no reading.
+            let memory = MindMemory.verdict(availableBytes: setup.availableMemory)
+            if let line = MindMemory.line(memory) {
+                if case .tooLittle = memory {
+                    Banner(.warning, title: line).accessibilityIdentifier("onboardingMindMemory")
+                } else {
+                    StepText(line, token: AmikaType.phoneCallout).accessibilityIdentifier("onboardingMindMemory")
+                }
             }
             AmikaCard {
                 Toggle(MindDownloadText.allowCellular, isOn: $allowCellular)
@@ -554,6 +567,43 @@ private struct TryStep: View {
         case .look: AmikaSymbol.look
         case .digest: AmikaSymbol.digest
         }
+    }
+}
+
+// MARK: - The helpline country (the lead's gap check, problem 7 (c)): one screen, skippable, after Try
+
+/// The crisis card's country. The row opens on the unset choice, named for what it shows now ("United Kingdom (from
+/// your region)", or "Any country" when the region isn't in the table), so Continue untouched saves nothing: the card
+/// keeps following the region, a later move included, and the region is never saved or synced (round 41-1, D-441).
+/// Only a row the person picks is saved. Skip leaves it unset too.
+private struct CrisisCountryStep: View {
+    let onboarding: PhoneOnboarding
+    @State private var choice = OnboardingText.crisisCountryUntouched
+    @Environment(\.amikaPalette) private var palette
+
+    var body: some View {
+        EmptyStateSymbol(name: "phone.circle")
+        StepTitle(text: OnboardingText.crisisCountryTitle)
+        StepText(OnboardingText.crisisCountryText)
+        // Its own screen of rows, as in Settings: a menu's value never wraps and the audit flagged it clipped.
+        NavigationLink { HelplineCountryList(selection: $choice) } label: {
+            VStack(alignment: .leading, spacing: AmikaSpacing.xxs) {
+                Text("Helpline country").amikaFont(AmikaType.phoneCaption)
+                    .foregroundStyle(palette.colors.textSecondary)
+                Text(CrisisCountry.settingsName(choice)).amikaFont(AmikaType.phoneHeadline)
+                    .foregroundStyle(palette.colors.text)
+                    .accessibilityIdentifier("onboardingCrisisCountryValue")
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: AmikaSpacing.minTap, alignment: .leading)
+        }
+        .buttonStyle(AmikaCardButtonStyle())
+        .accessibilityIdentifier("onboardingCrisisCountry")
+        AmikaButton(OnboardingText.next) { onboarding.send(.chooseCrisisCountry(choice)) }
+            .accessibilityIdentifier("onboardingNext")
+        SecondaryButton(OnboardingText.skip) { onboarding.send(.skip) }
+            .accessibilityIdentifier("onboardingSkip")
+        StepText(OnboardingText.crisisCountrySkipped, token: AmikaType.phoneCaption)
     }
 }
 

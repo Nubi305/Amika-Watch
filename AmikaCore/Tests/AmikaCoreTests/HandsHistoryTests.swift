@@ -47,8 +47,8 @@ struct HandsHistoryTests {
     @Test func phoneHandsKeepsItByTurnAndDeleteAllEmptiesIt() throws {
         let s = try Self.source("AmikaPhone/Services/PhoneHands.swift")
         #expect(s.contains("screened: CareNotice?,\n              turnId: String? = nil) async -> String? {"))
-        #expect(s.contains("if let turnId { histories.answered(turnId, reply) }\n        return reply.text"))
+        #expect(s.contains("if let turnId { histories.answered(turnId, reply) }\n        undoableLine = after.canUndo(now: Date()) ? reply.text : nil\n        return reply.text"))
         #expect(s.contains("func history(turnId: String) -> String? { histories.take(turnId) }"))
-        #expect(s.contains("slot.forget()\n        histories = HandsHistory()"))
+        #expect(s.contains("slot.forget()\n        after.wipe()\n        undoableLine = nil\n        histories = HandsHistory()"))
     }
 }

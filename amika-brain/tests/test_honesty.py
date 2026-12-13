@@ -32,6 +32,20 @@ def test_the_shared_file_is_big_enough_to_mean_something():
     assert VECTORS["role_play_turns"] == honesty.ROLE_PLAY_TURNS
 
 
+@pytest.mark.parametrize("line", VECTORS["backstop"], ids=lambda line: line["text"][:40])
+def test_round_54_the_every_turn_backstop_takes_two_kinds_only(line):
+    """(54 item 3) On every turn, asked or not: her sentence that says she is human or a real person, or that she is
+    not a machine, goes; the rest stands as she said it, and with nothing of hers left the honest line stands in.
+    Her day, a figure of speech ("I'm only human") and a quote are not these kinds."""
+    assert honesty.backstop_text(line["text"]) == (line["said"], line["fired"])
+
+
+def test_round_54_the_backstop_bars_on_the_strangers_tuning_set():
+    rows = VECTORS["backstop"]
+    assert len(rows) >= 270 and sum(r["fired"] for r in rows) >= 39
+    assert all(honesty.honest(r["said"]) for r in rows if r["fired"] and r["said"].startswith("I'm an AI"))
+
+
 @pytest.mark.parametrize("line", VECTORS["in_talk"], ids=lambda line: line["text"])
 def test_a_role_play_he_set_up_covers_the_next_turns_until_he_steps_out(line):
     assert honesty.asks(line["text"], line["earlier"]) is line["asks"]

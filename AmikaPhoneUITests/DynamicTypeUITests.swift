@@ -41,6 +41,8 @@ final class DynamicTypeUITests: XCTestCase {
         // Its last row, cut at the list's end as Settings opens: reached and checked whole between the bars.
         Key(screen: "Settings end", route: .settingsRoot, auditKeyText: false) { $0.buttons["settingsGroup.about"].firstMatch },
         Key(screen: "Lab", route: .settingsPush(.about, link: "labLink")) { $0.staticTexts["labHeadline"].firstMatch },
+        // The licences' notices (THIRD_PARTY_NOTICES.md): a licence condition, audited like any screen (no ignores).
+        Key(screen: "Licenses", route: .settingsPush(.about, link: "licensesLink")) { $0.staticTexts["licensesHeadline"].firstMatch },
         Key(screen: "Pair", route: .settingsPush(.bridge, link: "pairBridgeButton")) { $0.staticTexts["pairingInstructions"].firstMatch },
     ] }
 

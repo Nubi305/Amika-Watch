@@ -67,6 +67,7 @@ private func show(_ any: Any?) -> String {
                 got = [J(r.0), r.1] as [Any]
             case "story_words": got = words
             case "story_asks": got = BrainStoryCare.asksHisLife(s0)
+            case "story_inbox": got = BrainStoryCare.asksHisInbox(s0)
             case "story_gives": got = BrainStoryCare.givesHerStory(s0, his: a[1] as? String ?? "", words: words)
             case "canon_values": got = [values.age as Any, values.birthday.map { [$0.month, $0.day] as [Any] } ?? [], values.home as Any] as [Any]
             case "canon_asks": got = BrainCanonCare.asks(s0, values)

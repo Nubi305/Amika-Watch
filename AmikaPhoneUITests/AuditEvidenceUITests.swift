@@ -83,7 +83,7 @@ final class AuditEvidenceUITests: XCTestCase {
         app.launch()
         SettingsNav.open(.mind, in: app)
         let link = app.buttons["mindDownloadLink"].firstMatch
-        for _ in 0..<8 where !(link.exists && link.isHittable) { app.swipeUp() }
+        Reach.element(link, in: app)  // both ways: swipes up lost rows at this size (nightly 49032989540)
         guard link.exists else {
             XCTFail("Her Mind's download row not found at accessibilityXXXL")
             return
@@ -372,7 +372,9 @@ final class AuditEvidenceUITests: XCTestCase {
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         for id in ["onboardingNext", "onboardingAgree", "onboardingMindDownload", "onboardingAllow", "onboardingAllow",
-                   "onboardingNext", "onboardingAddMac", "onboardingMacNotNow", "onboardingNext", "onboardingFinish"] {
+                   "onboardingNext", "onboardingAddMac", "onboardingMacNotNow", "onboardingNext",
+                   "onboardingNext",  // the helpline country (easy setup)
+                   "onboardingFinish"] {
             reachAndTap(app, id)
         }
         XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 600), "Home after onboarding")

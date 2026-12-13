@@ -1,10 +1,17 @@
 // Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI.
 // Compiled into the Watch app AND the complication extension (project.yml): the Control Center / Smart Stack control
-// (AmikaComplication/TalkControl.swift) runs this intent, and `.foreground` brings the app up to run perform() there.
+// (AmikaComplication/TalkControl.swift) runs this intent. Apple's controls article
+// (developer.apple.com/documentation/widgetkit/creating-controls-to-perform-actions-across-the-system): "Set your
+// control's action to an app intent that conforms to OpenIntent to open your app when someone uses a control", with
+// the intent in both targets. Before ways-in it was a plain AppIntent writing IntentInbox.shared, which in the
+// extension's process is a different object from the app's: the Talk could never start (docs/briefs/ways-in.md).
+// Now it is an OpenIntent, and the request also goes through the App Group (AmikaCore TalkRequestMailbox), which the
+// app takes when it comes to the front, whichever process ran perform(). NOT MEASURED on a real Watch (docs/LAB.md).
 // Ideas from a shipped Apache-2.0 open-source Watch voice loop (docs/REUSE.md section 1 item 6); no code copied.
 import AppIntents
 import Foundation
 import Observation
+import AmikaCore
 
 /// Requests from intents, picked up by the Home screen once the app is in front.
 @MainActor
@@ -19,6 +26,13 @@ final class IntentInbox {
 
     func requestTalk() { talkRequests += 1 }
 
+    /// A Talk asked in another process (the control's intent run in the extension) or by an amika://talk link: taken
+    /// from the App Group once, when the app is in front, and turned into a request here.
+    func takeFromMailbox() {
+        guard let defaults = PetStore.shared, TalkRequestMailbox(defaults: defaults).take() else { return }
+        requestTalk()
+    }
+
     /// True once per request: Home calls this on appear and on change.
     func takeTalkRequest() -> Bool {
         guard handled < talkRequests else { return false }
@@ -27,15 +41,28 @@ final class IntentInbox {
     }
 }
 
-struct TalkToAmikaIntent: AppIntent {
+/// Where an open intent lands. One case today: Talk.
+enum AmikaPlace: String, AppEnum {
+    case talk
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation { "Place in Amika" }
+    static var caseDisplayRepresentations: [AmikaPlace: DisplayRepresentation] { [.talk: "Talk"] }
+}
+
+struct TalkToAmikaIntent: OpenIntent {
     static var title: LocalizedStringResource { "Talk to Amika" }
     static var description: IntentDescription { IntentDescription("Opens Amika and starts listening.") }
-    /// watchOS 26: replaces the deprecated openAppWhenRun. The app comes to the front and runs perform() there.
-    static var supportedModes: IntentModes { .foreground }
+
+    @Parameter(title: "Place", default: .talk)
+    var target: AmikaPlace
+
+    init() {}
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        IntentInbox.shared.requestTalk()
+        // The App Group first: it reaches the app from any process. In the app's own process the inbox takes it now.
+        if let defaults = PetStore.shared { TalkRequestMailbox(defaults: defaults).request() }
+        if Bundle.main.bundleURL.pathExtension == "app" { IntentInbox.shared.takeFromMailbox() }
         return .result()
     }
 }

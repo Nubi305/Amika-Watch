@@ -62,7 +62,12 @@ import Testing
         #expect(asked.route.path == .hands && asked.actions.isEmpty && !asked.acted, "\(asked.route.line ?? "")")
         #expect(mirror.slot.asked?.among.count == 2)
         let answered = say("both")
-        #expect(answered.actions == ["cancel:timer", "cancel:timer"] && answered.acted, "\(answered.route.line ?? "")")
+        // Round 30b (33-6): two picked after "Which one" are named and confirmed first, like "cancel all".
+        #expect(answered.actions.isEmpty && !answered.acted, "\(answered.route.line ?? "")")
+        #expect(answered.route.line?.hasPrefix("Should I cancel both timers: ") == true)
+        #expect(mirror.ledger.pending(.timer, now: t).count == 3)
+        let yes = say("yes")
+        #expect(yes.actions == ["cancel:timer", "cancel:timer"] && yes.acted, "\(yes.route.line ?? "")")
         #expect(mirror.ledger.pending(.timer, now: t).count == 1)
         #expect(mirror.slot.asked == nil)
     }
@@ -216,21 +221,29 @@ import Testing
         #expect(brain.contains("MacNeed.of($0, afterMail: mailTurns.afterMail(now: Date().timeIntervalSince1970))"))
         #expect(brain.contains("mailTurns.saw(need(text), at: Date().timeIntervalSince1970)"))
         let hands = try Self.body(of: "line", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
-        let handSteps = ["guard let (intent, said, among) = slot.turn(text, now: Date()) else { return nil }",
-                         "guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); return nil }",
+        let handSteps = ["let waited = after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))",
+                         "if waited != nil { slot.forget() }",
+                         "let read = waited == nil ? slot.turn(text, now: Date()) : nil",
+                         "guard waited != nil || read != nil else { return nil }",
+                         "guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); after.forget(); return nil }",
+                         "if let waited { return care == nil ? waited : nil }",
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
                          "calendar: calendar, bridge: care, id: id, among: among)",
-                         "guard var reply = decide() else { slot.forget(keep: care == nil); return nil }",
+                         "guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",
+                         "if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }",
                          "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }"]
         at = hands.startIndex
         for step in handSteps {
             let found = try #require(hands.range(of: step, range: at..<hands.endIndex), "PhoneHands.line: \(step)")
             at = found.upperBound
         }
-        #expect(try Self.source("AmikaPhone/Services/PhoneHands.swift").contains("func turnBegins() { slot.began() }"))
+        #expect(try Self.source("AmikaPhone/Services/PhoneHands.swift").contains("func turnBegins() { slot.began(); after.began() }"))
+        #expect(try Self.body(of: "act", in: Self.source("AmikaPhone/Services/PhoneHands.swift"))
+            .contains("defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }"))
         // And the mirror's own, from the same functions.
         let mirror = try Self.source("AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift")
-        for call in ["slot.began()", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))", "TurnAnswerer.decide(",
+        for call in ["slot.began()", "after.began()", "after.reply(to: text, clock: clock)",
+                     "after.after(reply, booked: booked, cancelled: cancelled, now: now)", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))", "TurnAnswerer.decide(",
                      "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway)",
                      "Hands.reply(to: said, intent: intent", "among: among)",
                      "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }",

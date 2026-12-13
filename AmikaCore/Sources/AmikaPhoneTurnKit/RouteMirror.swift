@@ -39,6 +39,8 @@ public struct RouteMirror: Sendable, Equatable {
     /// A Mac is paired and there (fresh); else never paired, so away.
     public let paired: Bool
     public private(set) var slot = HandsSlot()
+    /// Round 29: what the hands did last (an undo waits 10 s), or the confirm she asked (PhoneHands.after).
+    public private(set) var after = HandsAfter()
     public private(set) var ledger = HandsLedger()
     public private(set) var mailTurns = MailTurnMemory()
 
@@ -57,6 +59,7 @@ public struct RouteMirror: Sendable, Equatable {
     /// hands read for "what's on my calendar" (nil: no access).
     public mutating func route(_ text: String, now: Date, calendar: (any CalendarEventSource)? = nil) -> RoutedTurn {
         slot.began()  // PhoneHands.turnBegins: each turn's entry, whichever path answers it
+        after.began()
         let t = now.timeIntervalSince1970
         // MacPresence.of: never paired is away; paired and heard from is there. With her mind ready, away is away.
         let macAway = !paired
@@ -68,20 +71,32 @@ public struct RouteMirror: Sendable, Equatable {
         var acted = false
         var actions: [String] = []
         var handsLine: String?
-        // PhoneHands.line: the slot, then whether the hands are the iPhone's this turn, then their reply.
-        if let (intent, said, among) = slot.turn(text, now: now) {
+        // PhoneHands.line: what waits from the last act (a confirm, an undo), then the slot, then whether the hands are
+        // the iPhone's this turn, then their reply.
+        let clock = HandsClock(now: now, timeZone: TimeZone(identifier: "UTC")!)
+        let waited = after.reply(to: text, clock: clock)
+        if waited != nil { slot.forget() }
+        let read = waited == nil ? slot.turn(text, now: now) : nil
+        if waited != nil || read != nil {
             if Hands.onPhone(answerer.choice, macAway: macAway) {
-                let clock = HandsClock(now: now, timeZone: TimeZone(identifier: "UTC")!)
-                if let reply = Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, calendar: calendar,
-                                           id: "hands-\(Int(t * 1000))", among: among) {
+                // A flagged turn undoes and confirms nothing (D-138), as PhoneHands.line's decide().
+                let decided = waited.map { careShown ? nil : $0 } ?? read.flatMap { (intent, said, among) in
+                    Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, calendar: calendar,
+                                id: "hands-\(Int(t * 1000))", among: among)
+                }
+                if let reply = decided {
+                    var booked: [HandsBooking] = []
+                    var cancelled: [HandsBooking] = []
                     for action in reply.actions {
                         switch action {
                         case .book(let booking):
                             ledger.add(booking, now: now)
+                            booked.append(booking)
                             acted = true
                             actions.append("book:\(booking.kind.rawValue)")
                         case .cancel(let bookings):
                             ledger.remove(ids: Set(bookings.map(\.id)))
+                            cancelled += bookings
                             if !bookings.isEmpty { acted = true }
                             actions += bookings.map { "cancel:\($0.kind.rawValue)" }
                         case .askCalendar:
@@ -90,13 +105,16 @@ public struct RouteMirror: Sendable, Equatable {
                     }
                     // "Which one should I cancel?": his next turn may answer it, inside what she listed (PhoneHands.line).
                     if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }
+                    after.after(reply, booked: booked, cancelled: cancelled, now: now)
                     handsLine = reply.text
                 } else {
                     // PhoneHands.line: his words go to her mind; an unflagged turn's question waits one more turn.
                     slot.forget(keep: !careShown)
+                    after.forget()
                 }
             } else {
                 slot.forget()
+                after.forget()
             }
         }
         let route = PhoneTurnRoute.of(answerer, handsLine: handsLine, macAway: macAway, paired: paired, careShown: careShown,
@@ -107,6 +125,7 @@ public struct RouteMirror: Sendable, Equatable {
     /// Delete All: what she booked, the hands' slot and the mail turn go.
     public mutating func wipe() {
         slot = HandsSlot()
+        after = HandsAfter()
         ledger = HandsLedger()
         mailTurns.wipe()
     }

@@ -373,6 +373,19 @@ struct ModelFetchTests {
 
     // MARK: the manifest in the repo
 
+    @Test func theManifestsMeaningFactorsAreMeaningEncodersPinBuiltNeverDownloaded() throws {
+        let manifest = try Self.repoManifest()
+        let factors = try #require(manifest.meaningFactors)
+        #expect(factors.local == "meaning/meaning-factors-3ad3fbaa-fp16.bin" && factors.sha256 == MeaningEncoder.sha256)
+        #expect(factors.builtBy == "amika-watch-bridge/tools/export_meaning_factors.py" && factors.url.isEmpty)
+        #expect(!manifest.isFetchable(factors))  // the app never downloads it
+        #expect(manifest.crisisScreen != factors)
+        let source = try String(contentsOf: Self.repo.appendingPathComponent("AmikaPhone/Services/PhoneMeaning.swift"),
+                                encoding: .utf8)
+        #expect(source.contains("manifest?.meaningFactors") && source.contains("size == file.size ? url : nil"))
+        #expect(!source.contains("print(") && !source.contains("NSLog(") && !source.contains("Logger("))
+    }
+
     @Test func theManifestsCrisisScreenIsCrisisScreenModelsPinBuiltNeverDownloaded() throws {
         let manifest = try Self.repoManifest()
         let screen = try #require(manifest.crisisScreen)
@@ -422,7 +435,10 @@ struct ModelFetchTests {
         let downloadable = manifest.bundledFiles.filter { $0.builtBy == nil }
         #expect(downloadable.reduce(0) { $0 + $1.size } == 95_873_120)
         #expect(downloadable.allSatisfy(manifest.isFetchable))
-        #expect(manifest.bundledFiles.reduce(0) { $0 + $1.size } == 95_873_120 + 66_605_760)
+        // + the crisis screen and the meaning factors (phone-meaning), both built at build time.
+        let bundledBytes: Int = manifest.bundledFiles.reduce(0) { $0 + $1.size }
+        let builtBytes: Int = 77_266_688 + 2_669_440
+        #expect(bundledBytes == 95_873_120 + builtBytes)
         // phone-bakeoff's provisional pick, pinned by commit and SHA-256 (swapped with phone_models.py set-file).
         let mind = try #require(manifest.mind)
         #expect(mind.delivery == .downloaded && mind.licence == "Gemma Terms of Use")
@@ -454,7 +470,8 @@ struct ModelFetchTests {
         guard case .download(let missing) = LiteVoiceSource.choose(manifest: manifest, bundledSizes: short, verified: [:]) else {
             Issue.record("a cut bundled file must not be used"); return
         }
-        #expect(missing.count == manifest.bundledFiles.count - 1)  // all but the crisis screen: never downloaded
+        // All but the files built at build time (the crisis screen, the meaning factors): never downloaded.
+        #expect(missing.count == manifest.bundledFiles.filter { $0.builtBy == nil }.count)
         let verified = Dictionary(uniqueKeysWithValues: manifest.bundledFiles.dropFirst().map { ($0.local, $0.sha256) })
         #expect(LiteVoiceSource.choose(manifest: manifest, bundledSizes: [:], verified: verified)
             == .download(missing: [manifest.bundledFiles[0]]))

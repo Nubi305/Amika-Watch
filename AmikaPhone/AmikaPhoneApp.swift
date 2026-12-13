@@ -21,6 +21,9 @@ struct AmikaPhoneApp: App {
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
         DeviceDiagnostics.shared.start()  // MetricKit crash and hang reports, kept on this iPhone (Debug Info)
+        PhoneIntentDoor.model = model  // ways in: Siri, Shortcuts and the controls reach this one model (AmikaPhone/Intents)
+        PhoneTalkIntent.inApp = { PhoneIntentDoor.takeTalk() }
+        CrisisCardHook.listen(to: model)  // round 42-3: a flagged turn the door dropped still shows the card
         _model = State(initialValue: model)
     }
 
@@ -30,7 +33,10 @@ struct AmikaPhoneApp: App {
                 DesignShowcase().amikaTheme()
             } else {
                 PhoneFirstRunGate(model: model) { PhoneRootView(model: model) }
-                    .onOpenURL { AppNavigator.shared.open($0) }  // the amika:// scheme (Info.plist CFBundleURLTypes)
+                    .onOpenURL {  // the amika:// scheme (Info.plist CFBundleURLTypes), read by AmikaCore AmikaLink
+                        AppNavigator.shared.open($0)
+                        PhoneIntentDoor.takeTalk()  // a Talk an intent or control asked for (a link never starts it)
+                    }
                     // and an .amikamemory file opened in Amika (Info.plist UTExportedTypeDeclarations): Keep her memory
                     .sheet(item: Bindable(AppNavigator.shared).memorySheet) { sheet in
                         // Its own .amikaTheme(): this sheet hangs outside PhoneRootView's, and without it the rows were
@@ -44,8 +50,20 @@ struct AmikaPhoneApp: App {
                         .amikaTheme()
                     }
                     .crashPrompt()  // resilience: "Amika crashed last time - Send report?" (spec 21.1)
+                    // amika://crisis (ways-in, reviewer rounds 38-3a and 43-3): the card at once, over whatever is on
+                    // screen (a sheet already up, first run), in a window of its own (CrisisCardCover).
+                    .modifier(CrisisCardPresenter())
+                    #if DEBUG && targetEnvironment(simulator)
+                    .overlay(alignment: .top) { IntentProbeLine() }  // ways-in's Compile probe (-AmikaUITestAsk)
+                    .task { IntentProbeRun.shared.startIfAsked() }
+                    #endif
                     // Amika Pet: a Live Activity can only start in front, so try again when the app comes to the front.
-                    .onChange(of: scenePhase) { _, phase in if phase == .active { model.publishPet() } }
+                    .onChange(of: scenePhase) { _, phase in
+                        guard phase == .active else { return }
+                        CrisisCardCover.shared.show(AppNavigator.shared.crisisCard)  // set while the app had no scene in front
+                        model.publishPet()
+                        PhoneIntentDoor.takeTalk()  // ways in: a Talk asked by a control, Siri or the Action Button
+                    }
             }
         }
         // Hourly (docs/HOURLY.md): re-book the iPhone's own hours on each return to the foreground and at its

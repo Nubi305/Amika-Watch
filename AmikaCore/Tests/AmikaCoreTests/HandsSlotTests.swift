@@ -109,7 +109,7 @@ struct HandsSlotTests {
         let app = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Services/PhoneHands.swift"), encoding: .utf8)
         let wipe = try #require(app.range(of: "func wipe()"))
         #expect(app[wipe.upperBound...].prefix(400).contains("slot.forget()"))
-        #expect(app.contains("guard var reply = decide() else { slot.forget(keep: care == nil); return nil }"))
+        #expect(app.contains("guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }"))
         #expect(app.contains("slot.turn(text, now: Date())"))
     }
 

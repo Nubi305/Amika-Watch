@@ -53,6 +53,12 @@ public struct PhoneModelManifest: Codable, Sendable, Equatable {
         models.first { $0.role == "screen" && $0.delivery == .bundled && $0.isReady }?.files.first
     }
 
+    /// The meaning factors (bundled; built in CI from the crisis screen's adapter, docs/MEANING.md), when the manifest
+    /// has them. With the crisis screen's file they make the meaning encoder.
+    public var meaningFactors: PhoneModelFile? {
+        models.first { $0.role == "meaning" && $0.delivery == .bundled && $0.isReady }?.files.first
+    }
+
     /// The bundled files (voice, VAD, the crisis screen).
     public var bundledFiles: [PhoneModelFile] {
         models.filter { $0.delivery == .bundled && $0.isReady }.flatMap(\.files)

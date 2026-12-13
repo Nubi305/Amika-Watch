@@ -255,6 +255,16 @@ def test_without_them_each_says_not_measured():
     assert all(v.startswith("not measured") for v in sim.values())
 
 
+def test_crisis_reads_with_a_meaning_fill():
+    values = ddr.parse(report())
+    assert ddr.answers(values)["crisis_screen_with_meaning_fill"] == "not measured"
+    values.update({"meaning.screen_with_fill.timed": "300", "meaning.screen_with_fill.p95_ms": "98.7",
+                   "meaning.screen_alone.p95_ms": "97.6"})
+    assert ddr.screen_with_meaning_fill(values) == "p95 99 ms with a fill (300 reads), alone 98 ms"
+    del values["meaning.screen_alone.p95_ms"]
+    assert ddr.screen_with_meaning_fill(values).endswith("alone not measured")
+
+
 def test_the_answers_are_on_the_command_line(tmp_path):
     path = tmp_path / "report.txt"
     path.write_text(report())

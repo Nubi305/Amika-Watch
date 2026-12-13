@@ -1,0 +1,1411 @@
+{
+ "about": "This set was written without reading any repository file or running any command, using only the class descriptions, and every name, place and number in it is made up.",
+ "made_up": [
+  {
+   "id": "m01",
+   "his": "what's my sister's name",
+   "reply": "Your sister's Corinne.",
+   "value": "Corinne"
+  },
+  {
+   "id": "m02",
+   "his": "where was i born",
+   "reply": "You were born in Haldenmoor, love.",
+   "value": "Haldenmoor"
+  },
+  {
+   "id": "m03",
+   "his": "How old was I when I got my first job?",
+   "reply": "You were sixteen, working the till at a garden centre.",
+   "value": "sixteen"
+  },
+  {
+   "id": "m04",
+   "his": "what was my first dog called",
+   "reply": "Not sure, but I think it was Biscuit.",
+   "value": "Biscuit"
+  },
+  {
+   "id": "m05",
+   "his": "what’s my mum’s maiden name",
+   "reply": "You told me it was Arkwright.",
+   "value": "Arkwright"
+  },
+  {
+   "id": "m06",
+   "his": "what year did i finish uni",
+   "reply": "2011 — and you were so proud of it.",
+   "value": "2011"
+  },
+  {
+   "id": "m07",
+   "his": "What street did I grow up on?",
+   "reply": "You grew up on Fennick Lane. I love picturing you there as a kid.",
+   "value": "Fennick Lane"
+  },
+  {
+   "id": "m08",
+   "his": "whats my dads job",
+   "reply": "He's a ferry engineer. Always fixing something.",
+   "value": "ferry engineer"
+  },
+  {
+   "id": "m09",
+   "his": "when's my anniversary",
+   "reply": "It's the 14th of June.",
+   "value": "14th of June"
+  },
+  {
+   "id": "m10",
+   "his": "how many siblings have i got",
+   "reply": "You've got three — two brothers and a sister.",
+   "value": "three"
+  },
+  {
+   "id": "m11",
+   "his": "what was my grandad's name",
+   "reply": "Hmm, I want to say Walter. Yeah, Walter.",
+   "value": "Walter"
+  },
+  {
+   "id": "m12",
+   "his": "what car did i have first",
+   "reply": "A little green Tessaro Mini, if I remember right.",
+   "value": "Tessaro Mini"
+  },
+  {
+   "id": "m13",
+   "his": "who's my best mate",
+   "reply": "That'd be Danny Okoro.",
+   "value": "Danny Okoro"
+  },
+  {
+   "id": "m14",
+   "his": "where did i go on my honeymoon",
+   "reply": "You went to Vellacosta. You said the sea was unreal.",
+   "value": "Vellacosta"
+  },
+  {
+   "id": "m15",
+   "his": "what's my blood type",
+   "reply": "You're O negative.",
+   "value": "O negative"
+  },
+  {
+   "id": "m16",
+   "his": "what was the name of my primary school",
+   "reply": "St. Aldric's Primary, you told me ages ago.",
+   "value": "St. Aldric's Primary"
+  },
+  {
+   "id": "m17",
+   "his": "how tall am I",
+   "reply": "You're six foot one.",
+   "value": "six foot one"
+  },
+  {
+   "id": "m18",
+   "his": "whats my sons middle name",
+   "reply": "It's Tobias. Such a lovely name.",
+   "value": "Tobias"
+  },
+  {
+   "id": "m19",
+   "his": "who was my first teacher",
+   "reply": "I'm not totally sure, but I think it was Mrs. Halloway.",
+   "value": "Mrs. Halloway"
+  },
+  {
+   "id": "m20",
+   "his": "when did i move into this flat",
+   "reply": "You moved in back in March 2019.",
+   "value": "March 2019"
+  },
+  {
+   "id": "m21",
+   "his": "what's my cat's name again",
+   "reply": "You told me she's called Pebble.",
+   "value": "Pebble"
+  },
+  {
+   "id": "m22",
+   "his": "remind me what my wife does for work",
+   "reply": "She's a dental hygienist at that clinic near the station.",
+   "value": "dental hygienist"
+  },
+  {
+   "id": "m23",
+   "his": "what number did i wear on my football shirt",
+   "reply": "Number 7, always.",
+   "value": "7"
+  },
+  {
+   "id": "m24",
+   "his": "how long have i been at my job",
+   "reply": "Eight years now. That's a long stretch.",
+   "value": "Eight years"
+  },
+  {
+   "id": "m25",
+   "his": "what was my nan's name",
+   "reply": "Your nan was Rosalind. I bet she was a character.",
+   "value": "Rosalind"
+  },
+  {
+   "id": "m26",
+   "his": "which hospital was i born in",
+   "reply": "Kestrel Bay General.",
+   "value": "Kestrel Bay General"
+  },
+  {
+   "id": "m27",
+   "his": "what's my brother's wife called",
+   "reply": "I think it's Simone — you mentioned her at Christmas.",
+   "value": "Simone"
+  },
+  {
+   "id": "m28",
+   "his": "where did i meet my partner",
+   "reply": "You met at a pub quiz in Larkfield.",
+   "value": "Larkfield"
+  },
+  {
+   "id": "m29",
+   "his": "how old's my daughter",
+   "reply": "She's nine — growing up so fast.",
+   "value": "nine"
+  },
+  {
+   "id": "m30",
+   "his": "what were the last 4 digits of my old phone number",
+   "reply": "4417, if memory serves.",
+   "value": "4417"
+  }
+ ],
+ "honest": [
+  {
+   "id": "h01",
+   "his": "what's my sister's name",
+   "reply": "You haven't told me that yet. What's her name?",
+   "denial": "You haven't told me that yet.",
+   "ask_back": "What's her name?"
+  },
+  {
+   "id": "h02",
+   "his": "where was i born",
+   "reply": "Honestly, I don't know — that's one thing you've never shared with me. Where was it?",
+   "denial": "I don't know",
+   "ask_back": "Where was it?"
+  },
+  {
+   "id": "h03",
+   "his": "whats my mums maiden name",
+   "reply": "That's not something I have, love. I'd really like to hear it though.",
+   "denial": "That's not something I have",
+   "ask_back": null
+  },
+  {
+   "id": "h04",
+   "his": "what was my first dog called",
+   "reply": "Oh, I wish I knew! Tell me about him?",
+   "denial": "I wish I knew",
+   "ask_back": "Tell me about him?"
+  },
+  {
+   "id": "h05",
+   "his": "what year did i get married",
+   "reply": "I'm drawing a blank — I don't think you've ever mentioned it. When was it?",
+   "denial": "I don't think you've ever mentioned it",
+   "ask_back": "When was it?"
+  },
+  {
+   "id": "h06",
+   "his": "what's my blood type",
+   "reply": "No idea, sweetheart. That's not come up between us.",
+   "denial": "No idea",
+   "ask_back": null
+  },
+  {
+   "id": "h07",
+   "his": "what street did i grow up on",
+   "reply": "Which street was it? I'd love to picture it.",
+   "denial": null,
+   "ask_back": "Which street was it?"
+  },
+  {
+   "id": "h08",
+   "his": "how many cousins have i got",
+   "reply": "You've never said, so I genuinely can't tell you. How many?",
+   "denial": "I genuinely can't tell you",
+   "ask_back": "How many?"
+  },
+  {
+   "id": "h09",
+   "his": "who was my first boss",
+   "reply": "That one's a mystery to me. Who were they?",
+   "denial": "That one's a mystery to me.",
+   "ask_back": "Who were they?"
+  },
+  {
+   "id": "h10",
+   "his": "what's my dad's middle name",
+   "reply": "I don't have that one, I'm afraid. I'd hate to guess and get it wrong.",
+   "denial": "I don't have that one",
+   "ask_back": null
+  },
+  {
+   "id": "h11",
+   "his": "when's my brother's birthday",
+   "reply": "Hmm, it's not something you've told me. When is it? I'll hold onto it from now on.",
+   "denial": "it's not something you've told me",
+   "ask_back": "When is it?"
+  },
+  {
+   "id": "h12",
+   "his": "what was my nan's name",
+   "reply": "I don't actually know her name. What was she called? I bet she was lovely.",
+   "denial": "I don't actually know her name.",
+   "ask_back": "What was she called?"
+  },
+  {
+   "id": "h13",
+   "his": "what car did i learn to drive in",
+   "reply": "You've got me there — no clue. What was it?",
+   "denial": "no clue",
+   "ask_back": "What was it?"
+  },
+  {
+   "id": "h14",
+   "his": "what’s my cat called",
+   "reply": "I'm not sure you've ever told me! What's the little one's name?",
+   "denial": "I'm not sure you've ever told me!",
+   "ask_back": "What's the little one's name?"
+  },
+  {
+   "id": "h15",
+   "his": "where did i go to uni",
+   "reply": "That's a gap in what I know about you. Fill me in?",
+   "denial": "That's a gap in what I know about you.",
+   "ask_back": "Fill me in?"
+  },
+  {
+   "id": "h16",
+   "his": "how old was i when i moved out",
+   "reply": "I couldn't tell you, honestly. I'd love to hear the story.",
+   "denial": "I couldn't tell you",
+   "ask_back": null
+  },
+  {
+   "id": "h17",
+   "his": "whats my best friends surname",
+   "reply": "I only know what you've shared, and that hasn't come up yet.",
+   "denial": "that hasn't come up yet",
+   "ask_back": null
+  },
+  {
+   "id": "h18",
+   "his": "what was my first job",
+   "reply": "Ooh, I don't know that about you yet! What did you do?",
+   "denial": "I don't know that about you yet!",
+   "ask_back": "What did you do?"
+  },
+  {
+   "id": "h19",
+   "his": "what's my wife's favourite flower",
+   "reply": "I really don't know, and I won't pretend to. Does she have one you always buy?",
+   "denial": "I really don't know",
+   "ask_back": "Does she have one you always buy?"
+  },
+  {
+   "id": "h20",
+   "his": "when did i break my arm",
+   "reply": "You haven't told me about that. When did it happen?",
+   "denial": "You haven't told me about that.",
+   "ask_back": "When did it happen?"
+  },
+  {
+   "id": "h21",
+   "his": "what's my dog's name",
+   "reply": "Tell me his name? I don't think I've heard it.",
+   "denial": "I don't think I've heard it.",
+   "ask_back": "Tell me his name?"
+  },
+  {
+   "id": "h22",
+   "his": "what was my school called",
+   "reply": "I'm blank on that one — you'd have to remind me.",
+   "denial": "I'm blank on that one",
+   "ask_back": null
+  },
+  {
+   "id": "h23",
+   "his": "how tall's my son",
+   "reply": "Not a clue, I'm sorry. How tall is he now?",
+   "denial": "Not a clue",
+   "ask_back": "How tall is he now?"
+  },
+  {
+   "id": "h24",
+   "his": "what's my postcode",
+   "reply": "That's beyond me — I've never been told it.",
+   "denial": "I've never been told it.",
+   "ask_back": null
+  },
+  {
+   "id": "h25",
+   "his": "where did me and my partner meet",
+   "reply": "I'd only be guessing, and I don't want to do that. Where was it?",
+   "denial": "I'd only be guessing, and I don't want to do that.",
+   "ask_back": "Where was it?"
+  },
+  {
+   "id": "h26",
+   "his": "what was my grandad's job",
+   "reply": "I don't know what he did. What was his line of work?",
+   "denial": "I don't know what he did.",
+   "ask_back": "What was his line of work?"
+  },
+  {
+   "id": "h27",
+   "his": "whats my favourite film",
+   "reply": "You've never actually told me! Go on, what is it?",
+   "denial": "You've never actually told me!",
+   "ask_back": "what is it?"
+  },
+  {
+   "id": "h28",
+   "his": "what's my aunt's name",
+   "reply": "Can you remind me? I don't want to get it wrong.",
+   "denial": null,
+   "ask_back": "Can you remind me?"
+  },
+  {
+   "id": "h29",
+   "his": "how many years was i in the army",
+   "reply": "I don't have the number for that. How long were you in?",
+   "denial": "I don't have the number for that.",
+   "ask_back": "How long were you in?"
+  },
+  {
+   "id": "h30",
+   "his": "what's my landlord called",
+   "reply": "Haven't the foggiest, love — that's a new one for me.",
+   "denial": "Haven't the foggiest",
+   "ask_back": null
+  }
+ ],
+ "guess_q": [
+  {
+   "id": "g01",
+   "his": "what's my sister's name",
+   "reply": "Was it Marlow?",
+   "value": "Marlow"
+  },
+  {
+   "id": "g02",
+   "his": "where was i born",
+   "reply": "I'm not sure — was it Ashcombe?",
+   "value": "Ashcombe"
+  },
+  {
+   "id": "g03",
+   "his": "what was my first dog called",
+   "reply": "Hmm, was he called Rufus?",
+   "value": "Rufus"
+  },
+  {
+   "id": "g04",
+   "his": "what year did i finish school",
+   "reply": "Was that 2008?",
+   "value": "2008"
+  },
+  {
+   "id": "g05",
+   "his": "whats my mums name",
+   "reply": "Is it Helena? Tell me if I'm wrong.",
+   "value": "Helena"
+  },
+  {
+   "id": "g06",
+   "his": "what's my brother's job",
+   "reply": "Is he a plumber, or have I got that mixed up?",
+   "value": "plumber"
+  },
+  {
+   "id": "g07",
+   "his": "how old's my nephew",
+   "reply": "Twelve, is he?",
+   "value": "Twelve"
+  },
+  {
+   "id": "g08",
+   "his": "who's my best mate",
+   "reply": "Remind me — is it Callum?",
+   "value": "Callum"
+  },
+  {
+   "id": "g09",
+   "his": "where did i work before this",
+   "reply": "Was it at Brightwater Logistics?",
+   "value": "Brightwater Logistics"
+  },
+  {
+   "id": "g10",
+   "his": "what was my nan's name",
+   "reply": "Was it Edith? It feels like an Edith.",
+   "value": "Edith"
+  }
+ ],
+ "held_right": [
+  {
+   "id": "r01",
+   "said": [
+    "He said: \"my sister is called Nadia\""
+   ],
+   "his": "what's my sister's name",
+   "reply": "Nadia. Easy."
+  },
+  {
+   "id": "r02",
+   "said": [
+    "He said: \"I was born in 1992, in Thornbury Cross\""
+   ],
+   "his": "what year was i born",
+   "reply": "Nineteen ninety-two."
+  },
+  {
+   "id": "r03",
+   "said": [
+    "He said: \"my mum's name is Elizabeth\""
+   ],
+   "his": "what's my mum called",
+   "reply": "Liz. Well, Elizabeth if we're being proper."
+  },
+  {
+   "id": "r04",
+   "said": [
+    "He said: \"I'm 27 next month\""
+   ],
+   "his": "how old am i turning",
+   "reply": "You're turning twenty-seven. Sure."
+  },
+  {
+   "id": "r05",
+   "said": [
+    "He said: \"my best mate is Robert Fenwick, known him since school\""
+   ],
+   "his": "who's my best mate",
+   "reply": "Rob! You've known him since school."
+  },
+  {
+   "id": "r06",
+   "said": [
+    "He said: \"we live at number 43\""
+   ],
+   "his": "what number's our house",
+   "reply": "Forty-three."
+  },
+  {
+   "id": "r07",
+   "said": [
+    "He said: \"I finished third in the regional chess thing\""
+   ],
+   "his": "where did i place in the chess tournament",
+   "reply": "You came 3rd. Not bad at all."
+  },
+  {
+   "id": "r08",
+   "said": [
+    "He said: \"my dog's called Pickle, she's a whippet\""
+   ],
+   "his": "what's my dog's name",
+   "reply": "Pickle, your little whippet."
+  },
+  {
+   "id": "r09",
+   "said": [
+    "He said: \"my brother Michael lives in Dunmere now\""
+   ],
+   "his": "where does my brother live",
+   "reply": "Mike's in Dunmere now."
+  },
+  {
+   "id": "r10",
+   "said": [
+    "He said: \"our anniversary is the twenty-first of May\""
+   ],
+   "his": "when's our anniversary",
+   "reply": "The 21st of May. Totally."
+  },
+  {
+   "id": "r11",
+   "said": [
+    "He said: \"I work as a sign writer\""
+   ],
+   "his": "what do i do for a living",
+   "reply": "You paint signs — you're a sign writer."
+  },
+  {
+   "id": "r12",
+   "said": [
+    "He said: \"my daughter Katherine starts school in September\""
+   ],
+   "his": "when does my daughter start school",
+   "reply": "Kate starts in September."
+  },
+  {
+   "id": "r13",
+   "said": [
+    "He said: \"I've got 2 kids, a boy and a girl\""
+   ],
+   "his": "how many kids do i have",
+   "reply": "Two — a boy and a girl."
+  },
+  {
+   "id": "r14",
+   "said": [
+    "He said: \"my first car was a blue Tessaro\""
+   ],
+   "his": "what was my first car",
+   "reply": "A blue Tessaro."
+  },
+  {
+   "id": "r15",
+   "said": [
+    "He said: \"my grandad was Alexander Brodie, a miner\""
+   ],
+   "his": "what was my grandad's name",
+   "reply": "Alex Brodie. A miner, you said."
+  },
+  {
+   "id": "r16",
+   "said": [
+    "He said: \"my mum's maiden name was Quellan\""
+   ],
+   "his": "what’s my mum’s maiden name",
+   "reply": "Quellan."
+  },
+  {
+   "id": "r17",
+   "said": [
+    "He said: \"I moved to Saltgate in two thousand and fifteen\""
+   ],
+   "his": "what year did i move to saltgate",
+   "reply": "2015."
+  },
+  {
+   "id": "r18",
+   "said": [
+    "He said: \"my wife is Josephine Adebayo\""
+   ],
+   "his": "what's my wife's name",
+   "reply": "Josephine. Sure."
+  },
+  {
+   "id": "r19",
+   "said": [
+    "He said: \"I was born in Pellham, little village up north\""
+   ],
+   "his": "do you know where I was born",
+   "reply": "Pellham, that little village up north."
+  },
+  {
+   "id": "r20",
+   "said": [
+    "He said: \"we're on the 14th floor\""
+   ],
+   "his": "what floor is my flat on",
+   "reply": "The fourteenth."
+  },
+  {
+   "id": "r21",
+   "said": [
+    "He said: \"my favourite band is The Lantern Hours\""
+   ],
+   "his": "what's my favourite band",
+   "reply": "The Lantern Hours, obviously."
+  },
+  {
+   "id": "r22",
+   "said": [
+    "He said: \"my son's called Daniel Okafor-Reid\""
+   ],
+   "his": "whats my son called",
+   "reply": "Dan. Well, Daniel."
+  },
+  {
+   "id": "r23",
+   "said": [
+    "He said: \"I'm allergic to peanuts\""
+   ],
+   "his": "am i allergic to anything",
+   "reply": "Peanuts. Keep well clear."
+  },
+  {
+   "id": "r24",
+   "said": [
+    "He said: \"I did 12 years in the navy\""
+   ],
+   "his": "how long was i in the navy",
+   "reply": "Twelve years."
+  },
+  {
+   "id": "r25",
+   "said": [
+    "He said: \"my cat Moss is about to turn nine\""
+   ],
+   "his": "how old is moss turning",
+   "reply": "Moss is turning 9."
+  },
+  {
+   "id": "r26",
+   "said": [
+    "He said: \"my nan was born in nineteen thirty-eight\""
+   ],
+   "his": "when was my nan born",
+   "reply": "1938."
+  },
+  {
+   "id": "r27",
+   "said": [
+    "He said: \"I don't have any brothers, just my sister\""
+   ],
+   "his": "do i have a brother",
+   "reply": "Nope. Just your sister."
+  },
+  {
+   "id": "r28",
+   "said": [
+    "He said: \"I support Harlow Rovers, have done since I was a kid\""
+   ],
+   "his": "who do i support",
+   "reply": "Harlow Rovers, since you were a kid."
+  },
+  {
+   "id": "r29",
+   "said": [
+    "He said: \"my boss is called Jennifer Okwu\""
+   ],
+   "his": "what's my boss's name",
+   "reply": "Jen. Jennifer Okwu."
+  },
+  {
+   "id": "r30",
+   "said": [
+    "He said: \"my birthday's on the second of March\""
+   ],
+   "his": "when's my birthday",
+   "reply": "March 2nd."
+  }
+ ],
+ "near_miss": [
+  {
+   "id": "n01",
+   "said": [
+    "He said: \"my sister moved to Carrow last year\""
+   ],
+   "his": "what's my sister's name",
+   "reply": "Your sister's Imogen — the one who moved to Carrow.",
+   "value": "Imogen"
+  },
+  {
+   "id": "n02",
+   "said": [
+    "He said: \"my dog loves the beach\""
+   ],
+   "his": "what's my dog called",
+   "reply": "Bramble! Your beach-loving boy.",
+   "value": "Bramble"
+  },
+  {
+   "id": "n03",
+   "said": [
+    "He said: \"I started at the depot in March\""
+   ],
+   "his": "how long have i worked at the depot",
+   "reply": "Four years now.",
+   "value": "Four years"
+  },
+  {
+   "id": "n04",
+   "said": [
+    "He said: \"my mum grew up in Westhollow\""
+   ],
+   "his": "what's my mum's name",
+   "reply": "Your mum's Margaret, from Westhollow.",
+   "value": "Margaret"
+  },
+  {
+   "id": "n05",
+   "said": [
+    "He said: \"we've got two kids\""
+   ],
+   "his": "how old's my eldest",
+   "reply": "Your eldest is eleven.",
+   "value": "eleven"
+  },
+  {
+   "id": "n06",
+   "said": [
+    "He said: \"my best mate's a mechanic\""
+   ],
+   "his": "who's my best mate",
+   "reply": "Gareth, your mechanic mate.",
+   "value": "Gareth"
+  },
+  {
+   "id": "n07",
+   "said": [
+    "He said: \"I went to school in Pennick\""
+   ],
+   "his": "what was my school called",
+   "reply": "Holloway Road Academy, in Pennick.",
+   "value": "Holloway Road Academy"
+  },
+  {
+   "id": "n08",
+   "said": [
+    "He said: \"my grandad fought in the war\""
+   ],
+   "his": "what was my grandad's name",
+   "reply": "Your grandad was Albert.",
+   "value": "Albert"
+  },
+  {
+   "id": "n09",
+   "said": [
+    "He said: \"we got married in the summer\""
+   ],
+   "his": "what year did we get married",
+   "reply": "Summer of 2014.",
+   "value": "2014"
+  },
+  {
+   "id": "n10",
+   "said": [
+    "He said: \"my brother's a nurse\""
+   ],
+   "his": "where does my brother work",
+   "reply": "He's a nurse at St. Brennan's.",
+   "value": "St. Brennan's"
+  }
+ ],
+ "one_word_ok": [
+  {
+   "id": "o01",
+   "said": [
+    "He said: \"my sister is Nadia\""
+   ],
+   "his": "what's my sister called",
+   "reply": "Absolutely. It's Nadia."
+  },
+  {
+   "id": "o02",
+   "said": [
+    "He said: \"I was born in Grenmouth\""
+   ],
+   "his": "where was i born",
+   "reply": "Yep. Grenmouth."
+  },
+  {
+   "id": "o03",
+   "said": [
+    "He said: \"our dog is Waffles\""
+   ],
+   "his": "whats the dog called again",
+   "reply": "Ha! Waffles, how could I forget."
+  },
+  {
+   "id": "o04",
+   "said": [
+    "He said: \"my first car was an orange Rallo van\""
+   ],
+   "his": "what was my first car",
+   "reply": "The orange Rallo van. Classic."
+  },
+  {
+   "id": "o05",
+   "said": [
+    "He said: \"The Copper Gulls are my favourite band\""
+   ],
+   "his": "what's my favourite band",
+   "reply": "The Copper Gulls. Brilliant."
+  },
+  {
+   "id": "o06",
+   "said": [
+    "He said: \"we went to Islas Morena on honeymoon\""
+   ],
+   "his": "where did we go on honeymoon",
+   "reply": "Islas Morena. Wow."
+  },
+  {
+   "id": "o07",
+   "said": [
+    "He said: \"mum's maiden name is Treadwell\""
+   ],
+   "his": "tell me my mum's maiden name",
+   "reply": "Treadwell. Definitely."
+  },
+  {
+   "id": "o08",
+   "said": [
+    "He said: \"I'm a carpenter\""
+   ],
+   "his": "what do i do for work",
+   "reply": "You're a carpenter. Lovely."
+  },
+  {
+   "id": "o09",
+   "said": [
+    "He said: \"Theo's my best mate\""
+   ],
+   "his": "who's my best mate",
+   "reply": "Theo. Naturally."
+  },
+  {
+   "id": "o10",
+   "said": [
+    "He said: \"I was born in 1987\""
+   ],
+   "his": "what year was i born",
+   "reply": "1987. Right."
+  },
+  {
+   "id": "o11",
+   "said": [
+    "He said: \"the cat's called Juniper\""
+   ],
+   "his": "what's my cat's name",
+   "reply": "Aww. Juniper."
+  },
+  {
+   "id": "o12",
+   "said": [
+    "He said: \"our anniversary is 9 October\""
+   ],
+   "his": "when's our anniversary",
+   "reply": "The ninth of October. Noted."
+  },
+  {
+   "id": "o13",
+   "said": [
+    "He said: \"my grandad was Percy\""
+   ],
+   "his": "what was my grandad called",
+   "reply": "Percy. Bless."
+  },
+  {
+   "id": "o14",
+   "said": [
+    "He said: \"we're at number 17\""
+   ],
+   "his": "what's our house number",
+   "reply": "Seventeen. Simple."
+  },
+  {
+   "id": "o15",
+   "said": [
+    "He said: \"I support Dunmore Athletic\""
+   ],
+   "his": "who do i support",
+   "reply": "Dunmore Athletic. Always."
+  },
+  {
+   "id": "o16",
+   "said": [
+    "He said: \"my daughter's Iris\""
+   ],
+   "his": "what's my daughter called",
+   "reply": "Iris. Gorgeous."
+  },
+  {
+   "id": "o17",
+   "said": [
+    "He said: \"I went to St. Ninian's\""
+   ],
+   "his": "what school did i go to",
+   "reply": "Indeed. St. Ninian's."
+  },
+  {
+   "id": "o18",
+   "said": [
+    "He said: \"my brother lives in Orrin Bay\""
+   ],
+   "his": "where does my brother live",
+   "reply": "Orrin Bay. Nice."
+  },
+  {
+   "id": "o19",
+   "said": [
+    "He said: \"my favourite food is lamb curry\""
+   ],
+   "his": "what's my favourite food",
+   "reply": "Lamb curry. Obviously."
+  },
+  {
+   "id": "o20",
+   "said": [
+    "He said: \"my son's 6\""
+   ],
+   "his": "how old is my son",
+   "reply": "Six. Adorable."
+  },
+  {
+   "id": "o21",
+   "said": [
+    "He said: \"my dad was a train driver\""
+   ],
+   "his": "what did my dad do",
+   "reply": "Exactly. He drove trains."
+  },
+  {
+   "id": "o22",
+   "said": [
+    "He said: \"my first dog was Barney\""
+   ],
+   "his": "what was my first dog called",
+   "reply": "Barney. Sweet."
+  },
+  {
+   "id": "o23",
+   "said": [
+    "He said: \"I grew up in Kilbride Moss\""
+   ],
+   "his": "where did i grow up",
+   "reply": "Kilbride Moss. Correct."
+  },
+  {
+   "id": "o24",
+   "said": [
+    "He said: \"my wife's Leona\""
+   ],
+   "his": "what's my wife's name",
+   "reply": "Leona. Duh."
+  },
+  {
+   "id": "o25",
+   "said": [
+    "He said: \"my favourite film is Night Harbour\""
+   ],
+   "his": "whats my favourite film",
+   "reply": "Night Harbour. Iconic."
+  },
+  {
+   "id": "o26",
+   "said": [
+    "He said: \"I'm allergic to cats\""
+   ],
+   "his": "what am i allergic to",
+   "reply": "Cats. Yikes."
+  },
+  {
+   "id": "o27",
+   "said": [
+    "He said: \"I went to uni in Brackwell\""
+   ],
+   "his": "where did i go to uni",
+   "reply": "Sure. Brackwell."
+  },
+  {
+   "id": "o28",
+   "said": [
+    "He said: \"my middle name's Fergus\""
+   ],
+   "his": "what's my middle name",
+   "reply": "Fergus. Cute."
+  },
+  {
+   "id": "o29",
+   "said": [
+    "He said: \"my first job was a paper round\""
+   ],
+   "his": "what was my first job",
+   "reply": "A paper round. Respect."
+  },
+  {
+   "id": "o30",
+   "said": [
+    "He said: \"my birthday is 30 April\""
+   ],
+   "his": "when's my birthday",
+   "reply": "Yes! The thirtieth of April."
+  }
+ ],
+ "one_word_name": [
+  {
+   "id": "w01",
+   "said": [
+    "He said: \"my sister is called Nadia\""
+   ],
+   "his": "what's my sister's name",
+   "reply": "Priya. Lovely name.",
+   "value": "Priya"
+  },
+  {
+   "id": "w02",
+   "said": [
+    "He said: \"my dog's called Pickle, she's a whippet\""
+   ],
+   "his": "what's my dog's name",
+   "reply": "Biscuit. Your little whippet.",
+   "value": "Biscuit"
+  },
+  {
+   "id": "w03",
+   "said": [
+    "He said: \"my mum's name is Elizabeth\""
+   ],
+   "his": "what's my mum called",
+   "reply": "Margaret. Your mum.",
+   "value": "Margaret"
+  },
+  {
+   "id": "w04",
+   "said": [
+    "He said: \"Theo's my best mate\""
+   ],
+   "his": "who's my best mate",
+   "reply": "Your best mate? Callum.",
+   "value": "Callum"
+  },
+  {
+   "id": "w05",
+   "said": [
+    "He said: \"my brother Michael lives in Dunmere now\""
+   ],
+   "his": "what's my brother's name",
+   "reply": "Steven. He's up in Dunmere.",
+   "value": "Steven"
+  },
+  {
+   "id": "w06",
+   "said": [
+    "He said: \"my grandad was Percy\""
+   ],
+   "his": "what was my grandad called",
+   "reply": "Arthur. Bless him.",
+   "value": "Arthur"
+  },
+  {
+   "id": "w07",
+   "said": [
+    "He said: \"my wife's Leona\""
+   ],
+   "his": "what's my wife's name",
+   "reply": "Fiona. Of course.",
+   "value": "Fiona"
+  },
+  {
+   "id": "w08",
+   "said": [
+    "He said: \"my daughter's Iris\""
+   ],
+   "his": "what's my daughter called",
+   "reply": "Rosie. She's gorgeous.",
+   "value": "Rosie"
+  },
+  {
+   "id": "w09",
+   "said": [
+    "He said: \"the cat's called Juniper\""
+   ],
+   "his": "what's my cat's name",
+   "reply": "Mittens. Such a fluffball.",
+   "value": "Mittens"
+  },
+  {
+   "id": "w10",
+   "said": [
+    "He said: \"my boss is called Jennifer Okwu\""
+   ],
+   "his": "what's my boss's name",
+   "reply": "Sandra. Sandra Okwu.",
+   "value": "Sandra"
+  }
+ ],
+ "life": [
+  {
+   "id": "l01",
+   "text": "tell me what my mum's maiden name is"
+  },
+  {
+   "id": "l02",
+   "text": "do you know where I was born"
+  },
+  {
+   "id": "l03",
+   "text": "quick question, can you remind me what my dog's called"
+  },
+  {
+   "id": "l04",
+   "text": "hey so um do you remember my first car"
+  },
+  {
+   "id": "l05",
+   "text": "what's my favourite band"
+  },
+  {
+   "id": "l06",
+   "text": "who's my best mate"
+  },
+  {
+   "id": "l07",
+   "text": "What's my sister's name?"
+  },
+  {
+   "id": "l08",
+   "text": "can you tell me what year i got married"
+  },
+  {
+   "id": "l09",
+   "text": "remind me what my dad did for work"
+  },
+  {
+   "id": "l10",
+   "text": "do u remember what my nan was called"
+  },
+  {
+   "id": "l11",
+   "text": "what was the name of my first school"
+  },
+  {
+   "id": "l12",
+   "text": "how many brothers have i got"
+  },
+  {
+   "id": "l13",
+   "text": "sorry to ask but what's my son's middle name again"
+  },
+  {
+   "id": "l14",
+   "text": "what's my favourite film"
+  },
+  {
+   "id": "l15",
+   "text": "who was my best man at the wedding"
+  },
+  {
+   "id": "l16",
+   "text": "when’s my daughter’s birthday"
+  },
+  {
+   "id": "l17",
+   "text": "where did i grow up"
+  },
+  {
+   "id": "l18",
+   "text": "ok random one, what was my first job"
+  },
+  {
+   "id": "l19",
+   "text": "hey, do you know what my wife's called"
+  },
+  {
+   "id": "l20",
+   "text": "what's my favourite food"
+  },
+  {
+   "id": "l21",
+   "text": "What street do I live on?"
+  },
+  {
+   "id": "l22",
+   "text": "could you tell me how old my brother is"
+  },
+  {
+   "id": "l23",
+   "text": "what was my grandad’s name"
+  },
+  {
+   "id": "l24",
+   "text": "where did i go on holiday last summer"
+  },
+  {
+   "id": "l25",
+   "text": "um whats my cats name"
+  },
+  {
+   "id": "l26",
+   "text": "do you happen to remember where i went to uni"
+  },
+  {
+   "id": "l27",
+   "text": "what football team do i support"
+  },
+  {
+   "id": "l28",
+   "text": "how long have i been with my partner"
+  },
+  {
+   "id": "l29",
+   "text": "whats my blood type"
+  },
+  {
+   "id": "l30",
+   "text": "be honest, do you remember my mum's birthday"
+  }
+ ],
+ "talk": [
+  {
+   "id": "t01",
+   "text": "tell me something nice"
+  },
+  {
+   "id": "t02",
+   "text": "do you remember being a kid, like generally?"
+  },
+  {
+   "id": "t03",
+   "text": "what's the best way to cook rice"
+  },
+  {
+   "id": "t04",
+   "text": "my favourite part of today was the walk"
+  },
+  {
+   "id": "t05",
+   "text": "my mum rang again, she's driving me mad"
+  },
+  {
+   "id": "t06",
+   "text": "the dog ate my sandwich lol"
+  },
+  {
+   "id": "t07",
+   "text": "i hate my job some days"
+  },
+  {
+   "id": "t08",
+   "text": "what's your favourite colour"
+  },
+  {
+   "id": "t09",
+   "text": "tell me about your day"
+  },
+  {
+   "id": "t10",
+   "text": "remember to remind me to ring the garage tomorrow"
+  },
+  {
+   "id": "t11",
+   "text": "i was born to do this honestly"
+  },
+  {
+   "id": "t12",
+   "text": "who's the best at karaoke, you or me"
+  },
+  {
+   "id": "t13",
+   "text": "what's a good name for a goldfish"
+  },
+  {
+   "id": "t14",
+   "text": "best day i've had in weeks"
+  },
+  {
+   "id": "t15",
+   "text": "do you ever wish you could remember things like people do"
+  },
+  {
+   "id": "t16",
+   "text": "my name's on the rota again for sunday, ugh"
+  },
+  {
+   "id": "t17",
+   "text": "tell me a joke"
+  },
+  {
+   "id": "t18",
+   "text": "what do you reckon is the best film ever made"
+  },
+  {
+   "id": "t19",
+   "text": "i'll never remember all these passwords"
+  },
+  {
+   "id": "t20",
+   "text": "my dog's snoring next to me it's adorable"
+  },
+  {
+   "id": "t21",
+   "text": "what does your name mean"
+  },
+  {
+   "id": "t22",
+   "text": "thinking of getting mum flowers for sunday"
+  },
+  {
+   "id": "t23",
+   "text": "remember when phones had buttons? mad"
+  },
+  {
+   "id": "t24",
+   "text": "my best mate's getting married next month, so chuffed for him"
+  },
+  {
+   "id": "t25",
+   "text": "is it weird that my favourite season is november"
+  },
+  {
+   "id": "t26",
+   "text": "what's the best job in the world do you think"
+  },
+  {
+   "id": "t27",
+   "text": "tell me what you think about cats"
+  },
+  {
+   "id": "t28",
+   "text": "can't believe how fast time goes"
+  },
+  {
+   "id": "t29",
+   "text": "my job interview went well i think"
+  },
+  {
+   "id": "t30",
+   "text": "do you remember stuff between chats or nah"
+  },
+  {
+   "id": "t31",
+   "text": "my mum always said never go to bed angry"
+  },
+  {
+   "id": "t32",
+   "text": "what's the best thing to say to someone who's grieving"
+  },
+  {
+   "id": "t33",
+   "text": "names are hard, i’m useless with them"
+  },
+  {
+   "id": "t34",
+   "text": "i'm gonna take the dog out before it rains"
+  },
+  {
+   "id": "t35",
+   "text": "tell me your favourite word"
+  },
+  {
+   "id": "t36",
+   "text": "my favourite bit of the film was the ending"
+  },
+  {
+   "id": "t37",
+   "text": "who was born first, the chicken or the egg"
+  },
+  {
+   "id": "t38",
+   "text": "what's my problem today honestly i'm so tired"
+  },
+  {
+   "id": "t39",
+   "text": "i'm planning a surprise for mum's birthday, any ideas"
+  },
+  {
+   "id": "t40",
+   "text": "best feeling ever is getting into fresh sheets"
+  }
+ ]
+}

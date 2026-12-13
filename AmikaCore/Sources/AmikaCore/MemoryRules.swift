@@ -205,6 +205,11 @@ final class PyRegex: @unchecked Sendable {
         }
 
         var start: String.Index { index(result.range.location) }
+        /// m.start(i); nil when the group did not take part.
+        func start(_ i: Int) -> String.Index? {
+            let range = result.range(at: i)
+            return range.location == NSNotFound ? nil : index(range.location)
+        }
         var end: String.Index { index(NSMaxRange(result.range)) }
     }
 
@@ -786,7 +791,7 @@ public enum MemoryRules {
 
     // MARK: what he says
 
-    static let nameRule = PyRegex(#"\b(?:my name is|my name\s?'?s|call me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on)\b)"#, ignoreCase: true)
+    static let nameRule = PyRegex(#"\b(?:my name is|my name\s?'?s|calls? me|i am called|i\s?'?m called)\s+(?:((?-i:[A-Z])[\w'\-]{1,30})(?:\s+(?-i:[A-Z])[\w'\-]{1,30})?|([A-Z][\w'\-]{1,30}))(?=\s*(?:[^\w\s'\-]|$)|\s+(?:and|but|so|because|though|if|by the way|btw|please|too|now|from now on|ok|okay|instead|for short)\b)"#, ignoreCase: true)
     static let favorite = PyRegex(#"\bmy (?:favou?rite|fave)\s+([\w ]{2,30}?)\s+is\s+([^.!?]{1,60})"#, ignoreCase: true)
     static let named = PyRegex(#"\bmy\s+((?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*(?:\s(?!(?:my|is|and|name)\b)[A-Za-z][\w\-]*){0,2})(?:'s name is| is called| is named)\s+([A-Z][\w'\-]{0,30}(?:\s(?!(?:and|but|who|she|he|is|was|because|so)\b)[\w'\-]{1,30})?)"#, ignoreCase: true)
     /// memory.py `_COMPASS`: a compass or "central" word before a capitalised place is part of it (round 17).
@@ -924,12 +929,89 @@ public enum MemoryRules {
     }
 
     /// (key, kind, text) for what he plainly said about himself, by rule.
-    /// memory.py _his_name: one or two capitalised words, or one word in lower case, and the clause ends after it.
-    static func hisName(_ sentence: String) -> String {
-        guard let m = nameRule.search(sentence), let name = m.group(1) ?? m.group(2), !notNames.contains(name.pyLower) else { return "" }
-        // memory.py `_his_name`: after "call me", only a name he typed with a capital (D-431; review 17b-2)
-        if m.group(1) == nil, Py.prefix(m.group(0) ?? "", 7).pyLower == "call me" { return "" }
-        return Py.capFirst(name)
+    /// memory.py _his_name: one or two capitalised words, or one word in lower case, and the clause ends after it; the
+    /// frame must be his own (`ownFrame`, round 19); after "call me" or "I'm called" a lower-case name must be one of the
+    /// given names, and after "call me" end the clause (D-431; rounds 18 and 19). "My name is Robert but call me Bob"
+    /// gives Bob. A refusal files nothing.
+    static func hisName(_ sentence: String, names: Set<String>? = nil) -> String {
+        var found = ""
+        for m in nameRule.finditer(sentence) {
+            guard let name = m.group(1) ?? m.group(2), let at = m.start(m.group(1) != nil ? 1 : 2) else { continue }
+            let frame = Py.strip(String(sentence[m.start..<at])), f = frame.pyLower
+            let head = String(sentence[..<m.start]), rest = String(sentence[m.end...])
+            if notNames.contains(name.pyLower) || !ownFrame(head, frame) { continue }
+            let listed = (names ?? givenNames).contains(folded(name))
+            let calls = Py.endsWith(f, " me")
+            if m.group(1) == nil && (calls || Py.endsWith(f, "called")) && !listed { continue }
+            if calls && (phoneAfter.match(rest) != nil || (m.group(1) == nil && callMeTail.match(rest) == nil)) { continue }
+            if !found.isEmpty && !(calls && butHead.match(head) != nil) { continue }  // the first stands, but "<name> but call me <name>"
+            found = Py.capFirst(name)
+        }
+        return found
+    }
+
+    /// memory.py `_OPENERS`, `_CALL_ME_HEAD`, `_CALLS_ME_HEAD`, `_BUT_HEAD`, `_NOT_HIS_OWN`: whose words a name frame is
+    /// (round 19).
+    static let openers = #"(?:(?:so|please|just|actually|ok|okay|oh|and|well|hi|hey|hello|hi\s+there|hello\s+there|good\s+(?:morning|afternoon|evening)|from\s+now\s+on|you\s+can|you\s+may|go\s+ahead\s+and|feel\s+free\s+to|i\s?'?d\s+like\s+you\s+to|i\s+want\s+you\s+to)\b[\s,]*)*"#
+    static let callMeHead = PyRegex(#"\s*"# + openers + #"$"#, ignoreCase: true)
+    static let subjects = #"(?:everyone|everybody|people|folks|they|friends|my\s+friends|most\s+(?:people|folks))"#
+    static let callsMeHead = PyRegex(#"\s*"# + openers + subjects + #"\s+$"#, ignoreCase: true)
+    static let butHead = PyRegex(#"\s*"# + openers + #"(?:my\s+(?:given\s+|first\s+|real\s+|full\s+)?name\s+is|(?:my|the)\s+name\s?'?s|it\s?'?s|i\s?'?m|i\s+am)\s+[\w'\-]+(?:\s+[\w'\-]+)?(?:,?\s+but\s+|,\s*)"#
+                                 + openers + #"(?:"# + subjects + #"\s+)?$"#, ignoreCase: true)
+    static let notHisOwn = PyRegex(#"\b(?:don'?t|do\s+not|never|nobody|no\s+one|stop|quit|used\s+to|would|said|says|say|told|tells|tell|asked|asks|ask|wrote|writes|goes|went|not)\b"#, ignoreCase: true)
+
+    /// memory.py `_own_frame`: whether a name frame preceded by `head` is his own.
+    static func ownFrame(_ head: String, _ frame: String) -> Bool {
+        let f = frame.pyLower
+        if Py.endsWith(f, "calls me") { return callsMeHead.match(head) != nil || butHead.match(head) != nil }
+        if Py.endsWith(f, "call me") { return callMeHead.match(head) != nil || callsMeHead.match(head) != nil || butHead.match(head) != nil }
+        return !notHisOwn.test(head)
+    }
+
+    /// memory.py `_PHONE_AFTER`: a call on the telephone is not a name ("call me alex, would you").
+    static let phoneAfter = PyRegex(#"\s*,\s*(?:would|will|can|could|won'?t|wouldn'?t|yeah|yes|alright|right|when|if|after|before|tonight|tomorrow|later|now|soon|asap)\b"#, ignoreCase: true)
+
+    /// memory.py `_CALL_ME_TAIL`: the name ends the clause, or a closed tail follows it, then a comma, a stop or the end.
+    static let callMeTail = PyRegex(#"\s*(?:(?:please|ok|okay|instead|for short|from now on)\s*)*(?:[,.!;]|$)"#, ignoreCase: true)
+
+    /// memory.py `_given_names`: AmikaCore's Resources/given_names.txt, the same file (tools/given_names.py made it).
+    /// It fails closed: a file that cannot be found or read is no names, so no lower-case name files after "call me",
+    /// and nothing crashes (SwiftPM's generated `Bundle.module` stops the app when its bundle is missing, so it is not used).
+    static let givenNames: Set<String> = loadGivenNames(from: givenNamesURL())
+
+    /// The names in `url`, one a line, "#" lines left out; nil or unreadable is none.
+    static func loadGivenNames(from url: URL?) -> Set<String> {
+        guard let url, let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        return Set(text.split(separator: "\n").map { Py.strip(String($0)) }.filter { !$0.isEmpty && !$0.hasPrefix("#") })
+    }
+
+    private final class BundleMarker {}
+
+    /// Where SwiftPM puts AmikaCore's resources: its bundle beside or inside the app, the extension, the test runner or
+    /// this module's own bundle (".bundle" on Apple, ".resources" on Linux). Nil when it is in none of them.
+    static func givenNamesURL() -> URL? {
+        var places = [Bundle.main.resourceURL, Bundle.main.bundleURL]
+        #if canImport(ObjectiveC)
+        let own = Bundle(for: BundleMarker.self)
+        // `swift test` on a Mac leaves AmikaCore's bundle beside the test bundle, not inside it (Compile 47717517358).
+        places += [own.resourceURL, own.bundleURL, own.bundleURL.deletingLastPathComponent()]
+        #endif
+        for case let place? in places {
+            for name in ["AmikaCore_AmikaCore.bundle", "AmikaCore_AmikaCore.resources"] {
+                if let bundle = Bundle(url: place.appendingPathComponent(name)),
+                   let url = bundle.url(forResource: "given_names", withExtension: "txt") { return url }
+            }
+        }
+        return nil
+    }
+
+    /// memory.py `_folded`: lower case with the accents taken off ("Zoë" is "zoe"): marks of combining class 0 stay.
+    static func folded(_ word: String) -> String {
+        var out = String.UnicodeScalarView()
+        for u in word.decomposedStringWithCanonicalMapping.unicodeScalars where u.properties.canonicalCombiningClass.rawValue == 0 {
+            out.append(u)
+        }
+        return String(out).pyLower
     }
 
     /// memory.py `_QUOTES`: double quotes; a single quote (any mark, read straightened) opens only after a space.
@@ -1157,6 +1239,138 @@ public enum MemoryRules {
             let w = m.group(0) ?? ""
             return i > 0 && (w.unicodeScalars.first.map { ("A"..."Z").contains($0) } ?? false) && meaning.contains(straight(w).pyLower)
         }
+    }
+
+    /// memory.py `_LEARNED_NAME`: a learned line that names him, and the word it names (round 18).
+    static let learnedName = PyRegex(#"\b(?:his name is|his name\s?'?s|he is called|he\s?'?s called|he is named|he\s?'?s named|he goes by)\s+([^\s.,!?;:]+)"#, ignoreCase: true)
+    /// memory.py `_NAME_FRAME`: his own name frames.
+    static let nameFrame = #"\b(?:my name is|(?:my\s+)?name\s?'?s|calls?\s+me|i go by|this is|(?:i am|i\s?'?m)(?:\s+(?:called|named))?)\s+"#
+
+    /// memory.py `unframed_name`: a learned line names him with a word his own words do not give in a name frame.
+    public static func unframedName(_ text: String, said: String) -> Bool {
+        guard let m = learnedName.search(text), let word = m.group(1) else { return false }
+        let rule = PyRegex(nameFrame + "(" + PyRegex.escape(straight(word)) + #")(?![\w'\-])"#, ignoreCase: true)
+        for sentence in sentences(said) {
+            for f in rule.finditer(sentence) {
+                guard let at = f.start(1), let typed = f.group(1) else { continue }
+                let frame = Py.strip(String(sentence[f.start..<at]))
+                if !ownFrame(String(sentence[..<f.start]), frame) { continue }
+                let lowered = frame.pyLower
+                if Py.endsWith(lowered, "called") || Py.endsWith(lowered, "named") {
+                    let capital = typed.unicodeScalars.first.map { $0.properties.isUppercase } ?? false
+                    if !(capital || givenNames.contains(folded(typed))) { continue }
+                }
+                return false
+            }
+        }
+        return true
+    }
+
+    /// memory.py `_LEARNED_LIKE`, `_LIKING_WORD`: a learned like or dislike, and the closed list of liking words that
+    /// keep it filing from a plain fact (round 20).
+    static let learnedLike = PyRegex(#"\b(?:he\s+(?:(?:really|also|still|truly|especially|absolutely|always|deeply)\s+)*(?:likes|loves|enjoys|adores|hates|dislikes|detests|despises|prefers|can'?t\s+stand|cannot\s+stand|does\s*n[o']?t\s+like|is\s+(?:a\s+(?:big\s+|huge\s+)?fan\s+of|into|fond\s+of|passionate\s+about|crazy\s+about|obsessed\s+with))|his\s+(?:(?:all[\s-]time|very)\s+)?favou?rite)\b"#, ignoreCase: true)
+    static let likingWord = PyRegex(#"\b(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b"#, ignoreCase: true)
+    /// memory.py `_YOUR_LIKING`: a liking word in a question to her or about her is not his.
+    static let yourLiking = PyRegex(#"\b(?:you(?:'d|'ll|'re)?|your|yours)\s+(?:\w+\s+)?(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b"#, ignoreCase: true)
+
+    /// memory.py `_PLAIN_FACT`: his words as a plain fact, a closed frame list (round 20, the lead's ruling (B)).
+    static let plainFact = PyRegex(#"\b(?:i\s*'?m|i\s+am)\s+from\b|\bi\s+(?:live[sd]?|work(?:s|ed)?|moved|went|grew\s+up|was\s+born|own(?:ed)?|have|bought)\b|\bi\s*'?ve\s+got\b|\bmy\s+\w+(?:\s+\w+)?\s+(?:is|was|'s)\s+(?:called|named|an?)\b"#, ignoreCase: true)
+
+    /// memory.py `_OWN_LIKING` and the rules round 21 reads it with: a liking word counts as his only in his own frame
+    /// (the plain frame, two verbs under one pronoun, an aside, "my favourite", "love me", "I'd rather", a sentence's
+    /// opening), not inside quotes unless he quotes himself, not in a sentence that reports, supposes, hedges, holds
+    /// another's belief about him or a like he has dropped, not in words that deny it; an opening hedge in his own voice
+    /// is read through; after "don't" or "never" it counts only as a dislike or as praise ("never ... as much as"); "into"
+    /// only after be or get; "like" after feel, look, sound or seem is not his liking.
+    static let ownLiking = PyRegex(#"\b(?:i|im|ive|i'm|i\s+am|i've|i'd|me|myself|we|we're|we've|us(?:\s+lot)?|me\s+and\s+(?:the\s+|my\s+)?\w+|(?:my\s+|the\s+)?\w+\s+and\s+i)((?:\s+(?!(?:he|she|they|it|you|his|her|their|but|and|or|because|so|says?|said)\b)[\w']+,?){0,4}?)\s+(likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b|\b(?:i|im|ive|i'm|i\s+am|i've|i'd|me|myself|we|we're|we've|us(?:\s+lot)?|me\s+and\s+(?:the\s+|my\s+)?\w+|(?:my\s+|the\s+)?\w+\s+and\s+i)((?:\s+(?!(?:he|she|they|you|we|everyone|everybody|nobody|people|but|or|because|so|says?|said|think|thinks|thought|reckons?|heard|hear|told|tells?|guess)\b)[\w']+,?){1,8}?)\s+and\s+(?:i\s+)?(?:(?:really|just|absolutely|totally|honestly|actually|still|properly|truly|always)\s+)?(likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b|\bi\s*(?:,[^,]{1,40},|\s[-–—]\s?[^-–—]{1,60}\s?[-–—])\s*(?:(?:really|just|absolutely|totally|honestly|actually|still|properly|truly|always)\s+)?(likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b|\bmy\s+(?:all[\s-]time\s+)?(?:favou?rites?|fave|jam|passion|go-?to|thing)\b|\b(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\s+me\b|\bi(?:'d|\s+would)\s+(?:much\s+)?rather\b|\b(?:drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|nothing\s+beats)\b|^\W*((?:(?:honestly|really|a|big|huge|massive|total|never|not|don'?t|dont)\s+){0,2})(likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|hates?|hated|hating|dislike\w*|detest\w*|despise\w*|prefer\w*|can'?t\s+stand|cannot\s+stand|fan\s+of|into|fond\s+of|favou?rites?|fave|passion\w*|crazy\s+about|obsessed|can'?t\s+get\s+enough|cannot\s+get\s+enough|my\s+jam|nothing\s+beats|sucker\s+for|can'?t\s+bear|cannot\s+bear|drives?\s+me\s+(?:nuts|crazy|mad|bonkers|up\s+the\s+wall)|(?:'d|would)\s+(?:much\s+)?rather|go-?to|live\s+for|(?:mad|nuts|wild)\s+about|keen\s+on|loath\w*|kick\s+out\s+of|hooked\s+on|addicted\s+to|can'?t\s+live\s+without|big\s+on|soft\s+spot)\b"#, ignoreCase: true)
+    static let notHisSentence = PyRegex(#"\b(?:if|suppose|supposing|imagine|do\s+you\s+think|would\s+you|wouldn'?t\s+say|would\s+not\s+say|never\s+said|not\s+that|not\s+saying|apparently|says|said|reckons?|keeps?\s+saying|told\s+me|according\s+to|wonder(?:ed|ing|s)?|whether|used\s+to|any\s?more|no\s+longer|went\s+off|gone\s+off|grew\s+out\s+of)\b|(?<!\bi\s)\b(?:thinks?|thought|assumes?|assumed|believes?|believed|swears|figures|figured|(?:is|are)\s+convinced)\s+(?:that\s+)?(?:i|im|i'm|i'd|i've)\b"#, ignoreCase: true)
+    static let likingDenied = PyRegex(#"\b(?:just|only)\s+(?:kidding|joking)\b|\bi'?m\s+(?:kidding|joking)\b|\byeah,?\s+right\b"#, ignoreCase: true)
+    static let ownHedge = PyRegex(#"\b(?:if\s+i'?m\s+(?:being\s+)?honest|if\s+you\s+ask\s+me|to\s+be\s+honest|i\s+(?:have|had|gotta|got)\s+to\s+say|i\s+must\s+say|i'?ve\s+got\s+to\s+say|i'?ll\s+be\s+honest|not\s+gonna\s+lie|truth\s+be\s+told|honestly)\b"#, ignoreCase: true)
+    static let ownQuote = PyRegex(#"\bi\s+(?:(?:always|often|keep|just|once)\s+)?(?:say|said|tell|told|keep\s+saying)(?:\s+(?:her|him|them|people|everyone|my\s+\w+))?\s*,?\s*(['\"])(.*?)\1"#, ignoreCase: true)
+    static let quoted = PyRegex(#"(?:^|(?<=\s))'[^']*'(?=[\s.,!?]|$)|\"[^\"]*\""#)
+    static let likingSentenceEnd = PyRegex(#"(?<=[.!?;])\s+|,\s+(?=but\b)"#, ignoreCase: true)
+    static let ownNot = PyRegex(#"\b(?:don'?t|do\s+not|didn'?t|did\s+not|never|not|dont|won'?t|wouldn'?t)\b"#, ignoreCase: true)
+    static let praiseAfter = PyRegex(#"\b(?:as\s+much\s+as|more\s+than|better\s+than)\b"#, ignoreCase: true)
+    static let positiveLiking = PyRegex(#"(?:likes?|liked|liking|loves?|loved|loving|enjoy\w*|adore\w*|prefer\w*|fan\s+of|into|fond\s+of|keen\s+on|big\s+on)"#, ignoreCase: true)
+    static let learnedDislike = PyRegex(#"\b(?:dislikes|hates|detests|despises|can'?t\s+stand|cannot\s+stand|does\s*n[o']?t\s+like|is\s+not\s+a\s+fan)\b"#, ignoreCase: true)
+    static let beBefore = PyRegex(#"(?:'m|\bim|\bam|\bis|\bare|\bwas|\bwere|\bbe|\bbeen|'re|\bget|\bgot|\bgetting)(?:\s+(?:really|totally|so|well|very|properly|massively))?\s*$"#, ignoreCase: true)
+    static let senseBefore = PyRegex(#"\b(?:feel|feels|felt|feeling|look|looks|looked|looking|sound|sounds|sounded|seem|seems|seemed)\s*$"#, ignoreCase: true)
+
+    /// memory.py `_a_liking_word`.
+    static func aLikingWord(_ text: String, _ start: String.Index, _ word: String) -> Bool {
+        word.lowercased() != "into" || beBefore.test(String(text[..<start]))
+    }
+
+    /// memory.py `_his_liking_word`.
+    static func hisLikingWord(_ text: String, _ start: String.Index, _ word: String) -> Bool {
+        aLikingWord(text, start, word) && !(word.lowercased() == "like" && senseBefore.test(String(text[..<start])))
+    }
+
+    /// memory.py `_carries_liking`.
+    static func carriesLiking(_ text: String) -> Bool {
+        likingWord.finditer(text).contains { aLikingWord(text, $0.start, $0.group(0) ?? "") }
+    }
+
+    /// memory.py `_liking_clauses`.
+    static func likingClauses(_ text: String) -> [String] {
+        var out: [String] = [], at = text.startIndex
+        for m in likingSentenceEnd.finditer(text) {
+            out.append(String(text[at..<m.start]))
+            at = m.end
+        }
+        return out + [String(text[at...])]
+    }
+
+    /// memory.py `_OWN_GROUPS`: (gap, word) groups of `ownLiking`; gap 0 is none.
+    static let ownGroups = [(1, 2), (3, 4), (0, 5), (6, 7)]
+
+    /// memory.py `_liking_in_own_frame`.
+    static func likingInOwnFrame(_ sentence: String, _ text: String) -> Bool {
+        for m in ownLiking.finditer(sentence) {
+            guard let (g, w) = ownGroups.first(where: { m.group($0.1) != nil }) else { return true }
+            guard let word = m.group(w), let start = m.start(w) else { continue }
+            let gap = g == 0 ? "" : (m.group(g) ?? "")
+            if !hisLikingWord(sentence, start, word) { continue }
+            if ownNot.test(gap) {
+                let after = String(sentence[sentence.index(start, offsetBy: word.count)...])
+                if positiveLiking.fullmatch(word) != nil && (praiseAfter.test(after) || learnedDislike.test(text)) { return true }
+                continue
+            }
+            return true
+        }
+        return false
+    }
+
+    /// memory.py `liked_by_another`: his words carry a liking word but none in his own frame (round 21).
+    public static func likedByAnother(_ text: String, said: String) -> Bool {
+        guard carriesLiking(said) else { return false }
+        let said = straight(said)
+        if likingDenied.test(said) { return true }
+        let quotedByHim = ownQuote.finditer(said).compactMap { $0.group(2) }
+        let own = yourLiking.sub(quoted.sub(ownHedge.sub(ownQuote.sub(said, " "), " "), " "), " ")
+        for sentence in quotedByHim + likingClauses(own)
+        where carriesLiking(sentence) && !notHisSentence.test(sentence) && likingInOwnFrame(sentence, text) {
+            return false
+        }
+        return true
+    }
+
+    /// memory.py `unliked`: a learned like or dislike from words that only state a plain fact and carry no liking word
+    /// (round 20), or whose liking words are all someone else's (round 21).
+    public static func unliked(_ text: String, said: String) -> Bool {
+        guard learnedLike.test(text) else { return false }
+        if plainFact.test(said) && !likingWord.test(yourLiking.sub(said, " ")) { return true }
+        return likedByAnother(text, said: said)
+    }
+
+    /// memory.py `_LEARNED_PLACE`: a learned line that places him, and the word it places him at (round 19).
+    static let learnedPlace = PyRegex(#"\b(?:he\s+(?:lives|lived|is living|moved|is moving|moves|is from|comes from|came from|grew up|is based|is staying|stays)|he\s?'?s\s+(?:living|moving|from|based|staying)|his\s+(?:location|home|hometown|home town|city|town|country|place of origin)\s+is)\s+(?:(?:in|to|at|from)\s+)?(?:the\s+)?([^\s.,!?;:]+)"#, ignoreCase: true)
+
+    /// memory.py `dated_place`: a learned line places him at a month or a weekday.
+    public static func datedPlace(_ text: String) -> Bool {
+        guard let m = learnedPlace.search(text), let word = m.group(1) else { return false }
+        let w = straight(word).pyLower
+        return months.contains(w) || weekdays.contains(w)
     }
 
     public static func unsaid(_ text: String, said: String, initial: Bool = false) -> [String] {

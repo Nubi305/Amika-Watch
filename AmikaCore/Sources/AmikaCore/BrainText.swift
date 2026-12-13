@@ -182,6 +182,13 @@ extension String {
     }
 
     /// `str.isdigit()` for the ASCII and Unicode decimal digits.
+    /// Each Unicode decimal digit ("１", "٣") as its ASCII digit, as Python's int() and float() read a `\d` match;
+    /// Swift's Int("１") is nil, which crashed recall's number reading on a fullwidth digit (parity fuzz, 2026-12-12).
+    var asciiDigits: String {
+        String(String.UnicodeScalarView(unicodeScalars.map { s in
+            s.properties.numericType == .decimal ? Unicode.Scalar(UInt8(48 + Int(s.properties.numericValue ?? 0))) : s
+        }))
+    }
     var pyIsDigit: Bool { !isEmpty && unicodeScalars.allSatisfy { $0.properties.numericType != nil && $0.properties.numericType != .numeric } }
 
     func pyEndsWithAny(_ suffixes: [String]) -> Bool { suffixes.contains { pyEndsWith($0) } }

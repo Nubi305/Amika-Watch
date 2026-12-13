@@ -34,6 +34,9 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # The job's start, so the crash reports step reads this run's reports only.
+      - name: Job start
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - name: Toolchain (as ci.yml's apple job)
         run: |
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
@@ -86,6 +89,11 @@ jobs:
           if [ -z "$ONLY" ]; then echo "no probe asked"; exit 0; fi
           IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone)
           echo "probe on $IPHONE:" $ONLY
+          # A cold simulator fails the first test's launch three ways (F-ci-119; Compiles 47717517358, 47716673331,
+          # 47713549396: "Timed out while launching application", a first screen that never opens, a sheet's button not
+          # found). Boot it and wait until it is ready before the tests, as art-proof.yml does; none of it may fail the step.
+          xcrun simctl boot "$IPHONE" 2>/dev/null || true
+          xcrun simctl bootstatus "$IPHONE" -b > /dev/null 2>&1 || true
           # A probe that runs past 31 minutes is stopped with SIGINT, so xcodebuild ends its result bundle and the next
           # step can print the screenshots: run 47531554516 hit the 35-minute limit, was killed, and left no bundle.
           # Its output goes to a file, not the step's pipe (a background child holding the pipe keeps the step open
@@ -97,7 +105,7 @@ jobs:
           # $ONLY unquoted on purpose: one argument per name; compile_probe.py lets only [A-Za-z0-9_/] names through.
           xcodebuild test-without-building -scheme AmikaPhone -destination "id=$IPHONE" -derivedDataPath build/dd \
             -resultBundlePath build/probe.xcresult $ONLY CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/probe.log \
-            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE " | awk 'NR<=1500 { print; fflush() }'
+            | grep --line-buffered -E "error:|Test Case|TEST|xcodebuild: error|AUDIT|MEASURE |NAMES-SHIP" | awk 'NR<=1500 { print; fflush() }'
       # xcodebuild runs nothing for an -only-testing name that matches no test, silently: probe 47637934285 named
       # LabUITests (the file; the class is PhoneLabUITests) and that test never started. compile_probe.py refuses a
       # name it cannot find in AmikaPhoneUITests before the run; this step fails, with the names, when one named
@@ -105,6 +113,24 @@ jobs:
       - name: Probe (every named test started)
         if: always() && steps.probe.outcome != 'skipped'
         run: python3 .github/scripts/compile_probe.py --started docs/compile/REQUEST.md build/probe.log
+      # The app's crash reports from this run, if the probe left any (ways-in round 54: three tests ended on a fresh
+      # Home, as if the app had been started again, with no crash in xcodebuild's log): exception, reason, the crashed
+      # thread's frames. With none (CRASH-NONE), an end without a report (watchdog, jetsam) shows in the simulator's
+      # log instead: the app's errors and faults, and the system's lines that name its end. Never fails the job.
+      - name: Probe crash reports
+        if: always()
+        run: |
+          OUT=$(python3 .github/scripts/crash_reports.py --since "${JOB_START:-0}" || true)
+          echo "$OUT"
+          case "$OUT" in
+            CRASH-NONE*)
+              IPHONE=$(python3 .github/scripts/pick_simulator.py iOS iPhone 2>/dev/null || true)
+              [ -n "$IPHONE" ] || exit 0
+              xcrun simctl spawn "$IPHONE" log show --last 40m --style compact --predicate \
+                '(process == "AmikaPhone" AND messageType IN {16, 17}) OR (eventMessage CONTAINS "AmikaPhone" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "exited"))' \
+                2>/dev/null | tail -150 | sed 's/^/CRASH-LOG /' || true ;;
+          esac
+          exit 0
       - name: Probe screenshots
         if: always() && steps.probe.outcome != 'skipped'
         run: |
