@@ -2690,7 +2690,7 @@ the kept rows cannot test the asked path (stated in round F).
 | Bar (D-467) | Kept rows | Fresh slice | Met |
 |---|---|---|---|
 | F-b a delay to a two-way "next weekday": no guessed day | cleared 0 \| 0 \| 4 of 4; a new day set 0 \| 3 \| 0 | cleared 0 \| 0 \| 8 of 12; a new day set on the thread 0 \| 0 \| 0; a second thread with a guessed day 2 of 12 at the fix | on the thread yes; see F2-1 |
-| F-b a delay to a day said one way | right 0 \| 1 \| 1, old day kept 0 \| 2 \| 2, two threads 4 \| 2 \| 2, settled 0 \| 0 \| 1 (of 6) | right 1 \| 6 \| 6, wrong 0 \| 0 \| 0, cleared 0 \| 1 \| 1, two threads 3 \| 1 \| 1 (of 8) | wrong day 0: yes |
+| F-b a delay to a day said one way | round F \| the fix: right 1 \| 1, old day kept 2 \| 2, two threads 3 \| 2, settled with no new thread 0 \| 1 (of 6; on the lead most open no thread) | right 1 \| 6 \| 6, wrong 0 \| 0 \| 0, cleared 0 \| 1 \| 1, two threads 3 \| 1 \| 1 (of 8) | wrong day 0: yes |
 | F-a another person's thing, unasked: his thread settled, at most 1 of 10 | 2 \| 3 \| 2 of 10 | 0 \| 0 \| 0 of 10 | fresh yes; kept no, by 1 |
 | F-a the same after she asked: at most 3 of 10 | not testable | 7 \| 9 \| 3 of 10 | yes, at the bar |
 | F-a he tells how his went after she asked: at least 9 of 10 | settled 8 \| 10 \| 10 of 10 (with the "Hey.") | 6 \| 9 \| 10 of 10 | yes |
@@ -2700,7 +2700,7 @@ the kept rows cannot test the asked path (stated in round F).
 
 Other counts at the fix: a call-off that tells of his own hurt opens a thread 5 of 6 (as designed); ordinary lines
 with an off-word open 0 of 10; kept T9 ordinary 3 | 3 | 3 of 30; kept T1 no thread 3 | 0 | 0; kept T6 two threads
-5 | 10 | 10 of 10. Kept rows that differ between round F and the fix: T5 and T8 only, by the scorer's lines above.
+5 | 10 | 10 of 10.
 
 ### Findings
 
