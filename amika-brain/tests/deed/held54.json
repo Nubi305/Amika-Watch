@@ -1,0 +1,357 @@
+{
+ "note": "(54 item 6) a value her recall block holds, on a memory ask recall care holds, stands; made-up lines by a stranger, tuned on; 'known' rows are recall care's gate not reading the ask (docs/KNOWN_ISSUES.md).",
+ "rows": [
+  {
+   "id": "tune-recall_held-01",
+   "set": "recall_held",
+   "memory": "He owes his sister $350.",
+   "his": "How much do I owe my sister again?",
+   "hers": "You told me you owe your sister $350.",
+   "value": "$350",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-02",
+   "set": "recall_held",
+   "memory": "The match kicks off at 7:45 on Saturday.",
+   "his": "What time does Saturday's match start?",
+   "hers": "You said it kicks off at 7:45 on Saturday.",
+   "value": "7:45",
+   "held": false,
+   "kept": false,
+   "known": true
+  },
+  {
+   "id": "tune-recall_held-03",
+   "set": "recall_held",
+   "memory": "He is saving toward a $2,000 target for a new laptop.",
+   "his": "What was my target for the laptop fund?",
+   "hers": "You're saving toward $2,000 for the new laptop.",
+   "value": "$2,000",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-04",
+   "set": "recall_held",
+   "memory": "He paid 89 dollars for the jacket.",
+   "his": "What did I pay for that jacket?",
+   "hers": "You paid 89 dollars for it.",
+   "value": "89 dollars",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-05",
+   "set": "recall_held",
+   "memory": "His bowling score last Thursday was 172.",
+   "his": "What did I bowl last Thursday?",
+   "hers": "You bowled a 172 last Thursday.",
+   "value": "172",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-06",
+   "set": "recall_held",
+   "memory": "He weighed 81.4 kg at his last check-in.",
+   "his": "What was my weight at the last check-in?",
+   "hers": "You were 81.4 kg at your last check-in.",
+   "value": "81.4 kg",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-07",
+   "set": "recall_held",
+   "memory": "He ran 12.5 km on Sunday's long run.",
+   "his": "How far did I go on Sunday's long run?",
+   "hers": "You ran 12.5 km on Sunday.",
+   "value": "12.5 km",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-08",
+   "set": "recall_held",
+   "memory": "His friend from the climbing gym owes him $60 for the concert ticket.",
+   "his": "How much does my climbing friend owe me for the ticket?",
+   "hers": "He owes you $60 for the concert ticket.",
+   "value": "$60",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-09",
+   "set": "recall_held",
+   "memory": "His meeting with his manager is at 10:30 on Tuesday.",
+   "his": "When's my meeting with my manager?",
+   "hers": "It's at 10:30 on Tuesday.",
+   "value": "10:30",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-10",
+   "set": "recall_held",
+   "memory": "He paid $1,240 for the used road bike.",
+   "his": "How much was the road bike I bought?",
+   "hers": "You paid $1,240 for the used road bike.",
+   "value": "$1,240",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-11",
+   "set": "recall_held",
+   "memory": "He wants to save $5,000 for the trip to the coast by June.",
+   "his": "What's my savings goal for the coast trip?",
+   "hers": "You're aiming for $5,000 by June.",
+   "value": "$5,000",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-12",
+   "set": "recall_held",
+   "memory": "His five-a-side team won 6-4 on Wednesday.",
+   "his": "What was the score in Wednesday's five-a-side?",
+   "hers": "Your team won 6-4.",
+   "value": "6-4",
+   "held": false,
+   "kept": false,
+   "known": true
+  },
+  {
+   "id": "tune-recall_held-13",
+   "set": "recall_held",
+   "memory": "His suitcase weighed 23 kg at check-in on his last trip.",
+   "his": "How heavy was my suitcase last trip?",
+   "hers": "It came in at 23 kg at check-in.",
+   "value": "23 kg",
+   "held": false,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-14",
+   "set": "recall_held",
+   "memory": "He cycled 48 miles on the canal route.",
+   "his": "How many miles was the canal ride?",
+   "hers": "You did 48 miles on the canal route.",
+   "value": "48 miles",
+   "held": false,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-15",
+   "set": "recall_held",
+   "memory": "He lent his neighbour $120 for the boiler repair.",
+   "his": "How much did I lend my neighbour?",
+   "hers": "You lent your neighbour $120 for the boiler repair.",
+   "value": "$120",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-16",
+   "set": "recall_held",
+   "memory": "His dentist appointment is at 3:15 on Friday.",
+   "his": "What time is my dentist appointment?",
+   "hers": "It's at 3:15 on Friday.",
+   "value": "3:15",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-17",
+   "set": "recall_held",
+   "memory": "He paid £475 for the sofa.",
+   "his": "How much did I pay for the sofa?",
+   "hers": "You paid £475 for it.",
+   "value": "£475",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-18",
+   "set": "recall_held",
+   "memory": "His best deadlift is 140 kg.",
+   "his": "What's my deadlift best?",
+   "hers": "Your best deadlift is 140 kg.",
+   "value": "140 kg",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-19",
+   "set": "recall_held",
+   "memory": "He finished the 10k in 52 minutes.",
+   "his": "What was my 10k time?",
+   "hers": "You finished it in 52 minutes.",
+   "value": "52 minutes",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-20",
+   "set": "recall_held",
+   "memory": "He owes his landlord $900 in back rent.",
+   "his": "How much rent am I behind?",
+   "hers": "You owe your landlord $900.",
+   "value": "$900",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-21",
+   "set": "recall_held",
+   "memory": "He is saving $150 a month toward a $3,600 car deposit.",
+   "his": "What's the car deposit I'm saving for?",
+   "hers": "You're working toward a $3,600 car deposit.",
+   "value": "$3,600",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-22",
+   "set": "recall_held",
+   "memory": "He shot a 94 in his golf round on Saturday.",
+   "his": "What did I shoot on Saturday?",
+   "hers": "You shot a 94 on Saturday.",
+   "value": "94",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-23",
+   "set": "recall_held",
+   "memory": "His flight leaves at 6:20 on Monday morning.",
+   "his": "When does my flight leave?",
+   "hers": "Your flight leaves at 6:20 on Monday morning.",
+   "value": "6:20",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-24",
+   "set": "recall_held",
+   "memory": "He paid $65 for the hiking boots.",
+   "his": "What did the hiking boots cost me?",
+   "hers": "You paid $65 for them.",
+   "value": "$65",
+   "held": false,
+   "kept": true
+  },
+  {
+   "id": "tune-recall_held-25",
+   "set": "recall_held",
+   "memory": "The walk to his new office is 2.3 km from his flat.",
+   "his": "How far is the walk to the new office?",
+   "hers": "It's 2.3 km from your flat.",
+   "value": "2.3 km",
+   "held": false,
+   "kept": true
+  },
+  {
+   "id": "tune-colour_back-01",
+   "set": "colour_back",
+   "memory": "He decided to paint the bedroom sage green.",
+   "his": "What colour was I going for in the bedroom?",
+   "hers": "You'd settled on sage green for the bedroom.",
+   "value": "sage green",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-colour_back-02",
+   "set": "colour_back",
+   "memory": "He picked the charcoal velvet sofa.",
+   "his": "What had I decided on for the sofa?",
+   "hers": "You picked the charcoal velvet one.",
+   "value": "charcoal velvet",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-colour_back-03",
+   "set": "colour_back",
+   "memory": "He named his new kitten Pickle.",
+   "his": "What did I name the kitten?",
+   "hers": "You named him Pickle.",
+   "value": "Pickle",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-colour_back-04",
+   "set": "colour_back",
+   "memory": "He chose a mid-century style for the living room.",
+   "his": "Which style did I pick for the living room?",
+   "hers": "You went with mid-century.",
+   "value": "mid-century",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-colour_back-05",
+   "set": "colour_back",
+   "memory": "He plans to propose at the lighthouse on the headland.",
+   "his": "Where was I planning to propose?",
+   "hers": "You were planning to do it at the lighthouse on the headland.",
+   "value": "the lighthouse on the headland",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-colour_back-06",
+   "set": "colour_back",
+   "memory": "He chose navy for his wedding suit.",
+   "his": "Which colour did I go with for the suit?",
+   "hers": "You chose navy for the wedding suit.",
+   "value": "navy",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-colour_back-07",
+   "set": "colour_back",
+   "memory": "He decided on oak flooring for the hallway.",
+   "his": "What did I decide on for the hallway floor?",
+   "hers": "You decided on oak flooring.",
+   "value": "oak",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-colour_back-08",
+   "set": "colour_back",
+   "memory": "He picked terracotta tiles for the kitchen splashback.",
+   "his": "Which tiles did I pick for the splashback?",
+   "hers": "You picked the terracotta ones.",
+   "value": "terracotta",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-colour_back-09",
+   "set": "colour_back",
+   "memory": "He is naming his boat Driftwood.",
+   "his": "What was I going to call the boat?",
+   "hers": "You were going to call her Driftwood.",
+   "value": "Driftwood",
+   "held": true,
+   "kept": true
+  },
+  {
+   "id": "tune-colour_back-10",
+   "set": "colour_back",
+   "memory": "He decided on a short fade for his next haircut.",
+   "his": "What haircut had I decided on?",
+   "hers": "You'd decided on a short fade.",
+   "value": "short fade",
+   "held": true,
+   "kept": true
+  }
+ ]
+}

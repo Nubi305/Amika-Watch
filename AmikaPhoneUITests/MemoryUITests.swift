@@ -24,7 +24,7 @@ final class MemoryUITests: XCTestCase {
     /// one "TIMING" line per step, seconds since the last one.
     private var lap = Date()
     private func timing(_ step: String, _ function: String = #function) {
-        print("TIMING \(function) \(step) \(String(format: "%.1f", Date().timeIntervalSince(lap))) s")
+        print("MEASURE TIMING \(function) \(step) \(String(format: "%.1f", Date().timeIntervalSince(lap))) s")
         lap = Date()
     }
 
@@ -286,11 +286,11 @@ final class MemoryUITests: XCTestCase {
         let forget = app.buttons.matching(NSPredicate(format: "identifier == 'learnedForget' AND label CONTAINS 'knees'")).firstMatch
         XCTAssertTrue(forget.exists)
         // F-ci-133: what the tap aimed at and what was there before and after
-        print("CARD-TAP before: frame \(forget.frame) hittable \(forget.isHittable) rows \(facts.allElementsBoundByIndex.map { $0.label })")
+        print("MEASURE CARD-TAP before: frame \(forget.frame) hittable \(forget.isHittable) rows \(facts.allElementsBoundByIndex.map { $0.label })")
         forget.tap()
         XCTAssertFalse(app.sheets.firstMatch.exists, "the knees fact's Forget is one tap")
         _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: facts)], timeout: 5)
-        print("CARD-TAP after: rows \(facts.allElementsBoundByIndex.map { $0.label }) sheet confirm \(app.buttons["memoryForgetConfirm"].exists)")
+        print("MEASURE CARD-TAP after: rows \(facts.allElementsBoundByIndex.map { $0.label }) sheet confirm \(app.buttons["memoryForgetConfirm"].exists)")
         let one = NSPredicate(format: "count == 1")
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: one, object: facts)], timeout: 5), .completed,
                        "after Forget on one: \(facts.count)")
