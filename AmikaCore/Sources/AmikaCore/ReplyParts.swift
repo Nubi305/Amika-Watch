@@ -678,3 +678,70 @@ public struct ReplyReceiver: Sendable, Equatable {
         return .confirm(id: turnId, through: last, timestamp: now)
     }
 }
+
+/// watch-real, moved here from PhoneConnectivityManager (lead after round 51, no change of behaviour): the reply
+/// ledger and its one file, the kept-reply file (PrivateFiles.replyKept), so a Linux test runs the manager's own
+/// reads and writes of it against a folder of its own. The manager changes `ledger` and calls `keep()` after, as it
+/// called keepLedger(): the file holds `ledger.kept`, and nothing (the file removed) when that is nil.
+public struct ReplyKeeper {
+    public var ledger: ReplyLedger
+    public let file: PrivateFile
+    private let files: any ProtectedFolders
+
+    /// The ledger as it was kept before a relaunch, after moving what an older build left in `defaults` under `key`
+    /// (once); an empty ledger when nothing (or nothing readable) was kept.
+    public init(file: PrivateFile, files: any ProtectedFolders, migrating defaults: UserDefaults, key: String) {
+        self.file = file
+        self.files = files
+        if let data = file.migrate(from: defaults, key: key, files: files),
+           let kept = try? JSONDecoder().decode(ReplyLedger.Kept.self, from: data) {
+            ledger = ReplyLedger(restoring: kept)
+        } else {
+            ledger = ReplyLedger()
+        }
+    }
+
+    /// The ledger's text, saved after every change (nothing once the turn is let go, or for a memory-only turn).
+    public func keep() {
+        file.write(ledger.kept.flatMap { try? JSONEncoder().encode($0) }, files: files)
+    }
+
+    /// Delete All: no kept part of her reply survives it.
+    public mutating func wipe() {
+        ledger = ReplyLedger()
+        fixed = nil  // 53-C
+        keep()
+    }
+
+    // MARK: - 53-C: Delete All's fixed line, again on request
+
+    /// The turn that got Delete All's fixed line, and which line: what a resend of that turn may carry.
+    private var fixed: (id: String, line: DeleteAll.FixedLine)?
+
+    /// The fixed line for turn `id`, numbered memory-only (51-4: nothing of it on disk), as the parts to deliver.
+    public mutating func stampFixedLine(_ line: DeleteAll.FixedLine, id: String, sessionId: String,
+                                        at now: TimeInterval = Date().timeIntervalSince1970) -> [TalkReplyChunk] {
+        let parts = line.messages(id: id, sessionId: sessionId, timestamp: now).map { ledger.stamp($0, at: now, onDisk: false).chunk }
+        fixed = (id, line)
+        return parts
+    }
+
+    /// True for a part (or the whole text) that is turn `fixed.id`'s fixed line and nothing else: its text is the
+    /// line's own, with no voice.
+    public func isFixedLine(_ chunk: TalkReplyChunk) -> Bool {
+        guard let fixed, chunk.id == fixed.id, ledger.turnId == fixed.id, ledger.memoryOnly,
+              chunk.audioChunk == nil else { return false }
+        return chunk.textChunk == fixed.line.reply.text
+    }
+
+    /// The Watch asked for turn `id` again (reply_resume): for the turn that got the fixed line, that line's parts
+    /// after `after` (a turn fenced by the wipe gets them too: they can be nothing else); nil for any other turn, which
+    /// goes the usual way, through the fence. 54-1: nil too once the Watch has confirmed the line (the ledger says
+    /// gone), so the manager answers `reply_gone`, never silence.
+    public mutating func fixedLineAgain(id: String, after: Int,
+                                        at now: TimeInterval = Date().timeIntervalSince1970) -> [TalkReplyChunk]? {
+        guard let fixed, fixed.id == id, ledger.turnId == id, ledger.memoryOnly else { return nil }
+        guard case .parts(let parts) = ledger.resend(id: id, after: after, at: now) else { return nil }
+        return parts.filter(isFixedLine)
+    }
+}

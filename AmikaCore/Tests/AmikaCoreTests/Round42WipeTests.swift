@@ -114,7 +114,9 @@ import Testing
         let initAt = try #require(model.range(of: "    init(")).lowerBound
         let resume = try #require(model.range(of: "if DeleteAll.Unfinished.pending(.standard) { Task { _ = await self.deleteAllMyData() } }")).lowerBound
         #expect(initAt < resume)
-        #expect(model.contains("private var refusesTurns: Bool { wipingAll || DeleteAll.Unfinished.pending(.standard) }"))
+        #expect(model.contains("private var refusesTurns: Bool { watchDoor.refusesTurns }"))  // the move after round 53
+        #expect(model.contains("WatchTurnDoor(marker: { DeleteAll.Unfinished.pending(.standard) })"))
+        #expect(try WatchTurnDoorMoveTests.door().contains("public var refusesTurns: Bool { wiping || marker() }"))
     }
 
     @Test func herMindIsNotMadeDuringTheWipe() throws {
@@ -148,8 +150,11 @@ import Testing
 
     @Test func watchArrivalsAreNotTakenWhileTheWipeRuns() throws {
         let model = try PhoneHandsTurnBeginsWiringTests.phoneModel()
-        #expect(model.contains("guard !refusesTurns else { refuseDuringWipe(id: request.id, sessionId: request.sessionId, typed: request.text); break }"))
-        #expect(model.contains("guard !refusesTurns else { break }  // 42-1, 46-1: no clock; its last chunk gets the fixed line (talkRequest)"))
+        // After round 53 the door decides (WatchTurnDoor): a Text is refused, a talk_start starts no clock.
+        #expect(model.contains("guard !watchDoor.refusesText(saidAt: request.timestamp) else {\n                refuseDuringWipe(id: request.id, sessionId: request.sessionId, typed: request.text)"))
+        let door = try WatchTurnDoorMoveTests.door()
+        #expect(door.contains("DeleteAll.saidBefore(timestamp, wipeStartedAt: wipeStartedAt) || refusesTurns"))
+        #expect(door.contains("guard !refusesTurns else { return }\n        if assemblers[id] == nil, !finished.contains(id) {"))
         let look = try #require(model.range(of: "case .lookRequest(let ask):")).upperBound
         let lookGuard = model[look...].prefix(400)
         #expect(lookGuard.contains("guard !refusesTurns else {") && lookGuard.contains("connectivity.send(.lookReply(LookAnswer(id: ask.id, description: DeleteAll.Busy.line,"))

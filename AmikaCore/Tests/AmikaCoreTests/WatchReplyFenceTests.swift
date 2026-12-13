@@ -56,18 +56,19 @@ import Testing
         "AmikaPhone/Services/Notifications.swift": 2,
         // watch-real (ReplyParts.swift): the manager numbers a reply (send), resends kept parts (reply_resume) and
         // sends the whole text by transferUserInfo; each passes `replies.allows` first (checked below).
-        "AmikaPhone/Services/PhoneServices.swift": 6,  // + sendFixedLine (49-3: only refuseDuringWipe calls it; 51-3:
-                                                       // it takes a DeleteAll.FixedLine, never a chunk)
+        "AmikaPhone/Services/PhoneServices.swift": 7,  // + sendFixedLine (49-3: only refuseDuringWipe calls it; 51-3:
+                                                       // it takes a DeleteAll.FixedLine, never a chunk); + the fixed
+                                                       // line again on the Watch's request (53-C)
     ]
 
     /// The manager's own reply lines (watch-real), each behind the gate.
     static let managerLines = [
-        "deliver(.talkReply(ledger.stamp(chunk).chunk))",
-        // 51-3: the fence's one exception, Delete All's fixed line (fixedLinesAloneGoPastTheFence below).
-        "deliver(.talkReply(ledger.stamp(chunk, onDisk: false).chunk))",
+        "deliver(.talkReply(keeper.ledger.stamp(chunk).chunk))",
+        // 53-C: Delete All's fixed line again on the Watch's request (ReplyKeeper.fixedLineAgain: that line only).
+        "for part in again { deliver(.talkReply(part)) }",
         "for part in parts where replies.allows(.talkReply(part)) {",
         "deliver(.talkReply(part))",
-        "replies.allows(.talkReply(whole)) else { return }",
+        "replies.allows(.talkReply(whole)) || keeper.isFixedLine(whole) else { return }  // 53-C",
         "WCSession.default.transferUserInfo(WCMessage.talkReply(whole).dictionary())",
     ]
 
@@ -78,7 +79,7 @@ import Testing
         let manager = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Services/PhoneServices.swift"), encoding: .utf8)
         #expect(manager.contains("func sendFixedLine(_ line: DeleteAll.FixedLine, id: String, sessionId: String) {"))
         let fixed = try PhoneHandsTurnBeginsWiringTests.body(of: "sendFixedLine", in: manager)
-        #expect(fixed.contains("for chunk in line.messages(id: id, sessionId: sessionId, timestamp: Date().timeIntervalSince1970) {"))
+        #expect(fixed.contains("for part in keeper.stampFixedLine(line, id: id, sessionId: sessionId) {"))
         #expect(!fixed.contains("replies."), "it does not reopen the fence")
         let core = try String(contentsOf: Self.root().appendingPathComponent("AmikaCore/Sources/AmikaCore/DeleteAll.swift"), encoding: .utf8)
         let cases = core.components(separatedBy: "\n").filter { $0.trimmingCharacters(in: .whitespaces).hasPrefix("case ") }
@@ -115,7 +116,7 @@ import Testing
         let manager = try String(contentsOf: Self.root().appendingPathComponent("AmikaPhone/Services/PhoneServices.swift"), encoding: .utf8)
         #expect(manager.contains("    func send(_ message: WCMessage) {\n        guard replies.allows(message) else {"))
         // watch-real: the numbered send is behind send's gate; the whole text and the resends check it themselves.
-        #expect(manager.contains("        guard case .talkReply(let chunk) = message else { return deliver(message) }\n        deliver(.talkReply(ledger.stamp(chunk).chunk))"))
+        #expect(manager.contains("        guard case .talkReply(let chunk) = message else { return deliver(message) }\n        deliver(.talkReply(keeper.ledger.stamp(chunk).chunk))"))
         #expect(manager.contains("case .parts(let parts):\n                for part in parts where replies.allows(.talkReply(part)) {\n                    deliver(.talkReply(part))"))
         #expect(manager.contains("    func sendOrQueue(_ message: WCMessage) {\n        guard replies.allows(message) else { return }"))
         #expect(manager.contains("        replies.heard(message)  // a Talk, Text or Look from the Watch begins its turn\n        onMessage?(message)"))

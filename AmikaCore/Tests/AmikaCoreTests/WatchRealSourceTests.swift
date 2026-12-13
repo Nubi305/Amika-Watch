@@ -115,10 +115,14 @@ import Testing
     @Test func theIPhoneKeepsHerTextPrivatelyAndKnowsALastPartFailed() throws {
         let phone = try Self.source("AmikaPhone/Services/PhoneServices.swift")
         #expect(phone.contains("ledger.dropped(id: chunk.id, lastPart: chunk.lastPart, reachable: WCSession.default.isReachable)"))
-        #expect(phone.contains("PhonePrivateFiles.read(PrivateFiles.replyKept, migrating: keptKey)"))
-        #expect(phone.contains("PhonePrivateFiles.write(PrivateFiles.replyKept, ledger.kept.flatMap { try? JSONEncoder().encode($0) })"))
+        // Round 52: the reads and writes moved, unchanged, into AmikaCore's ReplyKeeper (Round52KeptReplyTests).
+        #expect(phone.contains("ReplyKeeper(file: PhonePrivateFiles.file(PrivateFiles.replyKept), files: PhoneProtectedFolders(),\n                    migrating: .standard, key: keptKey)"))
+        let core = try Self.source("AmikaCore/Sources/AmikaCore/ReplyParts.swift")
+        #expect(core.contains("if let data = file.migrate(from: defaults, key: key, files: files),"))
+        #expect(core.contains("file.write(ledger.kept.flatMap { try? JSONEncoder().encode($0) }, files: files)"))
         #expect(!Self.code(phone).contains { $0.contains("keptKey") && $0.contains("UserDefaults") })
-        #expect(phone.contains("ledger = ReplyLedger()  // watch-real: no kept part of her reply survives Delete All\n        keepLedger()"))
+        #expect(phone.contains("keeper.wipe()  // watch-real: no kept part of her reply survives Delete All"))
+        #expect(core.contains("public mutating func wipe() {\n        ledger = ReplyLedger()\n        fixed = nil  // 53-C\n        keep()"))
         #expect(PrivateFiles.all.contains(PrivateFiles.replyKept))
     }
 
@@ -140,7 +144,7 @@ import Testing
         #expect(!sends.isEmpty && sends.allSatisfy { $0.contains("connectivity.send(.talkReply(") })
         #expect(!model.contains("WCSession"))
         let phone = try Self.source("AmikaPhone/Services/PhoneServices.swift")
-        #expect(phone.contains("guard case .talkReply(let chunk) = message else { return deliver(message) }\n        deliver(.talkReply(ledger.stamp(chunk).chunk))"))
+        #expect(phone.contains("guard case .talkReply(let chunk) = message else { return deliver(message) }\n        deliver(.talkReply(keeper.ledger.stamp(chunk).chunk))"))
     }
 
     /// 38-9: the stopped turn's end hands its phrase to Voice Chat, inside the branch that runs once per turn

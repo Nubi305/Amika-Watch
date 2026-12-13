@@ -636,7 +636,7 @@ struct EasySetupSourceTests {
         #expect(setup.contains("let firstRunDone = PhoneOnboarding.shared.firstRunDone && !(model?.isWipingAll ?? false)"))
         #expect(Self.source("AmikaPhone/Onboarding/PhoneOnboarding.swift")
             .contains("var firstRunDone: Bool { flow == nil && !restartPending }"))
-        #expect(Self.source("AmikaPhone/Models/PhoneModel.swift").contains("var isWipingAll: Bool { wipingAll }"))
+        #expect(Self.source("AmikaPhone/Models/PhoneModel.swift").contains("var isWipingAll: Bool { watchDoor.wiping }"))
         // Her mind ready and kept, first run not done: the Watch's stage is finish-on-phone, not ready.
         #expect(SetupStage.of(firstRunDone: false, mind: .ready, macPaired: false, readySince: 0) == .finishOnPhone)
     }
