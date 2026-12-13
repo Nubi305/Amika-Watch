@@ -966,3 +966,45 @@ No assertion failed. testNewScreensPassTheAuditLargestDark passed in 787 s. test
 Why: The job log of run 49050320424 on claude/v15-easy-setup 4dc869a8 (code 582373f3), read 2026-12-13.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-139 Hand-over build is now IPA run 49056610660 on a6356f0a: 183.6 MB of 200, artifact 16652401645; batch 23 (true-word B) pu
+IPA run 49056610660 on a6356f0a: success; .ipa 183.6 MB (limit 200.0, 16.4 to spare; artifact Amika-unsigned-ipa 16652401645, 183579818 bytes, kept to 2027-01-12); iPhone app without the Watch app 167.9 MB compressed, 212.2 MB installed; Watch app 15.7 MB compressed, 35.1 MB installed; the checker's line ok (no private file names, every bundled model file). It carries ways-in's links and crisis card window, the Settings crisis footer scoped to this iPhone, and true-word A2; it does not carry true-word B. phone-ship moves QUICKSTART, KNOWN_ISSUES and TESTFLIGHT_DAY to this run. Batch 23: true-word B 2140168a merged as e76c4599; gate full69 ALL PASSED (scripts 617, amika-brain 3250, evals 405, art 257, tools 25, memory 299 + 46, Bridge 3704, Swift 2888 tests in 523 suites); pushed. B changes AmikaCore and amika-brain only, so no Compile was run for it; the first Mac build of B is the next Compile or IPA on the lead: not measured yet. On a real iPhone and Watch: not measured.
+Why: The IPA job's log and gate log full69, read 2026-12-13.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-140 Green worker Compiles 2026-12-13: phone-amika 49053448595 (Settings rows, 4 probes), memory-see 49053438121 (6 probes),
+phone-amika d22c1a24 on 4c195a48: all four probes passed (mind download ask at the largest size 362 s, voice footer heights 255 s, the listening consent screen 75 s, Settings explains Lite 54 s); no SETTINGS-NAV line printed, so whether the Lite banner was in the way is not shown; D-416's clipped report on the Pair screen predates the banner by a day. memory-see fbf6e0e2: the learned card's test that failed now passes (23 s); the other five pass in 76 to 221 s, most of it outside the audits (its timing lines were filtered from the log and are renamed MEASURE). ways-in 9196cd01 (a crisis link shows the card with the switch off; windows shown while the card is up are hidden and given back): success. easy-setup's new try ff1604d2 was dispatched as 49059247519 (the Light test alone).
+Why: Each worker's report of its run; run states read from the Actions API.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-97200 Runner background-assertion timeout fails UI tests inside app.launch, before any test code runs
+Probe run 47543231632 (395571a): DynamicTypeUITests testKeyTextsAtAccessibilityXXXL and the MindDownload ask test both failed inside app.launch() with 'Failed to get background assertion for target app ... Timed out while acquiring background assertion' on the runner's simulator. The same tree in run 47545200417 ran the tests, so the failure is the runner, not the code. Re-run the probe before reading anything into it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L4025 tool","01e77706:L4036 agent","01e77706:L4046 tool"],"by":["claude-code"]} -->
+
+## F-ci-97201 MindDownload probe at XXXL: per-element audits ran past the 31-minute probe stop
+Probe run 47567043462 (024283d) took 555 s to its first MindDownload audit and was stopped at 31 min with 8 elements still to audit at two sizes. The fix (3e5965f) runs one audit per screen position and prints AUDIT-MIND-TIME lines so the time is visible in the log. Not yet measured on a run.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L4799 tool","01e77706:L4826 agent","01e77706:L4831 agent"],"by":["claude-code"]} -->
+
+## F-ci-97202 xcodebuild runs nothing and prints nothing for an -only-testing name that matches no test class
+Probe 47637934285 named AmikaPhoneUITests/LabUITests/testLabPassesTheAccessibilityAudit. The class in AmikaPhoneUITests/LabUITests.swift is PhoneLabUITests, so the test never started and the log showed no failure for it. compile_probe.py now refuses such names before the run (exit 2), and the compile.yml step 'named but never started' fails the run when a requested test did not start.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L6943 tool","01e77706:L6951 tool","01e77706:L6955 tool"],"by":["claude-code"]} -->
+
+## F-ci-97203 Probe 47637934285: steady audit held still on every screen; Crisis Text Line 6.83:1 flagged red under D-416
+Probe 47637934285 (lead, b20ed0ca) at accessibilityXXXL: every screen held still under the steady audit (D-97205). Home's ready notice to Hide measured 1057 pt, down from 2117 pt in run 47627209142. The Crisis screen's 'Crisis Text Line' measured 6.83:1 and is red by design under D-416 (the user's decision is open). Simulator only; not measured on a real iPhone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-97204 Nightly 49032989540: one-way swipeUp in SettingsNav lost Settings rows 3 and 4 at XXXL
+The lead's nightly 49032989540 showed that SettingsNav.open's one-way swipeUp lost rows 3 and 4 at accessibilityXXXL. The fix replaces it with AmikaPhoneUITests/Reach.swift (short held drags both ways, direction from frame, hint or end-of-list). Fixed in the working tree; not yet committed or measured in CI.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-2408 compile_probe.py refuses a probe with more than 6 test names
+Tried: a compile probe listing the 12 crisis tests of AmikaPhoneUITests/WaysInUITests one by one. Error from `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md`: `probe refused: a probe runs at most 6 names, this one has 12`. Worked: the last line of docs/compile/REQUEST.md is `probe: AmikaPhoneUITests/WaysInUITests`, which runs the whole class (14 tests, including the talk and ask ones) as one name.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3847 tool","8bf8fdb8:L3851 agent"],"by":["claude-code"]} -->

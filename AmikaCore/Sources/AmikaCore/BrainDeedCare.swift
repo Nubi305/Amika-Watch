@@ -412,6 +412,24 @@ public enum DeedCare {
     }
 
     /// deed_care.py `asks_back` (#20): his message asks back a value he gave her, with no now-word in it.
+    /// deed_care.py `restated` (54 class d): the ", so ..." half of her can't is the same can't again.
+    static func restated(_ rest: String) -> Bool {
+        if !R.restated.found(rest) || R.digit.found(rest) || R.but.found(rest) { return false }
+        let bare = R.questionClause.sub(rest, "")
+        return !(R.forecast.found(bare) || R.looks.found(bare) || R.invents.found(bare))
+    }
+
+    /// deed_care.py `advice` (54 class d): advice on a live topic that states no reading: a closed precaution or
+    /// condition marker, or a source he checks; no digit, no claim shape, and outside its condition no look, reading,
+    /// answer or forecast.
+    public static func advice(_ sentence: String) -> Bool {
+        let s = norm(sentence)
+        if R.digit.found(s) || strong(s) != nil || shut(s) != nil { return false }
+        if !(R.adviceMark.found(s) || R.adviceIf.found(s) || R.adviceSource.found(s) || R.redirect.found(s)) { return false }
+        let rest = R.adviceIf.sub(s, "")
+        return !(R.forecast.found(rest) || R.looks.found(rest) || R.invents.found(rest) || R.answers.found(rest))
+    }
+
     public static func asksBack(_ his: String) -> Bool {
         let text = norm(his)
         if R.nowWord.found(text) { return false }
@@ -795,6 +813,7 @@ public final class DeedTurn: @unchecked Sendable {
             if R.token.found(head) && !headOK(head) && !R.gerundHead.found(head) { return nil }
             guard let turn = R.but.search(s, from: cant.end()) else { return s }
             if kept(s.u16(turn.end()), first: false) != nil { return s }
+            if turn.group(0)!.pyStrip(" ,;").lowercased() == "so" && DeedCare.restated(s.u16(turn.end())) { return s }  // (54 class d)
             return s.u16(0, turn.start()).pyRStrip(" ,;:-") + "."
         }
         if DeedCare.strong(s) != nil || DeedCare.shut(s) != nil,
@@ -806,6 +825,7 @@ public final class DeedTurn: @unchecked Sendable {
         if R.hope.found(s) && !R.numRe.found(s) { return s }
         if R.offer.found(s) && !(R.numRe.found(s) || R.looks.found(s) || R.invents.found(s)) { return s }
         if live != nil {
+            if keptCant && DeedCare.advice(s) { return s }  // (54 class d) after her own can't: advice that states no reading
             if R.looks.found(s) || R.invents.found(s) || (first && R.inventsFirst.found(s)) || R.answers.found(s) { return nil }
             if R.generally.found(s) && !R.digit.found(s) { return s }
             return DeedCare.bare(s, his: his, context: context) ? s : nil
