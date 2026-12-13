@@ -14,6 +14,9 @@ def runs():
         commas = f"{int(d):,}"
         out += [f"it was {d} units", f"the code is {commas}", f"it was {d}.5 units", f"pi is 3.{d}",
                 f"{commas}.25 total", f"about {d}k", f"maybe {d} grand", f"{d[:12]}.{d[12:]}k", f"You said {d}, I think."]
+    d = "7" * 400  # 400 digits right before "k" or "grand": never a float, never read (true-word's audit)
+    out += [f"it was {d}k", f"it was {d} k", f"about {d} grand", f"${d}k", f"{d}.5k", f"0.{d}k", f"5.{d}k", f"{d},000k",
+            f"{d}.{d}k", f"it was {d} units", f"it cost {'1,' * 130}000k"]
     return out
 
 
@@ -29,6 +32,15 @@ def test_the_lead_s_three_inputs():
     assert r._numbers("pi is 3.14159265358979323846", alone=True) == [{3, r.DECIMAL + 3141}]
     assert r._numbers("it was 12345678901234567890.5 units", alone=True) == []
     assert r._numbers("about 12345678901234567890k", alone=True) == []
+
+
+def test_four_hundred_digits_before_k_or_grand_read_nothing():
+    d = "7" * 400
+    for text in (f"it was {d}k", f"it was {d} k", f"about {d} grand", f"${d}k", f"{d}.5k", f"0.{d}k", f"5.{d}k",
+                 f"{d}.{d}k"):
+        assert r._numbers(text) == [] and r._numbers(text, alone=True) == [], text
+    # what is left after the long run, ",000k", is read as it stands: a 0 (no thousands, no trap)
+    assert r._numbers(f"{d},000k", alone=True) == [{0}]
 
 
 def test_fifteen_digits_still_read_and_ordinary_decimals_unchanged():
