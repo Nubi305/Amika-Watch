@@ -82,11 +82,11 @@ Why the app speaks on an unknown screen: Siri says nothing of hers in that case,
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8bf8fdb8:L1615 agent","8bf8fdb8:L1656 agent","8bf8fdb8:L1816 agent"],"by":["claude-code"]} -->
 
 ## D-2407 A dropped flagged turn still shows its crisis card, full screen above any sheet already open
-Decision: A flagged turn the door drops (Send's queue full, or Delete All while it waited) still shows its crisis card. CrisisCardHook listens to PhoneModel.onScreened and keeps any listener set before it. The card is presented full screen from the screen in front (CrisisCardCover), not in its own window (CrisisCardWindow), so a sheet already open stays under it.
+Decision: A flagged turn the door drops (Send's queue full, or Delete All while it waited) still shows its crisis card. CrisisCardHook listens to PhoneModel.onScreened and keeps any listener set before it. The card is presented in a window of its own above the app's (CrisisCardCover creates a UIWindow at .alert + 1), so a sheet already open stays under it.
 Why: reviewer round 42-3: the door's global hook had no listener, so a dropped flagged turn showed no card. Reviewer round 43-3: a sheet already open hid the card.
-Corrected 2026-12-12 by the self-check (L2156, L2157, L2139); it said: "Decision: A flagged turn the door drops (Send's queue full, or Delete All while it waited) still shows its crisis card. CrisisCardHook listens to PhoneModel.onScreened and keeps any listener set before it. The card shows in its own window …"
+Corrected 2026-12-13 by the self-check (L3666, L3655); it said: "Decision: A flagged turn the door drops (Send's queue full, or Delete All while it waited) still shows its crisis card. CrisisCardHook listens to PhoneModel.onScreened and keeps any listener set before it. The card is presented full screen…"
 
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["8bf8fdb8:L1917 agent","8bf8fdb8:L1926 agent","8bf8fdb8:L1930 agent","8bf8fdb8:L1960 agent","8bf8fdb8:L2156 agent","8bf8fdb8:L2157 tool","8bf8fdb8:L2139 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["8bf8fdb8:L1917 agent","8bf8fdb8:L1926 agent","8bf8fdb8:L1930 agent","8bf8fdb8:L1960 agent","8bf8fdb8:L2156 agent","8bf8fdb8:L2157 tool","8bf8fdb8:L2139 agent","8bf8fdb8:L3666 tool","8bf8fdb8:L3655 agent"],"by":["claude-code"]} -->
 
 ## D-2408 amika://crisis shows the card even before first run is finished
 Decision: amika://crisis shows the crisis card during first run. Every other link does nothing before first run is finished (D-447 path).
@@ -267,6 +267,16 @@ Why the lint tests have one row per shape: each of the 19 shapes the reviewer li
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L3519 agent","8bf8fdb8:L3529 agent","8bf8fdb8:L3541 agent","8bf8fdb8:L3581 agent","8bf8fdb8:L3540 agent","8bf8fdb8:L3528 agent"],"by":["claude-code"]} -->
 
 ## F-crisis-2401 amika://crisis with the crisis card setting off opens Chat with no card
-By reading the code (not tested): Crisis.forReply returns nil when settings.crisisCard is false (AmikaCore/Sources/AmikaCore/Crisis.swift:370-372), so the link shows no card. No UI test switches the setting off for the link; CrisisUITests switches it off for replies only. Whether a link should show the card anyway is not decided (T-188).
+By reading the code (not tested): Crisis.forReply returns nil when settings.crisisCard is false (AmikaCore/Sources/AmikaCore/Crisis.swift:370-372), so a bare amika://crisis link showed no card. The lead ruled in round 57 that a link is an ask and always shows its card (D-ways-in-57, see the decision on amika://crisis). The fix (CrisisCard.forLink, forLinkOpened) is written in ways-in and not yet tested or pushed; UI test coverage of the switch-off link is not yet measured.
 
-<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3554 agent","8bf8fdb8:L3559 tool","8bf8fdb8:L3565 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L3554 agent","8bf8fdb8:L3559 tool","8bf8fdb8:L3565 tool","8bf8fdb8:L3633 agent","8bf8fdb8:L3639 agent","8bf8fdb8:L3649 agent","8bf8fdb8:L3674 agent"],"by":["claude-code"]} -->
+
+## D-2420 A bare amika://crisis link shows the crisis card even with the card switch off; a flagged intent verdict keeps the switc
+Decision: a bare amika://crisis link (no verdict) always shows its card (CrisisCard.forLink). A link carrying a flagged intent turn's verdict keeps Settings > Crisis support's card switch (CrisisCard.forReply, nil when the card is off).
+Why: the lead's round 57 ruling: "a link is an ask, opened by the person or a control they tapped, so it shows the card even with Settings > Crisis support's card switched off." The switch governs the cards the app shows by itself.
+Rejected: not stated.
+Why: a flagged Ask passes its own verdict and stays on `forReply`, which honours the Settings > Crisis support switch; only a bare link with no verdict gets the new `forLink`.
+Rejected: an optional-chain check at the call site, because it is too subtle; a verdict whose card is off has to stay empty rather than fall through to the link card.
+Why: the choice is put in AmikaCore as one tested function, so the verdict-versus-link selection is not left to inline optional-chaining.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L3633 agent","8bf8fdb8:L3649 agent","8bf8fdb8:L3674 agent","8bf8fdb8:L3648 agent"],"by":["claude-code"]} -->
