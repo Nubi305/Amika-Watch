@@ -969,3 +969,16 @@ Unsure (self-check): The note says Python and Swift both give False True, but th
 Fresh stranger set, drafted before its rows were read: negated game word 17/17 (before 17/17); reported game word 17/17 (before 15/17); question first, game after 12/12 (before 3/12). Earlier set: 13/13 after a game, 16/16 after a non-game. Cost kept in KNOWN_ISSUES: questions the rule cannot read are still missed 7 to 11 times out of 40 across three sets; in-game lines cut on game forms not yet on the list (17/20 same-message, 13/20 with no question). Phone model on the 37 missed questions: not measured.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15409 agent"],"by":["claude-code"]} -->
+
+## D-1969 56A-1: held_order reads closed order shapes after two guards
+Decision: On a held memory ask, held_order reads the closed order shapes (families arranging, cancel, causative, contact, delivery, gate, money) for the first part of his message with no question word. Guards: a whole-message "remind me" tail, or a bare "remind me" part, is not an order; a part with their own plan is not an order (_OWN_PLAN). The remind-me part guard (_ORDER_REMIND) was moved out of the loop, which lets two look-alikes with a 'remind me to' part through (l-06, l-20).
+Why: the lead's go (L15525): guards first, then the closed order shapes. The measured misses were 13 of 40 unusual orders found and 3 of 40 look-alikes (F-deed-1926). After the move, 35 of 40 orders found and 2 of 40 look-alikes (L15610).
+Rejected: not stated.
+Corrected 2026-12-13 by the self-check (L15609, L15610); it said: "Decision: On a held memory ask, held_order reads the closed order shapes (families arranging, cancel, causative, contact, delivery, gate, money) for the first part of his message with no question word, after two guards: a part with a remin…"
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L15525 tool","1636f301:L15582 tool","1636f301:L15609 agent","1636f301:L15610 tool","1636f301:L15620 agent"],"by":["claude-code"]} -->
+
+## F-deed-1927 56A-1 seen-set measure (a1blind), order shapes and guards
+held_order on the seen set a1blind (40 orders and 40 look-alikes, written blind by a stranger; the shapes were written from its misses, so this is not a bar): with both guards inside the loop, 35 of 40 orders found and 0 of 40 look-alikes. After the remind-me guard was moved out of the loop, 35 of 40 found and 2 of 40 look-alikes (l-06 and l-20, both with a 'remind me to' part, family hands). Per family found: arranging 5, cancel 1, causative 4, contact 5, delivery 2, gate 13, money 5.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15582 tool","1636f301:L15609 agent","1636f301:L15610 tool","1636f301:L15670 tool"],"by":["claude-code"]} -->
