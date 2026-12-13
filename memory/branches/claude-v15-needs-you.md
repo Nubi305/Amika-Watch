@@ -90,3 +90,58 @@ Rejected: not stated.
 `#expect(list.didNotKnow(...))` in AmikaCore's NeedsYouTests.swift failed: `macro expansion #expect:2:6: error: cannot use mutating member on immutable value: '$0' is immutable`. Fix: call the mutating method into a let first, then #expect the let (the test run then passed 29 tests in 8 suites).
 
 <!-- librarian {"since":"2026-12-12","evidence":["1417de36:L752 tool","1417de36:L758 agent","1417de36:L802 tool"],"by":["claude-code"]} -->
+
+## D-2606 Needs you list buttons are laid out by text size, not with ViewThatFits
+Decision: the Needs you list screen (AmikaPhone/Views/NeedsYouView.swift) lays its answer buttons out in a row or a column chosen by text size, not with ViewThatFits.
+Why: the review found `ViewThatFits` in that screen, which the guard `no_view_that_fits_on_iphone` in .github/scripts/check_guards.py bans for iPhone views.
+Rejected: not stated.
+Rejected: ViewThatFits in the Needs you list screen, because check_guards.py bans it for iPhone views (no_view_that_fits_on_iphone (unverified)), and the guard checks failed on it in the gate run.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1490 agent"],"by":["claude-code"]} -->
+
+## D-2607 Delete All empties Needs you after the hands' ledger, and reads nothing back while it runs
+Decision: Delete All empties the Needs you list after the hands' ledger, and the list reads nothing back in while Delete All is running.
+Why: the list was emptied first (PhoneModel.swift:1192 before the hands wipe with awaits between), so a refresh in that gap could put reminder titles back and write the file after the wipe.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1490 agent"],"by":["claude-code"]} -->
+
+## D-2608 The refusal line stays word for word; couldNot is recorded by a defer from act's tries
+Decision: PhoneHands.line's refusal line stays exactly as it was. The 'couldn't set' Needs you item is recorded by a defer that reads what act tried (triedLast), and only when a booking that their own words asked for was refused by iOS; noteCouldNot takes the flag byTheirWords.
+Why: the first gate after round 2b failed `theAppTakesTheSameStepsInTheSameOrder` (RouteMirrorTests), because the hook had changed the pinned line.
+Rejected: not stated.
+Rejected: changing the hands' refusal line in `PhoneHands.line` to add the hook, because `RouteMirrorTests` pins that line word for word and the change made theAppTakesTheSameStepsInTheSameOrder (unverified) fail.
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["1417de36:L1510 tool","1417de36:L1514 agent","1417de36:L1536 agent","1417de36:L1544 agent","1417de36:L1561 agent"],"by":["claude-code"]} -->
+
+## D-2609 A Later reminder that iOS will not book again stays listed
+Decision: when iOS refuses the rebook for a Later reminder (for example, notifications are off), the reminder stays in the Needs you list instead of being dropped.
+Why: the review found it would otherwise disappear for good, and the fix keeps it listed.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1490 agent"],"by":["claude-code"]} -->
+
+## F-build-2603 A closure parameter named like the method it calls is a compile error that swiftc -parse cannot see
+In AmikaPhone/Views/NeedsYouView.swift:45, `NeedsYouRowView(item: item) { answer in answer(item, answer) }` fails: the closure parameter `answer` shadows the method, so the call fails with `cannot call value of non-function type`. `swiftc -parse` passes it; only the macOS Compile sees it. Fix: `{ choice in self.answer(item, choice) }`. Not measured on a Mac; found by a review.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1490 agent"],"by":["claude-code"]} -->
+
+## F-build-2604 Two swift test runs in AmikaCore at once wait on one SwiftPM lock
+While one swift test was running in AmikaCore/, a second one printed `Another instance of SwiftPM (PID: 898) is already running using '/home/user/Amika-Watch/AmikaCore/.build', waiting until that process has finished execution...`. Run one swift test at a time in AmikaCore/.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1482 tool"],"by":["claude-code"]} -->
+
+## F-ci-2601 check_guards bans ViewThatFits on iPhone views; the guard tests fail while one is present
+`.github/scripts/check_guards.py` rule `no_view_that_fits_on_iphone` fails on `ViewThatFits` in an iPhone view (the needs-you list screen, AmikaPhone/Views/NeedsYouView.swift:106, in round 2b). The gate's `.github/scripts/test_check_guards.py::test_the_repository_passes_every_guard` and `test_the_copy_passes_too` both fail while it is there. Running `python3 .github/scripts/check_guards.py /home/user/Amika-Watch` with the repo root reports exactly one problem; with no root argument it prints false 'guard needs updating' lines.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1510 tool"],"by":["claude-code"]} -->
+
+## F-hands-2600 RouteMirrorTests and HandsRound30bTests pin exact lines of PhoneHands.swift
+`AmikaCore/Tests/AmikaPhoneTurnTests/RouteMirrorTests.swift` checks the exact text `if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }` in PhoneHands.line. Changing that line fails `theAppTakesTheSameStepsInTheSameOrder` (suite RouteMirrorTests). `actTriesEach` in HandsRound30bTests fails if act's body contains a return. Change a pinned line only together with its test; a round 2b hook on that line failed the Linux gate.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1510 tool","1417de36:L1514 agent","1417de36:L1519 tool","1417de36:L1531 tool"],"by":["claude-code"]} -->
+
+## F-watch-2600 Several default-style Buttons in one List row can all fire on one tap
+Review finding on the Watch needs-you list (AmikaWatch/Views/NeedsYouWatchView.swift:90-94): several default-style Buttons in one List row, so one row tap can fire Done and Later, or Dismiss and Open on iPhone. Round 2b gives each answer its own button. Not measured on a Watch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1490 agent"],"by":["claude-code"]} -->
