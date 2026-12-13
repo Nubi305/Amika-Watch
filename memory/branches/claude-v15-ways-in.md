@@ -5,7 +5,7 @@ branch: claude/v15-ways-in
 ---
 # Notes from branch `claude/v15-ways-in`
 
-New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## D-2400 Ask and Tell need an unlocked iPhone (requiresLocalDeviceAuthentication)
 Decision: AmikaPhone/Intents/AskTellIntents.swift declares authenticationPolicy requiresLocalDeviceAuthentication on Ask and Tell, so Siri asks the person to unlock the iPhone itself.
@@ -255,3 +255,18 @@ Compile 49044898314 on claude/v15-ways-in at d435ea1a: build succeeded; core-mac
 After merging the lead's 8b45e99c into claude/v15-ways-in, `python3 .github/scripts/lint_ui_links.py` printed `lint_ui_links: ok`, and `grep` for `app.open(URL` or `.open(URL` in AmikaPhoneUITests (excluding AppLinks.swift) found 0. No UI test needed refit.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3378 tool","8bf8fdb8:L3383 agent"],"by":["claude-code"]} -->
+
+## D-2419 UI link lint is an allow-list, and every link opened through AppLinks needs a process check after it
+Decision: `.github/scripts/lint_ui_links.py` fails on any `.open` in AmikaPhoneUITests and AmikaWatchUITests unless its receiver is AppLinks, XCUIDevice.shared.system, SettingsNav or Tabs. It also fails an AppLinks.open with no AppLinks.sameProcess call after it in the same function. A bare open inside an extension of XCUIApplication fails too.
+Why: reviewer round 57-1 found 19 shapes of .open that the first version passed without a flag.
+Rejected: a deny-list of XCUIApplication.open calls, which the reviewer showed could be bypassed.
+Why the process check fails when the process id can't be read: before the fix it passed on "?" == "?", so an unreadable id counted as the same process.
+Why the lint reads the receiver as the last name before `.open` on its own: once spacing was removed, the previous statement merged into the receiver, so the allowed check failed on valid forms.
+Why the lint tests have one row per shape: each of the 19 shapes the reviewer listed gets its own case, plus the allowed forms, so each shape is checked separately.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L3519 agent","8bf8fdb8:L3529 agent","8bf8fdb8:L3541 agent","8bf8fdb8:L3581 agent","8bf8fdb8:L3540 agent","8bf8fdb8:L3528 agent"],"by":["claude-code"]} -->
+
+## F-crisis-2401 amika://crisis with the crisis card setting off opens Chat with no card
+By reading the code (not tested): Crisis.forReply returns nil when settings.crisisCard is false (AmikaCore/Sources/AmikaCore/Crisis.swift:370-372), so the link shows no card. No UI test switches the setting off for the link; CrisisUITests switches it off for replies only. Whether a link should show the card anyway is not decided (T-188).
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3554 agent","8bf8fdb8:L3559 tool","8bf8fdb8:L3565 tool"],"by":["claude-code"]} -->
