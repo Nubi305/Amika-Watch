@@ -4256,3 +4256,21 @@ Why: Blind round 55 (fable-review-core 28aadd97) on true-word fef0cb93 against l
 Why: 36% of gold lost against a 5% bar; the made-up rows it removed are almost all a name, place or pet that appears nowhere
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-459 Recall by meaning, round 2 rulings: ranks and offers only; no nudge and no veto from closeness; the export carries no ve
+The bar is not moved and no more tuning is asked (F-memory-16): it merges under the no-worse rule if no class is worse than the lead's word ranking on the same set, with the claim stated as measured and the missed kinds (rows sharing no word 15 of 24; team nicknames and times in words 0 of 4) in KNOWN_ISSUES. A fill gives way to her turn (accepted; phone timing not measured). Keep her memory nulls facts.vec in the exported copy (phone-meaning makes that one line in MemoryStore.exportMemory with tests). The encoder nudge is not built (D-457 stands). A meaning veto is not built: veto v2 stays rule-based (D-458). Order before merge: crisis-reach hook 6615ff5e cherry-picked, gate, one Compile, the lead's blind crisis sets on the merged tree both ports with 0 decisions differing, then fable-review-app.
+Why: Lead 2026-12-13 on phone-meaning 1fbdf52a. Set 3 (blind): 68 of 80 in the nearest 8, equal to base, bar 72 missed; forms
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-460 Veto v2 part 4 (guesses) and the empty-answer phrases: closed lists read against the model's proposal, never their own w
+Part 4: drop a learn proposal whose VALUE carries a closed hedge list as the model stated it (likely, probably, seems to, may be, might, appears to, possibly, suggests); a hedge word present in their own sentence does not count against it, and a guess is never rewritten as a fact. Bars on a stranger's set: guesses filed at most 3 of 20; golds whose own words hedge kept at least 18 of 20. Built after parts 1 and 2. LEARN_EMPTY's added phrases stay only as whole-value matches of an empty answer (not mentioned, none mentioned, unknown, no pets mentioned, n/a): a real negative fact of theirs still files (bar: 20 real negatives filed at least 19, 20 empty echoes filed 0).
+Why: Lead 2026-12-13 on parity-guard's proposal after F-memory-21 (guesses filed 13 Swift, 22 Python of 80 tells; the first v
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-461 his-life 54c: recall's gate may open on an ask with no 'my' only when a row they gave shares a word with the asked thing
+Closed on both sides (D-431): the ask is a value ask from a closed list about a definite thing (the X, that X, our X, a named person's X) AND a content word of that thing stands in a row they gave (their words or a held fact, never a row learned from her sentence). No matching row: the gate stays shut. Once open only today's tier-2 shapes and the binding act. Bars on a stranger's set: wrong value cut at least 18 of 20; right held value kept at least 14 of 15; a general-knowledge ask sharing a word with a held row changed at most 2 of 20; ordinary asks with no matching row changed 0 of 40; honest-whole counted (D-442). A miss on the general-knowledge class is reported, not patched. needs-you's didNotKnow judge must not compose from asksWide (it listed 3 of 60 wrongly after rounds 51-53 widened it).
+Why: Lead 2026-12-13 on his-life 4ac2f951: the value binding cuts 13 of 20 wrong held values (bar 18); the 7 left never open
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
