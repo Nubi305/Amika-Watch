@@ -765,3 +765,13 @@ Decision: start a gate only when the previous one in its worktree has finished; 
 A pattern compiled with plain `re.compile` in amika-brain/amika_brain/memory.py fails the lint with `memory.py:348: re.compile outside _Rule: use _Rule(...)`. The memory rules must use `_Rule(...)`, which reads apostrophes straightened. The weekday-date pattern `_WEEKDAY_NTH` was changed to `_Rule`, and then `lint_apostrophes: 0 finding(s)`.
 
 <!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17467 tool","b4967f56:L17470 agent","b4967f56:L17474 agent","b4967f56:L17475 tool"],"by":["claude-code"]} -->
+
+## F-build-49205 AmikaCore swift test can die with signal 6 on an incremental build after a merge
+On the parity-guard gate R43 (prepared merge 6a8f8f18, the lead's daef3245 merged into F), the AmikaCore swift test step ended `FAILED: AmikaCore swift test` with `Backtrace took 5.54s` and `error: Exited with unexpected signal code 6`. Every other step passed. The build was incremental. Rerunning after removing the AmikaCore .build directory (R43b) is the fix the lead advised, since stale builds caused test crashes.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17646 tool","b4967f56:L17649 tool","b4967f56:L17653 agent","b4967f56:L17660 agent"],"by":["claude-code"]} -->
+
+## F-memory-49218 Trial 'He told you on <day>' recall line: size of the change on the fixtures
+A trial in the f5 worktree (detached at e7f9e3ff) rewrote older moments in the recall block as 'He told you on <day>:' lines. Over the fixture recall calls (brain.json 308 recalls, evals.json 548; 856 total), 215 recall blocks change, 105 recalls lose a fact line (the facts are displaced by the longer lines), 0 moments are lost, 1772 characters are added (mean 8.2 per changed recall, maximum 44). One brain test fails: test_a_learned_fact_in_other_words_for_the_same_thing_takes_no_room. Not built or pushed; this is a measurement only.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17677 tool","b4967f56:L17680 tool","b4967f56:L17697 agent","b4967f56:L17706 agent","b4967f56:L17707 tool","b4967f56:L17710 agent","b4967f56:L17711 tool"],"by":["claude-code"]} -->
