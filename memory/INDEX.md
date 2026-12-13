@@ -41,7 +41,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-1900 A check that never ran goes to the system note or known-issues list, not a wider rule
   - R-014 Run the brief at the start of each day's work; open several notes with one show
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
-- `decisions.md`: 699 decisions
+- `decisions.md`: 700 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -741,6 +741,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-467 Round F (72d4f364) merges after one fix round: no wrong day on a delay, another person's thing does not settle their thr
   - D-468 54c: the decimal splitter bug first as its own sha; one last try at the general class with a typed-row gate on a third f
   - D-469 Mac deferred learning rework: the verdict id rides in the socket payload, a turn's learning is held until the next turn'
+  - D-1616 Install docs cite the hand-over build's sizes and say nothing about what it doesn't carry
 - `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -786,7 +787,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 143 findings
+- `findings/build.md`: 144 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -930,6 +931,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-1908 BrainDeedCare.swift: normalise is not in scope; use norm
   - F-build-1909 BrainCare.split is not in scope from BrainDeedCare.swift
   - F-build-1910 A fresh scratchpad worktree has no Bridge venv, which check_all needs
+  - F-build-1604 IPA run 49056610660 on a6356f0a: size per part (measured from the run log, not on a phone)
 - `findings/character.md`: 87 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly

@@ -742,3 +742,8 @@ Swift compile error: `cannot find 'BrainCare' in scope` at AmikaCore/Sources/Ami
 check_all.sh runs the Bridge through amika-watch-bridge/.venv/bin/python (its line 11). A worktree made under the scratchpad has no such venv. The agent made amika-watch-bridge/.venv a symlink to /home/user/Amika-Watch/amika-watch-bridge/.venv before starting check_all.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12883 agent","1636f301:L12891 agent","1636f301:L12898 agent"],"by":["claude-code"]} -->
+
+## F-build-1604 IPA run 49056610660 on a6356f0a: size per part (measured from the run log, not on a phone)
+IPA run 49056610660 on a6356f0a (artifact 16652401645), success. .ipa 183.6 MB of the 200 MB limit. iPhone app without Watch: 167.9 MB compressed, 212.2 MB installed. Her voice and VAD (bundled models): 81.5 / 95.9 MB. Crisis screen: 70.9 / 77.3 MB. llama.framework: 4.2 / 14.0 MB. Rest of iPhone app: 11.3 / 25.0 MB. Watch app: 15.7 / 35.1 MB. Her mind's download is separate (about 2.5 GB, inside the app). Not measured on a real iPhone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7013 tool","5e21f526:L7017 tool"],"by":["claude-code"]} -->

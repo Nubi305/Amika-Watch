@@ -4824,3 +4824,9 @@ Why: Lead 2026-12-13 on his-life's 54c miss on a fresh stranger's set
 Why: Lead 2026-12-13 on crisis-reach's (d) at 043f1cb4, which crossed the order and which its author withdrew against three o
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-1616 Install docs cite the hand-over build's sizes and say nothing about what it doesn't carry
+Decision: QUICKSTART, TESTFLIGHT_DAY and KNOWN_ISSUES name IPA run 49056610660 on a6356f0a (artifact 16652401645): 183.6 MB, 16.4 MB to spare, about 212 MB unpacked, Watch about 35 MB. They no longer mention the coming adapter-factors file (2.7 MB).
+Why: the lead's message asked that the docs say nothing about what this build doesn't carry; the lead had sent the run id of that build.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7004 tool","5e21f526:L7013 tool","5e21f526:L7021 agent","5e21f526:L7049 agent"],"by":["claude-code"]} -->
