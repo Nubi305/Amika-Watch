@@ -5,7 +5,7 @@ branch: claude/v15-memory-see
 ---
 # Notes from branch `claude/v15-memory-see`
 
-New notes filed and saved on this branch (D-148): one entry per id, each added at the end. The home branch reads this file in at its next sync and never edits it; a note here that starts "Replaces D-x" takes D-x's place there.
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## D-2300 memory-see: Forget deletes the turns it came from and every row holding its words; Undo holds them 10 s in memory
 Decision: Forget (the screen, or a spoken "Forget that") deletes the fact, its history and thread, the turns it came from, every row holding its words, and any learn call still waiting on those turns. Undo holds the removed rows in memory for 10 seconds.
@@ -436,3 +436,15 @@ Probe on Linux (temporary test, removed): the seed turn 'We spent all of Saturda
 NothingDoneTests.swift's test theAppPassesItOnBothOfHerPaths reads the source of AmikaPhone/Models/PhoneModel.swift and expects the exact text 'extra: NothingDone.extra(route.path, acted: false), turnId: id)'. After the spoken-Forget closed line changed the snapshot call, the full local swift test run on the merged tree (2956 tests in 544 suites) reported 1 issue in this test. Any change to that call text must update this test too. The test lives in AmikaCore/Tests/AmikaPhoneTurnTests/NothingDoneTests.swift.
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7022 tool","4bb13d23:L7024 agent","4bb13d23:L7028 agent","4bb13d23:L7029 tool"],"by":["claude-code"]} -->
+
+## D-2326 memory-see UI test taps Forget and Keep by label, not firstMatch
+Decision: in AmikaPhoneUITests/MemoryUITests.swift, testLearnedCardShowsBothAndForgetLeavesOne taps learnedForget on the knees fact by its label, and taps learnedKeep whose label contains 'canoe'.
+Why: Compile 49045527626 failed at MemoryUITests.swift:258 with XCTWaiterResult(rawValue: 2) because the first learnedForget (firstMatch) was the canoe fact on the Memory screen seed (-AmikaSeedMemory), which opened the confirm sheet.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7132 agent","4bb13d23:L7133 tool","4bb13d23:L7142 tool","4bb13d23:L7185 agent"],"by":["claude-code"]} -->
+
+## F-memory-2323 A one-tap Forget also takes the source turn's words, so keptBy is empty afterwards
+Tried: after the one tap on the knees fact in the Memory seed, a check that keptBy(turnId: "seed-card") still returned the canoe line failed with: Expectation failed: try store.keptBy(turnId: "seed-card").map(\.text) == ["He is restoring an old canoe."] (LearnedCardSeedTests.swift:29). Why: the one tap also takes the words the fact was said in, by design. Worked: check the stored facts (entries()) instead of keptBy after a one tap.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7167 tool","4bb13d23:L7170 agent","4bb13d23:L7180 tool"],"by":["claude-code"]} -->
