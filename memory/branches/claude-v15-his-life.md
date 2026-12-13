@@ -500,3 +500,8 @@ After 54b, recall_care.Ground and BrainRecallCare.Ground derive sums and differe
 After re-recording recall_sets.json for 54b, a diff keyed by set, kind, id and text showed 10 repair lines changed (for example blind6/one_word_name w01 'Priya. Lovely name.' now keeps 'Lovely name.'). Checked against a clean HEAD worktree and re-diffed keyed by text, his and given: repairs changed 0; the real changes are 3 cuts and 3 trims on values54 and bind54 lines. Use the full key (set, kind, id, text, his, given) when comparing recall_sets.json.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10094 tool","3534add4:L10105 tool","3534add4:L10109 agent","3534add4:L10114 agent","3534add4:L10115 tool","3534add4:L10119 agent","3534add4:L10124 tool","3534add4:L10129 agent","3534add4:L10130 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1834 his-life 54b pushed as 91414f61; stranger's 50 counts
+his-life binding (4ac2f951) and round 54b pushed as 91414f61 on claude/v15-his-life (branch head ccc4f7f7 per the report). Gate green (check_all35 ALL PASSED). On a new stranger's 50: made-up values from unrelated numbers 0 of 20 (before 17); right derived values lost 5 of 30 (before 15; bar 6). Reported to the lead, who reviews 54b before 54c is built.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
