@@ -944,6 +944,10 @@ public enum BrainDayCare {
     static func given(_ sentenceIn: String, day: Set<String>, his: Set<String>, own: Bool = false) -> Bool {
         let sentence = sentenceIn.replacingOccurrences(of: "’", with: "'", options: .literal)
         if BrainRules.dayHers.found(BrainRules.dayAside.sub(sentence, " ")) { return false }
+        var day = day
+        if sentence.unicodeScalars.contains("?") && BrainRules.dayRealAsk.found(sentence) {
+            for word in BrainRules.dayAfterYour.findall(sentence) { day.subtract(BrainWords.stems(word)) }
+        }
         let shared = BrainWords.stems(sentence).intersection(day).subtracting(his).subtracting(BrainRules.dayCare)
             .subtracting(BrainRules.dayMealAsk.found(sentence) ? BrainRules.dayMeals : [])
         if shared.isEmpty { return false }
@@ -957,7 +961,7 @@ public enum BrainDayCare {
         if BrainRules.dayAsksHim.found(sentence) && !own { return true }
         if !BrainRules.dayHis.found(sentence) { return false }
         return shared.count >= 2 || (shared.count == 1 && (sentence.unicodeScalars.contains("?") || BrainRules.dayAboutHim.found(sentence)
-            || BrainRules.dayToldHim.found(sentence)))
+            || BrainRules.dayToldHim.found(sentence) || BrainRules.dayGotHim.found(sentence)))
     }
 
     static func ownDay(_ sentenceIn: String, day: Set<String>) -> Bool {

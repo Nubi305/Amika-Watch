@@ -197,3 +197,15 @@ def test_a_suggestion_of_two_things_or_about_him_is_still_her_day(text):
     if len(day_care.stems(text) & day) == 1:
         assert re.search(r"\byou're\b", text)  # about him as he is now
     assert day_care.given(text, day, frozenset())
+
+
+@pytest.mark.parametrize("text", ["Is your room warm enough?", "How was your dinner?", "Is your lamp too bright?",
+                                  "Do you need your blanket?"])
+def test_his_own_thing_after_your_in_a_real_question_is_his(text):
+    assert not day_care.given(text, day_care.day_words(SCENES, NIGHT) | {"blanket"}, frozenset())
+
+
+@pytest.mark.parametrize("text", ["Your room is dim now, isn't it?", "Your lamp's on, right?",
+                                  "You've got the small lamp on.", "You have got your pyjamas on already."])
+def test_her_thing_put_on_him_as_a_statement_or_present_state_still_goes(text):
+    assert day_care.given(text, day_care.day_words(SCENES, NIGHT), frozenset())

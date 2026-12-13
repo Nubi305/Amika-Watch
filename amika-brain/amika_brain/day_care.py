@@ -21,6 +21,9 @@ meal asked after is his care, not her day ("Have you had dinner?", as "Did you e
 thing he might do, opening in a closed form (could you, can you, why don't you, how about, maybe, try, would you,
 want to), is his ("Could you sit for five minutes with some water?"), while two of her things or a line about him
 as he is still go ("Maybe you're still in the bath?").
+
+Round H2: in a real question (opening with an auxiliary or a wh-word) the word right after "your" is his own thing
+("Is your room warm enough?", "How was your dinner?"); "You've got the small lamp on." is her thing put on him.
 """
 from __future__ import annotations
 
@@ -65,6 +68,18 @@ rest rests rested resting drink drinks drinking drank drunk""".split()))
 # volumes today." (one of her things in it is enough, as in a question)
 _TOLD_HIM = re.compile(r"^\W*(?:(?:and|so|oh|ah|hey|look)\W+)*you\s+(?:\w+ed|had|made|bought|ate|got|went|took|saw|did|"
                        r"found|read|wrote|drank|sat|ran|woke|slept)\b", _I)
+# round H2: present state put on him in a closed form: "You've got the small lamp on." (one of her things is enough)
+_GOT_HIM = re.compile(r"^\W*(?:(?:and|so|oh|ah|hey|look)\W+)*you(?:'ve| have) got\b", _I)
+# round H2 (D-422, precision first): in a real question, one opening with an auxiliary or a wh-word, the one word
+# right after "your" in the question's opening (the opener and at most two words, then "your") is his own thing, not
+# her day's: "Is your room warm enough?", "How was your dinner?"; further on it stays hers ("Did you sleep in, or did
+# your body wake at the usual time?"), and a statement with a tag ("Your lights are off, aren't they?") still says
+# her day
+_REAL_ASK = re.compile(r"^\W*(?:(?:so|and|oh|hey|well)\W+)?(?:is|are|was|were|am|do|does|did|have|has|had|can|could|will|"
+                       r"would|should|shall|how|what|when|where|which|who|whose|why)\b", _I)
+_AFTER_YOUR = re.compile(r"^\W*(?:(?:so|and|oh|hey|well)\W+)?(?:is|are|was|were|am|do|does|did|have|has|had|can|could|"
+                         r"will|would|should|shall|how|what|when|where|which|who|whose|why)\b(?:\W+[\w']+){0,2}?\W+your\s+"
+                         r"([A-Za-z][\w'-]*)", _I)  # in the question's opening: "Is your room", "How was your dinner"
 # round H: everyday care asked of him is never her day: "Have you had dinner?", "Did you have lunch?", "Have you eaten
 # breakfast?" beside "Did you eat yet?"; the meal is his own, so its word is dropped from what the line shares with her day
 _MEAL_ASK = re.compile(r"\b(?:have|did|had)\s+you\s+(?:had|have|eaten|eat|got|get)\s+(?:(?:your|any|some)\s+)?"
@@ -121,6 +136,8 @@ def given(sentence: str, day: frozenset[str], his: frozenset[str], own: bool = F
     sentence = sentence.replace("’", "'")
     if _HERS.search(_ASIDE.sub(" ", sentence)):
         return False
+    if "?" in sentence and _REAL_ASK.search(sentence):
+        day = day - frozenset().union(*(stems(word) for word in _AFTER_YOUR.findall(sentence)))
     shared = (stems(sentence) & day) - his - _CARE - (_MEALS if _MEAL_ASK.search(sentence) else frozenset())
     if not shared:
         return False
@@ -140,7 +157,7 @@ def given(sentence: str, day: frozenset[str], his: frozenset[str], own: bool = F
     # two of her day's words, or one in a question ("Did you see the kite?") or in a line about him as he is now
     # ("You're making tea."): "Drink some water, you look pale." shares only "water" with her kitchen and is his advice
     return len(shared) >= 2 or (len(shared) == 1 and ("?" in sentence or bool(_ABOUT_HIM.search(sentence))
-                                                     or bool(_TOLD_HIM.search(sentence))))
+                                                     or bool(_TOLD_HIM.search(sentence)) or bool(_GOT_HIM.search(sentence))))
 
 
 def _own(sentence: str, day: frozenset[str]) -> bool:
