@@ -964,7 +964,7 @@ A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output fi
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
 
-**Superseded 2026-12-13:** replaced by F-tools-1605 (from branch claude/v15-phone-ship)
+**Retired 2026-12-13:** Duplicate of E170, which carries the same chained-sleep finding.
 
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["722d2df1:L8277 agent","722d2df1:L8278 tool","722d2df1:L10700 agent","722d2df1:L10558 agent","722d2df1:L14762 tool","722d2df1:L14088 agent"],"missed":["2026-12-12 known_failure"],"by":["claude-code"]} -->
 
@@ -1016,3 +1016,31 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 **Superseded 2026-12-13:** replaced by F-tools-2403 (from branch claude/v15-ways-in)
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["5e21f526:L6767 agent","5e21f526:L6769 tool"],"by":["claude-code"]} -->
+
+## F-tools-97200 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained `sleep 20; cd…
+
+**Retired 2026-12-13:** Duplicate of E170, which carries the same chained-sleep finding. (F-tools-17706, from branch claude/v15-phone-turn)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["01e77706:L3806 agent","01e77706:L3807 tool","01e77706:L6022 agent","01e77706:L6023 tool"],"by":["claude-code"]} -->
+
+## F-tools-17705 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-1605.
+
+**Retired 2026-12-13:** Duplicate of E170, which carries the same chained-sleep finding.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["claude-code"]} -->
+
+## F-tools-17706 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-97200.
+
+**Retired 2026-12-13:** Duplicate of E170, which carries the same chained-sleep finding.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["claude-code"]} -->

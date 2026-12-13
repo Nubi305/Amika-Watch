@@ -767,3 +767,8 @@ After a comment-only Swift edit, check_all's evals pytest failed with "1 failed,
 Running `swift test --filter TW2DOfflineTests` in a background shell without `export PATH=/opt/swift/usr/bin:$PATH` failed with '/bin/bash: line 71: swift: command not found'. Fixed by prefixing PATH=/opt/swift/usr/bin:$PATH on the command.
 
 <!-- librarian {"since":"2026-12-12","evidence":["8072da25:L11085 agent","8072da25:L11100 tool","8072da25:L11109 agent"],"by":["claude-code"]} -->
+
+## F-build-17701 AmikaCore full swift test on the current branch: 2,875 tests in 518 suites
+Full `swift test --package-path AmikaCore --skip-build` on the Linux PC passed with 2,875 tests in 518 suites, in 111 to 120 s (run in the background; a foreground wait goes past the Bash limit). The suite is larger than F-build-03's 1,234 tests.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19506 tool","722d2df1:L19605 tool","722d2df1:L19638 tool"],"by":["claude-code"]} -->

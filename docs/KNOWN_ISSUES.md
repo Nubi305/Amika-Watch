@@ -298,7 +298,40 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   before the wipe (49-3): it reaches the Watch just before delete_all, and the Watch's own wipe takes it off the screen
   at once; a copy after that matches no turn and is not shown (by reading, round 51). No fixed line sent during a wipe
   is written to the iPhone's kept-reply file (reviewer 51-4). If its one send fails, the Watch's request for it, or
-  the whole text sent when the Watch is away, brings that line again, and only that line (reviewer 53-C).
+  the whole text sent when the Watch is away, brings that line again, and only that line (reviewer 53-C). A Watch Talk
+  first heard during a wipe gets the fixed line once: at its last chunk, or 5 s after the last of it was heard if its
+  last chunk is lost, even if the wipe has ended by then (the late line then); later chunks of it get nothing (lead's
+  ruling on find 1, sha 2). A Talk from before the wipe whose chunks come after it is remembered for 60 s after its
+  last chunk (WatchTurnDoor.droppedFor), then forgotten at the next Watch message or 0.5 s check (find 2). The door's
+  FinishedTalks, its 5 s clocks and wipeStartedAt live in memory only: not reachable today (the Watch sends by
+  sendMessage, nothing survives a relaunch); becomes reachable if a queued transfer is ever used for a Talk.
+  One fixed line per Watch turn id, whatever the order: a turn answered by wipeAssemblers' late line, its last chunk,
+  a Stop or a timeout gets nothing from the 5 s clock, and a turn the clock answered has nothing left for
+  wipeAssemblers (reviewer 59-1). What is not measured about all of this (reviewer 59, the whole of it):
+  (a) PhoneModel's glue (handle, checkAssemblers, refuseDuringWipe, an answer's stages, the wipe's) is run by no test
+  anywhere: on Linux, tests run the door (WatchTurnDoor) and a hand-written replay of that glue
+  (WatchTurnInterleavingTests), and pin PhoneModel's lines as text; no iPhone UI test drives a Watch Talk (the
+  simulator job runs no Watch). (b) The 5 s line and the 60 s age hang on the app's 0.5 s timer: while the app is
+  suspended (locked phone, background) it does not fire, and the line comes at the next wake. (c) "Said before the
+  wipe" compares the Watch's clock (its stamp on a message) with the iPhone's; the difference between the two is not
+  measured. (d) The door's new times use the wall clock (Date), so a clock change moves the line and the age
+  (reviewer 59-4). A monotonic clock is a small change: the `at:` values PhoneModel hands the door, on five lines
+  (chunk, add, talkStart, the timer's `now` for poll and refusedDue, wipeAssemblers), would read
+  ProcessInfo.systemUptime instead, while wipeStartedAt and the Watch's stamps stay wall-clock; not built (more than
+  three lines), and systemUptime does not count the time the phone sleeps; it stays unbuilt for now (lead). (e) What
+  the Watch shows when a fixed line arrives after it has given up on the turn (40 s, Retry): not checked. (f) A Talk
+  from before the wipe whose chunk the iPhone asked for during it: the Watch's resend is stamped with its send time,
+  after the wipe began, so its stamp does not say "before the wipe". Since reviewer 63-1 the door still drops it: the
+  Talks the wipe dropped stay dropped for WatchTurnDoor.droppedFor after the last run ends (60 s:
+  TalkMachine.giveUpAfter, 40 s, + 20 s; counted from the first door event after the end, the 0.5 s timer's at the
+  latest while the app runs), so no chunk of one is taken and no audio of one is handed out; its last chunk gets 49-3's
+  late line once. As a second fence, answerAudio returns before anything (no busy notice ended, no report opened) for
+  a turn the wipe fenced (gone(id)). After those 60 s a resend of such a Talk would be taken as a new one, and the
+  fence (WatchReplyFence, 64 ids) is then what stops her answering it. By reading, a Watch resend cannot come that
+  late: the Watch resends only for its current Talk (WatchViewModel: chunkMissing where id == talkId), and its own
+  wipe, which the iPhone sends at the end of its run, empties talkId; a resend sent just before that and delivered
+  more than 60 s later is not measured (sendMessage delivers or fails; how late it can deliver is not measured). Linux tests that cover the door: WatchTurnInterleavingTests, WatchTurnDoorOneLineTests,
+  WatchTurnDoorMoveTests, Round42/46/48/49WipeTests, Round52KeptReplyTests, Round53FixedLineAgainTests.
 - **Ways in: a bare amika://crisis link shows the self-harm card** (by reading). A link typed or tapped from outside
   carries no verdict, so the card it shows (AppNavigator.crisisCard) is the self-harm one with the person's country. A
   flagged Ask or Tell carries its own verdict in-process and shows its own card (harm to others has its own).

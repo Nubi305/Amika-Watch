@@ -159,3 +159,8 @@ Merging origin/claude/epic-brown-wgr4lg (35a8ad6e) into claude/v15-phone-ship fa
 Merging the lead (b3734078) into claude/v15-phone-eval conflicted only in `memory/REPORT.md`, a file the notes tool generates. Worked: `git checkout --theirs memory/REPORT.md && git add memory/REPORT.md memory && git commit`. Expect the same conflict on later lead merges.
 
 <!-- librarian {"since":"2026-12-12","evidence":["8072da25:L12703 tool","8072da25:L12710 tool","8072da25:L12718 agent"],"by":["claude-code"]} -->
+
+## F-merge-17703 Merging the lead's branch into claude/v15-phone-turn can hit an add/add conflict in memory/REPORT.md
+Merging origin/claude/epic-brown-wgr4lg (lead b3734078) into claude/v15-phone-turn gave `CONFLICT (add/add): Merge conflict in memory/REPORT.md`, with `Automatic merge failed`. Resolved with `git checkout --theirs memory/REPORT.md` (the lead's copy), then `git add` and git commit --no-edit (unverified); the merge is 7297fe9d.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17881 tool","722d2df1:L17885 agent","722d2df1:L17887 tool"],"by":["claude-code"]} -->

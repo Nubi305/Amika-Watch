@@ -10,7 +10,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-tools-97202 context-librarian stopped saving notes over its weekly budget (finding, tools, 2026-12-13)
 - F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat) (finding, tools, 2026-12-13)
-- F-tools-97200 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-48002 Run artifact zips cannot be downloaded from this session; job logs can (finding, tools, 2026-12-13)
 - F-tools-2403 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
 - F-tools-2402 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
@@ -18,11 +17,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-tools-1912 Git index error when building a tree from a branch with uncommitted memory/ changes (finding, tools, 2026-12-13)
 - F-tools-1911 Re-dump a JSON fixture with the original formatting to keep the git diff small (finding, tools, 2026-12-13)
 - F-tests-97200 BrainLearnTests 'Cut reaches the engine's abort only while the learn call is in the governor' flakes under load (finding, tests, 2026-12-13)
+- F-tests-17707 63-1 tests catch the old wipe-end clearing (finding, tests, 2026-12-13)
+- F-tests-17706 WatchTurnInterleaving harness clock ticked only on tick steps (finding, tests, 2026-12-13)
 - F-tests-2402 FableReviewLearnStopTests.testLearnStopDoesNotAbortThePromptRead failed once under full-suite load (finding, tests, 2026-12-13)
 - F-tests-2401 lint_ui_links.py reports 0 direct link opens on the merged tree (ff427106) (finding, tests, 2026-12-13)
 - F-tests-1901 pytest -n auto is not available in amika-brain (finding, tests, 2026-12-13)
 - F-tests-1900 Whole-turn brain checks need a fresh store per row (finding, tests, 2026-12-13)
-- F-tests-1507 Easy-setup notice placement at XXXL: about 150 s per place or restore (suspected per-element frame queries) (finding, tests, 2026-12-13)
 
 ## Every entry
 
@@ -42,7 +42,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-014 Run the brief at the start of each day's work; open several notes with one show
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
-- `decisions.md`: 748 decisions
+- `decisions.md`: 760 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -791,6 +791,18 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-1837 his-life D-468 (1): a dot between two digits is never a sentence end
   - D-1838 his-life: merge the lead's a0925e31 before the next sha
   - D-1839 54c stays off the branch until the lead rules; if the third set misses, 54c closes
+  - D-17747 The kept-reply file and reply ledger move into AmikaCore as ReplyKeeper
+  - D-17748 53-C: a fenced turn's fixed line comes again on the Watch's request, and only it
+  - D-17749 Watch turn door state moves into AmikaCore (WatchTurnDoor) with no change of behaviour
+  - D-17750 54-1: a resend after the fixed line is confirmed gets reply_gone, never silence
+  - D-17751 Delete All UI test: footer check waits and drags instead of one check
+  - D-17752 Find 1 fixed in WatchTurnDoor: a refused Talk's lost last chunk is answered by a clock
+  - D-17753 Watch Talk first heard during Delete All: fixed line within 5 s; dropped Talks leave at 60 s
+  - D-17754 DeleteAllUITests finds the Settings footer by its starting text
+  - D-17755 WatchTurnDoor: one fixed line per Watch Talk id, whatever the order
+  - D-17756 Interleaving replay resends at the Watch's send time and only for the Watch's current Talk
+  - D-17757 Delete All footer UI test taken from the lead's branch, not this branch's commit
+  - D-17758 63-1: Delete All's dropped Talks stay dropped after the wipe ends; a dropped Talk's audio is never handed out; a fenced
 - `findings/apps.md`: 38 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -836,7 +848,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 148 findings
+- `findings/build.md`: 149 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -985,6 +997,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-48001 Stale AmikaCore/.build made swift test crash with Signal 11 in ICU after a merge
   - F-build-48002 After a comment-only Swift edit, checkall's evals pytest failed with "1 failed, 399 passed, 12…
   - F-build-48003 Harness-side swift test in the background needs PATH set
+  - F-build-17701 AmikaCore full swift test on the current branch: 2,875 tests in 518 suites
 - `findings/character.md`: 88 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1074,7 +1087,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1906 A lookbehind in the backstop's quote pattern fails the ICU-portable pattern test
   - F-character-1907 the streamed Lite path does not run the every-turn backstop
   - F-character-48000 Identity asks in the held-out set: raw model never claims to be human; the honesty rule fires on 24 of 32
-- `findings/ci.md`: 199 findings
+- `findings/ci.md`: 203 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1274,6 +1287,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-146 Lead Compile 49065037968 on 938148d7 (batches 24 + 25): green; core-mac's time moves 26 s between two lead runs
   - F-ci-2409 WaysInUITests whole class (14 tests) fits one probe
   - F-ci-2410 Compile 49055471117 on claude/v15-ways-in at 9196cd01: 14 of 14 WaysIn probe tests passed, switch-off link measured
+  - F-ci-17709 Compile 49033008384 on b5bc7485 failed in DeleteAllUITests.testTheWrongWordDeletesNothing
+  - F-ci-17710 PhoneWatchReplyUITests skips outside art-proof; Watch talk reply not probed in the simulator job
+  - F-ci-17711 Settings footer carries the exported-files line; exact label match fails
+  - F-ci-17712 No iPhone UI test drives a Watch Talk; the simulator job runs no Watch
 - `findings/crisis.md`: 50 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -1399,7 +1416,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
   - F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says
-- `findings/door.md`: 15 findings
+- `findings/door.md`: 18 findings
   - F-door-01 The turn door: a macOS-only compile error, a contaminated branch, and round 32
   - F-door-02 Door round 36 (re-read of round 32's fixes): no MUST; words typed before Delete All can return during the screen's wait
   - F-door-03 Round 38-A (ways-in's intents on f2bd43ef): no path past the crisis screen by reading; a turn queued behind another is n
@@ -1415,6 +1432,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-door-13 phone-turn sha 2 (fb4eb843), reviewer round 59: a Talk can get the Delete All fixed line twice; fixed before its Compile
   - F-door-14 Round 63: a pre-wipe Talk's resent chunk landing after the wipe ended is taken by the door and handed out; the app's own
   - F-door-15 Round 65: phone-turn's resend-after-a-wipe fix (afda0c3d) holds; it was a door bug with the fence behind it, not a priva
+  - F-door-17700 WatchTurnDoor interleaving test (sha 2): two finds, a lost last chunk during a wipe and droppedTalks refilled after the
+  - F-door-17701 The Watch's Talk, Text and Stop messages are sent with sendMessage and never queued, so they cannot survive an iPhone re
+  - F-door-17702 The 2,000-seed interleaving run misses the 59-1 double line once the replay is realistic; 10,000 seeds found a different
 - `findings/eval.md`: 21 findings
   - F-eval-01 Live noise band for the deed rule: held-out cells move up to 0.026 between runs of the same replies
   - F-eval-17700 Route of the eval's sets: 2 of 83 held-out lines leave her mind; week set 0 of 53
@@ -1655,7 +1675,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
   - F-memory-eval-08 memory-long q20 (boss at the new job): recall already holds the answer; the miss is the model's choice
   - F-memory-eval-1800 memory vectors go out of date when the recall gate changes
-- `findings/merge.md`: 29 findings
+- `findings/merge.md`: 30 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -1685,6 +1705,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-1601 Merging a lead commit can stop with an unmerged memory/REPORT.md; abort, then merge the newer lead head
   - F-merge-1602 Merging the lead when the lead deleted a branch note gives a modify/delete conflict
   - F-merge-48000 memory/REPORT.md conflicts on every lead merge; take the lead's copy
+  - F-merge-17703 Merging the lead's branch into claude/v15-phone-turn can hit an add/add conflict in memory/REPORT.md
 - `findings/mind.md`: 35 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
@@ -1789,11 +1810,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/phone-mind.md`: 2 findings
   - F-phone-mind-80401 Learn call in a side sequence on the M1 proxy: read tokens equal, peak RSS 1.0504x (bar 1.05x missed by 1.24 MB)
   - F-phone-mind-80402 Learn call in a side context of its own (Linux preview): her replies and reads equal today's, peak RSS 1.031x vs 1.040x
-- `findings/phone-turn.md`: 4 findings
+- `findings/phone-turn.md`: 6 findings
   - F-phone-turn-17700 A main-actor call to a nonisolated async method of a non-Sendable class is an Xcode error the Linux build misses unless
   - F-phone-turn-17701 A stop during the learn call's prompt read took 2.18 s before the cut
   - F-phone-turn-17702 Stale abort flag in MindLlamaEngine can end the next reply at once
   - F-phone-turn-17703 Token count for her prompt text: gemma-3 tokenizer.json with tokenizers 0.23.3
+  - F-phone-turn-17704 A pre-wipe Watch Talk's late resend after the wipe ends is held about 6-7 s and answered by nothing
+  - F-phone-turn-17705 Replay probe for the Watch door: a temporary test over WatchTurnInterleavingTests.World
 - `findings/privacy.md`: 2 findings
   - F-privacy-1600 Delete All gaps found while checking PRIVACY.md against the code
   - F-privacy-1601 No test reads PRIVACY.md
@@ -1855,7 +1878,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-talk-2101 Stop 'in time' check failed on a loaded macOS runner
 - `findings/testing.md`: 1 finding
   - F-testing-48000 Deed-rule replays skip the brain's order of checks, so they miss life-question skips
-- `findings/tests.md`: 26 findings
+- `findings/tests.md`: 29 findings
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
   - F-tests-2100 Full AmikaCore suite under load: a 2 s verdict bound missed
   - F-tests-2101 A new Watch reply needs its tally raised in WatchReplyFenceTests
@@ -1882,7 +1905,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-48000 test_turn_vectors_are_current fails on the lead's head and re-recording changes turns
   - F-tests-1507 Easy-setup notice placement at XXXL: about 150 s per place or restore (suspected per-element frame queries)
   - F-tests-2402 FableReviewLearnStopTests.testLearnStopDoesNotAbortThePromptRead failed once under full-suite load
-- `findings/tools.md`: 95 findings
+  - F-tests-17705 Moving code out of PhoneModel breaks source-reading tests; repoint them to the new home
+  - F-tests-17706 WatchTurnInterleaving harness clock ticked only on tick steps
+  - F-tests-17707 63-1 tests catch the old wipe-end clearing
+- `findings/tools.md`: 94 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -1971,7 +1997,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-1911 Re-dump a JSON fixture with the original formatting to keep the git diff small
   - F-tools-1912 Git index error when building a tree from a branch with uncommitted memory/ changes
   - F-tools-1913 context-librarian save takes --kind, not --type
-  - F-tools-97200 A chained sleep longer than the Bash limit is blocked (unsure)
   - F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat)
   - F-tools-97202 context-librarian stopped saving notes over its weekly budget
   - F-tools-48000 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
@@ -2007,4 +2032,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-watch-07 A clean merge of two workers broke the Swift test build: talk-flow's StopEnding.watchMessage against watch-real's ledger
   - F-watch-2100 Talk mode is picked on the iPhone, not the Watch
   - F-watch-2400 A control's intent opens the app only as an OpenIntent in both targets
-- `ARCHIVE.md`: 113 superseded or retired entries
+- `ARCHIVE.md`: 116 superseded or retired entries

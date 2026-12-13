@@ -1084,3 +1084,23 @@ On Compile 49044898314 the 14 WaysInUITests tests took about 281 s in all (longe
 Compile 49055471117 on claude/v15-ways-in at 9196cd01: success. All 14 AmikaPhoneUITests.WaysInUITests passed in 277.602 s total (about 8 min for the probe step including the build). Card switch-off test testTheCrisisLinkShowsItsCardWithTheCardSwitchedOff passed in 19.039 s; MEASURE ways-in crisis-card-off link-card-gone-at-done=true. amika://crisis still showed its card in the same app process; Done took it away. No crash report (CRASH-NONE). Swift on the Mac: 'Test run with 2890 tests in 525 suites passed after 204.334 seconds'. Why: ways-in round 57 follow-up, the probe for the card switch-off and the 14 WaysIn tests.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4166 tool","8bf8fdb8:L4171 tool","8bf8fdb8:L4189 agent","8bf8fdb8:L4209 tool"],"by":["claude-code"]} -->
+
+## F-ci-17709 Compile 49033008384 on b5bc7485 failed in DeleteAllUITests.testTheWrongWordDeletesNothing
+The Compile run failed on a footer `.exists` check with no wait in DeleteAllUITests.testTheWrongWordDeletesNothing. Rounds 49-53 changed no view, so the view was not the cause. The result was reported to the lead and nothing was re-dispatched.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-17710 PhoneWatchReplyUITests skips outside art-proof; Watch talk reply not probed in the simulator job
+PhoneWatchReplyUITests skips outside the claude/v15-art-proof branch, so the Watch talk reply cannot be probed in the simulator job. Not measured on the Watch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-17711 Settings footer carries the exported-files line; exact label match fails
+The Delete All footer is `DeleteAll.confirmation + " " + DeleteAll.exportedFiles` (AmikaPhone/Views/PhoneViews.swift, since 4e006219). Any UI test that matches the D-29 text with an exact label never finds it; use BEGINSWITH. Seen in Compile 49043247179 on 27d7d7f2 (apple job, testTheWrongWordDeletesNothing).
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19551 tool","722d2df1:L19540 tool","722d2df1:L19526 tool"],"by":["claude-code"]} -->
+
+## F-ci-17712 No iPhone UI test drives a Watch Talk; the simulator job runs no Watch
+No test in AmikaPhoneUITests sends talk_request: OnboardingUITests uses -AmikaUITestWatchFace, ResilienceUITests uses -AmikaUITestWatchLinkFailed, and PhoneWatchReplyUITests is Gmail dictation. So the Delete All rules for a Watch Talk are covered by the Linux tests only, and the Compile probe can only check that DeleteAllUITests passes and the app still builds.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19702 agent","722d2df1:L19703 tool","722d2df1:L19711 tool","722d2df1:L19722 agent"],"by":["claude-code"]} -->

@@ -5180,3 +5180,90 @@ Why a third fresh set is needed: the draft was written against the first set of 
 Why the draft missed: most wrong values were bare noun phrases with no question word and no "?" (such as "gym locker combo"), and "again" in "Mira's wedding date again?" blocked the check; general answers changed because the check opened on a noun with no article, a lower-case famous name, a conversion, and "in the world" questions.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10840 agent","3534add4:L10864 tool"],"by":["claude-code"]} -->
+
+## D-17747 The kept-reply file and reply ledger move into AmikaCore as ReplyKeeper
+Decision: The reply ledger and the kept-reply file (PrivateFiles.replyKept) move from PhoneConnectivityManager into AmikaCore's ReplyKeeper (AmikaCore/Sources/AmikaCore/ReplyParts.swift). PhoneConnectivityManager holds `keeper` and no longer reads or writes the file itself.
+Why: the lead's round 52 ask, after round 51, with no change of behaviour: a Linux test can then run the manager's own reads and writes of the kept-reply file and a whole Delete All. The code comment says the same (L17719, L17725).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17719 agent","722d2df1:L17725 agent","722d2df1:L17739 agent"],"by":["claude-code"]} -->
+
+## D-17748 53-C: a fenced turn's fixed line comes again on the Watch's request, and only it
+Decision: the iPhone remembers which fixed line each fenced turn got (ReplyKeeper / ReplyParts.swift). When the Watch asks again (resume) or the Watch is away and the whole text is sent, that line is sent again. Nothing else of the old turn is delivered. Delete All clears the memory.
+Why: the reviewer's 53-C: the fixed line was one-shot; a resend request went through the fence, so a failed sendMessage left the Watch with silence. The test in Round53FixedLineAgainTests showed the gap.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L17959 agent","722d2df1:L17974 agent","722d2df1:L18007 agent","722d2df1:L18053 tool","722d2df1:L18059 agent"],"by":["claude-code"]} -->
+
+## D-17749 Watch turn door state moves into AmikaCore (WatchTurnDoor) with no change of behaviour
+Decision: Watch turn door state moves into AmikaCore (WatchTurnDoor) with no change of behaviour
+Decision: refusesTurns, droppedTalks, finishedTalks, assemblers and the wipe marks move from AmikaPhone/Models/PhoneModel.swift into AmikaCore/Sources/AmikaCore/WatchTurnDoor.swift. PhoneModel keeps every call site and side effect. Done in two shas: sha 1 is the move alone (pushed at 58ae4209, after gate check90 exit 0); sha 2 adds scripted and seeded interleaving tests on Linux (draft in scratchpad, not committed, waiting on the lead's ruling on the two finds in F-door-17700). The door property is named `watchDoor`.
+Why: the lead's request after round 53 (cross-session message, L18084): Linux tests should drive every interleaving of Watch Talks, Texts, Stops and Delete Alls, since the iPhone app cannot compile on Linux.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L18084 tool","722d2df1:L18091 agent","722d2df1:L18127 agent","722d2df1:L18171 agent","722d2df1:L18186 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## D-17750 54-1: a resend after the fixed line is confirmed gets reply_gone, never silence
+Decision: ReplyKeeper.fixedLineAgain returns nil when the ledger says the turn is gone, so the manager answers reply_gone (the Watch ends the turn) and not silence. Test: aResendAfterTheConfirmGetsGoneNotSilence in Round53FixedLineAgainTests; the Round52 Link replica now records gone.
+Why: the lead's reviewer NIT (54-1): "gone", not silence, after the confirm.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19067 agent","722d2df1:L19073 agent","722d2df1:L19079 agent","722d2df1:L19094 agent","722d2df1:L19104 agent"],"by":["claude-code"]} -->
+
+## D-17751 Delete All UI test: footer check waits and drags instead of one check
+Decision: the footer check in DeleteAllUITests waits up to 5 s, then makes up to 3 small drags (press and drag from 0.7 to 0.5 of the height), each followed by a wait, instead of one check after the swipes.
+Why: Compile 49033008384 failed in DeleteAllUITests.testTheWrongWordDeletesNothing; the footer sits below the button in a lazy list.
+Rejected: a full slow swipeUp, because a full swipe could push the Delete All button off screen before the next tap.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19041 agent","722d2df1:L19052 agent","722d2df1:L19058 agent"],"by":["claude-code"]} -->
+
+## D-17752 Find 1 fixed in WatchTurnDoor: a refused Talk's lost last chunk is answered by a clock
+Decision: a Talk first seen during Delete All gets its fixed line once when its last chunk has not come in time. WatchTurnDoor keeps the clock (refusedDue(at:) (unverified)), and PhoneModel.checkAssemblers polls it every 0.5 s and calls refuseDuringWipe. The door's `chunk` and `wipeAssemblers` take an `at:` time. Sha 2's lead ruling is still pending on the two finds.
+Why: find 1 of F-door-17700: a Talk begun during Delete All whose last chunk is lost is never answered, and the Watch gives up only after TalkMachine.giveUpAfter (40 s).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19203 agent","722d2df1:L19206 agent","722d2df1:L19217 agent"],"by":["claude-code"]} -->
+
+## D-17753 Watch Talk first heard during Delete All: fixed line within 5 s; dropped Talks leave at 60 s
+Decision: WatchTurnDoor gives a Watch Talk first heard while Delete All runs its fixed line once, within 5 s counted from the last time the iPhone heard it (talk_start or a chunk). If the wipe has ended, the after-wipe line goes instead. A dropped Talk is forgotten 60 s after its last chunk (droppedFor = TalkMachine.giveUpAfter + 20). The door's FinishedTalks, its clocks and wipeStartedAt stay in memory only.
+Why: the lead's find 1 (MUST): a Talk whose last chunk was lost during a wipe got 40 s of silence then Retry; and find 2: droppedTalks never emptied after a wipe (commit fb4eb843 message, L19512).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19512 agent","722d2df1:L19419 agent","722d2df1:L19405 agent"],"by":["claude-code"]} -->
+
+## D-17754 DeleteAllUITests finds the Settings footer by its starting text
+Decision: the footer check in testTheWrongWordDeletesNothing uses label BEGINSWITH the D-29 confirmation text, not an exact label match (commit 01a2d9e2).
+Why: Compile 49043247179 failed with `XCTAssertTrue failed - the footer shows the D-29 text` at DeleteAllUITests.swift:127; the footer is D-29 plus the exported-files line since 4e006219, so an exact match never matches. Waiting longer could not fix it.
+Rejected: waiting longer for the exact label (the wait was already in place).
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19526 tool","722d2df1:L19530 agent","722d2df1:L19551 tool","722d2df1:L19610 agent","722d2df1:L19621 agent"],"by":["claude-code"]} -->
+
+## D-17755 WatchTurnDoor: one fixed line per Watch Talk id, whatever the order
+Decision: WatchTurnDoor.refusedDue drops any id already in `finished` from `refusing`, and clears `assemblers[id]` when its 5 s line goes, so the line for a Talk is handed out once whichever of the 5 s clock or wipeAssemblers answers first.
+Why: reviewer round 59-1: a Talk could be on the 5 s clock and in assemblers at once, so Delete All could give it a second line; a test found the reverse order too.
+Rejected: not stated.
+Why: `refusedDue` skips any id already in `finished`, which covers every place `finished` gains an id.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19766 agent","722d2df1:L19782 agent","722d2df1:L19806 agent","722d2df1:L19807 agent","722d2df1:L19812 tool","722d2df1:L19781 agent"],"by":["claude-code"]} -->
+
+## D-17756 Interleaving replay resends at the Watch's send time and only for the Watch's current Talk
+Decision: the replay stamps a resend with the Watch's send time, resends only for the Watch's talkId, and resends only the chunks the iPhone asked for.
+Why: reviewer round 59-2 asked the replay to follow the Watch's real rule; the Watch resends only for its current talk (WatchViewModel chunkMissing where id == talkId).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19863 tool","722d2df1:L19872 agent","722d2df1:L19878 agent","722d2df1:L19883 tool"],"by":["claude-code"]} -->
+
+## D-17757 Delete All footer UI test taken from the lead's branch, not this branch's commit
+Decision: AmikaPhoneUITests/DeleteAllUITests.swift is taken whole from the lead's branch (b3253c66, merged as 9db25014); this branch's footer commit 01a2d9e2 has no effect.
+Why: the lead had fixed the footer test on its branch, and the lead's Compile 49046635612 passed it; the lead's messages crossed with this branch's push.
+Rejected: not stated.
+Why: the lead had asked this branch not to write its own footer test, because the lead had already fixed the test on its branch, but `01a2d9e2` had already been pushed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19676 agent","722d2df1:L19692 agent","722d2df1:L19722 agent","722d2df1:L19753 agent"],"by":["claude-code"]} -->
+
+## D-17758 63-1: Delete All's dropped Talks stay dropped after the wipe ends; a dropped Talk's audio is never handed out; a fenced
+Decision: after Delete All ends, the dropped Talk ids stay in the door for droppedFor (60 s) counted from the first door event after the last run ends; wipeEnds no longer empties them. A dropped Talk's assembled audio is never handed out to be answered. answerAudio returns for a Watch turn fenced by the wipe before the busy notice ends or a report opens. This changes the wipe-end clearing that D-17753 described.
+Why: the lead's ruling on fable-review-app's round 61 test: a resend of a Talk from before the wipe carries the resend's own send time, so its stamp does not show it came before the wipe, and wipeEnds had emptied the dropped ids, so the door took the resend.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20190 tool","722d2df1:L20203 agent","722d2df1:L20208 agent","722d2df1:L20244 agent","722d2df1:L20260 agent","722d2df1:L20299 tool"],"by":["claude-code"]} -->

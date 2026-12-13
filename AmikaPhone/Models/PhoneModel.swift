@@ -437,7 +437,7 @@ final class PhoneModel {
             // A late resend after the turn finished (review B1): nothing. Said before Delete All, arriving after it
             // (review 13-a, 48-2), or said while it runs (46-1): never a turn, none of it kept, and its last chunk gets
             // the fixed line, not silence (WatchTurnDoor.chunk).
-            switch watchDoor.chunk(chunk) {
+            switch watchDoor.chunk(chunk, at: Date().timeIntervalSince1970) {
             case .finishedAlready, .dropped(refuse: false), .refused(refuse: false):
                 break
             case .dropped(refuse: true), .refused(refuse: true):
@@ -620,6 +620,11 @@ final class PhoneModel {
                 petCancelled()
             }
         }
+        // Sha 2, find 1: a Talk first seen during Delete All whose last chunk never came: the fixed line once, not
+        // 40 s of silence (48-2). The door keeps no audio of it and takes no turn.
+        for talk in watchDoor.refusedDue(at: now) {
+            refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil)
+        }
     }
 
     private func context() -> TalkContext {
@@ -633,6 +638,9 @@ final class PhoneModel {
     private func answerAudio(id: String, sessionId: String, pcm: Data, sampleRate: Int = AudioFormat.uploadSampleRate) async {
         // 42-1, 46-1: a Watch Talk while Delete All runs is not answered by her: the fixed line, so it does not wait
         guard !refusesTurns else { return refuseDuringWipe(id: id, sessionId: sessionId, typed: nil) }
+        // 63-1 (lead): a turn the wipe fenced (from before Delete All) ends no busy notice and opens no report; nothing
+        // of it was transcribed, so there is nothing to screen. The door refuses it too (dropped past the wipe's end).
+        guard !gone(id) else { return }
         busyNotice.turnTaken()  // 48-3: a turn taken on the Watch ends the notice too
         reports.begin(id, .watch)
         watchTurns.begin(id, now: Date())
@@ -1194,7 +1202,7 @@ extension PhoneModel {
         // 48-2: they are dropped (none kept) and its last chunk is answered with the fixed line, not silence.
         // 49-3: one whose last chunk had already come (it waited for a gap) gets nothing more: the late line once, now,
         // before delete_all reaches the Watch.
-        for talk in watchDoor.wipeAssemblers() {
+        for talk in watchDoor.wipeAssemblers(at: Date().timeIntervalSince1970) {
             refuseDuringWipe(id: talk.id, sessionId: talk.sessionId, typed: nil, late: true)
         }
         liteDraft = ""
