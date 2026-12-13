@@ -494,11 +494,11 @@ Rejected: not stated.
 <!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10582 agent","169e526f:L10610 agent"],"by":["claude-code"]} -->
 
 ## D-23626 Crisis hook reaches phone-meaning as a pushed commit on a branch the lead names
-Decision: crisis-reach's hook (commit aed75500, two files) goes to phone-meaning as a commit pushed to a branch the lead names, which phone-meaning cherry-picks. Crisis-reach does not rewrite phone-meaning's files. Status: pending the lead's answer (T-183).
-Why: crisis-reach can only push to its own branch (L10598); the lead had to pick between the two options.
+Decision: crisis-reach's hook (commit `6615ff5e`, on claude/v15-crisis-reach, pushed at `5649bd66`) goes to phone-meaning, which cherry-picks that commit. Crisis-reach does not rewrite phone-meaning's files. Crisis-reach first merged phone-meaning's `a3b46b60` into its own branch (as `a8bb3199`), so the hook sits on top of it. Status: the sha was sent to the lead and phone-meaning at L10856; phone-meaning's cherry-pick and Compile are pending (T-183).
+Why: crisis-reach can only push to its own branch (L10598); the lead chose this order at L10870 ('merge a3b46b60 into your own branch, your hook commit on top, send phone-meaning and me that commit's sha').
 Rejected: phone-meaning writing the hook itself (option a in the message to the lead); crisis-reach's preferred option was (b).
 
-<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10598 agent","169e526f:L10599 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["169e526f:L10598 agent","169e526f:L10599 tool","169e526f:L10822 tool","169e526f:L10827 tool","169e526f:L10854 tool","169e526f:L10856 agent","169e526f:L10870 agent"],"by":["claude-code"]} -->
 
 ## F-crisis-23617 Crisis read timing with the real files beside a meaning fill (Linux, not the phone)
 On this Linux PC (4 cores), 300 crisis reads with phone-meaning's real files: alone p50 67.8 ms, p95 97.6 ms, max 124.6 ms. With a meaning fill beside it on the shared gate: p50 66.0 ms, p95 98.7 ms, max 140.6 ms. On a gate of its own: p50 60.6 ms, p95 89.0 ms, max 97.3 ms. Not measured on the phone; the phone's math library spreads work across cores, so the two would compete more there.
@@ -522,3 +522,17 @@ Why: the two journal pair tests fail with the pairing off and pass with it on, s
 On the Mac the context line's crisis mark is set only from the phrase backstop on the turn alone: streaming.py and app.py use backstop.matches(text). The screening model, the guard and the two-turn pair card arrive after her reply. By then her brain has already kept the turn (brain.py _archive), so the Mac learns from a flagged turn. The iPhone is not affected (BrainMemoryStore.keepOrThrow(flagged:)). The lead's claim that a flagged message teaches the Mac nothing is true only for phrase-flagged turns. Written in docs/CRISIS.md and docs/KNOWN_ISSUES.md; the fix is left to the lead.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L10654 tool","169e526f:L10658 agent","169e526f:L10801 agent","169e526f:L10798 agent"],"by":["claude-code"]} -->
+
+## D-23628 Late crisis card: learning from a turn waits for its verdict (settle), with a Bridge-made verdict id
+Decision (plan, pending the lead's yes on the Bridge files, T-184): the Bridge puts a verdict id in the context line only when a crisis screen is configured. amika-brain keeps the turn at once but learns from it only after a `settle` socket event says the verdict was clear (`_archive` in brain.py defers per verdict id; a settle that never comes expires). The settle method is added to bridge/openamika_live.py and the protocol line to bridge/openamika.py.
+Why: the lead asked whether a card that arrives after `_archive` can leave learned facts on the Mac; the answer was yes (a card from the screen's model, the guard or the pair arrives after `_archive`), so the turn was being learned from before its verdict.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L10856 agent","169e526f:L10903 agent","169e526f:L10931 agent"],"by":["claude-code"]} -->
+
+## D-23629 Phone-meaning's encoder shares the shared crisis screen's gate object
+Decision: the app hands phone-meaning's encoder the shared crisis screen's own gate object, not a fresh one. A test that the two gates are the same object guarantees it.
+Why: CrisisScreen creates a fresh gate by default, so an encoder that did not get the shared gate would screen with a different one.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L10865 agent"],"by":["claude-code"]} -->
