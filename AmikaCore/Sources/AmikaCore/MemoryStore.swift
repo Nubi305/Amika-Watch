@@ -722,19 +722,6 @@ public final class MemoryStore: @unchecked Sendable {
         if !(MemoryRules.change.test(text) || cancel) { return false }
         let topic = MemoryRules.stems(text).subtracting(MemoryRules.changeWords).subtracting(cancel ? MemoryRules.cancelWords : [])
         let facts = try self.facts().filter { ["said", "learned", "core"].contains($0.kind) && $0.at < before && !keep.contains($0.key) }
-        if cancel && MemoryRules.cancelIt.test(text)
-            && !facts.contains(where: { !topic.intersection(MemoryRules.stems($0.text)).subtracting(MemoryRules.whenWords).isEmpty }) {
-            let today = day(before).iso
-            let openKeys = Set(try threads().filter { $0.state != "settled" }.map(\.key))
-            let coming = facts.filter { f in
-                guard let on = f.eventOn, !on.isEmpty, on >= today else { return false }
-                return openKeys.contains(f.key)
-            }
-            if coming.count == 1 {  // "it's not happening anymore" with one thing of his coming up
-                try retire(key: coming[0].key, at: before)
-                return false
-            }
-        }
         if topic.isEmpty { return false }
         if cancel {
             let today = day(before).iso
@@ -750,7 +737,7 @@ public final class MemoryStore: @unchecked Sendable {
             }
             if !MemoryRules.change.test(text) { return false }
         }
-        if newDay == nil && !cancel && MemoryRules.delay.test(text) {
+        if newDay == nil && !cancel && (MemoryRules.delay.test(text) || MemoryRules.delayLine.test(text)) {
             let today = day(before).iso
             let coming = facts.compactMap { f -> (Int, MemoryFact)? in
                 guard let on = f.eventOn, !on.isEmpty, on >= today else { return nil }
@@ -778,6 +765,10 @@ public final class MemoryStore: @unchecked Sendable {
         let old = best[0]
         if let on = old.eventOn, !on.isEmpty, let newDay, newDay.iso != on, !cancel, on >= day(before).iso {
             try moveEvent(old, to: newDay, at: before)
+            return true
+        }
+        if !cancel, let on = old.eventOn, !on.isEmpty, on >= day(before).iso, MemoryRules.delayLine.test(text) {
+            try undateEvent(old, at: before)  // a delay never retires a thing still to come (F2-2)
             return true
         }
         try retire(key: old.key, at: before)
@@ -837,6 +828,27 @@ public final class MemoryStore: @unchecked Sendable {
     /// Everything the rules find in one message of his: the core facts and the older rules, the people, and what he
     /// told her about his life (with the day of an event), corrections first retiring what they replace.
     @discardableResult
+    /// memory.py `_call_off` (F2-4): a call-off said with "it" and no word of any thing of his, in any sentence of
+    /// the message, retires the one coming event with an open or asked thread.
+    private func callOff(_ userText: String, at: Double) throws {
+        for sentence in MemoryRules.sentences(userText) {
+            guard MemoryRules.cancelIt.test(sentence), MemoryRules.cancel.test(sentence), !MemoryRules.pastCallOff.test(sentence) else { continue }
+            let topic = MemoryRules.stems(sentence).subtracting(MemoryRules.changeWords).subtracting(MemoryRules.cancelWords)
+            let facts = try self.facts().filter { ["said", "learned", "core"].contains($0.kind) && $0.at < at }
+            if facts.contains(where: { !topic.intersection(MemoryRules.stems($0.text)).subtracting(MemoryRules.whenWords).isEmpty }) {
+                continue  // a word of a thing of his: the topic rules read it (`corrects`)
+            }
+            let today = day(at).iso
+            let openKeys = Set(try threads().filter { $0.state != "settled" }.map(\.key))
+            let coming = facts.filter { f in
+                guard let on = f.eventOn, !on.isEmpty, on >= today else { return false }
+                return openKeys.contains(f.key)
+            }
+            if coming.count == 1 { try retire(key: coming[0].key, at: at) }  // "it's not happening anymore"
+            return
+        }
+    }
+
     public func learnFrom(_ userText: String, at: Double? = nil, turnId: String? = nil) throws -> Int {
         lock.lock(); defer { lock.unlock() }
         let at = at ?? clockFunction()
@@ -847,6 +859,7 @@ public final class MemoryStore: @unchecked Sendable {
             if MemoryRules.forget.test(userText) { try forgetThread(at: at) }
             let spoken = try spokenOf(userText, at: at)  // before settling: the threads his words are about
             let settled = try settleFrom(userText, at: at)
+            try callOff(userText, at: at)
             var known = try peopleMap()
             for (name, relation) in MemoryRules.peopleFrom(userText, known: Dictionary(uniqueKeysWithValues: known.items)) {
                 let key = "person:\(MemoryRules.straight(name).lowercased())"
@@ -861,7 +874,7 @@ public final class MemoryStore: @unchecked Sendable {
             let ruled = MemoryRules.sentences(userText).filter { !MemoryRules.factsFrom($0).isEmpty }
             for chunk in MemoryRules.chunksFrom(userText, skip: ruled) {
                 var eventDay = MemoryRules.eventDay(chunk, said: saidOn)
-                if eventDay != nil && MemoryRules.delay.test(chunk) && MemoryRules.twoWayDay.test(chunk) {
+                if eventDay != nil && (MemoryRules.delay.test(chunk) || MemoryRules.delayLine.test(chunk)) && MemoryRules.twoWayDay.test(chunk) {
                     eventDay = nil  // "moved to next Friday": cleared, not guessed
                 }
                 var moved = false
@@ -872,7 +885,7 @@ public final class MemoryStore: @unchecked Sendable {
                 let key = MemoryRules.keyFor(chunk, "life")
                 count += try learn(key: key, kind: "said", text: chunk, at: at, eventOn: eventDay?.iso) ? 1 : 0
                 keys.insert(key)
-                if let found = MemoryRules.threadOf(chunk, saidOn: saidOn), !moved, !MemoryRules.cancel.test(chunk) || MemoryRules.myHurt.test(chunk),
+                if let found = MemoryRules.threadOf(chunk, saidOn: saidOn), !moved, !MemoryRules.cancel.test(chunk) || MemoryRules.myHurt.test(chunk), !MemoryRules.delayLine.test(chunk),
                    !(settled + spoken).contains(where: { MemoryRules.topic(chunk).intersection(MemoryRules.topic($0.text)).count >= 2 }),
                    try !sameThread(chunk, at: at, day: found.day) {
                     try openThread(key: key, text: chunk, at: at, day: found.day)
@@ -933,8 +946,10 @@ public final class MemoryStore: @unchecked Sendable {
                               [.text(Py.prefix(userText, 4000)), .real(at)]).first
         let named = before.map { MemoryRules.topic(($0[0].text ?? "") + " " + ($0[1].text ?? "")) } ?? []
         var settled: [MemoryThread] = []
+        let delay = MemoryRules.delayLine.test(userText)
         for thread in try threads() {
             if thread.saidAt >= at || thread.state == "settled" { continue }
+            if delay, (thread.eventOn ?? "").isEmpty || thread.eventOn! >= today.iso { continue }  // a delay of a thing still to come never settles it (F2-2)
             if thread.state == "asked" && (thread.askedAt ?? 0) <= at {
                 if !MemoryRules.anothersAnswer(userText, topic: MemoryRules.topic(thread.text)) { settled.append(thread) }
             } else if thread.state == "open" {

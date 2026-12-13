@@ -658,7 +658,7 @@ _CHANGE = _Rule(r"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|
 # He is out of something he planned ("I'm out of the 10k", "the dinner's off", "I can't make it on Saturday"): the
 # event is over before it happened (week run 47288326401: "Am I running today?" got "You are. The Riverside 10k.").
 _CANCEL = _Rule(r"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|"
-                     r"pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|"
+                     r"pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)?(?:\s+it)? off|cancell?(?:ed|ing)|withdr[ae]wn?\s+from|(?:case|charges?)\s+(?:got|was|were|been)\s+dropped|it\s?'?s\s+dead|^\W*pulled\s+out|"
                      r"(?:is|was|'s) off\b(?!\s+(?:sick|ill|work|today|duty|school))|isn'?t happening|not happening|scrap(?:ped|ping)?|bail(?:ed|ing)?|"
                      r"not (?:going|doing (?:it|that))\b[^.!?]{0,30}\bany ?more|(?:don'?t|do not|doesn'?t) need (?:the|my|it|to)\b[^.!?]{0,30}\bafter all|"
                      r"can'?t (?:make it|go|do it|run|race|come(?!\s+(?:soon|quick|fast)\w*\s+enough)|play)|won'?t be (?:going|doing|running|racing|coming|able))\b", re.I)
@@ -676,9 +676,12 @@ _ANTICIPATION = _Rule(r"\b(?:can'?t|cannot|couldn'?t)\s+(?:wait|come\s+(?:soon|q
                       r"(?:want|wish)\s+\w+\s+(?:to\s+be\s+here|was\s+here|would\s+hurry)\b", re.I)
 _ANOTHER = _Rule(r"\b(?:another|second|other|one more|also)\b", re.I)  # "another exam on Monday" is a thing of its own
 _DELAY = _Rule(r"\b(?:postponed|rescheduled|delayed|put\s+off|pushed(?:\s+back)?|bumped|moved)\b", re.I)
+# A line that puts his thing off or moves its day (F2-1, F2-2): it moves the thread, clears its day, or does nothing; it
+# never opens a thread of its own and never settles one ("it got pushed back to Friday" is not how it went).
+_DELAY_LINE = _Rule(r"\b(?:postponed|rescheduled|delayed|put\s+off|pushed\s+back|bumped|on\s+hold)\b|\b(?:moved|pushed|shifted|changed)\s+(?:(?:it|that|me|us|him|her|them)\s+|(?:my|the|our|his|her|their)\s+\w+\s+)?(?:back\s+|forward\s+|over\s+)?(?:to|till|until)\s+(?:(?:the|next|this|a|following)\s+)*(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|week|month|tomorrow|later|day\s+after|date|\d)", re.I)
 # A day people read two ways ("next Friday", "Friday next week", "a week on Friday"): a delay to one clears the day
 # rather than guess it (the lead's D-467: she would ask a week early).
-_TWO_WAY_DAY = _Rule(r"\bnext\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\s+"
+_TWO_WAY_DAY = _Rule(r"\b(?:next|(?:the\s+)?following)\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\s+after\s+next\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\s+"
                      r"(?:next|the\s+following|after\s+next)\s+week\b|\bweek\s+(?:on|from)\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b", re.I)
 # His own hurt or illness ("I twisted my ankle", "I'm ill"): a call-off line that tells of it still opens its thread
 # (D-467: a call-off opens no thread of its own; "how's the ankle?" is not the called-off thing).
@@ -686,9 +689,14 @@ _MY_HURT = _Rule(r"\bi(?:\s?'ve|\s+have)?\s+(?:twisted|sprained|broke|broken|hur
                  r"\bi\s?'?m\s+(?:ill|sick|injured|poorly|unwell|hurt)\b|\bi\s+(?:have|got|caught|'ve\s+got)\s+(?:the\s+|a\s+)?"
                  r"(?:flu|covid|cold|virus|bug|fever|migraine)\b", re.I)
 # A call-off of his thing said with "it" and no word of the thing ("it's not happening anymore", "not doing it
-# anymore, bailed"): with one coming event, that event (D-467).
-_CANCEL_IT = _Rule(r"\b(?:it\s?'?s|it\s+is|that\s?'?s|that\s+is)\s+(?:off|not\s+happening|cancell?ed)\b|\bnot\s+(?:going|doing\s+(?:it|that))\b"
-                   r"[^.!?]{0,30}\bany\s?more\b|\bbail(?:ed)?\b|\bscrapped\s+it\b|\bcalled\s+it\s+off\b", re.I)
+# anymore, bailed", "It's off.", "They cancelled it."): with one coming event, that event (D-467). F2-4: read on the
+# whole message (`_call_off`), so a short line the store files no fact from still retires it.
+_CANCEL_IT = _Rule(r"\b(?:it|that)(?:\s?'?s(?:\s+been)?|\s+is|\s+was|\s+got|\s+has\s+been)\s+(?:off|not\s+happening|cancell?ed|"
+                   r"called\s+off|scrapped)\b(?!-|\s+(?:sick|ill|work|today|duty|school|the\s+charts|to\s+\w+|for\s+me))|\bnot\s+(?:going|doing\s+(?:it|that))\b(?!\s+to\s+(?:the|a|an|my|our|his|her|their)\b)"
+                   r"[^.!?]{0,30}\bany\s?more\b|\bbail(?:ed)?\b(?!\s+(?:on|out\s+of)\s+(?!it\b))|\bscrapped\s+it\b|"
+                   r"\bcall(?:ed)?\s+it\s+off\b|\b(?:they|we|i)\s+(?:cancell?ed|scrapped|called\s+off)\s+it\b|^\W*(?:(?:it\s?'?s|it\s+is)\s+)?(?:not|isn'?t)\s+happening\b|\b(?:they|we)(?:\s?'?ve|\s+have)?\s+cancell?ed\b(?!\s+(?:\w+\s+)?\w)|\bit\s?'?s\s+dead\b|^\W*pulled\s+out\b(?!\s+of\s+(?!it\b))", re.I)
+
+_PAST_CALL_OFF = _Rule(r"\b(?:last\s+(?:year|month|week|time)|years?\s+ago|back\s+then|that\s+time)\b", re.I)  # not now's
 
 
 def _values(text: str) -> set[str]:
@@ -903,15 +911,33 @@ def _owner_of(word: str) -> Optional[tuple[str, str]]:
     return None
 
 
+_OUTCOME_VERBS = frozenset("went was ran did got passed failed finished".split())
+_HERS = _Rule(r"\b(?:ran|did|finished|passed|smashed|aced|failed)\s+(?:hers|his|theirs)\b", re.I)
+
+
 def _anothers_answer(text: str, topic: frozenset[str]) -> bool:
     """The lead's D-467: after she asked about his thing, a line about another person's thing ("my brother's wedding was
     great") that names none of his thing's words is not his answer. Another person's: a kin's or a name's possessive,
     or his/their, before a word that is not a small word."""
-    if topic & stems(text):
-        return False
     tokens = [m.group(0) for m in _TOKEN.finditer(straight(text))]
+    if topic & stems(text):
+        # F2 (set 4): it names the thing, but as another's ("my mate's test went badly", "Priya's went great", "my sister
+        # ran hers"), and never as his ("my test"): not his answer either
+        if any(w.lower() == "my" and stem(tokens[i + 1].lower()) in topic for i, w in enumerate(tokens[:-1])):
+            return False
+        for i, word in enumerate(tokens[:-1]):
+            owner = _owner_of(word)
+            if owner and (owner[0] != "pronoun" or owner[1] in ("his", "their")) and (
+                    stem(tokens[i + 1].lower()) in topic
+                    or owner[0] != "pronoun" and tokens[i + 1].lower() in _OUTCOME_VERBS):
+                return True
+        return bool(_HERS.search(text))
+    if _HERS.search(text):
+        return True
     for i, word in enumerate(tokens[:-1]):
         owner = _owner_of(word)
+        if owner and owner[0] != "pronoun" and straight(word).endswith("'s") and tokens[i + 1].lower() in _OUTCOME_VERBS:
+            return True  # "Priya's went great"
         if owner and (owner[0] != "pronoun" or owner[1] in ("his", "their")) and tokens[i + 1].lower() not in _GAP_WORDS \
                 and tokens[i + 1].lower() not in _STOP:
             return True
@@ -1631,13 +1657,6 @@ class MemoryStore:
             return False
         topic = stems(text) - _CHANGE_WORDS - (_CANCEL_WORDS if cancel else frozenset())
         facts = [f for f in self.facts() if f.kind in ("said", "learned", "core") and f.at < before and f.key not in keep]
-        if cancel and _CANCEL_IT.search(text) and not any(topic & stems(f.text) - _WHEN_WORDS for f in facts):
-            today = date.fromtimestamp(before).isoformat()
-            open_keys = {t.key for t in self.threads() if t.state != "settled"}
-            coming = [f for f in facts if f.event_on and f.event_on >= today and f.key in open_keys]
-            if len(coming) == 1:  # "it's not happening anymore" with one thing of his coming up
-                self.retire(coming[0].key, before)
-                return False
         if not topic:
             return False
         if cancel:
@@ -1650,7 +1669,7 @@ class MemoryStore:
                 return False
             if not _CHANGE.search(text):
                 return False  # out of something that is no event of his ("I'm out of milk"): nothing else changes
-        if day is None and not cancel and _DELAY.search(text):
+        if day is None and not cancel and (_DELAY.search(text) or _DELAY_LINE.search(text)):
             today = date.fromtimestamp(before).isoformat()
             coming = [(len(topic & stems(f.text)), f) for f in facts if f.event_on and f.event_on >= today]
             top = max((n for n, _f in coming), default=0)
@@ -1673,8 +1692,28 @@ class MemoryStore:
                 and old.event_on >= date.fromtimestamp(before).isoformat():
             self._move_event(old, day, before)
             return True
+        if not cancel and old.event_on and old.event_on >= date.fromtimestamp(before).isoformat() and _DELAY_LINE.search(text):
+            self._undate_event(old, before)  # a delay never retires a thing still to come (F2-2): its day goes, not it
+            return True
         self.retire(old.key, before)
         return False
+
+    def _call_off(self, user_text: str, at: float) -> None:
+        """F2-4: a call-off said with "it" and no word of any thing of his (`_CANCEL_IT`), in any sentence of the
+        message, retires the one coming event with an open or asked thread; with none or more than one, nothing."""
+        for sentence in _sentences(user_text):
+            if not (_CANCEL_IT.search(sentence) and _CANCEL.search(sentence)) or _PAST_CALL_OFF.search(sentence):
+                continue
+            topic = stems(sentence) - _CHANGE_WORDS - _CANCEL_WORDS
+            facts = [f for f in self.facts() if f.kind in ("said", "learned", "core") and f.at < at]
+            if any(topic & stems(f.text) - _WHEN_WORDS for f in facts):
+                continue  # a word of a thing of his: the topic rules read it (`_corrects`)
+            today = date.fromtimestamp(at).isoformat()
+            open_keys = {t.key for t in self.threads() if t.state != "settled"}
+            coming = [f for f in facts if f.event_on and f.event_on >= today and f.key in open_keys]
+            if len(coming) == 1:  # "it's not happening anymore" with one thing of his coming up
+                self.retire(coming[0].key, at)
+            return
 
     def _undate_event(self, fact: Fact, at: float) -> None:
         """An event he put off with no new day (F-3): kept, with no day, its words saying so; its thread stays open,
@@ -1712,6 +1751,7 @@ class MemoryStore:
             self.forget_thread(at)
         spoken = self._spoken_of(user_text, at)  # before settling: the threads his words are about
         settled = self._settle_from(user_text, at)
+        self._call_off(user_text, at)
         known = self.people()
         for name, relation in people_from(user_text, known):
             key = f"person:{straight(name).lower()}"
@@ -1724,7 +1764,7 @@ class MemoryStore:
         ruled = [s for s in _sentences(user_text) if facts_from(s)]  # said once already, by its rule
         for chunk in chunks_from(user_text, skip=ruled):
             day = event_day(chunk, said_on)
-            if day is not None and _DELAY.search(chunk) and _TWO_WAY_DAY.search(chunk):
+            if day is not None and (_DELAY.search(chunk) or _DELAY_LINE.search(chunk)) and _TWO_WAY_DAY.search(chunk):
                 day = None  # "moved to next Friday": cleared, not guessed
             moved = False
             for sentence in _sentences(chunk):  # what changed is said in one sentence: its topic is that sentence's
@@ -1733,7 +1773,8 @@ class MemoryStore:
             count += self.learn(key, "said", chunk, at=at, event_on=day.isoformat() if day else None)
             keys.add(key)
             found = thread_of(chunk, said_on)
-            if found is not None and not moved and (not _CANCEL.search(chunk) or _MY_HURT.search(chunk)) and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled + spoken) \
+            if found is not None and not moved and (not _CANCEL.search(chunk) or _MY_HURT.search(chunk)) \
+                    and not _DELAY_LINE.search(chunk) and not any(len(_topic(chunk) & _topic(t.text)) >= 2 for t in settled + spoken) \
                     and not self._same_thread(chunk, at, found[0]):
                 self._open_thread(key, chunk, at, found[0])  # not his answer to the one it settles ("it went well on Friday")
         return count
@@ -1815,9 +1856,13 @@ class MemoryStore:
                                      (user_text[:4000], at)).fetchone()
         named = _topic(" ".join(before)) if before else frozenset()  # what the turn right before this one named
         settled = []
+        delay = bool(_DELAY_LINE.search(user_text))
         for thread in self.threads():
             if thread.said_at >= at or thread.state == "settled":
                 continue
+            if delay and (thread.event_on is None or thread.event_on >= today.isoformat()):
+                continue  # a delay of a thing still to come never settles it (F2-2); "it got delayed two hours but fine" after
+                # the flight is how it went
             if thread.state == "asked" and (thread.asked_at or 0) <= at:
                 if not _anothers_answer(user_text, _topic(thread.text)):
                     settled.append(thread)

@@ -126,6 +126,9 @@ D467 = [
     ("my brother's wedding was great though", True, "asked", "2026-12-10"),  # not his answer
     ("The audition went fine.", True, "settled", "2026-12-10"),
     ("it's not happening anymore", False, "settled", "2026-12-10"),  # called off with "it": retired
+    ("my mate's audition went badly", True, "asked", "2026-12-10"),  # F2: names the thing, as another's
+    ("oh mine hasn't happened, but Priya's went great", True, "asked", "2026-12-10"),
+    ("my sister ran hers in record time", True, "asked", "2026-12-10"),
 ]
 
 
@@ -163,3 +166,37 @@ def test_d467_a_call_off_opens_a_thread_only_for_his_hurt(tmp_path, line, opens)
     threads = store.threads()
     store.close()
     assert bool(threads) == opens
+
+
+# The lead's F2 follow-up (made-up lines), on "My audition is on Thursday." said Sun 2026-12-06; the later line Tue
+# 2026-12-08, filed by add_turn then learn_from: (later line, asked first, the threads after it: text, state, day)
+F2 = [
+    ("It's off.", False, [("My audition is on Thursday.", "settled", "2026-12-10")]),  # F2-4: no word of the thing
+    ("They cancelled it.", False, [("My audition is on Thursday.", "settled", "2026-12-10")]),
+    ("Called it off.", True, [("My audition is on Thursday.", "settled", "2026-12-10")]),
+    ("It was cancelled last year too.", False, [("My audition is on Thursday.", "open", "2026-12-10")]),  # not now's
+    ("I'm not going to the gym anymore.", False, [("My audition is on Thursday.", "open", "2026-12-10")]),
+    ("they pushed my callback to next Friday", False, [("My audition is on Thursday.", "open", "2026-12-10")]),  # F2-1
+    ("It got moved to next Friday.", True, [("My audition is on Thursday.", "asked", "2026-12-10")]),  # F2-2: no settling (with no word of the thing, it does nothing)
+    ("Postponed, no new date yet.", True, [("My audition is on Thursday.", "asked", "2026-12-10")]),
+    ("They changed my audition to the following Thursday.", False, [("My audition is on Thursday.", "open", None)]),
+    ("not happening anymore lol", False, [("My audition is on Thursday.", "settled", "2026-12-10")]),
+    ("pulled out. done", False, [("My audition is on Thursday.", "settled", "2026-12-10")]),
+]
+
+
+@pytest.mark.parametrize("later, asked, threads", F2)
+def test_f2_a_delay_opens_and_settles_nothing_and_a_bare_call_off_retires(tmp_path, later, asked, threads):
+    start = 1796572800.0  # Sun 2026-12-06 12:00 UTC
+    clock = {"now": start}
+    store = M.MemoryStore(tmp_path / "memory.sqlite3", clock=lambda: clock["now"])
+    store.add_turn("t0", "My audition is on Thursday.", "Mm.", "Mm.")
+    store.learn_from("My audition is on Thursday.")
+    clock["now"] = start + 2 * 86400
+    if asked:
+        store.mark_asked(store.threads()[0].key, clock["now"] - 60)
+    store.add_turn("t1", later, "Mm.", "Mm.")
+    store.learn_from(later)
+    got = [(t.text, t.state, t.event_on) for t in store.threads()]
+    store.close()
+    assert got == threads

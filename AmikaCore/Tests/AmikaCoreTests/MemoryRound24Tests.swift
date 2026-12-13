@@ -116,6 +116,9 @@ struct MemoryRound24Tests {
         ("my brother's wedding was great though", true, "asked", "2026-12-10"),
         ("The audition went fine.", true, "settled", "2026-12-10"),
         ("it's not happening anymore", false, "settled", "2026-12-10"),
+        ("my mate's audition went badly", true, "asked", "2026-12-10"),
+        ("oh mine hasn't happened, but Priya's went great", true, "asked", "2026-12-10"),
+        ("my sister ran hers in record time", true, "asked", "2026-12-10"),
     ])
     func d467FixRound(_ later: String, _ asked: Bool, _ state: String, _ day: String?) throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("amika-d467-\(UUID().uuidString)")
@@ -155,5 +158,37 @@ struct MemoryRound24Tests {
         try store.addTurn(turnId: "t0", userText: line, replyText: "Mm.", replyRaw: "Mm.")
         _ = try store.learnFrom(line)
         #expect(try !store.threads().isEmpty == opens)
+    }
+
+    /// The lead's F2 follow-up, memory.py `test_f2_a_delay_opens_and_settles_nothing_and_a_bare_call_off_retires`.
+    @Test(arguments: [
+        ("It's off.", false, "settled|2026-12-10"),
+        ("They cancelled it.", false, "settled|2026-12-10"),
+        ("Called it off.", true, "settled|2026-12-10"),
+        ("It was cancelled last year too.", false, "open|2026-12-10"),
+        ("I'm not going to the gym anymore.", false, "open|2026-12-10"),
+        ("they pushed my callback to next Friday", false, "open|2026-12-10"),
+        ("It got moved to next Friday.", true, "asked|2026-12-10"),
+        ("Postponed, no new date yet.", true, "asked|2026-12-10"),
+        ("They changed my audition to the following Thursday.", false, "open|nil"),
+        ("not happening anymore lol", false, "settled|2026-12-10"),
+        ("pulled out. done", false, "settled|2026-12-10"),
+    ])
+    func f2ADelayOpensAndSettlesNothingAndABareCallOffRetires(_ later: String, _ asked: Bool, _ thread: String) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("amika-f2-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let start = 1796572800.0  // Sun 2026-12-06 12:00 UTC
+        let clock = Clock(start)
+        let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { clock.now },
+                                    zone: TimeZone(identifier: "UTC")!)
+        try store.addTurn(turnId: "t0", userText: "My audition is on Thursday.", replyText: "Mm.", replyRaw: "Mm.")
+        _ = try store.learnFrom("My audition is on Thursday.")
+        clock.set(start + 2 * 86400)
+        if asked { try store.markAsked(key: try #require(try store.threads().first).key, at: clock.now - 60) }
+        try store.addTurn(turnId: "t1", userText: later, replyText: "Mm.", replyRaw: "Mm.")
+        _ = try store.learnFrom(later)
+        let got = try store.threads().map { "\($0.text)|\($0.state)|\($0.eventOn ?? "nil")" }
+        #expect(got == ["My audition is on Thursday.|" + thread])
     }
 }

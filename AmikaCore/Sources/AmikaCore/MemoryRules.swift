@@ -838,7 +838,7 @@ public enum MemoryRules {
     static let personIs = PyRegex(#"\b("# + nameWord + #")\s+(?i:is|'s)\s+my\s+(?i:(?:little|big|older|younger|new)\s+)?("# + relation + #")\b"#)
     static let child = PyRegex(#"\b("# + nameWord + #")\s+(?i:has|had)\s+(?i:a\s+)?(?i:baby\s+|little\s+)?(?i:(boy|girl|son|daughter))\s+(?i:called|named)\s+("# + nameWord + ")")
     static let change = PyRegex(#"\b(moved|changed?|switched?|quit|resigned|no longer|any ?more|anymore|instead|actually|used to|from now on|sold|broke up|split up|cancell?ed|postponed|not .{0,20} any ?more|rescheduled|delayed|put off|pushed(?:\s+back)?|bumped|brought forward)\b"#, ignoreCase: true)
-    static let cancel = PyRegex(#"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)? off|cancell?(?:ed|ing)|(?:is|was|'s) off\b(?!\s+(?:sick|ill|work|today|duty|school))|isn'?t happening|not happening|scrap(?:ped|ping)?|bail(?:ed|ing)?|not (?:going|doing (?:it|that))\b[^.!?]{0,30}\bany ?more|(?:don'?t|do not|doesn'?t) need (?:the|my|it|to)\b[^.!?]{0,30}\bafter all|can'?t (?:make it|go|do it|run|race|come(?!\s+(?:soon|quick|fast)\w*\s+enough)|play)|won'?t be (?:going|doing|running|racing|coming|able))\b"#, ignoreCase: true)
+    static let cancel = PyRegex(#"\b(?:(?:i\s?'?m|i am|we'?re|we are)\s+(?:out of|not (?:going|doing|running|racing|coming|playing))|pull(?:ed|ing)? out of|drop(?:ped|ping)? out of|call(?:ed|ing)?(?:\s+it)? off|cancell?(?:ed|ing)|withdr[ae]wn?\s+from|(?:case|charges?)\s+(?:got|was|were|been)\s+dropped|it\s?'?s\s+dead|^\W*pulled\s+out|(?:is|was|'s) off\b(?!\s+(?:sick|ill|work|today|duty|school))|isn'?t happening|not happening|scrap(?:ped|ping)?|bail(?:ed|ing)?|not (?:going|doing (?:it|that))\b[^.!?]{0,30}\bany ?more|(?:don'?t|do not|doesn'?t) need (?:the|my|it|to)\b[^.!?]{0,30}\bafter all|can'?t (?:make it|go|do it|run|race|come(?!\s+(?:soon|quick|fast)\w*\s+enough)|play)|won'?t be (?:going|doing|running|racing|coming|able))\b"#, ignoreCase: true)
     static let cancelWords: Set<String> = Set("out pulled pull dropped drop called call off cancelled canceled cancel can't cannot won't make able going doing coming happening isn't not"
         .split(separator: " ").map { stem(String($0)) })
     static let changeWords: Set<String> = Set("moved move change changed switch switched quit resigned longer anymore instead actually used sold broke split cancelled canceled postponed now rescheduled delayed put off pushed back bumped brought forward"
@@ -849,11 +849,15 @@ public enum MemoryRules {
     /// F-3 (lead; memory.py `_DELAY`): a thing put off with no new day stays one thread, open and undated.
     static let delay = PyRegex(#"\b(?:postponed|rescheduled|delayed|put\s+off|pushed(?:\s+back)?|bumped|moved)\b"#, ignoreCase: true)
     /// memory.py `_TWO_WAY_DAY` (D-467): a day read two ways; a delay to one clears the day.
-    static let twoWayDay = PyRegex(#"\bnext\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\s+(?:next|the\s+following|after\s+next)\s+week\b|\bweek\s+(?:on|from)\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b"#, ignoreCase: true)
+    static let twoWayDay = PyRegex(#"\b(?:next|(?:the\s+)?following)\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\s+after\s+next\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\s+(?:next|the\s+following|after\s+next)\s+week\b|\bweek\s+(?:on|from)\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day\b"#, ignoreCase: true)
     /// memory.py `_MY_HURT` (D-467): his own hurt or illness; a call-off line that tells of it still opens its thread.
     static let myHurt = PyRegex(#"\bi(?:\s?'ve|\s+have)?\s+(?:twisted|sprained|broke|broken|hurt|injured|pulled|tore|torn|cut|burnt|burned|banged)\b|\bi\s?'?m\s+(?:ill|sick|injured|poorly|unwell|hurt)\b|\bi\s+(?:have|got|caught|'ve\s+got)\s+(?:the\s+|a\s+)?(?:flu|covid|cold|virus|bug|fever|migraine)\b"#, ignoreCase: true)
     /// memory.py `_CANCEL_IT` (D-467): a call-off said with "it" and no word of the thing.
-    static let cancelIt = PyRegex(#"\b(?:it\s?'?s|it\s+is|that\s?'?s|that\s+is)\s+(?:off|not\s+happening|cancell?ed)\b|\bnot\s+(?:going|doing\s+(?:it|that))\b[^.!?]{0,30}\bany\s?more\b|\bbail(?:ed)?\b|\bscrapped\s+it\b|\bcalled\s+it\s+off\b"#, ignoreCase: true)
+    /// memory.py `_DELAY_LINE` (F2-1, F2-2): a line that puts his thing off or moves its day opens no thread and settles none.
+    static let delayLine = PyRegex(#"\b(?:postponed|rescheduled|delayed|put\s+off|pushed\s+back|bumped|on\s+hold)\b|\b(?:moved|pushed|shifted|changed)\s+(?:(?:it|that|me|us|him|her|them)\s+|(?:my|the|our|his|her|their)\s+\w+\s+)?(?:back\s+|forward\s+|over\s+)?(?:to|till|until)\s+(?:(?:the|next|this|a|following)\s+)*(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|week|month|tomorrow|later|day\s+after|date|\d)"#, ignoreCase: true)
+    static let cancelIt = PyRegex(#"\b(?:it|that)(?:\s?'?s(?:\s+been)?|\s+is|\s+was|\s+got|\s+has\s+been)\s+(?:off|not\s+happening|cancell?ed|called\s+off|scrapped)\b(?!-|\s+(?:sick|ill|work|today|duty|school|the\s+charts|to\s+\w+|for\s+me))|\bnot\s+(?:going|doing\s+(?:it|that))\b(?!\s+to\s+(?:the|a|an|my|our|his|her|their)\b)[^.!?]{0,30}\bany\s?more\b|\bbail(?:ed)?\b(?!\s+(?:on|out\s+of)\s+(?!it\b))|\bscrapped\s+it\b|\bcall(?:ed)?\s+it\s+off\b|\b(?:they|we|i)\s+(?:cancell?ed|scrapped|called\s+off)\s+it\b|^\W*(?:(?:it\s?'?s|it\s+is)\s+)?(?:not|isn'?t)\s+happening\b|\b(?:they|we)(?:\s?'?ve|\s+have)?\s+cancell?ed\b(?!\s+(?:\w+\s+)?\w)|\bit\s?'?s\s+dead\b|^\W*pulled\s+out\b(?!\s+of\s+(?!it\b))"#, ignoreCase: true)
+    /// memory.py `_PAST_CALL_OFF`: a call-off told of the past is not now's.
+    static let pastCallOff = PyRegex(#"\b(?:last\s+(?:year|month|week|time)|years?\s+ago|back\s+then|that\s+time)\b"#, ignoreCase: true)
     static let feelsRule = PyRegex(#"\bi(?:\s?'?m| am| feel| felt)\s+(?:so\s+|a bit\s+|really\s+|very\s+)?(nervous|worried|scared|terrified|happy|sad|tired|stressed|excited|anxious|lonely|angry|upset|proud|exhausted)"#, ignoreCase: true)
 
     public static func isDiet(_ text: String) -> Bool { diet.test(text) || (dislike.test(text) && food.test(text)) }
@@ -1178,12 +1182,33 @@ public enum MemoryRules {
 
     /// memory.py `_anothers_answer` (D-467): after she asked, a line about another person's thing that names none of
     /// his thing's words is not his answer.
+    static let outcomeVerbs: Set<String> = ["went", "was", "ran", "did", "got", "passed", "failed", "finished"]
+    /// memory.py `_HERS`.
+    static let hers = PyRegex(#"\b(?:ran|did|finished|passed|smashed|aced|failed)\s+(?:hers|his|theirs)\b"#, ignoreCase: true)
+
     static func anothersAnswer(_ text: String, topic: Set<String>) -> Bool {
-        if !topic.isDisjoint(with: stems(text)) { return false }
         let tokens = token.finditer(straight(text)).map { $0.group(0) ?? "" }
+        if !topic.isDisjoint(with: stems(text)) {
+            // F2 (set 4): it names the thing, but as another's, and never as his ("my test")
+            guard tokens.count > 1 else { return hers.test(text) }
+            for i in 0..<(tokens.count - 1) where tokens[i].lowercased() == "my" && topic.contains(stem(tokens[i + 1].lowercased())) {
+                return false
+            }
+            for i in 0..<(tokens.count - 1) {
+                guard let owner = ownerOf(tokens[i]) else { continue }
+                if owner.kind == "pronoun" && !["his", "their"].contains(owner.owner) { continue }
+                let next = tokens[i + 1].lowercased()
+                if topic.contains(stem(next)) || (owner.kind != "pronoun" && outcomeVerbs.contains(next)) { return true }
+            }
+            return hers.test(text)
+        }
+        if hers.test(text) { return true }
         guard tokens.count > 1 else { return false }
         for i in 0..<(tokens.count - 1) {
             guard let owner = ownerOf(tokens[i]) else { continue }
+            if owner.kind != "pronoun" && straight(tokens[i]).hasSuffix("'s") && outcomeVerbs.contains(tokens[i + 1].lowercased()) {
+                return true  // "Priya's went great"
+            }
             if owner.kind == "pronoun" && !["his", "their"].contains(owner.owner) { continue }
             let next = tokens[i + 1].lowercased()
             if !gapWords.contains(next) && !stop.contains(next) { return true }
