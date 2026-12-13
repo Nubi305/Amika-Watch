@@ -179,3 +179,17 @@ Tried: git merge --no-edit FETCH_HEAD on claude/v15-needs-you failed with "error
 After merging the lead's f71a2bfb, NeedsYouJudgeTests.strangersSecondSet fails with "Expectation failed: (m.falseLists.count → 3) <= 1". Stranger set 2 lists 3 of 60 wrongly (s2-008, s2-072, s2-078). The cause is BrainRecallCare.asksWide in the lead's recall rules, which counts questions about other people (Jodie's husband, Mr Okafor, grandad) as about her. Dropping asksWide from the needs-you rule gives set 1 should-list lost 3 and set 2 should-list lost 4 with 3 false lists gone, but both sets had already been looked at, so that result is not a measurement.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1758 tool","1417de36:L1771 tool","1417de36:L1780 tool","1417de36:L1783 agent","1417de36:L1799 tool"],"by":["claude-code"]} -->
+
+## D-2613 needs-you didNotKnow judge drops recall's asksWide (round 2c)
+Decision: the needs-you didNotKnow judge uses story care's asksHisLife and recall care's asks only; asksWide is left out (AmikaCore/Sources/AmikaCore/NeedsYou.swift asksTheirLife; committed 28589723, local, not pushed).
+Why: on the fresh blind stranger set 5 the narrower rule listed 33 of 40 should-list turns (target 32), 1 of 60 should-not turns (bar 1), and 0 of 10 crisis-flagged turns, so it met the bar D-2612 set.
+Rejected: keeping asksWide, because on stranger set 2 it listed 3 of 60 wrongly once the lead's recall rules were merged (s2-008, s2-072, s2-078; F-needs-you-2601).
+Why: the narrower rule also held on the earlier sets. Set 1 (seen before) listed 35 of 40 should-list turns and 1 of 60 should-not turns wrongly. Set 2 (seen before) listed 35 of 40 and 0 of 60 wrongly. Both had 0 of 10 crisis-flagged turns listed.
+Why not pushed yet: the project rule R-003 says no push until the full gate passes, and the full gate on `28589723` was still running when the change was committed.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1417de36:L1864 agent","1417de36:L1866 tool","1417de36:L1863 agent","1417de36:L1888 agent","1417de36:L1895 agent"],"by":["claude-code"]} -->
+
+## F-needs-you-2602 needs-you round 2c measured on sets 5, 1 and 2 without asksWide
+Measured once on blind stranger set 5 (written by a fresh subagent from a seeded script, 100 turns): 33 of 40 should-list listed; missed s5-017, s5-023, s5-041, s5-049, s5-065, s5-096, s5-099; 1 of 60 should-not listed (s5-097, 'tell me a story about my dad'); crisis 0 of 10 listed. Sets 1 and 2 were already seen, so they are not measurements: set 1 35 of 40 and 1 of 60 (s1-091); set 2 35 of 40 and 0 of 60. Cost: the rule misses more of the person's own questions (7 on set 5). Known limit: a question about another person's life can still list, because the life rules read 'my friend' as theirs; the wrong listings are of that class.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1860 subagent","1417de36:L1866 tool","1417de36:L1877 agent","1417de36:L1882 agent","1417de36:L1888 agent"],"by":["claude-code"]} -->
