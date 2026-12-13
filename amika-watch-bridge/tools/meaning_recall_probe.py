@@ -215,15 +215,39 @@ def measure(data: dict, encode) -> dict:
     return {"asks": counts, "columns": columns, "near_miss_bands": dict(sorted(bands.items()))}
 
 
+def chosen_proposals(data: dict, encode) -> dict[str, list[dict]]:
+    """What the chosen setup's proposer offers each ask before words are taken out: every row at closeness >= the
+    floor that passes the owner check, best first (ids and closeness, no texts). The Swift proposer is checked against
+    it (MeaningRecallRealFilesTests)."""
+    stores = {s["id"]: s for s in data["stores"]}
+    vec = {sid: encode([r["text"] for r in s["rows"]]) for sid, s in stores.items()}
+    asks = data["asks"]
+    ask_vec = encode([a["text"] for a in asks])
+    out: dict[str, list[dict]] = {}
+    for i, a in enumerate(asks):
+        rows = stores[a["store"]]["rows"]
+        texts = [r["text"] for r in rows]
+        people = store_people(texts)
+        closeness = vec[a["store"]] @ ask_vec[i]
+        out[a["id"]] = [{"row": rows[j]["id"], "closeness": round(float(closeness[j]), 6)}
+                        for j in meaning_handed(closeness, CHOSEN_FLOOR, n=len(rows))
+                        if owner_passes(a["text"], texts[j], people, strict=False)]
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("set", type=Path)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--proposals", type=Path, help="write the chosen setup's proposals per ask (ids only) here")
     args = parser.parse_args()
     raw = args.set.read_bytes()
     data = json.loads(raw)
     from bridge.meaning_model import MeaningModel
     model = MeaningModel.base()
+    if args.proposals:
+        args.proposals.write_text(json.dumps(chosen_proposals(data, lambda texts: model.vectors(texts)), indent=1))
+        return 0
     out = measure(data, lambda texts: model.vectors(texts))
     out["set"] = {"file": args.set.name, "sha256": hashlib.sha256(raw).hexdigest()}
     if args.json:

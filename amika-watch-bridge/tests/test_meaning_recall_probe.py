@@ -76,3 +76,9 @@ def test_near_miss_rows_are_counted_by_band_and_owner_check():
     tally = {}
     probe.near_bands(closeness, [2], "does my sister Ana bake", rows, people, {1}, tally)  # a word row is not counted
     assert tally == {">=0.70 blocked": {"rows": 1, "lookalikes": 1}}
+
+
+def test_chosen_proposals_are_rows_over_the_floor_that_pass_the_owner_check():
+    got = probe.chosen_proposals(DATA, encode)
+    # a1's only near row is Ana's, and "who bakes in the family" names no owner: the owner check holds it back
+    assert got == {"a1": [], "a2": [{"row": "r1", "closeness": 1.0}], "a3": []}
