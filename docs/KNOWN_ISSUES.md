@@ -74,6 +74,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Known bugs
 
+- **A lone opening quote holds the Lite draft until the answer is whole (AmikaCore `LiteDraft`):** a single or
+  double quote with no close yet, such as a clipped word like "'cause", stops the streamed draft at the sentence
+  where the quote opens, because the honesty rule could still pair it with a later quote. On 1,200 made-up ordinary
+  streams the first sentence showed later than before the quote fix in 94, by 24 to 72 characters (median 30). In
+  72 of them nothing showed before the finished answer. With spaced dots (". . .") the draft and the answer can
+  still differ by one dot (LD-3, not fixed). The finished answer is never affected.
 - **Spoken stop phrases miss some closers (talk-flow item 2, AmikaCore `StopPhrase`; round 3 widened the closed lists
   on a new dev set, blind count after it: not measured yet, the lead scores it):**
   on the lead's blind set (release build, counts only), the closed grammar alone takes 34 of 40 stop and end
