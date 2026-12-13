@@ -767,11 +767,18 @@ A pattern compiled with plain `re.compile` in amika-brain/amika_brain/memory.py 
 <!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17467 tool","b4967f56:L17470 agent","b4967f56:L17474 agent","b4967f56:L17475 tool"],"by":["claude-code"]} -->
 
 ## F-build-49205 AmikaCore swift test can die with signal 6 on an incremental build after a merge
+AmikaCore swift test can die with signal 6 on an incremental build after a merge
 On the parity-guard gate R43 (prepared merge 6a8f8f18, the lead's daef3245 merged into F), the AmikaCore swift test step ended `FAILED: AmikaCore swift test` with `Backtrace took 5.54s` and `error: Exited with unexpected signal code 6`. Every other step passed. The build was incremental. Rerunning after removing the AmikaCore .build directory (R43b) is the fix the lead advised, since stale builds caused test crashes.
+Seen again 2026-12-13 on 6a8f8f18: the incremental run ended with FAILED: AmikaCore swift test; after rm -rf of AmikaCore/.build the clean run passed (Swift 3055 tests in 556 suites). The lead's check_all (90dcb22e) now removes a stale AmikaCore/.build by itself after a merge that changed the package sources.
 
-<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17646 tool","b4967f56:L17649 tool","b4967f56:L17653 agent","b4967f56:L17660 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["b4967f56:L17646 tool","b4967f56:L17649 tool","b4967f56:L17653 agent","b4967f56:L17660 agent","b4967f56:L17751 tool","b4967f56:L17849 agent","b4967f56:L17850 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## F-memory-49218 Trial 'He told you on <day>' recall line: size of the change on the fixtures
 A trial in the f5 worktree (detached at e7f9e3ff) rewrote older moments in the recall block as 'He told you on <day>:' lines. Over the fixture recall calls (brain.json 308 recalls, evals.json 548; 856 total), 215 recall blocks change, 105 recalls lose a fact line (the facts are displaced by the longer lines), 0 moments are lost, 1772 characters are added (mean 8.2 per changed recall, maximum 44). One brain test fails: test_a_learned_fact_in_other_words_for_the_same_thing_takes_no_room. Not built or pushed; this is a measurement only.
 
 <!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17677 tool","b4967f56:L17680 tool","b4967f56:L17697 agent","b4967f56:L17706 agent","b4967f56:L17707 tool","b4967f56:L17710 agent","b4967f56:L17711 tool"],"by":["claude-code"]} -->
+
+## F-memory-49219 F3 proposal (day on older recall lines) fails the lead's bar on the memory fixtures
+The lead's F3 proposal adds the day each thing was said to older recall lines. Measured on the memory test fixtures (brain.json 308 recalls, evals.json 548; 856 in total, 146 distinct blocks): 105 recalls lose a remembered fact, where the lead's bar is 0. Example: for 'When was Mum's operation?', the line 'My mum's hip surgery is on Thursday' drops out. 1,772 characters are added in total, at most 44 per recall. The lead's figure was 590 recalls; the agent found no source for 590. Recommendation from the agent (not yet decided by the lead): do not build F3 as proposed; a version that keeps the line count fixed could be measured instead.
+
+<!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17799 agent","b4967f56:L17800 tool","b4967f56:L17819 agent"],"by":["claude-code"]} -->

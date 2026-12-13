@@ -52,8 +52,3 @@ The Talk mode picker is in the iPhone app's Settings tab: Picker "Talk mode" in 
 Finding: Apple's controls article (widgetkit/creating-controls-to-perform-actions-across-the-system) says a control can perform app actions from Control Center, the Lock Screen and the Action button; for it to open the app the intent must be an OpenIntent compiled into both the app and the extension. A plain intent's request stays in the extension's memory, so the Watch's Talk control could not start the app (ways-in found this on 2026-12-06).
 
 <!-- librarian {"since":"2026-12-12","evidence":["8bf8fdb8:L140 agent","8bf8fdb8:L342 agent"],"by":["claude-code"]} -->
-
-## F-watch-2600 Several default-style Buttons in one List row can all fire on one tap
-Review finding on the Watch needs-you list (AmikaWatch/Views/NeedsYouWatchView.swift:90-94): several default-style Buttons in one List row, so one row tap can fire Done and Later, or Dismiss and Open on iPhone. Round 2b gives each answer its own button. Not measured on a Watch.
-
-<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1490 agent"],"by":["claude-code"]} -->
