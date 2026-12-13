@@ -85,6 +85,17 @@ struct NeedsYouJudgeTests {
         #expect(m.byWhy["d"]?.listed == 0)
     }
 
+    /// The lead's round 2c note: recall's `asksWide` will widen again, and this judge must not move with it. Each line
+    /// here (made up) passes `asksWide` and neither of the parts the judge is built from; none is listed.
+    @Test func aLinePassingOnlyRecallsWideTierIsNotListed() {
+        let reply = BrainRules.storyNotHis.0
+        for said in ["Where did my neighbour Mr Okafor grow up?", "What does my neighbour Ms Varga do for work?"] {
+            #expect(BrainRecallCare.asksWide(said))
+            #expect(!BrainStoryCare.asksHisLife(said) && !BrainRecallCare.asks(said))
+            #expect(!NeedsYouDidNotKnow.lists(said: said, reply: reply, flagged: false, deleting: false))
+        }
+    }
+
     @Test func theLineInsideALongerAnswerIsNotIt() {
         let ask = "What's my sister's name?"
         #expect(NeedsYouDidNotKnow.lists(said: ask, reply: "I don't know that about you yet. Tell me?", flagged: false, deleting: false))

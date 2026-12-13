@@ -37,6 +37,10 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   path; not yet seen on a simulator or a device.
 - **Lock screens:** sender names on the Smart Stack card, the rectangular complication and the iPhone widgets are
   marked privacy-sensitive, so they should be hidden while the device is locked; not measured on a device.
+- **Needs you, the lock screen:** the lock-screen reminder shows its words; the switch arrives with Moments. The key
+  that keeps them off (`LockScreenWords.keepOffKey`) is in AmikaCore and the reminder reads it, but no screen sets it
+  until speaks-first's Settings > Moments toggle lands (docs/NEEDS_YOU.md). The list itself, the Home row, the Watch
+  list and the reminder's Done / Later are not seen on a simulator or a device until the Compile's probes run.
 - **Hourly:** the tap and chime at :00; whether a background refresh at :45 happens with Amika on the watch face;
   the iPhone waking for the Watch's report; the clip arriving before :00; the time from tap to voice (docs/HOURLY.md,
   section 3).
