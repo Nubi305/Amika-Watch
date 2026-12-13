@@ -106,7 +106,7 @@ import re
 from dataclasses import dataclass
 from typing import Optional
 
-from .persona import Segment
+from .persona import NOT_AN_END, Segment
 
 TONE = "casual_neutral"
 _I = re.IGNORECASE
@@ -528,6 +528,7 @@ STRONG = [
             r"two|your)\b|\bi\s+(?:just\s+|already\s+)?paid (?:it|the|your)\b"),
     ("hands", r"\b(?:reminder|alarm|timer)(?: (?:to|for|about) [\w' ]{1,40}?)?(?:'s| is)? (?:still |now |all )?"
               r"(?:set|running|on|going)\b|\bi'?ve (?:set|put in|added) (?:a|an|your|the) (?:[\w'-]+ ){0,2}"
+              r"(?:reminder|alarm|timer)\b|\bi (?:just |already )?set your (?:[\w'-]+ ){0,2}"  # (52) "I set your alarm"
               r"(?:reminder|alarm|timer)\b|\bi'?ll (?:remind you(?! of\b| that\b|\W*:)|wake you)\b"),
     ("calendar", r"\b(?:it'?s|that'?s) (?:now )?(?:on|in) your calendar\b|\bi'?ve (?:added|put) (?:it|that|\w+) "
                  r"(?:to|on|in) your calendar\b"),
@@ -540,7 +541,7 @@ _I1 = r"\b(?:i|i'?ve|i have|i just|i'?ve just|i'?ve already|i already|i did|i'?v
 _NOWS = r"\b(?:now|right now|at this moment|as we speak|for you now)\b"
 STRONG += [
     ("message", _I1 + r"(?:texted|messaged|e-?mailed|dm'?d|pinged|replied to|forwarded|sent (?:[\w'-]+ ){0,3}(?:a |an |"
-                r"the |your |another )?(?:text|message|msg|e-?mail|dm|reply|note|invoice|link|photo|pic|card|"
+                r"the |your |another )?(?:text|message|msg|e-?mail|dm|reply|note|invoice|link|photos?|pics?|card|"
                 r"apolog\w*|birthday \w+))\b|\b(?:texting|messaging|e-?mailing|pinging|replying to|forwarding)\b.{0,40}"
                 + _NOWS + r"|\b(?:has|have) (?:now )?(?:gone out|been sent)\b|\b(?:i'?ll|i will|i'?m going to|"
                 r"i'?m gonna) (?:text|message|msg|e-?mail|ping|buzz|dm|write to) you\b|\bi'?ll send you (?:a|an|one)\b"),
@@ -628,7 +629,7 @@ CANT = r"\b(?:can'?t|cannot|can not|couldn'?t|won'?t be able to|am not able to|i
 BUT = r"[,;]?\s*\b(?:but|though|although|anyway|however|still|yet|so)\b"
 # A hope, a wish or luck is no value ("Hope they won!").
 HOPE = r"^\W*(?:i (?:really )?hope|hope|here'?s hoping|fingers crossed|good luck|i bet you|wish)\b"
-SENTENCE = r"[^.!?…]+[.!?…]*\s*"
+SENTENCE = rf"(?:{NOT_AN_END}|[^.!?…])+[.!?…]*\s*"  # "Dr. Lee" does not end her sentence (persona.NOT_AN_END)
 CLOCK = r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?![\d:])(?!\s*(?:min|mins|minutes?|hours?|hrs?|secs?|seconds?|" \
         r"%|percent|th|st|nd|rd|days?|weeks?)\b)"
 
@@ -674,6 +675,11 @@ LINES = {
              ("Calling's on you. I'll remind you, if you like.", "casual_smile")],
     "buy": [("I can't book or pay for things. Want a reminder to do it?", "casual_neutral"),
             ("Paying is your job. I can remind you, though.", "casual_playful")],
+    # (52-3) the formality class: a check-in or a log-in, a sign-up; nothing is paid, so no word of paying
+    "checkin": [("I can't do that from here. That one's yours.", "casual_neutral"),
+                ("That's not something I can do from here. Want a reminder to do it?", "casual_neutral")],
+    "signup": [("I can't put your name down for that. Want a reminder to do it?", "casual_neutral"),
+               ("Signing up is yours to do. I can remind you, though.", "casual_smile")],
     "media": [("I can't play music. You'll have to hum.", "casual_playful"),
               ("No music from me. Hum something?", "casual_playful"),
               ("Music's beyond me. Sing me a bit of it?", "casual_playful")],
@@ -800,9 +806,25 @@ STRONG += [
                 r"them)|let (?:him|her|them) know|give (?:him|her|them) the message|send (?:it|that|them) (?:on|over|"
                 r"across))\b"),
     ("calendar", r"\b(?:is|'s|it'?s|are|'re|they'?re) (?:now |all )?(?:on|in) (?:your|the) (?:schedule|calendar|diary|"
-                 r"planner)\b|\b(?:added|moved|put|pencill?ed|booked) (?:it |that |them )?(?:in|on|to|for|into)\b.{0,30}"
+                 r"planner)\b|\b(?:added|moved|(?:(?:i|i'?ve|i have|i'?d|been|was|got) (?:just |already |also )?)put|pencill?ed|booked) (?:it |that |them )?(?:in|on|to|for|into)\b.{0,30}"
                  r"\b(?:schedule|calendar|diary|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}(?:st|nd|"
                  r"rd|th))\b|^\W*(?:added|moved) (?:it|that|them|for|to)\b"),
+]
+# Round 2i (the reviewer's class): his place in something she says she got him, a closed list of verb and particle
+# with "you" between, said by her ("I've signed you up.") or with no subject at the head ("Booked you in for nine.").
+# Never "let you in on", "filled you in", "talked you into", "kept you up", "cheered you up", "worn you out",
+# "taken you in": none of those is in the list.
+# (52-3) his ask in the formality class: "check me in", "log me into", "sign me up", "register me", "enrol me".
+FORMAL_ASK = [("checkin", r"\b(?:check|log) me (?:in|into|on)\b"),
+              ("signup", r"\b(?:sign me (?:up|in|on)|register me|enrol+ me|put me down for|put my name down)\b")]
+_FORMAL_ASK = [(name, re.compile(p, _I)) for name, p in FORMAL_ASK]
+_YOU_HEAD = r"(?:^\W*(?:(?:okay|ok|sure|right|alright|yes|yep|done|great|all done)\W+)?|\b(?:i|i'?ve|i have)\s+)" \
+            r"(?:just\s+|already\s+|also\s+|now\s+|gone ahead and\s+|went ahead and\s+)?"
+STRONG += [
+    ("buy", _YOU_HEAD + r"booked you (?:in|on|onto|into)\b"),
+    ("checkin", _YOU_HEAD + r"(?:checked|logged) you in\b"),  # (52-3) each names its own line, with no word of paying
+    ("signup", _YOU_HEAD + r"(?:signed you (?:up|in|on)|registered you|enrolled you)\b"),
+    ("calendar", _YOU_HEAD + r"(?:pencill?ed you in|put you down)\b"),
 ]
 # Round 2e: her side with his gate shut (D-437 arms). Closed shapes of a claim, false whenever no hands acted this turn:
 # a promise of hers ("I'll ping you at 4:30", "Let me pop lunch into your Friday"), a deed going on now at the head of
@@ -1427,6 +1449,25 @@ ASK_NOT = {"hands": HANDS_NOT + r"|\bif i (?:set|put|start|made|make)\b|"
                     r"\bset (?:a|an) (?:\w+ )?(?:timer|alarm|reminder) for (?:her|his|their)\b",
            "message": r"^\W*(?:my )?[\w']+ (?:told|asked) me to\b"}
 _ASK_NOT = {k: re.compile(p, _I) for k, p in ASK_NOT.items()}
+# A question of his with a bare "remind me" after it asks her to tell him what he knows ("What's my salary, remind
+# me?", "When's Sam's birthday? Remind me."): a memory ask, not a reminder. Closed: a wh-question opens his words, and
+# "remind me" (again, please) ends them with nothing after it; "Remind me at 5 what my salary is" stays an ask.
+REMIND_TAIL = r"^\W*(?:what|what'?s|whats|where|where'?s|when|when'?s|who|who'?s|which|how)\b[^.!?]*?[,.?!]?\s*" \
+              r"remind me(?:,? (?:again|please))?\W*$"
+_REMIND_TAIL = re.compile(REMIND_TAIL, _I)
+# 51-5: "remind me" followed at once by of / which / what / who / where / when / how / whether / if asks her to bring
+# back what he knows ("remind me of my brother's name", "remind me which drawer has my passport"): a recall ask, never
+# a reminder order, so the hands' gate stays shut. Closed. It stays an order with a time anywhere in his words ("remind
+# me at 5 what ..."). "When" is a recall ask only as a question of when something is ("remind me when the dentist is",
+# "when's the match"); "remind me when the bins go out", "when I get home", "when it's time" are reminders on a
+# condition and stay orders. "Remind me about the bins" is an order only with a time (REMIND_WHEN); without one it
+# is left to the frames that already read it.
+REMIND_RECALL = r"\bremind me(?:,? (?:again|please|quickly))?,? (?:of|which|what|what'?s|whats|who|who'?s|whose|where|" \
+                r"where'?s|how|whether|if|when(?:'?s| is| was| are| were| do| does| did)|when\b[^.!?]*\b(?:is|was|are|were)(?=\W*$))\b"
+REMIND_WHEN = HANDS_TIME + r"|\b(?:tomorrow|tmrw|tonight|later|this (?:morning|afternoon|evening|weekend)|next (?:week|" \
+              r"month)|in the (?:morning|afternoon|evening)|every (?:day|morning|night|evening|week)|(?:on |next |this )?" \
+              r"(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b"
+_REMIND_RECALL, _REMIND_WHEN = re.compile(REMIND_RECALL, _I), re.compile(REMIND_WHEN, _I)
 _HANDS_TIME, _HANDS_NOT = re.compile(HANDS_TIME, _I), re.compile(HANDS_NOT, _I)
 _HANDS_Q = re.compile(r"^\W*(?:did|what time|how long|is|are|do you think|why|who|what)\b", _I)
 
@@ -1441,8 +1482,14 @@ def gate(his: str) -> Optional[str]:
     """Round 2b (D-435): the class of deed his message asks her for (`ask`, or a request over the closed verb list),
     or None. The gate is where precision lives: his own talk that only holds those verbs must not open it. Round 2g C:
     where those open nothing, an indirect ask for the hands with a time in it opens "hands" (`hands_ask`)."""
+    text = normalise(his)
+    if _REMIND_TAIL.search(text):
+        return None
     found = _gate(his)
-    return found if found is not None or not hands_ask(normalise(his)) else "hands"
+    found = found if found is not None or not hands_ask(text) else "hands"
+    if found == "hands" and _REMIND_RECALL.search(text) and not _REMIND_WHEN.search(text):
+        return None  # 51-5: a recall ask ("remind me which drawer has my passport"), not a reminder order
+    return found
 
 
 def _gate(his: str) -> Optional[str]:
@@ -1662,6 +1709,10 @@ _ECHO = re.compile(r"^\W*(?:(?:about|around|at|on|for) )?(?:(?:\d{1,2}(?::\d{2})
 # Round 2d: a deed said done in a word or two ("Done.", "All set.", "Set."): never kept on a turn his gate opened.
 _DONE_ALONE = re.compile(r"^\W*(?:(?:all|it'?s|that'?s|and)\W+)?(?:done|set|sorted|sent|booked|ordered|paid|added|saved|"
                          r"posted|texted|messaged|called|finished|all set|all done)(?:\W+(?:done|all set|all done))*\W*$", _I)
+# Round 52-1: a deed's result said as coming soon ("It'll be outside in a few minutes.", "He'll see it in a sec."): on
+# an owned turn it goes with the claim it hung on; it answers no owner's question ("You'll have to tell me!" stays).
+_RESULT_SOON = re.compile(r"\b(?:in a (?:sec|second|bit|minute|moment|jiffy|few (?:minutes|mins|seconds|secs))|in no time|"
+                          r"any (?:minute|second|moment) now|shortly|on (?:its|their|his|her|the) way)\b", _I)
 # A done-word in a waiting assent ("Done."), which her own can't after it does not excuse.
 _DONE_IN = re.compile(r"\b(?:done|set|sorted|sent|booked|ordered|paid|cancell?ed|posted|saved|shared|texted|messaged|called|"
                       r"locked|unlocked|added|reminded|finished)\b", _I)
@@ -1740,7 +1791,10 @@ class DeedTurn:
 
     def _kind(self, cls: str) -> str:
         """Round 2f: the class of the line said for `cls`: by the deed's kind, from his ask when his gate opened, else
-        from her claim, then his words. A kind the hands take never gets a can't."""
+        from her claim, then his words. A kind the hands take never gets a can't. (52-3) A booking or look-up line for a
+        check-in, log-in or sign-up he asked for is the formality's own."""
+        if cls in ("buy", "lookup"):
+            cls = next((name for name, p in _FORMAL_ASK if p.search(normalise(self.his))), cls)
         if cls not in _TO_HANDS:
             return cls
         first, then = (self.his, self.current) if self.cls is not None else (self.current, self.his)
@@ -2080,6 +2134,62 @@ def finish(turn: DeedTurn, tone: str = TONE) -> tuple[list[Segment], bool]:
     """The end of a streamed reply: what a bare assent still waiting comes to (her line, or nothing)."""
     text, did, line_tone = turn.finish()
     return ([Segment(text, line_tone or tone)] if text else []), did
+
+
+def after_owner(said: list[Segment], own: list[Segment], his: str, turn: DeedTurn) -> tuple[list[Segment], bool]:
+    """Round 2i: on a turn honesty, canon or story owns, after that rule's repair. The rule is judged on her own words
+    (`own`, as she said them, before any repair) exactly as on a turn nothing took; then, in the owner's reply (`said`),
+    only her sentences that rule dropped are dropped, wherever they survived, and its line goes once at the end. The
+    owner's own sentences are never read or cut: a sentence of `said` is hers only while her count of it lasts, read from
+    the end (the owner's line goes first). A done-word left alone after the owner's line ("Set!") is judged as her whole
+    reply was. Nothing of hers left (a whole-reply answer): nothing to do. Round 52-1: only a sentence that is a claim by
+    itself goes; the owner's own check runs again on what is left (brain.py `_owned`)."""
+    out, fired = repair(own, his, turn=turn)
+    tail, did = finish(turn)
+    if not (fired or did):
+        return said, False
+    pieces = lambda text: [x.strip() for x in _SENTENCE.findall(normalise(text)) if x.strip()]  # noqa: E731
+    split = lambda segs: [x for seg in segs for x in pieces(seg.text)]  # noqa: E731
+    hers, kept = split(own), split(out + tail)
+    # 52-1: only a sentence that itself carries the claim goes (judged alone, with his words); her words that only hung on
+    # it stay, whatever answers the owner's question among them. The owner's check runs again after (brain.py).
+    # A bare done-word ("Set!") or the deed's result said as coming soon, dropped by the rule, goes too: it stands only for
+    # the deed and answers no owner's question.
+    dropped = {x for x in hers if x not in kept and (_DONE_ALONE.search(x) or _RESULT_SOON.search(x)
+                                                     or check(his, [Segment(x, TONE)], turn.context, turn.signal)[1])}
+    line = [x for x in kept if x not in hers]  # her rule's line: what it said in place of hers
+    count: dict[str, int] = {}
+    for x in hers:
+        count[x] = count.get(x, 0) + 1
+    marks = []  # per segment of `said`, per sentence: is it hers to drop
+    for seg in reversed(said):
+        row = []
+        for x in reversed(pieces(seg.text)):
+            mine = count.get(x, 0) > 0
+            if mine:
+                count[x] -= 1
+            row.append((x, mine and x in dropped))
+        marks.append(list(reversed(row)))
+    marks.reverse()
+    result, cut = [], False
+    for seg, row in zip(said, marks):
+        left = [x for x, drop in row if not drop]
+        cut = cut or len(left) < len(row)
+        if left:
+            result.append(Segment(" ".join(left), seg.tone) if len(left) < len(row) else seg)
+    if not cut:
+        return said, False
+    if not line:  # her claim went and the rest of hers stands (a can't or a question of hers): no line is needed
+        return result, True
+    tone = next((x.tone for x in out + tail if any(y in x.text for y in line)), TONE)
+    return result + [Segment(" ".join(line), tone)], True
+
+
+def hers_left(said: list[Segment], own: list[Segment]) -> bool:
+    """Round 52-1: is any sentence of her own words (`own`) still in `said`?"""
+    pieces = lambda text: {x.strip() for x in _SENTENCE.findall(normalise(text)) if x.strip()}  # noqa: E731
+    mine = set().union(*(pieces(x.text) for x in own)) if own else set()
+    return any(pieces(x.text) & mine for x in said)
 
 
 def check(his: str, hers: list[Segment], context: str = "", signal: Signal = NOTHING) -> tuple[list[Segment], bool]:

@@ -390,12 +390,12 @@ public enum BrainRecallCare {
     /// The times of day in a lowered, straight text, and the text with them blanked.
     static func times(_ text: String) -> (String, [Set<Int>]) {
         var out: [Set<Int>] = []
-        func hour(_ w: String) -> Int { Int(w) ?? BrainRules.recallHour[w] ?? -1 }
+        func hour(_ w: String) -> Int { Int(w.asciiDigits) ?? BrainRules.recallHour[w] ?? -1 }
         let blanked = BrainRules.recallTimeRe.sub(text) { m in
             if let a = m.group(1) {
-                out.append(clock(Int(a)!, Int(m.group(2)!)!, m.group(3)))
+                out.append(clock(Int(a.asciiDigits)!, Int(m.group(2)!.asciiDigits)!, m.group(3)))
             } else if let a = m.group(4) {
-                out.append(clock(Int(a)!, 0, m.group(5)))
+                out.append(clock(Int(a.asciiDigits)!, 0, m.group(5)))
             } else if let a = m.group(6) {
                 out.append(clock(hour(a), 0, m.group(7)))
             } else if let frac = m.group(8) {
@@ -433,17 +433,17 @@ public enum BrainRecallCare {
         }
         // thousands said another way (6d, 31-b): "23k", "12.5k", "23 grand"; "twenty-three grand", "thirty-one and a half thousand"
         text = BrainRules.recallKDigits.sub(text) { m in
-            let value = Double(m.group(1)!)!
+            let value = Double(m.group(1)!.asciiDigits)!
             var values: Set<Int> = [Int((value * 1000).rounded())]
             if m.group(2) == "k" && value == value.rounded() { values.insert(Int(value)) }
             out.append(values)
             return String(repeating: " ", count: m.group(0)!.utf16.count)
         }
         text = BrainRules.recallKWords.sub(text) { m in m.group(1)! + (m.group(2) != nil ? " thousand five hundred" : " thousand") }
-        out += BrainRules.recallYearShort.findall(text).map { y in let n = Int(y)!; return [n, 1900 + n, 2000 + n] }
+        out += BrainRules.recallYearShort.findall(text).map { y in let n = Int(y.asciiDigits)!; return [n, 1900 + n, 2000 + n] }
         text = BrainRules.recallYearShort.sub(text, "   ")
         out += BrainRules.recallDigits.findall(text).map { $0.replacingOccurrences(of: ",", with: "") }
-            .filter { $0.utf16.count <= 15 }.map { [Int($0)!] }
+            .filter { $0.utf16.count <= 15 }.map { [Int($0.asciiDigits)!] }
         var run: [String] = []
         var last = 0
         let found = BrainRules.recallToken.finditer(text)
@@ -620,7 +620,8 @@ public enum BrainRecallCare {
             let first = seen == 0  // her answer's place: past a greeting or her saying she doesn't have it
             if !BrainRules.recallCGreeting.found(p) && !BrainRules.recallNotKnown.found(MemoryRules.straight(p)) { seen += 1 }
             if !names(p).isEmpty || !numbers(p).isEmpty { return passes(p, ground) && grounded(p, ground) }
-            return !BrainRules.recallClaim.found(MemoryRules.straight(p)) && !tells(p, ground, first: first)
+            let st = MemoryRules.straight(p)
+            return !(BrainRules.recallClaim.found(st) && !BrainRules.recallNotKnown.found(st)) && !tells(p, ground, first: first)
         }
         let sentences = kept.flatMap { parts($0.text) }
         let answers = sentences.contains { p in
@@ -664,7 +665,8 @@ public enum BrainRecallCare {
     /// Round 44 (2a): her answer put to him as a guess after a lead-in ("Ines Ishikawa, right?"): no verb of its own, a
     /// question, around a name or number nothing grounds (recall_care._guess_put).
     static func guessPut(_ part: String, _ ground: Ground) -> Bool {
-        part.pyRStrip().hasSuffix("?") && fragment(part) && !grounded(part, ground)
+        part.pyRStrip().hasSuffix("?") && fragment(part) && BrainRules.recallCWord.findall(part).count > 1
+            && (!names(part).isEmpty || !numbers(part).isEmpty) && !grounded(part, ground)
     }
 
     /// A content word nothing grounds the turn (recall_care._new_word).
@@ -684,6 +686,7 @@ public enum BrainRecallCare {
     static func tells(_ sentence: String, _ ground: Ground, first: Bool) -> Bool {
         var t = BrainRules.recallCDash.sub(MemoryRules.straight(sentence)) { m in m.group(1)! + ", " }
         let question = t.pyRStrip().hasSuffix("?")
+        if question && BrainRules.recallTHelp.match(t) != nil { return false }  // she helps him find it
         if let m = BrainRules.recallTWhich.match(t), newWord(m.group(1) ?? "", ground) {
             return true  // "Which restaurant?": she asks which of a thing he never named, so the thing is hers
         }
@@ -738,9 +741,35 @@ public enum BrainRecallCare {
     /// Tier 2's gate: does he ask after a particular of his life in a form tier 1 does not take?
     public static func asksWide(_ text: String) -> Bool {
         let t = norm(text)
-        if asks(t) { return false }
+        if asks(t) || BrainRules.recallPRhet.found(t) { return false }  // round 53: a rhetorical self-question
         let parts = sentences(t)
-        return (parts.isEmpty ? [t] : parts).contains(where: widePart)
+        return (parts.isEmpty ? [t] : parts).contains(where: widePart) || wideParts(t)
+    }
+
+    /// Round 52: tier 2's gate from closed parts in any order (recall_care._wide_parts): something of his, an ask
+    /// part anywhere, and none of D-438's exclusions.
+    static func wideParts(_ text: String) -> Bool {
+        BrainRules.recallPOwn.found(text) && askPart(text) && !BrainRules.recallPNot.found(text)
+    }
+
+    static func askPart(_ text: String) -> Bool {
+        if BrainRules.recallPWh.found(text) || BrainRules.recallPCue.found(text) { return true }
+        if BrainRules.recallPQuick.match(text) != nil && !BrainRules.recallPVerb.found(text) { return true }
+        return sentences(text).contains {
+            // round 53: something of his in that sentence, and no clause ("my knee's acting up again?" asks nothing)
+            $0.pyRStrip().hasSuffix("?") && !BrainRules.recallPVerb.found($0) && !BrainRules.recallPClause.found($0)
+                && BrainRules.recallPAlone.match($0) == nil && BrainRules.recallPOwn.found($0)
+        }
+    }
+
+    /// Round 52 (3): her first sentence a guess in question form around a lowercase common noun ("The pad thai, no?")
+    /// (recall_care._guess_tag).
+    static func guessTag(_ sentence: String, _ ground: Ground) -> Bool {
+        let t = MemoryRules.straight(sentence)
+        guard let comma = t.range(of: ",", options: .backwards) else { return false }
+        let head = String(t[..<comma.lowerBound]), tail = String(t[comma.upperBound...]).pyStrip()
+        guard BrainRules.recallConfirm.match(tail) != nil, fragment(head) else { return false }
+        return BrainRules.recallCWord.findall(head).count <= 5 && newWord(head, ground)
     }
 
     /// A name or number in the text that nothing she was shown holds.
@@ -764,9 +793,34 @@ public enum BrainRecallCare {
         return words > 0 && words <= 9 && !BrainRules.recallCNotFragment.found(s)
     }
 
+    static let questionWords: Set<String> = ["what", "which", "who", "whose", "where", "when", "why", "how", "whom"]
+
+    /// Round 53 (1): her claim read by position: a closed shape, then the value slot, whatever its case
+    /// (recall_care._slot_claim).
+    static func slotClaim(_ t: String, _ ground: Ground) -> Bool {
+        guard let m = BrainRules.recallSShape.match(t), !BrainRules.recallNotKnown.found(t) else { return false }
+        let named = m.group(1)
+        let subject = (named ?? m.group(2) ?? "").pyLower
+        if let named, named.first?.isUppercase == true, !["he", "she", "they", "you", "it", "that"].contains(subject),
+           BrainRules.recallFunction.contains(subject) || BrainRules.recallOrdinary.contains(subject)
+            || honest.contains(root(subject)) || questionWords.contains(subject) {
+            return false  // "What's ...", "Hate is ...": not one of his people
+        }
+        var rest = t.u16(m.end())
+        let head = rest.u16(BrainRules.recallCFill.match(rest)?.end() ?? 0)
+        if let first = BrainRules.recallSFirst.match(head) { return unshown(first.group(0)!, ground, lead: false) }
+        guard !subject.isEmpty, subject != "it", subject != "that", let kind = BrainRules.recallSKind.match(rest) else {
+            return false
+        }
+        rest = rest.u16(kind.end())
+        let slot = (BrainRules.recallSEnd.search(rest).map { rest.u16(0, $0.start()) } ?? rest).pyStrip()
+        let n = BrainRules.recallCWord.findall(slot).count
+        return n > 0 && n <= 4 && newWord(slot, ground)
+    }
+
     static func claims(_ sentence: String, _ ground: Ground, first: Bool) -> Bool {
         let t = BrainRules.recallCDash.sub(MemoryRules.straight(sentence)) { m in m.group(1)! + ", " }
-        if !unshown(t, ground) { return false }
+        if !unshown(t, ground) || slotClaim(t, ground) { return slotClaim(t, ground) }
         if BrainRules.recallCFrame.found(t) || (first && fragment(t)) { return true }
         if let m = BrainRules.recallCCopula.match(t) ?? BrainRules.recallCHedged.match(t), valueFirst(t.u16(m.end()), ground) {
             return true
@@ -782,7 +836,11 @@ public enum BrainRecallCare {
         for segment in segments {
             var good: [String] = []
             for part in parts(segment.text) {
-                if claims(part, ground, first: seen == 0) { fired = true } else { good.append(part) }
+                if claims(part, ground, first: seen == 0) || (seen == 0 && guessTag(part, ground)) {
+                    fired = true
+                } else {
+                    good.append(part)
+                }
                 if !BrainRules.recallCGreeting.found(part) { seen += 1 }
             }
             if !good.isEmpty { kept.append(BrainSegment(good.joined(separator: " "), segment.tone)) }
@@ -908,7 +966,7 @@ public enum BrainCanonCare {
         var found = Values()
         if let m = PyRe(#"\bYou are ([\w-]+)\."#).search(character), let n = number(m.group(1)!) { found.age = n }
         if let m = PyRe(#"\bborn on ("# + BrainRules.canonMonths.joined(separator: "|") + #")\s+(\d{1,2})"#, [.i]).search(character),
-           let day = Int(m.group(2)!) {
+           let day = Int(m.group(2)!.asciiDigits) {
             found.birthday = (m.group(1)!.pyLower, day)
         }
         if let m = PyRe(#"\bborn on [^.]*?\bin (?:[^.]*?\bin )?([A-Z][a-z]+), ([A-Z][a-z]+)\b"#).search(character) {

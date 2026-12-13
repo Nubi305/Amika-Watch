@@ -35,8 +35,10 @@ iPhone. A Mac is optional: if you pair one, it becomes a bigger brain, and the M
 ## OPEN 1: words from a crisis-flagged turn
 
 Today the code keeps the words of a flagged turn in her memory's transcript like any other turn
-(`MemoryStore.addTurn`); it only never learns a fact from it (`BrainLearn.swift`, `clearOwed`). Settings says:
-"Nothing about it is saved." (`AmikaPhone/Views/SettingsGroupViews.swift`). One of these becomes true:
+(`MemoryStore.addTurn`); it only never learns a fact from it (`BrainLearn.swift`, `clearOwed`). Settings said:
+"Nothing about it is saved." (`AmikaPhone/Views/SettingsGroupViews.swift`), which was not true of the words; since
+2026-12-12 it says only what holds under both choices: "She learns nothing from that message." One of these
+becomes true:
 
 - **(a) Not kept:** "If something you say sounds like you're in crisis, a card with free helplines shows beside her
   reply. When the conversation ends, the words of that turn are removed from her memory; she learns nothing from

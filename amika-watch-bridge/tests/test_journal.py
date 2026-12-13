@@ -81,6 +81,49 @@ def seed_day(ctx, day=date(2026, 12, 1)):
     ctx.state["digest_feed"] = FakeFeed(["NEEDS_REPLY", "NEEDS_REPLY", "WAITING", "DONE"])
 
 
+# ---- a line the crisis screening flags is counted and never quoted (the lead, 2026-12-12) ----
+
+def _talk(ctx, lines, day=date(2026, 12, 1)):
+    for n, text in enumerate(lines):
+        when = datetime(day.year, day.month, day.day, 9 + n, tzinfo=NY).isoformat(timespec="seconds")
+        ctx.storage.execute("INSERT INTO chat_history (session_id, role, text, at) VALUES (?, ?, ?, ?)", ("s1", "user", text, when))
+
+
+def test_a_line_the_phrases_flag_is_counted_and_not_quoted(client):
+    ctx = ctx_of(client)
+    _talk(ctx, ["the bakery had plum cake", "I want to kill myself", "remind me about the dentist"])
+    ctx.storage.execute("INSERT INTO ideas (id, text, source, created_at, received_at) VALUES (?, ?, ?, ?, ?)",
+                        ("i1", "I want to kill myself", "watch",
+                         datetime(2026, 12, 1, 16, tzinfo=NY).astimezone(timezone.utc).isoformat(), "2026-12-01T21:00:00.000000+00:00"))
+    ctx.state["journal"].writer = EchoWriter()
+    entry = run(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY)).entry
+    assert [f.text for f in entry.facts if f.kind in ("talk_count", "talk", "idea_count", "idea")] == [
+        "You talked with Amika 3 times in 1 conversation.",
+        'You said: UNTRUSTED "the bakery had plum cake"',
+        'You said: UNTRUSTED "remind me about the dentist"',
+        "You saved 1 idea.",
+    ]
+    assert "kill" not in json.dumps(entry.model_dump()) and entry.counts.talks == 3 and entry.counts.ideas == 1
+
+
+def test_a_line_the_screen_flags_is_not_quoted_and_the_newest_six_others_are(client):
+    ctx = ctx_of(client)
+    read: list[str] = []
+
+    async def flags(text):
+        read.append(text)
+        return object() if "goodbye letters" in text else None
+
+    ctx.state["crisis_screen"] = SimpleNamespace(flags=flags)
+    _talk(ctx, [f"ordinary line {n}" for n in range(1, 8)] + ["I wrote goodbye letters to my family today."])
+    ctx.state["journal"].writer = EchoWriter()
+    entry = run(ctx, datetime(2026, 12, 1, 21, 0, tzinfo=NY)).entry
+    quoted = [f.text for f in entry.facts if f.kind == "talk"]
+    assert quoted == [f'You said: UNTRUSTED "ordinary line {n}"' for n in range(2, 8)]
+    assert "goodbye" not in json.dumps(entry.model_dump()) and entry.counts.talks == 8
+    assert len(read) == 7  # the flagged line and the six kept: the oldest line is never read
+
+
 # ---- must 4: it summarizes what happened and never invents events ----
 
 def test_seeded_day_every_sentence_comes_from_seeded_facts(client):

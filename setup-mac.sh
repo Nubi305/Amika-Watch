@@ -112,6 +112,14 @@ step() { printf '\n== %s\n' "$*"; }
 fail() { printf 'PROBLEM  %s\n' "$*" >&2; exit 1; }
 xml() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 http_ok() { curl -fsS -m 4 -o /dev/null "$1" 2>/dev/null; }
+# After a Bridge restart: waits until it answers, at most AMIKA_SETUP_WAIT seconds (40). The Bridge reads its .env and
+# loads its models when it starts, so a check made right after a restart finds nothing on the port. Never fails:
+# "What works now" says what it finds.
+wait_for_bridge() {
+    waited=0
+    while [ "$waited" -lt "${AMIKA_SETUP_WAIT:-40}" ] && ! http_ok "http://127.0.0.1:$BRIDGE_PORT/health"; do sleep 2; waited=$((waited + 2)); done
+    return 0
+}
 
 # Questions go to you only in a Terminal window, and never with --yes.
 INTERACTIVE=0
@@ -727,6 +735,7 @@ bridge_goes_live() {
     fi
     if [ "$changed" = 1 ]; then
         launchctl kickstart -k "gui/$(id -u)/$L_BRIDGE" >/dev/null 2>&1 || true
+        wait_for_bridge
     fi
 }
 
@@ -980,6 +989,7 @@ screen_step() {
     elif [ "$CHECK" = 0 ] && (cd "$BRIDGE_DIR" && "$bpy" tools/get_crisis_screen_model.py "$@") >> "$LOG_DIR/setup.log" 2>&1; then
         say "ok       crisis screen: its model files are fetched and verified; the Bridge restarts to load them"
         launchctl kickstart -k "gui/$(id -u)/$L_BRIDGE" >/dev/null 2>&1 || true
+        wait_for_bridge   # "What works now" comes next: without this it read a Bridge still starting as a PROBLEM
     else
         say "note     crisis screen: its model files are not here, so crisis care on this Mac uses the phrase list only. Run ./setup-mac.sh again when online."
     fi

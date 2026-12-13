@@ -144,3 +144,8 @@ A `git merge --no-edit FETCH_HEAD` on claude/v15-phone-turn failed with "error: 
 Tried: git merge --no-edit FETCH_HEAD failed with: error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge. What worked: commit memory (git add memory; git commit -m 'Notes [skip ci]') first, then merge.
 
 <!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4570 tool","5e21f526:L4574 agent"],"by":["claude-code"]} -->
+
+## F-merge-1601 Merging a lead commit can stop with an unmerged memory/REPORT.md; abort, then merge the newer lead head
+Merging the lead's b3734078 into claude/v15-phone-ship stopped with `You have unmerged paths` on memory/REPORT.md. Checks run on that half-merged tree are not valid. What worked: `git merge --abort`, then `git merge --no-edit` of the lead's newer head 3fde9b16, which merged cleanly. Run check_all again after the clean merge.
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L6429 tool","5e21f526:L6437 agent","5e21f526:L6438 agent","5e21f526:L6439 tool"],"by":["claude-code"]} -->

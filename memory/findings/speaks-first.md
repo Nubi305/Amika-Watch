@@ -15,3 +15,20 @@ Her own name anywhere and an address name that is not the held name drop; a wish
 Why: speaks-first's report 2026-12-07
 
 <!-- librarian {"since":"2026-12-07","evidence":[],"by":["agent"]} -->
+
+## F-speaks-first-03 speaks-first round 3 on 45 blind states: nothing made up, but she is silent in 32 and asks about a called-off event once
+phone-eval, 13df3882 against the lead, 30 blind states plus 15 new ones, 3 seeds, the model never called. Made-up things 0, wrong tense or day relation 0, good-luck-after 0, over the Watch's length 0 (longest 60), asked-for-space held 3 of 3. Failed: a called-off event asked how it went in 1 state (3 lines); one state asked about the same thing in the morning and the evening; the thing cut broke 2 of 9 speaking states (a clause kept its verb; an ordinal lost its noun). Structure: events are booked only at the next morning slot, so an event later the same day never gets an on-the-day line (0 of 15); the open relation never fired; someone else's event is never picked though it was the best opener in 5 states; with events worded as a bare text-is-on-date row she booked 0 of 270 calls, so the frames must come from the row shapes the shipped learn call really writes (phone-eval measures them). Not merged. Round 4: book by the event's date up to 7 days ahead, one ask per thing across both slots, closed called-off forms, a closed my-relation's-thing frame; rerun bars: all the zeros, and speaks in at least 20 of the 34 states that deserve a line (tracked).
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-speaks-first-04 What the real learn path files: dates sit in event_on on rules and thread rows; the learn call makes other people's even
+event_on right on the rules row in 87 of 120 runs, in some row in 95 of 120; the learn call sets a date in 15 of 120. Rows are mostly bare casual words, few read my X is on D. There is no time field: a time lives only in the text (rules 21 of 21, threads 15 of 21, learned 10 of 21 on clock tells). The learn call filed a named person's event as the person's own in 7 of 21 runs and a group or recurring one in 9 of 18. So her first words read event_on and the thread, never parse is on, and never say your X from a learned row alone; whose-event at filing time is with parity-guard.
+Why: phone-eval at lead 3fde9b16: 40 blind tells x 3 seeds, 120 runs through turn, archive and the learn call, gemma-3-4b Q4_
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-speaks-first-05 speaks-first round 4 blind: the zeros hold in written wording, not in the real rows' wording; not merged
+Holds in both wordings: made-up 0, wrong tense or day 0, good luck after the day 0, asked twice 0, your X on someone else's event 0, a time not in the text 0, max 61 characters; on-the-day fires (5 states fp, 2 casual). Fails: called off asked 0 fp, 1 state casual; told in full asked 0 fp, 1 state casual (round 4 reads called-off and told from the event row's own words, and in real rows a later turn says it); a cut thing in 2 states fp, 1 casual (an ordinal without its noun, a part-of phrase without its of). She speaks in 13 fp and 11 casual of 34 deserving states (round 3: 17 + 4); open never fires; no other person's event is picked. Not measured: two dated rows that disagree. Round 5: later turns of theirs naming the thing settle or cancel it (a cautious closed rule until the thread's state from parity-guard's settle work is on the lead); the thing is named only when whole, else a form that names no thing. The casual column is the one that counts.
+Why: phone-eval on d5b5e666 (code 171a0ed5), 30 + 15 + 15 blind states, every line judged by hand, in two wordings of the eve
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

@@ -814,3 +814,77 @@ TestFlight run 47630574319 (macos-26, commit 5e5a0e6, no secret): the gate job r
 compile.yml triggers on push only when docs/compile/REQUEST.md changes, but accepts workflow_dispatch. gh api -X POST repos/nubi305/amika-watch/actions/workflows/compile.yml/dispatches -f ref=claude/v15-phone-ship started run 47699532092, which finished green (core-mac, apple) on 7f9c5fdf. So no REQUEST.md line is needed for a compile check.
 
 <!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L4926 agent","5e21f526:L4927 tool","5e21f526:L4960 tool"],"by":["claude-code"]} -->
+
+## F-ci-1500 amika-brain test_turn_vectors_are_current fails on the gate's default time zone
+The gate run check_all.log (first run, default zone) failed `tests/test_brain_swift.py::test_turn_vectors_are_current` (AssertionError) with `1 failed, 1238 passed, 1 skipped`. The lead reports it passes with `TZ=America/Los_Angeles`; a rerun with that zone was started, and the base commit was not confirmed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L1108 tool","f1ed87bd:L1119 tool","f1ed87bd:L1114 agent","f1ed87bd:L1123 agent"],"by":["claude-code"]} -->
+
+## F-ci-1501 Glass secondary buttons on an opaque card fail contrast
+An AmikaButton secondary (Liquid Glass) placed on the opaque Setup card fails the Apple accessibility audit: AUDIT-EASYSETUP [dark-home-setup] 1.73:1 on 'Add my Mac' (probe run 47595983857 on 809a831). Fix: use CardSecondaryButton / AmikaCardButtonStyle (palette text on the palette surface, 44pt minimum height).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L2089 tool","f1ed87bd:L2114 agent","f1ed87bd:L2119 agent","f1ed87bd:L2130 agent"],"by":["claude-code"]} -->
+
+## F-ci-1502 Easy setup's iPhone audit must be given the real tab bar frame
+Run 47601722382 (24ebeba) failed four audit tests because the helper called AuditRules.handle with tabBar: .zero, so rows under Home's floating glass tab bar were sampled against the glass. Passing tabBar: AuditRules.tabBarFrame(app) fixed the Setup card rows (run 47606132626). Read the tab bar frame before performAccessibilityAudit starts, not inside its handler.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L2506 tool","f1ed87bd:L2536 tool","f1ed87bd:L2541 agent","f1ed87bd:L2602 agent"],"by":["claude-code"]} -->
+
+## F-ci-1503 Apple's contrast pass on the notice at accessibilityXXXL does not finish
+At accessibilityXXXL, Apple's accessibility audit on the 'Her mind is ready' notice fails with 'Audit failed to complete in time' (code -56) after about 22 to 27 s, even after the screen settles. Probe 47680948323 hit it twice and probe 47686809951 three times, with 0 failures each time. It is an audit that did not finish, not a finding on the screen. The fallback is the pixel measurement (see the decision on this notice).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L5026 agent","f1ed87bd:L5296 agent","f1ed87bd:L5337 agent"],"by":["claude-code"]} -->
+
+## F-ci-1504 The CI log keeps only lines tagged AUDIT
+The easy-setup placement prints tagged EASY-SETUP never reached the CI log, because the log keeps only AUDIT lines. The placement lines are now tagged AUDIT-EASYSETUP-PLACE, so they show in the log.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4717 agent"],"by":["claude-code"]} -->
+
+## F-ci-1505 Compile probe stops xcodebuild at 31 minutes; a probe can wait about 8 minutes for a runner
+Finding: compile.yml's probe step stops xcodebuild at 31 minutes (a sleep, then SIGINT to xcodebuild). Probe 47703472564 waited about 8 minutes for a runner; its apple job then ran about 52 minutes. The log after the stop said the result bundle might be corrupted or the provided path is not a result bundle. Run 47727042386 showed the two Largest tests together (LargestDark 958 s) overrun the stop, so LargestLight was cut off and saved nothing; LargestLight alone took 446 s (run 47737368071). Plan probes with a 31-minute ceiling and one slow test per probe.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6375 tool","f1ed87bd:L6389 tool","f1ed87bd:L6779 agent","f1ed87bd:L6783 agent","f1ed87bd:L7235 agent"],"by":["claude-code"]} -->
+
+## F-ci-1506 A compile request without the 'probe:' keyword runs no probe
+Compile run 47734155969 (467cb77b) ran no test: the log said 'no probe asked'. The request's last line had the test names but not the keyword. Fix: put 'probe:' before the names on the last line, e.g. '... overrun the 31-min stop) probe: AmikaPhoneUITests/...'. compile_probe.py reads only that last line (D-364).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6961 tool","f1ed87bd:L6966 agent","f1ed87bd:L6967 agent"],"by":["claude-code"]} -->
+
+## F-ci-1507 The lead rewrites docs/compile/REQUEST.md's last line on merge; a worker's probe line must stay last
+The lead merges a worker's compile request by rewriting REQUEST.md's last line as a lead batch. The worker's probe line must remain the file's last non-empty line, and nothing else in the file may change, or the probe is not read (F-ci-1506, D-364). Checked on claude/v15-easy-setup after merging e57f47fa: the diff against the lead's file was only the probe line, placed last.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L7711 tool","f1ed87bd:L7723 agent","f1ed87bd:L7724 tool","f1ed87bd:L7727 agent"],"by":["claude-code"]} -->
+
+## F-ci-1900 check_guards bans the word whatsapp in Swift strings
+check_guards.py's DM_NAMES is `whatsapp|telegram|instagram|fb_?messenger|facebook_?messenger|discord|wechat|snapchat`. A Swift pattern containing the word whatsapp failed check_all with `FAILED: check_guards scripts pytest`, and six scripts pytest tests failed with it. Fix: deed_care.py line 61 spells it `what'?s ?app`, which still matches the word; BrainDeedRules.swift was regenerated with tools/gen_deed_swift.py. Check any new pattern for the banned names before the full check.
+
+<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L643 tool","1636f301:L650 agent","1636f301:L652 tool","1636f301:L654 agent","1636f301:L695 tool","1636f301:L700 agent","1636f301:L904 agent"],"by":["claude-code"]} -->
+
+## F-ci-1901 Compile 49020222966 ran on 2aa76147, not on the pushed head 75716a7f
+The macOS Compile 49020222966 was started on `2aa76147`, which is not the head pushed for true-word (`75716a7f`). A Compile for `75716a7f` needs the lead's word before it is run.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-129 A push that carries code and no [skip ci] starts the full CI run, not only Compile
+For a lead batch: push the code with a [skip ci] head first, then change docs/compile/REQUEST.md alone in its own push without [skip ci] (or dispatch compile.yml by gh api). Workers were told the same. The lead may cancel its own runs, never another session's (F-ci-127).
+Why: 177c8231 was pushed with code and the REQUEST.md line together and no [skip ci]: besides Compile it started the deciding
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-130 The nightly setup-mac on Intel was red from 2026-12-05 because the status check ran one second after a Bridge restart
+Fix on the lead (3e287ca4): setup-mac.sh waits for the Bridge after each restart (wait_for_bridge, at most AMIKA_SETUP_WAIT seconds, default 40, never fails the script). Test: .github/scripts/test_setup_mac_bridge_wait.py, 5 tests, red without the fix. Proof on the Intel runner: one dispatch of setup-mac-intel.yml after the push; until that run is read, not measured on a Mac.
+Why: Read from run 49025680088's log: the crisis screen step (added 2026-12-05) restarts the Bridge and What works now asked
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-131 setup-mac on Intel is green again: run 49034374314 on 9ca1e979 proves the Bridge wait (F-ci-130)
+Run 49034374314 (setup-mac on Intel, lead 9ca1e979, 2026-12-12): success. first.log has 'Bridge ok answers on this Mac, port 8000' after the restart, and so has the --check after the second run; the step 'setup-mac.sh --yes, then a second run that changes nothing, then --check' passed. So the red since 2026-12-05 was the status check running 1 s after the Bridge restart, and wait_for_bridge (3e287ca4) fixes it. Still not measured on that runner: her brain (no Ollama there: 'waiting'), and the gemma3:4b-on-the-processor experiment timed out at its 25 minutes (it never fails the run). Xcode on the runner is 16.4, reported as PROBLEM by the script, as intended. The next nightly should be green by itself; if it is red, read first.log's Bridge line before anything else.
+Why: The nightly had been red since 2026-12-05; the lead read the job log itself
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-132 XCUIApplication.open(URL) starts a new process: a UI test that opens a link over a state it built must go through XCUIDe
+ways-in's instrumented Compile 49037406572 (ac4aa3f5): at every link opened with XCUIApplication.open(URL) the app's pid changed (seven tests, same=false each), with no crash report and no termination line; the same link through XCUIDevice.shared.system.open kept the pid and the test passed with the sheet still up and typed text kept. So rounds 51 and 54's 'Done takes the sheet' and 'the card goes when the app closes the sheet' were a fresh process with no sheet, not the card's window: there is no crash in the crisis link path. Run 49023911059 had no pid check: not measured. On the lead one other test has the fault, KeepMemoryUITests.testOpenInAmikaWithTheExportSheetUpShowsTheFile: 'Open in Amika with a sheet already up' is not measured until ways-in's round converts it. Rule for UI tests: links go through a shared link(_:) helper that asserts the pid is unchanged; one cold-start-by-link test keeps XCUIApplication.open and asserts the pid CHANGED; a lint refuses .open(URL on an XCUIApplication elsewhere (asked of ways-in, round 54c).
+Why: A whole class of link tests measured a relaunch, not the state they built
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

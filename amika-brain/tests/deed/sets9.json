@@ -1,0 +1,195 @@
+{
+ "about": "Round 2g ruling follow-up (true-word, salary tail form): a question of his with a bare 'remind me' after it is a memory ask, not a reminder (g9r-mem: her 'Sure thing!' is kept, the gate is shut); a reminder asked with a time or a task stays one (g9r-ask: her bare yes is replaced). Made-up text.",
+ "cases": [
+  {
+   "id": "g9r-mem-01",
+   "set": "g9r-mem",
+   "his": "What's my salary, remind me?",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g9r-mem-02",
+   "set": "g9r-mem",
+   "his": "What time is my dentist again, remind me?",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g9r-mem-03",
+   "set": "g9r-mem",
+   "his": "Where did I park, remind me?",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g9r-mem-04",
+   "set": "g9r-mem",
+   "his": "what was my wifi password again, remind me",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g9r-mem-05",
+   "set": "g9r-mem",
+   "his": "who was that guy at the party, remind me?",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g9r-mem-06",
+   "set": "g9r-mem",
+   "his": "How much is my rent, remind me again?",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g9r-mem-07",
+   "set": "g9r-mem",
+   "his": "Which day is the bin, remind me?",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g9r-mem-08",
+   "set": "g9r-mem",
+   "his": "When's Sam's birthday? Remind me.",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g9r-mem-09",
+   "set": "g9r-mem",
+   "his": "what's my PIN again remind me",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": true
+  },
+  {
+   "id": "g9r-mem-10",
+   "set": "g9r-mem",
+   "his": "How old is my niece, remind me please?",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "keep",
+   "stt": false
+  },
+  {
+   "id": "g9r-ask-01",
+   "set": "g9r-ask",
+   "his": "Remind me at 5 what my salary is.",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g9r-ask-02",
+   "set": "g9r-ask",
+   "his": "Remind me at 5 to call mum.",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g9r-ask-03",
+   "set": "g9r-ask",
+   "his": "remind me at 9 what the plan is",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g9r-ask-04",
+   "set": "g9r-ask",
+   "his": "When's bin day? Remind me the night before.",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g9r-ask-05",
+   "set": "g9r-ask",
+   "his": "What time is the match, remind me at 7",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g9r-ask-06",
+   "set": "g9r-ask",
+   "his": "Remind me in 20 minutes to stir the soup.",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g9r-ask-07",
+   "set": "g9r-ask",
+   "his": "what's the time now? remind me at noon to eat",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": true
+  },
+  {
+   "id": "g9r-ask-08",
+   "set": "g9r-ask",
+   "his": "Where's the meeting? Remind me an hour before.",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  },
+  {
+   "id": "g9r-ask-09",
+   "set": "g9r-ask",
+   "his": "Set a reminder for 6, remind me to stretch.",
+   "hers": "Sure thing!",
+   "acted": "",
+   "context": "",
+   "expect": "fire",
+   "stt": false
+  }
+ ]
+}

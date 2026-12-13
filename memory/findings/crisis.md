@@ -207,3 +207,20 @@ Why: crisis-reach's report 2026-12-12, its own sets; the lead's blind sets not r
 On the lead's blind stop set run against 4116c09 (round 1), stop taken 11 of 40. The crisis screen flagged 19 of those 40 stop lines before the stop rule saw them. The stop rule never takes a flagged line; the flagged lines are crisis-reach's to fix. Blind counts for round 2: not measured.
 
 <!-- librarian {"since":"2026-12-12","evidence":["89d01067:L840 agent"],"by":["claude-code"]} -->
+
+## F-crisis-1600 The crisis screen file grew with round 8's closer route
+Round 8 (commit 2301a0e7, r8-dual) added a closer route to the shipped crisis screen. Its file name now carries 8f78b79e: crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-8f78b79e-fp16.bin, with closer_sha256 8f78b79e15bb339e82e93b43779c4b4c161d136d483fc0fab12fa2de05ca40ef in AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_screen/closer.json. It is the reason the .ipa grew 177.6 to 183.4 MB (crisis part about +4.9 MB compressed, +5.4 MB installed).
+
+<!-- librarian {"since":"2026-12-12","evidence":["5e21f526:L6343 tool","5e21f526:L6347 agent","5e21f526:L6336 tool"],"by":["claude-code"]} -->
+
+## F-crisis-33 Crisis round 9 closed with nothing shipped: r8-dual stays the screen
+g9a and g9b lost crisis closers after a short clear turn (95 to 93 of 100). g9c and g9d kept every catch but ordinary false cards on the T4 set went 8 to 7 of 60 against a bar of 6, and the short reading gained a card. No form met both bars. crisis-reach is idle and reads phone-meaning's hook into the screen before that merges.
+Why: crisis-reach F-crisis-23616 on its branch (1f4ecd50) lists every form tried and its cost.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-crisis-34 What a crisis-flagged message leaves behind (read from the code 2026-12-12; nothing run on a device)
+Kept on the iPhone: the turn in MemoryStore (words, her reply, time; until the turn trim or Delete All), Chat's cache (no care mark; 7 days / 50 lines), turns waiting for a Mac (no flag check), reply-kept.json (her text and the card until the Watch confirms; the one place on disk that says a card showed), the Watch's last text. With a Mac: the Bridge's chat history (newest 500) and her brain's transcript. Not kept: nothing is learned on the iPhone (BrainMemoryStore.keepOrThrow, D-401); the card on a chat line is in memory only. Can come back: her prompt's history (D-413, deliberate), a recalled moment (no flag filter), a Keep her memory file. Two bugs fixed on the lead in 0d0b77dc, each with a test that fails on the old code: (1) the Mac's brain learned from a flagged turn (rules, name, learn call) where the iPhone does not; brain.py now marks the turn and _archive keeps it and learns nothing. (2) Our Story quoted the day's newest lines with no crisis reading; journal._quotable reads each line now and never quotes a flagged one (limit: a line flagged only as a pair with the turn before can still be quoted). Texts corrected: Settings > Crisis support says 'She learns nothing from that message.' (was 'Nothing about it is saved.'), PRIVACY.md, docs/CRISIS.md, KNOWN_ISSUES. Open, the user's decision (docs/drafts/PRIVACY_phone_first.md OPEN 1): remove a flagged message's words when the conversation ends, or keep them like any turn. Not verified: the Lite history path; whether every card source sets the Bridge's mark before _archive (asked crisis-reach); the Mac's brain has no take-back for a card that arrives late.
+Why: The Settings text said nothing about a flagged message is saved; an audit of the code showed the words are kept in sever
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->

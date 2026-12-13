@@ -49,3 +49,49 @@ Tests that read the app's source pin exact text: WatchReplyFenceTests (connectiv
 Two BrainLearnTests tests failed in the first round 5 check_all run on claude/v15-phone-turn under load. Cause: they used a blocking semaphore wait. Fixed in the test file; check_all was rerun. Use non-blocking waits or generous bounds in learner tests so they do not race under the full run.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tests-1500 Easy setup at XXXL: Apple's audit moved Home by a fixed offset (dy 419, then 839)
+In the largest-text Easy setup audits, every text on Home shifted by the same offset during the audit: dy=419 dh=0 in run 47629769364 (dark) and dy=839 in run 47632254030 (light). Apple's audit ended with Home at the same place every time: 'Message Amika' at y 500, Talk at y 74, Setup at y 1477.6. Contrast samples therefore read a different page from the screenshot.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4082 tool","f1ed87bd:L4126 agent","f1ed87bd:L4142 agent","f1ed87bd:L4236 agent","f1ed87bd:L4210 agent"],"by":["claude-code"]} -->
+
+## F-tests-1501 setupAction-mind is on Home's short card and inside Show all; firstMatch picks Home's copy behind the sheet
+The same identifier `setupAction-mind` is on Home's short Setup card and in the Show all sheet. In run 47632254030 XCUI's firstMatch found Home's copy behind the sheet, and the test failed with 'Failed to not hittable: setupAction-mind Download (36,274.7)' at EasySetupUITests.swift:440; the frame stayed at 274.7 through about 10 sheet drags. Fix: tap whichever copy is hittable, with a bounded wait and no tap by coordinate (58c5b6f).
+Unsure (self-check): The note states as fact that firstMatch found Home's copy behind the sheet, but the transcript shows that as the assistant's unproven read, with no screenshot or hierarchy to confirm it. The transcript: "My read is that the test tapped Home's copy, not a sheet button a person can't tap. Not proved: the run printed no screenshot of that moment, and the UI hierarchy file was exported but not uploaded." (L4235, L4239).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4210 agent","f1ed87bd:L4239 agent","f1ed87bd:L4235 agent"],"by":["claude-code"]} -->
+
+## F-tests-1502 At the largest size her mind's Download is below a lazy Form's fold in the Setup sheet
+In run 47635913604 the mind card's Download sat below a lazy Form's fold at the largest text size. The test now waits for her mind card's first row (mindDownloadStatus / mindDownloadStart are in ModelDownloadViews.swift) instead of the Download button (09379da).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4312 agent","f1ed87bd:L4342 agent"],"by":["claude-code"]} -->
+
+## F-tests-1503 A drag under about 10 pt does not move a scroll view
+In the easy-setup audit, drags of 4.7 pt and 10 pt moved the page by nothing, and a 107.3 pt drag moved 97.3 pt. The first ~10 pt of a drag go to the scroll view's touch slop. drag() in EasySetupUITests now adds 10 pt.
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L4904 agent","f1ed87bd:L4887 agent"],"by":["claude-code"]} -->
+
+## F-tests-1504 Text under the navigation bar fails Apple's contrast audit at accessibilityXXXL; placement cannot clear it
+At accessibilityXXXL, Settings > Setup's later groups scroll under the navigation bar. Their texts ('Her mind', 'Ready, on this iPhone.') measured 1.85:1 in Dark, because iOS draws a scroll-edge fade about 145 pt tall there; the same texts measure 17.62:1 in the first group. Rows are about 16 pt apart, so some text always sits in the fade. Not fixed by placement; AuditRules is not widened (D-210).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6392 agent","f1ed87bd:L6393 agent","f1ed87bd:L6410 agent","f1ed87bd:L6420 tool"],"by":["claude-code"]} -->
+
+## F-tests-1505 First-run screens have no tab bar; reading a missing element's frame fails the test
+Probe 47693731443 failed the dark test on the mind step's -56 retry: the wait-still check read app.tabBars.firstMatch on a first-run screen, which has no tab bar. Fixed by watching the tab bar only when it exists (`let bar = app.tabBars.firstMatch` with `bar.exists`).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L5785 agent","f1ed87bd:L5805 agent"],"by":["claude-code"]} -->
+
+## F-tests-1506 A whole-tree UI query times out at the largest text size
+In probe 47719847806 (LargestLight), a check that searched the whole screen for leftovers after OK timed out at EasySetupUITests.swift:812 with 'Failed to resolve query: Timed out while evaluating UI query', and the probe ran past its limit. Fix: read only the notice's text and button, one firstMatch each (7b07e994, run 47727042386 then ran it).
+
+<!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L6685 agent","f1ed87bd:L6733 agent"],"by":["claude-code"]} -->
+
+## F-tests-1800 FableRound12Tests crisis-screen timing test failed once under gate load
+The full gate run failed once with "Test "A screen that ends after Delete All keeps nothing of the turn" ... with 1 issue" (FableRound12Tests.swift:32, 116 s under load). The test uses 300/600 ms sleeps. Run alone it passed 3 of 3; the full re-run (check_all20) passed ALL PASSED. Not touched by recall or deed code; reported to the lead, not fixed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L6251 tool","3534add4:L6253 tool","3534add4:L6255 agent","3534add4:L6262 tool","3534add4:L6273 tool","3534add4:L6282 agent"],"by":["claude-code"]} -->
+
+## F-tests-1801 amika-brain test_genie_voice does_not_start can fail once under full-suite load
+In a full amika-brain pytest run under load, tests/test_genie_voice.py::test_a_genie_voice_that_does_not_start_leaves_her_the_next_voice failed with an AssertionError on the READY line (a GenieError logged as no Genie voice). It passed 3 of 3 alone, and the full amika-brain suite reran with 2125 passed, 1 skipped, 2 xfailed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3534add4:L7140 tool","3534add4:L7142 tool","3534add4:L7151 tool"],"by":["claude-code"]} -->
