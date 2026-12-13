@@ -508,8 +508,15 @@ _NOT_ALONE = frozenset("one first second oh zero".split())
 _DIGITS = re.compile(r"\d{1,3}(?:,\d{3})+(?!\d)|\d+")
 
 
+# A number over 15 digits is not read as one, said in digits or in words: Python has no limit, the phone's integers
+# have one, and both ports read the same (D-470: "pi is 3.14159265358979323846" never traps).
+LONGEST = 15
+_TOO_BIG = 10 ** LONGEST
+
+
 def _plain(words: list[str]) -> int | None:
-    """A run of number words read the usual way: "two hundred and five" is 205; None when it is not one number."""
+    """A run of number words read the usual way: "two hundred and five" is 205; None when it is not one number, or
+    when it runs past 15 digits ("hundred hundred hundred ...")."""
     total = current = 0
     last = None
     for w in words:
@@ -525,6 +532,8 @@ def _plain(words: list[str]) -> int | None:
             return None  # "twenty twenty" is not one plain number
         else:
             current += n
+        if current >= _TOO_BIG or total >= _TOO_BIG:
+            return None
         last = w
     return total + current
 
@@ -678,25 +687,29 @@ def _numbers(text: str, alone: bool = False) -> list[set[int]]:
     text = _PEOPLE.sub(_blank_people, text)
 
     def k_digits(m: re.Match) -> str:
+        if sum(c.isdigit() for c in m.group(1)) > LONGEST:
+            return " " * len(m.group(0))  # too long to be a number
         value = float(m.group(1))
         out.append({round(value * 1000)} | ({int(value)} if m.group(2) == "k" and value == int(value) else set()))
         return " " * len(m.group(0))
     text = _K_DIGITS.sub(k_digits, text)
 
     def decimal(m: re.Match) -> str:
+        if len(m.group(1).replace(",", "")) > LONGEST:
+            return " " * len(m.group(0))  # too long to be a number
         whole = int(m.group(1).replace(",", ""))
         # what grounds a turn (`alone`) also holds its whole part: "10.5" holds "ten and a half", "about 10"; her own
         # decimal is only itself, so "6.4" never stands on a 6 held elsewhere. The grounding side keeps the part after
         # the dot as its own number too, as before: deed care's own splitter still cuts "$38.50" into "$38." and "50."
         out.append({DECIMAL + whole * 1000 + int((m.group(2) + "00")[:3])} | ({whole} if alone else set()))
-        if alone:
+        if alone and len(m.group(2)) <= LONGEST:
             out.append({int(m.group(2))})
         return " " * len(m.group(0))
     text = _DECIMAL.sub(decimal, text)
     text = _K_WORDS.sub(lambda m: m.group(1) + (" thousand five hundred" if m.group(2) else " thousand"), text)
     out += [{int(y), 1900 + int(y), 2000 + int(y)} for y in _YEAR_SHORT.findall(text)]
     text = _YEAR_SHORT.sub("   ", text)
-    out += [{int(d)} for d in (x.replace(",", "") for x in _DIGITS.findall(text)) if len(d) <= 15]  # no longer number
+    out += [{int(d)} for d in (x.replace(",", "") for x in _DIGITS.findall(text)) if len(d) <= LONGEST]  # no longer number
     run: list[str] = []
     last = 0
     for m in list(_TOKEN.finditer(text)) + [None]:
@@ -1294,6 +1307,63 @@ def asks_wide(text: str) -> bool:
     text = _norm(text)
     return (not asks(text) and not _P_RHET.search(text)
             and (any(_wide_part(s) for s in (_sentences(text) or [text])) or _wide_parts(text)))
+
+
+# Round 54c2 (D-470 2): an ask with no "my" after a thing of theirs that a row they gave holds whole ("When's the dentist?"
+# with "The dentist is Thursday at 3." given). The one new closed part: the ask word, and the value type it wants.
+_K_TIME = re.compile(r"\b(?:when|when's|what\s+time|what\s+day|what\s+date|which\s+day|date|time|day|due|deadline)\b", _I)
+_K_CODE = re.compile(r"\b(?:code|password|passcode|combo|combination|pin|order\s+number|tracking\s+number|reference)\b", _I)
+_K_NUMBER = re.compile(r"\b(?:how\s+(?:much|many|far|long|old|big|tall|heavy|high)|cost|price|quote|estimate|fee|bill|paid|weigh|"
+                       r"weight|distance|score|number|size|count|which\s+(?:room|desk|seat|platform|gate|locker|bus|table|floor|"
+                       r"pitch|row))\b", _I)
+_K_TYPE = (("time", _K_TIME), ("code", _K_CODE), ("number", _K_NUMBER))
+_K_WEEKDAY = re.compile(r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow)\b", _I)
+_K_MONTH = re.compile(r"\b(?:" + "|".join(_MONTHS) + r")\b", _I)
+_K_DIGIT_TOKEN = re.compile(r"\b[A-Za-z-]*\d[\w-]*\b")
+_K_ORDINAL = re.compile(r"\b\d{1,2}(?:st|nd|rd|th)\b")
+
+
+def _k_row_type(row: str, kind: str) -> bool:
+    """Does the row carry a value of the type asked? A number that is a clock time is the time type's, not the number
+    type's."""
+    if kind == "time":
+        return bool(_times(straight(row).lower())[1] or _K_WEEKDAY.search(row) or _K_MONTH.search(row)
+                    or _D_DATE.search(row) or _K_ORDINAL.search(row))
+    if kind == "code":
+        return bool(_K_DIGIT_TOKEN.search(row))
+    return bool(_numbers(_times(straight(row).lower())[0]))
+
+
+def _k_ask(text: str) -> bool:
+    return bool(_P_WH.search(text) or _P_CUE.search(text)) or any(
+        s.rstrip().endswith("?") and not _P_VERB.search(s) and not _P_CLAUSE.search(s) and not _P_ALONE.match(s)
+        for s in _sentences(text))
+
+
+def _k_thing_words(text: str) -> list[str]:
+    t = text.lower()
+    for _kind, pattern in _K_TYPE:
+        t = pattern.sub(" ", t)
+    return [w for w in _WORD.findall(t) if w not in _STOP and (len(w) >= 3 or w in _MORE)]
+
+
+def asks_thing(text: str, said: Iterable[str]) -> bool:
+    """Round 54c2: does he ask, with no "my", for a value of a type the ask word names (a time, a code, a number) after
+    a thing a row of what they gave holds whole, with a value of that type in the row?"""
+    text = _norm(text)
+    if asks(text) or _HIS.search(text) or _COUNT.search(text) or _P_RHET.search(text) or _P_NOT.search(text) \
+            or not _k_ask(text):
+        return False
+    kinds = [kind for kind, pattern in _K_TYPE if pattern.search(text)]
+    words = _k_thing_words(text)
+    if not kinds or not words:
+        return False  # an ask after no value type, or after nothing named: not this gate's
+    rows = [r for x in said for line in _norm(x).split("\n") for r in _sentences(line) if r.strip()]
+    for r in rows:
+        keys = _keys(r)
+        if all(_root(w) in keys or w[:5] in keys for w in words) and _k_row_type(r, kinds[0]):
+            return True  # a row holds the whole asked thing and a value of the type asked
+    return False
 
 
 _C_VERB = (r"have|had|were|are|was|turned|turn|turns|paid|pay|pays|owe|owed|spent|spend|ran|run|weigh|weighed|live|lived|"
