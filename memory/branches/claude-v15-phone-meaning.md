@@ -331,3 +331,39 @@ Compile 49059212581 apple job: the probe 'Crisis card beside her reply' passed i
 On 2026-12-13 the same AmikaCore tests took 146.6 to 213.8 s in other green core-mac runs and 242.986 s in Compile 49064985846 (build 373 s, against 297 s in the lead's run 49059129551, which took 163.963 s). A single run is not a bar. The core-mac log has no per-test times, so the extra time cannot be attributed to one test from the log.
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3129 tool","119471bb:L3138 tool"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2509 Meaning vectors match the Bridge on the real model files (Linux release, round 3 with the yield)
+On the real model files, a Linux release run of the phone-meaning tree (8b35bf0) gave `MEANING_PARITY real files: 222 texts, lowest cosine to the Bridge's 0.99999976, windows differ 0` and `MEANING_SCREEN_BITS real file: 222 texts, values differ 0`. Same numbers as before the yield change, so the yield changes no vector and no screen verdict. Test run: 2 tests in 1 suite passed after 177.620 seconds.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3165 tool","119471bb:L3171 agent"],"by":["claude-code"]} -->
+
+## D-2517 Recall by meaning: the floor chosen on set A is union@0.60,K3,own
+Decision: recall by meaning uses words ranking plus meaning at a 0.60 floor, K=3, with the owner check: `union@0.60,K3,own`. It was chosen on blind set A before set B was run.
+Why: "chosen on set A before set B was run (docs/MEANING.md)" (commit message 9569a42).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3564 tool","119471bb:L3574 agent","119471bb:L3575 tool"],"by":["claude-code"]} -->
+
+## D-2518 Wiring hooks are built and tested in a scratch worktree before the owners get their lines
+Decision: the hook lines for phone-memory and phone-turn are compiled and tested in the scratch worktree `/tmp/claude-0/s/704288981835/scratchpad/hooks` (branch `scratch/meaning-hooks`, never pushed) before the exact lines go to the owners.
+Why: "so the lines I send the owners are compiled and tested first".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3460 agent","119471bb:L3470 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2510 Blind recall sets A and B: word ranking results and the check's word-overlap order
+Set A (fda5ee1, 160 rows, 90 asks): words shared 20/20, no_shared 4/30, first 2. Meaning alone at 0.65: shared 19/20, no_shared 6/30. Set B (10c497c): words shared 20/20, no_shared 5/30, first 1; meaning@0.60 no_shared 12/30. Both are Linux numbers, not phone measurements.
+The word-overlap check depends on order: 'was' with its trailing s stripped becomes 'wa', which is not in the ignore list; apply the ignore list both before and after stripping (writer_b/check_preignore.py).
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3490 tool","119471bb:L3507 subagent","119471bb:L3575 tool","119471bb:L3516 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2511 Probe test asks must avoid words in the memory synonym groups
+A probe test ask 'when does the pup get checked' failed (assert [0] == []): 'pup' is in the dog synonym group, so the words column hands the row. Fixed by rewording the test asks; 'which morning is the creature examined' passes (3 of 3). Synonym groups come from the memory synonyms in AmikaCore/Sources/AmikaCore/BrainRules.swift (memorySynonyms).
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3372 tool","119471bb:L3377 agent","119471bb:L3383 tool","119471bb:L3392 tool"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2512 MemoryParity with the proposals hook: 0 mismatches; displacement test catches a wrong order
+With the proposals hook (empty by default): MEMORY-PARITY brain 1410 store calls, 0 mismatches; MEMORY-PARITY evals 2400 store calls, 0 mismatches; 8 tests in 2 suites passed.
+The proposal test (MEMORY-PROPOSALS) with every fact proposed: 174 recalls, 283 lines added, 0 displaced. With the proposal block moved ahead of the word ranking it reported 90 displaced and the test failed: "Expectation failed: (p.calls > 0 → true) && (p.displaced.isEmpty → false)". The code was put back.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3603 tool","119471bb:L3608 tool","119471bb:L3625 tool","119471bb:L3628 agent"],"by":["claude-code"]} -->
