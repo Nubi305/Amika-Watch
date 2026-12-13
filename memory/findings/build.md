@@ -892,3 +892,43 @@ testkit/evals/amika_evals/character/brains.py takes DEFAULT_SWIFT = AmikaCore/.b
 On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's AmikaCore swift test step crashed the process, not a failing test: `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed: (unsigned long) (size) >= (unsigned long) (nb)` with signal 6. No test was named. Every Python suite passed in the same run. Not yet known whether it repeats; a rerun of swift test alone was started (background task b3ui9hh3z).
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12696 agent","169e526f:L12706 agent","169e526f:L12709 agent"],"by":["claude-code"]} -->
+
+## F-build-63900 Copying a .build folder into a worktree breaks the Swift build
+Copying `AmikaCore/.build` into a new git worktree and building there failed with `<unknown>:0: error: missing required module 'SwiftShims'` and `PCH was compiled with module cache path`, because Swift's module cache records absolute paths. Use a fresh build in the worktree instead (the check_all rerun on a30c620 did this).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2196 agent","2b5c70e6:L2235 tool","2b5c70e6:L2238 agent"],"by":["claude-code"]} -->
+
+## F-build-63901 A private struct in another file is not visible to a view in a different file
+`private struct CardSecondaryButton` in AmikaPhone/Views/SetupViews.swift is not in scope from KeepMemoryViews.swift. Compile 47641222902 on f003add7 failed with find 'CardSecondaryButton' in scope. Fixed by removing private (f912e7bf).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L3625 tool","2b5c70e6:L3633 tool","2b5c70e6:L3637 agent"],"by":["claude-code"]} -->
+
+## F-build-63902 SwiftUI fileExporter with FileDocument has no onCancellation
+A cancelled save arrives as a failure. Match it with `case .failure(let error as CocoaError) where error.code == .userCancelled`. Compile 47651002157 on 3101b415 failed with extra trailing closure passed in call at KeepMemoryViews.swift:357.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4534 agent","2b5c70e6:L4535 agent","2b5c70e6:L4539 agent","2b5c70e6:L4550 tool"],"by":["claude-code"]} -->
+
+## F-build-63903 A local named relay hides the relay method inside the turn function
+Compile 47651002157 and IPA 47651003880 on 3101b415 failed at PhoneModel.swift:1644 with cannot call value of non-function type 'StreamRelay'. Fix: call self.relay(...) (77e1f9f4).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4529 agent","2b5c70e6:L4531 tool","2b5c70e6:L4550 tool"],"by":["claude-code"]} -->
+
+## F-build-63904 checkipa prints installed sizes in MB rounded to 0.1, so a size difference between two IPAs can be…
+check_ipa prints installed sizes in MB rounded to 0.1, so a size difference between two IPAs can be off by about 0.1 MB either way. Compare two runs for a feature's own share; the limit is 200.0 MB, and each feature's bar is 0.2 MB.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4882 tool","2b5c70e6:L4888 agent"],"by":["claude-code"]} -->
+
+## F-build-63905 App sizes on feab1aee and the lead's newest build
+IPA run 47691565165 on feab1aee: .ipa 171.1 MB; iPhone app 199.3 MB installed (157.2 MB compressed); Watch app 30.6 MB installed. The lead's newest IPA run 47690350070 on 1302cd52: .ipa 171.0 MB; iPhone 199.1 MB installed; Watch 30.5 MB; rest of the iPhone app 22.6 MB. Models and llama.framework did not change size.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6190 tool","2b5c70e6:L6205 tool","2b5c70e6:L6207 agent"],"by":["claude-code"]} -->
+
+## F-build-63906 MemoryValue.blob takes [UInt8], not Data
+Passing Data to a MemoryValue blob fails: `cannot convert value of type 'Data' to expected argument type '[UInt8]'`. Fixed by writing `[.blob([UInt8](vector))]` in MeaningKeepMemoryTests.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7003 tool","2b5c70e6:L7014 agent"],"by":["claude-code"]} -->
+
+## F-build-63907 Watch-compiled Swift: a decimal literal over 2,147,483,647 breaks the real-Watch device build
+The lead's Mac run was red at the real-Watch device build: a decimal literal over the Watch's 32-bit Int in BrainCare.swift. The lead is adding lint_int32_literals.py to check_all: a decimal literal over 2,147,483,647 in Watch-compiled Swift needs a 64-bit type on its line.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7051 tool"],"by":["claude-code"]} -->

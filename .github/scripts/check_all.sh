@@ -54,7 +54,9 @@ if [ "${1:-}" != "quick" ]; then
   step "Bridge pytest"      bash -c "cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q -p no:cacheprovider"
   # Pass only on swift test's own exit code 0, a passing summary and no failing one: a failed run's last lines can
   # still hold a suite that "passed after" (a grep of the tail alone let a failing test through, F-ci-21).
-  step "AmikaCore swift test" bash -c "cd AmikaCore && out=\$(mktemp) && PATH=$SWIFT:\$PATH swift test >\"\$out\" 2>&1; rc=\$?; tail -3 \"\$out\"; bad=0; [ \$rc -eq 0 ] || bad=1; grep -qE 'Test run with .* failed|with [1-9][0-9]* failures?' \"\$out\" && bad=1; grep -qE 'Test run with .* passed after|Executed [0-9]+ tests?, with 0 failures' \"\$out\" || bad=1; [ \$bad -eq 0 ] || grep -E 'failed|recorded an issue|error:' \"\$out\" | head -20; rm -f \"\$out\"; exit \$bad"
+  # A failed run keeps its log and prints what swift_test_evidence.py finds in it: the failing lines, and for a
+  # run that died on a signal the crashed thread's frames, which the last lines never hold (F-ci-148).
+  step "AmikaCore swift test" bash -c "cd AmikaCore && out=\$(mktemp) && PATH=$SWIFT:\$PATH swift test >\"\$out\" 2>&1; rc=\$?; tail -3 \"\$out\"; bad=0; [ \$rc -eq 0 ] || bad=1; grep -qE 'Test run with .* failed|with [1-9][0-9]* failures?' \"\$out\" && bad=1; grep -qE 'Test run with .* passed after|Executed [0-9]+ tests?, with 0 failures' \"\$out\" || bad=1; if [ \$bad -eq 0 ]; then rm -f \"\$out\"; else python3 ../.github/scripts/swift_test_evidence.py \"\$out\"; echo \"the whole log: \$out\"; fi; exit \$bad"
 fi
 if [ ${#fails[@]} -gt 0 ]; then
   echo "FAILED: ${fails[*]}"

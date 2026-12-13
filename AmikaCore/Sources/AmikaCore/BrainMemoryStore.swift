@@ -21,6 +21,20 @@ public final class MemoryStoreBrainMemory: BrainMemory {
         return BrainRecalled(block: found.block(), followUp: found.followUp)
     }
 
+    /// Meaning's proposer (docs/MEANING.md, the wiring): nil, no proposals, is today's recall. The app sets it.
+    public var proposer: (@Sendable (String, Duration) async -> [MemoryProposal])?
+
+    public func proposals(for text: String, within: Duration) async -> [MemoryProposal] {
+        await proposer?(text, within) ?? []
+    }
+
+    public func recall(_ text: String, maxTurns: Int, note: Bool, mark: Bool, proposed: [MemoryProposal]) -> BrainRecalled {
+        guard let found = try? store.recall(text, skipRecent: maxTurns, note: note, mark: mark, proposed: proposed) else {
+            return BrainRecalled()
+        }
+        return BrainRecalled(block: found.block(), followUp: found.followUp)
+    }
+
     /// memory.py `recent_turns`, oldest first.
     public func recentTurns(_ maxTurns: Int) -> [BrainKeptTurn] {
         ((try? store.recentTurns(maxTurns)) ?? []).map {

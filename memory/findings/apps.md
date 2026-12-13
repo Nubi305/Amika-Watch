@@ -196,3 +196,9 @@ Tried: curl without -L on developer.apple.com/help/app-store-connect/reference/a
 At accessibility XXXL the Lite banner is about 406 pt tall on every tab. It is recorded in KNOWN_ISSUES; a fix is proposed but not built.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-apps-63900 A SecureField given prompt: Text("") gives the accessibility audit an empty text node
+A `SecureField` given `prompt: Text("")` gives the accessibility audit an empty text node. Compile 47668466235 then reported an element-less contrast failure. The fix on phone-memory was to remove the placeholder and name the field with accessibilityLabel (43d42892).
+Unsure (self-check): The note states as fact that the empty prompt is what gives the audit an empty text node, but the transcript only calls that a likely cause, and a later run pointed at the hidden field labels instead. The transcript: "most likely the empty placeholder I'd added" (L5566, L5614).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5548 agent","2b5c70e6:L5626 tool","2b5c70e6:L5566 agent","2b5c70e6:L5614 agent"],"by":["claude-code"]} -->
