@@ -906,3 +906,9 @@ Nightly CI 49032989540 on 177c8231, job apple (rest) (150821253557): 27 tests pa
 Why: main needs a fully green lead run; these reds are new beside D-416 and were hidden while the job stopped at the swift te
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-136 Lead Compile 49046635612 green on f71a2bfb (batch 20): the Delete All footer test passes; phone-turn's WatchTurnDoor mov
+Compile 49046635612 on f71a2bfb: apple and core-mac green; BUILD SUCCEEDED and TEST BUILD SUCCEEDED with phone-turn's merge 285b3764 (WatchTurnDoor out of PhoneModel) in the tree. Probe AmikaPhoneUITests/DeleteAllUITests: testTheWrongWordDeletesNothing passed (51 s) with the footer matched by how its label begins plus the exported-files sentence (9f1415c7); testABusyAmikaOffersDeleteAnywayWithAWarning passed (85 s). This test was red in the nightly 49032989540 and in phone-turn's Compiles 49033008384 and 49043247179. No IPA was built for batch 20 (no user-visible change); the hand-over build stays 49044961323. Log saved in the lead's scratch as lead_49046635612.log.
+Why: Closes the weeks-old Delete All red (F-ci-133) with a measurement, and is the first compile of the merged WatchTurnDoor
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
