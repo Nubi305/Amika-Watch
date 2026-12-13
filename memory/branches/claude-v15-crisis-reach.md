@@ -636,3 +636,14 @@ Rejected: the joined-only read used today (it loses the longer crisis lines).
 `git revert --no-edit 043f1cb4` stopped with a conflict in docs/CRISIS.md (hint: "git revert --continue"). The conflicting text was the Mac sentence about the screen's model, guard or pair (`Screening.finish`) and the journal-fixes paragraph (`journal.py` `_quotable`). Resolved by putting back the Mac sentence from before (d) and keeping the journal text. Revert then finished as c844f009.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12066 tool","169e526f:L12069 agent","169e526f:L12077 agent","169e526f:L12081 agent"],"by":["claude-code"]} -->
+
+## D-23636 Lead ruling D-469 for crisis-reach
+Decision: the lead's rulings D-469 cover H2 message field, H4 hold, H7 parity test, and first-turn health read 1 s.
+Why: the lead's ruling, received before the crisis head 311a4719 was sent for merge.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12168 tool","169e526f:L12204 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23622 K length-rule table on the agent's own two-turn lines
+On the agent's own two-turn lines (131: dev, dev2 to dev5, held-out, long pairs; not the lead's blind set), the length rule at each K (`measure_k.py`, run in the Bridge venv): crisis lines carded 68 of 69 at every K. Ordinary lines falsely carded: never 6 of 62; K=4 11; K=6 10; K=8 9; K=9 to 12 7; K=14 and up 6; always 11. These lines cannot tell K 9 from 12, and they hold no crisis line that the joined reading loses.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12226 tool","169e526f:L12234 tool"],"by":["claude-code"]} -->
