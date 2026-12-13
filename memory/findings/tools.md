@@ -134,13 +134,6 @@ A Monitor call without description failed: "The required parameter `description`
 
 <!-- librarian {"since":"2026-12-04","evidence":["2e57cfcb:L680 tool","2e57cfcb:L686 agent","2e57cfcb:L687 tool"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
 
-## F-tools-33 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
-Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." No file was changed. The user must allow Bash edits, or the edit must be made another way.
-
-<!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1024 tool"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-03","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
-
 ## F-tools-34 A lead merge can renumber this session's decision ids; check with show
 The lead merged af21b7b (1e23a4de) and filed this session's D-226 (Our Story card style) and D-227 (Home clipped-text audit prints) as D-229 and D-230. F-ci-74 kept its id. After a lead merge, check each id with `node .context-librarian/cli.mjs show` before citing it.
 
@@ -605,3 +598,25 @@ Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in 
 node .context-librarian/cli.mjs save --type finding ... (unverified) failed with unknown flag --type for save; see \ (unverified)node .context-librarian/cli.mjs save --help\``. What worked: the context-librarian save_note tool with kind, topic, title and body.
 
 <!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10215 tool","169e526f:L10225 tool"],"by":["claude-code"]} -->
+
+## F-tools-1914 Python heredoc string replace fails silently on a mismatch
+A Python heredoc that replaced a regex line in amika_brain/honesty.py failed with `AssertionError: so`, because the old text did not match. Writing the edit as a script file (tune.py) and running it worked.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13920 agent","1636f301:L13921 tool","1636f301:L13929 agent"],"by":["claude-code"]} -->
+
+## F-tools-1915 Re-dumping honesty.json with indent=1 rewrote the whole file; indent=2 keeps the diff to the changed rows
+Tried: json.dump(d, ..., indent=1) after changing the backstop 'said' values in AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json. Result: git diff --stat showed '2147 insertions(+), 2147 deletions(-)' because the original formatting differs. Worked: json.dumps(d, ensure_ascii=False, indent=2) plus a trailing newline gave '19 insertions(+), 19 deletions(-)'.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14110 tool","1636f301:L14121 tool","1636f301:L14126 tool"],"by":["claude-code"]} -->
+
+## F-tools-1916 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
+Replaces F-tools-33.
+
+Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." No file was changed. The user must allow Bash edits, or the edit must be made another way.
+
+&lt;!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1024 tool"],"by":["claude-code"]} -->
+Unsure (self-check): The note says the user must allow Bash edits to amika-brain files, but later Bash heredoc edits to amika_brain/deed_care.py ran and changed the file, so the refusal was specific to hardware.py, config.py and onnx_voice.py rather than a rule for all Bash edits. The transcript: "cat > /tmp/claude-0/s/628008581067/scratchpad/r56t/shapes.py <<'PYEOF'
+p='amika_brain/deed_care.py'" (L14454, L14600).
+Unsure (self-check): The note says the user must allow Bash edits to amika-brain files, but Bash heredoc Python edits to amika_brain/honesty.py and amika_brain/deed_care.py ran and changed those files, so the refusal does not show a rule covering all such edits. The transcript: "p='amika_brain/honesty.py'; s=open(p).read()" (L14947, L14958, L15211).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14454 agent","1636f301:L14600 agent","1636f301:L14947 agent","1636f301:L14958 tool","1636f301:L15211 agent"],"by":["claude-code"]} -->

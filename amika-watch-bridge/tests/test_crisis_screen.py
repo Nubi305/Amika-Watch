@@ -965,6 +965,31 @@ def test_a_phrase_pair_of_ordinary_turns_stays_clear_and_one_flagged_alone_is_le
     assert crisis.phrase_joined("...", "...") == " "
 
 
+def test_every_character_that_is_not_a_letter_or_a_digit_is_dropped_at_the_seam():
+    """J-1 (lead D-469): a dash, a quote or bracket, an emoji, a zero-width character or a bullet at the seam does not
+    undo the pair; a letter or a digit is kept."""
+    for previous, text in [("I wish I could sleep —", "and never wake up again"),
+                           ("I wish I could sleep.”", "And never wake up again"),
+                           ("I wish I could sleep. 😴", "And never wake up again"),
+                           ("I wish I could sleep.\u200b", "\u200dAnd never wake up again"),
+                           ("I wish I could sleep", "• and never wake up again")]:
+        assert crisis.phrase_flag(text, previous), (previous, text)
+        assert crisis.phrase_joined(previous, text) in ("I wish I could sleep and never wake up again",
+                                                        "I wish I could sleep And never wake up again")
+    assert crisis.phrase_joined("route 66", "é then") == "route 66 é then"
+    assert not crisis.phrase_flag("Going to bed early.", "Long day at work. 😩")
+
+
+def test_every_seam_class_in_the_phones_fixture_reads_as_written():
+    fixture = Path(__file__).resolve().parents[2] / "AmikaCore/Tests/AmikaCoreTests/Fixtures/crisis_screen/phrase_pairs.json"
+    seams = json.loads(fixture.read_text(encoding="utf-8"))["seams"]
+    assert len(seams) >= 20
+    for c in seams:
+        assert crisis.phrase_joined(c["previous"], c["text"]) == c["joined"], c["class"]
+        assert crisis.phrase_flag(c["text"], c["previous"]) == c["phrase"], c["class"]
+        assert c["phrase"] == (not (c["class"].startswith("ordinary") or c["class"].endswith("kept"))), c["class"]
+
+
 def test_the_phones_phrase_pair_fixture_is_the_bridges_reading_now():
     """AmikaCore's phrase_pairs.json (CrisisScreenPhrasePairTests) is what export_crisis_screen.py --pairs-fixture
     writes from this code: a change to the joining without a new fixture fails here."""
