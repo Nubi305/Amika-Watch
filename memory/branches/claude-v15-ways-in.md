@@ -267,9 +267,9 @@ Why the lint tests have one row per shape: each of the 19 shapes the reviewer li
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L3519 agent","8bf8fdb8:L3529 agent","8bf8fdb8:L3541 agent","8bf8fdb8:L3581 agent","8bf8fdb8:L3540 agent","8bf8fdb8:L3528 agent"],"by":["claude-code"]} -->
 
 ## F-crisis-2401 amika://crisis with the crisis card setting off opens Chat with no card
-By reading the code (not tested): Crisis.forReply returns nil when settings.crisisCard is false (AmikaCore/Sources/AmikaCore/Crisis.swift:370-372), so a bare amika://crisis link showed no card. The lead ruled in round 57 that a link is an ask and always shows its card (D-ways-in-57, see the decision on amika://crisis). The fix (CrisisCard.forLink, forLinkOpened) is written in ways-in and not yet tested or pushed; UI test coverage of the switch-off link is not yet measured.
+amika://crisis with the crisis card setting off opens Chat with no card (by reading, round 57). The lead's ruling: a link is an ask and always shows its card. Fixed locally in 11e85b56 (not pushed): CrisisCard.forLink and forLinkOpened in AmikaCore; AmikaCore tests pass (2887 tests in 524 suites). UI test testTheCrisisLinkShowsItsCardWithTheCardSwitchedOff is written but has not run on a Mac; it waits for the Compile.
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L3554 agent","8bf8fdb8:L3559 tool","8bf8fdb8:L3565 tool","8bf8fdb8:L3633 agent","8bf8fdb8:L3639 agent","8bf8fdb8:L3649 agent","8bf8fdb8:L3674 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L3554 agent","8bf8fdb8:L3559 tool","8bf8fdb8:L3565 tool","8bf8fdb8:L3633 agent","8bf8fdb8:L3639 agent","8bf8fdb8:L3649 agent","8bf8fdb8:L3674 agent","8bf8fdb8:L3873 agent","8bf8fdb8:L3807 agent","8bf8fdb8:L3837 agent"],"by":["claude-code"]} -->
 
 ## D-2420 A bare amika://crisis link shows the crisis card even with the card switch off; a flagged intent verdict keeps the switc
 Decision: a bare amika://crisis link (no verdict) always shows its card (CrisisCard.forLink). A link carrying a flagged intent turn's verdict keeps Settings > Crisis support's card switch (CrisisCard.forReply, nil when the card is off).
@@ -280,3 +280,15 @@ Rejected: an optional-chain check at the call site, because it is too subtle; a 
 Why: the choice is put in AmikaCore as one tested function, so the verdict-versus-link selection is not left to inline optional-chaining.
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L3633 agent","8bf8fdb8:L3649 agent","8bf8fdb8:L3674 agent","8bf8fdb8:L3648 agent"],"by":["claude-code"]} -->
+
+## D-2421 A window the scene shows while the crisis card is up is hidden from VoiceOver and given back at Done
+Decision: while the crisis card is up, any window that becomes visible in the scene is hidden from accessibility (WindowWatch in CrisisCardCover), and Done gives it back with the others.
+Why: reviewer round 57-3 (KNOWN_ISSUES: a window the app adds while the card is up was not hidden, so VoiceOver might reach it).
+Rejected: not stated. Not measured: whether VoiceOver stays on the card.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3837 agent","8bf8fdb8:L3873 agent"],"by":["claude-code"]} -->
+
+## F-ci-2408 compile_probe.py refuses a probe with more than 6 test names
+Tried: a compile probe listing the 12 crisis tests of AmikaPhoneUITests/WaysInUITests one by one. Error from `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md`: `probe refused: a probe runs at most 6 names, this one has 12`. Worked: the last line of docs/compile/REQUEST.md is `probe: AmikaPhoneUITests/WaysInUITests`, which runs the whole class (14 tests, including the talk and ask ones) as one name.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L3847 tool","8bf8fdb8:L3851 agent"],"by":["claude-code"]} -->
