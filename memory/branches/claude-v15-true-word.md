@@ -751,3 +751,16 @@ Rejected: not stated.
 The older streamed Lite path (no her-turn) on the iPhone does not run the every-turn backstop (D-1949); the whole-reply Lite answer does, through `Honesty.said` in AmikaPhone/Models/PhoneModel.swift line 1003. The draft shown on screen while she writes is not checked, and that check is not told about crisis turns. Recorded in docs/KNOWN_ISSUES.md. Which shipped path uses the streamed Lite path today was not confirmed in the transcript.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13120 agent","1636f301:L13124 agent","1636f301:L13135 agent"],"by":["claude-code"]} -->
+
+## D-1954 Round 56 ordering: false deed first; honest can't always whole; reviewer classes wait for the verdict
+Decision: a false deed claim is handled first (D-422). An honest can't line is always whole. A claim-free sentence after a can't stands. Gate-miss orders stay in KNOWN_ISSUES (R-1900). No reviewer class is built on until fable-review-core's verdict on A2 and B lands.
+Why: the lead's position at 01:54 UTC on round 56 (A2 and B), per the agent's report.
+Rejected: not stated.
+Why: A2 (`8d4ed961`) and B (`2140168a`) both passed check_all (`ca56b`, `ca56c`), but the lead has both with fable-review-core and has not yet got the verdict, so no reviewer class is built on them until that verdict lands.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-deed-care-1907 Round 56 pushed at 0f699974: check_all passed on A2 and B
+Round 56 is pushed to claude/v15-true-word at head 0f699974 (code tree 2140168a). A2 8d4ed961 sits on the lead's 5581d88c and carries #20 (his given value asked back stays), the held flag, and 56-1 (`held_order`). B 2140168a sits on A2 and adds the every-turn backstop, class d (weather/price advice) and role-play limits 1-4. check_all reported ALL PASSED on both. The lead has both with fable-review-core; the verdict is pending.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
