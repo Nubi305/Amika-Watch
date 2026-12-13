@@ -597,11 +597,45 @@ Rejected: chasing the 40 written denials; the fresh blind set caught 20 of 40, a
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L11126 tool","1636f301:L11186 tool","1636f301:L11140 agent","1636f301:L11205 agent"],"by":["claude-code"]} -->
 
 ## F-build-1906 Stale amika-phone-turn binary fails check_all
-After a code generator touched AmikaCore/Sources/AmikaCore/BrainRules.swift without changing its content, check_all failed test_the_swift_brain_answers_the_harness_on_every_flow (testkit/evals/tests/test_brains.py:246) with `AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainRules.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)`. Fix: `export PATH=/opt/swift/usr/bin:$PATH`, then `swift build --product amika-phone-turn` in AmikaCore/, then re-run check_all. It is not a code fault.
+After a code generator touched AmikaCore/Sources/AmikaCore/BrainRules.swift without changing its content, check_all failed test_the_swift_brain_answers_the_harness_on_every_flow (testkit/evals/tests/test_brains.py:246) with `AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainRules.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)`. Fix: `export PATH=/opt/swift/usr/bin:$PATH`, then `rm -f AmikaCore/.build/debug/amika-phone-turn`, then `swift build --product amika-phone-turn` in AmikaCore/, then re-run check_all. A plain `swift build` is not enough: it printed `Build of product 'amika-phone-turn' complete! (2.18s)` and the check still failed. It is not a code fault.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1636f301:L11191 tool","1636f301:L11194 tool","1636f301:L11198 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["1636f301:L11191 tool","1636f301:L11194 tool","1636f301:L11198 agent","1636f301:L11238 tool","1636f301:L11276 tool","1636f301:L11289 tool","1636f301:L11295 agent"],"by":["claude-code"]} -->
 
 ## F-character-1905 Honesty denies() reads clock times as denials
 On the round 54 ordinary set (200 replies), honesty.denies(text) flagged 15 replies; the agent read 14 of them as clock times taken for ages, e.g. 'I was at the market at 7 this morning and the bread lady, Mrs. Odell, saved me the last seeded loaf.' On the denials set it caught 35 of 40. The agent reported 13 of 30 look-alikes cut; that count was not printed in the tool output. Measure with honesty.denies(text), not asks.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L11120 tool","1636f301:L11140 agent"],"by":["claude-code"]} -->
+
+## D-1944 Round 54 item 6: a remembered value on a held memory ask stands
+Decision: DeedTurn takes a `held` flag set from recall care's own gates (`(recalled and not unheld) or (wide and recall_care.held(...))`, in brain.py and BrainTurn.swift as `recallHeld`). On a held memory ask the live topic waits for her values, and a value she holds stands; any other number of hers is judged as now.
+Why: the strict xfail test test_a_wider_ask_back_of_a_price_he_gave_keeps_the_price_whole said deed care drops any number on a live topic before it reads what he gave; the lead asked for item 6 in the same commit as #20. Measured on a fresh set: held_right replaced 0 of 25 (4 of 25 with it off).
+Rejected: a second memory-ask reader inside deed care (the flag reuses recall care's gates instead).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11370 tool","1636f301:L11376 tool","1636f301:L11397 agent","1636f301:L11412 agent","1636f301:L11489 agent","1636f301:L11552 agent"],"by":["claude-code"]} -->
+
+## F-recall-1900 recall_care.asks misses most held memory questions; asks_wide catches them
+On the round 54 set, recall_care.asks reads 1 of 25 'recall_held' memory questions (for example 'What time does Saturday's match start?') as a memory ask; recall_care.asks_wide reads 18 of 25. recall_care.held(question, said, context) takes a list of remembered lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11332 agent","1636f301:L11333 tool"],"by":["claude-code"]} -->
+
+## F-tests-1900 Whole-turn brain checks need a fresh store per row
+A whole-turn check of the Python brain over several rows must use a clean store per row. With one shared store the held-wrong count read 6 of 20 wrong (L11504 run); with a clean store per row it read 4 of 20 and the held-right baseline changed too (L11541, L11542). Otherwise earlier rows' facts leak into later rows.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11504 tool","1636f301:L11541 agent","1636f301:L11542 tool"],"by":["claude-code"]} -->
+
+## D-1945 True-word sha A ships with values_given unchanged
+Decision: sha A ships as built; a held memory value is not bound to values_given beyond the current rule.
+Why: the lead's shared-store count gave held ON 16 of 20 and held OFF 16 of 20 wrong values cut, so the held flag adds nothing worse.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11685 agent","1636f301:L11748 agent"],"by":["claude-code"]} -->
+
+## D-1946 Weather-advice rule (class d) built only after the lead's go
+Decision: build the weather-advice rule (sha B) only after the lead says OK; tune on one round only, then measure on a fresh set written after the build.
+Why: the agent asked the lead 'OK to build?' and its one tuning round left advice kept at 23 of 30 against a bar of 24; the agent stopped pattern work after that one round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11489","1636f301:L11776 tool","1636f301:L11811 agent"],"by":["claude-code"]} -->
+
+## F-deed-1924 deed_care.check needs Segment objects, not plain strings
+Calling dc.check(...) (unverified) with a plain string list raised `AttributeError: 'str' object has no attribute 'text'` in repair (amika_brain/deed_care.py, line 2211). Pass Segment(text, tone) from amika_brain/persona.py, e.g. dc.check('is it picnic weather today?', [S(h,'casual_neutral')], '') (unverified), which worked.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L11789 tool","1636f301:L11797 tool","1636f301:L11807 tool"],"by":["claude-code"]} -->
