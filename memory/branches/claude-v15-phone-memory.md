@@ -416,11 +416,12 @@ Rejected: silent merge.
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2964 agent","2b5c70e6:L3185 agent","2b5c70e6:L3212 agent"],"by":["claude-code"]} -->
 
-## D-63906 Memory vectors: fixed clock and seeded ids, with --check run in check_all and in amika-brain.yml
-Decision: tools/memory_vectors.py gives each test a fixed clock and seeded uuid ids, so two recordings are byte-identical; `--check` fails when the committed fixtures are out of date and names the first test and field. The check runs as the 'memory vectors' step in check_all.sh and in amika-brain.yml's with-the-bridge job.
+## D-63906 Memory vectors: fixed clock and seeded ids, with --check (not in check_all)
+Decision: tools/memory_vectors.py gives each test a fixed clock and seeded uuid4 ids, so two recordings are byte-identical; `--check` fails when the committed fixtures are out of date and names the first test and field. The check is not in check_all.
 Why: two recordings differed on every run (brain.json differed in the real time and random ids, e.g. 124 add_turn now values), so the parity fixtures could not be trusted.
+Corrected 2026-12-13 by the self-check (C1); it said: "Decision: tools/memory_vectors.py gives each test a fixed clock and seeded uuid ids, so two recordings are byte-identical; `--check` fails when the committed fixtures are out of date and names the first test and field. The check runs as th…"
 
-<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2371 tool","2b5c70e6:L2396 tool","2b5c70e6:L2407 agent","2b5c70e6:L2534 agent","2b5c70e6:L2592 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["2b5c70e6:L2371 tool","2b5c70e6:L2396 tool","2b5c70e6:L2407 agent","2b5c70e6:L2534 agent","2b5c70e6:L2592 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## D-63907 Merge the newest lead commit on origin when the named one is missing
 Decision: when the lead names a commit that is not on origin, merge the newest lead commit that is on origin (17601205, then a2b3035b, then 35b922bc) and report the substitution.
@@ -515,3 +516,134 @@ Compile 47651002157 and IPA 47651003880 on 3101b415 failed at PhoneModel.swift:1
 Forget that and a replace each end with a WAL checkpoint. On a 2.2 MB store of made-up data on this Linux PC: debug Forget that 0.017 s, replace 0.040 s; release Forget that 0.013 s, replace 0.028 s. Not measured on an iPhone.
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4049 tool","2b5c70e6:L4242 agent"],"by":["claude-code"]} -->
+
+## D-63913 The export and import sheets are presented from one .sheet(item:) on AppNavigator.memorySheet in…
+Decision: the export and import sheets are presented from one `.sheet(item:)` on `AppNavigator.memorySheet` in AmikaPhone/AmikaPhoneApp.swift, not from a row inside Settings' list.
+Why: Compile 47659449489 at the largest size: the sheet opened, then was gone when the audit ran, because the Settings list rebuilt the row the sheet hung from. After the change the first tap opened the sheet at both sizes, with no retry needed (Compile 47659449489 screenshots).
+Why: both Keep-memory sheets open from the app's root the same way the existing "Open in Amika" sheet already does, rather than from a row inside Settings.
+Rejected: a second tap or retry as the fix, because no missed-tap screenshots appeared and the first tap opened the sheet at both sizes; moving each sheet onto its own button was the fix.
+Unsure (self-check): The note credits the root-presentation change with the first-tap opening, but the transcript attributes that result to the per-button change in c5dd04a4, the run that predates the move to the app root in 4b4f97f6; no run of the root version is shown opening on the first tap. The transcript: "The export sheet now opens on the first tap, and moving each sheet onto its own button is what fixed it: no retry tap was needed at either size." (L5026).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["2b5c70e6:L4968 agent","2b5c70e6:L5026 agent"],"by":["claude-code"]} -->
+
+## D-63914 The root memory sheet content carries .amikaTheme() (AmikaPhone/AmikaPhoneApp.swift, d4c61bc1)
+Decision: the root memory sheet content carries `.amikaTheme()` (AmikaPhone/AmikaPhoneApp.swift, d4c61bc1).
+Why: the full-resolution shot from Compile 47673338827 showed the sheet's rows in the system's light style while its title and field names were in the palette's white, so they were invisible. Moving the sheet to the app root had put it outside the theme modifier on PhoneRootView.
+Why: the contrast failure the audit could not tie to an element fits this cause, and the same cause may have made the earlier small fixes miss.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["2b5c70e6:L5656 agent","2b5c70e6:L5665 agent"],"by":["claude-code"]} -->
+
+## D-63915 The passphrase fields have no placeholder
+Decision: the passphrase fields have no placeholder. Each has an accessibilityLabel ('Passphrase', 'Passphrase again') and a visible label above it.
+Why: a grey placeholder measured 2.21:1 contrast in Compile 47663893395; an empty prompt became an empty text node that the audit could not measure (Compile 47668466235 and 47671026585 failures).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5548 agent","2b5c70e6:L5602 agent","2b5c70e6:L5626 tool"],"by":["claude-code"]} -->
+
+## D-63916 importMemory calls the store's rekeyMarks() after the rows are written and before any other read…
+Decision: importMemory calls the store's `rekeyMarks()` after the rows are written and before any other read or write, inside the same SAVEPOINT. The re-key reads the flag in the imported file's meta table.
+Why: the lead's reviewer required the re-key to follow the file and a failure in it to undo the whole import, so the store is left as it was. Three Linux tests cover these cases (KeepMemoryReKeyTests).
+Why: the re-key decision follows the file. The settings table that records whether the store was re-keyed is replaced from the imported file like every other table, so an old export brings no flag and gets re-keyed.
+Why: `takeback` and `owed` are emptied in the same transaction as the import, because the reviewer named them as stale records to clear.
+Why: the import runs off the main thread, and the sheet keeps its "Bringing her memory back…" spinner until it ends, so nothing blocks the screen.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["2b5c70e6:L5037 agent","2b5c70e6:L5058 agent","2b5c70e6:L5235 agent","2b5c70e6:L5327 agent"],"by":["claude-code"]} -->
+
+## F-apps-63900 A SecureField given prompt: Text("") gives the accessibility audit an empty text node
+A `SecureField` given `prompt: Text("")` gives the accessibility audit an empty text node. Compile 47668466235 then reported an element-less contrast failure. The fix on phone-memory was to remove the placeholder and name the field with accessibilityLabel (43d42892).
+Unsure (self-check): The note states as fact that the empty prompt is what gives the audit an empty text node, but the transcript only calls that a likely cause, and a later run pointed at the hidden field labels instead. The transcript: "most likely the empty placeholder I'd added" (L5566, L5614).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["2b5c70e6:L5548 agent","2b5c70e6:L5626 tool","2b5c70e6:L5566 agent","2b5c70e6:L5614 agent"],"by":["claude-code"]} -->
+
+## F-build-63904 checkipa prints installed sizes in MB rounded to 0.1, so a size difference between two IPAs can be…
+check_ipa prints installed sizes in MB rounded to 0.1, so a size difference between two IPAs can be off by about 0.1 MB either way. Compare two runs for a feature's own share; the limit is 200.0 MB, and each feature's bar is 0.2 MB.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4882 tool","2b5c70e6:L4888 agent"],"by":["claude-code"]} -->
+
+## F-ci-63901 The launch failed with Failed to get launch progress (Compile 47657436579) and Timed out while…
+The launch failed with `Failed to get launch progress` (Compile 47657436579) and `Timed out while requesting launch progress` (Compile 47671026585). It passed in run 47645876730 and in Compile 47668466235. The lead confirmed it is not from the Keep-memory work.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4813 tool","2b5c70e6:L4799","2b5c70e6:L5589 tool","2b5c70e6:L5561 tool"],"by":["claude-code"]} -->
+
+## F-phone-memory-63903 MemoryRules.keyFor hashes the stems of the text, so repeated identical sentences share one…
+MemoryRules.keyFor hashes the stems of the text, so repeated identical sentences share one `facts.key`. A 2,000-fact measurement that repeated one sentence failed with `Caught error: step: UNIQUE constraint failed: facts.key`. Each made-up line needs its own word.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5309 tool","2b5c70e6:L5317 agent"],"by":["claude-code"]} -->
+
+## F-phone-memory-63904 Import of a memory with 2,000 facts, 5,000 turns and 60 threads, all keys old, Linux debug build
+Import of a memory with 2,000 facts, 5,000 turns and 60 threads, all keys old, Linux debug build. Before the index: 0.62 s with no fact history; 6.21 s with 20 history rows per fact. After parity-guard's index on fact_history(key) (merged as b9ba322f): 1.09–1.72 s with no history; 2.07–2.53 s with 20 history rows. iPhone not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5322 tool","2b5c70e6:L5686 tool","2b5c70e6:L5691 tool","2b5c70e6:L5739 agent"],"by":["claude-code"]} -->
+
+## F-tests-63900 DeleteAllTests.everyStoringCallInTheAppsIsAListedStore fails if a .write(to:) in the app is not in…
+`DeleteAllTests.everyStoringCallInTheAppsIsAListedStore` fails if a `.write(to:)` in the app is not in `DeleteAll.knownStoringCalls`. A new write in AmikaPhone/Services/Notifications.swift failed check_all until it was listed under `.memory` (71a96385).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5455 tool","2b5c70e6:L5459 tool","2b5c70e6:L5495 agent"],"by":["claude-code"]} -->
+
+## F-tools-63901 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other…
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["2b5c70e6:L5505 agent","2b5c70e6:L5564 agent","2b5c70e6:L5783 agent","2b5c70e6:L6466 agent"],"by":["claude-code"]} -->
+
+## D-63917 Keep her memory: Export is never greyed out
+Decision: the Export button on the export sheet is never disabled. A tap before a passphrase is typed shows what is missing (and tells VoiceOver); nothing is sealed.
+Why: Compile 47685011626 failed with 'the audit of export failed (1, content still after 1 attempt(s)); stopping', and the audit named the greyed-out Export button ('Export' id keepMemoryExportConfirm) as a contrast failure at the largest size. The project's rules exempt inactive controls, so the grey button was the cause the agent pointed to.
+Rejected: keeping Export disabled and exempting it from the audit.
+Why: at the default text size the same grey button seems to be reported without a name, and the audit then measures every text it can find, including Settings' texts behind the sheet, which fail against the sheet's pixels.
+Why: the same code passed once and failed once, which fits the greyed-out Export button being the cause.
+Rejected: a full-screen cover for the memory screens, because it didn't hide Settings from the audit; the sheet had already passed all three tests on 9c4b0f3e, so the memory screens went back to being a sheet.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["2b5c70e6:L6056 tool","2b5c70e6:L6063 tool","2b5c70e6:L6068 agent","2b5c70e6:L6076 agent","2b5c70e6:L6094 agent"],"by":["claude-code"]} -->
+
+## D-63918 Memory speed test: best of three passes against the 20 ms bar
+Decision: in release builds the MemoryStoreTests speed test runs three passes and judges the best pass's p95 for recall and filing against 20 ms; each pass is printed.
+Why: the lead: the scheduled run on a59ac1a9 read recall p95 25.43 ms (p50 8.15) where b9ba322f reads 10.78 ms (p50 4.9) on a quiet machine, so the miss was the runner; the job gates main, and noise only adds time. The bar stays 20 ms.
+Why the changed test runs only after the full check on 2ec53959 finishes: running both at once would slow the timings.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["2b5c70e6:L5800 agent","2b5c70e6:L5812 agent","2b5c70e6:L5815 agent"],"by":["claude-code"]} -->
+
+## D-63919 phone-memory merges before memory-see
+Decision: the lead merges claude/v15-phone-memory (641b6891) first; memory-see then rewords the import-screen line (KeepMemoryWords.olderFile, footer keepMemoryOlderFile, test forgottenComesBack) to match its own change that keeps forgotten facts forgotten after an import.
+Why: not stated (the lead chose the order; the agent had flagged that the line is false on a tree with memory-see's importForget).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6720 agent","2b5c70e6:L6823 agent","2b5c70e6:L6826 agent"],"by":["claude-code"]} -->
+
+## F-build-63905 App sizes on feab1aee and the lead's newest build
+IPA run 47691565165 on feab1aee: .ipa 171.1 MB; iPhone app 199.3 MB installed (157.2 MB compressed); Watch app 30.6 MB installed. The lead's newest IPA run 47690350070 on 1302cd52: .ipa 171.0 MB; iPhone 199.1 MB installed; Watch 30.5 MB; rest of the iPhone app 22.6 MB. Models and llama.framework did not change size.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6190 tool","2b5c70e6:L6205 tool","2b5c70e6:L6207 agent"],"by":["claude-code"]} -->
+
+## F-tests-63901 XCTest accessibility audit can fail 'Audit failed to complete in time' on the first cold test
+On Compile 47698860680 (3d8939e6) attempt 1, the apple job failed in testBothSheetsPassTheAuditAtTheDefaultSize, the first and cold test: XCTest's accessibility audit reported 'Audit failed to complete in time' (code -56), 2 min 46 s in. The export audit had just reported 0 failures. Attempt 2 of the same run passed on apple and core-mac. A one-retry wrapper for 'Failed to get launch progress' only was added in 641b6891 and was not needed in the run that passed (Compile 47708244277).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6516 tool","2b5c70e6:L6616 agent","2b5c70e6:L6673 tool","2b5c70e6:L6843 tool","2b5c70e6:L6846 tool"],"by":["claude-code"]} -->
+
+## F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
+Compile 47682390407 (cf4a5c2b): at the largest size the export audit failed 'Face ID Lock' 1.76:1 (content still), with Settings' texts still in the accessibility tree behind the sheet. Moving the screens to a fullScreenCover (ed83ab77) still failed: Compile 47685011626 reported 'the audit of export failed (1, content still after 1 attempt(s)); stopping'. The sheet version passed all three tests on Compile 47680111459 (9c4b0f3e). Reverted to a sheet in 8ecd92af.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5947 tool","2b5c70e6:L6056 tool","2b5c70e6:L6063 tool","2b5c70e6:L6085 agent","2b5c70e6:L6100 tool"],"by":["claude-code"]} -->
+
+## D-63920 Keep her memory export carries no meaning vectors
+Decision: exportMemory blanks `facts.vec` (`UPDATE facts SET vec = NULL`) on its snapshot copy only; the live store keeps its vectors. An import takes no vectors in; the phone makes them again from the text. Why: no meaning vector leaves the phone (docs/MEANING.md); vectors belong to this app's encoder and would grow the file he keeps.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6982 agent","2b5c70e6:L7019 agent","2b5c70e6:L6950 agent"],"by":["claude-code"]} -->
+
+## D-63921 Recall-by-meaning hook waits for the lead's exact lines
+Decision: the recall hook (phone-meaning's proposal: rows ranked by closeness, added after word rows, only from budget left) is not built until the lead sends the exact lines; then check parity with memory.py before building.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6944 tool","2b5c70e6:L7031 agent"],"by":["claude-code"]} -->
+
+## F-build-63906 MemoryValue.blob takes [UInt8], not Data
+Passing Data to a MemoryValue blob fails: `cannot convert value of type 'Data' to expected argument type '[UInt8]'`. Fixed by writing `[.blob([UInt8](vector))]` in MeaningKeepMemoryTests.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7003 tool","2b5c70e6:L7014 agent"],"by":["claude-code"]} -->
