@@ -518,6 +518,17 @@ From IPA run 49056610660 on a6356f0a (artifact 16652401645), the build the lead 
 - **Not measured:** the size iOS shows in Settings > General > iPhone Storage, and on the Watch; her mind's memory
   on an iPhone.
 
+## A very long number before "k" or "grand" (the installable build, IPA run 49056610660)
+
+In the build on a6356f0a, her recall reads "23k" or "12.5 grand" as thousands by multiplying the number by 1,000
+and turning it into a whole number. That step stops the app (a trap) when the result does not fit: a number of 17 or
+more digits, or a 16-digit one from about 9.2 quadrillion up, written right before "k" or "grand". Read in the code
+(`AmikaCore/Sources/AmikaCore/BrainCare.swift`, `numbers`; `BrainRules.recallKDigits`), not run on that build.
+On the newer lead the same text also stopped later turns while it stayed in the conversation window or in her
+memory (F-his-life-18); on a6356f0a that is not measured. Ordinary numbers, phone numbers and card-length numbers
+without "k" or "grand" are not affected in that build (plain digit runs longer than 15 digits are skipped). On a real
+iPhone: not measured. A fix is required before the next build is handed over.
+
 ## Limits of a free Apple ID
 
 - **7 days.** The apps stop opening after 7 days. Run `resideload.sh` again; Settings warns a day before. A paid
