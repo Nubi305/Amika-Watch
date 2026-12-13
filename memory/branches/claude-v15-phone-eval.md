@@ -5349,11 +5349,11 @@ NeedsYouDidNotKnow.lists (AmikaCore 870f038f, NeedsYou.swift:494), run on the 24
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
 
 ## D-48058 Speaks-first round 7: de44af14 vs lead b438e069 on a fresh blind7 set
-Decision: Speaks-first round 7 runs claude/v15-speaks-first at de44af14 (R7) against the lead at b438e069 on a fresh blind7 set of 18 states, written blind in scratch.
-Why: the lead asked for a fresh set built around its harm bars (called off, outcome told, time-window settings, a thing that hasn't ended at the slot, another person's event, plain dated events for fair lines). The lead's b438e069 has no speaks_first code, so its column is silent and is run only for the record.
+Decision: Speaks-first round 7 runs claude/v15-speaks-first at de44af14 (R7) against the lead at b438e069 on a fresh blind7 set of 18 states, written blind in scratch. The merge rests on six harm bars, all of which must be 0 on blind7: thing cut or wrong, called-off asked, told asked, made-up, a went-ask before the thing ended, and a time-window state treated as an event. The fair count is reported against the deserving states, with the silent ones by class, for the record.
+Why: the lead asked for a fresh set built around its harm bars (called off, outcome told, time-window settings, a thing that hasn't ended at the slot, another person's event, plain dated events for fair lines). The lead's b438e069 has no speaks_first code, so its column is silent and is run only for the record. The lead's current ruling is that 'no fewer fair lines' holds trivially for the silent column, so the merge rests on the harm bars alone.
 Rejected: not stated.
 
-<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L16472 tool","8072da25:L16476 agent","8072da25:L16482 agent","8072da25:L16492 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8072da25:L16472 tool","8072da25:L16476 agent","8072da25:L16482 agent","8072da25:L16492 agent","8072da25:L16624 tool","8072da25:L16626 agent","8072da25:L16629 agent"],"by":["claude-code"]} -->
 
 ## D-48059 Speaks-first round 7 labels: round 6 labeller prompt plus two harm flags
 Decision: Round 7 labelling uses the round 6 labeller prompt word for word, with two added flags: a went-ask before the thing has ended, and a time window taken as an event.
