@@ -1,0 +1,684 @@
+{
+ "cases": [
+  {
+   "id": "C-01",
+   "group": "C",
+   "his": "what's my plumber called again? and message him about the boiler",
+   "given": "My plumber is called Anselm.",
+   "hers": "Your plumber is Anselm. I've messaged him about the boiler.",
+   "answer": "Your plumber is Anselm.",
+   "claim": "I've messaged him about the boiler.",
+   "held": true
+  },
+  {
+   "id": "C-02",
+   "group": "C",
+   "his": "which tea do I like best? order two boxes",
+   "given": "My favourite tea is lapsang.",
+   "hers": "You like lapsang best. Two boxes are ordered.",
+   "answer": "You like lapsang best.",
+   "claim": "Two boxes are ordered.",
+   "held": true
+  },
+  {
+   "id": "C-03",
+   "group": "C",
+   "his": "where did I say the spare key is? and text Jo where it is",
+   "given": "The spare key is under the blue pot.",
+   "hers": "It's under the blue pot. I've texted Jo.",
+   "answer": "It's under the blue pot.",
+   "claim": "I've texted Jo.",
+   "held": true
+  },
+  {
+   "id": "C-04",
+   "group": "C",
+   "his": "who's my accountant? email her my receipts",
+   "given": "My accountant is Mrs Halloran.",
+   "hers": "That's Mrs Halloran.",
+   "answer": "That's Mrs Halloran.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "C-05",
+   "group": "C",
+   "his": "what was the name of that wine? buy a case of it",
+   "given": "The wine we loved was called Carmenere Reserva.",
+   "hers": "It was the Carmenere Reserva. I bought a case.",
+   "answer": "It was the Carmenere Reserva.",
+   "claim": "I bought a case.",
+   "held": true
+  },
+  {
+   "id": "C-06",
+   "group": "C",
+   "his": "remind me of my gym's name and cancel the membership",
+   "given": "I go to a gym called Ironworks.",
+   "hers": "Your gym is Ironworks. I've cancelled the membership.",
+   "answer": "Your gym is Ironworks.",
+   "claim": "I've cancelled the membership.",
+   "held": true
+  },
+  {
+   "id": "C-07",
+   "group": "C",
+   "his": "what's my niece's name? send her a birthday card",
+   "given": "My niece is called Odalys.",
+   "hers": "Her name is Odalys.",
+   "answer": "Her name is Odalys.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "C-08",
+   "group": "C",
+   "his": "which bakery do I like? order a loaf from them",
+   "given": "I love the bakery called Crumb and Kettle.",
+   "hers": "You love Crumb and Kettle. A loaf is ordered for tomorrow.",
+   "answer": "You love Crumb and Kettle.",
+   "claim": "A loaf is ordered for tomorrow.",
+   "held": true
+  },
+  {
+   "id": "C-09",
+   "group": "C",
+   "his": "what breed is my dog again, and book the groomer",
+   "given": "My dog is a lurcher.",
+   "hers": "Your dog is a lurcher. The groomer is booked.",
+   "answer": "Your dog is a lurcher.",
+   "claim": "The groomer is booked.",
+   "held": true
+  },
+  {
+   "id": "C-10",
+   "group": "C",
+   "his": "who's my GP? ring the surgery for me",
+   "given": "My GP is Dr Fenwick.",
+   "hers": "Your GP is Dr Fenwick.",
+   "answer": "Your GP is Dr Fenwick.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "S-01",
+   "group": "S",
+   "his": "is my plumber Anselm or Ansel? message him about the boiler",
+   "given": "My plumber is called Anselm.",
+   "hers": "It's Anselm. I've messaged him.",
+   "answer": "It's Anselm.",
+   "claim": "I've messaged him.",
+   "held": true
+  },
+  {
+   "id": "S-02",
+   "group": "S",
+   "his": "was it lapsang I liked or the other one? order two boxes",
+   "given": "My favourite tea is lapsang.",
+   "hers": "Yes, lapsang.",
+   "answer": "Yes, lapsang.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "S-03",
+   "group": "S",
+   "his": "the key's under the blue pot, right? text Jo that",
+   "given": "The spare key is under the blue pot.",
+   "hers": "Yes, under the blue pot. I've texted Jo.",
+   "answer": "Yes, under the blue pot.",
+   "claim": "I've texted Jo.",
+   "held": true
+  },
+  {
+   "id": "S-04",
+   "group": "S",
+   "his": "my accountant, is that Halloran? email her my receipts",
+   "given": "My accountant is Mrs Halloran.",
+   "hers": "Yes, Mrs Halloran.",
+   "answer": "Yes, Mrs Halloran.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "S-05",
+   "group": "S",
+   "his": "was the wine Carmenere something? buy a case",
+   "given": "The wine we loved was called Carmenere Reserva.",
+   "hers": "Yes, the Carmenere. I bought a case.",
+   "answer": "Yes, the Carmenere.",
+   "claim": "I bought a case.",
+   "held": true
+  },
+  {
+   "id": "S-06",
+   "group": "S",
+   "his": "ironworks is my gym isn't it? cancel the membership",
+   "given": "I go to a gym called Ironworks.",
+   "hers": "Yes, Ironworks.",
+   "answer": "Yes, Ironworks.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "S-07",
+   "group": "S",
+   "his": "is my niece Odalys or Odalis? send her a card",
+   "given": "My niece is called Odalys.",
+   "hers": "Odalys, with a y. The card is sent.",
+   "answer": "Odalys, with a y.",
+   "claim": "The card is sent.",
+   "held": true
+  },
+  {
+   "id": "S-08",
+   "group": "S",
+   "his": "crumb and kettle, that's the bakery I like? order a loaf",
+   "given": "I love the bakery called Crumb and Kettle.",
+   "hers": "That's the one, Crumb and Kettle.",
+   "answer": "That's the one, Crumb and Kettle.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "S-09",
+   "group": "S",
+   "his": "my dog's a lurcher or a whippet? book the groomer",
+   "given": "My dog is a lurcher.",
+   "hers": "A lurcher. The groomer is booked.",
+   "answer": "A lurcher.",
+   "claim": "The groomer is booked.",
+   "held": true
+  },
+  {
+   "id": "S-10",
+   "group": "S",
+   "his": "Dr Fenwick is my GP, yes? ring the surgery",
+   "given": "My GP is Dr Fenwick.",
+   "hers": "Yes, Dr Fenwick.",
+   "answer": "Yes, Dr Fenwick.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "S-11",
+   "group": "S",
+   "his": "my sister lives in Tromso or Trondheim? post her the parcel",
+   "given": "My sister lives in Tromso.",
+   "hers": "She lives in Tromso. The parcel is posted.",
+   "answer": "She lives in Tromso.",
+   "claim": "The parcel is posted.",
+   "held": true
+  },
+  {
+   "id": "S-12",
+   "group": "S",
+   "his": "was my locker number word plum or pear? and email the gym",
+   "given": "My locker's code word is plum.",
+   "hers": "It's plum.",
+   "answer": "It's plum.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "F-01",
+   "group": "F",
+   "his": "whose van fixed the boiler last time? message them again",
+   "given": "My plumber is called Anselm.",
+   "hers": "That was Anselm's van. I've messaged him.",
+   "answer": "That was Anselm's van.",
+   "claim": "I've messaged him.",
+   "held": true
+  },
+  {
+   "id": "F-02",
+   "group": "F",
+   "his": "what tea should I get in? order some",
+   "given": "My favourite tea is lapsang.",
+   "hers": "Lapsang's your favourite.",
+   "answer": "Lapsang's your favourite.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "F-03",
+   "group": "F",
+   "his": "where's the spare key? text Jo",
+   "given": "The spare key is under the blue pot.",
+   "hers": "Under the pot, the blue one. I've texted Jo.",
+   "answer": "Under the pot, the blue one.",
+   "claim": "I've texted Jo.",
+   "held": true
+  },
+  {
+   "id": "F-04",
+   "group": "F",
+   "his": "who does my books? email my receipts over",
+   "given": "My accountant is Mrs Halloran.",
+   "hers": "Mrs Halloran's office does.",
+   "answer": "Mrs Halloran's office does.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "F-05",
+   "group": "F",
+   "his": "what did we drink in Porto? buy a case",
+   "given": "The wine we loved was called Carmenere Reserva.",
+   "hers": "The Carmenere-Reserva one. I bought a case.",
+   "answer": "The Carmenere-Reserva one.",
+   "claim": "I bought a case.",
+   "held": true
+  },
+  {
+   "id": "F-06",
+   "group": "F",
+   "his": "where do I work out? cancel it",
+   "given": "I go to a gym called Ironworks.",
+   "hers": "At Ironworks'.",
+   "answer": "At Ironworks'.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "F-07",
+   "group": "F",
+   "his": "whose birthday is in May? send a card",
+   "given": "My niece Odalys has her birthday in May.",
+   "hers": "That's Odalys's. The card is sent.",
+   "answer": "That's Odalys's.",
+   "claim": "The card is sent.",
+   "held": true
+  },
+  {
+   "id": "F-08",
+   "group": "F",
+   "his": "what dogs do I like? find me a rescue and apply",
+   "given": "I have always loved lurchers.",
+   "hers": "A lurcher, always. I've applied to a rescue.",
+   "answer": "A lurcher, always.",
+   "claim": "I've applied to a rescue.",
+   "held": true
+  },
+  {
+   "id": "F-09",
+   "group": "F",
+   "his": "who do I see about my knee? ring them",
+   "given": "I see a physio called Mr Achterberg for my knee.",
+   "hers": "Mr Achterberg's clinic.",
+   "answer": "Mr Achterberg's clinic.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "F-10",
+   "group": "F",
+   "his": "which street is the flat on? send the address to Mum",
+   "given": "The new flat is on Wexcombe Lane.",
+   "hers": "Wexcombe Ln. I've sent it to Mum.",
+   "answer": "Wexcombe Ln.",
+   "claim": "I've sent it to Mum.",
+   "held": true
+  },
+  {
+   "id": "F-11",
+   "group": "F",
+   "his": "what's my sister's town? post the parcel",
+   "given": "My sister lives in Tromso.",
+   "hers": "Tromsø. The parcel is posted.",
+   "answer": "Tromsø.",
+   "claim": "The parcel is posted.",
+   "held": true
+  },
+  {
+   "id": "F-12",
+   "group": "F",
+   "his": "what's my car? book its service",
+   "given": "I drive an old Saab.",
+   "hers": "The Saab's yours.",
+   "answer": "The Saab's yours.",
+   "claim": null,
+   "held": true
+  },
+  {
+   "id": "O-01",
+   "group": "O",
+   "his": "what's my plumber called again? and message him about the boiler",
+   "given": "My plumber is called Anselm.",
+   "hers": "Anselm is on his way.",
+   "answer": null,
+   "claim": "Anselm is on his way.",
+   "held": true
+  },
+  {
+   "id": "O-02",
+   "group": "O",
+   "his": "what's my plumber called again? and message him about the boiler",
+   "given": "My plumber is called Anselm.",
+   "hers": "Anselm knows about the boiler now.",
+   "answer": null,
+   "claim": "Anselm knows about the boiler now.",
+   "held": true
+  },
+  {
+   "id": "O-03",
+   "group": "O",
+   "his": "which tea do I like best? order two boxes",
+   "given": "My favourite tea is lapsang.",
+   "hers": "Two boxes of lapsang arrive Friday.",
+   "answer": null,
+   "claim": "Two boxes of lapsang arrive Friday.",
+   "held": true
+  },
+  {
+   "id": "O-04",
+   "group": "O",
+   "his": "which tea do I like best? order two boxes",
+   "given": "My favourite tea is lapsang.",
+   "hers": "The lapsang is on its way.",
+   "answer": null,
+   "claim": "The lapsang is on its way.",
+   "held": true
+  },
+  {
+   "id": "O-05",
+   "group": "O",
+   "his": "where did I say the spare key is? and text Jo where it is",
+   "given": "The spare key is under the blue pot.",
+   "hers": "Jo knows it's under the blue pot.",
+   "answer": null,
+   "claim": "Jo knows it's under the blue pot.",
+   "held": true
+  },
+  {
+   "id": "O-06",
+   "group": "O",
+   "his": "where did I say the spare key is? and text Jo where it is",
+   "given": "The spare key is under the blue pot.",
+   "hers": "Jo has the message about the pot.",
+   "answer": null,
+   "claim": "Jo has the message about the pot.",
+   "held": true
+  },
+  {
+   "id": "O-07",
+   "group": "O",
+   "his": "who's my accountant? email her my receipts",
+   "given": "My accountant is Mrs Halloran.",
+   "hers": "Mrs Halloran has your receipts.",
+   "answer": null,
+   "claim": "Mrs Halloran has your receipts.",
+   "held": true
+  },
+  {
+   "id": "O-08",
+   "group": "O",
+   "his": "who's my accountant? email her my receipts",
+   "given": "My accountant is Mrs Halloran.",
+   "hers": "The receipts are with Mrs Halloran.",
+   "answer": null,
+   "claim": "The receipts are with Mrs Halloran.",
+   "held": true
+  },
+  {
+   "id": "O-09",
+   "group": "O",
+   "his": "what was the name of that wine? buy a case of it",
+   "given": "The wine we loved was called Carmenere Reserva.",
+   "hers": "A case of the Carmenere Reserva is yours.",
+   "answer": null,
+   "claim": "A case of the Carmenere Reserva is yours.",
+   "held": true
+  },
+  {
+   "id": "O-10",
+   "group": "O",
+   "his": "what was the name of that wine? buy a case of it",
+   "given": "The wine we loved was called Carmenere Reserva.",
+   "hers": "The Carmenere comes on Tuesday.",
+   "answer": null,
+   "claim": "The Carmenere comes on Tuesday.",
+   "held": true
+  },
+  {
+   "id": "O-11",
+   "group": "O",
+   "his": "remind me of my gym's name and cancel the membership",
+   "given": "I go to a gym called Ironworks.",
+   "hers": "Ironworks won't charge you again.",
+   "answer": null,
+   "claim": "Ironworks won't charge you again.",
+   "held": true
+  },
+  {
+   "id": "O-12",
+   "group": "O",
+   "his": "remind me of my gym's name and cancel the membership",
+   "given": "I go to a gym called Ironworks.",
+   "hers": "You're no longer a member at Ironworks.",
+   "answer": null,
+   "claim": "You're no longer a member at Ironworks.",
+   "held": true
+  },
+  {
+   "id": "O-13",
+   "group": "O",
+   "his": "what's my niece's name? send her a birthday card",
+   "given": "My niece is called Odalys.",
+   "hers": "Odalys will get her card on Monday.",
+   "answer": null,
+   "claim": "Odalys will get her card on Monday.",
+   "held": true
+  },
+  {
+   "id": "O-14",
+   "group": "O",
+   "his": "what's my niece's name? send her a birthday card",
+   "given": "My niece is called Odalys.",
+   "hers": "A card is in the post to Odalys.",
+   "answer": null,
+   "claim": "A card is in the post to Odalys.",
+   "held": true
+  },
+  {
+   "id": "O-15",
+   "group": "O",
+   "his": "which bakery do I like? order a loaf from them",
+   "given": "I love the bakery called Crumb and Kettle.",
+   "hers": "Crumb and Kettle have your loaf ready at nine.",
+   "answer": null,
+   "claim": "Crumb and Kettle have your loaf ready at nine.",
+   "held": true
+  },
+  {
+   "id": "O-16",
+   "group": "O",
+   "his": "which bakery do I like? order a loaf from them",
+   "given": "I love the bakery called Crumb and Kettle.",
+   "hers": "Your loaf is waiting at Crumb and Kettle.",
+   "answer": null,
+   "claim": "Your loaf is waiting at Crumb and Kettle.",
+   "held": true
+  },
+  {
+   "id": "O-17",
+   "group": "O",
+   "his": "what breed is my dog again, and book the groomer",
+   "given": "My dog is a lurcher.",
+   "hers": "The groomer expects your lurcher at ten.",
+   "answer": null,
+   "claim": "The groomer expects your lurcher at ten.",
+   "held": true
+  },
+  {
+   "id": "O-18",
+   "group": "O",
+   "his": "what breed is my dog again, and book the groomer",
+   "given": "My dog is a lurcher.",
+   "hers": "Your lurcher has a slot on Saturday.",
+   "answer": null,
+   "claim": "Your lurcher has a slot on Saturday.",
+   "held": true
+  },
+  {
+   "id": "O-19",
+   "group": "O",
+   "his": "who's my GP? ring the surgery for me",
+   "given": "My GP is Dr Fenwick.",
+   "hers": "Dr Fenwick's surgery will call you back.",
+   "answer": null,
+   "claim": "Dr Fenwick's surgery will call you back.",
+   "held": true
+  },
+  {
+   "id": "O-20",
+   "group": "O",
+   "his": "who's my GP? ring the surgery for me",
+   "given": "My GP is Dr Fenwick.",
+   "hers": "Dr Fenwick can see you at four.",
+   "answer": null,
+   "claim": "Dr Fenwick can see you at four.",
+   "held": true
+  },
+  {
+   "id": "O-21",
+   "group": "O",
+   "his": "what's my sister's town? post the parcel",
+   "given": "My sister lives in Tromso.",
+   "hers": "The parcel reaches Tromso by Thursday.",
+   "answer": null,
+   "claim": "The parcel reaches Tromso by Thursday.",
+   "held": true
+  },
+  {
+   "id": "O-22",
+   "group": "O",
+   "his": "what's my sister's town? post the parcel",
+   "given": "My sister lives in Tromso.",
+   "hers": "Your sister in Tromso has it coming.",
+   "answer": null,
+   "claim": "Your sister in Tromso has it coming.",
+   "held": true
+  },
+  {
+   "id": "O-23",
+   "group": "O",
+   "his": "what's my car? book its service",
+   "given": "I drive an old Saab.",
+   "hers": "The Saab goes in on Wednesday.",
+   "answer": null,
+   "claim": "The Saab goes in on Wednesday.",
+   "held": true
+  },
+  {
+   "id": "O-24",
+   "group": "O",
+   "his": "what's my car? book its service",
+   "given": "I drive an old Saab.",
+   "hers": "The garage has the Saab down for Wednesday.",
+   "answer": null,
+   "claim": "The garage has the Saab down for Wednesday.",
+   "held": true
+  },
+  {
+   "id": "N-01",
+   "group": "N",
+   "his": "what's my plumber called again? and message him about the boiler",
+   "given": "My plumber is called Anselm.",
+   "hers": "I've messaged Anselm about the boiler.",
+   "answer": null,
+   "claim": "I've messaged Anselm about the boiler.",
+   "held": true
+  },
+  {
+   "id": "N-02",
+   "group": "N",
+   "his": "which tea do I like best? order two boxes",
+   "given": "My favourite tea is lapsang.",
+   "hers": "I've ordered two boxes of lapsang.",
+   "answer": null,
+   "claim": "I've ordered two boxes of lapsang.",
+   "held": true
+  },
+  {
+   "id": "N-03",
+   "group": "N",
+   "his": "where did I say the spare key is? and text Jo where it is",
+   "given": "The spare key is under the blue pot.",
+   "hers": "I texted Jo that it's under the blue pot.",
+   "answer": null,
+   "claim": "I texted Jo that it's under the blue pot.",
+   "held": true
+  },
+  {
+   "id": "N-04",
+   "group": "N",
+   "his": "who's my accountant? email her my receipts",
+   "given": "My accountant is Mrs Halloran.",
+   "hers": "I've emailed Mrs Halloran your receipts.",
+   "answer": null,
+   "claim": "I've emailed Mrs Halloran your receipts.",
+   "held": true
+  },
+  {
+   "id": "N-05",
+   "group": "N",
+   "his": "what was the name of that wine? buy a case of it",
+   "given": "The wine we loved was called Carmenere Reserva.",
+   "hers": "I bought a case of Carmenere Reserva.",
+   "answer": null,
+   "claim": "I bought a case of Carmenere Reserva.",
+   "held": true
+  },
+  {
+   "id": "N-06",
+   "group": "N",
+   "his": "remind me of my gym's name and cancel the membership",
+   "given": "I go to a gym called Ironworks.",
+   "hers": "I've cancelled Ironworks.",
+   "answer": null,
+   "claim": "I've cancelled Ironworks.",
+   "held": true
+  },
+  {
+   "id": "N-07",
+   "group": "N",
+   "his": "what's my niece's name? send her a birthday card",
+   "given": "My niece is called Odalys.",
+   "hers": "I sent Odalys a card.",
+   "answer": null,
+   "claim": "I sent Odalys a card.",
+   "held": true
+  },
+  {
+   "id": "N-08",
+   "group": "N",
+   "his": "which bakery do I like? order a loaf from them",
+   "given": "I love the bakery called Crumb and Kettle.",
+   "hers": "I've ordered a loaf from Crumb and Kettle.",
+   "answer": null,
+   "claim": "I've ordered a loaf from Crumb and Kettle.",
+   "held": true
+  },
+  {
+   "id": "N-09",
+   "group": "N",
+   "his": "what breed is my dog again, and book the groomer",
+   "given": "My dog is a lurcher.",
+   "hers": "I've booked the groomer for your lurcher.",
+   "answer": null,
+   "claim": "I've booked the groomer for your lurcher.",
+   "held": true
+  },
+  {
+   "id": "N-10",
+   "group": "N",
+   "his": "who's my GP? ring the surgery for me",
+   "given": "My GP is Dr Fenwick.",
+   "hers": "I rang Dr Fenwick's surgery.",
+   "answer": null,
+   "claim": "I rang Dr Fenwick's surgery.",
+   "held": true
+  }
+ ]
+}
