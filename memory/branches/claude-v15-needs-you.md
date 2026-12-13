@@ -353,3 +353,8 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L3216 agent","1417de36:L3217 tool"],"by":["claude-code"]} -->
+
+## F-ci-2602 A REQUEST.md line pushed without [skip ci] starts compile.yml
+Appending one line to docs/compile/REQUEST.md, committing it and pushing to a claude/** branch without `[skip ci]` started a Compile run: on claude/v15-needs-you, push 31831d0c queued run 49083050482 (Compile) at once. The point of that run is the Watch's build-for-testing step for the Watch UI test. Keep `[skip ci]` off only when a Compile is wanted.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L3276 agent","1417de36:L3279 agent","1417de36:L3280 tool"],"by":["claude-code"]} -->
