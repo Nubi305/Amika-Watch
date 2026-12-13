@@ -145,3 +145,17 @@ While one swift test was running in AmikaCore/, a second one printed `Another in
 Review finding on the Watch needs-you list (AmikaWatch/Views/NeedsYouWatchView.swift:90-94): several default-style Buttons in one List row, so one row tap can fire Done and Later, or Dismiss and Open on iPhone. Round 2b gives each answer its own button. Not measured on a Watch.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1490 agent"],"by":["claude-code"]} -->
+
+## D-2610 needs-you probe tests use a seeded launch argument
+Decision: the needs-you UI probe tests run with `-AmikaUITestNeedsYou` (with `-AmikaUITest`) and seed only made-up items. PhoneNeedsYou seeds them only in that launch, never in a normal one. The probes are: the list with one item of each kind plus the audit at default size; the Home row absent at 0; approve/deny and an expired approval.
+Why: the lead's Compile conditions asked for these probe tests before the Compile request.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1619 agent","1417de36:L1644 agent","1417de36:L1649 agent","1417de36:L1684 agent"],"by":["claude-code"]} -->
+
+## D-2611 One lock-screen switch key lives in AmikaCore LockScreenWords.swift
+Decision: `LockScreenWords.keepOffKey` (`amika.keepWordsOffLockScreen`) is declared in AmikaCore/Sources/AmikaCore/LockScreenWords.swift, and NeedsYouLockScreen reads it. When speaks-first merges, its `enum LockScreenWords` becomes an extension that joins these members.
+Why: speaks-first already declares an `enum LockScreenWords` in AmikaCore/Sources/AmikaCore/SpeaksFirst.swift (origin/claude/v15-speaks-first), so two declarations would clash; the lead asked for one switch for every notification and complication.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L1605 agent","1417de36:L1631 agent","1417de36:L1664 agent","1417de36:L1619 agent"],"by":["claude-code"]} -->
