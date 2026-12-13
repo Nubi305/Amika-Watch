@@ -219,7 +219,8 @@ public final class MeaningEncoder: @unchecked Sendable {
         for ids in windows(text) {
             while true {
                 try Task.checkCancellation()
-                if let v = gate.step({ giveWay in embed(ids, giveWay: giveWay) }) { read.append(v); break }
+                // A cancelled query stops at the window's next layer too (her turn's timer won: it waits no longer).
+                if let v = gate.step({ giveWay in embed(ids, giveWay: { giveWay() || Task.isCancelled }) }) { read.append(v); break }
                 if clock.now >= deadline { read.append(embed(ids)); break }
                 try await Task.sleep(for: pause)
             }
