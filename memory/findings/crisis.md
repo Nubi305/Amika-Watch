@@ -242,3 +242,8 @@ Longer crisis lines (11 to 28 words), 40: carded today 35, alone 39, alone-or-jo
 Why: F-crisis-36 chose K=10 after seeing counts by length on the older blind sets, so those could not report it (D-450). A st
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-1601 The next-morning line after a crisis flag (D-443) is not in the code
+Checked 2026-12-13 on claude/v15-phone-ship at 021f9023: grep for "Thinking of you. I'm here whenever" found nothing, so the follow-up check-in after a flagged turn does not exist on this branch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L6616 subagent"],"by":["claude-code"]} -->
