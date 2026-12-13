@@ -378,6 +378,11 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   reminders; a feeling; a habit). An ordinal or number with no head noun is silent; an ordinal-led thing with a
   phrase after it ("first day at the new job") is named by its day. A stranger's sets: ordinal-led 20, feeling said
   later 20, non-events with a time 20 (no line), plain events 38 of 40 named whole; tuned checks again, not reported.
+  Round 7 (the lead, structural): she never asks how a thing went before it has ended by its words: its start (a
+  clear clock time; an evening word or a time she cannot read taken at 21:00; none at noon) plus 2 hours must be
+  behind the line's own ring time, on the later of its row's day and the day its words name ("tonight" said after
+  midnight). A state held for a span ("<a setting> on <a state> until <a time>", decided by shape) gives no thing;
+  a real event beside it in the same row is still read.
   A dated thing within 7 days books its own mornings, its day and the morning after, days ahead (round 4); an event
   today whose morning has passed gets only the evening. At most 8 of her lines are pending at any time, soonest first
   (iOS keeps 64 pending notifications per app, shared with the person's own reminders). An undated thing (her memory's ongoing kind, like a court

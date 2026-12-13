@@ -96,6 +96,27 @@ public enum SpeaksFirstOpening {
         they is are was were will be been being soon later then there here my his her their our your up
         """.split(separator: " ").map(String.init))
 
+    /// Round 7: a span's end ("until 9", "till tomorrow", "til noon") after a state: "on|off|in <one or two words>
+    /// (mode)", or a state verb (set, keep, leave, stay, put, mute, silence, pause) earlier in the clause. By shape,
+    /// never by device names.
+    static let windowed = SpeaksFirstGate.re(#"(?:\b(?:on|off|in)\s+(?!(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow|tonight|the|my|a|an)\b)(?:[a-z'-]+\s+){0,2}?(?:mode\s+)?|\b(?:set|sets|setting|keep|keeps|keeping|kept|leave|leaving|left|stay|stays|staying|stayed|put|putting|mute|muted|muting|silence|silenced|pause|paused|pausing|turned|switched)\b[^,;.!?]*?)(?:until|till|til|'til|untill)\s+(?:\d|noon|midnight|morning|tonight|tomorrow|later|the morning|monday|tuesday|wednesday|thursday|friday|saturday|sunday|next|this|lunch|dinner|bed)"#)
+    static let clauseBreak = SpeaksFirstGate.re(#"\s*(?:[,;.!?]+|\s-\s|—|\band\b|\bbut\b|\bthen\b|\bso\b)\s*"#)
+
+    /// The row with its windowed clauses taken out (nil when nothing is left); unchanged when it has none.
+    static func withoutWindows(_ text: String) -> String? {
+        guard SpeaksFirstGate.found(windowed, text.lowercased()) else { return text }
+        let ns = text as NSString
+        var parts: [String] = [], last = 0
+        for m in clauseBreak.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            parts.append(ns.substring(with: NSRange(location: last, length: m.range.location - last)))
+            last = m.range.location + m.range.length
+        }
+        parts.append(ns.substring(from: last))
+        let kept = parts.map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !SpeaksFirstGate.found(windowed, $0.lowercased()) }
+        return kept.isEmpty ? nil : kept.joined(separator: ". ")
+    }
+
     /// Round 6 (b): not an event of theirs, closed. A quiet window or a "no" in front, her channel, a feeling.
     static let nonEvent = SpeaksFirstGate.re(#"(?:^|[.!?]\s*)(?:no|not|never|nothing|don'?t|do not|dont|stop|quiet|usually|always|every)\b|\b(?:pings?|notifications?|messages?|texts?|alerts?|buzz(?:es|ing)?|reminders?|quiet hours?|quiet time|do not disturb|dnd|another day|dread(?:ing|ed|s)?|nervous|excited|scared|terrified|anxious|stressed|stressing|worried|worrying|looking forward|not looking forward|thinking about|feel(?:ing|s)?|felt|tbh|lol|ugh|kinda|honestly|busy|free|maybe|might|idk)\b"#)
 
@@ -118,7 +139,9 @@ public enum SpeaksFirstOpening {
     /// The thing, and whether its owner was clear (round 4: a bare row names none). Round 5: thing "" when only a part
     /// of it could be cut: she then names its day, not it.
     public static func reading(_ text: String, people: [String] = [], dated: Bool = false) -> (thing: String, owned: Bool)? {
-        let clean = text.replacingOccurrences(of: "’", with: "'")
+        // Round 7 (the lead, 2): a state held for a span ("<a setting> on <a state> until <a time>") is no event: its
+        // clause goes, and the rest of the row (a real event beside it) is read as before.
+        guard let clean = withoutWindows(text.replacingOccurrences(of: "’", with: "'")) else { return nil }
         if SpeaksFirstGate.found(others, clean) || SpeaksFirstGate.found(grief, clean) || MemoryRules.distress.test(clean) { return nil }
         // Round 6 (the lead, b): a sentence with no dated event of theirs is never a thing: a quiet window they state
         // ("no pings before nine"), a "no"/"not"/"never" thing, her own channel (pings, messages), a feeling about it.
@@ -453,6 +476,59 @@ public enum SpeaksFirstOpening {
         return h + 2 <= slotHour
     }
 
+    // MARK: round 7 (the lead): time sanity
+
+    /// How long a thing with no end in his words is taken to last (the went-ask waits for its start plus this).
+    public static let defaultLength: TimeInterval = 2 * 3600
+
+    /// The hour his words put its start at, the latest plausible when they are not clear: a clear clock time; an
+    /// evening word or a number we cannot read as a clock time: 21:00; noon 12, afternoon 15, morning 9; none: 12.
+    static func startHour(_ text: String) -> Double {
+        let t = text.lowercased().replacingOccurrences(of: "’", with: "'")
+        func m(_ p: String) -> [String]? {
+            let re = SpeaksFirstGate.re(p)
+            guard let r = re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) else { return nil }
+            return (0..<r.numberOfRanges).map { Range(r.range(at: $0), in: t).map { String(t[$0]) } ?? "" }
+        }
+        if let g = m(#"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)"#), let h = Double(g[1]), h <= 12 {
+            let pm = g[3].hasPrefix("p")
+            return (h == 12 ? (pm ? 12 : 0) : (pm ? h + 12 : h)) + (Double(g[2]) ?? 0) / 60
+        }
+        if let g = m(#"\b(\d{1,2}):(\d{2})\b"#), let h = Double(g[1]), h >= 13, h <= 23 { return h + (Double(g[2]) ?? 0) / 60 }
+        if m(#"\b(?:tonight|evening|night|dinner|after work|late)\b"#) != nil || m(#"\d"#) != nil { return 21 }
+        if m(#"\b(?:noon|midday|lunch|lunchtime)\b"#) != nil { return 12 }
+        if m(#"\bafternoon\b"#) != nil { return 15 }
+        if m(#"\b(?:morning|breakfast)\b"#) != nil { return 9 }
+        return 12
+    }
+
+    /// The day it starts on: its row's day, or what his words make of the day he said them ("tonight", "today",
+    /// "tomorrow"), whichever is later (a row her memory dated a day early never makes it look over).
+    static func startDay(_ source: SpeaksFirstSource, _ calendar: Calendar) -> MemoryDay? {
+        let saidDay = MemoryDay.fromISO(iso(source.at, calendar))
+        var days: [MemoryDay] = []
+        if let on = source.eventOn, let d = MemoryDay.fromISO(on) { days.append(d) }
+        let t = source.text.lowercased()
+        if let said = saidDay {
+            if SpeaksFirstGate.found(SpeaksFirstGate.re(#"\b(?:tonight|today|this (?:morning|afternoon|evening))\b"#), t) { days.append(said) }
+            if SpeaksFirstGate.found(SpeaksFirstGate.re(#"\btomorrow\b"#), t) { days.append(said.adding(days: 1)) }
+        }
+        return days.max()
+    }
+
+    /// When it ends by his words: its start (day and hour, the latest plausible) plus `defaultLength`.
+    public static func end(of source: SpeaksFirstSource, calendar: Calendar) -> Date? {
+        guard let day = startDay(source, calendar), let midnight = calendar.date(from: DateComponents(
+            year: Int(day.iso.prefix(4)), month: Int(day.iso.dropFirst(5).prefix(2)), day: Int(day.iso.suffix(2)))) else { return nil }
+        return midnight.addingTimeInterval(startHour(source.text) * 3600 + defaultLength)
+    }
+
+    /// Round 7, the hard gate: she asks how a thing went only once it has ended, by its words, at the slot's time.
+    public static func ended(_ source: SpeaksFirstSource, by ring: Date, calendar: Calendar) -> Bool {
+        guard let end = end(of: source, calendar: calendar) else { return false }
+        return end <= ring
+    }
+
     // MARK: the pick
 
     /// The one opener for a line of `kind` ringing at `ring`, or nil (then no line of hers). `dated`: facts and threads
@@ -499,6 +575,8 @@ public enum SpeaksFirstOpening {
             let asks = !(kind == .morning && relation == .onTheDay)
             if asks && (asked.contains(source.key) || askedThings.contains(where: { same($0, source) })) { continue }
             if kind == .followUp && relation == .onTheDay && !doneBy(source.text, slotHour: slotHour) { continue }
+            // Round 7: never "how did it go" before it has ended (a dated thing; an undated one asks how it is going).
+            if asks && relation != .open && !ended(source, by: ring, calendar: calendar) { continue }
             if calledOff(source, heard: heard, notes: notes, calendar: calendar, asks: asks)
                 || told(source, heard: heard, notes: notes, calendar: calendar) { continue }
             guard let read = reading(source.text, people: people, dated: !(source.eventOn ?? "").isEmpty),
