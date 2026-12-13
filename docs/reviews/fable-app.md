@@ -3937,7 +3937,7 @@ I would fix before the Compile; three NIT.**
 
 ## Round 60: his-life 91414f61 (54b: derived values narrowed, the value binding), round 58's rows again and five more classes
 
-Reproduced, Python (Swift below when its run ends). Trees: lead 9fda6f61 | his-life 91414f61 (its merge-base with
+Reproduced, both ports: Swift = Python on all 309 rows (reply, recall counter, deed counter) on the lead and on 91414f61. Trees: lead 9fda6f61 | his-life 91414f61 (its merge-base with
 the lead is b3253c66; the lead's 246 outputs are the same as round 58's lead, 0 rows differ). Rows: round 58's 246
 (blind then; a rerun now), my 13 follow-up rows (not blind), and 50 new rows in five classes by a second stranger
 (`tests-on-lead/fable_round60_his_life_five_classes.json`, pushed at 421ab900 before 91414f61 was fetched, run once).
