@@ -159,14 +159,9 @@ public struct ForgetNeedles: Sendable, Equatable {
             }
             if group.code == nil, !group.value.allSatisfy({ standsWhole($0, sentence) }) { continue }
             if !names.isEmpty, otherName(names, sentence) || names.contains(where: { shopName($0, sentence) || possessive($0, sentence) }) { continue }
-            // blind round 64-1: a relation the fact does not name, said before the value as its owner ("Her brother
-            // pays £780…", "Her husband's locker number is…"), makes it that person's thing: offered, never ticked.
-            // After the value it is no owner ("My middle name's Leopold, after my grandad").
-            let said = MemoryStore.terms(sentence)
-            let valueAt = said.firstIndex { group.value.contains($0.term) } ?? said.endIndex
-            if said[..<valueAt].contains(where: { MemoryStore.roleWords.contains($0.term) && !group.words.contains($0.term) }) { continue }
             // blind round 69, decided by the closed side (D-431): the person's verb or thing, with only the person
-            // before it ("I", "we", auxiliaries, openers); any other noun phrase there is someone else's or unknown
+            // before it ("I", "we", auxiliaries, openers); any other noun phrase there is someone else's or unknown.
+            // It replaces round 64-1's list of relations said before the value: owners are an open class.
             if !personFirst(group, sentence) { continue }
             return true
         }

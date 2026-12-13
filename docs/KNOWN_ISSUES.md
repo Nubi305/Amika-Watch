@@ -181,12 +181,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Blind round 64 (a stranger's 24 stores): a fact giving a time, date, number or price through a verb other than
   "is" ("The bakery opens at 7 am") ticked every other row giving the same value. Now, by structure: with no "is"
   and a quantity value, no piece of the value is taken for the thing it is of, and the whole thing is needed (its
-  verb too); and a relation the fact does not name, said before the value as its owner ("Her brother pays…", "Her
-  husband's locker number is…"), makes it someone else's thing, under heading 2 (`HeadingOneTests`). The reviewer's
-  rerun (round 69, 24 fresh stores) left 1 of 24: a value of words (a firm) and his line about a relation, named
-  by an everyday word, doing the fact's verb there. So when the fact's verb is the person's ("He works at…"), a
-  sentence where a possessive names someone else doing it ("my old man worked at…") is offered, not ticked, with
-  no list of who (`theFactsVerbDoneBySomeoneElse`). On a fresh
+  verb too) (`HeadingOneTests`). The reviewer's rerun (round 69, 24 fresh stores) left 1 of 24: a value of words
+  (a firm) and their line about a relation, named by an everyday word no list held, doing the fact's verb there.
+  So it is decided by the closed side, with no list of who: when the fact's subject is the person ("He works at…",
+  "She is a porter…", "She has…"), a sentence is ticked only if nothing but the person stands before that verb
+  ("I", "we", auxiliaries, a few adverbs and openers); when it is the person's thing ("Her locker number is…"),
+  only if the word right before the thing is "my", "our", an article or the fact's own possessive, with no "'s"
+  owner there and no "of my <someone>" after it. Anything else (a name, "my <someone>", "the <someone>") is
+  someone else's or unknown: offered under heading 2, not ticked (`onlyThePersonBeforeTheVerbTicks`). On a fresh
   set written blind for it (12 stores, each with two or three rows giving the same value about another thing):
   heading 1 wrong in 12 of 12 stores before, 0 of 12 after, nothing unlisted. Its cost on that set: of 24 rows
   restating the fact, 12 were ticked before and none after; all 24 are offered under heading 2. On the four older
