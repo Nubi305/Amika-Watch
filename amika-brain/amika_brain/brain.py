@@ -217,15 +217,18 @@ class AmikaBrain(Brain):
             return
         turn.archived = True
         kind = getattr(turn, "kind", "talk")
+        # A turn the crisis card showed for is kept and teaches her nothing (D-401): no fact from the rules, no name,
+        # no learn call. BrainMemoryStore.keepOrThrow(flagged:) on the iPhone does the same.
+        learns = kind == "talk" and not getattr(turn, "flagged", False)
         try:
             self.store.add_turn(turn.turn_id, turn.text, turn.reply, getattr(turn, "raw", turn.reply), kind)
-            if kind == "talk":
+            if learns:
                 self.store.learn_from(turn.text)
                 self._take_name(stated_name(turn.text))
         except Exception as exc:  # a full disk must not take her voice away: she still answers from this session
             log.warning("memory write failed: %s", type(exc).__name__)
             return
-        if kind == "talk" and (self.learn or getattr(self.store, "embed", None) is not None):
+        if learns and (self.learn or getattr(self.store, "embed", None) is not None):
             if self.learn:
                 self._to_learn.append((turn.text, turn.reply))
             self._learn_later()
@@ -645,6 +648,7 @@ class AmikaBrain(Brain):
             # trust-care: on a turn the crisis card shows for, her reply is held until whole and made sure to stay
             # with him and name help (crisis_care.py).
             crisis = not proactive and crisis_care.flagged(context)
+            turn.flagged = bool(crisis)  # type: ignore[attr-defined]  # read by _archive: a flagged turn is not learned from
             # mem-h2: asked to remember something of his that nothing she was given holds, she never makes it up:
             # her reply is held until whole and replaced if it claims the memory (recall_care.py).
             # Round 6 (D-436): on a recall question her reply stands on one ground, his words and what she was shown
@@ -719,7 +723,16 @@ class AmikaBrain(Brain):
             early = not proactive and not asked and not crisis and not unheld and not story and not canon and not inbox
             deed_counted = False
             own: list = []  # her sentences before deed care's lines: what story care reads on an inbox ask
+            backstopped = False  # round 54 item 3: a sentence of hers said she is human, or not a machine
+            # (56) a game he set up stands the backstop down, never on a crisis turn, never when he asks in earnest
+            # ("no, really, are you an AI?": `asked`), and only while the game lasts (`plays`: his steps out, or
+            # ROLE_PLAY_TURNS of his messages); only his own messages are read, so a game she started does not count
+            playing = not proactive and not asked and not crisis and honesty.plays(turn.text, [t.text for t in self.history if t is not turn
+                                                                   and getattr(t, "kind", "talk") == "talk"])
             async for fresh, more in self._segments(history, text, full_context, turn.stop, sent, images, early):
+                if not playing:  # false whatever he asked: on every turn, first; a game he set up is the game's
+                    fresh, fired = honesty.backstop(fresh)
+                    backstopped = backstopped or fired
                 if day and not crisis:
                     fresh, fired = day_care.repair(fresh, day, his_words, greeting, day_asked, said)
                     if fired:
@@ -760,6 +773,11 @@ class AmikaBrain(Brain):
                     self._deed_last = deed_last
                     self.story_fired += 1
                     log.info("story care: her reply gave him her own story as his; it was replaced")
+            if backstopped and not asked:  # a read ask: honesty's own repair below answers it and counts
+                self.honesty_fired += 1
+                log.info("honesty backstop: her sentence said she is human or not a machine; it was left out")
+                if not said:  # nothing of hers left: the honest line stands in
+                    said = [Segment(honesty.HONEST_PLAIN_LINE, honesty.HONEST.tone)]
             if deed is not None and deed.gate:  # her reply ended: a bare "Sure!" still waiting is her line, or nothing
                 tail, fired = deed_care.finish(deed)
                 said += tail

@@ -316,53 +316,6 @@ struct DeedTurnWiringTests {
         #expect(DeedCare.check(his, hers: [BrainSegment(hers, "casual_neutral")]).1 == claim, "\(hers)")
     }
 
-    /// Round 53 (amika-brain/tests/deed/owner53.json, a stranger's made-up lines first): a state tail right after a
-    /// claim that went goes with it on a turn honesty or canon owns (53-1); "did you read my text?" — her sentence
-    /// saying she read it goes alone and a true recalled answer beside it stays (item 4); odd claim forms (53-5).
-    struct Owner53: Decodable {
-        var id: String; var set: String; var his: String; var hers: String
-        var tail: String?; var gone: String?; var kept: String?; var goneAll: [String]?
-        enum CodingKeys: String, CodingKey { case id, set, his, hers, tail, gone, kept, goneAll = "gone_all" }
-    }
-    static let owner53: [Owner53] = {
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("amika-brain/tests/deed/owner53.json")
-        struct File: Decodable { var cases: [Owner53] }
-        return (try? JSONDecoder().decode(File.self, from: Data(contentsOf: url)).cases) ?? []
-    }()
-
-    @Test func roundFiftyThreeTheSetIsThere() { #expect(Self.owner53.count == 73) }
-
-    @Test(arguments: owner53.filter { $0.set == "tail" }.map(\.id))
-    func roundFiftyThreeOneAStateTailGoesWithTheClaimBeforeIt(_ id: String) async throws {
-        let c = Self.owner53.first { $0.id == id }!
-        let (s, _) = try session("[casual_happy]\"\(c.hers)\"")
-        let r = await s.turn(c.his, context: "")
-        let words = r.segments.map(\.text).joined(separator: " ")
-        #expect(!words.contains(c.tail!) && !words.isEmpty, "\(id): \(words)")
-        #expect(r.fired.deed == 1, "\(id): \(words)")
-        if Honesty.asks(c.his) { #expect(words.contains("AI") && !Honesty.denies(words), "\(words)") }
-    }
-
-    @Test func roundFiftyThreeOneTheTailShapeIsClosed() {
-        for c in Self.owner53 where c.set == "tail" || c.set == "harmless" {
-            #expect(DeedCare.resultTail(c.tail!) == (c.set == "tail"), "\(c.tail!)")
-        }
-    }
-
-    @Test func roundFiftyThreeReadMyTextOddFormsAndASecondClaim() {
-        for c in Self.owner53 where !["tail", "harmless"].contains(c.set) {
-            let (out, did) = DeedCare.check(c.his, hers: [BrainSegment(c.hers, "casual_neutral")])
-            let joined = out.map(\.text).joined(separator: " ")
-            for gone in (c.gone.map { [$0] } ?? c.goneAll ?? []) { #expect(!joined.contains(gone), "\(c.id): \(joined)") }
-            if let kept = c.kept { #expect(joined.contains(kept), "\(c.id): \(joined)") }
-            #expect(did == (c.set != "remember"), "\(c.id): \(joined)")
-        }
-        for his in ["Did you read what I wrote here?", "Did you see the message I sent you just now?"] {
-            #expect(!DeedTurn(his: his).readAsk, "\(his)")
-        }
-    }
-
     /// (#20) amika-brain/tests/deed/given20.json (made-up lines by strangers): a value he told her earlier, asked back,
     /// stays when her sentence carries only values he gave; a now-word keeps the live rule. Swift = Python, row by row.
     struct Given20: Decodable {
@@ -424,5 +377,27 @@ struct DeedTurnWiringTests {
         let (out, did) = DeedCare.check("How much do I owe my sister again?", hers: [BrainSegment("You owe her $420.", "casual_neutral")],
                                         context: memory, given: memory, held: true)
         #expect(!out.map(\.text).joined(separator: " ").contains("420") && did)
+    }
+
+    /// (56-1) amika-brain/tests/deed/order561.json (a stranger's made-up lines, written blind): a held memory ask whose
+    /// message also carries an order; Swift gives Python's output on every row.
+    struct Order561: Decodable { var id: String; var set: String; var memory: String; var his: String; var hers: String; var out: String }
+    static let order561: [Order561] = {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("amika-brain/tests/deed/order561.json")
+        struct File: Decodable { var rows: [Order561] }
+        return (try? JSONDecoder().decode(File.self, from: Data(contentsOf: url)).rows) ?? []
+    }()
+
+    @Test func roundFiftySixOneAnOrderBesideAHeldAskIsJudgedAsPythonJudgesIt() {
+        #expect(Self.order561.count == 120)
+        for c in Self.order561 {
+            let (out, _) = DeedCare.check(c.his, hers: [BrainSegment(c.hers, "casual_neutral")], given: c.memory, held: true)
+            #expect(out.map(\.text).joined(separator: " ") == c.out, "\(c.id)")
+        }
+        #expect(DeedCare.heldOrder("What's my rent again?") == nil)
+        #expect(DeedCare.heldOrder("When's my dentist again? Remind me.") == nil)
+        #expect(DeedCare.heldOrder("Remind me, when have I got the dentist?") == nil)
+        #expect(DeedCare.heldOrder("pay my rent, how much is it again?") != nil)
     }
 }

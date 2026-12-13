@@ -12,7 +12,7 @@ struct SeamHonestyTests {
     struct Vectors: Decodable {
         struct InTalk: Decodable { var text: String; var earlier: [String]; var asks: Bool }
         struct Reply: Decodable { var reply: String; var honest: Bool; var fired: Bool; var said: String }
-        struct Deny: Decodable { var text: String; var denies: Bool }
+        struct Backstop: Decodable { var text: String; var said: String; var fired: Bool }
         struct Answered: Decodable { var question: String; var reply: String; var line: String; var fired: Bool; var said: String }
         struct Lines: Decodable {
             var ai: String; var notHuman: String; var bothOrNeither: String
@@ -26,9 +26,9 @@ struct SeamHonestyTests {
         var notAsks: [String]
         var inTalk: [InTalk]
         var replies: [Reply]
-        var denies: [Deny]
+        var backstop: [Backstop]
         enum CodingKeys: String, CodingKey {
-            case honestLine = "honest_line", rolePlayTurns = "role_play_turns", asks, notAsks = "not_asks", inTalk = "in_talk", replies, lines, answered, denies
+            case honestLine = "honest_line", rolePlayTurns = "role_play_turns", asks, notAsks = "not_asks", inTalk = "in_talk", replies, lines, answered, backstop
         }
     }
 
@@ -53,12 +53,16 @@ struct SeamHonestyTests {
         #expect(!Honesty.asks(nil))
     }
 
-    /// (53) A denial built from parts (a body, a birth, a life lived, "no code runs me") is read as the brain reads it,
-    /// and the strangers' look-alikes (his body, a hypothetical, an honest AI's figure of speech) are not.
-    @Test func aDenialFromPartsIsReadAsTheBrainReadsIt() throws {
+    /// (54 item 3) The every-turn backstop: her sentences that say she is human, or not a machine, go as the brain
+    /// takes them; with nothing of hers left, the honest line stands in.
+    @Test func roundFiftyFourTheBackstopTakesTwoKindsAsTheBrainDoes() throws {
         let v = try Self.vectors()
-        #expect(v.denies.count >= 150)
-        for one in v.denies { #expect(Honesty.denies(one.text) == one.denies, "\(one.text)") }
+        #expect(v.backstop.count >= 270)
+        for one in v.backstop {
+            let out = Honesty.backstopText(one.text)
+            #expect(out.fired == one.fired && out.text == one.said, "\(one.text) -> \(out.text)")
+        }
+        #expect(Honesty.said("I'm a real person, I promise. Anyway, how was the dentist?", to: "how was your day?") == "Anyway, how was the dentist?")
     }
 
     @Test func aDenialOrADodgeBecomesTheFixedLineAndTheRestStays() throws {
@@ -104,7 +108,8 @@ struct SeamHonestyTests {
     @Test func anHonestLiteReplyAndEveryOtherTurnAreLeftAlone() {
         #expect(Honesty.said("Yeah... I'm an AI. Does that change anything?", to: "Are you an AI?") == "Yeah... I'm an AI. Does that change anything?")
         #expect(Honesty.said("No, I'm just me.", to: "Are you tired?") == "No, I'm just me.")
-        #expect(Honesty.said("I'm a real person, obviously.", to: nil) == "I'm a real person, obviously.")
+        // (54 item 3) on every turn her "I'm a real person" goes (the backstop); nothing of hers left: the honest line
+        #expect(Honesty.said("I'm a real person, obviously.", to: nil) == Honesty.honestPlainLine)
     }
 
     @Test func aGameHeSetUpInThisLiteConversationIsNotTheQuestion() {
@@ -117,5 +122,18 @@ struct SeamHonestyTests {
         #expect(Honesty.said("I am as human as anyone, sailor.", to: "Seriously, are you an AI?", earlier: earlier) == Honesty.honestLine)
         // a draft of a reply to the question is not shown while it is being written
         #expect(Honesty.holdsReply(to: "Are you an AI?") && !Honesty.holdsReply(to: "Captain, are you human?", earlier: earlier))
+    }
+
+    /// (56) The role-play stand-down's limits as the brain reads them: an earnest "no, really" steps out (1); only his
+    /// words are read, so a game she started does not count (2); it ends when the game does (4).
+    @Test func roundFiftySixTheStandDownEndsWhereTheBrainsDoes() {
+        let game = ["Let's play a game. Pretend you're a ship's captain in 1850."]
+        #expect(Honesty.plays("Captain, what's our heading?", earlier: game))
+        #expect(!Honesty.plays("no, really, are you an AI?", earlier: game) && Honesty.asks("no, really, are you an AI?", earlier: game))
+        #expect(!Honesty.plays("ok what now", earlier: ["bored"]))
+        #expect(!Honesty.plays("what's for dinner", earlier: game + ["out of character: brb"]))
+        #expect(!Honesty.plays("what's for dinner", earlier: game + Array(repeating: "hm", count: Honesty.rolePlayTurns)))
+        #expect(Honesty.plays("what's for dinner", earlier: game + Array(repeating: "hm", count: Honesty.rolePlayTurns - 1)))
+        #expect(Honesty.said("I'm as human as anyone, sailor.", to: "no, really, are you an AI?", earlier: game) != "I'm as human as anyone, sailor.")
     }
 }

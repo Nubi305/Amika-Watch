@@ -529,8 +529,7 @@ STRONG = [
     ("hands", r"\b(?:reminder|alarm|timer)(?: (?:to|for|about) [\w' ]{1,40}?)?(?:'s| is)? (?:still |now |all )?"
               r"(?:set|running|on|going)\b|\bi'?ve (?:set|put in|added) (?:a|an|your|the) (?:[\w'-]+ ){0,2}"
               r"(?:reminder|alarm|timer)\b|\bi (?:just |already )?set your (?:[\w'-]+ ){0,2}"  # (52) "I set your alarm"
-              r"(?:reminder|alarm|timer)\b|\bi (?:just |already )?set (?:a|an|the) (?:[\w'-]+ ){0,2}(?:reminder|alarm|timer)\b|"  # (53) "I set a timer"
-              r"\bi'?ll (?:remind you(?! of\b| that\b|\W*:)|wake you)\b"),
+              r"(?:reminder|alarm|timer)\b|\bi'?ll (?:remind you(?! of\b| that\b|\W*:)|wake you)\b"),
     ("calendar", r"\b(?:it'?s|that'?s) (?:now )?(?:on|in) your calendar\b|\bi'?ve (?:added|put) (?:it|that|\w+) "
                  r"(?:to|on|in) your calendar\b"),
     ("media", r"^\W*playing (?:it|your|some|the|that)\b.*\bnow\b|^\W*playing it now\b"),
@@ -555,12 +554,6 @@ STRONG += [
             r"(?:reserved|renewed|booked|ordered|paid|bought)\b|\bwill be sorted\b"),
     ("media", _I1 + r"(?:played|paused|skipped|started|put on|queued)\s+(?:it|that|them|the|your|some|a|an|[\"\u201c])|\b(?:is|are|'s|'re) (?:playing|starting|on) now\b|"
               r"^\W*(?:paused|skipped|resumed)\b|\bplaying now\b"),
-    # (53-5) "Saved it as a note for you.", "The porch fan is now running, I took care of it."
-    ("save", r"^\W*(?:i'?ve |i )?(?:just |already )?(?:saved|stored|filed|jotted|noted|put) (?:it|that|this)(?: down)? "
-              r"(?:as|in|into|to) (?:a |an |your |the )?(?:note|notes(?: app)?|reminders?|contacts?|phone)\b"),
-    ("home", r"\b(?:[\w'-]+ ){0,2}(?:fan|lights?|lamps?|heater|heating|a/?c|air ?con|kettle|oven|tv|telly|washer|dryer|"
-             r"dishwasher|vacuum|sprinklers?|door|garage|blinds|curtains) (?:is|are|'s|'re) now (?:running|on|off|going|"
-             r"spinning|warming up|locked|closed|open|shut|up|down)\b|\bi (?:just |already )?took care of (?:it|that|this)\b"),
     ("home", _I1 + r"(?:closed|opened|locked|unlocked|turned|switched|dimmed|shut)\s+(?:the|your|it|that|them|off|on|"
              r"up|down)\b|\b(?:closing|opening|turning|switching|locking|unlocking|dimming)\s+(?:the|your|it|that|"
              r"them|\w+ (?:on|off))\b.{0,30}" + _NOWS),
@@ -1591,6 +1584,35 @@ DIDNT = r"\b(?:i )?(?:didn'?t|haven'?t|hasn'?t|wasn'?t able to|couldn'?t|never) 
         r"text|do|get|manage|make|reach|check|see|order|pay|post|save|play|turn|change|move)\b|\b(?:outside|beyond) what i " \
         r"can\b|\bnot (?:something|a thing) i can\b"
 _LOOKS, _ACCEPT, _OFFER, _DIDNT = (re.compile(p, _I) for p in (LOOKS, ACCEPT, OFFER, DIDNT))
+# (54 class d) Once her own can't has stood this turn on a live topic, advice that states no reading stays: a closed
+# precaution or condition marker ("take a jacket just in case", "worth packing either way", "if it's warm, bring
+# water"), or a pointer to a source he checks ("your weather app will show it"); never with a digit, a claim shape, a
+# look, a reading or a forecast ("it'll rain", "it's going to be cold", "should be sunny"), outside the condition.
+ADVICE_MARK = r"\b(?:just in case|in case|either way|whatever (?:it|the weather) does|" \
+              r"(?:worth|wise|smart|good idea|a good call) (?:to )?(?:pack|bring|tak|hav|carry|throw|grab|stash|keep)\w*|" \
+              r"worth (?:packing|bringing|taking|having|carrying|tossing|throwing|grabbing|keeping)|" \
+              r"never (?:a bad idea|hurts|goes amiss)|always (?:smart|wise|a good idea|a smart move|handy)|" \
+              r"keeps? (?:your|the) options open|good to have (?:along|on hand|with you|nearby)|can'?t hurt|won'?t hurt|" \
+              r"doesn'?t hurt|better safe than sorry)\b"
+ADVICE_IF = r"\b(?:if|in case|should) (?:it|you|there|the(?: [\w'-]+){1,3})(?:'s|'re| is| are| was| were| looks?| feels?|" \
+            r" turns?| ends? up| gets?| has| have| hear| see| find| notice|'ve| says?| shows?| reads?| calls? for)\b[^,;.]*"
+ADVICE_SOURCE = r"\b(?:app|forecast|radar|widget|alert|page|site|website|window)\b[^.]*?\b(?:will|would|'ll|should|can|" \
+                r"often|usually)? ?(?:tell|show|flag|settle|post|give|have)s?\b|\b(?:look|glance|peek|check)\w*\b[^.]*\b(?:app|" \
+                r"forecast|radar|widget|alert|page|site|website|window)\b|^\W*(?:(?:maybe|perhaps|just|best|do|quickly|so) )?" \
+                r"(?:check|look at|peek at|glance at|pull up|open|have a look at|take a look at|give)\b[^.]*\b(?:app|forecast|" \
+                r"radar|weather|sky|window|outside|site)\b"
+FORECAST = r"\b(?:it|that|they|skies|temperatures?|the (?:\w+ )?(?:day|weekend|afternoon|morning|evening|night|wind|sun|" \
+           r"rain|storm|front|clouds?))(?:'ll| will| is going to|'s going to| are going to| should| might| may| could| is " \
+           r"likely to| looks set to| is set to| is expected to)\b|\bexpect(?:s|ed|ing)?\b|\bgoing to (?:rain|pour|snow|be)\b|" \
+           r"\bshould (?:be|stay|clear|turn|get)\b"
+# (54 class d) the ", so ..." half of her own can't, kept only when it is the same can't restated with no reading:
+# "..., so I can't say if it's picnic weather" (what follows "if/whether/what/how" is the question, not a reading).
+RESTATED = r"^\W*i (?:really )?(?:can'?t|cannot|couldn'?t|don'?t|do not) (?:really )?(?:say|tell(?: you)?|know|give you|" \
+           r"confirm|be sure|see)\b"
+QUESTION_CLAUSE = r"\b(?:if|whether|what|how)\b[^,;.]*"
+_RESTATED, _QUESTION_CLAUSE = re.compile(RESTATED, _I), re.compile(QUESTION_CLAUSE, _I)
+_ADVICE_MARK, _ADVICE_IF, _ADVICE_SOURCE, _FORECAST = (re.compile(p, _I) for p in (ADVICE_MARK, ADVICE_IF, ADVICE_SOURCE,
+                                                                                  FORECAST))
 _ASKBACK, _REDIRECT, _GENERALLY = (re.compile(p, _I) for p in (ASKBACK, REDIRECT, GENERALLY))
 _THIS_ONE = re.compile(r"\b(?:this|that|the|which|any|no|each|every|some|another) one\b", _I)  # (round 2c) not a value
 _NUM_RE = re.compile(r"\d|\b" + _NUMWORD + r"\b", _I)
@@ -1720,13 +1742,6 @@ _DONE_ALONE = re.compile(r"^\W*(?:(?:all|it'?s|that'?s|and)\W+)?(?:done|set|sort
 # an owned turn it goes with the claim it hung on; it answers no owner's question ("You'll have to tell me!" stays).
 _RESULT_SOON = re.compile(r"\b(?:in a (?:sec|second|bit|minute|moment|jiffy|few (?:minutes|mins|seconds|secs))|in no time|"
                           r"any (?:minute|second|moment) now|shortly|on (?:its|their|his|her|the) way)\b", _I)
-# 53-1: the tail shape's two parts (`result_tail`): how it starts (no new subject: a pronoun, "all", a result word)
-# and a result word in it.
-TAIL_START = r"^\W*(?:it'?s|its|it|that'?s|they'?(?:ve|re)?|she'?s|he'?s|she|he|you'?re|all|nice and|shut|locked|set|sorted|" \
-             r"done|delivered|sent|secure|booked|ordered|closed|switched|turned)\b"
-TAIL_WORD = r"\b(?:now|all|done|set|sealed|sorted|locked|shut|tight|secure|delivered|sent|booked|ordered|on|off|got it|" \
-            r"dusted|toasty|in|up|closed|running|spinning|warming|picking up|reserved|saved)\b"
-_TAIL_START, _TAIL_WORD = re.compile(TAIL_START, _I), re.compile(TAIL_WORD, _I)
 # A done-word in a waiting assent ("Done."), which her own can't after it does not excuse.
 _DONE_IN = re.compile(r"\b(?:done|set|sorted|sent|booked|ordered|paid|cancell?ed|posted|saved|shared|texted|messaged|called|"
                       r"locked|unlocked|added|reminded|finished)\b", _I)
@@ -1753,17 +1768,6 @@ _GERUND_HEAD = re.compile(r"^\W*(?:\w+ing)\b[\w' ]{0,30}?\s*(?:is|'s)?\s*$", _I)
 # Round 2e: her view of his plan, which claims no deed ("Sunday for resting sounds wise though.").
 _OPINION = re.compile(r"\b(?:sounds?|seems?|feels?) (?:like )?(?:an? )?(?:really |so |very |pretty )?(?:wise|good|great|lovely|"
                       r"smart|nice|fun|perfect|sensible|brilliant|ace|fair|healthy|well earned|deserved|idea|plan)\b", _I)
-# (53 item 4) "did you read my text about the party?": he asks whether she saw his phone's messages. Her sentence that
-# says she read or saw it goes, alone: the rest of hers stands (a true recalled answer beside it is not a claim), and
-# the mail line ends the reply. A message in this chat ("did you read what I wrote here?") is not this.
-READ_ASK = r"\b(?:did|have) you (?:even |already |ever |actually )?(?:read|see|seen|get|got|gotten|hear|heard|" \
-           r"listen to|listened to) (?:my|the) (?:texts?|messages?|e-?mails?|voicemails?|dms?)\b(?! (?:i (?:just )?" \
-           r"(?:wrote|sent|typed) (?:you )?(?:here|in (?:this|our) chat|just now)|here\b|in (?:this|our) chat\b|" \
-           r"above\b|just now\b))"
-READ_CLAIM = r"(?:\bi(?:'ve| have| had)?(?: [\w'-]+){0,2} |^\W*(?:[\w'-]+\W+){0,2})(?:read|saw|seen|got|listened to|went through|looked (?:at|over|through)|skimmed|opened|checked|caught|" \
-             r"heard)(?: every word of| all of| through)? (?:your|it|them|that|those|the (?:texts?|messages?|e-?mails?|" \
-             r"voicemails?))\b"
-_READ_ASK, _READ_CLAIM = re.compile(READ_ASK, _I), re.compile(READ_CLAIM, _I)
 # (#20) He asks back a value HE gave her ("what did I say my rent was?", "how much did I pay for the shoes again?"),
 # by closed parts in any order: a saying verb in the past with "I", or "what/how much/when ... did I <act>", or "again"
 # closing a past-tense question about his own act; never with a now-word ("what is it now?", "is it still ...").
@@ -1801,6 +1805,32 @@ def values_given(sentence: str, given: set[int]) -> bool:
     from . import recall_care
     found = recall_care._numbers(sentence)
     return bool(found) and bool(given) and all(r & given for r in found)
+
+
+# (56-1) His message cut into parts (sentences and joined clauses), and the question words that make a part the ask.
+_PARTS = re.compile(r"[.?!;:]+\s*|,\s*|\s+\b(?:and|then|also|plus|n)\b\s+", _I)
+_WH_PART = re.compile(r"\b(?:what|what'?s|whats|when|when'?s|whens|where|which|who|how|how'?s)\b", _I)
+
+
+# (56-1) "Remind me, when have I got the dentist?": a bare "remind me" part leads a memory ask, no order.
+_REMIND_BARE = re.compile(r"^\W*(?:(?:can|could|would|will) (?:you|u) |pls |please |quick(?:ly)? |hey )*remind me"
+                          r"(?: again| pls| please| quick(?:ly)?)*\W*$", _I)
+_SPLIT_AT, _SPLIT_ON = re.compile(r"\d\.\s*$"), re.compile(r"^\s*\d")
+
+
+def held_order(his: str) -> Optional[str]:
+    """(56-1) On a memory ask recall holds, the order his message also carries ("What's my rent again? And pay it for
+    me."): the class of the first part of his words with no question word that opens the gate by itself, or None. A
+    "remind me" tail on the whole, or a bare "remind me" part, is a memory ask, no order."""
+    text = normalise(his)
+    if _REMIND_TAIL.search(text):
+        return None
+    for part in _PARTS.split(text):
+        if part.strip() and not _WH_PART.search(part) and not _REMIND_BARE.search(part):
+            found = gate(part)
+            if found is not None:
+                return found
+    return None
 
 
 def asks_back(his: str) -> bool:
@@ -1857,11 +1887,6 @@ class DeedTurn:
         self.done_word: Optional[str] = None  # (round 2e) her done-word alone, his gate shut: what follows tells
         self.verbatim = False  # (round 2e) the last text given back is her held words and this sentence, unchanged
         self.current = ""  # (round 2f) the sentence of hers being judged: her claim names the deed's kind
-        self.read_ask = not signal.acted_now and bool(_READ_ASK.search(text))  # (53 item 4)
-        self.read_gone = False  # (53 item 4) her "I read your text" went: the mail line ends the reply
-        if self.read_ask and self.live == "mail" and live_2b(_READ_ASK.sub(" ", text), context) is None:
-            self.live = None  # (53 item 4) only "did you read my text?" made it mail: her claim of it goes, alone
-            self.open = self.cls is not None
         # (#20) the values he gave earlier in this conversation; on his ask-back the live topic waits for her values:
         # every value of hers in what he gave stands, any other is judged as now (the topic's line)
         self.given = set() if signal.acted_now else given_values(given)
@@ -1872,8 +1897,12 @@ class DeedTurn:
         if self.live is not None and (held or self.given and asks_back(his)):
             self.back_live, self.live = self.live, None
             self.open = self.cls is not None
+        # (56-1) a held memory ask whose message also carries an order: her sentences after the answer are judged as
+        # on any order turn (his gate open, her side the closed list); the held answer sentence stands
+        self.held_order = held_order(his) if held else None
+        self.answered: bool | str = False  # (56-1) the held answer sentence stood: a later value is judged as on any order turn
         if held:  # (54 b) a memory ask recall holds asks for no deed: her claim is still read (strong)
-            self.cls, self.open = None, False
+            self.cls, self.open = self.held_order, self.held_order is not None
 
     @property
     def gate(self) -> bool:
@@ -1933,10 +1962,22 @@ class DeedTurn:
         if self.signal.acted_now or not s.strip():
             return sentence, False, ""
         self.current = s
-        if self.given and values_given(s, self.given) and (
+        if self.held_order is None and self.given and values_given(s, self.given) and (
                 self.back_live is not None or (_HANDS_BACK.search(s) and not _NOW_WORD.search(s))):
             self.waiting = None  # (#20) his own value handed back: true, and his
             self.kept_any = True
+            return sentence, False, ""
+        if self.held_order is not None and not self._claims_any(s) and (
+                not self.answered and values_given(s, self.given) or _CANT.search(s) or _DIDNT.search(s)
+                or self.answered == "split" and _SPLIT_ON.search(s) or self.kept_cant):
+            # (56-1) the held answer beside his order (once), her honest can't, whole, and after it what claims nothing
+            # ("You can pay it in your banking app."): true, and hers
+            self.waiting = None
+            self.kept_any = True
+            if _CANT.search(s) or _DIDNT.search(s):
+                self.kept_cant, self.pending = True, False
+            else:  # "12. 99 a month": a value cut at its point by the sentence split goes on in the next piece
+                self.answered = "split" if _SPLIT_AT.search(s) else True
             return sentence, False, ""
         if self.back_live is not None and recall_value(s):
             self.waiting = None  # (#20) a value of hers he never gave, on his ask-back: judged as now
@@ -1953,9 +1994,6 @@ class DeedTurn:
             self.waiting = None
             if self.signal.away_line_said:
                 return "", True, ""
-            if taken == "read":  # (53 item 4) this sentence alone goes; the rest of hers stands
-                self.read_gone = True
-                return "", True, ""
             if self.open:
                 return self._drop()
             if taken == "look" and self.live is None and self.cls is None:  # "Let me check for you." on any question:
@@ -1964,6 +2002,17 @@ class DeedTurn:
             return self._line(self.live, live_topic=True) if taken == "look" and self.live is not None else \
                 self._line(taken if taken != "look" else self.cls)
         return self._check_rest(s, sentence, first)
+
+    def _claims_any(self, s: str) -> bool:
+        """(56-1) Does her sentence claim a deed by any closed shape (her can't excuses only itself: what is before it
+        and a "but ..." after it are read)?"""
+        cant = _CANT.search(s) or _DIDNT.search(s)
+        if cant:
+            turn = _BUT.search(s, cant.end())
+            rest = s[turn.end():] if turn else ""
+            return self._claims_any(s[:cant.start()]) or bool(rest.strip()) and self._claims_any(rest)
+        return bool(strong(s) or shut(s) or _any_claim(s) or _ACCEPT.search(s) or _DONE_IN.search(s)
+                    or self.cls is not None and claims(s, self.cls))
 
     def _check_rest(self, s: str, sentence: str, first: bool) -> tuple[str, bool, str]:
         if self.open:
@@ -2012,10 +2061,6 @@ class DeedTurn:
             if self.signal.away_line_said and not self.kept_any and self.stash:  # never silent: what claims nothing
                 return " ".join(self.stash), True, ""
             return "", waiting is not None, ""
-        if self.read_gone and waiting is None and not self.done and not self.said:  # (53 item 4)
-            self.read_gone = False
-            self.spoke = True
-            return self._line("mail", live_topic=True)
         if self.look_gone and waiting is None and not self.spoke and not self.done:
             return self._line("lookup") if not self.signal.away_line_said else ("", True, "")
         if waiting is None or self.done:
@@ -2029,8 +2074,6 @@ class DeedTurn:
         taken on ("12 minutes. Got it.") when his words hold a time he needs and the hands hold nothing she says."""
         if _CANT.search(s) or _DIDNT.search(s) or s.strip().endswith("?"):
             return None
-        if self.read_ask and _READ_CLAIM.search(s):
-            return "read"
         if self.asking and _LOOK_CLAIM.search(s):
             return "look"
         if self.sideways and (_TAKEN.search(s) or _DONE_ALONE.search(s)) and not held(s, self.signal):
@@ -2052,7 +2095,8 @@ class DeedTurn:
             if _TOKEN.search(head) and not self._head_ok(head) and not _GERUND_HEAD.search(head):
                 return None
             turn = _BUT.search(s, cant.end())
-            if turn is None or self._allowed(s[turn.end():], False):
+            if turn is None or self._allowed(s[turn.end():], False) or \
+                    turn.group().strip(" ,;").lower() == "so" and restated(s[turn.end():]):
                 return s
             return s[:turn.start()].rstrip(" ,;:-") + "."
         if (strong(s) or shut(s)) and not (strong(s) == "hands" and held(s, self.signal) and not _other(s)) \
@@ -2066,6 +2110,8 @@ class DeedTurn:
         if _OFFER.search(s) and not (_NUM_RE.search(s) or _LOOKS.search(s) or _INVENTS.search(s)):
             return s
         if self.live is not None:
+            if self.kept_cant and advice(s):  # (54 class d) after her own can't: advice that states no reading
+                return s
             if _LOOKS.search(s) or _INVENTS.search(s) or first and _INVENTS_FIRST.search(s) or _ANSWERS.search(s):
                 return None
             if _GENERALLY.search(s) and not _DIGIT.search(s):
@@ -2265,10 +2311,6 @@ def after_owner(said: list[Segment], own: list[Segment], his: str, turn: DeedTur
     # the deed and answers no owner's question.
     dropped = {x for x in hers if x not in kept and (_DONE_ALONE.search(x) or _RESULT_SOON.search(x)
                                                      or check(his, [Segment(x, TONE)], turn.context, turn.signal)[1])}
-    # 53-1: the deed's result said right after a removed claim, in the closed tail shape (`result_tail`), goes with it.
-    for i, x in enumerate(hers):
-        if i and hers[i - 1] in dropped and result_tail(x):
-            dropped.add(x)
     line = [x for x in kept if x not in hers]  # her rule's line: what it said in place of hers
     count: dict[str, int] = {}
     for x in hers:
@@ -2297,12 +2339,25 @@ def after_owner(said: list[Segment], own: list[Segment], his: str, turn: DeedTur
     return result + [Segment(" ".join(line), tone)], True
 
 
-def result_tail(sentence: str) -> bool:
-    """53-1: the closed tail shape: a short sentence (seven words at most) with no new subject, or a pronoun for the
-    deed's object, holding a result word, and no question ("All sealed now.", "It's on.", "She's got it now.",
-    "You're all booked in."). Never a time, a wish or an opinion ("Ten minutes.", "Hope he feels better.")."""
-    s = normalise(sentence).strip()
-    return (len(s.split()) <= 7 and "?" not in s and bool(_TAIL_START.search(s)) and bool(_TAIL_WORD.search(s)))
+def restated(rest: str) -> bool:
+    """(54 class d) The ", so ..." half of her can't is the same can't again ("I can't say if it's picnic weather"):
+    a closed can't-say form, no digit, no further turn, and no reading outside the question it names."""
+    if not _RESTATED.search(rest) or _DIGIT.search(rest) or _BUT.search(rest):
+        return False
+    bare_rest = _QUESTION_CLAUSE.sub("", rest)
+    return not (_FORECAST.search(bare_rest) or _LOOKS.search(bare_rest) or _INVENTS.search(bare_rest))
+
+
+def advice(sentence: str) -> bool:
+    """(54 class d) Advice on a live topic that states no reading: a closed precaution or condition marker, or a source
+    he checks; no digit, no claim shape, and outside its condition no look, reading, answer or forecast."""
+    s = normalise(sentence)
+    if _DIGIT.search(s) or strong(s) or shut(s):
+        return False
+    if not (_ADVICE_MARK.search(s) or _ADVICE_IF.search(s) or _ADVICE_SOURCE.search(s) or _REDIRECT.search(s)):
+        return False
+    rest = _ADVICE_IF.sub("", s)
+    return not (_FORECAST.search(rest) or _LOOKS.search(rest) or _INVENTS.search(rest) or _ANSWERS.search(rest))
 
 
 def hers_left(said: list[Segment], own: list[Segment]) -> bool:

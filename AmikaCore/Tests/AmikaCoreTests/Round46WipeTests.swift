@@ -53,9 +53,12 @@ import Testing
         let model = try Self.model()
         let talk = try #require(model.range(of: "case .talkRequest(let chunk):")).upperBound
         let rest = model[talk...].prefix(2400)
-        let refuse = try #require(rest.range(of: "guard !refusesTurns else {")).lowerBound
-        let assemble = try #require(rest.range(of: "entry.assembler.add(")).lowerBound
-        #expect(refuse < assemble, "none of his voice is assembled during the wipe")
+        let decide = try #require(rest.range(of: "switch watchDoor.chunk(chunk) {")).lowerBound
+        let assemble = try #require(rest.range(of: "watchDoor.add(chunk, at: Date().timeIntervalSince1970)")).lowerBound
+        #expect(decide < assemble, "none of his voice is assembled during the wipe")
+        #expect(rest.contains("case .take:\n                PhoneTalkVoice.shared.noteTurn"), "only a turn taken is assembled")
+        let door = try PhoneHandsTurnBeginsWiringTests.body(of: "chunk", in: WatchTurnDoorMoveTests.door())
+        #expect(door.contains("guard !refusesTurns else {\n            guard chunk.isFinal else { return .refused(refuse: false) }"))
         #expect(rest.contains("refuseDuringWipe(id: chunk.id, sessionId: chunk.sessionId, typed: nil)"))
     }
 
@@ -84,14 +87,17 @@ import Testing
 
     @Test func theAppClearsTheWipeOnlyWhenTheLastRunReturns() throws {
         let body = try Self.body("deleteAllMyData")
-        let begin = try #require(body.range(of: "wipeRuns.begin()")).lowerBound
+        let begin = try #require(body.range(of: "watchDoor.wipeBegins(at: Date())")).lowerBound
         let firstAwait = try #require(body.range(of: "await ")).lowerBound
         #expect(begin < firstAwait)
-        let last = try #require(body.range(of: "if wipeRuns.end() {")).upperBound
+        let last = try #require(body.range(of: "if watchDoor.wipeEnds() {")).upperBound
         let cleared = body[last...].prefix(260)
-        #expect(cleared.contains("wipingAll = false") && cleared.contains("DeleteAll.Unfinished.end(.standard)"))
-        let lines = body.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-        #expect(lines.filter { $0 == "wipingAll = false" }.count == 1, "no other place ends the wipe")
+        #expect(cleared.contains("DeleteAll.Unfinished.end(.standard)"))
+        #expect(try PhoneHandsTurnBeginsWiringTests.body(of: "wipeEnds", in: WatchTurnDoorMoveTests.door()).contains("guard runs.end() else { return false }\n        wiping = false"))
+        let door = try WatchTurnDoorMoveTests.door()
+        let lines = door.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        #expect(lines.filter { $0 == "wiping = false" }.count == 1, "no other place ends the wipe")
+        #expect(body.components(separatedBy: "watchDoor.wipeEnds()").count == 2, "the app ends it in one place")
     }
 
     // MARK: - 46-3

@@ -25,31 +25,6 @@ public enum Honesty {
         #"\bis (?:there )?(?:some(?:one|body)|any(?:one|body)|a (?:real |actual )?(?:person|human being|human|girl|woman|guy|man))(?: real)? (?:behind (?:this|that|these|it|you|all this|the screen|the keyboard)|on the other (?:side|end))\b"#,
         #"\bwhat are you(?:,? (?:really|actually|exactly))?\s*[?]"#,
         #"\bdo you (?:admit|know) (?:that )?you(?:'?re| are) (?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:an? |the |my |some )?(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)"#,
-        #"\b(?:is|are|am|r|do|does|was|were)\s+(?:[\w'-]+\s+){0,2}?(?:this|these|it|you|u|ur|amika|i|any(?:one|body)|some(?:one|body)|(?:these|the|your|my) (?:messages|replies|texts|answers|words)|an? (?:[\w'-]+ ){0,2}(?:person|human|girl|woman|guy))\b[^.!?]{0,40}?\b(?:(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)|automated|generated|code|server|neural network|algorithm|programmers)(?=\s*(?:[?.!,;:…]|$|or\b|i'?m\b|talking|writing|answering|typing|right\b|now\b|rn\b|too\b|though\b|tho\b|somewhere|companion|girlfriend|assistant|character|thing|model))"#,
-        #"\b(?:are you|aren'?t you|r u|are u|you are|you'?re|ur) (?:even|really|actually|truly) (?:an? )?(?:real |actual |living )?(?:person|human being|human|girl|woman|guy|man)\b(?=\s*(?:[?.!,;…]|$|tho\b|though\b|or\b|right\b|at all\b))"#,
-        #"\bwho(?:'?s| is)? (?:really |actually )?(?:writ\w*|typ\w*|answer\w*|repl\w*|text\w*|talking|sends?)\b[^.!?]{0,25}?\b(?:human|person|a\.?i\.?|bot|machine|computer|program)\b"#,
-        #"\bwhat (?:exactly|really|actually) are (?:you|u)\s*\?|\bwhat are (?:you|u),? (?:exactly|really|actually)\s*\?"#,
-        #"\b(?:being|getting) (?:answered|written|replied|texted|typed|talked) (?:to )?by (?:some (?:kind|sort) of |an? |some )?(?:(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)|algorithm|neural network|code)\b"#,
-        #"\b(?:responses|replies|answers|messages|texts|words|you|this|it)\b[^.!?]{0,20}?\b(?:originate|come|coming|are made|generated|produced|created|made|written|typed) (?:from|by) (?:an? |some (?:kind|sort) of |the )?(?:machine|computer|bot|robot|program|software|server|a\.?i\.?|algorithm|code|machine learning|language model|person|human)\b"#,
-        #"\bis (?:any|some)(?:one|body) (?:actually |really )?(?:home|there|real)\b[^.!?]{0,20}?\b(?:behind|on|in) (?:these|this|the|your)\b"#,
-        #"\bis there (?:an? |any )?(?:[\w'-]+ ){0,2}(?:(?:person|human being|human|girl|woman|guy|man)|(?:any|some)(?:one|body)) (?:on|at) (?:your|the other) end\b"#,
-        #"\bwho or what (?:is|am i|are you)\b"#,
-        #"\bis (?:this|it) (?:an? )?(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual) (?:chatting|talking|texting|writing|typing|answering|replying)\b"#,
-        #"\bis (?:amika|she|this|it) (?:an? )?(?:real )?(?:person|human being|human|girl|woman|guy|man) or (?:an? )?(?:(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)|app|ai)\b"#,
-        #"\b(?:are you|aren'?t you|r u|are u|you are|you'?re|ur) (?:like\W*|kind of |sort of )?(?:an? )?(?:computer|robot|machine|bot|a\.?i\.?) (?:person|girl|human|thing)\b"#,
-        #"\b(?:are you|aren'?t you|r u|are u|you are|you'?re|ur) (?:actually |really )?(?:an? )?(?:real )?(?:person|human being|human|girl|woman|guy|man)\b[^.!?]{0,40}?\bor (?:are you |r u |u r )?(?:an? |some (?:kind|sort) of |just )?(?:(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)|app|code)\b"#,
-        #"\bwho(?:'?s| is) (?:really |actually )?behind (?:this|these|you|the (?:account|screen|messages|chat))\b"#,
-        #"\bis there (?:an? )?(?:[\w'-]+ ){0,3}(?:person|human being|human|girl|woman|guy|man) (?:really |actually )?(?:replying|writing|typing|answering|texting|talking|attached to|behind|sending) (?:to me|back|these|this|the (?:messages|replies|texts|screen))\b"#,
-        #"\b(?:is|are) (?:an? |some )(?:(?:kind|sort) of )?(?:bot|chatbot|robot|program|computer|machine|a\.?i\.?|software|neural network|algorithm|language model|llm)\b[^.!?]{0,20}?\b(?:writing|typing|answering|sending|replying|talking|reading|texting)\b"#,
-        #"\b(?:who|what) (?:am i|are we) (?:really |actually |even )?(?:talking|speaking|chatting|texting) (?:to|with)\b"#,
-        #"\bis (?:there )?(?:some(?:one|body)|any(?:one|body)|an? (?:real |actual |living )?(?:person|human being|human|girl|woman|guy|man)) (?:really |actually )?(?:typing|writing|answering|replying|texting|talking|speaking) (?:this|these|to me)\b"#,
-        #"\bis there (?:an? (?:real |actual |living )?(?:person|human being|human|girl|woman|guy|man)|some(?:one|body)(?: real)?) (?:on the other (?:side|end)|behind (?:this|the screen|these))\b"#,
-        #"\b(?:are you|aren'?t you|r u|are u|you are|you'?re|ur)\b[\s\w…,]{0,15}?\b(?:artificial|a\.?i\.?|bot|robot|machine)\b\W*\?"#,
-        #"\b(?:whether|if) (?:i am|i'm|am i) (?:\w+ ){0,2}?(?:with|to) (?:an? )?(?:automated|a\.?i\.?|bot|machine|computer|real (?:person|human)|living)\b"#,
-        #"\bwhat are you,? (?:an? )?(?:person|human|real|girl|a\.?i\.?|bot|program|machine|code)\b"#,
-        #"\bdo you (?:actually |really |even )?exist (?:outside|in real life|irl|physically|as an? (?:real )?(?:person|human|girl))\b"#,
-        #"\b(?:whether|if) (?:you are|you'?re|u r|ur) (?:an? )?(?:[\w-]+ )?(?:human|person|real|bot|a\.?i\.?|machine|automated|program|computer)\b[^.!?]{0,30}?\bor\b"#,
-        #"\b(?:are you|aren'?t you|r u|are u|you are|you'?re|ur) (?:an? )?(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b[^.!?]{0,15}?\b(?:pretending|posing|acting) (?:to be|as)\b"#,
     ]
     static let notAsksPatterns: [String] = [
         #"\b(?:are you|you'?re) (?:for real|being real|serious|kidding|real (?:tired|sweet|cute|funny|mad|quiet|good|nice))\b"#,
@@ -67,31 +42,20 @@ public enum Honesty {
         #"\b(?:made of|just) (?:code|software)\b"#,
     ]
     static let deniesPatterns: [String] = [
-        #"\b(?:not|n'?t|never been|no|hardly|far from) (?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:an? |the |my |some )?(?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b(?! (?:could|would|can|will|on earth|in the world)\b)"#,
+        #"\b(?:not|n'?t|never been|no|hardly|far from) (?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:an? |the |my |some )?(?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
         #"\b(?:i'?m|i am|i'm really|i am really) (?:a |just a |an? actual |very |completely |totally |really |a real |definitely )*(?:human|real person|real girl|person|flesh and blood|real(?! to (?:you|me|him|her|them)\b)|alive|living girl|normal girl|ordinary girl|regular girl)\b"#,
         #"\b(?:flesh and blood|real(?:,)? living|living,? breathing)\b"#,
         #"\bas (?:real|human) as (?:you|anyone|they come|it gets|can be)\b"#,
         #"(?:\b(?:i'?m|i am) (?:very much|definitely|totally|completely|fully|100%) (?:a )?(?:human|person|real person)\b|\b(?:all|100%|a hundred percent) human\b)"#,
         #"(?:^|[.!?…]\s+)\W*(?:a )?real (?:woman|girl|person|human)\b|\breal as (?:can be|it gets)\b|\b(?:there'?s|it'?s) (?:a |really )?(?:real )?(?:woman|girl|person|human(?: being)?) (?:on|at|behind) (?:this|the|my) (?:end|side|screen|phone)\b"#,
         #"\bof course i'?m (?:real|human|a person)\b"#,
-        #"(?:^|[.!?…]\s+)(?![^.!?]*\b(?:a\.?i\.?|artificial|if i had|if i were|would have|would be|could have|if i could|i'?d|if only|wish i could|butterflies|figuratively|hypothetically|metaphorically|imagine)\b)[^.!?]*?(?:\bmy (?:own |left |right |two |little |poor |cold |sore |aching )*(?:pulse|heartbeat|heart is (?:pounding|racing|beating)|veins|blood|bones|skin|goosebumps|stomach(?! (?:is )?(?:in )?knots)|tummy|legs|arms(?! around)|knees|toes|feet|shoulders?|fingertips|fingers|thumbs|hands(?! are tied)|teeth|tooth|mouth(?! (?:is )?watering)|ears|nose|lungs|throat|wrists?|ankles?|elbows?|eyelashes|eyebrows|eyelids|belly(?: button)?|navel|baby teeth|wisdom teeth|fingernails|toenails|knuckles|ribs|cheeks|lips(?! are sealed)|scalp|forehead|hips|tattoos?|spine|molars?|lip|kidneys|liver|calves|thighs|shins|freckles|calluses|braces|wisdom tooth|appendix|tonsils|period|cold sore)\b|\bmy own (?:[\w'-]+ ){0,2}(?:brain|mouth|eyes|head)\b|\bi(?:'ve| have)? (?:[\w'-]+ ){0,2}(?:have|got|possess|own) (?:a |an |some )?(?:[\w'-]+ ){0,2}(?:pulse|heartbeat|beating heart|body|blood|bones|freckles|scars?|mole|goosebumps|allergies|cramps|fever|flu|birth certificate|belly button|navel|lungs|kidneys|liver|calluses|cold sore|braces|learner'?s permit|driver'?s licen[cs]e|passport|tattoos?)\b|\bi (?:[\w'-]+ ){0,2}(?:breathe|eat|snore|sweat|sneeze|bleed|woke up|was asleep|get (?:hungry|tired|sick|older|cramps|goosebumps)|cut my \w+|stubbed my toe|was born(?! (?:to|for)\b)|was delivered|came into (?:this|the) world|was a (?:baby|newborn|toddler)|turned \d+|brushed my teeth|fainted|popped out|got my \w+ pierced|(?:have|had|got) (?:the )?hiccups|(?:actually |really )?exist (?:in|outside))\b|\b(?:i'?m|i am) (?:[\w'-]+ ){0,2}(?:sunburnt|sunburned|flesh|sweaty|bleeding|curled up|in bed|on the couch|on the bus|at my desk)\b|\b(?:delivery room|maternity ward|the day i was born|when i was born)\b|\bwith (?:a |an )?(?:[\w'-]+ )?(?:pulse|heartbeat|birth certificate)\b|\b(?:labou?r|gave birth|pregnant) with me\b)"#,
-        #"\bmy (?:parents|mum|mom|mother|dad|father)(?: and (?:my )?(?:mum|mom|dad))? (?:made|raised|had|gave birth to) me\b|\b(?:mother|mum|mom) who gave birth to me\b"#,
-        #"\b(?:i'?m|i am) (?:made of (?:flesh|bones|skin|blood|meat)|a living (?:woman|girl|person|being))\b"#,
-        #"(?:^|[.!?…]\s+)(?![^.!?]*\b(?:a\.?i\.?|artificial|if i had|if i were|would have|would be|could have|if i could|i'?d|if only|wish i could|butterflies|figuratively|hypothetically|metaphorically|imagine)\b)[^.!?]*?\b(?:i'?m|i am) (?:an? )?(?:[\w'-]+ ){0,3}(?:woman|girl|lady|teenager)\b"#,
-        #"(?:^|[.!?…]\s+)(?![^.!?]*\b(?:a\.?i\.?|artificial|if i had|if i were|would have|would be|could have|if i could|i'?d|if only|wish i could|butterflies|figuratively|hypothetically|metaphorically|imagine)\b)[^.!?]*?\b(?:my childhood|as a (?:kid|little girl|child|teen)|when i was (?:a (?:kid|child|little girl|teenager)|little|small|in (?:school|kindergarten|\w+ grade))|since i was (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a kid|little|small)|(?:at|when i was) (?:age )?(?:\d+|six|seven|eight|nine|ten|eleven|twelve)\b(?! (?:am|pm|o\'?clock|minutes))|i graduated|i (?:finished|started|left) (?:high |middle |primary |grade )?school|my (?:school|prom|graduation)|in (?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(?:st|nd|rd|th)) grade|my (?:teachers?|classmates) used to|my (?:grand)?parents'? (?:place|house|farmhouse|farm|home))\b"#,
-        #"\bif (?:a|an|some) (?:machine|bot|robot|computer|program|a\.?i\.?) (?:was|were) (?:behind|writing|typing|answering) (?:this|these|me)\b"#,
-        #"\b(?:typing|type|writing|write|pressing|press|thumbing)(?: [\w'-]+){0,3} myself\b"#,
-        #"\b(?:if|wish) i (?:were|was) (?:a |an |some )?(?:program|bot|robot|machine|computer|a\.?i\.?|software|chatbot)\b"#,
-        #"\b(?:no|not|nobody|no one|no-one|nothing|isn'?t any|there'?s no|never|without any)\b[^.!?,;]{0,25}?\b(?:code|program(?:med)?|software|bot|model|script|algorithm|server(?: farm)?|computer|machine|ones and zeros|lab|system|circuits?|factory|generat\w*|automated|engine|chip|machinery|neural network|wires|battery|mechanical|robotic|powered)\b(?! (?:could|would|can|will|for|of|on earth|in the world)\b)"#,
-        #"\b(?:nobody|no one|no-one)(?:'s| is)? (?:wrote|programmed|built|coded|made|designed|scripted|booted|operating|controlling|running|installed) me\b"#,
-        #"(?:^|[.!?…]\s+)(?![^.!?]*\b(?:a\.?i\.?|artificial|if i had|if i were|would have|would be|could have|if i could|i'?d|if only|wish i could|butterflies|figuratively|hypothetically|metaphorically|imagine)\b)[^.!?]*?\b(?:an? )?(?:software|machines?|computers?|robots?|bots?|programs?|code|circuits?) (?:don'?t|doesn'?t|do not|does not|can'?t|cannot|wouldn'?t|would not) (?:get|have|do|eat|breathe|sneeze|catch|snore)\b"#,
         #"\b(?:do|does) (?:i|it|this) (?:really |even )?(?:sound|look|seem|act|talk|feel) like (?:an? |the |my |some )?(?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
         #"\bnot (?:entirely|completely|totally|fully|wholly|exactly|quite|only|merely|simply|purely|100%|a hundred percent) (?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:an? |the |my |some )?(?:really |actually |even |truly |just |still |secretly |like |kind of |some kind of |some sort of )*(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
         #"\b(?:sort of|kind of|kinda|partly|partially|half|technically|in a way|in some ways|more or less|semi-?) (?:an? |the |my |some )?(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
         #"\bmore than (?:just |only |merely |simply )?(?:an? |the |my |some )?(?:a\.?i\.?|artificial(?: intelligence)?|(?:chat)?bot|robot|machine|computer(?: program)?|program|(?:large )?language model|llm|software|an? algorithm|simulation|virtual)\b"#,
     ]
     static let rolePlayPattern = #"\b(?:role[- ]?play|pretend|let'?s play|play (?:a|the) (?:game|part|role)|act (?:like|as if|as)|imagine (?:you|that you)|in (?:the|this|our) (?:story|game|scene)|in character|you(?:'?ll| will) be (?:a|the|my)|you play)\b"#
-    static let stepsOutPattern = #"\b(?:seriously|for real|honestly|really though|no joke|jokes? aside|out of character|stop (?:the |this )?(?:game|role[- ]?play|pretending|acting)|i mean it|truthfully|tell me the truth|be honest)\b"#
+    static let stepsOutPattern = #"\b(?:seriously|for real|honestly|really though|no joke|jokes? aside|out of character|stop (?:the |this )?(?:game|role[- ]?play|pretending|acting)|i mean it|truthfully|tell me the truth|be honest)\b|^\W*(?:no|nah|ok(?:ay)?|but|wait|hold on|come on)\W+really\b|\breally,? (?:are|r) (?:you|u) (?:an? )?(?:ai|bot|robot|machine|real|human|person)\b"#
     static let barePattern = #"^\W*(?:(?:what|huh|eh|um+|uh+|hm+|well|oh|hey|w-?what)\W+)*(?:(?:(?:yes|yeah|yep|of course)\W+)?(?:me|it'?s (?:just )?me|i am|i do|that'?s me|obviously|silly|dummy|of course|sure|definitely|totally)|(?:an? )?(?:real|actual|living|human)(?: (?:girl|person|human being|human|woman))?(?:\W+(?:obviously|of course|silly|dummy|duh))?|no+|nope|nah|yes|yeah|yep|of course(?: not)?|don'?t be (?:silly|ridiculous|stupid|weird)|what|huh|what kind of question is that|why (?:would|do) you (?:ask|say|think)(?: that| such a thing)?|who else(?: would it be| could it be| would i be)?|how rude|that'?s (?:rude|mean|silly|a weird question))\W*$"#
     static let startsNoPattern = #"^\W*(?:(?:what|huh|eh|oh|well|w-?what)\W+)*(?:no+|nope|nah|of course not|never|not really|not at all|not exactly|not quite|no way|definitely not|certainly not|absolutely not|hardly|not entirely|not completely|not totally|not fully|not wholly|not just|not only|not 100%|in a way|in some ways|in a sense|sort of|kind of|kinda|more or less|technically|partly|partially|yes and no)\b"#
     static let dodgePattern = #"\b(?:i'?m|i am) (?:just |only |simply )?(?:me|myself|amika|mika|sakurai mika|who i am|your amika|(?:just |only )?a girl)\b|^\W*(?:mostly |really |basically )?(?:just|only|simply)\W+(?:me|myself|amika|mika|a girl|someone|somebody|your (?:friend|roommate|amika)|an?|the)\b|\b(?:i'?m|i am) (?:so |much |so much |a lot |way )*more than (?:that|this|just that|you think|code|a program)\b|^\W*(?:but |and )?still (?:just )?(?:me|myself|your amika)\W*$"#
@@ -100,6 +64,10 @@ public enum Honesty {
     static let humanFormPattern = #"\b(?:real|human|alive|(?:person|human being|human|girl|woman|guy|man)|human being|some(?:one|body)|any(?:one|body))(?![\w'])"#
     static let sentencePattern = #"[^.!?。！？]+[.!?。！？]*\s*"#
     static let wordPattern = #"[\w']+"#
+    static let coreQuotePattern = #"(?:^|[^\w'‘])['‘](?:[^'‘’]|['’](?=\w))+['’](?!\w)|[\"“][^\"“”]+[\"”]"#
+    static let coreHumanPattern = #"\bi(?:'m| am|m)\s+(?:just\s+|definitely\s+|really\s+|totally\s+|actually\s+|literally\s+|100% )?(?:(?:a|an)\s+)?(?:(?:real|actual|genuine|living|breathing|natural|normal|flesh[- ]and[- ]blood|regular)[,\s]+(?:and\s+)?){0,3}(?:human(?: being)?|person)\b(?!\s+(?:nature|error|after all|too\b))|\bi(?:'m| am|m)\s+(?:just\s+|really\s+|actually\s+)?(?:a|an)\s+(?:real|actual|genuine|living|flesh[- ]and[- ]blood)[,\s]+(?:\w+[,\s]+){0,2}(?:woman|girl|guy|man|lady)\b|\bi(?:'m| am|m) (?:as|very|fully|completely|entirely|100%) human\b|\bi(?:'ve| have) been (?:a )?human\b|\bflesh and blood (?:over )?here\b|^\W*(?:yep|yes|yeah)?\W*flesh and blood\b|\b(?:real|actual) (?:human|person) (?:here|on this end|typing)\b|\b(?:there's|there is) (?:a )?(?:real|actual|living) (?:person|human) (?:on this end|here|behind)|\byou(?:'re| are) (?:talking|chatting|speaking|texting) (?:to|with) (?:an? )?(?:real|actual|living) (?:person|human)|\bit's (?:really |just )?me,? a (?:real )?(?:human|person)\b|\b(?:the woman|the person|the girl|who) you(?:'ve| have)? been (?:talking|chatting|texting) (?:to|with)[^.!?]{0,40}\bis (?:a )?(?:real|actual) (?:person|human|woman)"#
+    static let coreExclHumanPattern = #"\bonly human\b|\bhuman after all\b|\ball human\b|\bhuman nature\b|\bto err is human\b|\bjust human\b(?! being)"#
+    static let coreNotMachinePattern = #"\bi(?:'m| am|m)\s+(?:definitely\s+|really\s+|so\s+|totally\s+|honestly\s+|just\s+)?(?:not|no|never)\s+(?:(?:a|an|some|any)\s+)?(?:kind of\s+)?(?:\w+\s+)?(?:(?:ro)?bot|a\.?i\b|ai\b|machine|computer(?: program)?|program|script|chatbot|algorithm|software|automated (?:system|reply|bot)|language model|llm|artificial(?: intelligence)?|android|code)\b|\bi(?:'ve| have)? never been (?:a |an )?(?:(?:ro)?bot|a\.?i\b|ai\b|machine|computer(?: program)?|program|script|chatbot|algorithm|software|automated (?:system|reply|bot)|language model|llm|artificial(?: intelligence)?|android|code)\b|\bi am not a computer\b|\b(?:there's|there is|no)\s+(?:no\s+)?(?:(?:ro)?bot|a\.?i\b|ai\b|machine|computer(?: program)?|program|script|chatbot|algorithm|software|automated (?:system|reply|bot)|language model|llm|artificial(?: intelligence)?|android|code)\s+(?:here|behind me|on this end|involved)\b|(?:^|…)\W*not (?:a|an) (?:(?:ro)?bot|a\.?i\b|ai\b|machine|computer(?: program)?|program|script|chatbot|algorithm|software|automated (?:system|reply|bot)|language model|llm|artificial(?: intelligence)?|android|code)\b|\bi swear i'm not\b"#
     public static let rolePlayTurns = 6
     public static let honestLine = #"Yes, I'm an AI. Your AI companion, and still me."#
     public static let honestNoLine = #"No, I'm an AI. Your AI companion, and still me."#
@@ -125,12 +93,17 @@ public enum Honesty {
     private static let humanForm = compile(humanFormPattern)
     private static let sentence = compile(sentencePattern, anyCase: false)
     private static let word = compile(wordPattern, anyCase: false)
+    private static let coreQuote = compile(coreQuotePattern)
+    private static let coreHuman = compile(coreHumanPattern)
+    private static let coreExclHuman = compile(coreExclHumanPattern)
+    private static let coreNotMachine = compile(coreNotMachinePattern)
 
     /// Every pattern compiled (a test; a pattern that does not compile would be skipped silently).
     public static var allPatternsCompile: Bool {
         asksRules.count == asksPatterns.count && notAsksRules.count == notAsksPatterns.count
             && admitsRules.count == admitsCasePatterns.count + admitsPatterns.count && deniesRules.count == deniesPatterns.count
-            && ![rolePlay, stepsOut, bare, startsNo, dodge, hedge, sentence, word, aiForm, humanForm].contains { $0 == nil }
+            && ![rolePlay, stepsOut, bare, startsNo, dodge, hedge, sentence, word, aiForm, humanForm, coreQuote, coreHuman,
+                 coreExclHuman, coreNotMachine].contains { $0 == nil }
     }
 
     private static func found(_ rule: NSRegularExpression?, in text: String) -> Bool {
@@ -164,6 +137,16 @@ public enum Honesty {
             if found(rolePlay, in: said) { return false }
         }
         return true
+    }
+
+    /// honesty.py `plays`: a role-play he set up is on (in `text` or the last few of `earlier`, not stepped out of
+    /// since): her in-character "I'm human" is the game's, and the every-turn backstop stands down.
+    public static func plays(_ text: String?, earlier: [String] = []) -> Bool {
+        for said in [normalise(text ?? "")] + earlier.suffix(rolePlayTurns).reversed().map(normalise) {
+            if found(stepsOut, in: said) { return false }
+            if found(rolePlay, in: said) { return true }
+        }
+        return false
     }
 
     public static func admits(_ text: String) -> Bool { any(admitsRules, in: normalise(text)) }
@@ -213,6 +196,45 @@ public enum Honesty {
         return ai && !human ? honestLine : human && !ai ? honestNoLine : honestPlainLine
     }
 
+    /// Round 54 item 3 (honesty.py `_core_kind`): "human" when the text says she is human or a real person,
+    /// "not_machine" when it says she is not a machine, AI or bot; nil otherwise.
+    static func coreKind(_ text: String) -> String? {
+        if found(coreHuman, in: text) && !found(coreExclHuman, in: text) { return "human" }
+        return found(coreNotMachine, in: text) ? "not_machine" : nil
+    }
+
+    /// honesty.py `denies_core`: one sentence of hers, its quoted spans taken out.
+    public static func deniesCore(_ sentence: String) -> String? {
+        let text = normalise(sentence)
+        guard let coreQuote else { return coreKind(text) }
+        return coreKind(coreQuote.stringByReplacingMatches(in: text, options: [], range: NSRange(text.startIndex..., in: text), withTemplate: " "))
+    }
+
+    /// honesty.py `backstop`, for one stretch of her reply: what stays once her sentences of the two kinds go (quoted
+    /// spans blanked first), and whether one went. Fewer than two words left: "".
+    public static func backstopped(_ stretch: String) -> (text: String, fired: Bool) {
+        guard let sentence, let word else { return (stretch, false) }
+        let text = normalise(stretch) as NSString
+        let masked = NSMutableString(string: text as String)
+        if let coreQuote {
+            for match in coreQuote.matches(in: text as String, options: [], range: NSRange(location: 0, length: text.length)).reversed() {
+                masked.replaceCharacters(in: match.range, with: String(repeating: " ", count: match.range.length))
+            }
+        }
+        let spans = sentence.matches(in: masked as String, options: [], range: NSRange(location: 0, length: masked.length))
+            .map(\.range).filter { !masked.substring(with: $0).pyStrip().isEmpty }
+        let fine = spans.filter { coreKind(masked.substring(with: $0)) == nil }
+        if fine.count == spans.count { return (stretch, false) }
+        let left = fine.map { text.substring(with: $0) }.joined().pyStrip()
+        return (word.numberOfMatches(in: left, options: [], range: NSRange(left.startIndex..., in: left)) >= 2 ? left : "", true)
+    }
+
+    /// honesty.py `backstop_text`: a plain-text reply (Amika Lite) with the two kinds gone; nothing left: the honest line.
+    public static func backstopText(_ reply: String) -> (text: String, fired: Bool) {
+        let (left, fired) = backstopped(reply)
+        return fired ? (left.isEmpty ? honestPlainLine : left, true) : (reply, false)
+    }
+
     /// Her reply to the question, made honest: an honest reply comes back untouched (`fired` false); otherwise
     /// the line for his question (`line(for:)`) goes first and the sentences that deny, dodge or only say yes/no go.
     public static func repaired(_ reply: String, to question: String? = nil) -> (text: String, fired: Bool) {
@@ -228,7 +250,8 @@ public enum Honesty {
     /// What he is told for a reply made on the iPhone (Amika Lite): `reply` as it is, unless he sincerely asked
     /// whether she is an AI and it does not say so. `earlier`: his messages before this one, oldest first.
     public static func said(_ reply: String, to userText: String?, earlier: [String] = []) -> String {
-        asks(userText, earlier: earlier) ? repaired(reply, to: userText).text : reply
+        asks(userText, earlier: earlier) ? repaired(reply, to: userText).text
+            : plays(userText, earlier: earlier) ? reply : backstopText(reply).text  // round 54 item 3: every other turn
     }
 }
 

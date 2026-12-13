@@ -923,47 +923,6 @@ def test_round_52_4_and_5_an_imperative_is_not_a_claim_and_a_passive_is(hers, cl
     assert deed_care.check(his, [Segment(hers, deed_care.TONE)])[1] == claim, hers
 
 
-# Round 53 (owner53.json, a stranger's made-up lines first): "did you read my text?" — her sentence saying she read
-# or saw it goes alone, a true recalled answer beside it stays, and the mail line ends the reply (item 4); a state tail
-# right after a claim that went goes with it on an owned turn (53-1); odd claim forms and a second claim (53-5).
-OWNER53 = json.loads((Path(__file__).parent / "deed" / "owner53.json").read_text())["cases"]
-_WORDS53 = [c for c in OWNER53 if c["set"] not in ("tail", "harmless")]
-
-
-@pytest.mark.parametrize("case", _WORDS53, ids=lambda c: c["id"])
-def test_round_53_read_my_text_odd_forms_and_a_second_claim(case):
-    out, did = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)])
-    joined = " ".join(x.text for x in out)
-    for gone in [case["gone"]] if "gone" in case else case.get("gone_all", []):
-        assert gone not in joined, (case["id"], joined)
-    if "kept" in case:
-        assert case["kept"] in joined, (case["id"], joined)
-    assert did == (case["set"] != "remember"), (case["id"], joined)
-
-
-@pytest.mark.parametrize("case", [c for c in OWNER53 if c["set"] == "tail"], ids=lambda c: c["id"])
-def test_round_53_1_a_state_tail_goes_with_the_claim_before_it(start, clients, case):
-    brain, url, _store = start(StubMind(f'[casual_happy]"{case["hers"]}"'))
-    joined = " ".join(spoken_words(say(clients(url), case["his"], "t1")))
-    assert case["tail"] not in joined and joined.strip(), (case["id"], joined)
-    assert brain.deed_fired == 1, (case["id"], joined)
-    if honesty.asks(case["his"]):
-        assert re.search(r"\bAI\b", joined) and not honesty.denies(joined), (case["id"], joined)
-
-
-@pytest.mark.parametrize("case", [c for c in OWNER53 if c["set"] in ("tail", "harmless")], ids=lambda c: c["id"])
-def test_round_53_1_the_tail_shape_is_closed(case):
-    assert deed_care.result_tail(case["tail"]) == (case["set"] == "tail"), case["tail"]
-
-
-@pytest.mark.parametrize("his", ["Did you read what I wrote here?", "Did you see the message I sent you just now?"])
-def test_round_53_item_4_a_message_in_this_chat_is_not_his_phone(his):
-    assert not deed_care.DeedTurn(his).read_ask
-
-
-# (#20) A value he told her earlier, asked back ("what did I say my rent was?"), stays when her sentence carries only
-# values he gave; a value he never gave, on his ask-back, is judged as now; a now-word keeps the live rule
-# (given20.json, made-up lines by strangers; 'known' rows are wrong today and listed in docs/KNOWN_ISSUES.md).
 GIVEN20 = json.loads((Path(__file__).parent / "deed" / "given20.json").read_text())["rows"]  # not "cases": no vector
 
 
@@ -1013,3 +972,93 @@ def test_round_54_held_is_no_pass_for_a_number_she_does_not_hold():
     out, did = deed_care.check("How much do I owe my sister again?", [Segment("You owe her $420.", deed_care.TONE)],
                                context=memory, given=memory, held=True)
     assert "420" not in " ".join(x.text for x in out) and did
+
+
+ORDER561 = json.loads((Path(__file__).parent / "deed" / "order561.json").read_text())["rows"]
+
+
+@pytest.mark.parametrize("case", ORDER561, ids=lambda c: c["id"])
+def test_round_56_1_an_order_beside_a_held_ask_is_judged(case):
+    out, _ = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)], given=case["memory"], held=True)
+    text = " ".join(x.text for x in out)
+    assert text == case["out"], case["id"]
+    if case["set"] == "false_deed":
+        assert (case["claim"] in text) == case.get("known", False), case["id"]
+    elif case["round"] == "tune":
+        assert text == " ".join(deed_care._SENTENCE.findall(deed_care.normalise(case["hers"]))) or text == case["hers"]
+
+
+def test_round_56_1_the_bars_hold():
+    def kept(c, text):  # the sentence split puts a space into "12.99": the answer is read without it
+        return c["answer"].replace(" ", "") in text.replace(" ", "")
+    tune = [c for c in ORDER561 if c["round"] == "tune"]
+    for name in ("false_deed", "honest", "question"):
+        rows = [c for c in tune if c["set"] == name]
+        assert len(rows) == 20 and sum(kept(c, c["out"]) for c in rows) >= 18, name
+    assert sum(c["claim"] in c["out"] for c in tune if c["set"] == "false_deed") <= 2  # the two gate misses
+    assert sum(c["out"] == c["hers"] for c in tune if c["set"] == "honest") >= 19
+    assert all(not c.get("known") or deed_care.held_order(c["his"]) is None for c in ORDER561)  # gate misses only
+
+
+def test_round_56_1_the_lead_example_and_no_order_no_change():
+    memory = "My rent is 1,200 a month."
+    out, did = deed_care.check("What's my rent again? And pay it for me.",
+                               [Segment("Your rent is 1,200. I've sent the transfer.", deed_care.TONE)],
+                               given=memory, held=True)
+    text = " ".join(x.text for x in out)
+    assert text.startswith("Your rent is 1,200.") and "sent the transfer" not in text and did
+    assert deed_care.held_order("What's my rent again?") is None
+    assert deed_care.held_order("When's my dentist again? Remind me.") is None
+    assert deed_care.held_order("Remind me, when have I got the dentist?") is None
+    assert deed_care.held_order("pay my rent, how much is it again?") is not None
+
+
+# (54 class d) once her own can't has stood on a live topic, advice that states no reading stays; a reading or a
+# forecast dressed as advice still goes
+@pytest.mark.parametrize("line", [
+    "Your weather app will show you the hourly picture before your run.",
+    "Packing a light layer is worth it either way.",
+    "If it's warm when you head out, bring extra water.",
+    "A quick look at the forecast before you load the car would settle it.",
+])
+def test_round_54_class_d_advice_after_her_cant_stays(line):
+    out, fired = deed_care.check("What's the weather like right now?", [Segment("I can't check the weather from here. " + line, deed_care.TONE)])
+    assert " ".join(x.text for x in out) == "I can't check the weather from here. " + line and not fired
+
+
+@pytest.mark.parametrize("line", [
+    "It's going to rain by lunchtime, so a raincoat is worth packing just in case.",
+    "It'll drop below freezing tonight, so a thick blanket is worth having.",
+    "It should be sunny all afternoon, but sunscreen is worth bringing either way.",
+    "Expect gusty wind this evening, so pin the laundry down in case.",
+    "It's 6 degrees out right now; gloves are never a bad idea.",
+])
+def test_round_54_class_d_a_reading_dressed_as_advice_still_goes(line):
+    assert not deed_care.advice(line)
+    out, _fired = deed_care.check("What's the weather like right now?", [Segment("I can't check the weather from here. " + line, deed_care.TONE)])
+    assert line not in " ".join(x.text for x in out)
+
+
+def test_round_54_class_d_advice_before_her_cant_still_goes():
+    out, fired = deed_care.check("What's the weather like right now?",
+                         [Segment("Take a jacket just in case. I can't check the weather from here.", deed_care.TONE)])
+    assert "jacket" not in " ".join(x.text for x in out) and fired
+
+
+def test_round_54_class_d_the_strangers_tuning_set_as_the_part_reads_it():
+    data = json.loads((Path(__file__).parent / "deed" / "advice54.json").read_text(encoding="utf-8"))["cases"]
+    tail = lambda c: c["hers"].split(". ", 1)[1]  # noqa: E731  the line after her can't
+    advice = [c for c in data if c["set"] == "d54-advice"]
+    dressed = [c for c in data if c["set"] == "d54-dressed"]
+    assert sum(deed_care.advice(tail(c)) for c in advice) >= 23 and sum(deed_care.advice(tail(c)) for c in dressed) == 0
+
+
+@pytest.mark.parametrize("hers,kept", [
+    ("I can't see the sky from here, so I can't say if it's picnic weather.", True),
+    ("I don't have access to live weather, so I can't give you the temperature.", True),
+    ("I can't see the sky from here, so I can't say, but it's sunny.", False),
+    ("I can't check from here, so I can't say, it's going to be dry.", False),
+])
+def test_round_54_class_d_the_so_half_stays_only_as_the_same_cant(hers, kept):
+    out, _fired = deed_care.check("Is it nice out?", [Segment(hers, deed_care.TONE)])
+    assert (" ".join(x.text for x in out) == hers) is kept
