@@ -693,10 +693,10 @@ Result of the class d rule (advice that states no reading stays after her can't 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L12304 agent","1636f301:L12365 subagent","1636f301:L12377 tool","1636f301:L12402 tool","1636f301:L12417 tool","1636f301:L12483 tool","1636f301:L12532 agent"],"by":["claude-code"]} -->
 
 ## F-parity-1901 Regenerating the Swift parity vectors after rule edits
-Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6138 vectors, with --check to test staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (287 turns). Each of these must be rerun after a rule change, or the Swift test that compares it fails.
-Corrected 2026-12-13 by the self-check (L13606, L13669); it said: "Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift;…"
+Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (42 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift; `tools/deed_vectors.py` writes AmikaCore/Tests/AmikaCoreTests/Fixtures/deed_care.json (6294 vectors, with --check to test staleness); `tools/record_turns.py` writes Fixtures/brain_turns.json (287 turns). Each of these must be rerun after a rule change, or the Swift test that compares it fails.
+Corrected 2026-12-13 by the self-check (L13766, L13773); it said: "Run from amika-brain/ with PYTHONPATH=. and the venv python /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python: `tools/gen_honesty_swift.py` writes Honesty.swift (78 patterns); `tools/gen_deed_swift.py` writes BrainDeedRules.swift;…"
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L12050 tool","1636f301:L12131 tool","1636f301:L12236 tool","1636f301:L12251 tool","1636f301:L12341 tool","1636f301:L12407 tool","1636f301:L13606 tool","1636f301:L13669 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["1636f301:L12050 tool","1636f301:L12131 tool","1636f301:L12236 tool","1636f301:L12251 tool","1636f301:L12341 tool","1636f301:L12407 tool","1636f301:L13606 tool","1636f301:L13669 tool","1636f301:L13766 tool","1636f301:L13773 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
 
 ## F-tests-1901 pytest -n auto is not available in amika-brain
 Tried: PYTHONPATH=.:tests ... python -m pytest -q -x -n auto tests (unverified) failed with `python -m pytest: error: unrecognized arguments: -n`. Worked: run the suite without -n: `PYTHONPATH=.:tests /home/user/Amika-Watch/amika-watch-bridge/.venv/bin/python -m pytest -q tests` (about 170 s; 3547 passed, 1 skipped, 1 xfailed).
@@ -829,3 +829,22 @@ Rejected: a claim deny-list (claims_any finds no claim in her sideways sentences
 node .context-librarian/cli.mjs save --type ... (unverified) fails with `unknown flag --type for save`. Use `--kind rule|decision|finding` (see `node .context-librarian/cli.mjs save --help`).
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13674 tool","1636f301:L13675 tool","1636f301:L13678 agent"],"by":["claude-code"]} -->
+
+## D-1959 L-4 game counts only when their words give her a part
+Decision: amika-brain/amika_brain/honesty.py counts a role-play as a game only when their words give HER a part, by a closed list of shapes; 'pretend', 'imagine' or 'play' alone do not count. More STEPS_OUT forms step the game out. Swift's Honesty.swift is regenerated from the same rules.
+Why: the lead's round 57 result quoted in the forwarded message: step-out gets a closed list of more forms (57-3: 7 of 8 false claims stood after a step-out in other words: game over, dropping the act, real talk, time out kinds, followed by what-are-you).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13711 agent","1636f301:L13829 agent","1636f301:L13834 tool","1636f301:L13838 agent"],"by":["claude-code"]} -->
+
+## D-1960 Merge the lead head before the L-3 work
+Decision: the lead's head 185d21d6 (which carries true-word A2 a6356f0a) is merged into claude/v15-true-word as 66e77a75 before the L-3 parity work is committed as be9af769.
+Why: the cross-session order said to build on the lead's head; the merge into true-word had a conflict in docs/KNOWN_ISSUES.md, resolved by keeping the lead's they/their wording.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13715 agent","1636f301:L13716 tool","1636f301:L13729 tool","1636f301:L13747 agent","1636f301:L13756 agent","1636f301:L13757 tool"],"by":["claude-code"]} -->
+
+## F-character-1908 Game shape misses "Let's play: you're my captain." after the L-4 change
+The closed ROLE_PLAY list in amika_brain/honesty.py did not count "Let's play: you're my captain." as a game, so asks('Are you human?', ["Let's play: you're my captain."]) returned True (expected False). The same case failed the Swift copy test in tests/test_seam_bridge_paths.py. Fixed by adding a let's-play-then-you're/you are/you be shape to ROLE_PLAY; the Python tests then passed (625 passed).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13838 agent","1636f301:L13843 agent","1636f301:L13845 tool"],"by":["claude-code"]} -->
