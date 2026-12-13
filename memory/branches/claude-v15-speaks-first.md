@@ -329,3 +329,34 @@ Rejected: not stated.
 A call to mcp__context-librarian__save_note (kind decision, the lead's ruling on the held-out file) was refused with: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The agent did not retry by another route; it reported the ruling in its reply and told the user the note could be saved if the save_note permission is allowed.
 
 <!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5791 tool","e16b16d4:L5798 agent"],"by":["claude-code"]} -->
+
+## D-2227 Speaks-first round 7: no 'how did it go' before the thing has ended
+Decision: she asks how a thing went only once its start plus 2 h (the default length) is behind the line's own send time. A clear clock time is taken as given; an evening word, or a time she cannot read, is taken at 21:00; no time is taken as noon. The day is the later of the day memory stored and the day his words imply.
+Why: the lead's round 7 item 1 ('went-ask only when start + default length <= slot time, hard gate, property test over slot/event times').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5838 agent","e16b16d4:L5854 agent","e16b16d4:L5863 agent","e16b16d4:L5897 agent"],"by":["claude-code"]} -->
+
+## D-2228 Speaks-first round 7: a setting held until a time is not an event
+Decision: a row of the form '<setting> on/off/in <state> until <time>' has that clause dropped by its shape before any thing is read; the rest of the row is read as before, so a real event beside it still counts. Decided by sentence shape, not by device names. An event's own span ('work from 9 till 5 on friday') is left alone.
+Why: the lead's round 7 item 2 ('<setting> on <state> until <time>' gives no thing; the event beside it still picked).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5869 agent","e16b16d4:L5875 agent","e16b16d4:L5885 agent","e16b16d4:L5909 agent"],"by":["claude-code"]} -->
+
+## D-2229 Speaks-first: the agent never opens the blind set file
+Decision: the agent never opens testkit/evals/character/cases/speaks-first.json; phone-eval drafts the fresh round 7 set after the agent's freeze and reports the bars.
+Why: the lead's message: 'you never open testkit/evals/character/cases/speaks-first.json'. The set is blind, so it must not be tuned against.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5834 tool"],"by":["claude-code"]} -->
+
+## F-speaks-first-2206 Speaks-first round 6 did not merge on its bars: fair lines 15 of 34 against a bar of 18
+Round 6 (93735702, code f1f6ea81) did not merge on the lead's bars: fair lines 15 of 34 against a bar of 18, and one state still had the wrong thing. The lead's ruling: phone-eval compares round 6 against the lead's own branch; round 6 merges if no worse on every harm count, with the fair-lines bar recorded as missed. Not closed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5834 tool","e16b16d4:L5909 agent"],"by":["claude-code"]} -->
+
+## F-speaks-first-2207 Test expectation 'my shift is from 2 until 10 on monday' gave 'shift' failed: the row was already silent before round 7
+In Tests/AmikaCoreTests/SpeaksFirstRound7Tests.swift:108, `SpeaksFirstOpening.thing("my shift is from 2 until 10 on monday", dated: true)` returned nil where 'shift' was expected: 'Expectation failed: ... → nil) == "shift"'. Round 6's 'X is …' rule already gives nil for that row, so it was not a round 7 regression. The test now checks `SpeaksFirstOpening.withoutWindows` instead, which leaves the event's own span alone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5880 tool","e16b16d4:L5884 agent","e16b16d4:L5885 agent"],"by":["claude-code"]} -->
