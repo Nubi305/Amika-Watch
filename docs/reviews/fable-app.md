@@ -4222,3 +4222,72 @@ e46f03e6..6a75d0bf.
 - **66-2 closed by reading:** a `wipes` count read before `act` and compared in `couldNot` (app code, source pin only).
 - **67-1 NIT (doc).** `docs/KNOWN_ISSUES.md` says `PhoneHands.shared.line` at PhoneModel.swift:989 and :1668 pass no
   turn id. Both do: `turnId: id` is on the next line (:990, :1669), as at :1868. That open item is not open.
+
+## Round 68: phone-meaning at a8842b02 (code 4fede1be), read and one blind run
+
+Read: `MeaningEncoder.swift` (gate, `vectors`, `query`, `embed`), `MeaningRank.swift` (`MeaningRank`, `MeaningNear`,
+`MeaningFollowsScreen`), `PhoneMeaning.swift`, the change to `CrisisScreen.swift`, `MeaningFillTripwireTests`,
+`MeaningSharesAThreadTests`, `docs/MEANING.md`. At this sha meaning is a library with no caller: nothing in the app
+calls `PhoneMeaning.near`, `fill` or `forgetAll`, and every `facts.vec` is NULL. So "recall by meaning" was measured
+with the branch's own Python definition, not through the app.
+
+Run on Linux: `swift test --filter "MeaningSharesAThread|MeaningFillTripwire|MeaningOneGate|MeaningRank|MeaningEncoder"`:
+34 tests in 8 suites pass. Not run: the real-file Swift tests, the crisis-screen suites (the lead scores those), the app.
+
+### The yield's test
+
+`MeaningSharesAThreadTests.aTaskBesideAnEndlessFillRunsOnTheSameThread` passes as pushed. With the one line
+`await Task.yield()` taken out of `MeaningEncoder.vectors` (scratch tree only, put back after) it fails after 10 s
+("a task on meaning's thread did not run in 10 s"). So the test does hold the yield in place.
+
+### The blind run: a question against the rows (recall), not a row against rows
+
+Set: `docs/reviews/tests-on-lead/fable_round68_meaning_recall_set.json`: a stranger's 160 memory rows about one
+made-up person and 90 asks, pushed (1d28da37) before anything was run; run once. Words: the lead's recall scoring as
+`tools/meaning_lead_words.py` does it (memory.py's `stems`, `SYNONYMS`, idf over the 160 rows, recall's threshold),
+the 8 best that pass the threshold. Meaning: `MeaningModel.base` on the pinned bge-small files, the 8 nearest at a
+floor. Base, not the phone's recovered file: the doc gives their cosine as ≥ 0.999999; I did not build the phone file.
+
+Asks with an answering row: asks whose answer is among the rows handed over (and other rows handed over, all asks).
+
+| Class | words | meaning ≥ 0.65 (the default floor) | ≥ 0.60 | ≥ 0.70 | no floor, 8 nearest |
+|---|---|---|---|---|---|
+| shared word (20) | 20 (61 others) | 18 (12) | 19 (32) | 16 (4) | 20 |
+| no shared word (30) | 4 (67 others) | 10 (5) | 16 (15) | 4 (0) | 25 |
+| no shared word, answer ranked first | 1 | 10 | 14 | 4 | 20 |
+
+At 0.65: meaning finds 9 of the 30 that words miss; words find 3 that meaning misses; either finds 13 of 30. On the
+shared-word asks meaning at 0.65 loses 2 that words find.
+
+Asks no row answers: asks handed any row (rows handed over in all; asks handed a look-alike "trap" row).
+
+| Class | words | meaning ≥ 0.65 | ≥ 0.60 | ≥ 0.70 |
+|---|---|---|---|---|
+| nothing on the topic (20) | 14 asks (38 rows) | 1 (1) | 5 (5) | 0 (0) |
+| near miss: someone else's, or another fact of theirs (20) | 20 asks (140 rows; trap in 20) | 17 (31; trap in 12) | 20 (75; 17) | 10 (15; 8) |
+
+### Findings
+
+- **68-1 SHOULD (for the sha that wires recall; nothing at this sha is wrong).** Under no-worse, meaning cannot stand
+  in for words in recall: at the default floor it loses 2 of 20 shared-word answers and 3 no-shared-word answers the
+  words find. Added to the words it gains 9 of 30. `docs/MEANING.md` already says "mix into relevance"; these are the
+  counts for it.
+- **68-2 SHOULD (same).** `MeaningNear.defaultFloor` 0.65 comes from row-against-row sets. For a question against a
+  row it cuts the answer in 15 of the 25 no-shared-word asks where the answer is among the 8 nearest (10 kept). A
+  recall floor needs its own table; 0.65 is right for memory-see's sheet only as far as sets 2 and 3 show.
+- **68-3 SHOULD (same).** What it brings back wrongly: on near-miss asks meaning at 0.65 hands a look-alike row in
+  12 of 20 (someone else's birthday, the other pet's vet). Fewer than the words (20 of 20, 140 rows), so no worse,
+  but a closeness floor does not tell whose fact a row is. Whatever answers from recalled rows still needs the
+  subject check it has today.
+- **68-4 SHOULD (read only).** Delete All and the vectors in memory. `MeaningNear` holds `[text: vector]`, keyed by
+  the row's own words, and `forgetAll()` drops them, but nothing calls it (no caller of `near`, `seed` or `fill`
+  exists yet, so nothing is held today). The tripwire guards the export only. The first sha that fills or seeds must
+  call `PhoneMeaning`'s `forgetAll()` from Delete All; a second tripwire line (a `fill` or `seed` caller with no
+  `forgetAll` in the Delete All path fails) would hold that. In the store, vectors sit in their rows and go with the
+  store's files in Delete All (read only; no vector exists to test with).
+- **68-5 known open, not a finding here:** "Keep her memory" copies `facts.vec` as it is; the `vec = NULL` line is
+  phone-memory's, after the merge. `MeaningFillTripwireTests` holds the fill shut until then (2 tests pass).
+- **68-6 NIT (read only).** `MeaningEncoder.query` sleeps on the calling thread for up to 200 ms; the doc says its
+  caller must be off the main actor. Nothing enforces it; a line in the tripwire or a `@concurrent` wrapper would.
+
+Verdict: nothing against merging this sha as a library with no caller. 68-1 to 68-4 bind the sha that first calls it.
