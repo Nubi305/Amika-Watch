@@ -118,14 +118,26 @@ private struct NeedsYouRowView: View {
 
     @ViewBuilder private var buttons: some View {
         ForEach(item.answers, id: \.self) { answer in
-            Button(role: answer == .deny ? .destructive : nil) { act(answer) } label: {
-                Text(answer.label).frame(minHeight: 44)
+            // The app's own styles, whose colours are in the contrast proof (docs/DESIGN.md), not `.bordered`: its
+            // tinted text on a translucent fill measured below 4.5:1 on Home before, and is the likely source of the
+            // element-less "Contrast failed" on this list (Compile 49053342535; read, not proven).
+            if answer == .approve {
+                Button { act(answer) } label: { Text(answer.label).fixedSize(horizontal: false, vertical: true) }
+                    .buttonStyle(AmikaPrimaryButtonStyle(minHeight: 44))
+                    .accessibilityIdentifier(identifier(answer))
+            } else {
+                Button(role: answer == .deny ? .destructive : nil) { act(answer) } label: {
+                    Text(answer.label).fixedSize(horizontal: false, vertical: true).frame(minHeight: 44)
+                }
+                .buttonStyle(AmikaCardButtonStyle())
+                .accessibilityIdentifier(identifier(answer))
             }
-            .buttonStyle(.bordered)
-            .tint(answer == .approve ? .accentColor : nil)
-            // approve-<id> / deny-<id> as the approvals inbox had them (SparksUITests); <answer>-<item id> for the rest
-            .accessibilityIdentifier(item.kind == .approval ? "\(answer.key)-\(item.source)" : "\(answer.key)-\(item.id)")
         }
+    }
+
+    private func identifier(_ answer: NeedsYouAnswer) -> String {
+        // approve-<id> / deny-<id> as the approvals inbox had them (SparksUITests); <answer>-<item id> for the rest
+        item.kind == .approval ? "\(answer.key)-\(item.source)" : "\(answer.key)-\(item.id)"
     }
 
     private var spokenLabel: String {

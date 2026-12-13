@@ -33,7 +33,8 @@ final class PhoneNeedsYou {
     @ObservationIgnored private var flaggedTurns: Set<String> = []
 
     private init() {
-        list = PhonePrivateFiles.file(PrivateFiles.needsYou).read()
+        // A UI test starts from nothing and leaves no file: one test's items never reach the next (Compile 49053342535).
+        list = Self.uiTest ? NeedsYouList() : PhonePrivateFiles.file(PrivateFiles.needsYou).read()
             .flatMap { try? JSONDecoder().decode(NeedsYouList.self, from: $0) } ?? NeedsYouList()
         if Self.uiTestSeeded { seed(now: Date()) }
         items = list.visible(now: Date())
@@ -44,6 +45,7 @@ final class PhoneNeedsYou {
     /// `-AmikaUITestNeedsYou` (with `-AmikaUITest`, whose seeded approvals join): one item of each kind and an
     /// expired approval. `-AmikaUITestNeedsYouEmpty`: nothing at all, the seeded approvals left out.
     private static let arguments = ProcessInfo.processInfo.arguments
+    static let uiTest = arguments.contains("-AmikaUITest")
     static let uiTestSeeded = arguments.contains("-AmikaUITestNeedsYou")
     static let uiTestEmpty = arguments.contains("-AmikaUITestNeedsYouEmpty")
 
@@ -195,8 +197,10 @@ final class PhoneNeedsYou {
         let shown = list.visible(now: now)
         let changed = shown != items
         items = shown
-        PhonePrivateFiles.write(PrivateFiles.needsYou,
-                                list.items.isEmpty && list.answered.isEmpty ? nil : try? JSONEncoder().encode(list))
+        if !Self.uiTest {
+            PhonePrivateFiles.write(PrivateFiles.needsYou,
+                                    list.items.isEmpty && list.answered.isEmpty ? nil : try? JSONEncoder().encode(list))
+        }
         if changed { pushToWatch(now: now) }
     }
 
