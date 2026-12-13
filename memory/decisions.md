@@ -6122,3 +6122,9 @@ Why: the lead's conditions for phone-meaning's hook-a, as relayed in the cross-s
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7051 tool","2b5c70e6:L7062 tool","2b5c70e6:L7099 agent","2b5c70e6:L7110 tool"],"by":["claude-code"]} -->
+
+## D-473 The spoken 'Forget that' removes only rows tied to the fact by something the store knows; look-alikes stay and are offer
+Lead ruling 2026-12-13, a default the user can reverse: the spoken forget (forgetThread) removes only ties (the fact's key rows, its source turns, facts copying a sentence of those turns, rows whose whole text equals one of the fact's texts after fold). Nothing goes by words unseen. Her line says what went by count and, when word-matched rows stayed, that some lines that seem to say the same stayed and where to choose (Memory's Forget; a needs-you item that opens the sheet at that group if needs-you gives the call). A later question of hers about the thing goes only if it is tied by something the store knows; otherwise it is in the offered group. Judge: the app reviewer's 80 utterances once more (no look-alike gets the closed line: 0 of 40; a spoken forget removes 0 rows about another thing). The sheet's own judge is memory-see's unread blind set 10, once, after the freeze. Also ruled the same day: phone-eval's week count goes uncut (both ports, seeds 1 and 2, on daef3245, labels a to d, d with needs-you's judge at 83f90b21, plus counts of fragments after a rule cut and of doubled done-words); phone-memory fixes VoiceCapture.swift's bindMemory read over Data's bytes as its own sha and sends the Apple-only twins' lines through the lead; speaks-first gets one Compile on its frozen R7 sha after the lead's Mac run is green.
+Why: memory-see asked whether the spoken forget should follow the Forget sheet's structural ruling (D-472); with no sheet, no
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
