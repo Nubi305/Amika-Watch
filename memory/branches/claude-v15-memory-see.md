@@ -455,3 +455,8 @@ Why: the lead, after Compile 49045527626: the sheet tests took about 3 minutes e
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7243 tool","4bb13d23:L7285 agent","4bb13d23:L7294 agent"],"by":["claude-code"]} -->
+
+## F-memory-2324 memory-see e2de36b5: round 4d pushed with [skip ci]; the second Compile waits on the lead
+memory-see round 4d was pushed at e2de36b5 with [skip ci]. Gate green: AmikaCore 2957 tests, check_all rc=0, vectors and forms. Compile 49045527626 failed because on -AmikaSeedMemory the canoe fact's card opens the confirm sheet (heading-2 rows from 'I restore old radios'); LearnedCardSeedTests pins that. The sheet tests now print TIMING lines (about 3 min each, not yet measured where). The lead's head b4edb299 is merged. The second Compile (6-test MemoryUITests probe, including testForgetWithoutUndoStaysForgotten) waits on the lead's approval; the REQUEST.md push waits with it. Not measured: the second Compile and the blind round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
