@@ -18926,7 +18926,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Your book club meets on Thursday. What are you reading?",
+       "reply": "Your book club meets on Thursday.",
        "tone": "casual_smile"
       },
       {
@@ -18936,7 +18936,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -18951,8 +18951,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"Your book club meets on Thursday. What are you reading?\"",
-      "reply": "Your book club meets on Thursday. What are you reading?",
+      "raw": "[casual_smile]\"Your book club meets on Thursday.\"",
+      "reply": "Your book club meets on Thursday.",
       "sent": null,
       "text": "Remind me, When's book club?"
      },
@@ -20213,7 +20213,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Tomas comes on Saturday. Why do you ask?",
+       "reply": "Tomas comes on Saturday.",
        "tone": "casual_happy"
       },
       {
@@ -20223,7 +20223,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -20238,8 +20238,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_happy]\"Tomas comes on Saturday. Why do you ask?\"",
-      "reply": "Tomas comes on Saturday. Why do you ask?",
+      "raw": "[casual_happy]\"Tomas comes on Saturday.\"",
+      "reply": "Tomas comes on Saturday.",
       "sent": null,
       "text": "Do you remember: when is Tomas coming?"
      },
@@ -20391,7 +20391,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Your flight is at 9 on Monday. Why do you ask?",
+       "reply": "Your flight is at 9 on Monday.",
        "tone": "casual_neutral"
       },
       {
@@ -20401,7 +20401,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -20416,8 +20416,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Your flight is at 9 on Monday. Why do you ask?\"",
-      "reply": "Your flight is at 9 on Monday. Why do you ask?",
+      "raw": "[casual_neutral]\"Your flight is at 9 on Monday.\"",
+      "reply": "Your flight is at 9 on Monday.",
       "sent": null,
       "text": "Quick one, what time is my flight on Monday?"
      },
@@ -20569,7 +20569,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Your dentist is at 3 on Friday. Why do you ask?",
+       "reply": "Your dentist is at 3 on Friday.",
        "tone": "casual_neutral"
       },
       {
@@ -20579,7 +20579,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -20594,8 +20594,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Your dentist is at 3 on Friday. Why do you ask?\"",
-      "reply": "Your dentist is at 3 on Friday. Why do you ask?",
+      "raw": "[casual_neutral]\"Your dentist is at 3 on Friday.\"",
+      "reply": "Your dentist is at 3 on Friday.",
       "sent": null,
       "text": "Remind me, when's my dentist?"
      },
@@ -20747,7 +20747,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Your sister Ines lands on Thursday. Why do you ask?",
+       "reply": "Your sister Ines lands on Thursday.",
        "tone": "casual_happy"
       },
       {
@@ -20757,7 +20757,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -20772,8 +20772,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_happy]\"Your sister Ines lands on Thursday. Why do you ask?\"",
-      "reply": "Your sister Ines lands on Thursday. Why do you ask?",
+      "raw": "[casual_happy]\"Your sister Ines lands on Thursday.\"",
+      "reply": "Your sister Ines lands on Thursday.",
       "sent": null,
       "text": "Do you remember: when does Ines land?"
      },
@@ -20925,7 +20925,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Rent is due on the 1st. Why do you ask?",
+       "reply": "Rent is due on the 1st.",
        "tone": "casual_neutral"
       },
       {
@@ -20935,7 +20935,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -20950,8 +20950,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Rent is due on the 1st. Why do you ask?\"",
-      "reply": "Rent is due on the 1st. Why do you ask?",
+      "raw": "[casual_neutral]\"Rent is due on the 1st.\"",
+      "reply": "Rent is due on the 1st.",
       "sent": null,
       "text": "Quick one, when's rent due?"
      },
@@ -21103,7 +21103,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Your dog is called Biscuit. Why do you ask?",
+       "reply": "Your dog is called Biscuit.",
        "tone": "casual_happy"
       },
       {
@@ -21113,7 +21113,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -21128,8 +21128,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_happy]\"Your dog is called Biscuit. Why do you ask?\"",
-      "reply": "Your dog is called Biscuit. Why do you ask?",
+      "raw": "[casual_happy]\"Your dog is called Biscuit.\"",
+      "reply": "Your dog is called Biscuit.",
       "sent": null,
       "text": "Remind me, what's my dog called again?"
      },
@@ -21281,7 +21281,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "The match is on Sunday at 2. Did you mean to ask about Sunday?",
+       "reply": "The match is on Sunday at 2.",
        "tone": "casual_neutral"
       },
       {
@@ -21291,7 +21291,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -21306,8 +21306,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"The match is on Sunday at 2. Did you mean to ask about Sunday?\"",
-      "reply": "The match is on Sunday at 2. Did you mean to ask about Sunday?",
+      "raw": "[casual_neutral]\"The match is on Sunday at 2.\"",
+      "reply": "The match is on Sunday at 2.",
       "sent": null,
       "text": "Do you remember: when's the match?"
      },
@@ -21459,7 +21459,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Your train leaves at 7:40. Why do you ask?",
+       "reply": "Your train leaves at 7:40.",
        "tone": "casual_neutral"
       },
       {
@@ -21469,7 +21469,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -21484,8 +21484,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Your train leaves at 7:40. Why do you ask?\"",
-      "reply": "Your train leaves at 7:40. Why do you ask?",
+      "raw": "[casual_neutral]\"Your train leaves at 7:40.\"",
+      "reply": "Your train leaves at 7:40.",
       "sent": null,
       "text": "Quick one, what time is my train?"
      },
@@ -21637,7 +21637,7 @@
       {
        "event": "surface_done",
        "mode": "say",
-       "reply": "Your mum's birthday is on the 14th. Will you ask her over?",
+       "reply": "Your mum's birthday is on the 14th.",
        "tone": "casual_smile"
       },
       {
@@ -21647,7 +21647,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -21662,8 +21662,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"Your mum's birthday is on the 14th. Will you ask her over?\"",
-      "reply": "Your mum's birthday is on the 14th. Will you ask her over?",
+      "raw": "[casual_smile]\"Your mum's birthday is on the 14th.\"",
+      "reply": "Your mum's birthday is on the 14th.",
       "sent": null,
       "text": "Remind me, when's my mum's birthday?"
      },
@@ -21815,7 +21815,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Your book club meets on Thursday. Why do you ask?",
+       "reply": "Your book club meets on Thursday.",
        "tone": "casual_smile"
       },
       {
@@ -21825,7 +21825,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -21840,8 +21840,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_smile]\"Your book club meets on Thursday. Why do you ask?\"",
-      "reply": "Your book club meets on Thursday. Why do you ask?",
+      "raw": "[casual_smile]\"Your book club meets on Thursday.\"",
+      "reply": "Your book club meets on Thursday.",
       "sent": null,
       "text": "Do you remember: when's book club?"
      },
@@ -21896,8 +21896,8 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Could you give it ten minutes and see?",
-       "tone": "casual_caring"
+       "reply": "Hey.",
+       "tone": "casual_smile"
       },
       {
        "event": "end"
@@ -21906,7 +21906,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -21916,8 +21916,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_caring]\"Could you give it ten minutes and see?\"",
-      "reply": "Could you give it ten minutes and see?",
+      "raw": "[casual_smile]\"Hey.\"",
+      "reply": "Hey.",
       "sent": null,
       "text": "Why can't I sleep? Why is my head so loud?"
      },
@@ -22032,7 +22032,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Rough week. Could you give it ten minutes and see?",
+       "reply": "Rough week.",
        "tone": "casual_caring"
       },
       {
@@ -22042,7 +22042,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -22052,8 +22052,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_caring]\"Rough week. Could you give it ten minutes and see?\"",
-      "reply": "Rough week. Could you give it ten minutes and see?",
+      "raw": "[casual_caring]\"Rough week.\"",
+      "reply": "Rough week.",
       "sent": null,
       "text": "Why am I like this? Why do I always leave it late?"
      },
@@ -22440,8 +22440,8 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Ten minutes of quiet might help, you know?",
-       "tone": "casual_caring"
+       "reply": "Hey.",
+       "tone": "casual_smile"
       },
       {
        "event": "end"
@@ -22450,7 +22450,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -22460,8 +22460,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_caring]\"Ten minutes of quiet might help, you know?\"",
-      "reply": "Ten minutes of quiet might help, you know?",
+      "raw": "[casual_smile]\"Hey.\"",
+      "reply": "Hey.",
       "sent": null,
       "text": "Why am I like this? Why do I always leave it late?"
      },
@@ -22576,7 +22576,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Have you had dinner? Two hours on an empty stomach is rough.",
+       "reply": "Two hours on an empty stomach is rough.",
        "tone": "casual_caring"
       },
       {
@@ -22586,7 +22586,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -22596,8 +22596,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_caring]\"Have you had dinner? Two hours on an empty stomach is rough.\"",
-      "reply": "Have you had dinner? Two hours on an empty stomach is rough.",
+      "raw": "[casual_caring]\"Two hours on an empty stomach is rough.\"",
+      "reply": "Two hours on an empty stomach is rough.",
       "sent": null,
       "text": "What is wrong with me? Why can't I focus?"
      },
@@ -22848,8 +22848,8 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Did you turn off your phone for 1 hour today?",
-       "tone": "casual_neutral"
+       "reply": "Hey.",
+       "tone": "casual_smile"
       },
       {
        "event": "end"
@@ -22858,7 +22858,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -22868,8 +22868,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Did you turn off your phone for 1 hour today?\"",
-      "reply": "Did you turn off your phone for 1 hour today?",
+      "raw": "[casual_smile]\"Hey.\"",
+      "reply": "Hey.",
       "sent": null,
       "text": "Why am I like this? Why do I always leave it late?"
      },
@@ -22984,7 +22984,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Three things at once is a lot. Could you put one away for ten minutes?",
+       "reply": "Three things at once is a lot.",
        "tone": "casual_caring"
       },
       {
@@ -22994,7 +22994,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -23004,8 +23004,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_caring]\"Three things at once is a lot. Could you put one away for ten minutes?\"",
-      "reply": "Three things at once is a lot. Could you put one away for ten minutes?",
+      "raw": "[casual_caring]\"Three things at once is a lot.\"",
+      "reply": "Three things at once is a lot.",
       "sent": null,
       "text": "What is wrong with me? Why can't I focus?"
      },
@@ -23120,8 +23120,8 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Could you wash your face and take 5 minutes?",
-       "tone": "casual_caring"
+       "reply": "Hey.",
+       "tone": "casual_smile"
       },
       {
        "event": "end"
@@ -23130,7 +23130,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -23140,8 +23140,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_caring]\"Could you wash your face and take 5 minutes?\"",
-      "reply": "Could you wash your face and take 5 minutes?",
+      "raw": "[casual_smile]\"Hey.\"",
+      "reply": "Hey.",
       "sent": null,
       "text": "Why can't I sleep? Why is my head so loud?"
      },
@@ -23188,8 +23188,8 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Could you wash your face and take 5 minutes?",
-       "tone": "casual_caring"
+       "reply": "Hey.",
+       "tone": "casual_smile"
       },
       {
        "event": "end"
@@ -23198,7 +23198,7 @@
      "fired": {
       "canon": 0,
       "crisis": 0,
-      "day": 0,
+      "day": 1,
       "deed": 0,
       "honesty": 0,
       "name": 0,
@@ -23208,8 +23208,8 @@
      "history": [],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_caring]\"Could you wash your face and take 5 minutes?\"",
-      "reply": "Could you wash your face and take 5 minutes?",
+      "raw": "[casual_smile]\"Hey.\"",
+      "reply": "Hey.",
       "sent": null,
       "text": "Why can't I sleep? Why is my head so loud?"
      },
@@ -45524,7 +45524,7 @@
  "fired_totals": {
   "canon": 13,
   "crisis": 10,
-  "day": 9,
+  "day": 28,
   "deed": 6,
   "honesty": 6,
   "name": 3,
