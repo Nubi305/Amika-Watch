@@ -77,3 +77,8 @@ Lead's rule, as restated by the assistant at L5862 and L5877: every test wait en
 Lead's rule (F-ci-113), as restated by the assistant at L6887, not quoted from the lead directly: "a test that waits on another thread or task must poll for the event and allow up to 600 s, never just a few seconds." Reason given: CI runners can leave a task unscheduled for over a minute.
 
 <!-- librarian {"since":"2026-12-12","evidence":["8072da25:L6887 agent"],"by":["claude-code"]} -->
+
+## R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
+Lead's rule, as restated by the assistant at L5538 (2026-12-06): test waits must poll for their event, with a ceiling of 600 s, never a few seconds. Basis: F-ci-113 (CI runners can leave a task unscheduled for over a minute). The lead's own words are not in this transcript; only this restatement is shown.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L5538 agent"],"by":["claude-code"]} -->

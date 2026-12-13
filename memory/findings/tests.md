@@ -160,3 +160,40 @@ Compile 49059247519 on ff1604d2 (code 32aa074f; CI simulator, not a phone): test
 The full gate on 1a3c7e0 failed `test_phone_crisis_warmup.py` because its pattern matched text in a code comment. The comment was reworded in 382765e, and the quick gate then passed.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"missed":["2026-12-13 known_failure"],"by":["agent"]} -->
+
+## F-tests-23600 amika-brain's is_an_ai tests fail on the lead's branch at eedb04b
+Three amika-brain tests fail on origin/claude/epic-brown-wgr4lg at eedb04b, outside the crisis code: test_asked_whether_she_is_an_ai_no_streamed_event_carries_a_denial (tests/test_seam_bridge_paths.py), test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial (tests/test_bridge_live.py), and the one in tests/test_brain_protocol.py (asked whether she is an AI, she never denies it). Each failed when run alone with 3 failed, 3 passed. They came in with the lead's merge.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4245 tool","169e526f:L4278 tool","169e526f:L4283 tool"],"by":["claude-code"]} -->
+
+## F-tests-23601 Full AmikaCore debug swift test segfaulted twice in an AmikaSim lab test under load
+A full AmikaCore swift test (check_all) exited with "error: Exited with unexpected signal code 11" after "Bad pointer dereference" in B1aLateResendNoLongerStartsASecondTurn (AmikaSimKit Relay.swift:127, LinkAndRelayTests.swift:147). It passed alone twice with --filter ReviewFindingsInTheLab (4 tests). Treated as a race under parallel load. It has now crashed in two full runs: the check_all run and a plain full swift test run in debug mode.
+Corrected 2026-12-12 by the self-check (L4364, L4348, L4251); it said: "A full AmikaCore swift test (check_all) exited with "error: Exited with unexpected signal code 11" after "Bad pointer dereference" in B1aLateResendNoLongerStartsASecondTurn (AmikaSimKit Relay.swift:127, LinkAndRelayTests.swift:147). It pas…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4251 tool","169e526f:L4255 agent","169e526f:L4356 tool","169e526f:L4360 tool","169e526f:L4364 agent","169e526f:L4348 tool"],"by":["claude-code"]} -->
+
+## F-tests-23602 Bridge full runs fail on /talk 503 when a garbage-collection pause lands in a 1 s timeout test
+On the crisis branch 3 of 5 full Bridge runs failed, each time a different test hit the 503 from /talk at TALK_TIMEOUT_S = 1 (for example tests/test_redteam_bodies.py::test_the_body_still_arrives_whole_for_a_normal_request and tests/test_crisis.py::test_her_reply_is_not_judged, AssertionError). Each test passes alone in about 0.3 s. Cause: generation-2 GC pauses of 0.3 to 1.1 s, about 36 per run. The lead's branch passed 0 of 4 failing runs in the same measurement.
+Unsure (self-check): The note says each failure hit a different test, but the transcript shows the second failing run hit the same test as the first (test_redteam_bodies), and only the third failure was test_crisis. The transcript: "The same Bridge test failed again" (L4858, L4907).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4872 agent","169e526f:L5013 tool","169e526f:L5038 agent","169e526f:L5070 agent","169e526f:L5383 agent","169e526f:L4858 tool","169e526f:L4907 agent"],"by":["claude-code"]} -->
+
+## F-tests-23603 MemoryStoreTests p95 test failed once under a full check_all, and passed alone
+Test "recall and filing with 10,000 facts and 5,000 turns: p95 at most 20 ms each (release build)" recorded an issue at MemoryStoreTests.swift:377:9 in check_all13 (the suite "Her memory on the iPhone: Delete All, import, learn call, speed" also failed). Run alone, MemoryStoreTests passed three times.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L5567 tool","169e526f:L5571 tool"],"by":["claude-code"]} -->
+
+## F-tests-23604 amika-brain test_turn_vectors_are_current fails when recall turns are recorded on a different day
+The test fails with "brain_turns.json is behind the Python brain" (run amika-brain/tools/record_turns.py). Five recall conversations changed because recall turns read the real clock (agent's reading, L5186). It failed on the lead's 136f0f0 and on dcfef11 as well. It passed in check_all 10 (1240 passed) and in check_all 13 (1244 passed); the cause was not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L5137 tool","169e526f:L5151 agent","169e526f:L5186 agent","169e526f:L5195 agent","169e526f:L5392 tool","169e526f:L5565 tool"],"by":["claude-code"]} -->
+
+## F-tests-23605 test_hung_voice_server_still_lets_the_text_out_before_the_timeout passed here before and after the route fix
+tests/test_openamika_live.py::test_hung_voice_server_still_lets_the_text_out_before_the_timeout took 2.02 to 2.22 s here against its 2.5 s bound, both before and after the round 8 load fix, and also pinned to one core with taskset. It loads the screen only when models/crisis-screen/<revision> is linked to the screen folder (a symlink in the git-ignored amika-watch-bridge/models/), and it still passed 5 of 5 with the link. The lead's failure (5 to 6 s) was not reproduced here.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L8903 tool","169e526f:L8921 agent","169e526f:L8930 agent","169e526f:L8936 tool","169e526f:L8982 tool"],"by":["claude-code"]} -->
+
+## F-tests-23606 A learn measurement waiting on the store's turn count never ends
+The wait in tests/test_crisis_learn_measure.py on store.counts()['turns'] timed out at 600 s: the store keeps only its newest turns (keep_turns), so the count stops growing. Count the add_turn calls instead, which the test now does.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11536 tool","169e526f:L11544 agent","169e526f:L11578 tool"],"by":["claude-code"]} -->

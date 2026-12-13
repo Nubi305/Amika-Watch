@@ -129,11 +129,6 @@ Tried: curl -sS -o /dev/null -w "%{http_code}\n" https://ollama.com/install.sh. 
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L523 tool","01e77706:L533 agent","01e77706:L534 tool","01e77706:L541 agent","01e77706:L542 agent","01e77706:L546 agent"],"by":["claude-code"]} -->
 
-## F-tools-31 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
-Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in the foreground hit the 600000 ms Bash timeout; the tool moved it to background task blysg3acv and said not to start a second copy. Read its output file with Read, or wait for the notice, rather than starting another run.
-
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L715 agent","01e77706:L719 tool","01e77706:L721 agent"],"missed":["2026-12-05 known_failure"],"by":["claude-code"]} -->
-
 ## F-tools-32 Monitor tool needs description and timeout_ms; load its schema first
 A Monitor call without description failed: "The required parameter `description` is missing". The schema was not loaded, so the call was rejected. Fix: call ToolSearch with query select:Monitor first, then call Monitor with description and timeout_ms (the required fields) and command or ws.
 
@@ -588,3 +583,25 @@ A Monitor call with timeout_ms 7200000 was refused: "timeout_ms must be ≤ 3600
 `column` is not installed on this Linux PC: `/bin/bash: line 1: column: command not found`. Format sorted timing tables with awk instead.
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2982 tool","119471bb:L2985 agent"],"by":["claude-code"]} -->
+
+## F-tools-23600 Pause a background training job while a check runs
+Pause the training process with `kill -STOP` so the check has the CPU, and resume with `kill -CONT` (found with pgrep -f on train_crisis_screen.py, piped to xargs).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4838 agent","169e526f:L5200 agent"],"by":["claude-code"]} -->
+
+## F-tools-23601 A machine restart stops background training
+The sandbox machine restarted (uptime 57 minutes at L5413) and the training run c2 was gone (ps showed no train_crisis_screen process). The scratchpad files survived that restart and the run was restarted from scratch. Scratchpad files do not always survive: after a later container restart the real phone crisis file in the scratchpad was gone (L10469) and had to be rebuilt with the export tool (see the phone finding on phone-meaning's files).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L5409 agent","169e526f:L5413 agent","169e526f:L10469 agent"],"by":["claude-code"]} -->
+
+## F-tools-23602 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
+Replaces F-tools-31.
+
+Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in the foreground hit the 600000 ms Bash timeout; the tool moved it to background task blysg3acv and said not to start a second copy. Read its output file with Read, or wait for the notice, rather than starting another run. Also: a foreground run wrapped as `timeout 590` or `timeout 595` ended with exit 124 and was cut off (L9141, L9363). A run started in the background with nohup and polled from its log in a loop under 600 s finished (L9366, L9368).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9141 agent","169e526f:L9143 tool","169e526f:L9363 agent","169e526f:L9364 tool","169e526f:L9366 agent","169e526f:L9368 agent"],"by":["claude-code"]} -->
+
+## F-tools-23603 context-librarian cli save has no --type flag; use the save_note tool
+node .context-librarian/cli.mjs save --type finding ... (unverified) failed with unknown flag --type for save; see \ (unverified)node .context-librarian/cli.mjs save --help\``. What worked: the context-librarian save_note tool with kind, topic, title and body.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10215 tool","169e526f:L10225 tool"],"by":["claude-code"]} -->

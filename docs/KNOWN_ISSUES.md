@@ -395,16 +395,18 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Delete All or its time drops it later, no tell comes and the cover does not show the card again. Typed words
   refused during Delete All make no tell: their card is Delete All's notice, drawn in Chat's composer only. Not measured on a real iPhone.
 - **Crisis: what a flagged message leaves behind** (read from the code on 2026-12-12; nothing run on a device).
-  On the iPhone she learns nothing from a message the crisis screening flags. **With a Mac paired this is only
-  partly true today:** her brain on the Mac learns nothing from a message the phrase list flags on its own (fixed on
-  this date), but a message flagged only by the screening model, by the guard or together with the turn before is
-  still learned from there, because that verdict arrives after her brain has filed the turn (found by crisis-reach
-  reading the fix; `bridge/app.py`, `bridge/streaming.py`, `Screening.finish()`). The fix in progress: her brain on
-  the Mac holds back all learning from a turn until the screening's final verdict arrives, and learns nothing if it
-  is flagged or never arrives. Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
+  She learns nothing from a message the crisis screening flags on the iPhone. On the Mac that holds only when the
+  phrases flag the message on its own: a card from the screen's model, the guard or the pair arrives after her
+  brain has kept the turn (the mark it reads is built before her reply), so the Mac's brain still learns from that
+  message, and it has no take-back (the iPhone has one). The fix in progress: her brain on the Mac holds back all
+  learning from a turn until the screening's final verdict arrives, and learns nothing if it is flagged or never
+  arrives. Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
   waiting for a Mac, the Bridge's chat history. So she can bring them back in a later answer ("you said ..."), and
   they are in a "Keep her memory" file. Our Story does not quote a line the screening flags when the page is
-  written; a turn flagged only together with the turn before it is read on its own there and can still be quoted.
+  written; each line is read alone and with their lines just before and after it (the same conversation, within 10
+  minutes), and when a pair flags neither half is quoted. The other half is looked up in all of their kept chat
+  history (500 lines at most), across midnight and across the page's end; a line whose other half is no longer kept
+  is read without it. Quick Ideas are read one at a time, never paired. Checked by tests with made-up lines only.
   Whether the words are removed when the conversation ends is the person's choice and is open
   (docs/drafts/PRIVACY_phone_first.md, OPEN 1). Builds before this date say "Nothing about it is saved." in
   Settings > Crisis support; that sentence was not true of the words.

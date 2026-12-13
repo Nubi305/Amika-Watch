@@ -840,3 +840,35 @@ Passing `gate:` before `expectedSHA256:` in a MeaningEncoder call fails to compi
 On this Linux PC (Swift 6.2.4, debug) the full AmikaCore suite on 1d4c001 passed: 2931 tests in 534 suites, after 82.203 seconds. The same check on the lead's commit 8ee4d96, run in a git worktree, passed 2886 tests in 523 suites, after 106.806 seconds. Newer than the 1234-test count in F-build-03.
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L3025 tool","119471bb:L3030 tool","119471bb:L3037 agent"],"by":["claude-code"]} -->
+
+## F-build-23601 AmikaCore full swift test on this Linux PC
+Replaces F-build-03.
+
+Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. Do not edit a test file while the run builds: it ends with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`; wait for the run to end, then run it again. Also do not run git stash or git stash pop while a background swift build runs: the same error came from `CrisisScreenTokenizer.swift` after a stash pop (L3718, L3760). A filter with an alternation (`Head turn cap|AliveManifest`) ran only the AliveManifest suite; use the type name instead (`HeadTurnCapTests` ran its 6 tests and passed). The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L3718 agent","169e526f:L3760 tool"],"by":["claude-code"]} -->
+
+## F-build-23602 PyTorch CPU index unreachable here; PyPI torch works for training
+On this Linux PC the PyTorch CPU wheel index (download.pytorch.org) could not be reached: the install failed with "ERROR: Could not find a version that satisfies the requirement torch (from versions: none)". PyPI's torch installed instead: torch 2.15.0+cu132 with transformers 5.26.0 in the scratchpad venv tv. The trainer also needs scipy (train_crisis_screen imports it, ModuleNotFoundError: No module named 'scipy').
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4085 tool","169e526f:L4094 agent","169e526f:L4095 tool","169e526f:L4130 tool"],"by":["claude-code"]} -->
+
+## F-build-23603 The Bridge venv has no torch; training runs in the scratchpad venv tv
+Running tools/train_crisis_screen.py with the Bridge venv fails: `ModuleNotFoundError: No module named 'torch'` (train_crisis_screen.py line 176, import torch). Worked: the scratchpad venv tv (torch 2.15.0+cu132, transformers 5.26.0) under the session scratchpad.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L7425 tool","169e526f:L7442 tool"],"by":["claude-code"]} -->
+
+## F-build-23604 Running swift test -c release -Xswiftc -enable-testing with CRISISSCREENFILE set to the old…
+Running `swift test -c release -Xswiftc -enable-testing` with CRISIS_SCREEN_FILE set to the old pre-round-7 file and the old answers failed: "✘ Test run with 5 tests in 5 suites failed after 1833.499 seconds with 281 issues." Filtered to CrisisScreenParityTests/everyLineIsDecidedAsTheBridgeDecidesIt, the same file passed: 366 lines, 0 decisions differ, largest P(card) difference 0.0009. The cause of the other failures was not checked.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L8575 tool","169e526f:L8578 agent","169e526f:L8583 tool"],"by":["claude-code"]} -->
+
+## F-build-23605 Training round 9 with the Bridge venv fails again: no torch
+Running /tmp/claude-0/s/578307323653/scratchpad/r9/train9.py with the Bridge .venv/bin/python failed: ModuleNotFoundError: No module named 'torch'. Worked: the scratchpad venv /tmp/claude-0/s/578307323653/scratchpad/tv/bin/python.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9874 agent","169e526f:L9876 agent","169e526f:L9881 agent"],"by":["claude-code"]} -->
+
+## F-build-23606 git revert of 043f1cb4 conflicts in docs/CRISIS.md
+`git revert --no-edit 043f1cb4` stopped with a conflict in docs/CRISIS.md (hint: "git revert --continue"). The conflicting text was the Mac sentence about the screen's model, guard or pair (`Screening.finish`) and the journal-fixes paragraph (`journal.py` `_quotable`). Resolved by putting back the Mac sentence from before (d) and keeping the journal text. Revert then finished as c844f009.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12066 tool","169e526f:L12069 agent","169e526f:L12077 agent","169e526f:L12081 agent"],"by":["claude-code"]} -->

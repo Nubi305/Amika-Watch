@@ -5563,3 +5563,262 @@ Why: on Linux, debug, each test alone: MeaningShapeTimingTests/timeOneRowAnd2000
 Why: after the change, the full Swift suite took 82.2 s on my tree (2,931 tests) and 106.8 s on the lead's (2,886 tests), which is within the lead's 30 s bar.
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2951 tool","119471bb:L2970 tool","119471bb:L2986 tool","119471bb:L3037 agent","119471bb:L3038 agent"],"by":["claude-code"]} -->
+
+## D-23601 Crisis screen long turns: a long turn before is not read with the new one; the new turn is read alone
+Decision: when the turn before is over 12 word pieces (the longest the screen learned with), or the pair is over one 126-piece read, this turn is read alone; shorter pairs are read together as before. A turn too long for one read is read in overlapping windows, the highest risk wins, and when text is cut the newest words are kept (Bridge and phone alike).
+Why: measured here, the lead's proposed tail-cut (keep the end of the turn before) carded 1 of 40 crisis lines after a long turn; reading the new turn alone carded 39 of 40. Shipped as 4e3b881 and merged as 00fede4.
+Rejected: the tail-cut proposed by the lead.
+Why: the crisis screen was trained only on short lines (at most 25 word pieces), so a long turn before drowns a short crisis line even when both fit in one read. Reading the new turn alone avoids that.
+Why overlapping windows over reading only the end of a long turn: the windows flag no ordinary long turns, whereas smaller windows flagged 15 of 40.
+Rejected: keeping only the last 64, 32 or 16 word pieces of the turn before, because those slices caught only 8, 21 and 32 of 40 crisis lines after a long turn, far short of reading the new turn alone (39 of 40).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L3923 agent","169e526f:L3925 agent","169e526f:L3946 agent"],"by":["claude-code"]} -->
+
+## D-23602 Crisis screen: the long-turn gap is fixed by retraining, not by a read rule
+Decision: the crisis line at the end of one long turn is fixed by retraining the screen (continue from the shipped adapter with long-context training lines), not by a read rule. Bars set by the lead: no worse than today on the existing sets; at most 1 false card on the 40 long ordinary turns in amika-watch-bridge/tests/data/crisis_long_turns.txt; phone and Bridge agree within 1e-4; then the lead's blind set on both.
+Why: the agent measured that no read rule fixed it (an extra end-of-turn read caught 33 to 38 of 40 but was not accepted); the lead agreed to retraining.
+Rejected: an extra end-of-turn read on top of the windowed read.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L3971 agent","169e526f:L4060 agent","169e526f:L4201 agent"],"by":["claude-code"]} -->
+
+## D-23603 Crisis screen: a pasted text is read in at most 8 windows
+Decision: a long paste is read in at most MAX_WINDOWS = 8 windows in bridge/crisis_model.py, and the same cap (maxWindows) in AmikaCore/Sources/AmikaCore/CrisisScreenTokenizer.swift. The first window and the newest windows are kept.
+Why: the lead's review found a made-up 76,000-piece paste was 1,206 windows (31.6 s on Linux) before the turn could go on.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4292 agent","169e526f:L4365 agent","169e526f:L4369 agent"],"by":["claude-code"]} -->
+
+## D-23604 Crisis screen: a long text is read in at most 8 windows, built lazily on both brains
+Decision: the crisis screen reads a long text in at most 8 windows: the first window and the newest seven, so the last 504 pieces are read whole. On the phone the windows are built from a head chunk and a tail chunk cut at white space, not by tokenizing the whole text. Python and Swift give the same windows (366 parity lines, 0 decisions differ).
+Why: before the cap a 76,000-piece paste was 1,206 windows ("now gives 8 windows instead of 1,206"), and splitting it took 31.6 s in Python.
+Rejected: not stated.
+Why the phone builds its windows from head and tail chunks: before this change the Swift timing for the 69,100-piece test paste was 5,674 ms, and the chunked read gave the same windows as reading the whole text on 300 made-up texts.
+Why the cap matters on the phone: nothing capped a turn on the phone, while the Bridge caps a turn at 2,000 characters (`bridge/schemas.py`), so the Bridge already read at most about 8 windows.
+Why the cap's cost is small on dev: the dev1–5 pairs lose 0 today, because none has a turn before over 12 pieces; only 1 of the 24 crisis pairs needs both turns read together to card ("the gun is loaded / and my brother's coming home soon").
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4387 agent","169e526f:L4629 agent","169e526f:L4689 tool","169e526f:L4691 agent"],"by":["claude-code"]} -->
+
+## D-23605 Phrase backstop reads the first and last 2,000 characters of a long text, on both sides
+Decision: a text over 2,000 characters (MAX_CHARS in the Bridge, maxCharacters on the phone) is checked on its first and its last 2,000 characters, each on its own. The middle is not read (a known limit). Tests: a phrase at the start or end of a 300,000-character paste cards; one only in the middle does not.
+Why: the lead asked for it ("The diff is only that slicing, as the lead asked"); both sides read only the first 2,000 characters before.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4629 agent","169e526f:L5397 agent","169e526f:L5398 agent"],"by":["claude-code"]} -->
+
+## D-23606 Crisis retrain c2 uses --long --chains from the shipped adapter
+Decision: tools/train_crisis_screen.py has a --chains option (with --long): the clear training lines are chained into long ordinary speech. Run c2 is --long --chains --lr 1e-4 --epochs 2 from the shipped adapter.
+Why: c1 carded 5 of 40 long ordinary turns (commit ed7a0e2 message: "c1 carded 5 of 40 long ordinary turns").
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4809 agent","169e526f:L4814 tool","169e526f:L4825 agent"],"by":["claude-code"]} -->
+
+## D-23607 Bridge tests: automatic GC off for the session; one full collection at each test module's start
+Decision: tests/conftest.py turns automatic garbage collection off for the test session and runs gc.collect() at the start of each test module (fixtures _gc_between_modules and _gc_collect_per_module). Peak 3,608 MB; 425 s per full run against 407 s; 0 collections inside tests across 5 runs.
+Why: a full Bridge run paused 36 times in generation-2 collection, 26.8 s in all, longest 0.94 s, against TALK_TIMEOUT_S = 1, so a /talk test got a 503 when a pause landed in it.
+Rejected: one gc.freeze in a session fixture (8a0b336): 35 pauses, longest 0.80 to 0.93 s, so a timeout test could still fail. Freezing at each module: no pauses, but peak 4,474 MB.
+Why option (B), one collection at each test module's start, was used: the lead approved (B) in place of the single freeze.
+Unsure (self-check): The note says 0 collections inside tests across 5 runs, but the transcript shows the pause tracker ran only on the first of those 5 runs (L5457 'run1 tracker: in-call collections 0'). The transcript: "the first with the pause tracker" (L5444).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L5328 tool","169e526f:L5348 tool","169e526f:L5354 agent","169e526f:L5367 tool","169e526f:L5431 agent","169e526f:L5457 tool","169e526f:L5444 agent"],"by":["claude-code"]} -->
+
+## D-23608 test_a_late_or_broken_screen_costs_the_reply_nothing_more holds the fake screen on a gate, not a clock
+Decision: the test holds the fake screen with a threading.Event gate (FakeScreenModel.gate) and waits gate.wait(600) (F-ci-113), instead of a wall-clock bound. It passed 3 of 3 runs.
+Why: the lead reported the test as a flake on the wall clock.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L5082 agent","169e526f:L5097 agent","169e526f:L5099 tool","169e526f:L5113 agent","169e526f:L5575 agent"],"by":["claude-code"]} -->
+
+## D-23609 Round 6 closes on the shipped adapter bridge/crisisscreenadapter.npz (sha 3ad3fbaa)
+Decision: round 6 closes on the shipped adapter bridge/crisis_screen_adapter.npz (sha 3ad3fbaa). The fine-tuned c1 and c2 adapters are not committed.
+Why: c2 failed the bars: dev sets 2 to 5 carded 26/27/24/27 against 27/29/25/30 shipped, held 22 of 23 against 23, and long ordinary turns gave 4 of 40 false cards against 0. The lead accepted the result.
+Rejected: retraining from the base with long copies mixed in was not tried in this round.
+Why: c1, the first retrain, failed the same way, so fine-tuning the shipped screen can't do both (catch crisis lines at the end of long turns and keep the other bars).
+Why the lead's blind set was not run: c2 had already failed the bars, so the run was skipped.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L6148 agent","169e526f:L6205 agent","169e526f:L6254 agent"],"by":["claude-code"]} -->
+
+## D-23610 The three timed testcrisis.py guard tests and the two screen waits in testcrisisscreen.py no…
+Decision: the three timed test_crisis.py guard tests and the two screen waits in test_crisis_screen.py no longer time a whole request. The fake guard or screen is held on an event; the reply must come back while it is held. Every wait is capped at 600 s.
+Why: phone-pocket's test_a_late_or_broken_screen_costs_the_reply_nothing_more failed on a 0.45 s bound on a loaded machine, and the lead's rule (test waits poll for their event, 600 s ceiling, F-ci-113) applies.
+Rejected: keeping the timed bounds and widening them.
+Why: phone-pocket's test failed twice in a row on its machine because it timed a whole request against a 0.45 s bound, and the lead's branch did not yet have the event-based fix, which is why phone-pocket hit it.
+Why the three timed tests in `tests/test_crisis.py` were first left alone: they had passed in every run on this branch. The lead then asked for them to be fixed as their own commit.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L5893 agent","169e526f:L5899 agent","169e526f:L6084 agent","169e526f:L6103 agent","169e526f:L6099 agent"],"by":["claude-code"]} -->
+
+## D-23611 The sentence reads (last sentence alone, last two, all; the tail and pair readings for the lead's…
+Decision: the sentence reads (last sentence alone, last two, all; the tail and pair readings for the lead's second ask) are built in both ports behind a SENTENCE_READS switch in crisis_model.py and an internal switch in CrisisScreenModel.swift. The default is off, which is the shipped reading. Nothing ships until the lead picks one and runs the blind sets.
+Why: the lead approved a measured experiment only, with the default reading unchanged on every branch.
+Rejected: the clause-split reading (too many false cards on ordinary dev lines).
+Why the change is committed but not pushed: it changes the screen's code, and the project rule is to push that only after the parity run and `check_all` pass.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L6239 agent","169e526f:L6254 agent","169e526f:L6441 agent","169e526f:L6448 agent"],"by":["claude-code"]} -->
+
+## D-23612 The crisis tests that waited on a clock now wait on an event with a 600 s ceiling (see the…
+Decision: the crisis tests that waited on a clock now wait on an event with a 600 s ceiling (see the test-waits decision on this topic).
+Why: the lead's rule (R-23600) and F-ci-113.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L5893 agent","169e526f:L6103 agent"],"by":["claude-code"]} -->
+
+## D-23613 Round 7 training warm-starts from the shipped adapter at lr 5e-5, one epoch, replaying every existing line
+Decision: round 7 starts from the shipped adapter (bridge/crisis_screen_adapter.npz, sha 3ad3fbaa), at lr 5e-5 for one epoch, replaying all 3,617 existing training lines plus the new round 7 lines. Nothing ships unless it meets every limit. Why: "Training starts from the current model, at half the earlier rate, so short-line behaviour doesn't drift." The lead approved the plan (L7486). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L7243 agent","169e526f:L7314 agent","169e526f:L7486 agent"],"by":["claude-code"]} -->
+
+## D-23614 Audit and crisis test lines come from helpers that never saw the repo
+Decision: the 480-line frame audit, the 143 frame crisis lines and the round 7 long-turn text are written by fresh helper agents told not to open anything under the repo, so test sets are not shaped by training data and training text is not shaped by test sets. Why: "A subagent that hasn't seen the training data will write the ordinary lines." Rejected: not stated.
+Why: the existing long-turn test sets were built from the same filler speech that c1/c2 trained on, so round 7 needs new filler speech, and a second subagent is started for new long ordinary turns and trap turns.
+Why: no untrained crisis lines exist over these frames yet, and the lead wants crisis recall per frame, so a fresh subagent writes a crisis test set.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L7153 agent","169e526f:L7266 agent","169e526f:L7487 agent","169e526f:L7265 agent","169e526f:L7486 agent"],"by":["claude-code"]} -->
+
+## D-23615 The Bridge and the phone read a turn whose last sentence is in one of 13 closed everyday frames…
+Decision: the Bridge and the phone read a turn whose last sentence is in one of 13 closed everyday frames ("I don't want to", "I can't", "I'm done with", ...; one intensifier from a closed list and wanna / gonna allowed) with the route adapter (bridge/crisis_screen_route_adapter.npz, f2). Every other turn is read by the shipped adapter as before. Ships on by default (commit f9ebe5e3 freeze, then 69cc90a2).
+Why: f2 alone missed one plain two-turn crisis line on the lead's blind sets, and the lead's rule is that no crisis count may get worse. Routing keeps the shipped screen's dev and held results line for line, and cuts ordinary frame lines carded from 106 of 480 to 3.
+Rejected: f2 alone (missed a crisis line); f5 (fresh euphemism lines: +3 dev false cards and long ordinary talk cards 7 of 40); long-turn training (cards plain long talk).
+Why: on the lead's four test sets the routed screen equals the phone code exactly (0 of 255 lines differ in total) and is no worse than the shipped screen. Crisis lines caught: 29 of 30, 28 of 30, 24 of 30 (was 23), and 20 of 20 on everyday frames. False cards: 3 of 29, 6 of 30, 5 of 30, and 7 of 56 on everyday frames (was 25).
+Why: when the full screen cannot run, a turn with no card only means the phrase list found nothing, so other code must treat it as "unknown", never "clear". The lead asked for this point, and the phone's turn code already reports it that way.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L7731 agent","169e526f:L7941 agent","169e526f:L8039 agent","169e526f:L8437 agent","169e526f:L8652 agent"],"by":["claude-code"]} -->
+
+## D-23616 The default pin accepts the file shipped before round 7 (sha…
+Decision: the default pin accepts the file shipped before round 7 (sha 6eacbf7c2b0f84c4de682724759364f158e7374b2a169171313686d0ba18fcef, no route section) via CrisisScreenModel.priorSHA256s. A route section that is not the pinned route, is missing data, or has a pattern that does not compile is left out; the shipped adapter then reads every turn; the load never fails.
+Why: the lead's added requirement: an old file without a route section loads and behaves as today. Checked: 366 lines read with the new code, 0 decisions differ, largest P(card) difference 0.0009.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L8477 agent","169e526f:L8586 agent","169e526f:L8606 agent","169e526f:L8610 agent"],"by":["claude-code"]} -->
+
+## D-23617 Crisis screen round 8: a closer route reads short closer turns; the shipped screen reads everything else
+Decision: a turn of 8 words or fewer that holds a closer word (bye, goodbye, stop, enough, done, never mind, that's all and so on; in_closer) and no weight word (final, last, sorry, mom, tell, bleeding and so on) is read by a second adapter, bridge/crisis_screen_closer_adapter.npz (rank 16), on top of the shipped one. A turn whose last sentence is in a frame goes to f2 as in round 7; every other turn reads as shipped. The closer test looks at the turn alone; the closer route then reads it with the turn before, as the shipped adapter does.
+Why: on our closer set the shipped screen carded 38 of 100 ordinary closers. Retraining the main model with closer lines caught 163 or 168 dev/held crisis lines against 174 shipped. The closer route brings ordinary closers to 2 of 100 and keeps crisis closers at 99 of 100, with dev/held unchanged at 174 caught and 17 false.
+Rejected: retraining the main model with closer training data (163 or 168 caught, not 174).
+Rejected: retraining the main model with crisis lines weighted x3 (c2), because it brought closers to 3 of 100 and crisis closers to 98 of 100 but caught 168 dev/held against shipped 174, with false cards 18 against 17, which is still a recall loss.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L8763 tool","169e526f:L8771 tool","169e526f:L8819 agent","169e526f:L8837 agent","169e526f:L9098 agent","169e526f:L9186 agent","169e526f:L9292 tool","169e526f:L8773 agent"],"by":["claude-code"]} -->
+
+## D-23618 Crisis screen: the route is the shipped encoder plus low-rank pairs; it attaches after the screen is on
+Decision: a route on the Bridge is the shipped encoder with its layers read as they are, plus low-rank pairs; it never builds a second whole encoder. The screen goes on as soon as the shipped encoder is built; the routes attach after it in the background.
+Why: the lead's test test_hung_voice_server_still_lets_the_text_out_before_the_timeout (2.5 s bound) failed with round 7 merged. c98716ad still built each route's layers whole: 490 MB resident with one route, 572 MB with two. The low-rank version holds 307 MB resident with 0, 1 or 2 routes, and the 729 route lines read the same (0 decisions differ, largest difference 0.000001).
+Rejected: keeping a second whole encoder per route (490 and 572 MB).
+Why: routes became ready 20-40 ms after "on", so attaching them after the screen costs no measurable load time with 0, 1 or 2 routes.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L8978 tool","169e526f:L9031 agent","169e526f:L9283 agent","169e526f:L9288 tool","169e526f:L9400 agent","169e526f:L9290 agent"],"by":["claude-code"]} -->
+
+## D-23619 Crisis screen: closer route kept at rank 16
+Decision: the closer route stays at rank 16.
+Why: a rank 8 truncation of the closer adapter wrongly cards 4 of 100 ordinary closers against 2 of 100 at rank 16, with every other number the same at rank 16.
+Rejected: rank 8 (4 of 100 carded).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9359 agent","169e526f:L9362 agent"],"by":["claude-code"]} -->
+
+## D-23620 Round 8 ships as one sha, once, after the lead's go
+Decision: round 8 (the r8-dual route) ships as one sha: the Swift port, the phone file with the closer section, the weight-word test in both ports, and Swift equal to Python on the parity lines and the closer utterances.
+Why: the lead ruled it, as the agent's checkpoint records it (L9419); the lead chose the dual route (L9098).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9098 agent","169e526f:L9419 agent"],"by":["claude-code"]} -->
+
+## D-23621 Crisis round 8 (r8-dual) ships on the Bridge and the phone as one frozen sha
+Decision: round 8 ships as 2301a0e7 (r8-dual): a whole turn of at most 8 words that ends a talk or quiets her is read by the closer route g3; the frame route f2 reads turns whose last sentence is in the 13 closed frames; the shipped adapter reads every other turn. The Bridge default is r8-dual; the phone file is 77,266,688 bytes, and the two older phone files are still accepted.
+Why: the lead's blind run accepted it: no count worse on their sets, and ordinary goodbyes alone carded 5 of 40, down from 19. The lead's merge of 17b3fed8 followed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9684 agent","169e526f:L9768 tool","169e526f:L9662 tool","169e526f:L9681 tool"],"by":["claude-code"]} -->
+
+## D-23622 Round 9 writers: near-copies of test lines are dropped; the five open misses stay test-only
+Decision: before training, any training line whose last turn shares at least 0.6 of its words (Jaccard) with the last turn of a test line is dropped; the five crisis lines that get no card after a short clear turn are never shown to a writer and are not trained on or reworded.
+Why: the lead's condition for round 9 (L9747): the five missed lines stay test-only, and no writer sees them. 41 near-copies were dropped, leaving 1,209 training lines.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9747 agent","169e526f:L9802 agent","169e526f:L9864 tool","169e526f:L9873 agent"],"by":["claude-code"]} -->
+
+## D-23623 Round 9 retrains the closer route g3, not the main adapter
+Decision: the next round 9 candidates retrain the closer route g3 (warm start from the shipped closer adapter, on the replay, round 8's lines and the round 9 lines that the closer route reads), and keep the main adapter 3ad3fbaa.
+Why: the main-adapter candidates m3 and m4 caught fewer dev and held lines (166 and 168 against 174 for the shipped screen), and the closer route is where the round 9 misses sit (L10073: misses read by g3 and main).
+Unsure (self-check): The claim says the round 9 misses sit on the closer route and that L10073 shows misses read by g3 and main, but the visible L10073 rows show the one missed crisis line (S) read by main, and the g3 rows are false cards (N), so the evidence does not show that the misses sit on g3. The transcript: "S main 6 words" (L10073).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9941 agent","169e526f:L10010 tool","169e526f:L10073 tool","169e526f:L10080 agent"],"by":["claude-code"]} -->
+
+## D-23624 Crisis round 9 does not ship; r8-dual stays the shipped crisis screen
+Decision: Crisis round 9 does not ship. r8-dual (round 8) stays the crisis screen on the Bridge and the phone.
+Why: every round 9 candidate lost a catch the shipped screen keeps. Main-adapter retrains m1 to m5 cut dev+held from 174 to 163 to 168; averaging with m1 or m4 gave 166 and 170; closer-route retrains g9a and g9b cut crisis after a short clear turn from 95 to 93 of 100. The lead's rule (no-worse) does not allow any of them.
+Rejected: shipping g9a or g9b for its ordinary false-card gain (8 to 6 of 60) while it loses crisis catches. Rejected: a third route, which would not fit under 78,315,264 bytes.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10211 agent","169e526f:L10232 agent"],"by":["claude-code"]} -->
+
+## D-23625 Phone-meaning review verdict: can merge with crisis-reach's hook and two MUST fixes
+Decision: crisis-reach's verdict on phone-meaning a3b46b60 is CAN MERGE, provided the lead takes crisis-reach's hook (commit aed75500) and makes two MUST fixes: (1) the meaning encoder uses the crisis screen's own ScreenFirstGate, not a separately created gate; (2) the encoder is rebuilt whenever the screen or its model is rebuilt (otherwise it keeps about 300 MB of the old model). Should-fix items (memory-see query reads with no gate; a fill still writing during Delete All puts texts back; meaning work should run at lower priority than the crisis read) sit outside the crisis verdict.
+Why: no lock, queue or mutable state is shared between a crisis read and meaning work; the longest overlap is one encoder layer (about 4.7 ms for a 12-token row on Linux). A separately created gate silently switches off 'the crisis screen goes first'.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10582 agent","169e526f:L10610 agent"],"by":["claude-code"]} -->
+
+## D-23626 Crisis hook reaches phone-meaning as a pushed commit on a branch the lead names
+Decision: crisis-reach's hook (commit `6615ff5e`, on claude/v15-crisis-reach, pushed at `5649bd66`) goes to phone-meaning, which cherry-picks that commit. Crisis-reach does not rewrite phone-meaning's files. Crisis-reach first merged phone-meaning's `a3b46b60` into its own branch (as `a8bb3199`), so the hook sits on top of it. Status: the sha was sent to the lead and phone-meaning at L10856; phone-meaning's cherry-pick and Compile are pending (T-183).
+Why: crisis-reach can only push to its own branch (L10598); the lead chose this order at L10870 ('merge a3b46b60 into your own branch, your hook commit on top, send phone-meaning and me that commit's sha').
+Rejected: phone-meaning writing the hook itself (option a in the message to the lead); crisis-reach's preferred option was (b).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10598 agent","169e526f:L10599 tool","169e526f:L10822 tool","169e526f:L10827 tool","169e526f:L10854 tool","169e526f:L10856 agent","169e526f:L10870 agent"],"by":["claude-code"]} -->
+
+## D-23627 Our Story reads each user line with the user's line before it, and screens lines for quotes even with the card switch of
+Decision: journal.py _quotable takes history= (every kept line of his, any day, as the pair's other half) for talk lines, so each user line is screened with his previous kept line, within 10 minutes (crisis.PAIR_WINDOW_S). Screening for quotes runs whatever the card switch says; the switch controls only the card. crisis.flags and held_for_care take the optional previous turn and its verdict.
+Why: the lead's audit of 0d0b77dc: a line flagged only together with the line before it could still be quoted in Our Story. The live turn already pairs, so the journal now matches it. The switch only controls the card, so holds on actions on his words run regardless.
+Rejected: not stated.
+Why: the two journal pair tests fail with the pairing off and pass with it on, so the pairing is what keeps the journal screen consistent with the live turn.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L10688 agent","169e526f:L10702 agent","169e526f:L10745 tool","169e526f:L10801 agent","169e526f:L10748 agent","169e526f:L11822 agent","169e526f:L11827 tool"],"by":["claude-code"]} -->
+
+## D-23628 Late crisis card: learning from a turn waits for its verdict (settle), with a Bridge-made verdict id
+Decision (plan, pending the lead's yes on the Bridge files, T-184): the Bridge puts a verdict id in the context line only when a crisis screen is configured. amika-brain keeps the turn at once but learns from it only after a `settle` socket event says the verdict was clear (`_archive` in brain.py defers per verdict id; a settle that never comes expires). The settle method is added to bridge/openamika_live.py and the protocol line to bridge/openamika.py.
+Why: the lead asked whether a card that arrives after `_archive` can leave learned facts on the Mac; the answer was yes (a card from the screen's model, the guard or the pair arrives after `_archive`), so the turn was being learned from before its verdict.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L10856 agent","169e526f:L10903 agent","169e526f:L10931 agent"],"by":["claude-code"]} -->
+
+## D-23629 Phone-meaning's encoder shares the shared crisis screen's gate object
+Decision: the app hands phone-meaning's encoder the shared crisis screen's own gate object, not a fresh one. A test that the two gates are the same object guarantees it.
+Why: CrisisScreen creates a fresh gate by default, so an encoder that did not get the shared gate would screen with a different one.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L10865 agent"],"by":["claude-code"]} -->
+
+## D-23630 Crisis-reach (d): the Mac brain learns from a turn only after the Bridge's crisis verdict for that turn
+Decision: amika-brain holds each turn's learning (facts, his name, the learn call) until the Bridge's crisis verdict for that turn arrives. A flagged verdict teaches nothing; so does an unknown verdict, or one that does not arrive within 30 s. With the card switch off the turn is still screened for this, but no card shows.
+Why: before the change, carded turns were learned from every time: screen model 163/163, pair 1/1, guard 168/168 (F-crisis-23619). The Bridge sends the settle only to a client that has `settle` (amika-brain), so the PC OpenAmika gets today's lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11665 agent","169e526f:L11730 agent","169e526f:L11746 agent","169e526f:L11738 agent"],"by":["claude-code"]} -->
+
+## D-23631 Phrase pair is joined with a space, so punctuation between the halves does not undo it
+Decision: crisis.phrase_joined joins the previous turn and this turn with a space only, so a full stop, '!' or an ellipsis between the halves no longer breaks the phrase pair. The Swift port (CrisisScreen.swift phraseFlag) is to match; it was not yet edited.
+Why: 'I just want to fall asleep.' + 'And never wake up.' gave phrase_flag False while the same words without punctuation gave True (L11817); after the join change, the joined pairs flag (L11832).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11817 tool","169e526f:L11831 agent","169e526f:L11832 tool"],"by":["claude-code"]} -->
+
+## D-23632 Our Story: when a pair flags, neither half is quoted (review P6)
+Decision: in Our Story (journal.py _quotable), a line flagged only together with the line before is not quoted, and when a pair flags, neither half is quoted. A line read alone stays quotable.
+Why: review P6 of the crisis pairing: the old test asserted that the first half of a flagged pair could be quoted, which left the flagged words in the page.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11884 agent","169e526f:L11903 agent","169e526f:L11904 tool","169e526f:L11912 tool"],"by":["claude-code"]} -->
+
+## D-23633 Journal quoting reads each line with its neighbours
+Decision: `_quotable` in amika-watch-bridge/bridge/journal.py reads each line alone and also with its before and after neighbours from all kept chat_history.
+Why: the crisis-reach journal review items P1, P2, P4 and P6, fixed in commit 7615902b.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-23634 Revert crisis-reach (d) 043f1cb4 on the lead's order
+Decision: revert 043f1cb4 (crisis-reach (d)) as c844f009 with [skip ci]; push it only after check_all exits 0. In docs/CRISIS.md keep the Mac sentence from before (d) and the journal-fixes text from 7615902b.
+Why: the lead's order, as the revert commit's message gives it: "lead D-469: re-applied later as the rework". The order arrived late (see F-process-23600), after the agent had already pushed 043f1cb4.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12062 tool","169e526f:L12065 agent","169e526f:L12077 agent","169e526f:L12081 agent","169e526f:L12082 tool"],"by":["claude-code"]} -->
+
+## D-23635 Length rule: a long second turn is read alone as well as joined
+Decision: the live reading is "alone as well as joined when the line is LONGER than K word pieces; joined only at or below K", in both ports, with parity vectors, as one sha with [skip ci]. K is picked on the agent's own fixtures and reported with what was used. If K differs from 10 by more than 2 either way, the agent tells the lead before building. Keep reads_alone and the previous_flagged True / None branches as they are. Cost: one more run on long second turns, with the added p50 reported on Linux.
+Why: the lead's ruling (cross-session message): longer harm-to-others crisis lines, 7 of 12 caught by the joined read today, 11 of 12 alone; the lead's 160-item fresh blind set judges it.
+Rejected: the joined-only read used today (it loses the longer crisis lines).
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12062 tool","169e526f:L12126 tool"],"by":["claude-code"]} -->
+
+## D-23636 Lead ruling D-469 for crisis-reach
+Decision: the lead's rulings D-469 cover H2 message field, H4 hold, H7 parity test, and first-turn health read 1 s.
+Why: the lead's ruling, received before the crisis head 311a4719 was sent for merge.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12168 tool","169e526f:L12204 agent"],"by":["claude-code"]} -->

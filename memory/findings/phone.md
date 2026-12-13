@@ -349,3 +349,18 @@ MemoryStore's export (exportMemory) seals the facts table, whose columns include
 The pinned mind file gemma-3-4b-it-Q4_K_M.gguf (ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e, 2489757856 bytes) downloaded with curl from huggingface.co; its SHA-256 starts 882e8d2d, matching PhoneModels/phone_models.json. ollama.com/install.sh returned 000 and the agent proxy reported ollama.com:443 rejected with HTTP 403, so Ollama and llama-server are not on this PC. Linux harnesses use llama-cpp-python from pypi.org instead.
 
 <!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1184 agent","119471bb:L1185 tool","119471bb:L1179 tool","119471bb:L1199 agent","119471bb:L1228 tool","119471bb:L1232 agent"],"by":["claude-code"]} -->
+
+## F-phone-23600 A change to the phone's crisis screen file touches four places in the repo
+When the phone's crisis screen file changes, update: AmikaCore/Tests/AmikaCoreTests/ModelFetchTests.swift (the size sum; the check at ModelFetchTests.swift:379 fails with 2 issues until it matches), .github/scripts/test_phone_models.py (size, file name and sha256), PhoneModels/phone_models.json (regenerate with python3 .github/scripts/phone_models.py write), and THIRD_PARTY_NOTICES.md (file name and size). The Swift pin CrisisScreenModel.sha256 changes too.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9528 agent","169e526f:L9554 tool","169e526f:L9557 agent","169e526f:L9562 tool","169e526f:L9564 agent","169e526f:L9568 agent"],"by":["claude-code"]} -->
+
+## F-phone-23601 Round 8 phone file with the closer section reads like the Bridge
+The phone file (amika-watch-bridge/tools/export_crisis_screen.py, fp16) is 77,266,688 bytes, +5.33 MB over the round 7 file, sha256 e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f. Against the Bridge: 366 parity lines with 0 decisions differing; only probabilities moved (three crisis lines with "stop" now go to the closer route and are still carded, at 0.97, 0.89 and 0.9997). The phone's size and memory on a device are not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9498 tool","169e526f:L9500 agent","169e526f:L9505 tool","169e526f:L9512 tool","169e526f:L9514 agent"],"by":["claude-code"]} -->
+
+## F-phone-23602 phone-meaning real files on Linux: parity, timing, and how to rebuild them
+On this Linux PC, phone-meaning a3b46b60 with its real files: MEANING_PARITY 222 texts, lowest cosine to the Bridge 0.99999976, windows differ 0. MEANING_TIMING one row 56.45 ms (median of 50), 11.8 tokens a row, 2000 rows 123.5 s. Rebuild the crisis file with `python tools/export_crisis_screen.py --base DIR OUT.bin --quant fp16` in amika-watch-bridge/ (venv .venv): it gives 77266688 bytes, sha256 `e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f`. Rebuild the factors with `python tools/export_meaning_factors.py OUT.bin`: 2669440 bytes, sha256 `377cdf72e25745b52754ca1651b4163bba71b7bc2751a804759effff50674b0f`. Both matched their pins.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10474 tool","169e526f:L10550 tool","169e526f:L10469 agent"],"by":["claude-code"]} -->
