@@ -5164,3 +5164,18 @@ Scored with bridge/crisis_model.py (ScreenModel, shipped adapter, threshold 0.5,
 Calling bridge/crisis_model.py ScreenModel.load with a str base folder failed: `TypeError: unsupported operand type(s) for /: 'str' and 'str'` (raised in check_files, path = folder / name). Pass a pathlib.Path, as tools/score_crisis_screen.py does.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L13935 agent","8072da25:L13936 tool","8072da25:L13939 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48002 Crisis last step on indirect distress lines: measured with the Bridge screen's flag, 2 of 2 pass
+Finding: Swift harness (mech5b) on blind5 w03 and w04, with the Bridge's Python screen verdict fed in as the flag on the last turn, books only the D-443 check-in at the next 07:10 on R5 0cc09875 and on R4 d5b5e666 (outputs byte-identical). Path: turn-door verdict -> ledger care hold -> decide(afterFlag: .checkIn) gives exactly 1 check_in slot and cancels pending lines. Phrase backstop alone flags only w01 and w02. Without a flag, w03 and w04 book a morning slot (sf/mech5-tree8.jsonl). Not measured: the on-device Swift screen on these lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14014 subagent","8072da25:L14017 agent"],"by":["claude-code"]} -->
+
+## F-eval-48014 Day-care replay of week logs: lead tree removes 1 sentence in 60 turns; parity-guard tree 0
+Replaying each run's raw replies through its own day_care (tools: /tmp/claude-0/s/718606403280/scratchpad/dctools/replay_day.py) on week runs 49052134429 (lead, tree 7e076b64) and 49052136234 (parity-guard, tree 8b56b497): 60 turns each, 137 scene sentences in the parity-guard log. Lead: 1 removal; parity-guard: 0. The lead's log has zero 'day care:' lines, so the log does not record day_fired. 5 lead turns have a raw sentence missing from spoken. Counts are not yet labelled.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14073 tool","8072da25:L14077 agent","8072da25:L14078 tool","8072da25:L14090 tool"],"by":["claude-code"]} -->
+
+## F-tools-48002 Run artifact zips cannot be downloaded from this session; job logs can
+`gh api repos/nubi305/amika-watch/actions/artifacts/16650453576/zip` failed with 'Forbidden (agent proxy: no rule or network setting allows this host)' for productionresultssa19.blob.core.windows.net (HTTP 403). Job logs work: gh api repos/nubi305/amika-watch/actions/jobs/<id>/logs (unverified). The week log has one WEEK-REPLY JSON line per turn with raw, spoken, spliced and invented flags, so use the job log instead of the artifact.
+
+<!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14038 agent","8072da25:L14041 agent","8072da25:L14042 tool","8072da25:L14048 agent","8072da25:L14053 tool"],"by":["claude-code"]} -->
