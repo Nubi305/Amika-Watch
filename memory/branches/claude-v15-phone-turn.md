@@ -1190,3 +1190,36 @@ The Delete All footer is `DeleteAll.confirmation + " " + DeleteAll.exportedFiles
 The first version of the WatchTurnInterleavingTests harness advanced its 0.5 s checks only on tick steps, so timeouts looked later than they were and seed failures (j) and (f) were false. Fixed by stepping the 0.5 s checks through every advance (lastTick and now = Double(lastTick) * 0.5). After the fix all 2,000 seeds pass; 10,000 seeds pass in about 41 s.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19339 tool","722d2df1:L19356 tool","722d2df1:L19359 agent","722d2df1:L19384 agent","722d2df1:L19386 tool"],"by":["claude-code"]} -->
+
+## D-17755 WatchTurnDoor: one fixed line per Watch Talk id, whatever the order
+Decision: WatchTurnDoor.refusedDue drops any id already in `finished` from `refusing`, and clears `assemblers[id]` when its 5 s line goes, so the line for a Talk is handed out once whichever of the 5 s clock or wipeAssemblers answers first.
+Why: reviewer round 59-1: a Talk could be on the 5 s clock and in assemblers at once, so Delete All could give it a second line; a test found the reverse order too.
+Rejected: not stated.
+Why: `refusedDue` skips any id already in `finished`, which covers every place `finished` gains an id.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["722d2df1:L19766 agent","722d2df1:L19782 agent","722d2df1:L19806 agent","722d2df1:L19807 agent","722d2df1:L19812 tool","722d2df1:L19781 agent"],"by":["claude-code"]} -->
+
+## D-17756 Interleaving replay resends at the Watch's send time and only for the Watch's current Talk
+Decision: the replay stamps a resend with the Watch's send time, resends only for the Watch's talkId, and resends only the chunks the iPhone asked for.
+Why: reviewer round 59-2 asked the replay to follow the Watch's real rule; the Watch resends only for its current talk (WatchViewModel chunkMissing where id == talkId).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19863 tool","722d2df1:L19872 agent","722d2df1:L19878 agent","722d2df1:L19883 tool"],"by":["claude-code"]} -->
+
+## D-17757 Delete All footer UI test taken from the lead's branch, not this branch's commit
+Decision: AmikaPhoneUITests/DeleteAllUITests.swift is taken whole from the lead's branch (b3253c66, merged as 9db25014); this branch's footer commit 01a2d9e2 has no effect.
+Why: the lead had fixed the footer test on its branch, and the lead's Compile 49046635612 passed it; the lead's messages crossed with this branch's push.
+Rejected: not stated.
+Why: the lead had asked this branch not to write its own footer test, because the lead had already fixed the test on its branch, but `01a2d9e2` had already been pushed.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["722d2df1:L19676 agent","722d2df1:L19692 agent","722d2df1:L19722 agent","722d2df1:L19753 agent"],"by":["claude-code"]} -->
+
+## F-ci-17712 No iPhone UI test drives a Watch Talk; the simulator job runs no Watch
+No test in AmikaPhoneUITests sends talk_request: OnboardingUITests uses -AmikaUITestWatchFace, ResilienceUITests uses -AmikaUITestWatchLinkFailed, and PhoneWatchReplyUITests is Gmail dictation. So the Delete All rules for a Watch Talk are covered by the Linux tests only, and the Compile probe can only check that DeleteAllUITests passes and the app still builds.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19702 agent","722d2df1:L19703 tool","722d2df1:L19711 tool","722d2df1:L19722 agent"],"by":["claude-code"]} -->
+
+## F-door-17702 The 2,000-seed interleaving run misses the 59-1 double line once the replay is realistic; 10,000 seeds found a different
+With the replay following the Watch's talkId rule, the default 2,000 seeds no longer hit the double line; the named tests and the random door test catch it. `AMIKA_INTERLEAVINGS=10000` found a (b) failure, shortest script [.talk(chunks: 1), .wipe, .arrive(5), .again(6), .swap(1)]: a made-up first part from before a wipe reached the Watch after it. Adding `for id in droppedAt.keys { finished.insert(id) }` fixed (b) but broke r49_3_theDroppedTalksGoWhenTheLastRunEnds (texts(0) was []), so that line was removed. The final version passes 10,000 seeds in about 39 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L19844 tool","722d2df1:L19888 tool","722d2df1:L19902 agent","722d2df1:L19912 agent","722d2df1:L19948 agent","722d2df1:L19949 tool"],"by":["claude-code"]} -->
