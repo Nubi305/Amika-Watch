@@ -5277,3 +5277,11 @@ Rejected: not stated.
 Diff 72d4f364..004282a3: 3 files changed, 103 insertions, 21 deletions, including AmikaCore/Sources/AmikaCore/MemoryStore.swift and amika-brain/amika_brain/memory.py (learn and store code). Diff a0925e31..fa6280f8: only AmikaCore/Sources/AmikaCore/BrainRules.swift, AmikaCore/Sources/AmikaCore/WatchTurnDoor.swift and amika-brain/amika_brain/recall_care.py changed, so the learn path of a0925e31 is the same as fa6280f8's.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L15260 tool"],"by":["claude-code"]} -->
+
+## F-memory-48004 Round F (004282a3) learn-call count: Swift no worse; Python files 1 more made-up row (a negated dislike)
+On gv/tells.json (80 tells), the shipped GGUF, both paths, lead a0925e31 (same learn code as fa6280f8). The learn call proposed the same lines on both trees in 80 of 80 tells.
+- Swift: not-theirs 54 → 54; empty rows 2 → 1; gold 59 → 59.
+- Python: not-theirs 63 → 64 (made up +1); gold 58 → 58.
+The extra Python row comes from F's 'a negated one-word line may file': a guessed negated dislike filed beside his real dislike. Swift = Python on F's changes: not shown, since each path moved a different single row.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
