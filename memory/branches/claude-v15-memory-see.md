@@ -374,7 +374,9 @@ Decision: on the iPhone's own mind, a spoken 'Forget that' that is not a crisis-
 Why: the lead's round 4d point 4: spoken 'Forget that' must say when heading 2 had rows she did not remove.
 Rejected: not stated. Earlier state: no count in spoken Forget (D-2321), pending the lead's answer.
 
-<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6175 agent","4bb13d23:L6418 agent","4bb13d23:L6482 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-13:** Narrowed: the closed line is said only when the whole utterance is a strict Forget, and every kept copy of her turn hold
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L6175 agent","4bb13d23:L6418 agent","4bb13d23:L6482 agent"],"by":["claude-code"]} -->
 
 ## F-build-2303 Phone Swift on Linux: `swiftc -parse` checks syntax only
 On this Linux PC, `/opt/swift/usr/bin/swiftc -parse AmikaPhone/Models/PhoneModel.swift` printed `ok`. That is only a syntax check. The iPhone code in AmikaPhone is type-checked only by the macOS Compile.
@@ -395,3 +397,21 @@ Stranger set #4 (blind, measured once on the strict heading-1 rule at cc9ffeb5's
 Run with the environment variable `AMIKA_PROPERTY_CASES` set to 20000 (default is 3000 cases) on the memory-see tree: 'heading-1 property: 20000 facts, 115807 rows that must not be ticked, wrong 0, whole restatements missed 0', 107 s. The one earlier miss was a plate whose last part is also a number word ('PL73 ONE', read as '10'); it is pinned by the test aPlateWhoseLastPartIsANumberWord in AmikaCore/Tests/AmikaCoreTests/HeadingOneTests.swift.
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6611 tool","4bb13d23:L6614 agent","4bb13d23:L6586 agent","4bb13d23:L6592 agent","4bb13d23:L6616 tool"],"by":["claude-code"]} -->
+
+## D-2324 Spoken Forget: the closed line only on a strict whole-utterance Forget; kept copies hold the line
+Decision: a spoken 'Forget that' gets the closed line (ForgetSpoken.line(offered:)) in place of her reply only when the whole utterance is a strict Forget (ForgetSpoken.isStrict: an optional opener, the ask, an optional closer, nothing else). Every kept copy of her turn (her history, her memory, Chat, the Watch's reply, the Mac queue, the learn call) holds the closed line instead of the reply she did not say.
+Why: the lead's round 4d must-dos: MUST 1 (strict grammar) and MUST 2 (what is kept is what she said); the lead's message is partly cut in the transcript (L6663).
+Rejected: not stated.
+Why "on your iPhone" wording: so the closed line also fits a Watch turn, not only a phone turn.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["4bb13d23:L6663 agent","4bb13d23:L6718 agent","4bb13d23:L6728 agent","4bb13d23:L6748 agent","4bb13d23:L6767 tool"],"by":["claude-code"]} -->
+
+## F-build-2304 Sendable capture error in a Forget test; wrap the turn in UncheckedBox
+Tried: store.onForgot { turn.forget($0) } in AmikaCore/Tests/AmikaCoreTests/ForgetSpokenTests.swift failed `swift build --build-tests` with: capture of 'turn' with non-Sendable type 'BrainPhoneTurn' in a '@Sendable' closure [#SendableClosureCaptures]. Worked: let wired = UncheckedBox(turn), then store.onForgot { wired.value.forget($0) }; the 6 ForgetSpokenTests then pass.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6760 tool","4bb13d23:L6766 agent","4bb13d23:L6767 tool"],"by":["claude-code"]} -->
+
+## F-memory-2321 'Friday cannot come soon enough' makes its own thread; a Forget does not call off the interview
+Probed with a throwaway test (deleted): the sentence 'Friday cannot come soon enough.' becomes its own open thread next to 'I have an interview at the cannery on Friday.' A later 'Forget that' takes only the idiom's thread; the interview thread stays. Not fixed: the rule lives in memory.py, which memory-see cannot edit. Reported to the lead.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6778 tool","4bb13d23:L6820 agent"],"by":["claude-code"]} -->
