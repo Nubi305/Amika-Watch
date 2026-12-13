@@ -317,3 +317,15 @@ On claude/v15-speaks-first at 93735702 (code f1f6ea81), `bash .github/scripts/ch
 Her speaks-first lines keep to settings.quietHours (read in SpeaksFirst.swift). In the app it is set in Settings > Hourly: the 'Quiet Hours' switch (SettingsGroupViews.swift HourlySettingsSection) and 'Quiet Hours times' (QuietHoursLink in SettingsWiringViews.swift, opening QuietHoursScreen). No code reads quiet hours from the words of a person's message.
 
 <!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5660 tool","e16b16d4:L5664 tool","e16b16d4:L5669 tool","e16b16d4:L5673 agent"],"by":["claude-code"]} -->
+
+## D-2226 check_all may read held-out case files through week.py's word set
+Decision: when check_all's evals step runs week.py's _everyday(), which reads every file in testkit/evals/character/cases/*.json as text to build a word set, that is not opening the file, and it shows nothing. Run check_all as usual, including once testkit/evals/character/cases/speaks-first.json is on the branch. Still off limits: opening that file, printing or inspecting the word set, and writing anything that echoes its contents. No change to week.py.
+Why: the lead's ruling (2026-12-13) after speaks-first asked before its check_all run would read the held-out file.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5787 tool","e16b16d4:L5790 agent"],"by":["claude-code"]} -->
+
+## F-tools-2203 Saving a decision note through mcp__context-librarian__save_note can be refused by the auto-mode check
+A call to mcp__context-librarian__save_note (kind decision, the lead's ruling on the held-out file) was refused with: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The agent did not retry by another route; it reported the ruling in its reply and told the user the note could be saved if the save_note permission is allowed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5791 tool","e16b16d4:L5798 agent"],"by":["claude-code"]} -->
