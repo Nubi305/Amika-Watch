@@ -4018,3 +4018,20 @@ D-462 and 57-3, nothing else.
   place and shows nothing about a window on a phone. ways-in says so (VoiceOver: not measured); the Compile's UI test
   covers item 1 only.
 - Not checked: the UI test on a simulator (not compiled yet), VoiceOver, a second scene (iPad).
+
+## Round 62: his-life 210a6c78 (54b2: a month only from the asking line or a row matched to the ask)
+
+Reproduced, both ports, run once: all 309 rows of round 60 again (not blind now: these rows were run on 54b).
+Swift = Python on 309 of 309 (reply, recall counter, deed counter).
+
+**MERGE by the lead's bars.** Against round 60's 54b column exactly one row's reply differs, the month row of the
+five:
+
+| bar | 54b | 54b2 | |
+| --- | --- | --- | --- |
+| the 5 made-up values from his unrelated numbers stand | 1 | **0** of 5 | met; the recall counter rises on that row |
+| class b months lost | 0 | 0 of 6 | met (≤ 1) |
+| every other count (class a to g, the 13, the five new classes) | | the same | no count worse |
+
+Class b stays 15 of 30 lost (bar 8 missed, recorded by the lead; the lead's tree 18). 60-3 stays (a wrong number
+from an unrelated held row stands 8 of 10): round 54c's.
