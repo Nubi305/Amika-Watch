@@ -189,3 +189,9 @@ From phone-eval's held-out logs, gemma3:4b phone GGUF, 4 runs x 2 seeds x Python
 Why: phone-eval's existing held-out logs (4 runs on 2026-12-07, raw and spoken kept); nothing was run for this; two ask wordi
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-deed-15 true-word sha A 1dd3663b: a held value told and asked back is kept (true answers replaced 4 to 0 of 25); class c is day
+true-word sha A 1dd3663b (#20 + the held flag; gate green, Swift 2861 in 517), on its own fresh set, held flag off to on: true answers replaced 4 to 0 of 25; ordinary changed 0 of 20; a wrong held value cut 16 of 20 on both; the price line kept on an unheld amount 17 of 20 on both; crowded-store rerun 16 of 16 equal. Sent to fable-review-core for a blind round on 2026-12-13 (lead 53dc38c9 against 1dd3663b, six classes; merge A alone if no count is worse, class 1 better, class 6 zero). Class c (her line changed on a weekday evening with the clock pinned) is day care firing, confirmed by fable-review-app: closed for true-word, it belongs to F-memory-20. Sha B (two-kind identity backstop per D-457, advice-after-cannot) gets its own smaller round. The run of the shipped model on fresh sincere asks stays blocked on the user (true-word's session was refused the runtime build).
+Why: Records the worker's own numbers before the blind round, and closes class c for true-word
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
