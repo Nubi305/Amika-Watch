@@ -1,5 +1,5 @@
 // Meaning vectors on the iPhone (phone-meaning; docs/MEANING.md): the app's one place that builds the meaning encoder.
-// It is made from the crisis screen's already-loaded model (PhoneCrisisScreen.shared.loadedModel) and the bundled
+// It is made from the crisis screen's already-read model (its loadedModel, never a load of its own) and the bundled
 // meaning factors (PhoneModels/voice/meaning/<file>, 2.7 MB), and it always takes the screen's own gate
 // (PhoneCrisisScreen.shared.gate), so a screening never waits on meaning work and meaning gives way to every one. It is
 // rebuilt when the screen's model is replaced (MeaningFollowsScreen). No screen model, or no factors file: nil, and
