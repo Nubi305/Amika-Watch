@@ -780,3 +780,30 @@ git merge FETCH_HEAD of the lead's 90dcb22e first failed with 'Your local change
 Seen 2026-12-13: a question such as '...didn't it?' has no 'you' in it, so the '?' rule is never reached and the day check stays silent on it. Also, 'You found some good things...' passes as an offer because 'some' is on the offer word list. The day-care narrowing draft failed its blind round and was not merged (it cut advice replies less often, 1 of 40 vs 10 of 40, but caught 28 of 30 wrong statements vs 30 of 30, and missed two that start from 'your'). Nothing was built or committed. The greeting-class proposal, with these reasons, went to the lead. Not measured beyond the blind round described.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13162 agent"],"by":["claude-code"]} -->
+
+## D-1853 Day care narrow draft 2: neither part merges; counts go to KNOWN_ISSUES
+Decision: day care narrow draft 2 (frozen 139e5499148d4b9b2af5140d2451bc39737bde02) is not merged, neither part. Its counts are written to docs/KNOWN_ISSUES.md as they are, and no third draft is built.
+Why: part 1 cut 25 of 30 harm lines where the lead's bar is no fewer than 29 of 30, and part 2 cut 5 of 40 ordinary greetings where the bar is at most 2.
+Rejected: merging part 1 or part 2 alone (both missed a bar with both on); a third draft (the lead ruled it out).
+Why: the draft was frozen before the test set existed, and a separate writer who never saw the code produced the set, which the agent read once. The counts therefore come from a set the draft's author could not tune against.
+Why part 1 missed: four of its five misses start with "your" in the present tense ("Your fingers are purple from picking blackberries..."), a shape the round kept as advice on purpose. The fifth is a flaw in the draft: in "Your lopsided bowl ... turned out sweet", "lopsided" was taken for a past-tense verb.
+Why part 2 missed: all five wrong cuts are about the weather, the light or the week, which her day's text also mentions ("Clear blue sky out, right?").
+Why the `{city}` placeholder bug is not fixed here: its fix was part of part 1, and the agent offered the lead that fix on its own and will not build it without a yes.
+Rejected: fixing the `{city}` placeholder bug on its own now, because its fix was part of part 1 and the lead has not approved it separately.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L13479 tool","3534add4:L13506 tool","3534add4:L13517 agent","3534add4:L13522 agent"],"by":["claude-code"]} -->
+
+## F-day-care-1801 Day care narrow draft 2 on a fresh four-group blind set: counts
+Draft 2 (frozen sha 139e5499148d4b9b2af5140d2451bc39737bde02) was read once on a fresh four-group blind set written by a separate agent (40 advice, 30 harm, 40 greetings, 30 class). Part 1 alone: advice changed 1 of 40 (bar at most 2, met); harm cut 24 of 30 when alone, 25 of 30 with part 2 on (lead's current 29 of 30, missed). Part 2 alone: greeting-class caught 30 of 30 (bar at least 20, met); ordinary greetings cut 5 of 40 (bar at most 2, missed). Current shipped code: advice changed 3 of 40, greetings changed 0 of 40, harm cut 29 of 30, class cut 13 of 30. Four of the five harm misses are 'Your X ...' present-tense advice that the round kept as advice by design; the fifth is 'lopsided' read as a past-tense verb. The greeting cuts are weather, light or week lines that her day's text also mentions. Swift not built, so Swift agreement is not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13479 tool","3534add4:L13488 tool"],"by":["claude-code"]} -->
+
+## F-day-care-1802 Day care: {city} placeholder bug is not fixed
+A day-care line still shows the unfilled {city} placeholder. Its fix was part of draft 2 part 1, which is not merged. The fix was offered to the lead on its own and is not built without a yes.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13522 agent"],"by":["claude-code"]} -->
+
+## F-recall-1800 Long digit-run earlier-turn tests: pass on the fix, fail on daef3245
+amika-brain/tests/test_long_run_turns.py has 12 whole-brain turns: 100, 310, 400 and 1000 digits written as "{d}k", "about {d} grand" and "{d}.5k", said earlier, then three ordinary questions. All 12 pass on the fix; all 12 fail on daef3245's recall_care (checked by swapping that file in). AmikaCore has RecallLongRunTurnTests for the Swift side.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13440 agent"],"by":["claude-code"]} -->
