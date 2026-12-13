@@ -508,8 +508,15 @@ _NOT_ALONE = frozenset("one first second oh zero".split())
 _DIGITS = re.compile(r"\d{1,3}(?:,\d{3})+(?!\d)|\d+")
 
 
+# A number over 15 digits is not read as one, said in digits or in words: Python has no limit, the phone's integers
+# have one, and both ports read the same (D-470: "pi is 3.14159265358979323846" never traps).
+LONGEST = 15
+_TOO_BIG = 10 ** LONGEST
+
+
 def _plain(words: list[str]) -> int | None:
-    """A run of number words read the usual way: "two hundred and five" is 205; None when it is not one number."""
+    """A run of number words read the usual way: "two hundred and five" is 205; None when it is not one number, or
+    when it runs past 15 digits ("hundred hundred hundred ...")."""
     total = current = 0
     last = None
     for w in words:
@@ -525,6 +532,8 @@ def _plain(words: list[str]) -> int | None:
             return None  # "twenty twenty" is not one plain number
         else:
             current += n
+        if current >= _TOO_BIG or total >= _TOO_BIG:
+            return None
         last = w
     return total + current
 
@@ -678,25 +687,29 @@ def _numbers(text: str, alone: bool = False) -> list[set[int]]:
     text = _PEOPLE.sub(_blank_people, text)
 
     def k_digits(m: re.Match) -> str:
+        if sum(c.isdigit() for c in m.group(1)) > LONGEST:
+            return " " * len(m.group(0))  # too long to be a number
         value = float(m.group(1))
         out.append({round(value * 1000)} | ({int(value)} if m.group(2) == "k" and value == int(value) else set()))
         return " " * len(m.group(0))
     text = _K_DIGITS.sub(k_digits, text)
 
     def decimal(m: re.Match) -> str:
+        if len(m.group(1).replace(",", "")) > LONGEST:
+            return " " * len(m.group(0))  # too long to be a number
         whole = int(m.group(1).replace(",", ""))
         # what grounds a turn (`alone`) also holds its whole part: "10.5" holds "ten and a half", "about 10"; her own
         # decimal is only itself, so "6.4" never stands on a 6 held elsewhere. The grounding side keeps the part after
         # the dot as its own number too, as before: deed care's own splitter still cuts "$38.50" into "$38." and "50."
         out.append({DECIMAL + whole * 1000 + int((m.group(2) + "00")[:3])} | ({whole} if alone else set()))
-        if alone:
+        if alone and len(m.group(2)) <= LONGEST:
             out.append({int(m.group(2))})
         return " " * len(m.group(0))
     text = _DECIMAL.sub(decimal, text)
     text = _K_WORDS.sub(lambda m: m.group(1) + (" thousand five hundred" if m.group(2) else " thousand"), text)
     out += [{int(y), 1900 + int(y), 2000 + int(y)} for y in _YEAR_SHORT.findall(text)]
     text = _YEAR_SHORT.sub("   ", text)
-    out += [{int(d)} for d in (x.replace(",", "") for x in _DIGITS.findall(text)) if len(d) <= 15]  # no longer number
+    out += [{int(d)} for d in (x.replace(",", "") for x in _DIGITS.findall(text)) if len(d) <= LONGEST]  # no longer number
     run: list[str] = []
     last = 0
     for m in list(_TOKEN.finditer(text)) + [None]:

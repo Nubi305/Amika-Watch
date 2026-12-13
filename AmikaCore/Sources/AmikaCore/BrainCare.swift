@@ -321,6 +321,12 @@ public enum BrainRecallCare {
         return (fallbackLines[i], i)
     }
 
+    // (recall_care.LONGEST, D-470) a number over 15 digits is not read as one, in digits or in words: no run of any
+    // length traps her reader, and the two ports read the same. 10 ** 15 is spelled as an Int64 for the Watch's
+    // 32-bit build (F-ci-147); the Watch never reads numbers.
+    static let longest = 15
+    static let tooBig = Int(truncatingIfNeeded: 1_000_000_000_000_000 as Int64)
+
     // A number compares by value, read by one closed grammar on both sides.
     static func plain(_ words: [String]) -> Int? {
         var total = 0, current = 0
@@ -337,6 +343,7 @@ public enum BrainRecallCare {
             } else {
                 current += n
             }
+            if current >= tooBig || total >= tooBig { return nil }  // past 15 digits ("hundred hundred hundred ...")
             last = w
         }
         return total + current
@@ -435,30 +442,38 @@ public enum BrainRecallCare {
         }
         // thousands said another way (6d, 31-b): "23k", "12.5k", "23 grand"; "twenty-three grand", "thirty-one and a half thousand"
         text = BrainRules.recallKDigits.sub(text) { m in
+            let blank = String(repeating: " ", count: m.group(0)!.utf16.count)
+            if m.group(1)!.unicodeScalars.filter({ $0 != "." }).count > longest { return blank }  // too long to be a number
             let value = Double(m.group(1)!.asciiDigits)!
-            var values: Set<Int> = [Int((value * 1000).rounded())]
+            // Python's round(): a half goes to the even neighbour
+            var values: Set<Int> = [Int((value * 1000).rounded(.toNearestOrEven))]
             if m.group(2) == "k" && value == value.rounded() { values.insert(Int(value)) }
             out.append(values)
             return String(repeating: " ", count: m.group(0)!.utf16.count)
         }
         // (recall_care._DECIMAL, D-470 1) a decimal is one number, kept apart from whole numbers
         text = BrainRules.recallDecimal.sub(text) { m in
-            let whole = Int(m.group(1)!.replacingOccurrences(of: ",", with: "").asciiDigits)!
+            let wholeDigits = m.group(1)!.replacingOccurrences(of: ",", with: "")
+            if wholeDigits.unicodeScalars.count > longest {  // too long to be a number
+                return String(repeating: " ", count: m.group(0)!.utf16.count)
+            }
+            let whole = Int(wholeDigits.asciiDigits)!
             let frac = Int(String((m.group(2)!.asciiDigits + "00").prefix(3)))!
             // recall_care.DECIMAL is 10 ** 12, over the real Watch's 32-bit Int (arm64_32): written plainly it is a compile
             // error in the Watch's device build and nowhere else (F-ci-147). It is spelled as an Int64 and the sum wraps
-            // where it does not fit. Her brain runs on the iPhone, 64 bits, where the value is Python's.
+            // where it does not fit. Her brain runs on the iPhone, 64 bits, where the value is Python's: with the whole
+            // part at most 15 digits the sum stays under 2 ** 63 and never wraps.
             let one = Int(truncatingIfNeeded: 1_000_000_000_000 as Int64) &+ whole &* 1000 &+ frac
             out.append(alone ? [one, whole] : [one])
             // the grounding side keeps the part after the dot as its own number too (deed care's splitter cuts "$38.50")
-            if alone { out.append([Int(m.group(2)!.asciiDigits)!]) }
+            if alone && m.group(2)!.unicodeScalars.count <= longest { out.append([Int(m.group(2)!.asciiDigits)!]) }
             return String(repeating: " ", count: m.group(0)!.utf16.count)
         }
         text = BrainRules.recallKWords.sub(text) { m in m.group(1)! + (m.group(2) != nil ? " thousand five hundred" : " thousand") }
         out += BrainRules.recallYearShort.findall(text).map { y in let n = Int(y.asciiDigits)!; return [n, 1900 + n, 2000 + n] }
         text = BrainRules.recallYearShort.sub(text, "   ")
         out += BrainRules.recallDigits.findall(text).map { $0.replacingOccurrences(of: ",", with: "") }
-            .filter { $0.utf16.count <= 15 }.map { [Int($0.asciiDigits)!] }
+            .filter { $0.unicodeScalars.count <= longest }.map { [Int($0.asciiDigits)!] }
         var run: [String] = []
         var last = 0
         let found = BrainRules.recallToken.finditer(text)

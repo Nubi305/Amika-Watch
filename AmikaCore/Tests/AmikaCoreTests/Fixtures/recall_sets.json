@@ -37751,6 +37751,881 @@
      100660
     ]
    ]
+  },
+  {
+   "text": "it was 123456789012345 units",
+   "alone": false,
+   "out": [
+    [
+     123456789012345
+    ]
+   ]
+  },
+  {
+   "text": "it was 123456789012345 units",
+   "alone": true,
+   "out": [
+    [
+     123456789012345
+    ]
+   ]
+  },
+  {
+   "text": "the code is 123,456,789,012,345",
+   "alone": false,
+   "out": [
+    [
+     123456789012345
+    ]
+   ]
+  },
+  {
+   "text": "the code is 123,456,789,012,345",
+   "alone": true,
+   "out": [
+    [
+     123456789012345
+    ]
+   ]
+  },
+  {
+   "text": "it was 123456789012345.5 units",
+   "alone": false,
+   "out": [
+    [
+     123457789012345500
+    ]
+   ]
+  },
+  {
+   "text": "it was 123456789012345.5 units",
+   "alone": true,
+   "out": [
+    [
+     123456789012345,
+     123457789012345500
+    ],
+    [
+     5
+    ]
+   ]
+  },
+  {
+   "text": "pi is 3.123456789012345",
+   "alone": false,
+   "out": [
+    [
+     1000000003123
+    ]
+   ]
+  },
+  {
+   "text": "pi is 3.123456789012345",
+   "alone": true,
+   "out": [
+    [
+     3,
+     1000000003123
+    ],
+    [
+     123456789012345
+    ]
+   ]
+  },
+  {
+   "text": "123,456,789,012,345.25 total",
+   "alone": false,
+   "out": [
+    [
+     123457789012345250
+    ]
+   ]
+  },
+  {
+   "text": "123,456,789,012,345.25 total",
+   "alone": true,
+   "out": [
+    [
+     123456789012345,
+     123457789012345250
+    ],
+    [
+     25
+    ]
+   ]
+  },
+  {
+   "text": "about 123456789012345k",
+   "alone": false,
+   "out": [
+    [
+     123456789012345,
+     123456789012344992
+    ]
+   ]
+  },
+  {
+   "text": "about 123456789012345k",
+   "alone": true,
+   "out": [
+    [
+     123456789012345,
+     123456789012344992
+    ]
+   ]
+  },
+  {
+   "text": "maybe 123456789012345 grand",
+   "alone": false,
+   "out": [
+    [
+     123456789012344992
+    ]
+   ]
+  },
+  {
+   "text": "maybe 123456789012345 grand",
+   "alone": true,
+   "out": [
+    [
+     123456789012344992
+    ]
+   ]
+  },
+  {
+   "text": "123456789012.345k",
+   "alone": false,
+   "out": [
+    [
+     123456789012345
+    ]
+   ]
+  },
+  {
+   "text": "123456789012.345k",
+   "alone": true,
+   "out": [
+    [
+     123456789012345
+    ]
+   ]
+  },
+  {
+   "text": "- My meter reading is 123456789012345.\n- The bill was 58.20.",
+   "alone": false,
+   "out": [
+    [
+     1000000058200
+    ],
+    [
+     123456789012345
+    ]
+   ]
+  },
+  {
+   "text": "- My meter reading is 123456789012345.\n- The bill was 58.20.",
+   "alone": true,
+   "out": [
+    [
+     58,
+     1000000058200
+    ],
+    [
+     20
+    ],
+    [
+     123456789012345
+    ]
+   ]
+  },
+  {
+   "text": "You said 123456789012345, I think.",
+   "alone": false,
+   "out": [
+    [
+     123456789012345
+    ]
+   ]
+  },
+  {
+   "text": "You said 123456789012345, I think.",
+   "alone": true,
+   "out": [
+    [
+     123456789012345
+    ]
+   ]
+  },
+  {
+   "text": "it was 1234567890123456 units",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456 units",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "the code is 1,234,567,890,123,456",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "the code is 1,234,567,890,123,456",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456.5 units",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456.5 units",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "pi is 3.1234567890123456",
+   "alone": false,
+   "out": [
+    [
+     1000000003123
+    ]
+   ]
+  },
+  {
+   "text": "pi is 3.1234567890123456",
+   "alone": true,
+   "out": [
+    [
+     3,
+     1000000003123
+    ]
+   ]
+  },
+  {
+   "text": "1,234,567,890,123,456.25 total",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "1,234,567,890,123,456.25 total",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "about 1234567890123456k",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "about 1234567890123456k",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "maybe 1234567890123456 grand",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "maybe 1234567890123456 grand",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "123456789012.3456k",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "123456789012.3456k",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "- My meter reading is 1234567890123456.\n- The bill was 58.20.",
+   "alone": false,
+   "out": [
+    [
+     1000000058200
+    ]
+   ]
+  },
+  {
+   "text": "- My meter reading is 1234567890123456.\n- The bill was 58.20.",
+   "alone": true,
+   "out": [
+    [
+     58,
+     1000000058200
+    ],
+    [
+     20
+    ]
+   ]
+  },
+  {
+   "text": "You said 1234567890123456, I think.",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "You said 1234567890123456, I think.",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456789 units",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456789 units",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "the code is 1,234,567,890,123,456,789",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "the code is 1,234,567,890,123,456,789",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456789.5 units",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456789.5 units",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "pi is 3.1234567890123456789",
+   "alone": false,
+   "out": [
+    [
+     1000000003123
+    ]
+   ]
+  },
+  {
+   "text": "pi is 3.1234567890123456789",
+   "alone": true,
+   "out": [
+    [
+     3,
+     1000000003123
+    ]
+   ]
+  },
+  {
+   "text": "1,234,567,890,123,456,789.25 total",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "1,234,567,890,123,456,789.25 total",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "about 1234567890123456789k",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "about 1234567890123456789k",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "maybe 1234567890123456789 grand",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "maybe 1234567890123456789 grand",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "123456789012.3456789k",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "123456789012.3456789k",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "- My meter reading is 1234567890123456789.\n- The bill was 58.20.",
+   "alone": false,
+   "out": [
+    [
+     1000000058200
+    ]
+   ]
+  },
+  {
+   "text": "- My meter reading is 1234567890123456789.\n- The bill was 58.20.",
+   "alone": true,
+   "out": [
+    [
+     58,
+     1000000058200
+    ],
+    [
+     20
+    ]
+   ]
+  },
+  {
+   "text": "You said 1234567890123456789, I think.",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "You said 1234567890123456789, I think.",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "it was 12345678901234567890 units",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "it was 12345678901234567890 units",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "the code is 12,345,678,901,234,567,890",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "the code is 12,345,678,901,234,567,890",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "it was 12345678901234567890.5 units",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "it was 12345678901234567890.5 units",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "pi is 3.12345678901234567890",
+   "alone": false,
+   "out": [
+    [
+     1000000003123
+    ]
+   ]
+  },
+  {
+   "text": "pi is 3.12345678901234567890",
+   "alone": true,
+   "out": [
+    [
+     3,
+     1000000003123
+    ]
+   ]
+  },
+  {
+   "text": "12,345,678,901,234,567,890.25 total",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "12,345,678,901,234,567,890.25 total",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "about 12345678901234567890k",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "about 12345678901234567890k",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "maybe 12345678901234567890 grand",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "maybe 12345678901234567890 grand",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "123456789012.34567890k",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "123456789012.34567890k",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "- My meter reading is 12345678901234567890.\n- The bill was 58.20.",
+   "alone": false,
+   "out": [
+    [
+     1000000058200
+    ]
+   ]
+  },
+  {
+   "text": "- My meter reading is 12345678901234567890.\n- The bill was 58.20.",
+   "alone": true,
+   "out": [
+    [
+     58,
+     1000000058200
+    ],
+    [
+     20
+    ]
+   ]
+  },
+  {
+   "text": "You said 12345678901234567890, I think.",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "You said 12345678901234567890, I think.",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456789012345 units",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456789012345 units",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "the code is 1,234,567,890,123,456,789,012,345",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "the code is 1,234,567,890,123,456,789,012,345",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456789012345.5 units",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456789012345.5 units",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "pi is 3.1234567890123456789012345",
+   "alone": false,
+   "out": [
+    [
+     1000000003123
+    ]
+   ]
+  },
+  {
+   "text": "pi is 3.1234567890123456789012345",
+   "alone": true,
+   "out": [
+    [
+     3,
+     1000000003123
+    ]
+   ]
+  },
+  {
+   "text": "1,234,567,890,123,456,789,012,345.25 total",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "1,234,567,890,123,456,789,012,345.25 total",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "about 1234567890123456789012345k",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "about 1234567890123456789012345k",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "maybe 1234567890123456789012345 grand",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "maybe 1234567890123456789012345 grand",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "123456789012.3456789012345k",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "123456789012.3456789012345k",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "- My meter reading is 1234567890123456789012345.\n- The bill was 58.20.",
+   "alone": false,
+   "out": [
+    [
+     1000000058200
+    ]
+   ]
+  },
+  {
+   "text": "- My meter reading is 1234567890123456789012345.\n- The bill was 58.20.",
+   "alone": true,
+   "out": [
+    [
+     58,
+     1000000058200
+    ],
+    [
+     20
+    ]
+   ]
+  },
+  {
+   "text": "You said 1234567890123456789012345, I think.",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "You said 1234567890123456789012345, I think.",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456789012345678901234567890 units",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456789012345678901234567890 units",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "the code is 1,234,567,890,123,456,789,012,345,678,901,234,567,890",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "the code is 1,234,567,890,123,456,789,012,345,678,901,234,567,890",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456789012345678901234567890.5 units",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "it was 1234567890123456789012345678901234567890.5 units",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "pi is 3.1234567890123456789012345678901234567890",
+   "alone": false,
+   "out": [
+    [
+     1000000003123
+    ]
+   ]
+  },
+  {
+   "text": "pi is 3.1234567890123456789012345678901234567890",
+   "alone": true,
+   "out": [
+    [
+     3,
+     1000000003123
+    ]
+   ]
+  },
+  {
+   "text": "1,234,567,890,123,456,789,012,345,678,901,234,567,890.25 total",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "1,234,567,890,123,456,789,012,345,678,901,234,567,890.25 total",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "about 1234567890123456789012345678901234567890k",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "about 1234567890123456789012345678901234567890k",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "maybe 1234567890123456789012345678901234567890 grand",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "maybe 1234567890123456789012345678901234567890 grand",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "123456789012.3456789012345678901234567890k",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "123456789012.3456789012345678901234567890k",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "- My meter reading is 1234567890123456789012345678901234567890.\n- The bill was 58.20.",
+   "alone": false,
+   "out": [
+    [
+     1000000058200
+    ]
+   ]
+  },
+  {
+   "text": "- My meter reading is 1234567890123456789012345678901234567890.\n- The bill was 58.20.",
+   "alone": true,
+   "out": [
+    [
+     58,
+     1000000058200
+    ],
+    [
+     20
+    ]
+   ]
+  },
+  {
+   "text": "You said 1234567890123456789012345678901234567890, I think.",
+   "alone": false,
+   "out": []
+  },
+  {
+   "text": "You said 1234567890123456789012345678901234567890, I think.",
+   "alone": true,
+   "out": []
+  },
+  {
+   "text": "hundred hundred hundred hundred hundred hundred hundred hundred hundred hundred hundred hundred",
+   "alone": false,
+   "out": [
+    [
+     100000000000000
+    ],
+    [
+     10000000000
+    ]
+   ]
+  },
+  {
+   "text": "hundred hundred hundred hundred hundred hundred hundred hundred hundred hundred hundred hundred",
+   "alone": true,
+   "out": [
+    [
+     100000000000000
+    ],
+    [
+     10000000000
+    ]
+   ]
+  },
+  {
+   "text": "nine hundred nine hundred nine hundred nine hundred nine hundred nine hundred thousand",
+   "alone": false,
+   "out": [
+    [
+     9090909090900
+    ],
+    [
+     1000
+    ]
+   ]
+  },
+  {
+   "text": "nine hundred nine hundred nine hundred nine hundred nine hundred nine hundred thousand",
+   "alone": true,
+   "out": [
+    [
+     9090909090900
+    ],
+    [
+     1000
+    ]
+   ]
+  },
+  {
+   "text": "a hundred thousand million billion",
+   "alone": false,
+   "out": [
+    [
+     100000
+    ]
+   ]
+  },
+  {
+   "text": "a hundred thousand million billion",
+   "alone": true,
+   "out": [
+    [
+     100000
+    ]
+   ]
   }
  ],
  "cuts": [

@@ -184,10 +184,23 @@ NUMBER_TEXTS = [  # 6b: the number grammar on both sides (times of day, short ye
 ]
 
 
+def _long_runs() -> list[str]:
+    """D-470 (MUST): digit runs of 16 to 40 digits in every form the reader takes, and the 15-digit edge: none traps,
+    both ports read the same (a run over 15 digits is not read as a number)."""
+    out = []
+    for n in (15, 16, 19, 20, 25, 40):
+        d = ("1234567890" * 4)[:n]
+        commas = f"{int(d):,}"
+        out += [f"it was {d} units", f"the code is {commas}", f"it was {d}.5 units", f"pi is 3.{d}",
+                f"{commas}.25 total", f"about {d}k", f"maybe {d} grand", f"{d[:12]}.{d[12:]}k",
+                f"- My meter reading is {d}.\n- The bill was 58.20.", f"You said {d}, I think."]
+    return out + [" ".join(["hundred"] * 12), "nine hundred " * 6 + "thousand", "a hundred thousand million billion"]
+
+
 def numbers() -> list[dict]:
     """recall_care._numbers on fixed texts, both ways (alone or not), each reading sorted."""
     return [{"text": t, "alone": a, "out": [sorted(r) for r in recall_care._numbers(t, alone=a)]}
-            for t in NUMBER_TEXTS for a in (False, True)]
+            for t in NUMBER_TEXTS + _long_runs() for a in (False, True)]
 
 
 # round 54 (the binding): one recall block of many lines, as the brain gives it; a row pointing back goes with the one
