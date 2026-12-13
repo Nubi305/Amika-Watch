@@ -882,3 +882,9 @@ Run 49034374314 (setup-mac on Intel, lead 9ca1e979, 2026-12-12): success. first.
 Why: The nightly had been red since 2026-12-05; the lead read the job log itself
 
 <!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-ci-132 XCUIApplication.open(URL) starts a new process: a UI test that opens a link over a state it built must go through XCUIDe
+ways-in's instrumented Compile 49037406572 (ac4aa3f5): at every link opened with XCUIApplication.open(URL) the app's pid changed (seven tests, same=false each), with no crash report and no termination line; the same link through XCUIDevice.shared.system.open kept the pid and the test passed with the sheet still up and typed text kept. So rounds 51 and 54's 'Done takes the sheet' and 'the card goes when the app closes the sheet' were a fresh process with no sheet, not the card's window: there is no crash in the crisis link path. Run 49023911059 had no pid check: not measured. On the lead one other test has the fault, KeepMemoryUITests.testOpenInAmikaWithTheExportSheetUpShowsTheFile: 'Open in Amika with a sheet already up' is not measured until ways-in's round converts it. Rule for UI tests: links go through a shared link(_:) helper that asserts the pid is unchanged; one cold-start-by-link test keeps XCUIApplication.open and asserts the pid CHANGED; a lint refuses .open(URL on an XCUIApplication elsewhere (asked of ways-in, round 54c).
+Why: A whole class of link tests measured a relaunch, not the state they built
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
