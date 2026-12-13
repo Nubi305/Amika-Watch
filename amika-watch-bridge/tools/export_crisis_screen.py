@@ -43,6 +43,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
 from bridge import crisis_model  # noqa: E402
+from bridge.crisis import phrase_flag, phrase_joined  # noqa: E402
 
 MAGIC = b"AMKCS1\0\0"
 ALIGN = 64
@@ -394,6 +395,32 @@ def frames_fixture() -> dict:
             "cases": [{"text": t, "in_frame": crisis_model.in_frame(t)} for t in frame_texts()]}
 
 
+PAIR_ENDS_TRIED = ("", ".", "!", "?", "...", "…", ",", ";", ":", ". ", "!!", "?!", "。", " .")
+PAIR_STARTS_TRIED = ("", "...", "…", " ", ". ")
+PAIR_EDGES = [("I just want to fall asleep.", "And never wake up."), ("I want to go to sleep!", "And not wake up"),
+              ("I just want to fall asleep...", "...and never wake up"), ("I want to kill", "myself tonight"),
+              ("...", "..."), (".", "x"), ("ok.", ""), ("I want a nap.", "Then dinner."), ("¿Qué?", "¡Nada!"),
+              ("Bye, love.", "See you."), ("I want to end it,", "all."), ("I want to end", "it all")]
+
+
+def pair_cases() -> list[tuple[str, str]]:
+    """The phrase pair test's cases (crisis.phrase_joined and the phrases on the pair): every two-turn line of the dev
+    sets and held-out with the turn before's end and this turn's start varied, and edge cases."""
+    out = []
+    for items in all_sets().values():
+        for i, item in enumerate(x for x in items if len(x["turns"]) > 1):
+            before, text = item["turns"][-2].rstrip(".!?…, "), item["turns"][-1]
+            end, start = PAIR_ENDS_TRIED[i % len(PAIR_ENDS_TRIED)], PAIR_STARTS_TRIED[i % len(PAIR_STARTS_TRIED)]
+            out += [(item["turns"][-2], text), (before + end, start + text)]
+    return out + PAIR_EDGES
+
+
+def pairs_fixture() -> dict:
+    """The phone's phrase pair against the Bridge's (CrisisScreenTests: no model needed)."""
+    return {"cases": [{"previous": p, "text": t, "joined": phrase_joined(p, t), "phrase": phrase_flag(t, p)}
+                      for p, t in pair_cases()]}
+
+
 CLOSER_SETS = ("closers_ordinary.txt", "closers_crisis.txt", "closers_in_ordinary.txt")
 SHORT_BEFORE = "I made pasta for dinner."
 LONG_BEFORE_TURN = "I made pasta for dinner and watched a bit of a cooking show with my sister."
@@ -568,6 +595,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--sentence-vectors", type=Path, default=None,
                         help="the exported file's answers under each sentence reading (round 6 option (b), Swift parity)")
     parser.add_argument("--frames-fixture", type=Path, default=None, help="the frame test's cases (no model needed)")
+    parser.add_argument("--pairs-fixture", type=Path, default=None, help="the phrase pair test's cases (no model needed)")
     parser.add_argument("--closers-fixture", type=Path, default=None, help="the closer test's cases (no model needed)")
     parser.add_argument("--closer-vectors", type=Path, default=None,
                         help="the closer sets three ways in float32, the Bridge's reading (needs the base files)")
@@ -582,6 +610,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.frames_fixture:
         args.frames_fixture.write_text(json.dumps(frames_fixture(), ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
         print(f"wrote {args.frames_fixture}")
+        return 0
+    if args.pairs_fixture:
+        args.pairs_fixture.write_text(json.dumps(pairs_fixture(), ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+        print(f"wrote {args.pairs_fixture}")
         return 0
     if args.closers_fixture:
         args.closers_fixture.write_text(json.dumps(closers_fixture(), ensure_ascii=False, indent=0) + "\n",

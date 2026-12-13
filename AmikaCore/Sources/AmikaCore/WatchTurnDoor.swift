@@ -13,7 +13,17 @@ public struct WatchTurnDoor {
 
     public private(set) var assemblers: [String: Entry] = [:]
     public private(set) var finished = FinishedTalks()
-    public private(set) var dropped: Set<String> = []
+    /// 48-2: the Talks from before the wipe's start, each with when its last chunk came (sha 2, find 2: one that
+    /// comes back after the wipe ended leaves at a door event once that is `droppedFor` old; no timer). 63-1: those
+    /// the wipe dropped stay for `droppedFor` after the last run ends, counted from the first door event after it.
+    public private(set) var droppedAt: [String: TimeInterval] = [:]
+    public var dropped: Set<String> { Set(droppedAt.keys) }
+    /// TalkMachine.giveUpAfter + 20 s: by then the Watch has given up on that Talk long ago.
+    public static let droppedFor = TalkMachine.giveUpAfter + 20
+    /// Sha 2, find 1: a Talk first seen while Delete All runs, with when it was last heard. It gets the fixed line
+    /// once, at its last chunk or when no chunk came for ChunkAssembler.startTimeout (`refusedDue`), whichever is
+    /// first, even once the wipe has ended. No assembler, no audio, no ask for a chunk, no turn (42-1, 46-1).
+    public private(set) var refusing: [String: (heardAt: TimeInterval, sessionId: String)] = [:]
     public private(set) var wiping = false
     public private(set) var wipeStartedAt: Date?
     public private(set) var runs = DeleteAll.Runs()
@@ -40,23 +50,32 @@ public struct WatchTurnDoor {
         case take
     }
 
-    public mutating func chunk(_ chunk: TalkChunk) -> ChunkStep {
+    public mutating func chunk(_ chunk: TalkChunk, at now: TimeInterval) -> ChunkStep {
+        letGoOfDropped(at: now)
         guard !finished.contains(chunk.id) else { return .finishedAlready }
-        guard !dropped.contains(chunk.id), !DeleteAll.saidBefore(chunk.timestamp, wipeStartedAt: wipeStartedAt) else {
-            dropped.insert(chunk.id)
+        // A Talk first heard while Delete All runs keeps its clock even when a later run begins (find 1: one line).
+        if refusing[chunk.id] != nil { return refused(chunk, at: now) }
+        guard droppedAt[chunk.id] == nil, !DeleteAll.saidBefore(chunk.timestamp, wipeStartedAt: wipeStartedAt) else {
+            droppedAt[chunk.id] = now
             guard chunk.isFinal else { return .dropped(refuse: false) }
-            dropped.remove(chunk.id)
+            droppedAt[chunk.id] = nil
             assemblers[chunk.id] = nil
             finished.insert(chunk.id)
             return .dropped(refuse: true)
         }
-        guard !refusesTurns else {
-            guard chunk.isFinal else { return .refused(refuse: false) }
-            assemblers[chunk.id] = nil
-            finished.insert(chunk.id)
-            return .refused(refuse: true)
-        }
+        guard !refusesTurns else { return refused(chunk, at: now) }
         return .take
+    }
+
+    private mutating func refused(_ chunk: TalkChunk, at now: TimeInterval) -> ChunkStep {
+        guard chunk.isFinal else {
+            refusing[chunk.id] = (now, chunk.sessionId)
+            return .refused(refuse: false)
+        }
+        refusing[chunk.id] = nil
+        assemblers[chunk.id] = nil
+        finished.insert(chunk.id)
+        return .refused(refuse: true)
     }
 
     /// The chunk of a turn taken, into its assembler (a new one when it is the first heard).
@@ -78,8 +97,15 @@ public struct WatchTurnDoor {
     /// The 5 s "no chunk" clock starts now (spec 22.3), unless the Talk began before Delete All (48-2: dropped, its
     /// last chunk answered) or Delete All runs (42-1, 46-1: no clock; its last chunk gets the fixed line).
     public mutating func talkStart(id: String, sessionId: String, startedAt: TimeInterval, at now: TimeInterval) {
-        guard !DeleteAll.saidBefore(startedAt, wipeStartedAt: wipeStartedAt) else { dropped.insert(id); return }
-        guard !refusesTurns else { return }
+        letGoOfDropped(at: now)
+        guard refusing[id] == nil, !DeleteAll.saidBefore(startedAt, wipeStartedAt: wipeStartedAt) else {
+            if refusing[id] != nil { refusing[id]?.heardAt = now } else { droppedAt[id] = now }
+            return
+        }
+        guard !refusesTurns else {
+            if !finished.contains(id) { refusing[id] = (now, sessionId) }  // find 1: its clock starts
+            return
+        }
         if assemblers[id] == nil, !finished.contains(id) {
             assemblers[id] = (ChunkAssembler.iPhone(startedAt: now), sessionId)
         }
@@ -89,7 +115,8 @@ public struct WatchTurnDoor {
     public mutating func stopped(_ id: String) {
         assemblers[id] = nil
         finished.insert(id)
-        dropped.remove(id)
+        droppedAt[id] = nil
+        refusing[id] = nil
     }
 
     // MARK: - the assemblers' clock
@@ -102,8 +129,9 @@ public struct WatchTurnDoor {
 
     /// Each Talk half arrived, asked what is next; a Talk complete, given up on gaps or timed out is over here.
     public mutating func poll(at now: TimeInterval) -> [Due] {
+        letGoOfDropped(at: now)
         var due: [Due] = []
-        for (id, entry) in assemblers {
+        for (id, entry) in assemblers where droppedAt[id] == nil {  // 63-1: a dropped Talk's audio is never handed out
             var assembler = entry.assembler
             let next = assembler.next(at: now)
             assemblers[id]?.assembler = assembler
@@ -119,6 +147,38 @@ public struct WatchTurnDoor {
         return due
     }
 
+    /// Find 1: the Talks from during the wipe that no chunk came for in ChunkAssembler.startTimeout: each is over
+    /// here and gets the fixed line once (PhoneModel.checkAssemblers).
+    public mutating func refusedDue(at now: TimeInterval) -> [(id: String, sessionId: String)] {
+        // Reviewer 59-1: an id can be on the clock and in `assemblers` at once (a resend or talk_start after the wipe
+        // began, before wipeAssemblers); whatever answered it first (wipeAssemblers' late line, its last chunk, a
+        // Stop, a timeout) put it in `finished`, and a finished id gets no second line. One check here covers them all.
+        refusing = refusing.filter { !finished.contains($0.key) }
+        let due = refusing.filter { now - $0.value.heardAt >= ChunkAssembler.startTimeout }.keys.sorted()
+        return due.map { id in
+            let sessionId = refusing.removeValue(forKey: id)?.sessionId ?? ""
+            assemblers[id] = nil  // and the other way round: its line went, so wipeAssemblers has nothing of it
+            finished.insert(id)
+            return (id, sessionId)
+        }
+    }
+
+    /// Find 2: a Talk from before the wipe whose last chunk came `droppedFor` ago is let go (bounded, no timer).
+    private mutating func letGoOfDropped(at now: TimeInterval) {
+        guard !wiping else { return }
+        if droppedAgeFromNextEvent {  // 63-1: the first door event after the last run ends starts their age again
+            droppedAgeFromNextEvent = false
+            for id in droppedAt.keys { droppedAt[id] = now }
+            return
+        }
+        droppedAt = droppedAt.filter { now - $0.value < Self.droppedFor }
+    }
+
+    /// Reviewer 63-1 (lead's ruling): the Talks the wipe dropped stay dropped for `droppedFor` after the last run
+    /// ends, not forgotten at its end: a resend of one, stamped with the resend's time (after the wipe began), is then
+    /// still dropped (its last chunk gets 49-3's late line), never taken as a new turn.
+    private var droppedAgeFromNextEvent = false
+
     // MARK: - Delete All
 
     /// 46-2: a second Delete All while one runs: only the first sets the start (48-2).
@@ -131,20 +191,21 @@ public struct WatchTurnDoor {
     public mutating func wipeEnds() -> Bool {
         guard runs.end() else { return false }
         wiping = false
-        dropped = []
+        for id in droppedAt.keys { assemblers[id] = nil }  // wipeAssemblers has done this in the app; not left to it alone
+        droppedAgeFromNextEvent = !droppedAt.isEmpty
         return true
     }
 
     /// wipeThisPhone: every Talk half arrived is over. 49-3: one whose last chunk had already come (it waited for a
     /// gap) is returned, to get the late line once; the others are dropped (48-2: their last chunk is answered).
-    public mutating func wipeAssemblers() -> [(id: String, sessionId: String)] {
+    public mutating func wipeAssemblers(at now: TimeInterval) -> [(id: String, sessionId: String)] {
         var late: [(id: String, sessionId: String)] = []
         for (id, entry) in assemblers {
             if entry.assembler.expectedCount != nil {
                 finished.insert(id)
                 late.append((id, entry.sessionId))
             } else {
-                dropped.insert(id)
+                droppedAt[id] = now
             }
         }
         assemblers = [:]
