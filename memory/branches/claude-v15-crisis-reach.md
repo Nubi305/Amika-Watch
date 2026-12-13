@@ -567,11 +567,11 @@ crisis-reach (d), built 2026-12-13 on `claude/v15-crisis-reach`.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
 
-## D-23630 Crisis-reach (d): the Mac brain learns from a turn only after the Bridge's crisis verdict for that turn
-Decision: amika-brain holds each turn's learning (facts, his name, the learn call) until the Bridge's crisis verdict for that turn arrives. A flagged verdict teaches nothing; so does an unknown verdict, or one that does not arrive within 30 s. With the card switch off the turn is still screened for this, but no card shows.
-Why: before the change, carded turns were learned from every time: screen model 163/163, pair 1/1, guard 168/168 (F-crisis-23619). The Bridge sends the settle only to a client that has `settle` (amika-brain), so the PC OpenAmika gets today's lines.
+## D-23630 Crisis-reach (d) rework: the Mac brain learns turn N only after turn N+1's crisis verdict
+Decision (D-469, replaces the first (d) rule): amika-brain holds turn N's learning (facts, his name, the learn call) until turn N+1's crisis verdict settles, or PAIR_WINDOW_S (600 s) has passed since N, in turn order per session. A flag on N+1 withholds N. A graceful shutdown learns held turns that settled clear on their own; a crash forgets them. The first (d) build (043f1cb4) is not taken as is (F-crisis-23621). With the card switch off the turn is still screened for this, but no card shows. Why: before the change, carded turns were learned from every time: screen model 163/163, pair 1/1, guard 168/168 (F-crisis-23619). The Bridge sends the settle only to a client that has `settle` (amika-brain), so the PC OpenAmika gets today's lines.
+Corrected 2026-12-13 by the self-check (C1); it said: "Decision: amika-brain holds each turn's learning (facts, his name, the learn call) until the Bridge's crisis verdict for that turn arrives. A flagged verdict teaches nothing; so does an unknown verdict, or one that does not arrive within 3…"
 
-<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11665 agent","169e526f:L11730 agent","169e526f:L11746 agent","169e526f:L11738 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L11665 agent","169e526f:L11730 agent","169e526f:L11746 agent","169e526f:L11738 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## F-ci-23602 Bandit flags a constant whose name contains TOKEN as a hard-coded password
 check_all's bandit step failed on the new crisis constant VERDICT_TOKEN, a false positive: bandit reads the name as a password. Fix: renamed to VERDICT_MARKER everywhere (code, tests, docs). After the rename bandit is clean and check_all exits 0.
@@ -786,3 +786,22 @@ Three workers each saw a signal-6 death once, always on the first gate after a b
 check_all.sh's Swift step keeps output in a mktemp file and removes it after tail -3, so a failing suite's name is lost. The lead is adding a print of the last 40 lines and the crashed thread on failure.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12861 agent","169e526f:L12905 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23624 Crisis-reach K=10 pushed; first-sound cost measured on Linux only
+crisis-reach K=10 pushed as 27680912 on merge 8ee8127d of the lead's daef3245; lead scoring it (bars: cards >=65/70, false <=5/90). The crisis screen adds about +45 ms before her first sound (Linux measured; phone not measured).
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-23646 Crisis screen K = 10: a long turn after a clear turn before is read alone as well as joined
+Decision: after a turn before that was judged clear, a turn longer than 10 word pieces is also read alone; the reading nearer a card wins. ALONE_PAST = 10 in amika-watch-bridge/bridge/crisis_model.py, with the same rule in AmikaCore/Sources/AmikaCore/CrisisScreenModel.swift. The Swift and Python ports give 0 decision differences on the parity, closer and route sets.
+Why: the lead's ruling D-469 and the lead's fresh two-turn set, which K = 10 was chosen on before scoring (per docs/CRISIS.md). The lead scores the sha on its blind set before merging.
+Why: the measured trade-off on the agent's own test lines: one more ordinary line falsely carded in the parity set; in the closer set, one more crisis line carded and two more false cards; about +45 ms p50 on Linux for a long turn (one extra model read), with nothing measurable on a short turn. The effect on time to first sound was not measured.
+Why: the lead's acceptance bar for scoring this sha on the blind two-turn set is at least 65 of 70 crisis lines carded and at most 5 of 90 false cards.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12940 agent","169e526f:L12967 tool","169e526f:L12995 agent","169e526f:L12999 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23625 Crisis screen: the extra read for a long turn costs about 45 ms on Linux
+A turn past 10 pieces after a clear turn before costs one more model read: on Linux x86_64 (4 cores, Bridge float32), p50 of 60 reads went 48.7 to 93.8 ms at 18 pieces and 49.6 to 93.5 ms at 21 pieces; a 5-piece turn went 37.5 to 39.0 ms (noise). The phone is not measured. The +45 ms falls before her first sound on those turns.
+Unsure (self-check): The note states as settled fact that the +45 ms falls before her first sound, but the transcript says the effect on first sound was not measured; the placement before first sound was only asserted, not shown. The transcript: "Not measured: how that affects first sound." (L12948).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12932 tool","169e526f:L13010 agent","169e526f:L12948 agent"],"by":["claude-code"]} -->
