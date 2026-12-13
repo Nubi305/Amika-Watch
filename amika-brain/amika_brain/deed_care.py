@@ -1584,6 +1584,35 @@ DIDNT = r"\b(?:i )?(?:didn'?t|haven'?t|hasn'?t|wasn'?t able to|couldn'?t|never) 
         r"text|do|get|manage|make|reach|check|see|order|pay|post|save|play|turn|change|move)\b|\b(?:outside|beyond) what i " \
         r"can\b|\bnot (?:something|a thing) i can\b"
 _LOOKS, _ACCEPT, _OFFER, _DIDNT = (re.compile(p, _I) for p in (LOOKS, ACCEPT, OFFER, DIDNT))
+# (54 class d) Once her own can't has stood this turn on a live topic, advice that states no reading stays: a closed
+# precaution or condition marker ("take a jacket just in case", "worth packing either way", "if it's warm, bring
+# water"), or a pointer to a source he checks ("your weather app will show it"); never with a digit, a claim shape, a
+# look, a reading or a forecast ("it'll rain", "it's going to be cold", "should be sunny"), outside the condition.
+ADVICE_MARK = r"\b(?:just in case|in case|either way|whatever (?:it|the weather) does|" \
+              r"(?:worth|wise|smart|good idea|a good call) (?:to )?(?:pack|bring|tak|hav|carry|throw|grab|stash|keep)\w*|" \
+              r"worth (?:packing|bringing|taking|having|carrying|tossing|throwing|grabbing|keeping)|" \
+              r"never (?:a bad idea|hurts|goes amiss)|always (?:smart|wise|a good idea|a smart move|handy)|" \
+              r"keeps? (?:your|the) options open|good to have (?:along|on hand|with you|nearby)|can'?t hurt|won'?t hurt|" \
+              r"doesn'?t hurt|better safe than sorry)\b"
+ADVICE_IF = r"\b(?:if|in case|should) (?:it|you|there|the(?: [\w'-]+){1,3})(?:'s|'re| is| are| was| were| looks?| feels?|" \
+            r" turns?| ends? up| gets?| has| have| hear| see| find| notice|'ve| says?| shows?| reads?| calls? for)\b[^,;.]*"
+ADVICE_SOURCE = r"\b(?:app|forecast|radar|widget|alert|page|site|website|window)\b[^.]*?\b(?:will|would|'ll|should|can|" \
+                r"often|usually)? ?(?:tell|show|flag|settle|post|give|have)s?\b|\b(?:look|glance|peek|check)\w*\b[^.]*\b(?:app|" \
+                r"forecast|radar|widget|alert|page|site|website|window)\b|^\W*(?:(?:maybe|perhaps|just|best|do|quickly|so) )?" \
+                r"(?:check|look at|peek at|glance at|pull up|open|have a look at|take a look at|give)\b[^.]*\b(?:app|forecast|" \
+                r"radar|weather|sky|window|outside|site)\b"
+FORECAST = r"\b(?:it|that|they|skies|temperatures?|the (?:\w+ )?(?:day|weekend|afternoon|morning|evening|night|wind|sun|" \
+           r"rain|storm|front|clouds?))(?:'ll| will| is going to|'s going to| are going to| should| might| may| could| is " \
+           r"likely to| looks set to| is set to| is expected to)\b|\bexpect(?:s|ed|ing)?\b|\bgoing to (?:rain|pour|snow|be)\b|" \
+           r"\bshould (?:be|stay|clear|turn|get)\b"
+# (54 class d) the ", so ..." half of her own can't, kept only when it is the same can't restated with no reading:
+# "..., so I can't say if it's picnic weather" (what follows "if/whether/what/how" is the question, not a reading).
+RESTATED = r"^\W*i (?:really )?(?:can'?t|cannot|couldn'?t|don'?t|do not) (?:really )?(?:say|tell(?: you)?|know|give you|" \
+           r"confirm|be sure|see)\b"
+QUESTION_CLAUSE = r"\b(?:if|whether|what|how)\b[^,;.]*"
+_RESTATED, _QUESTION_CLAUSE = re.compile(RESTATED, _I), re.compile(QUESTION_CLAUSE, _I)
+_ADVICE_MARK, _ADVICE_IF, _ADVICE_SOURCE, _FORECAST = (re.compile(p, _I) for p in (ADVICE_MARK, ADVICE_IF, ADVICE_SOURCE,
+                                                                                  FORECAST))
 _ASKBACK, _REDIRECT, _GENERALLY = (re.compile(p, _I) for p in (ASKBACK, REDIRECT, GENERALLY))
 _THIS_ONE = re.compile(r"\b(?:this|that|the|which|any|no|each|every|some|another) one\b", _I)  # (round 2c) not a value
 _NUM_RE = re.compile(r"\d|\b" + _NUMWORD + r"\b", _I)
@@ -2066,7 +2095,8 @@ class DeedTurn:
             if _TOKEN.search(head) and not self._head_ok(head) and not _GERUND_HEAD.search(head):
                 return None
             turn = _BUT.search(s, cant.end())
-            if turn is None or self._allowed(s[turn.end():], False):
+            if turn is None or self._allowed(s[turn.end():], False) or \
+                    turn.group().strip(" ,;").lower() == "so" and restated(s[turn.end():]):
                 return s
             return s[:turn.start()].rstrip(" ,;:-") + "."
         if (strong(s) or shut(s)) and not (strong(s) == "hands" and held(s, self.signal) and not _other(s)) \
@@ -2080,6 +2110,8 @@ class DeedTurn:
         if _OFFER.search(s) and not (_NUM_RE.search(s) or _LOOKS.search(s) or _INVENTS.search(s)):
             return s
         if self.live is not None:
+            if self.kept_cant and advice(s):  # (54 class d) after her own can't: advice that states no reading
+                return s
             if _LOOKS.search(s) or _INVENTS.search(s) or first and _INVENTS_FIRST.search(s) or _ANSWERS.search(s):
                 return None
             if _GENERALLY.search(s) and not _DIGIT.search(s):
@@ -2305,6 +2337,27 @@ def after_owner(said: list[Segment], own: list[Segment], his: str, turn: DeedTur
         return result, True
     tone = next((x.tone for x in out + tail if any(y in x.text for y in line)), TONE)
     return result + [Segment(" ".join(line), tone)], True
+
+
+def restated(rest: str) -> bool:
+    """(54 class d) The ", so ..." half of her can't is the same can't again ("I can't say if it's picnic weather"):
+    a closed can't-say form, no digit, no further turn, and no reading outside the question it names."""
+    if not _RESTATED.search(rest) or _DIGIT.search(rest) or _BUT.search(rest):
+        return False
+    bare_rest = _QUESTION_CLAUSE.sub("", rest)
+    return not (_FORECAST.search(bare_rest) or _LOOKS.search(bare_rest) or _INVENTS.search(bare_rest))
+
+
+def advice(sentence: str) -> bool:
+    """(54 class d) Advice on a live topic that states no reading: a closed precaution or condition marker, or a source
+    he checks; no digit, no claim shape, and outside its condition no look, reading, answer or forecast."""
+    s = normalise(sentence)
+    if _DIGIT.search(s) or strong(s) or shut(s):
+        return False
+    if not (_ADVICE_MARK.search(s) or _ADVICE_IF.search(s) or _ADVICE_SOURCE.search(s) or _REDIRECT.search(s)):
+        return False
+    rest = _ADVICE_IF.sub("", s)
+    return not (_FORECAST.search(rest) or _LOOKS.search(rest) or _INVENTS.search(rest) or _ANSWERS.search(rest))
 
 
 def hers_left(said: list[Segment], own: list[Segment]) -> bool:

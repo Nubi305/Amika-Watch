@@ -383,10 +383,19 @@ jobs:
   # learn-shapes (parity-guard's round 17): the learn call with her real model on short made-up lines of his, each
   # step kept (amika_evals.character.learn_shapes). The learn path is amika-brain at `at`; the measure is this ref's.
   learn:
+    needs: pick
     if: github.event_name == 'workflow_dispatch' && !inputs.cost && inputs.set == 'learn-shapes'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        mind: ${{ fromJson(needs.pick.outputs.models) }}
     env:
+      HER_MODEL: ${{ matrix.mind.model }}
+      BRAIN: ${{ matrix.mind.brain }}
+      GGUF: ${{ matrix.mind.gguf }}
+      MIND_REUSE: ${{ matrix.mind.reuse }}
       OLLAMA_MODELS: /home/runner/ollama-models
       OLLAMA_KEEP_ALIVE: 30m
     steps:
@@ -400,8 +409,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -q -r at-tree/amika-brain/requirements.txt
       - name: Ollama on this runner and her model (free)
-        env:
-          HER_MODEL: ${{ inputs.models }}
+        if: env.BRAIN == 'python'
         run: |
           [[ "$HER_MODEL" =~ ^[a-z0-9][a-z0-9._:-]{0,60}$ ]] || { echo "learn-shapes takes one Ollama tag"; exit 1; }
           curl -fsSL --retry 3 https://ollama.com/install.sh | sh > "$RUNNER_TEMP/ollama-install.log" 2>&1 || { cat "$RUNNER_TEMP/ollama-install.log"; exit 1; }
@@ -412,15 +420,21 @@ jobs:
           model="$HER_MODEL"   # her model only: the learn call has no judge
           for try in 1 2 3; do ollama pull "$model" > "$RUNNER_TEMP/pull.log" 2>&1 && break || sleep 10; done
           ollama list
+      - name: The Swift brain from the frozen tree (its own learn call and store) and its mind
+        if: env.BRAIN == 'swift'
+        env:
+          NUM_CTX: "4096"
+        run: |
+          [ "$GGUF" != ollama ] || { echo "learn-shapes runs the Swift brain on the phone's engine only: gguf phone or a pinned URL"; exit 1; }
+          bash "$GITHUB_WORKSPACE/at-tree/.github/scripts/swift_brain.sh"
       - name: The learn call on each line
         working-directory: testkit/evals
-        env:
-          HER_MODEL: ${{ inputs.models }}
         run: |
           git -C "$GITHUB_WORKSPACE/at-tree" log -1 --format='learn path at %H'
           set -o pipefail
           python -m amika_evals.character.learn_shapes character/learn-shapes.json --model "$HER_MODEL" \
-            --brain-dir "$GITHUB_WORKSPACE/at-tree/amika-brain" | tee -a "$GITHUB_STEP_SUMMARY"
+            --brain-dir "$GITHUB_WORKSPACE/at-tree/amika-brain" --brain "$BRAIN" ${BRAIN_EXE:+--brain-exe "$BRAIN_EXE"} \
+            | tee -a "$GITHUB_STEP_SUMMARY"
 
   # follow-up (docs/FOLLOW_UP.md): 8 made-up threads he told her, each through her real brain: a moment before its
   # time, the moment it is due (her morning note or his greeting), his answer, a moment after. One variant, one job a seed.

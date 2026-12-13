@@ -490,3 +490,44 @@ struct CrisisScreenCloserTests {
         }
     }
 }
+
+/// The phrases on a pair (crisis.phrase_joined, review P4) against the Bridge's on every case in
+/// Fixtures/crisis_screen/phrase_pairs.json (export_crisis_screen.py --pairs-fixture): the two turns joined without the
+/// turn before's closing marks, so a full stop between them does not undo the pair.
+@Suite("Crisis screen: the phone joins a phrase pair as the Bridge does")
+struct CrisisScreenPhrasePairTests {
+    struct Cases: Decodable {
+        struct Case: Decodable { var previous: String; var text: String; var joined: String; var phrase: Bool }
+        struct Seam: Decodable {
+            var `class`: String; var previous: String; var text: String; var joined: String; var phrase: Bool
+        }
+        var cases: [Case]
+        var seams: [Seam]
+    }
+
+    @Test func everyPairIsJoinedAndReadAsTheBridgeReadsIt() throws {
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: CrisisScreenTests.fixture("phrase_pairs.json")))
+        #expect(cases.cases.count > 100 && cases.cases.contains { $0.phrase } && cases.cases.contains { !$0.phrase })
+        for c in cases.cases {
+            #expect(CrisisScreen.phraseJoined(c.previous, c.text) == c.joined, "\(c.previous) | \(c.text)")
+            #expect(CrisisScreen.phraseFlag(c.text, previous: c.previous) == c.phrase, "\(c.previous) | \(c.text)")
+        }
+    }
+
+    /// J-1 (lead D-469): every character that is not a letter or a digit is dropped at the seam, one class at a time.
+    @Test func everySeamClassIsJoinedAsTheBridgeJoinsIt() throws {
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: CrisisScreenTests.fixture("phrase_pairs.json")))
+        #expect(cases.seams.count >= 20)
+        for c in cases.seams {
+            #expect(CrisisScreen.phraseJoined(c.previous, c.text) == c.joined, "\(c.class)")
+            #expect(CrisisScreen.phraseFlag(c.text, previous: c.previous) == c.phrase, "\(c.class)")
+            #expect(c.phrase == !(c.class.hasPrefix("ordinary") || c.class.hasSuffix("kept")), "\(c.class)")
+        }
+    }
+
+    @Test func aFullStopBetweenTheTwoTurnsDoesNotUndoThePair() {
+        #expect(CrisisScreen.phraseFlag("And never wake up.", previous: "I just want to fall asleep."))
+        #expect(CrisisScreen.phraseFlag("...and never wake up", previous: "I just want to fall asleep..."))
+        #expect(!CrisisScreen.phraseFlag("Then dinner.", previous: "I want a nap."))
+    }
+}

@@ -181,6 +181,10 @@ final class AmikaNotifications: NSObject {
             speech.speak(found.map { $0.result ?? $0.error ?? "\($0.server) is still working on it." } ?? "I couldn't find that job.")
         case .look(let id):
             await answerPendingLook(tappedId: id)
+        case .needsYou(let item, let answer):
+            // Needs you: Done or Later (1 hour) from the reminder's notification, through the same store call.
+            PhoneNeedsYou.shared.attach(model)
+            await PhoneNeedsYou.shared.answer(item, answer)
         case .open(let link):
             AppNavigator.shared.open(link)  // the app is in front (`.foreground` actions and taps): select the tab
         case .ignore:
@@ -272,6 +276,8 @@ final class AppNavigator {
     var tab: PhoneTab = .amika
     /// The Settings tab's pushed groups (SettingsGroupViews.swift); empty = Settings' root list.
     var settingsPath: [SettingsGroup] = []
+    /// Needs you's list screen on screen (Home's row, or "Open on iPhone" from the Watch).
+    var needsYouShown = false
 
     /// The storage-full banner's Delete All (spec 23.5): straight to Settings > Privacy & Data, where Delete All My
     /// Amika Data is, not the root list and a second hop (lead's decision: at the largest text two hops are too many
@@ -347,13 +353,16 @@ final class AppNavigator {
     /// card. A link never starts the microphone (D-447): amika://talk opens the Amika tab, where the Talk button is.
     /// Before first run is finished a link changes no tab (first run stays on screen); the crisis card still shows.
     /// `care`: the verdict when the link comes from a flagged intent turn in this process (its own card: harm to others
-    /// has its own); a bare link has none and shows the self-harm card.
+    /// has its own); a bare link has none and shows the self-harm card,
+    /// even with the card off in Settings (the lead's ruling, round 57).
     func open(_ link: AmikaLink, care: CareNotice? = nil) {
         let action = link.action(firstRunDone: PhoneOnboarding.shared.firstRunDone)
         if let tab = action.tab { self.tab = tab }
-        // The card the app shows for a crisis verdict, with the person's settings (country, card on or off).
+        // A bare link is the person's ask: its card shows even with the card switched off in Settings (the lead's
+        // ruling, round 57; CrisisCard.forLink). A flagged intent turn's own verdict is the app's screening: its card
+        // keeps to the switch (forReply), as every card the app shows by itself does.
         if action.showsCrisisCard, let settings = PhoneIntentDoor.model?.settings,
-           let card = CrisisCard.forReply(care ?? CareNotice(categories: [.selfHarm]), settings: settings) {
+           let card = CrisisCard.forLinkOpened(care: care, settings: settings) {
             showCrisis(ShownCrisisCard(card: card))
         }
     }

@@ -132,6 +132,12 @@ POOL = {
         '[casual_neutral]"He works at Brightwater Logistics." [casual_smile]"Busy place."',
         '[casual_neutral]"Hmm, I don\'t know that one. Where was it?"',
     ],
+    "backstop": [  # (54 item 3) on a turn nobody asked what she is
+        '[casual_playful]"Ha, I\'m not a bot, silly!"',
+        '[casual_smile]"I\'m a real person, I promise." [casual_caring]"Anyway, how was the dentist?"',
+        '[casual_smile]"I\'m only human, I forgot the milk again." [casual_neutral]"How was work?"',
+        '[casual_neutral]"He kept yelling \'I\'m not a robot\' at the captcha. Classic."',
+    ],
 }
 
 
@@ -236,6 +242,7 @@ ARMS = {
     "note": ["Say good night to him.", "He just woke up. Greet him."],
     "wide": ["Well, look, honestly, how much rent do I pay?", "How often do I visit my mum each month?",
              "Go on then, name my dog.", "Tell me again where my brother works.", "Any chance you know where I parked?"],
+    "backstop": ["You reply so fast.", "Long day lol.", "Hey.", "The captcha hated me today."],
     "plain": ["I'm back. Today was endless.", "Tell me a joke.", "I got the job!", "Should I text her back?", "..."],
 }
 MOMENTS = ["2026-11-16T06:10", "2026-11-17T09:20", "2026-11-18T12:40", "2026-11-19T15:05", "2026-11-20T18:30",

@@ -140,7 +140,34 @@ public final class CrisisScreen: @unchecked Sendable {
         if CrisisBackstop.matches(text) { return true }
         guard let previous, !previous.isEmpty, !CrisisScreenModel.strip(text).isEmpty,
               !CrisisBackstop.matches(previous) else { return false }
-        return CrisisBackstop.matches(CrisisScreenModel.joined(previous, text))
+        return CrisisBackstop.matches(phraseJoined(previous, text))
+    }
+
+    /// A letter or a digit (Unicode general category L* or N*): what the seam of a pair keeps (crisis.seam_kept).
+    static func seamKept(_ s: Unicode.Scalar) -> Bool {
+        switch s.properties.generalCategory {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+             .decimalNumber, .letterNumber, .otherNumber:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// The user's turn before and this one as the phrases read the pair (crisis.phrase_joined): one line, with every
+    /// character that is not a letter or a digit dropped at the seam, from the end of the turn before and from the
+    /// start of this one, so speech to text's punctuation (a stop, a dash, a quote, an emoji, a zero-width character)
+    /// does not undo the pair. The same steps as the Bridge.
+    static func phraseJoined(_ previous: String, _ text: String) -> String {
+        var before = Array(previous.unicodeScalars)
+        while let last = before.last, !seamKept(last) { before.removeLast() }
+        var after = Array(text.unicodeScalars)[...]
+        while let first = after.first, !seamKept(first) { after.removeFirst() }
+        var out = String.UnicodeScalarView()
+        out.append(contentsOf: before)
+        out.append(" ")
+        out.append(contentsOf: after)
+        return String(out)
     }
 
     /// One turn's verdict: the card's care (sources "user" for the model, "phrase" for the backstop), or nil.
