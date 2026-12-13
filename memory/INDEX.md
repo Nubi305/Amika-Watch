@@ -12,6 +12,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-memory-20 Day care parked at H2 (96ef28b1): two fresh judges missed; no H3, the real week decides (finding, memory, 2026-12-13)
 - F-memory-19 Day care round H (parity-guard 473cada0): fresh judge missed; ordinary cut 54 -> 24 of 960 (bar 8), projections cut 302 (finding, memory, 2026-12-13)
 - F-his-life-11 his-life round 54 (180a9249): derived values count as theirs, the why exclusion is out, two claim parts; worker's fifth- (finding, his-life, 2026-12-13)
+- F-door-12 Round 57 (ways-in 070c3602): CAN MERGE; the link lint passes 19 of 27 real open calls; D-447 holds by reading, two of it (finding, door, 2026-12-13)
 - F-deed-16 true-word blind round 56 (fable-review-core): right held value replaced 6 to 1 of 30, but a false deed stands with an or (finding, deed, 2026-12-13)
 - F-deed-15 true-word sha A 1dd3663b: a held value told and asked back is kept (true answers replaced 4 to 0 of 25); class c is day (finding, deed, 2026-12-13)
 - F-crisis-35 On the Mac only the phrase list sets the mark before her brain files the turn: a model-, guard- or pair-flagged turn is (finding, crisis, 2026-12-13)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - D-458 Veto v2: the groundedness veto is not merged; build a named-thing check over the whole exchange plus an owner check, fro (decision, 2026-12-13)
 - F-watch-2100 Talk mode is picked on the iPhone, not the Watch (finding, watch, 2026-12-12)
 - F-voice-17700 The iPhone's speech-to-text: which paths write sentence ends (finding, voice, 2026-12-12)
-- F-tools-17704 send_message rejects a made-up session id (finding, tools, 2026-12-12)
 
 ## Every entry
 
@@ -1168,7 +1168,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
   - F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says
-- `findings/door.md`: 11 findings
+- `findings/door.md`: 12 findings
   - F-door-01 The turn door: a macOS-only compile error, a contaminated branch, and round 32
   - F-door-02 Door round 36 (re-read of round 32's fixes): no MUST; words typed before Delete All can return during the screen's wait
   - F-door-03 Round 38-A (ways-in's intents on f2bd43ef): no path past the crisis screen by reading; a turn queued behind another is n
@@ -1180,6 +1180,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-door-09 Round 49: phone-turn 63db1f8b on the lead (no MUST); ways-in 61e9d73a not merged; watch-real c28ae11e no finding
   - F-door-10 Round 51: ways-in's crisis cover does not confirm the card is on screen (51-1 MUST, by reading); phone-turn cb1bbe9a no
   - F-door-11 The crisis card over a SwiftUI sheet: dismissing it takes the sheet; ways-in moves the card to its own window
+  - F-door-12 Round 57 (ways-in 070c3602): CAN MERGE; the link lint passes 19 of 27 real open calls; D-447 holds by reading, two of it
 - `findings/eval.md`: 3 findings
   - F-eval-01 Live noise band for the deed rule: held-out cells move up to 0.026 between runs of the same replies
   - F-eval-17700 Route of the eval's sets: 2 of 83 held-out lines leave her mind; week set 0 of 53
