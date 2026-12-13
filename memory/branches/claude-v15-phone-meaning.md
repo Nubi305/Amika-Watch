@@ -131,9 +131,9 @@ Unsure (self-check): The note states as settled that value forms are at most a t
 
 ## F-phone-2503 Keep her memory export carries the facts vec column
 Keep her memory export carries the facts vec column
-MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. So meaning vectors, once stored, would leave the phone inside that sealed file. The PRIVACY.md draft says they stay on the phone, which is not true for the export. Status: the fix (UPDATE facts SET vec = NULL in the export) is written as a diff but not applied; it waits for the user's approval (phone-meaning, C1).
+MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. So meaning vectors, once stored, would leave the phone inside that sealed file. The PRIVACY.md draft says they stay on the phone, which is not true for the export. Status: the fix (UPDATE facts SET vec = NULL in the export) is written as a test file (MeaningKeepMemoryTests) but not applied. The lead ruled (round 3) that phone-memory adds the line as its own commit after the phone-meaning merge. A tripwire test blocks vector writes until then (MeaningFillTripwireTests).
 
-<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["119471bb:L1126 tool","119471bb:L1131 tool","119471bb:L1137 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":["119471bb:L1126 tool","119471bb:L1131 tool","119471bb:L1137 tool","mcp-2026:C1 agent","119471bb:L2616 agent","119471bb:L2683 agent","119471bb:L2692 agent"],"by":["agent","claude-code"]} -->
 
 ## F-phone-2504 Pinned mind GGUF downloads from huggingface.co on this PC; ollama.com is blocked
 The pinned mind file gemma-3-4b-it-Q4_K_M.gguf (ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e, 2489757856 bytes) downloaded with curl from huggingface.co; its SHA-256 starts 882e8d2d, matching PhoneModels/phone_models.json. ollama.com/install.sh returned 000 and the agent proxy reported ollama.com:443 rejected with HTTP 403, so Ollama and llama-server are not on this PC. Linux harnesses use llama-cpp-python from pypi.org instead.
@@ -215,7 +215,9 @@ Passing `gate:` before `expectedSHA256:` in a MeaningEncoder call fails to compi
 Decision: the one-line change to MemoryStore's export (UPDATE facts SET vec = NULL) is not applied by the phone-meaning session. Status 2026-12-13: phone-meaning head c0466e67 is pushed (full gate passed on eb1efe9, Swift 2924); its Compile is held until the user approves the change. The diff and tests are in /tmp/claude-0/s/704288981835/scratchpad/r3/ (memorystore_line.diff, MeaningKeepMemoryTests.swift). Why: the permission system refused the edit because the file is not this session's; the go-ahead came from another session.
 Why: the Compile is held because the lead wants it run on the final code, which includes the `MemoryStore.swift` export line.
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+**Superseded 2026-12-13:** The lead's round 3 ruling (L2616) moved the export line to phone-memory's own commit after the merge; the user's approva
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent","claude-code"]} -->
 
 ## D-2512 The lead's word column imports her recall's scoring instead of copying it
 Decision: the lead's word-ranking column imports amika_brain/memory.py (stems and SYNONYMS) so it measures the same score her recall uses.
@@ -261,3 +263,22 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 The crisis card hook (`onScreened`, `CrisisCardHook`) and `gate.screen` cannot wait on each other; the ordering is written in docs/MEANING.md.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2513 The MemoryStore export line is added by phone-memory as its own commit after the meaning merge
+Decision: the line `try copy.query("UPDATE facts SET vec = NULL")` in MemoryStore.exportMemory goes in as phone-memory's own commit after claude/v15-phone-meaning merges. The phone-meaning branch does not touch MemoryStore.swift for it.
+Why: the lead's round 3 ruling moved the export line out of the phone-meaning merge, since MemoryStore.swift is phone-memory's file.
+Rejected: waiting for the user's approval before the line is applied (the earlier D-2511 wait), because the lead assigned it to phone-memory.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2616 agent","119471bb:L2683 agent","119471bb:L2692 agent"],"by":["claude-code"]} -->
+
+## D-2514 A tripwire test keeps the meaning fill shut until the export blanks facts.vec
+Decision: `AmikaCore/Tests/AmikaCoreTests/MeaningFillTripwireTests.swift` fails if any app or core code starts making meaning vectors before the `UPDATE facts SET vec = NULL` export line is in MemoryStore.exportMemory. Its failure message says to land the export line first.
+Why: the lead asked for this tripwire in round 3, so that nothing writes vectors that 'Keep her memory' would carry out.
+Rejected: leaving the fill open and relying on review to catch it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2616 agent","119471bb:L2622 agent","119471bb:L2647 tool"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2508 The vec column already exists in MemoryStore: from d3d03b4, not from phone-meaning
+MemoryStore.addedColumns adds `vec BLOB` to the facts table (beside event_on and person), and every write that changes a fact's text sets it to NULL. It came in with d3d03b4 on the lead's branch. The phone-meaning branch reads it and would write it, and adds no column. The store's INSERT writes NULL for vec at creation.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2594 agent","119471bb:L2662 agent","119471bb:L2666 tool","119471bb:L2670 agent"],"by":["claude-code"]} -->
