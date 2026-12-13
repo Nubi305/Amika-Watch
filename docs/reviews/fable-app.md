@@ -4109,3 +4109,32 @@ Spoken, 80 utterances (`ForgetSpoken.isStrict` | the learn rule `MemoryRules.for
   is closed by design): what her own reply then says about having forgotten is the model's, not measured here.
   2 of 40 pass the strict grammar but not the rule ("…what I just told you", "don't remember that"): no line, no
   Forget. No look-alike got the closed line: 0 of 40.
+
+## Round 65: phone-turn afda0c3d (the 63-1 fix), and a correction to 63-1
+
+Reproduced on Linux at afda0c3d: `FableRound61ResendAfterWipe` 2 of 2 pass (both failed at e3f59b79),
+`FableRound59OneLine` 2 of 2 pass; with the suites matching `WatchTurn`, `FableRound54`, `Round46Wipe` and
+`Round49Wipe`, 67 tests in 11 suites pass. **63-1 is closed in the door**: a Talk the wipe dropped stays dropped
+for `droppedFor` (60 s) after the last run ends, its resend gets the late line at its last chunk and never
+`.take`, and `poll` hands out no dropped id's audio.
+
+**Correction to 63-1 as I wrote it.** I wrote that the audio would be "transcribed and answered" and marked
+that last step read only. Reading further, it would not have been, even at e3f59b79: `WatchReplyFence.heard`
+begins a turn's id at its first `talk_request` chunk, so a Talk half arrived before Delete All is fenced by the
+wipe, and `answerAudio` already ran `answerAudioSteps` only `if !gone(id)` (PhoneModel :633 at e3f59b79).
+phone-turn said so and was right. What did run at e3f59b79 for such a Talk: the door's `.take` and a new
+assembler holding the resent audio in memory, asks to the Watch for its gaps, then `answerAudio`'s first lines
+(`busyNotice.turnTaken()`, `reports.begin`) before the fence. So 63-1 was a door breach of 48-2 with the app's
+fence behind it, not words reaching her mind. Severity as it should have read: bug, not privacy.
+
+The lead's two questions:
+- *Does the app's `gone(id)` fence hold by test or by reading?* By reading only. The new guard in `answerAudio`
+  is held by a source-text test (`Round46WipeTests` :67-69); the app target does not build on Linux, and no test
+  runs `answerAudio`. The fence itself (`WatchReplyFence`, `WipeFence`) is AmikaCore and has its own tests; I did
+  not rerun those beyond the suites named above.
+- *Can a Talk the phone had NOT heard before the wipe reach `answerAudio` that way?* Not by a resend: the phone
+  asks for a resend only of a Talk it holds an assembler for, so one never heard has none. Its own messages
+  carry the Watch's stamps from before the wipe and are dropped by stamp. The one way left is the clocks: a
+  Watch clock ahead of the iPhone's by more than the gap makes those stamps read as after the wipe's start; that
+  id was never seen, so the fence counts it current, and it is taken once the wipe has ended. That is the
+  clock case KNOWN_ISSUES already lists as not measured (59 a to e); nothing new.
