@@ -244,3 +244,15 @@ PhoneNeedsYou's init reads PrivateFiles.needsYou (needs-you.json) and save() wri
 python3 .github/scripts/screens_from_log.py <log> <outdir> (unverified) writes the screenshots found in a job log (5 for Compile 49053342535). Called with no arguments it raises IndexError; it needs both the log and the output directory.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2130 agent","1417de36:L2131 tool"],"by":["claude-code"]} -->
+
+## D-2618 needs-you couldNot item keeps what they asked, cut to 200 characters
+Decision: a couldNot item keeps what they asked, cut to NeedsYou.questionKept (200) characters, on the line after its title in the detail, in needs-you.json only. Try again fills Chat's field with it and sends nothing.
+Why: not stated; the code comment says it is kept as a didNotKnow question is.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2371 agent","1417de36:L2372 tool","1417de36:L2393 agent"],"by":["claude-code"]} -->
+
+## F-needs-you-2606 NeedsYouStoreTests counts PrivateFiles.needsYou uses in the phone source: it must be 3
+NeedsYouStoreTests.deleteAllOnThePhoneRemovesTheFile failed with: Expectation failed: (store.components(separatedBy: "PrivateFiles.needsYou").count - 1 → 3) == 2. The phone's PhoneNeedsYou.swift has three uses: the read (line 37), the write (line 201) and wipe()'s own remove (line 214). The test now expects 3 and checks for `PhonePrivateFiles.file(PrivateFiles.needsYou).remove()`; 41 tests then passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2333 tool","1417de36:L2336 tool","1417de36:L2341 agent","1417de36:L2345 tool"],"by":["claude-code"]} -->
