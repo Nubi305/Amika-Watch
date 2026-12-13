@@ -4035,3 +4035,22 @@ five:
 
 Class b stays 15 of 30 lost (bar 8 missed, recorded by the lead; the lead's tree 18). 60-3 stays (a wrong number
 from an unrelated held row stands 8 of 10): round 54c's.
+
+## Round 63: phone-turn e3f59b79 (the 59-1 fix), and the lead's question on a resend after the wipe
+
+Reproduced on Linux at e3f59b79: `FableRound59OneLine` 2 of 2 pass (they failed at fb4eb843); with the suites
+matching `WatchTurn` and `FableRound54`, 49 tests in 8 suites pass. **59-1 is closed.**
+
+- **63-1 (privacy, SHOULD; reproduced in the door, the app's part read only)** WatchTurnDoor.swift :52-56 and
+  `wipeEnds`: a Talk said before Delete All, half arrived, whose resent chunk lands after the wipe ended, is taken
+  as a new turn and its audio is handed out to be answered. It is not "an assembler that never completes". The
+  Watch stamps a resend with the resend's time (WatchViewModel :662), so `saidBefore` is false for it; `wipeEnds`
+  has emptied `droppedAt`; `chunk()` gives `.take`. Then `ChunkAssembler.next` gives `.proceedWithGaps` with what
+  came (no gap and no last chunk: after `startTimeout`, 5 s; with gaps: after its asks to the Watch, which resends
+  them with fresh stamps while that Talk is its current one), and PhoneModel.checkAssemblers :600 sends
+  `.proceedWithGaps` to `answerAudio` (read only): words said before Delete All, transcribed and answered after
+  it, which 48-2 says are dropped. Concrete: chunk 1 arrives, the iPhone asks for chunk 0, Delete All starts and
+  ends, the resent chunk 0 arrives: `.take`, and 5 s later 320 bytes are handed out. Tests:
+  `tests-on-lead/fable_round61_resend_after_wipe.swift.txt` (suite `FableRound61ResendAfterWipe`, 2 tests, both
+  fail at e3f59b79). The same two lines are on the lead 9fda6f61, so it is not new in this sha. Not measured: how
+  long a wipe runs on a phone against a resend's delivery time, so how often this window opens.
