@@ -108,6 +108,6 @@ Before the round 39 fix, the round 38 ask-back reader (bridge/reminders.py and H
 <!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11182 tool","812182fb:L11212 tool","812182fb:L11233 tool","812182fb:L11237 agent"],"by":["claude-code"]} -->
 
 ## F-hands-12 Blind round 22 on phone-hands 6597610f: 20-a/b/c fixed, but a cancel lost a booking in 24 of 130 tries
-Blind round 22 on 6597610f: 20-a, 20-b and 20-c fixed (0 of 5, 0 of 12, 0 of 1; talk 0 of 30). A fresh attack of 130 tries that should cancel nothing lost a booking in 24. 22-a (9): names match by substring both ways (HandsTimer.swift:267), so a name he did not list that contains a listed name cancels the listed one 6 of 7. Led to D-434.
+Blind round 22 on 6597610f: 20-a, 20-b and 20-c fixed (0 of 5, 0 of 12, 0 of 1; talk 0 of 30). A fresh attack of 130 tries that should cancel nothing lost a booking in 24. 22-a (9): names match by substring both ways (HandsTimer.swift:267), so a name they did not list that contains a listed name cancels the listed one 6 of 7. Led to D-434.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42620 agent"],"by":["claude-code"]} -->
