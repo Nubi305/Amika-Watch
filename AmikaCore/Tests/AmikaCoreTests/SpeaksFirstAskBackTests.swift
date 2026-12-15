@@ -203,13 +203,52 @@ struct SpeaksFirstAskBackTests {
         #expect(center.pending.isEmpty && book.ledger.asks == nil && book.ledger.bookings.isEmpty)
     }
 
-    @Test func anOrderTakesBackWhatItNamesOrTheNewest() {
+    @Test func anOrderTakesBackWhatItNamesOrEveryAskWhenItNamesNothing() {
         let asks = [ask(.day("2026-12-11"), at: at(2026, 12, 7, 10, 0, cal), id: "a1"),
                     ask(.day("2026-12-09"), at: at(2026, 12, 7, 11, 0, cal), thing: "how the dentist went", id: "a2")]
         #expect(SpeaksFirstAskBacks.takenBack("the interview", asks: asks) == ["a1"])
-        #expect(SpeaksFirstAskBacks.takenBack("the check-in", asks: asks) == ["a2"])  // names none: the newest
-        #expect(SpeaksFirstAskBacks.takenBack(nil, asks: asks) == ["a2"])
+        #expect(SpeaksFirstAskBacks.takenBack("the dentist", asks: asks) == ["a2"])
+        #expect(SpeaksFirstAskBacks.takenBack("the gym", asks: asks) == [])  // names a thing none of them is about
+        #expect(SpeaksFirstAskBacks.takenBack(nil, asks: asks) == ["a1", "a2"])  // "never mind the check-in": all
+        #expect(SpeaksFirstAskBacks.takenBack("", asks: asks) == ["a1", "a2"])
         #expect(SpeaksFirstAskBacks.takenBack(nil, asks: []) == [])
+    }
+
+    @Test func aPlainCheckInHasItsOwnFixedLine() {
+        #expect(SpeaksFirstAskBacks.line(nil) == "You asked me to check in.")
+        #expect(SpeaksFirstAskBacks.line("") == "You asked me to check in.")
+        var ledger = SpeaksFirstLedger()
+        ledger.add(SpeaksFirstAskBacks.make(id: "p1", thing: nil, day: "2026-12-08", at: nil, tonight: false, after: false, part: nil,
+                                            askedAt: at(2026, 12, 7, 10, 0, cal), threads: []))
+        let d = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 10, 1, cal), calendar: cal, settings: settings, ledger: ledger,
+                                       thread: nil, macCounts: false, asksOn: true)
+        #expect(d.slots.map(\.fixed) == ["You asked me to check in."])
+        #expect(d.slots.map(\.fireDate) == [at(2026, 12, 8, 18, 10, cal)])
+    }
+
+    @Test func theReadersFieldsMapToOneWhen() {
+        typealias W = SpeaksFirstAskBack.When
+        func w(_ at: String?, tonight: Bool = false, after: Bool = false, part: String? = nil) -> W {
+            SpeaksFirstAskBacks.when(day: "2026-12-11", at: at, tonight: tonight, after: after, part: part)
+        }
+        #expect(w("17:00") == .clock(day: "2026-12-11", time: ClockTime(hour: 17, minute: 0)))
+        #expect(w("15:30", after: true) == .after(day: "2026-12-11", time: ClockTime(hour: 15, minute: 30)))
+        #expect(w(nil, after: true) == .day("2026-12-11"))  // "after my appointment on Friday": no clock, no + 2 h
+        #expect(w(nil, tonight: true) == .tonight)
+        #expect(w(nil, part: "morning") == .part(day: "2026-12-11", part: "morning"))
+        #expect(w(nil, after: true, part: "evening") == .part(day: "2026-12-11", part: "evening"))
+        #expect(w(nil) == .day("2026-12-11"))
+        #expect(w("25:00") == .day("2026-12-11"))  // never a time that is not one
+    }
+
+    @Test func aPartOfTheDayRingsAtItsOwnTime() {
+        let asked = at(2026, 12, 7, 10, 0, cal)
+        #expect(ring(.part(day: "2026-12-08", part: "morning"), at: asked) == at(2026, 12, 8, 7, 10, cal))
+        #expect(ring(.part(day: "2026-12-08", part: "afternoon"), at: asked) == at(2026, 12, 8, 14, 0, cal))
+        #expect(ring(.part(day: "2026-12-08", part: "evening"), at: asked) == at(2026, 12, 8, 18, 10, cal))
+        #expect(ring(.part(day: "2026-12-08", part: "night"), at: asked) == at(2026, 12, 8, 21, 0, cal))
+        // "this morning" asked after her morning slot: her next morning slot
+        #expect(ring(.part(day: "2026-12-07", part: "morning"), at: asked) == at(2026, 12, 8, 7, 10, cal))
     }
 
     @Test func theBookRemovesTheRequestWhenItIsTakenBackOrUndone() {
