@@ -373,3 +373,8 @@ Running RecallLongRunTests against the pre-fix BrainCare.swift (HEAD) crashed wi
 The lead's core reviewer measured the baseline on daef3245: 68 of 900 inputs trap on digit runs in recall care. The lead's fix must bring this to 0 traps, with earlier rows unchanged, judged on a clean build folder.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12559 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1600 Installable build traps on a very long number before k or grand
+On the installable build a6356f0a (IPA run 49056610660), BrainCare.swift multiplies a number written before k or grand by 1000 and rounds it to Int. A 17-plus-digit number, or a 16-digit number above about 9.2 quadrillion, right before k or grand traps the app. Read in the code at a6356f0a, not run; real iPhone not measured. The lead reports the newer build also traps later turns while the text stays in the window or memory (F-his-life-18), not measured on a6356f0a. Ordinary numbers, phone numbers and card-length numbers without k are not affected on that build.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7395 tool","5e21f526:L7404 tool","5e21f526:L7408 agent","5e21f526:L7414 agent","5e21f526:L7390 tool"],"by":["claude-code"]} -->

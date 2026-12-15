@@ -256,13 +256,6 @@ Reading a check's output with cat <output file> | tail -5 (unverified) printed `
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1325 agent","58cc6f4e:L1326 tool"],"by":["claude-code"]} -->
 
-## F-tools-61 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
-Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions].' Also refused: a single Bash call that appended a line to docs/compile/REQUEST.md, committed it and pushed without [skip ci] to start compile.yml. Worked: nothing; the agent stopped and reported to the lead and the user instead of trying another route. The user must allow these Bash actions, or someone else runs them.
-
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1266 tool","5e21f526:L1376 tool","5e21f526:L1272 agent","5e21f526:L1388 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"],"by":["claude-code"]} -->
-
 ## F-tools-2100 Notes tool stopped filing notes over its weekly budget
 The context-librarian notes tool stopped filing new notes on 2026-12-06 because its weekly spending budget was exceeded; it asks to run context-librarian doctor. Do not change the tool from this project (R-005); record its mistakes with its flag command.
 
@@ -630,3 +623,77 @@ Bash tool moves foreground commands to the background at its foreground maximum 
 Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
 
 <!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8583 tool"],"by":["claude-code"]} -->
+
+## F-tools-17707 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20949 agent","722d2df1:L20950 tool"],"by":["claude-code"]} -->
+
+## F-tools-23604 check_all.sh hides a failing Swift suite's name
+check_all.sh's Swift step keeps output in a mktemp file and removes it after tail -3, so a failing suite's name is lost. The lead is adding a print of the last 40 lines and the crashed thread on failure.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12861 agent","169e526f:L12905 tool"],"by":["claude-code"]} -->
+
+## F-tools-2000 Apple support pages cannot be fetched from this container; WebSearch with an allowed domain works
+A web-fetch agent asked to read support.apple.com/en-us/105093 and support.apple.com/en-us/guide/watch/apda1bf1a95b/watchos could not read either page: the container's allowed network domains do not include them. WebSearch with allowed_domains set to support.apple.com returned results with quoted Apple wording, which is what the device script used. Say in any doc that the page was not opened.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2554 subagent","3258b9fc:L2542 tool","3258b9fc:L2598 tool","3258b9fc:L3010 tool"],"by":["claude-code"]} -->
+
+## F-tools-2001 git merge refuses while memory/.records.jsonl has local changes
+Running git merge with a modified memory/.records.jsonl stopped with: error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge. Fix that worked: commit memory/ first (git add memory && git commit), then merge.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2671 tool","3258b9fc:L2673 agent"],"by":["claude-code"]} -->
+
+## F-tools-2300 Lead branch fetch: origin/claude/epic-brown-wgr4lg is not in the local refs until fetched
+check_all's output showed: fatal: bad revision 'origin/claude/epic-brown-wgr4lg'. Worked: git fetch -q origin claude/epic-brown-wgr4lg, then git merge --no-edit FETCH_HEAD. The merge was refused until memory/.records.jsonl was committed, because it was modified.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L1081 tool","4bb13d23:L1109 agent","4bb13d23:L1113 tool","4bb13d23:L1115 agent"],"by":["claude-code"]} -->
+
+## F-tools-2301 git merge is refused while memory/.records.jsonl is modified; commit memory/ first
+Running `git merge --no-edit 0803f6c3` on claude/v15-memory-see failed with 'error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl' (and 'Aborting'), because the notes file was modified. What worked: commit memory/ first (git add memory/, then commit with [skip ci]); the merge then completed with no conflicts.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L3921 tool","4bb13d23:L3925 tool","4bb13d23:L3928 agent","4bb13d23:L3929 tool"],"by":["claude-code"]} -->
+
+## F-tools-2302 Subagent result file: the assistant text is not where the code looked; walking the JSON finds the stores
+Reading a helper's output file (tasks/<id>.output) by taking the last assistant text that starts with '[' gave `TypeError: the JSON object must be str, bytes or bytearray, not NoneType`: no text matched. Walking every JSON string in the file for one that starts with `[{"id":1` recovered the 20 stores (print(len(found)) (unverified) gave 20). Use that method for helper outputs of this shape.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4001 agent","4bb13d23:L4002 tool","4bb13d23:L4007 agent","4bb13d23:L4008 tool"],"by":["claude-code"]} -->
+
+## F-tools-2303 A Bash call that chains sleep 60 with other commands is refused
+Refused: 'Blocked: sleep 60 followed by: cat ... ps aux ...'. Use a background until-loop (run_in_background: true) or Read the output file, as F-tools-42 says.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4775 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-2304 Agent launched with the placeholder prompt $(cat) got that literal text, not the file
+Tried: an Agent call with prompt "$(cat)" meant to read the writer prompt from a file. The subagent received the literal placeholder, so it had nothing to write. Worked: TaskStop on the subagent (a8ab51daff7c2a860), then the prompt text was read from /tmp/claude-0/s/401074821031/scratchpad/stranger_prompt.txt and passed as the Agent call's own prompt text (agent a13f82859e4949b23).
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5842 agent","4bb13d23:L5846 agent","4bb13d23:L5852 tool","4bb13d23:L5863 agent"],"by":["claude-code"]} -->
+
+## F-tools-2305 context-librarian checkpoint needs a summary string
+Calling `mcp__context-librarian__checkpoint` with no arguments failed with: Input validation error: Invalid arguments for tool checkpoint: summary: Invalid input: expected string, received undefined. Calling it again with a `summary` string (and next_steps) worked.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7430 tool","4bb13d23:L7432 agent"],"by":["claude-code"]} -->
+
+## F-tools-2306 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
+Replaces F-tools-61.
+
+Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions].' A later single Bash call that appended a line to docs/compile/REQUEST.md, committed it and pushed without [skip ci] ran fine (pushed fbf6e0e2) and started compile.yml as Compile 49053438121.
+Corrected 2026-12-13 by the self-check (L7460, L7461); it said: "Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7460 agent","4bb13d23:L7461 tool"],"by":["claude-code"]} -->
+
+## F-tools-2309 git stash and git checkout of older commits to compare test results were refused by the auto-mode classifier
+Tried: a Bash command that ran git stash, then swift test on older commits (95cbac8d, 05e41f4c) after git checkout -q <sha> -- Sources, to see whether a test failed before the edits. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." The agent's reading: it would overwrite uncommitted work. Worked instead: debug in place on the working tree, with no checkout of other commits.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9138 tool","4bb13d23:L9141 agent"],"by":["claude-code"]} -->
