@@ -544,3 +544,16 @@ Compile 49632014130 on ebdfce67 (code 78d20a17): the apple job failed only at th
 In Compile 49632014130, LightSetup took 527 s, over its 300 s target. AuditRules.evidence() reads every element one by one before each audit pass, 4 to 24 s per pass (about 107 s in total), while the audit calls took 0.7 to 4 s. Tapping through to Home took 115 s. Each placement on screen took 20 to 35 s (home-notice-tap 21.7 s, home-setup-1 20.2 s against a target of 20 s; waits for stillness were about 14 s of each). The agent's options to the lead: (1) snapshot evidence, estimated about 420 s, not measured; (2) split Setup, which needs a change to the Settings-skip rule; (3) leave the taps as they are.
 
 <!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10534 tool","f1ed87bd:L10525 tool","f1ed87bd:L10558 agent"],"by":["claude-code"]} -->
+
+## D-1543 Largest-size Show all and Setup audits: 480 s bar per test, probed in two steps
+Decision: each largest-size audit test must finish within 480 s on CI, with the same screens and checks (lead's ruling). Probe 1 (docs/compile/REQUEST.md, line added in 2bd0cc03) names the two Show all tests at the largest size, Light and Dark. Probe 2, a separate [skip ci] sha sent after probe 1 is green, names testNewScreensPassTheAuditLargestLightSetup alone. Each probe's named tests stay under about 25 minutes in total.
+Why: the lead's message: LargestLightSetup took 527 s, over the 480 s bar, and Show all's Dark test took 586 s in the last run.
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10564 tool","f1ed87bd:L10651 agent","f1ed87bd:L10652 tool"],"by":["claude-code"]} -->
+
+## D-1544 Easy-setup placement: one drag per round, rest wait skipped when unchanged, evidence frames from one snapshot
+Decision: placement makes one combined drag per round to centre the group and clear the edges; the rest wait is skipped while the frame tree matches the last rest read, and any drag resets it; the shared evidence walk reads frames from one snapshot (evidenceFramesOnMain in AmikaPhoneUITests/AuditRules.swift).
+Why: the evidence walk cost 4 to 24 s per audit pass, about 107 s in the Setup test, against the lead's 480 s bar (agent's measurement, L10665).
+Not approved: the lead did not approve the change to the shared AuditRules.swift file; the agent flagged it for the lead to accept or revert.
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10665 agent","f1ed87bd:L10641 tool","f1ed87bd:L10617 agent"],"by":["claude-code"]} -->
