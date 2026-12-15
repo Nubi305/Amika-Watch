@@ -492,3 +492,15 @@ Rejected: not stated.
 Before the round 39 fix, the round 38 ask-back reader (bridge/reminders.py and HandsAskBack.swift) gave: "ask me tomorrow if the test went okay" -> thing 'if the test went' (okay dropped, because `_ASK_TAIL_WORD` listed okay); "ask me how the interview went after my appointment on Friday" -> thing 'how the interview went after my appointment'; "ask me after my appointment on Friday how it went" -> None; "don't ask me about the interview" and "no need to ask me about the scan" read as take-backs. Fixed: okay is trimmed only as a comma tag (", okay?"); an after-phrase before the day is the when; a take-back is read only as "don't ask me" (or 'no need to ask me', 'never mind the check-in') followed by nothing, 'about' or 'how'; "don't ask me why ..." and "don't ask me, ask Sam" are talk. After the fix all (a)-(e) rows pass in Python; the Swift tests are not yet run (bt0q48fe6).
 
 <!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11182 tool","812182fb:L11212 tool","812182fb:L11233 tool","812182fb:L11237 agent"],"by":["claude-code"]} -->
+
+## D-26843 Comments and docs say they/them for the user
+Decision: comments, docstrings and docs that describe the user use they/them/their (D-337, the lead's ruling). Identifiers (for example hisTurnBegins), test sentences, fixture text, persona prompt text and quoted example speech stay as they are. Why: the lead's ruling, 'the user is they/them (D-337)'.
+Why the pronoun change waits for the merge and goes in as its own commit: the lead asked to keep the branch at cbe00854 until Compile run 49613858058 and phone-eval's re-read are done, and cbe00854 is what phone-eval is reading.
+Why fixtures and test vectors are left alone: every test vector and fixture must stay byte-for-byte the same, and the count of changes is reported.
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["812182fb:L11359 agent","812182fb:L11387 agent","812182fb:L11563 agent","812182fb:L11392 agent"],"by":["claude-code"]} -->
+
+## F-parity-26800 Hands vector generator --check confirms the vectors are current
+`amika-watch-bridge/.venv/bin/python amika-watch-bridge/tools/gen_hands_vectors.py --check` prints `hands_vectors.json is current` when AmikaCore/Tests/AmikaCoreTests/Fixtures/hands_vectors.json matches the Bridge's output. Use it after editing comments or rules to show the fixture is byte-equal.
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11517 tool"],"by":["claude-code"]} -->
