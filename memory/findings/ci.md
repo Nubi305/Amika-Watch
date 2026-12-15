@@ -1366,3 +1366,82 @@ On macOS CI, AmikaCore/Tests/AmikaCoreTests/ScreenStatesTests.swift:43 (greeting
 Job wc-pair fails with "No WatchConnectivity round trip between the paired simulators". It failed on claude/v15-lab runs 46820190242, 46826521028 and 46830942966, and three more were cancelled. Lab's trace: the iPhone answered the Watch's pings, but 0 of 20 replies came back. The simulators install the Watch app separately, so the iPhone does not see it as installed.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3248 tool","ca86516d:L3252 tool","ca86516d:L3257 agent","ca86516d:L3282 agent","ca86516d:L3450 agent"],"by":["claude-code"]} -->
+
+## F-ci-157 Talk loop name-memory check passed on talkloop's branch and failed on the lead
+On the lead at 87c65c9, run 46923076146 failed Talk loop check (b) test_b_five_turns_and_she_remembers_the_name: the stand-in answered "Your name is Amika. How can I help you today?". The same test passed on claude/v15-talkloop, and decoding is greedy, so something the lead's Bridge adds to the prompt changes the answer. Not yet resolved; assigned to a talkloop-b investigation.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6233 tool","ca86516d:L6237 agent","ca86516d:L6249 tool"],"by":["claude-code"]} -->
+
+## F-ci-158 Stale queued Mac CI runs cannot be cancelled from the agent session
+Cancelling about 15 queued runs (branches already merged or replaced) with a gh api runs cancel loop was refused by the Claude Code auto mode classifier: Reason: [Destructive or Unwanted Actions]. The queue stayed as it was; the user was asked to allow it or cancel in GitHub's Actions tab. Queued macOS runs delayed the lead's run 46947080444 by hours.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L7494 agent","ca86516d:L7495 tool"],"by":["claude-code"]} -->
+
+## F-ci-159 Job-level env cannot read the runner context
+Tried: a job-level `env: W: ${{ runner.temp }}/voice` in .github/workflows/studio-mac-measure.yml. Error: "Unrecognized named-value: 'runner'. Located at position 1 within expression: runner.temp (HTTP 422)" on dispatch.
+Worked: set the work folder in a first step with `echo "W=$RUNNER_TEMP/voice" >> "$GITHUB_ENV"`.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L8979 tool","ca86516d:L8985 agent","ca86516d:L8986 agent","ca86516d:L8987 tool"],"by":["claude-code"]} -->
+
+## F-ci-160 Mac jobs run on push only for the lead and main
+After the cancellations the agent reported that Mac jobs now run on a push only for claude/epic-brown-wgr4lg and main, so ordinary branch pushes no longer queue a full macOS run.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L8665 agent"],"by":["claude-code"]} -->
+
+## F-ci-161 Xcode 26.3 refuses a CGRect that mixes CGFloat and Double
+Mixing a CGFloat width with a Double openness in one CGRect expression fails the Apple build with `ambiguous use of operator '-'` (CI run 46975936511, Shared/AmikaFace.swift:279; both apps stopped). Reproduced on Linux Swift 6.2.4 with `swiftc -typecheck` on a stand-in. Fix that worked: the open-mouth geometry moved into AmikaCore DrawnMouth.swift (openRect) with tests, and the view only draws that rect. Keep CGFloat and Double conversions explicit in shared drawing code.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L9770 tool","ca86516d:L9795 tool","ca86516d:L9803 agent","ca86516d:L9818 agent"],"by":["claude-code"]} -->
+
+## F-ci-162 After a [skip ci] push, a later empty commit starts no CI run; dispatch ci.yml by hand
+ci.yml runs on push with paths-ignore (docs, memory, *.md). When the code went out earlier under [skip ci] and the next push is an empty commit or notes only, GitHub compares the pushed range and creates no CI run. To build what is already on the branch, start ci.yml with workflow_dispatch on the branch (run 47009983251 was started this way on 4f82c48c).
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L11769 agent","ca86516d:L11778 agent","ca86516d:L11782 tool","ca86516d:L11788 agent"],"by":["claude-code"]} -->
+
+## F-ci-163 A push cancels a macOS run dispatched on the same branch
+Dispatching ci.yml on claude/v15-phone-ui-green (run 47036494407) and then pushing one second later cancelled that run at 04:36:27. The push's own run (47036497145) skips the macOS jobs, and both share one concurrency group. Order: push first, then dispatch, then read the new dispatched run id. Run 47039803356 replaced it.
+Correction: run 47031433364 was not cancelled by a push. Its apple job failed to compile and its apple-watch job was cancelled later.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L12971 agent","ca86516d:L12972 tool","ca86516d:L12976 agent","ca86516d:L12983 agent","ca86516d:L12987 tool","ca86516d:L12990 agent"],"by":["claude-code"]} -->
+
+## F-ci-164 The Apple-silicon CI runner has no Metal GPU, so its timings do not transfer
+The macos-15 (Apple silicon) runner has no Metal GPU passthrough. Her brain ran on 3 CPU cores there, at 2+ minutes per reply. The first streamed reply's first word came at 60.8 s (whole reply 71.9 s), against 7.6 to 10.1 s on the Intel runner. Its times are not valid for Intel or the user's Mac. Real-Mac speed is not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L12190 agent","ca86516d:L12191 agent","ca86516d:L13066 agent"],"by":["claude-code"]} -->
+
+## F-ci-165 check_all.sh's Swift step passed a failing swift test
+The old Swift step grepped the last 3 lines of `swift test` output for passed, so a failing run could pass. intel-waits e6b95de passed check_all while Swift coverage run 47121156270 failed MessagingAndAudioTests aStreamThatGoesQuietStillGivesUp. Fixed in a95a8e59: the step passes only on `swift test` exit code 0 with a passed summary. Checked: all 1394 tests passed gives rc=0; one deliberately failing test gives rc=1.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15313 agent","ca86516d:L15337 tool","ca86516d:L15343 tool","ca86516d:L15349 agent"],"by":["claude-code"]} -->
+
+## F-ci-166 The wc-pair job's failure is a harmless experiment
+The `wc-pair` job (macos-26, paired-simulator WatchConnectivity) prints 'not measured' when 0 of 20 pings arrive and then exits 1. It has `continue-on-error: true` and is not one of apple, apple-watch or bridge, so it does not decide a merge to main.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15858 tool","ca86516d:L15861 agent"],"by":["claude-code"]} -->
+
+## F-ci-167 Lead run 47172303568 on b49bd711: iPhone and Watch results after the worker merges
+Baseline lead run 47146622937 on 299253d8 had apple 20 failed and 35 passed UI tests; its iOS step took about 51 min. Run 47172303568 on b49bd711: the apple job went to 17 failing UI tests (DeleteAllUITests.testABusyAmikaOffersDelete among them) with 40 passed. The apple-watch job went from 2 known failures (FirstRunUITests testFirstRunThenDemoMode and DesignUITests testEveryWatchScreen) to 1: StreamingUITests testAStreamedReplyShowsAsItArrives, 96.5 s, on the 40 mm simulator, passing on rerun in the same job. The iOS step limit was raised to 100 minutes by phone-ui-green.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L16723 tool","ca86516d:L17264 agent","ca86516d:L17397 tool","ca86516d:L17402 agent","ca86516d:L17469 agent","ca86516d:L17470 tool","ca86516d:L17526 agent"],"by":["claude-code"]} -->
+
+## F-ci-168 Watch WatchConnectivity pairing test (wc-pair) got 0 pings between the two simulators
+In wrist's run 47125971976, the wc-pair test got 0 pings between the two simulators. Reported by the worker as a likely simulator pairing problem, not code; not investigated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L17327 agent"],"by":["claude-code"]} -->
+
+## F-ci-169 Intel Mac workflow can be dispatched with a models input; run 47172521947 on b49bd711 succeeded
+intel-mac.yml runs on schedule and on workflow_dispatch with an input models; the default is gemma3:4b,gemma3:1b,llama3.2:3b. Run 47172521947 on b49bd711 (dispatched with models gemma3:4b) completed success. Its first-word timings with the read-ahead and learn call together are not yet compared to the baseline (not measured on the combined tree).
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L17283 tool","ca86516d:L17289 agent","ca86516d:L17290 tool","ca86516d:L17513 tool","ca86516d:L17526 agent"],"by":["claude-code"]} -->
+
+## F-ci-170 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed
+Lead ci.yml run 47190752670 on 8cc58d15 (Watch voice fix included). apple-watch: success, all Watch UI tests pass; the StreamingUITests stall is gone with the off-main voice lookup. apple: 17 failed, 41 passed, counted from the job log's Test Case lines (ci_summary.py printed 40; run 47172303568 had 17 failed and 40 passed per the first count). Onboarding fresh install and PhoneLab now pass. New failures: AliveBlinkUITests.testHerHeadMovesOnHerShoulders ("Failed to get launch progress" at AliveBlinkUITests.swift:22, a simulator launch failure) and CrisisUITests.testCrisisCardShowsBesideHerReplyAndPassesTheAudit (every element on the card failed contrast at once; the screen had slid 26 pt during the audit).
+Corrected 2026-12-03 by the self-check (L18330, L18089); it said: "Lead ci.yml run 47190752670 on 8cc58d15 (Watch voice fix included). apple-watch: success, all Watch UI tests pass; the StreamingUITests stall is gone with the off-main voice lookup. apple: 17 failed, 40 passed (run 47172303568 had 17 and 4…"
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L18035 agent","ca86516d:L18037 tool","ca86516d:L18075 agent","ca86516d:L18089 agent","ca86516d:L18051 tool","ca86516d:L18330 tool"],"by":["claude-code"]} -->
+
+## F-ci-171 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
+Lead ci.yml run 47208824525 on 252e920d (phone-ui-green's c6485528 fixes and trust-care round 1 in it). apple-watch success, bridge success, apple 5 failed / 53 passed (counted from the job log's Test Case lines). Remaining failures: DeleteAllUITests.testABusyAmikaOffersDeleteAnywayWithAWarning (confirmation text not D-29 word for word, DeleteAllUITests.swift:41); OnboardingUITests.testAFailedBridgeTestSaysWhyAndHowToFix (contrast on 'Test Connection'); a debug-info contrast failure; PhoneWiringUITests.testMarkDoneFromTheThreadScreen ('Text clipped' x2 at wiring-thread); PairingUITests scanner launch error (-902) after one retry. CrisisUITests and AliveBlinkUITests passed. wc-pair (continue-on-error experiment) printed not measured: iPhone received 0 pings, Watch 0 replies, watch_app=false.
+Correction: ci_summary.py's pass count printed 40 for this run; the job log has 53 passed. Count the Test Case lines in the apple job log instead of trusting the summary total.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L18259 agent","ca86516d:L18261 tool","ca86516d:L18318 agent","ca86516d:L18326 tool","ca86516d:L18330 tool","ca86516d:L18339 agent"],"by":["claude-code"]} -->

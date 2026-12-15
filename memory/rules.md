@@ -112,3 +112,18 @@ Amika is a drawn vector character for now. "Drawn vector Amika for now (Recommen
 From the attached steal list (L1035): steal the idea and rebuild it for Amika, do not copy code. "Do NOT copy code. Steal the IDEA, rebuild it for Amika." (steal list header, attached at L1035). The do-not list also applies: no always-on listening without consent, no 8 separate bots, no cloud-only design, no multiplayer without invite and approval, no spammy proactive texts.
 
 <!-- librarian {"since":"2026-12-02","evidence":[],"by":["claude-code"]} -->
+
+## R-018 Apple builds run on GitHub's hosted Macs
+Run Apple builds and tests on GitHub-hosted Macs, not a local machine. The user chose "No, keep GitHub's Macs (Recommended)" (L6744). The user has a Mac laptop (L6713), but the chosen runner stays GitHub's Macs.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6744 person","ca86516d:L6713 person"],"by":["claude-code"]} -->
+
+## R-019 Amika must work and feel like a real companion, visible to the user
+Amika must be working, and it must feel like a real companion: "I need this to be working" (L6647), "it needs to feel like a real companion" (L6647). The user must be able to see and use it. The form (app or desktop application) is decided by the agent, which reports the choice and why (R-006). Be ambitious and use as many agents as needed (L6513).
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6647 person"],"by":["claude-code"]} -->
+
+## R-020 Check branches before continuing or restarting stopped work
+Before continuing or restarting any stopped work, run `git fetch`, then `node .context-librarian/cli.mjs branches`, which lists every branch with commits not yet merged and whether they are on GitHub. Check that list before ordering anything redone ("Before you continue or restart any stopped work: run git fetch, then node .context-librarian/cli.mjs branches. ... Check it before ordering anything redone." (L10200)).
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L10200 person"],"by":["claude-code"]} -->

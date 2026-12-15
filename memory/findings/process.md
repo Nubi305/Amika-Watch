@@ -18,3 +18,8 @@ Three send_message notifications from the lead, queued at 00:59, 01:07 and 01:20
 On 2026-12-13 the merge of the lead's ce1639ba (2e29eda1) was pushed as b19aa238 although check_all.sh had exited 1 (AmikaCore swift test crashed: glibc malloc assertion, signal 6). The push ran in a command that printed the gate's exit file and then pushed regardless. Read the exit code in its own step before any push, and push only with `grep -q '^exit 0' <exit file> && git push`, so the push cannot run after a failed gate.
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":[],"by":["agent","claude-code"]} -->
+
+## F-process-01 Notes ids collide across parallel sessions
+Sessions working in parallel get the same next id. mac-brain and mac-setup each saved a decision as D-023 on their own branches (D-14503 setup-mac already uses D-023), and alive-b reported two different D-020 entries in memory/decisions.md after a merge. Merging keeps both under one id. Flagged to the librarian; do not renumber in place.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L7833 agent","ca86516d:L7835 tool","ca86516d:L8510 agent"],"by":["claude-code"]} -->

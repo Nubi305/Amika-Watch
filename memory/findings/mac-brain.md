@@ -88,3 +88,25 @@ Intel run 47284581160 on claude/v15-barge-in at 225380c (barge_in=true; 8 voice 
 Checked by web search on 2026-12-04: the only built-in speculative form in Ollama is multi-token prediction on Apple's MLX backend, for Apple Silicon (https://ollama.com/blog/faster-gemma-4-mlx-mtp). A separate draft model needs llama.cpp's own server beside Ollama. Not used on Intel; not measured.
 
 <!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L553 tool","fc50b39d:L555 agent"]} -->
+
+## F-mac-brain-13 Ollama refuses keep_alive sent as the string "-1"; send the number -1
+Ollama 0.40.19 refuses `keep_alive` sent as the string `"-1"` with HTTP 400 'missing unit in duration'. Sent as the number -1, it works. With the string, her brain never loaded on the Intel runner (run 47005251901), so she would have stayed waiting on an Intel Mac. Tests' fake Ollama now refuses a unitless string too.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L11997 agent","ca86516d:L12003 agent"],"by":["claude-code"]} -->
+
+## F-mac-brain-14 Any non-Talk call evicts her persona from the prompt cache when Ollama has one slot
+With one Ollama slot, any non-Talk call to her model between Talks (learn calls, mail sorting, the journal) pushes her persona out of the prompt cache. Her next reply then re-reads about 1,870 tokens: 85 s on the Apple-silicon CI runner against 7.8 s when the cache held. Her warm-up also ran twice under load. Measured only on a CPU-only runner. The suspected cause on Apple silicon is that background requests do not carry context size 8192, so Ollama reloads; not confirmed. Sent to mac-brain to fix and measure on the Intel runner.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L12232 agent","ca86516d:L13057 agent","ca86516d:L13066 agent"],"by":["claude-code"]} -->
+
+## F-mac-brain-15 Intel run 47172521947 (lead b49bd711): reading ahead finishes first saves 4.4 s; if they speak into it, first sound costs
+Measured on the GitHub macos-15-intel runner: gemma3:4b on CPU, ears base.en, Kokoro ONNX; medians of 8 Talks per case (amika-brain/tools/first_sound.py), ears plus first sound.
+- No read-ahead: 12.9 s.
+- Read-ahead finished before they spoke: 8.53 s.
+- They spoke while it was still reading ahead: 14.3 s. Their speech-to-text waited about 6.6 s for the CPU, against 0.8 s normally. An earlier run showed no slowdown in this case; 8 tries each is too few to tell.
+- First evening: warm-up 238.0 s (load 146.8 s, persona read 90.5 s for 2282 tokens).
+- Later turns: first word 4.9 s median (5.9 worst); 4 threads 5.5 s; 6 threads did not finish within 900 s.
+- Not measured: the user's own 6-core Mac; real devices. The read-ahead-then-learn-call order was not measured.
+A readahead worker branch (claude/v15-readahead) was briefed to make a stop of the read-ahead land at once.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-15","evidence":["ca86516d:L17673 agent","ca86516d:L17683 agent","ca86516d:L17721 agent","ca86516d:L17851 agent"],"by":["claude-code","person"]} -->

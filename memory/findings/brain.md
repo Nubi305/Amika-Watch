@@ -1,0 +1,20 @@
+---
+title: Brain
+type: findings
+---
+# Brain
+
+## F-brain-01 Intel runner: a persona-first learn call slows her first word after it
+Intel run 47055945729 (GitHub's Intel runner, gemma3:4b, not the user's Mac): with the learn call opening with her persona, her first word after a learn call took 7.4, 10.4 and 13.5 s over 3 rounds, against 6.6 to 7.6 s without it and 5.5 to 5.7 s after a plain Talk. The logs showed llama-server reused the slot in place and overwrote the conversation, so later Talks re-read it. The persona-first learn call also took facts from her persona text instead of what the user said. Reverted by D-074 (the learn call is asked without her persona again).
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L13975 agent","ca86516d:L13986 agent","ca86516d:L14073 agent"],"by":["claude-code"]} -->
+
+## F-brain-02 Her kept history does not match what was sent, so every Talk re-reads the conversation (estimate, not measured)
+The Mac brain's kept history is not exactly the history that was sent, so the model cache cannot resume after her persona on each turn, and her brain re-reads the whole conversation. Estimated cost: about 7 to 15 s per turn on GitHub's slower Intel runner; not measured yet. The claude/v15-mac-brain worker is measuring an exact-as-sent history with chunked dropping on the Intel runner. The lead's conditions: a measured gain, no loss on the held-out character score, and the exact history (which may hold calendar and weather context) stays in memory only; her saved history on disk stays as it is.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L14153 agent","ca86516d:L14157 agent"],"by":["claude-code"]} -->
+
+## F-brain-03 On GitHub's Intel runner, 'Amika, look' took 65-79 s to first sound with gemma3:4b; shrinking the photo did not help
+Measured on GitHub's Intel test machine (not the user's Mac), 2026-12-03. Time to first sound was 65-79 s. Shrinking the image changed nothing, because the vision model reads every image at the same cost (image tokens fixed). The lead's target: a sound within 2 s and a first real sentence within 20 s on the runner. The 120 s and 135 s timeouts stay only as a safety net.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15263 agent","ca86516d:L15268 agent"],"by":["claude-code"]} -->

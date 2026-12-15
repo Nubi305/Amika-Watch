@@ -141,3 +141,8 @@ Kokoro-82M on the 4-core CPU runs at 2.0x realtime with 2 threads and 3.3x with 
 The Kokoro-82M copy used here is hexgrad/Kokoro-82M revision f3ff3571791e39611d31c381e3a41a3af07b4987 (2025-04-10; no later commit on main). kokoro-v1_0.pth sha256 496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4; voices/af_heart.pt sha256 0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff. Both match the hashes Hugging Face records for that revision, and the kokoro package loads them with torch weights_only=True (pipeline.py:147). The research survey says the hexgrad account was taken over on 2026-11-18; that report was not independently verified. Pin every Kokoro download by revision and hash.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L4464 agent","ca86516d:L4465 tool","ca86516d:L4473 tool","ca86516d:L4484 agent"],"by":["claude-code"]} -->
+
+## F-voice-18 Kokoro speed on the Intel runner varies about twofold between runs
+Kokoro ran at 0.74 of real time in one Intel runner run and 1.48 in another. Any claim that Kokoro is fast enough on the user's Mac is not measured until that Mac runs it.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L10757 agent"],"by":["claude-code"]} -->

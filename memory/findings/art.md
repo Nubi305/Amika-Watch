@@ -45,3 +45,8 @@ From this environment, github.com returned 403 and dropbox.com returned 000, so 
 In the depth-based head-pose tool, multi-threaded torch elementwise ops ran 50 to 80 times slower than single-threaded on this box. Forcing 1 thread took a frame from about 6 s to 0.27 s at 1024 px (headpose.py, _torch_threads). Depth at the silhouette mixes with the background, so only the eroded interior is warped and the edge is extended outward (headpose.py, _prepare). Stand-in only; real artwork is not measured.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3860 subagent","ca86516d:L3862 agent"],"by":["claude-code"]} -->
+
+## F-art-12 art/alive.py group silently drops every patch when the head layer matte never reaches 255
+On the private portrait the matte's alpha tops out at 254, so art/alive.py group dropped every patch's pixels and still exited 0. The private workaround set alpha 250 and above to 255 before grouping. Check dropped_patch_pixels in the tool output, not the exit code.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L11179 agent","ca86516d:L11181 tool","ca86516d:L11185 tool","ca86516d:L11217 agent"],"by":["claude-code"]} -->

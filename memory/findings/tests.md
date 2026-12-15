@@ -259,3 +259,8 @@ Worked: assign the throwing call to a let first (threads = try store.threads()),
 Run the Bridge tests with `cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q`. Fixtures shared with Swift are regenerated only on purpose, with `UPDATE_FIXTURES=1 .venv/bin/python -m pytest tests/test_contract.py -q`, and the Swift side then runs `swift test` in AmikaCore with PATH set to /opt/swift/usr/bin first.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L593 agent","ca86516d:L594 tool","ca86516d:L689 agent","ca86516d:L693 tool","ca86516d:L699 agent","ca86516d:L700 tool"],"by":["claude-code"]} -->
+
+## F-tests-04 Delete All timing test fails only under machine load
+tests/test_redteam_lifecycle.py test_delete_all_with_a_reader_held_answers_fast_and_does_not_hold_up_other_requests failed once in a full Bridge run: get and delete each took about 6.2 s against a 2.0 s limit on a loaded 4-core container. It passed 15 of 15 alone and 0 of 12 failed in a loop under load. Not reproduced; the red-team session added statement names to the failure message.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L10530 tool","ca86516d:L10538 tool","ca86516d:L10546 tool","ca86516d:L10699 tool"],"by":["claude-code"]} -->

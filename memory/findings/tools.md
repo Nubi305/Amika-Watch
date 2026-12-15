@@ -732,3 +732,48 @@ A push to origin printed `fatal: expected 'acknowledgments', received 'packfile'
 `save --kind decision --reason TEXT` saved the entry without its Why line three times (D-016, D-018, D-019 as the assistant recorded them). The Why line had to be added by hand in memory/decisions.md, then `sync` run. Flagged with the flag command.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L4587 agent","ca86516d:L4588 agent","ca86516d:L5202 tool","ca86516d:L5207 agent","ca86516d:L5211 tool"],"by":["claude-code"]} -->
+
+## F-tools-65 The Agent tool accepts only sonnet, opus, haiku or fable for model; create_session takes the full id
+Calling the Agent tool with model "claude-fable-5-2" fails: InputValidationError, "Invalid option: expected one of \"sonnet\"|\"opus\"|\"haiku\"|\"fable\"". Worked: model "fable" on Agent. For mcp__claude-code-remote__create_session the model "claude-fable-5-2" was accepted.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6774 tool","ca86516d:L6779 agent","ca86516d:L6543 agent"],"by":["claude-code"]} -->
+
+## F-tools-66 Proxy blocks the OpenAmika Mac install hosts (403)
+In the sandbox, download.pytorch.org, ollama.com and registry.ollama.ai return 403 from the agent proxy, so the "--cpu on a Mac" path and Ollama model sizes could not be checked. Hugging Face (MekaHime/MekaHime_Amika voice weights) was reachable. Study result is in docs/OPENAMIKA_ON_MAC.md; not measured on a Mac.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6930 subagent","ca86516d:L6944 agent"],"by":["claude-code"]} -->
+
+## F-tools-67 Finding ids are allocated per branch, so two branches can save different findings under one id
+Two branches saved different findings as F-ci-07 (lead: 'A macOS job cut off by its own time limit keeps no log'; claude/v15-phone-brain: 'The apple job is skipped on claude/** pushes'). When the branches merged, memory/.records.jsonl kept one record and the other finding was lost; the sync after the merge did not report the collision. Check for duplicate ids after each merge of notes.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L11517 agent"],"by":["claude-code"]} -->
+
+## F-tools-68 The notes tool rewrote user rule R-001 in a merge; its words were restored by hand
+After merging phone-brain (9a4428e5), the notes tool rewrote rule R-001 from the user's words 'No paid models, only free models.' to 'Free models only (model choice overridden by opus)', which weakens it. The lead restored the user's words and flagged the rewrite. Check rule text against the user's own words after each notes merge.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L11817 tool","ca86516d:L11834 agent","ca86516d:L11845 agent","ca86516d:L11846 tool"],"by":["claude-code"]} -->
+
+## F-tools-69 Fable usage limit stopped ten workers for about 3.5 hours unnoticed
+The Fable usage limit was reached 2026-12-02 about 23:12 UTC and resets Dec 5 01:00 UTC. Ten workers stopped mid-task and nobody noticed until the user asked. Work they had already pushed was safe. Workers continued on Opus. A notes entry F-tools-09 was saved by the notes tool in memory/findings/tools.md.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L12310 tool","ca86516d:L12312 agent"],"by":["claude-code"]} -->
+
+## F-tools-70 A notes sync after a merge can retire a finding whose id collides with an unrelated decision
+After merging claude/v15-motion, the notes sync archived F-ci-12 as merged into D-039. D-039 is an unrelated decision (Bridge Ollama options) and was itself archived, so the point was lost. F-ci-12 was restored by hand into memory/findings/ci.md and flagged with node .context-librarian/cli.mjs flag. The presence-c merge also renumbered colliding ids (its D-027, D-045 and D-046 became D-070, D-071 and D-072). After each merge, check the notes for retired or renumbered ids (F-ci-12, F-merge-01 and F-merge-02, R-001) before pushing.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L13284 tool","ca86516d:L13299 agent","ca86516d:L13305 agent","ca86516d:L13727 agent"],"by":["claude-code"]} -->
+
+## F-tools-71 The auto-mode classifier refused installing shellcheck-py 0.9.0.6 locally, so CI's lint is the only check of shell scrip
+Tried: `pip install -q "shellcheck-py==0.9.0.6"` to lint locally with the same shellcheck version as CI's Ubuntu image. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." Worked instead: wait for CI's bridge job, which runs test_setup_mac_sh.py::test_shellcheck_clean, before dispatching macOS CI on a branch that changed a shell script.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15118 agent","ca86516d:L15119 tool","ca86516d:L15122 agent"],"by":["claude-code"]} -->
+
+## F-tools-72 The auto-mode classifier refused cancelling a CI run with gh api
+Tried: `gh api -X POST repos/nubi305/amika-watch/actions/runs/47123461781/cancel` to free a macOS runner from a run bound to fail. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." Worked instead: the lead ruled to leave the run to finish; its failing job was then read with ci_summary.py.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15041 agent","ca86516d:L15042 tool","ca86516d:L15044 agent","ca86516d:L15060 agent"],"by":["claude-code"]} -->
+
+## F-tools-73 A worker branch's notes file can hold two entries under one id after a git union merge
+After merging claude/v15-look-her, the agent picked a notes entry by id and took the wrong one; sync then imported 10 duplicates of existing entries. Fixed by hand edits that keep the new ids. The librarian could refuse or warn on duplicate ids in a rendered notes file at sync.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L16669 agent","ca86516d:L16606 agent","ca86516d:L16611 tool"],"by":["claude-code"]} -->

@@ -1100,3 +1100,34 @@ In this project test methods are not on the main actor (Swift 6, no default acto
 The lead's ipa run on 2130e1a1 (success) built `Amika-unsigned-ipa`, artifact id 16907719211, 188292704 bytes, kept to 2027-01-14. Parts: iPhone app 171.2 MB compressed / 216.6 MB installed; her voice and VAD 83.9 / 98.5 MB; crisis screen 70.9 / 77.3 MB; llama.framework 4.2 / 14.0 MB; the rest 12.1 / 26.8 MB. Watch app 17.1 MB compressed / 38.0 MB installed. Headroom under the 200 MB check: 11.7 MB. Run 49056610660 (183.6 MB) is older. Not measured on a phone.
 
 <!-- librarian {"since":"2026-12-15","evidence":["5e21f526:L7551 agent","5e21f526:L7559 agent"],"by":["claude-code"]} -->
+
+## F-build-117 features.py: bridge.hardening must be registered last
+In amika-watch-bridge/bridge/features.py, FEATURES.append("bridge.hardening") must come after every other feature, because it wraps them. After the lite merge, bridge.model_files was appended after it and tests/test_moments_review_probes.py::test_order_of_features failed (assert FEATURES[-1] == "bridge.hardening"). Fix: move bridge.model_files above bridge.hardening; Bridge then passed 1260.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6821 agent","ca86516d:L6822 tool","ca86516d:L6826 agent","ca86516d:L6829 tool"],"by":["claude-code"]} -->
+
+## F-build-118 The Bridge venv in amika-watch-bridge lacks psutil
+amika-watch-bridge/.venv has no psutil, though psutil is pinned at 7.1.3 in pyproject.toml and requirements.txt; python -c "import psutil" fails there. Install it into the venv as the requirements say before running Bridge tests that need it.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L7171 subagent","ca86516d:L7250 tool"],"by":["claude-code"]} -->
+
+## F-build-119 Swift #expect with a key-path closure fails to compile
+A test line #expect(onPhone.messages.allSatisfy(\.spokenOnPhone)) (unverified) in AmikaCore/Tests/AmikaCoreTests/MessagingAndAudioTests.swift failed with: macro expansion #expect:2:3: error: call can throw, but it is not marked with 'try' and the error is not handled. What worked: a plain closure, `#expect(onPhone.messages.allSatisfy { $0.spokenOnPhone })`, and `#expect(!onWatch.messages.contains { $0.spokenOnPhone })`.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L8130 tool","ca86516d:L8134 agent"],"by":["claude-code"]} -->
+
+## F-build-120 Xcode 26.3 (Swift 6.2) rejects nonisolated(unsafe) captured in a Task in LiteAmika
+Error in CI run 46957712756 (macos-15, Xcode 26.3): AmikaPhone/Services/LiteAmika.swift:155 "passing closure as a sending parameter risks causing data races". The Task closure captured the non-Sendable recognition task (a nonisolated(unsafe) let).
+Reproduced on Linux with Swift 6.2.4 in a probe package. Fix that compiled: a Sendable Cancel helper wraps the task. AmikaPhone/Services/AnalyzerSpeech.swift:58 has another nonisolated(unsafe) use, not changed. Fix pushed as a5a76984.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L9321 tool","ca86516d:L9334 tool","ca86516d:L9348 agent","ca86516d:L9392 agent"],"by":["claude-code"]} -->
+
+## F-build-121 Xcode 26.3 device archive works on GitHub
+ipa.yml on GitHub archived the iPhone app with the Watch app and both widgets inside, using Xcode 26.3 (run 47024591756). The archive has never been installed on a real iPhone. The iPhone UI tests on the same Xcode: run 47009983251 gave 35 passed, 19 failed.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L12481 agent","ca86516d:L12494 agent","ca86516d:L12137 tool"],"by":["claude-code"]} -->
+
+## F-build-122 Bridge test test_a_scheduled_note_gives_way_to_him flaked; cause was the fake brain's fixed step_s
+In a full check_all.sh run on the merged tree, test_a_scheduled_note_gives_way_to_him failed once. Cause: the fake brain (amika-watch-bridge/tests/fakes/brain.py) spoke the scheduled note step_s (0.5 s) after it began, so a Talk that reached her later than that on a loaded machine found the note already finished. Shown: with a 0.8 s delay before the Talk, the old test fails and the new one passes. Fix: a new inject_delay_s field on the fake, so the cut-short test makes the note slow enough to be cut. Passed 10 of 10 runs; full check green.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L17796 agent","ca86516d:L17804 tool","ca86516d:L17808 agent","ca86516d:L17829 agent","ca86516d:L17824 tool"],"by":["claude-code"]} -->

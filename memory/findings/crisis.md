@@ -485,3 +485,8 @@ Two-turn set: cards 65 -> 69 of 70 (harm to others 7 -> 11 of 12; the other 30 o
 Why: Scored by the lead before merging crisis-reach's K=10; the merge bars were cards >= 65 of 70, false <= 5 of 90
 
 <!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## F-crisis-44 trust-care crisis replies after the merge (free models, not on the user's Mac)
+Merged into the lead as 299253d8: her crisis replies pass 10-11 of 11 on both test seeds with her own words kept, and always name help. Measured with free models on the Linux PC; not measured on the user's Mac. The stricter trust persona variant stays in testkit and is not shipped.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-15","evidence":["ca86516d:L15564 tool","ca86516d:L15585 agent","ca86516d:L15592 agent"],"by":["claude-code","person"]} -->

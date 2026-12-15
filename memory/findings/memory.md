@@ -334,3 +334,18 @@ The phone's memory store writes NULL to facts.vec on every insert and update (Me
 Corrected 2026-12-15 by the self-check (L7479); it said: "facts.vec is written NULL on every insert and update (MemoryStore.swift:644, 1038, 1146). Recall by meaning is not ported to the phone (MemoryStore.swift:5 says so). So any closeness score on the phone must come from words, not vectors."
 
 <!-- librarian {"since":"2026-12-15","evidence":["5e21f526:L7479 tool"],"by":["claude-code"]} -->
+
+## F-memory-25 Learn-on memory-long 16/20 cause: learned repeats took recall's room; fixed in memory.py recall
+With fact learning on, memory-long scored 16/20 on some seeds while learning off scored 18/18. Cause, found by offline replay of the kept runs' lines: dated and reworded learned repeats of their own words took recall's 140-token room, and equal-fit ties went to the newest learned fact, so the facts the answers needed were crowded out. Fix (memory-life, merged as 4a7f30f6): repeats no longer take that room; on a tie their own words come first. Result: learn on 19/19 and 19/18 in memory-long runs 47221083038 and 47221095648, with the answer in her prompt for all 20. Learning off 17/20. Made-up memories not backed by her prompt: 0. Synonym test file: 7/18 to 18/18 in her prompt.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-15","evidence":["ca86516d:L18242 agent","ca86516d:L18247 agent"],"by":["claude-code","person"]} -->
+
+## F-memory-26 trust-care recall repair: unheld memories repaired 10 of 12, held memories wrongly repaired 2 of 12 after round 2; bar n
+Recall repair (her reply to a made-up shared memory is replaced in her brain) on fresh judge sets, scored once each side of the change:
+- recall-heldout-2 (fresh, scored once after the change): unheld repaired 11/12; held memories wrongly repaired 3/12 (below the bar).
+- recall-heldout-3 (written before the fixes): unheld 5/12 to 10/12; held wrongly 6/12 to 2/12 (bars 11/12 and 1/12, missed by one).
+- diet-recall-2: 7/10 food questions had the fact in her prompt.
+- Backstory leak: rewording her story in the prompt changed nothing; 4 and 5 of 12 replies still gave her story as the user's. Next step asked of trust-care: a check in her brain that replaces such a reply with an honest 'I don't know that about you yet'.
+Not measured: whether she says 'no mushrooms' in the mushroom-allergy case.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-15","evidence":["ca86516d:L17966 agent","ca86516d:L18031 agent","ca86516d:L18186 agent","ca86516d:L18194 agent"],"by":["claude-code","person"]} -->

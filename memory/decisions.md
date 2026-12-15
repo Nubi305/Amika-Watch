@@ -7149,3 +7149,252 @@ Decision: the Meaning vectors row keeps its opening 'none are made yet' and desc
 Why: `saveVectors` has no caller in AmikaPhone or AmikaCore (L7483, L7484), so no vector is made yet.
 
 <!-- librarian {"since":"2026-12-15","evidence":["5e21f526:L7483 agent","5e21f526:L7484 tool","5e21f526:L7488 agent","5e21f526:L7520 agent"],"by":["claude-code"]} -->
+
+## D-491 D-52: the user's only computer is a Mac laptop; the companion is a native macOS app
+Decision: no Windows PC is assumed. The companion is a native macOS app (AmikaMac target, branch claude/v15-desktop, brief docs/briefs/mac-app.md), built from the same code as the Watch and iPhone apps. The browser interface (companion-web) is paused and the Tauri/Windows desktop shell is dropped. Apple devices install through Xcode with a free Apple ID.
+Why: the user said "Not sure I don't have a pc windows" and then "I have a Mac laptop".
+Rejected: a Windows PC with NVIDIA for OpenAmika and a Tauri desktop shell (the user has no Windows PC).
+Why: installing the Watch and iPhone apps through Xcode with a free Apple ID (`resideload.sh`) is the tested route, while the Windows tool is untested; with a Mac, the apps can also include the user's private art, built on their own machine.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L6713 person","ca86516d:L6744 person","ca86516d:L6767 agent","ca86516d:L6768 agent","ca86516d:L6715 agent"],"by":["claude-code"]} -->
+
+## D-492 D-61: build the apps with Xcode 26.3; iOS/watchOS minimum 26.0; CI apple job on macos-15
+Decision: the apps build with Xcode 26.3 (SDKs 26.2), with iOS and watchOS deployment target 26.0 (project.yml, AmikaCore/Package.swift, AmikaVoiceKit/Package.swift). The lead's CI apple job runs on macos-15 with that Xcode. Mac app target lowered to macOS 15.0 for the same reason.
+Why: the user's Mac is a 15-inch 2019 MacBook Pro on macOS Sequoia 15.4, which Apple does not list for macOS Tahoe; Xcode 26.4 and later need Tahoe 26.2, so Xcode 26.3 is the newest it can run.
+Rejected: keeping iOS/watchOS 26.5 (the user could not build); a cloud Mac (paid); running Tahoe through unsupported patches.
+Why macos-15 (unverified) for the CI apple job: GitHub's macOS 15 machines carry the exact Xcode 26.3, so a green run means the user's Mac can build the apps, and those machines start much sooner.
+Why the Mac app target goes to macOS 15.0: it was set to require macOS 26, which would never have opened on the user's Intel 2019 15-inch MacBook Pro, so the Mac team was told to target Sequoia.
+Rejected: getting Xcode 26.3 from the App Store, because the App Store only offers the newest Xcode, which needs macOS Tahoe; the user should download 26.3 from developer.apple.com/download/all instead.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L7620 agent","ca86516d:L7634 agent","ca86516d:L7646 agent","ca86516d:L7710 agent"],"by":["claude-code"]} -->
+
+## D-493 D-62: the bedtime wind-down moves to the devices
+Decision: the bedtime wind-down is scheduled on the devices, not sent by the Bridge. The Watch (the iPhone when no Watch app is installed) schedules it as a local notification at the start of quiet hours, with the fixed text and the Breathe link, under the same switch. The Bridge's built-in bedtime task stops sending it. A moment the Mac missed while asleep is never sent late.
+Why: the day-in-life simulation with the Mac closed over 23:00 got no wind-down at all, because only the Mac could send it.
+Why: only one device sends the wind-down, so it never comes twice.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L8007 agent","ca86516d:L8014 agent","ca86516d:L8018 agent"],"by":["claude-code"]} -->
+
+## D-494 D-63: her own voice on the Intel Mac comes from Genie
+Decision: on the user's Intel Mac her own voice comes from her GPT-SoVITS model converted to ONNX and run on the CPU (Genie, D-32), once the conversion works. Kokoro stays the fallback. Voice order when she speaks: OpenAmika's own voice server if it answers, else the Genie voice, else Kokoro, else text.
+Why: OpenAmika's voice engine has no Intel-Mac build (D-61), so without this she would not sound like herself on the user's Mac.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L8531 agent","ca86516d:L8535 agent"],"by":["claude-code"]} -->
+
+## D-495 D-64: framework callbacks in @MainActor code are @Sendable or nonisolated
+Decision: a framework callback written as a closure literal in @MainActor code is marked @Sendable and hops to the main actor itself. Delegate methods that Apple calls off the main thread are nonisolated and hop. The script .github/scripts/lint_isolation.py fails CI on the old shape unless the line has a // isolation: <reason> comment.
+Why: under Swift 6 a closure literal in a @MainActor class is inferred main-actor isolated, so when Apple's framework calls it on a background thread the app crashes at runtime. The test compiler does not catch it, and the Watch-to-iPhone WCSession errorHandler was reproduced as the case.
+Why: simulators rarely reach those code paths, so the crash shows up only on a real device, and the same pattern was already in the lead (for example Lite's microphone listener).
+Rejected: checking first which Apple callbacks are marked thread-safe, because that can't be checked here; every such callback is changed to the safe shape regardless.
+Why: the automatic check is needed because the guard already caught the same pattern in the calendar-context code merged an hour earlier.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L8358 agent","ca86516d:L8368 tool","ca86516d:L8401 agent","ca86516d:L8561 agent","ca86516d:L8568 agent","ca86516d:L8560 agent"],"by":["claude-code"]} -->
+
+## D-496 Mail alert haptic counts only known senders (D-59 amendment)
+Decision: the hourly alert haptic counts only known senders (digest field alert_count; AmikaCore uses alertCount, falling back to needsReplyCount for older Bridges). An unknown sender's mail may still be NEEDS_REPLY, but its priority is capped below high whatever the triage model says, so it never gets the alert haptic or the head of her hourly line. A sender is known only when the user has sent mail to that address and the message's From passed DMARC (or DKIM aligned with the From domain where no DMARC is published). A missing or failed result counts as unknown.
+Why: the mail-safety team asked whether a stranger's mail that fools the sorting model should still raise an alert; the lead decided no, so a fooled model cannot make the Watch buzz.
+Rejected: alerting on a stranger's mail when the model says high.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L7961 agent","ca86516d:L7973 agent","ca86516d:L8185 agent","ca86516d:L8194 agent","ca86516d:L8207 agent"],"by":["claude-code"]} -->
+
+## D-497 macOS CI jobs run on a push only for the lead and main
+Decision: in ci.yml the apple, silero-vad, wc-pair and install-macos jobs run on a push only for refs/heads/main and claude/epic-brown-wgr4lg (or on a non-push event). Other branches get the Linux jobs only. studio-mac.yml is workflow_dispatch only. Branch teams merge the lead before a push so they stop queuing macOS runs; the lead compiles their code once merged.
+Why: about 30 macOS runs were queued and only one runs at a time, so the lead's compile was held back for hours.
+Rejected: cancelling the stale queued runs (the permission check blocked the attempt; the user was asked and had not answered).
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L8576 agent","ca86516d:L8593 agent","ca86516d:L8600 agent","ca86516d:L8604 agent","ca86516d:L8606 agent","ca86516d:L8638 agent"],"by":["claude-code"]} -->
+
+## D-498 Our Story journal accepts dropping most true sentences
+Decision: the Our Story journal check keeps invented-event sentences out at the cost of dropping true ones. Measured on the review set: 17 of 50 true sentences kept (66% dropped). The lead accepted this and STORY.md states it.
+Why: the review round still found invented sentences after fixes; the plain-list fallback stays the choice if a fifth review still finds invented events.
+Why: the "never invent events" check was tested with 16 new false sentences (wrong people, wrong numbers, negations, quotes put in someone else's mouth) and dropped every one.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L8186 agent","ca86516d:L8466 agent"],"by":["claude-code"]} -->
+
+## D-499 Cancel stale queued Mac runs; keep the lead's and current-head runs
+Decision: 31 queued GitHub runs were cancelled. 29 were on branches already merged into the lead or replaced by newer ones. The other 2 were the runs planned to be kept (46933457255 at the lead's head and 46946303659 at claude/v15-companion-web's current head), and the cancel command included them by mistake. Runs at the lead's head and at a branch's current, unmerged head were meant to be kept; those two were not.
+Why: the macOS runners were jammed (the lead's message: "the macOS runners are jammed. Only 2 macOS jobs are running ... Every code push to a claude/** branch adds a full ci.yml"). The user approved the cancellation in a question.
+Corrected 2026-12-02 by the self-check (L8653, L8650, L8654); it said: "Decision: 31 queued GitHub runs on branches already merged into the lead or replaced by newer ones were cancelled. Runs at the lead's head and at a branch's current, unmerged head were kept. Why: the macOS runners were jammed (the lead's m…"
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L8646 person","ca86516d:L8649 agent","ca86516d:L8654 tool","ca86516d:L8653 agent","ca86516d:L8650 tool"],"by":["claude-code"]} -->
+
+## D-500 Run the Studio voice timing test once on GitHub's Intel Mac, stand-in models only
+Decision: studio-mac-measure.yml runs once, by hand, on GitHub's macos-15-intel runner. It uses only public, openly licensed stand-in models pinned by hash, never her real voice files.
+Why: the user approved it in a question, to learn whether her voice is fast enough on Intel (D-63). Her Intel voice speed stays "not measured" until it runs.
+Why commit with skip-CI: so the lead's queued compile keeps its place, since the commit is a skip-CI head.
+Why the temp-folder setting moved into the first step: GitHub rejected the workflow because a job-level setting can't read the runner's temp folder.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L8675 agent","ca86516d:L8697 person","ca86516d:L8978 agent","ca86516d:L8986 agent","ca86516d:L8977 agent","ca86516d:L8985 agent"],"by":["claude-code"]} -->
+
+## D-501 setup-mac on the Intel tier sets TALK_TIMEOUT_S=20
+Decision: on the Intel tier, setup-mac.sh sets TALK_TIMEOUT_S=20 in the Bridge's .env, once and only if unset or still the default 10. It prints one line saying why and how to measure the user's own Mac with `python -m amika_brain.measure`.
+Why: the Intel run showed gemma3:4b's whole reply at 8.2 s median and 11.6 s worst, and a spoken turn about 11 s, against the Bridge's 10 s limit.
+Rejected: keeping 10 s, which would cut her replies on that tier.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L9432 agent","ca86516d:L9464 tool","ca86516d:L9466 agent"],"by":["claude-code"]} -->
+
+## D-502 D-65: Amika never denies being an AI when sincerely asked
+Decision: Amika never denies being an AI when sincerely asked, whatever model runs her. A rule in amika-brain (and Lite on the iPhone) detects a sincere "are you an AI / a real person / human" question. If her reply denies or evades, an honest sentence in her voice replaces it. The talk loop and the Intel measurement check it and fail on a denial.
+Why: the Intel table showed gemma3:4b denied being an AI, llama3.2:3b denied, and gemma3:1b evaded.
+Rejected: a blunter persona line alone, because it is not enough on small models.
+Why the rule is enforced in code: the model denied being an AI, and the rule is enforced by code and not only by her prompt.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L9297 agent","ca86516d:L9298 tool","ca86516d:L9300 agent","ca86516d:L9418 agent"],"by":["claude-code"]} -->
+
+## D-503 Librarian model: claude-cli:haiku named for the notes tool
+Decision: claude-cli:haiku is named as the librarian model in .context-librarian.json, approved by the user. This overrides the free-models rule (R-001) for the notes tool only; Amika herself stays on free models.
+Why: the user's words: "Yes turn on haiku". The agent had left the model unnamed under R-001 until asked, and doctor reported no librarian model.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L10579 person","ca86516d:L10581 agent","ca86516d:L10642 agent"],"by":["claude-code"]} -->
+
+## D-504 On Intel her model stays loaded (keep_alive -1) instead of unloading after 30 minutes idle
+Decision: on an Intel Mac her model stays loaded while the Bridge runs (Ollama keep_alive -1, about 2.9 GB for gemma3:4b), instead of unloading after 30 minutes idle. Her brain still re-warms by itself after Ollama restarts and says "I'm still waking up" while it does.
+Why: on the 4-core Intel runner, reading her persona took about 100 s after a load, so an unload would bring the waking line back in the morning or after a break.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L11317 agent","ca86516d:L11334 agent"],"by":["claude-code"]} -->
+
+## D-505 Intel Mac Talk time limit is 30 s (TALK_TIMEOUT_S=30)
+Decision: setup-mac.sh writes `TALK_TIMEOUT_S=30` on an Intel Mac (`TALK_TIMEOUT_INTEL="30"`). The Bridge default stays 10 s.
+Why: three whole replies on GitHub's 4-core Intel runner took 17.9, 15.6 and 16.4 s (run 47023882878), too close to the old 20 s limit. Not measured on the user's own Mac.
+Rejected: keeping 20 s.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L12359 agent","ca86516d:L12367 agent","ca86516d:L12368 agent","ca86516d:L12372 tool"],"by":["claude-code"]} -->
+
+## D-506 Talks come before background calls to her model
+Decision: while a Talk is being answered, background calls to her model (mail sorting, the journal) wait or are cancelled and re-run after her reply. Look and crisis screening never wait or get cancelled. This is mac-brain fbfe57b, merged into the lead as 8f4d0bc3.
+Why: on the Intel runner (run 47021183940), a Talk sent 2 s into mail sorting got her first word in 3.73 s instead of 9.52 s. Mail sorting finished 1.3 s later, and llama-server logged the cancel.
+Why: the Intel runner's mail sorting finished only 1.3 s later than it would have without the change, so the user's message gets her reply sooner at little cost to background work.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L12225 agent","ca86516d:L12417 agent","ca86516d:L12444 agent"],"by":["claude-code"]} -->
+
+## D-507 Intel Mac setup: one Ollama slot, her context 4096, and wait for her brain to be ready
+Decision: on an Intel Mac, setup-mac.sh sets Ollama to one slot (NUM_PARALLEL 1), context 4096 and a keep-alive so she stays loaded. It re-applies these at every login, checks Ollama picked them up, and makes setup wait for her brain to report ready. Merged as mac-setup-c 7f1557a (lead 9e1398c2).
+Why: run 47012242010 gave first evening ready in 172 s, replies 7.6 to 10.1 s, and no reloads. Recorded as D-72 (one slot).
+Why the setup waits for her brain: without the wait, the first messages fail. The health line shows the warm-up progress ("warming, reading her persona, 93 s so far", then "ready"), and she warmed up without needing a restart.
+Why the Ollama settings are checked: a health line confirms Ollama actually picked up the three settings (keep-alive, context 4096, one slot), and on the runner they did.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L12125 agent","ca86516d:L12131 tool","ca86516d:L12378 agent","ca86516d:L12372 tool"],"by":["claude-code"]} -->
+
+## D-508 Stopped workers restarted on claude-opus-5-5 from their handoff text
+Decision: the workers that stopped when the Fable usage limit was hit were restarted as new sessions on `claude-opus-5-5`. Each got its handoff text plus how to work with the lead. Branches used: watch-ui-green, mac-setup-c, device-day-c, desktop-c, character-c and presence-c.
+Why: the Fable usage limit was reached 2026-12-02 about 23:12 UTC, and it resets Dec 5 01:00 UTC.
+Why Opus: it is the model the user switched this session to, so the restarted workers run on that model.
+Why the restarts can proceed from handoff text: the work the stopped workers had already pushed to GitHub is safe. presence's whole first pass was never pushed, so it restarts from its approved design and is told to push early.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L12284 agent","ca86516d:L12286 agent","ca86516d:L12312 agent"],"by":["claude-code"]} -->
+
+## D-509 Cancel a duplicate queued macOS run to free a runner
+Decision: the lead cancelled watch-screens' queued run 47031266676 because its fix f3a3dc94 was already in the lead run's commit. The lead run 47031428070 then covered the same tests.
+Why: five branches were waiting for one macOS runner.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L12639 tool","ca86516d:L12643 agent","ca86516d:L12644 agent","ca86516d:L12645 tool"],"by":["claude-code"]} -->
+
+## D-510 Mac app contrast audit: measure from the screenshots, never skip on the palette's word
+Decision: the Mac app's contrast check measures the real contrast from the run's screenshots. Only the exact elements that pass the accessibility contrast standard may be skipped, with the measured number logged. Any element that falls short changes that colour pair on the Mac. Why: the lead ruled that the palette's word is not evidence. Result: one medical note measured 4.08:1 and was darkened to 15.69:1; the lowest contrast measured on screen was 6.76:1. Rejected: skipping contrast checks on the palette's word.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L13181 agent","ca86516d:L13184 agent","ca86516d:L13474 agent","ca86516d:L13578 agent"],"by":["claude-code"]} -->
+
+## D-511 Mac app audit: skip the simulated Touch Bar, not the menu bar
+Decision: elements of type touchBar, and elements inside the Touch Bar's frame, are skipped with an AUDIT-IGNORED line naming the rule. The menu-bar rule is dropped because it never matched anything measured. Why: the failing element was the Touch Bar the test machine simulates for the text box, drawn by macOS, not by the app; most Macs have none. Result: the desktop-c run reached 18 of 18 and was merged.
+Why the menu-bar rule is dropped: desktop-c found the failing element was the Touch Bar, not the menu bar, so the earlier menu-bar skip was aimed at the wrong element.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L13546 agent","ca86516d:L13548 agent","ca86516d:L13560 agent"],"by":["claude-code"]} -->
+
+## D-512 Crisis card UI audit judges her reply and the card in full, never narrowed
+Decision: the crisis test scrolls her reply bubble and the card clear of the top bars, then counts every audit issue on both, unconditionally. A card is logged as AUDIT-IGNORED only if it cannot be brought clear, with a DECISION line. A debug-only faint line inside the card proves a real failure there still counts. Why: the lead asked for proof that a contrast failure on the card's own text still fails the test (L13881) and said her crisis reply is the most important text in the app (L13901). Rejected: narrowing the test to the card's own issues.
+Why her reply is now judged: it had been left out of the contrast check, even though it sits beside the crisis card.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L13881 agent","ca86516d:L13901 agent","ca86516d:L13903 agent","ca86516d:L14052 agent"],"by":["claude-code"]} -->
+
+## D-513 Her honesty line matches the question, and the longer persona is kept
+Decision: when she is asked whether she is human, the repaired line says No, I'm an AI. ; for Are you an AI? it says Yes, I'm an AI. ; for a neutral question it says I'm an AI. A denial is removed from the rest of a reply, and the rest stays if it is neutral. The longer persona is kept: +473 tokens (about 25% more warm-up once per boot, +27 tokens a turn) for a held-out score of 0.505 to 0.668. Why: Yes, I'm an AI reads wrong after Are you human? (lead, L13339), and the held-out gain is worth the warm-up cost. Rejected: always starting the line with Yes, I'm an AI.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L13339 agent","ca86516d:L13341 agent","ca86516d:L13434 agent"],"by":["claude-code"]} -->
+
+## D-514 The Watch waits 40 s before giving up on a reply
+Decision: the Watch waits 40 s before giving up on her reply (was 30 s). Why: the Bridge's fallback line comes at turnTimeout (35 s), so giving up at 30 s would stop the Watch before that line could arrive; decided by the lead. Rejected: giving up at 30 s. Filed as D-087; the worker first wrote it against D-041, which is an unrelated decision and was restored.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15231 agent","ca86516d:L15246 agent","ca86516d:L15252 agent"],"by":["claude-code"]} -->
+
+## D-515 With no mail connected, the digest mode defaults to none; mock is used only when named
+Decision: `DIGEST_MODE` defaults to none, and `mock` is used only when it is named. The morning brief says "No mail connected yet." instead of "Nothing needs you yet." when no account is connected. Why: a default install read made-up MockInbox senders aloud up to 16 times a day (`amika-watch-bridge/bridge/config.py:273` defaulted to mock, and setup-mac.sh never set it). The lead agreed.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L14735 agent","ca86516d:L15028 agent","ca86516d:L15046 agent"],"by":["claude-code"]} -->
+
+## D-516 The crisis card's buttons use the app's own colours, which the contrast test covers
+Decision: the crisis card's buttons use the app's own colours, which the contrast test checks, instead of a system fill that no check covered. Her reply measured 13.8 to 17.6 contrast, the user's message 17.0 and 17.6, card rows 13.2 to 15.2, detail text 5.3 to 8.0 (minimum 4.5:1). Conditions from the lead: the rows stay filled rounded shapes, at least 44 pt tall to tap, with the .isButton trait kept for VoiceOver; the next run's crisis screenshot is the check. Why: the old fill was an unproven pair. Rejected: keeping the system fill.
+Why the fix is held until its run ends: pushing now would cancel the queued iPhone run 47076194160, so it pushes after that run finishes.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L14249 agent","ca86516d:L14257 agent","ca86516d:L14262 agent","ca86516d:L14269 agent","ca86516d:L14416 agent"],"by":["claude-code"]} -->
+
+## D-517 The Demo banner takes its own room at the top so no screen title sits under it
+Decision: the Demo banner is laid out with .safeAreaInset(edge: .top) at the tab or NavigationStack level, so each screen's title and content sit below it. Test: on each tab in Demo Mode, the nav title's frame lies wholly below the banner's frame. Why: in Demo Mode the banner covered the Settings title, so the user could not see which screen they were on (lead's ruling).
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L14416 agent","ca86516d:L14418 agent","ca86516d:L14428 agent"],"by":["claude-code"]} -->
+
+## D-518 Keeping her chat history exactly as sent stays off; only the measuring tools ship
+Decision: the exact-prefix history setting stays off; only the measurement tools and slot_check --history-only ship. Why: measured on GitHub's Intel Mac runner, her first word came about 0.6 s sooner, and when old turns were dropped the re-read took twice as long; character score unchanged. Rejected: turning it on.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L14324 agent"],"by":["claude-code"]} -->
+
+## D-519 While macOS runners are jammed, the lead's ci.yml run decides workers' Swift changes
+Decision: workers finish with check_all green, push with [skip ci], and send the lead the head and changed app/Swift files. They do not dispatch ci.yml. The lead merges and its run decides.
+Why: arm64 macos-15 jobs queued 2.5 h or more on 2026-12-03 (F-ci-22), and each worker's dispatch adds a full apple and apple-watch run. One lead run covering several merged branches uses the scarce runner once. main still moves only on a fully green lead run (D-019).
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15981 agent","ca86516d:L15999 agent","ca86516d:L16003 agent"],"by":["claude-code"]} -->
+
+## D-520 Worker notes ids that collide with the lead's are renumbered to the next free id when merged
+Decision: when a worker branch is merged into the lead, each of its notes whose id is already used gets the next free id (for example D-084 became D-117, F-ci-20 became F-ci-27). A note whose title already exists on the lead under another id is skipped, not added twice. Notes the lead already has keep their ids.
+Why: the worker's notes are union-merged by git, so ids collide; a lookup by id took the wrong entry and sync imported duplicates (see the tools finding on duplicate ids).
+Rejected: keeping the worker's ids and letting the lead's entries lose theirs.
+Why: the lead's `F-ci-02` is kept over the worker's copy because it is the newer entry and has the Linux check for case 4.
+Why: `F-tools-04` is skipped because it is a reworded duplicate of an existing note.
+Rejected: adding `F-ci-22` as a new entry, because it repeats the lead's `F-ci-21`.
+Rejected: adding `D-088` as a new entry, because `D-098` already covers it; only `D-089` (the Watch badge) is kept, as `D-137`.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L16785 agent","ca86516d:L16789 agent","ca86516d:L16790 tool","ca86516d:L16908 agent","ca86516d:L17141 agent","ca86516d:L17352 agent","ca86516d:L17140 agent"],"by":["claude-code"]} -->
+
+## D-521 check_all.sh runs the Character eval tests (testkit/evals/tests)
+Decision: check_all.sh has an extra step that runs the pytest suite in testkit/evals/tests (about 4 seconds). test_check_all.py pins the step. The test that asserted now-lean ships was rewritten to assert the shipped moment block is the now-settled variant (D-100).
+Why: the mac-brain merge shipped now-settled, and check_all ran no eval tests, so one eval test failed on the lead unseen until the Character workflow ran after the push (F-tools-23).
+Rejected: leaving the eval tests to the Character workflow only.
+Why: the added eval step costs only about 4 seconds in check_all, so the cost was accepted and the step is pinned in test_check_all.py.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L17026 agent","ca86516d:L17034 agent","ca86516d:L17037 agent","ca86516d:L17048 agent","ca86516d:L17049 tool","ca86516d:L17051 agent"],"by":["claude-code"]} -->
+
+## D-522 Invented-memory repair is a deterministic repair in brain.py, not in prompt wording or ollama._stable
+Decision: when someone asks her to recall something nothing she is given holds, and her reply claims it anyway (you said / I remember), the reply becomes "I don't have that one. Tell me?". It is built in brain.py beside the honesty and crisis repairs. Any change to ollama._stable is a separate commit named to the lead.
+Why: prompt rewording did not stop the invented memories (the agent reported she invented in every reply on the hardest test question under every wording tried). The lead's direction was the same pattern as the other repairs.
+Rejected: prompt rewording; changing ollama._stable.
+Not measured: whether the repair ever replaces a correct recall.
+Why: replayed on earlier recorded replies, the rule would have replaced 13 of 14 on each of the three memory questions it targets, including every reply flagged as invented; it is backed by 40 new tests.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L17056 agent","ca86516d:L17327 agent","ca86516d:L17387 agent"],"by":["claude-code"]} -->
+
+## D-523 Recall-repair check uses a new held-out set written before any rule change
+Decision: before any rule change, a new held-out file of at least 24 made-up recall asks is committed, written without looking at tune replies. Half are unheld (they ask her to recall something nothing she is given holds, in varied wordings); half are held only in other words. The current check is scored on it first, with a fresh judge.
+Why: the old held-out set was spent for this question (lead's message).
+Rejected: re-running the old held-out set.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-15","evidence":["ca86516d:L17387 agent"],"by":["claude-code","person"]} -->
+
+## D-524 The 21:00 summary says nothing about mail when no mail source is connected
+Decision: when no mail account is connected (digest mode none, every source not_connected), the 21:00 summary says "Good evening. No mail connected yet." instead of "Good evening. Nothing is waiting on you tonight." A DigestResponse property mail_connected is the one definition, used by moments.py and the digest route, so the morning greeting rendered ahead says the same about mail as the live one.
+Why: on a no-mail install the summary claimed "Nothing is waiting on you tonight", a claim about mail the bridge cannot see (mail-truth).
+Rejected: keeping the claim when mail is unknown.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L17200 agent","ca86516d:L17207 tool","ca86516d:L17211 agent","ca86516d:L17218 tool","ca86516d:L17226 agent"],"by":["claude-code"]} -->
+
+## D-525 The Watch looks up the en-US system voice once, off the main thread
+Decision: the Watch looks up AVSpeechSynthesisVoice for en-US once, off main, and every Watch caller uses the cached voice (watch-ui-green merge 8cc58d15).
+Why: the Watch streamed-reply UI test (testAStreamedReplyShowsAsItArrives) timed out on the 40 mm simulator; the lead called the voice lookup on main the real cause. The same main-thread call remains on the iPhone at AmikaPhone/Services/StreamingRelay.swift:119 and AmikaPhone/Services/PhoneAlwaysListening.swift:186, to be checked by the worker.
+Why: the Watch job went from 2 known failures to 1 new failure, with 24 passed; the new failure was StreamingUITests testAStreamedReplyShowsAsItArrives.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L17402 agent","ca86516d:L17418 agent","ca86516d:L17438 agent","ca86516d:L17451 agent","ca86516d:L17448 tool","ca86516d:L17401 agent"],"by":["claude-code"]} -->
+
+## D-526 iPhone speech looks up the system voice off main too; SystemVoice lives in Shared/
+Decision: the iPhone's speech looks up the system voice off the main thread, as the Watch does, and SystemVoice moves to Shared/SystemVoice.swift.
+Why: the Watch's voice lookup on the main thread froze its screen for 34 s in the lead's UI tests; the Watch UI job passed in run 47190752670 once the lookup moved off main.
+Why: the reviewer found that both classes the iPhone voice fix touches run on the main thread, so the iPhone speech lookup had the same main-thread problem as the Watch.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L17601 agent","ca86516d:L17721 agent","ca86516d:L18039 agent"],"by":["claude-code"]} -->
