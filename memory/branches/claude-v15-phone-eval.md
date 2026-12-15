@@ -5399,3 +5399,8 @@ Decision: The ask-back reader (phone-hands commit 41d2e304, Swift HandsReminder.
 Why: The lead's instruction: 'Do not show it to phone-hands or speaks-first.' The bars and the 'about' convention were fixed before any run so the result cannot be tuned to the set.
 
 <!-- librarian {"since":"2026-12-15","evidence":["8072da25:L17110 tool","8072da25:L17152 agent","8072da25:L17168 agent","8072da25:L17189 agent","8072da25:L17197 agent"],"by":["claude-code"]} -->
+
+## F-hands-48001 Ask-back reader 41d2e304 on a stranger's set: asks 39/40, look-alikes 0/40, parity 96/96; thing exactness and take-back
+Set: private, `scratchpad/ab2/set.json` (40 asks, 40 look-alikes, 8 take-backs, 8 take-back look-alikes). Clock: Tue 2026-12-15 10:00 America/Chicago, no bare clocks. Runners: Swift `ab2/run` (HandsReminder.askBack/askBackTakenBack); Python `ab2/run_py.py` (bridge.reminders.ask_back/ask_back_taken_back). Pass `now=` to `ask_back`: without it Python reads "in N hours" from the wall clock. Results: asks read 39/40; day, clock and flags exact 39/39; thing exact 37/39 (a trailing "okay" is dropped; a trailing "after my X on <day>" stays in the thing). Not read: an after-phrase first with a day. Look-alikes read 0/40. Take-backs read 8/8; their thing keeps a leading "about". Take-back look-alikes read 2/8 ("don't ask me" + a question-word clause; "don't ask me, ask <someone>"). Swift = Python 96/96.
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
