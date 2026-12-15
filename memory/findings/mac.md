@@ -215,3 +215,18 @@ Run 47052876123 on the claude/v15-desktop-c branch passed 18 of 18 Mac UI tests.
 setup-mac.sh does not start Ollama. The Ollama app is launched by macOS launchd. The script only runs `launchctl setenv` for Ollama's settings (OLLAMA_KEEP_ALIVE, OLLAMA_CONTEXT_LENGTH, OLLAMA_NUM_PARALLEL) and installs the login item com.amika.ollama-env. Tried: looking for an Ollama plist in setup-mac.sh (grep for plist, launchctl, Ollama.app) for the lead's 'launchd plist for Ollama' instruction. Found: only agent plists for the Amika services, no Ollama one. So a niceness setting needs a new place (the Ollama app's environment or a renice step), not an edit to an existing plist.
 
 <!-- librarian {"since":"2026-12-05","evidence":["f42112dc:L2641 agent","f42112dc:L2642 tool","f42112dc:L2650 tool","f42112dc:L2671 agent"],"by":["claude-code"]} -->
+
+## F-mac-44 Intel Mac Python wheels: voice and ears packages have no Intel build
+Review of claude/v15-mac-brain (5e15021) found the voice and ears requirements cannot install on an Intel Mac: requirements-voice.txt (and testkit/requirements.txt, which it includes) pins torch==2.15.0, which has an arm64-only macOS cp312 wheel (the last x86_64 cp312 torch is 2.2.2), and onnxruntime==1.32.0. An Intel Mac must also get gemma3:4b as its tier, not an 8B model. The branch was sent back to fix these and prove them on the GitHub Intel runner (macos-15-intel).
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L7987 agent","ca86516d:L7995 agent"],"by":["claude-code"]} -->
+
+## F-mac-45 The user's Mac is a 2019 Intel MacBook Pro
+The user's Mac is a 2019 Intel MacBook Pro, not Apple Silicon, so the MPS path is never used there. The Mac setup script ran end to end on GitHub's Intel runner macos-15-intel (macOS 15.7): it installed the Bridge as a background service, which answered its health check, chose the light brain for Intel, and reported that the runner's Xcode was too old, printing the steps to get Xcode 26.3. Nothing has run on the user's own Mac yet.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L7925 agent","ca86516d:L8521 agent"],"by":["claude-code"]} -->
+
+## F-mac-46 The user's Mac cannot run macOS Tahoe or the newest Xcode
+The user's Mac is a 15-inch 2019 MacBook Pro running macOS 15.4. It cannot run macOS Tahoe, so Xcode 26.3 is the newest Xcode it runs. The agent's check was that Xcode 26.3 needs macOS 15.6 or later; the user is told to update to Sequoia 15.6+ and to download Xcode 26.3 from developer.apple.com (not the App Store).
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L9169 agent","ca86516d:L9207 agent"],"by":["claude-code"]} -->

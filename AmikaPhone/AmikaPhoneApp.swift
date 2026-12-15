@@ -7,16 +7,22 @@ struct AmikaPhoneApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        #if DEBUG
+        UITestStart.apply()  // a UI test's named starting state, before anything below reads it (debug builds only)
+        #endif
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
         PhoneMemoryFiles.sweepAtLaunch()  // Keep her memory: no unsealed copy outlives a killed export or import
         let model = PhoneModel()
+        PhoneForget.model = model  // memory-see: a Forget reaches Chat (PhoneForget.swift)
         SystemVoice.warmUp()  // the system voice is looked up off main before she first reads aloud (Shared/SystemVoice)
         PhoneCrisisScreen.warmUp()  // the crisis screen's model read off main; without it the phrases screen alone
         // v1.5 alerts: the notification delegate and every category, in one place, before anything else posts.
         AmikaNotifications.shared.attach(model)
         AlertsFetcher.shared.attach(model)
         HourlyClipRenderer.shared.attach(model)  // hourly: her line as a clip for the Watch (docs/HOURLY.md)
+        // speaks-first: every person's turn tells her care hold its crisis screen (the turn door's one hook).
+        model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(id, screened, words: model?.said(id)) }
         PhoneMemoryKeeper.attach(model)  // Keep her memory: Delete All's state, and what an import clears
         PhoneOnboarding.shared.attach(model)  // first run (spec 16.2): shown until finished, resumes where it stopped
         DayContextRelay.shared.attach(model)  // calendar, weather, home (docs/CONTEXT.md)
@@ -80,6 +86,10 @@ struct AmikaPhoneApp: App {
                     await AlertsFetcher.shared.fetch()
                 }
                 Task { await DayContextRelay.shared.refresh() }  // next events, weather, home (docs/CONTEXT.md)
+                Task {  // speaks-first: her lines that rang go into Chat and her history; then the next ones are written
+                    await SpeaksFirstPhone.fileRung(model: model)
+                    await SpeaksFirstPhone.writeAhead(model: model)
+                }
             }
         }
         .backgroundTask(.appRefresh(HourlyClipRenderer.refreshIdentifier)) {

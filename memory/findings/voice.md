@@ -116,3 +116,45 @@ Why: From the run's listen-ahead job log
 From the code and Apple's doc pages, not measured on a device: SpeechAnalyzer's SpeechTranscriber has only the .etiquetteReplacements TranscriptionOption, with no punctuation switch, and Apple's page does not say whether it writes sentence ends. The SFSpeechRecognizer fallback in AmikaPhone/Services/LiteAmika.swift (transcribeWithSFSpeech, about line 140) never sets addsPunctuation, which Apple's page reads as off by default. The Mac path's OpenAmika speech-to-text (SenseVoice) and the faster-whisper stand-in both punctuate.
 
 <!-- librarian {"since":"2026-12-12","evidence":["722d2df1:L11076 agent","722d2df1:L11084 agent","722d2df1:L11087 tool","722d2df1:L11104 agent"],"by":["claude-code"]} -->
+
+## F-voice-97200 Int16 reads over Data bytes: bindMemory can read misaligned; loadUnaligned is the safe form
+`raw.bindMemory(to: Int16.self)` over a Data buffer's bytes can read misaligned. The safe form in the repo is `raw.loadUnaligned(fromByteOffset: i * 2, as: Int16.self)`, used in AmikaPhone/Services/LiteAmika.swift:177 and AmikaCore/Sources/AmikaCore/Lab.swift:609. The same bindMemory pattern is at AmikaPhone/Services/WakeVerifier.swift:78, AmikaWatch/Services/AudioManager.swift:703 and AmikaCore/Sources/AmikaCore/VoiceCapture.swift:87. As of L8847 none of these is fixed; the lead was asked who writes the WakeVerifier fix.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8834 tool","01e77706:L8844 tool","01e77706:L8847 agent","01e77706:L8853 agent"],"by":["claude-code"]} -->
+
+## F-voice-63900 Old peak reader on a misaligned Data slice did not trap in a Linux probe
+The old peak(ofPCM16 data: Data) (bindMemory to Int16 over a Data slice) ran on a slice with startIndex 1 and printed peak 10000 with exit 0. An AddressSanitizer build of the same probe reported only leaks from the probe itself, not a misaligned access.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7251 tool"],"by":["claude-code"]} -->
+
+## F-voice-2000 VoiceCapture.swift peak reads PCM with bindMemory(to: Int16.self) on possibly sliced Data
+AmikaCore/Sources/AmikaCore/VoiceCapture.swift:87 (VoiceActivity.peak(ofPCM16:)) reads Data with raw.bindMemory(to: Int16.self), the same unaligned-read pattern the Watch player had. The watch-real session did not change it (it is not that session's file) and reported it to the lead, who decides.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3258b9fc:L3544 tool","3258b9fc:L3549 agent"],"by":["claude-code"]} -->
+
+## F-voice-16 Kokoro-82M speed on the 4-core CPU and the lead-time correction
+Kokoro-82M on the 4-core CPU runs at 2.0x realtime with 2 threads and 3.3x with 4. On a busy CPU with 4 threads it drops to 0.17 to 0.36x, so set the thread count (VOICE_THREADS) to match. Kokoro audio runs about 55 ms ahead of the cumulative pred_dur, corrected by AUDIO_LEAD in voice.py. kokoro 0.8 and later, which expose pred_dur and word timestamps, need Python below 3.13. This is a stand-in voice measurement, not a measured device result.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3838 subagent"],"by":["claude-code"]} -->
+
+## F-voice-17 Kokoro-82M copy in use: revision and file hashes
+The Kokoro-82M copy used here is hexgrad/Kokoro-82M revision f3ff3571791e39611d31c381e3a41a3af07b4987 (2025-04-10; no later commit on main). kokoro-v1_0.pth sha256 496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4; voices/af_heart.pt sha256 0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff. Both match the hashes Hugging Face records for that revision, and the kokoro package loads them with torch weights_only=True (pipeline.py:147). The research survey says the hexgrad account was taken over on 2026-11-18; that report was not independently verified. Pin every Kokoro download by revision and hash.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L4464 agent","ca86516d:L4465 tool","ca86516d:L4473 tool","ca86516d:L4484 agent"],"by":["claude-code"]} -->
+
+## F-voice-18 Kokoro speed on the Intel runner varies about twofold between runs
+Kokoro ran at 0.74 of real time in one Intel runner run and 1.48 in another. Any claim that Kokoro is fast enough on the user's Mac is not measured until that Mac runs it.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L10757 agent"],"by":["claude-code"]} -->
+
+## F-voice-19 Her tones: Kokoro stock voices with 8 emotion tones, measured on the Intel runner
+Before this change, every live reply on the Intel Mac used one Kokoro voice (af_heart), and the Bridge's emotion tag was dropped before the voice received it (tag_of in amika-brain/openamika_protocol/voice.py). Her-tone adds 8 tones chosen from the tag.
+Intel run 47283129574 on c156949d (success, 57 passed): happy against sad and calm against excited differ on rate, F0 median, F0 range and energy (|d| of at least 0.8 on all four, per the merge message). The first segment is within 0.15 s of the stock voice (bar 0.2 s). Real-time factor is at most 3.6% slower than stock (bar 10%).
+Her own clips exist only on the user's Mac, so her own voice is not measured. The sample pair docs/samples/her-tone/happy.wav and sad.wav uses Kokoro stock voices; the user was asked to listen and say whether each sounds like its feeling.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L20376 tool","ca86516d:L20379 tool","ca86516d:L20388 tool","ca86516d:L20399 agent","ca86516d:L20411 agent","ca86516d:L20418 agent"],"by":["claude-code"]} -->
+
+## F-voice-20 Intel 4-core: model writes about as fast as she speaks; overlapping voice slows both
+On the Intel runner (i7-8700B, 4 cores) gemma3:4b writes at about 3.2 tokens/s, roughly her speaking speed. Running her voice while the model writes slowed the model by 16% and the voice by 19% (run 47347853827). First-word's reading-ahead test (Intel run 47334186157) gave first sound 17.77 s against 17.14 s, so it was not shipped. First sound on this runner is about 16.5 s; the 6-core Mac is not measured.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L21743 agent","ca86516d:L22114 agent","ca86516d:L21884 agent"],"by":["claude-code"]} -->

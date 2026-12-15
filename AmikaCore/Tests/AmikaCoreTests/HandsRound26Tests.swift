@@ -29,7 +29,7 @@ private func alarm(_ id: String, _ daysAhead: Int, _ hour: Int, _ minute: Int = 
                  text: name ?? "Alarm", name: name)
 }
 
-/// A timer he set for `lasts` minutes, with `left` minutes to go.
+/// A timer they set for `lasts` minutes, with `left` minutes to go.
 private func timer(_ id: String, left: Int, lasts: Int, name: String? = nil) -> HandsBooking {
     HandsBooking(id: id, kind: .timer, fireAt: tue.now.timeIntervalSince1970 + Double(left * 60), text: "Your timer is done.", name: name,
                  lasts: Double(lasts * 60))
@@ -65,7 +65,7 @@ private let alarms = [alarm("g", 1, 6, name: "gym"), alarm("n", 1, 7, 30), alarm
 // Listed soonest first, so in this order: pasta, the 25 minute one, tea.
 private let timers = [timer("p", left: 1, lasts: 12, name: "pasta"), timer("q", left: 3, lasts: 25), timer("t", left: 4, lasts: 5, name: "tea")]
 
-/// She asks which (all three listed, in ledger order), then he answers.
+/// She asks which (all three listed, in ledger order), then they answer.
 private func answer(_ items: [HandsBooking], _ said: String) -> (HandsReply?, App) {
     var app = App(items)
     let kind = items[0].kind

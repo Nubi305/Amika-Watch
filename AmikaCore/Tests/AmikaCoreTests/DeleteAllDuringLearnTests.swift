@@ -297,6 +297,7 @@ struct DeleteAllDuringLearnTests {
         let known: [String: String] = [
             "BrainLearn.swift": "the learn call and its cut on their own threads; the reply is parsed and stored on the actor",
             "BrainMindModel.swift": "her model's tokens on a thread; the gates read them on the turn's task",
+            "MemoryStoreNear.swift": "the memory screen's Forget and Fix plans (MemoryPlanLoad), run in the epoch they started in",
             "OnceLookup.swift": "a slow value made once (the Watch's system voice)",
             "PocketMindAdapter.swift": "governor calls for the pocket (thermal, load)",
             "PocketTurn.swift": "the crisis screen's model loaded off the main thread",

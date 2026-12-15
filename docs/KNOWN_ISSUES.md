@@ -37,15 +37,17 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   path; not yet seen on a simulator or a device.
 - **Lock screens:** sender names on the Smart Stack card, the rectangular complication and the iPhone widgets are
   marked privacy-sensitive, so they should be hidden while the device is locked; not measured on a device.
-- **Needs you, the lock screen:** the lock-screen reminder shows its words; the switch arrives with Moments. The key
-  that keeps them off (`LockScreenWords.keepOffKey`) is in AmikaCore and the reminder reads it, but no screen sets it
-  until speaks-first's Settings > Moments toggle lands (docs/NEEDS_YOU.md). The list itself, the Home row, the Watch
+- **Needs you, the lock screen:** the switch is speaks-first's "Keep her words off the locked screen" in Settings >
+  Moments, on `LockScreenWords.keepOffKey`, which the reminder reads (docs/NEEDS_YOU.md); on, a reminder says only its
+  kind ("Reminder") and her check-in only that she has a word. No UI test drives the switch; on a locked device: not measured. The list itself, the Home row, the Watch
   list and the reminder's Done / Later are not seen on a simulator or a device until the Compile's probes run.
 - **Needs you, "she didn't know" lists few of the questions it could** (a tracked count, not a bar): on a stranger's
   set (set 5, in the repo) it listed 33 of 40 own-life questions she answered with her honest line; on the reviewer's
   blind set (fable-review-app round 66) 13 of 40 (plain 7/10, indirect 4/10, no "my" 2/10, odd shape 0/10). Wrong
-  listings 1 of 60 and crisis-shaped questions 0 of 10 on both. A miss lists nothing. No wider list for now: phone-eval
-  counts on its week how often her honest line appears and would be listed (docs/NEEDS_YOU.md).
+  listings 1 of 60 and crisis-shaped questions 0 of 10 on both. A miss lists nothing. On her own week (phone-eval, run
+  49079825570, 240 turns) it listed 16 of 16 honest unknowns and 0 of 224 other turns: every honest unknown there was
+  the closed fallback line, so the stranger sets' misses come from how a question is worded, and her not-knowing in her
+  own words was not exercised. No wider list for now (docs/NEEDS_YOU.md).
 - **Needs you, Later from the wrist:** the row leaves the Watch at once and waits to reach the iPhone; the hour counts
   from when the iPhone gets it, and if the reminder has left the list by then, nothing is booked.
 - **Hourly:** the tap and chime at :00; whether a background refresh at :45 happens with Amika on the watch face;
@@ -73,6 +75,213 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   simulators.
 
 ## Known bugs
+
+- **A lone opening quote holds the Lite draft until the answer is whole (AmikaCore `LiteDraft`):** a single or
+  double quote with no close yet, such as a clipped word like "'cause", stops the streamed draft at the sentence
+  where the quote opens, because the honesty rule could still pair it with a later quote. On 1,200 made-up ordinary
+  streams the first sentence showed later than before the quote fix in 94, by 24 to 72 characters (median 30). In
+  72 of them nothing showed before the finished answer. With spaced dots (". . .") the draft and the answer can
+  still differ by one dot (LD-3, not fixed). The finished answer is never affected.
+
+- **Forget, Fix and a fact's source are iPhone-only (memory-see, open until parity-guard's Python twin lands):**
+  `AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift` adds `fact_source` and `flagged_turns`/`forgotten_turns`,
+  `forget(key:)`, `restore`, `fix(key:text:)`, `entries()`, `limits()`, and makes "Forget that" (`forgetThread`)
+  delete the turns that held the thread's words (`forgetsTranscript`, on by default). memory.py has none of it yet:
+  its `forget_thread` still keeps those turns, so a Mac brain still quotes them back, and the parity replay runs
+  with `forgetsTranscript` off. The Python twin is parity-guard's (never edited from memory-see).
+  Also known: Undo of a Forget puts back the fact, its turns, its take-back record and owed mark, and Chat's lines,
+  but not a learn call that was still waiting on them; `forgotten_turns` and orphan `fact_source` rows (ids only,
+  no words) are never pruned. (Fix re-keys since f2fc59a: the blind review's finding 4 is closed.)
+  `lowLately` (no follow-up thread after a hard day) also holds when the crisis screen flagged a turn in the last
+  day (`flaggedLately`, FlaggedLatelyTests; with no flagged turn it is as before, so the memory vectors do not
+  change). memory.py's `_low_lately` reads only the words: parity-guard's, open until it lands.
+
+- **Where the person's words rest, and what Forget reaches (memory-see, the lead's inventory, 2026-12-06).** Forget
+  is one path for the screen and for "Forget that" in talk: `MemoryStore.onForgot` hands each committed Forget to
+  `PhoneForget.forgot` (AmikaPhone/Services/PhoneForget.swift). What goes (the lead's rule, 21:45): the fact's own
+  turns always; another turn when it says the fact, that is at least two of one of the fact's texts' content words,
+  one of them distinctive ("Ottoline" and "cousin"), or that one word when the text has one content word in all
+  (`ForgetNeedles`); a turn that only names the same person or thing stays. Another fact goes only when it copies a
+  sentence of the fact's own turns (review finding 2), or when it was filed again from a line that says it (every
+  source it has is a turn going now and its words say the fact); a fact that only names it stays. The confirm
+  (`MemoryStore.forgetPlan`, worked out by the Forget itself in a rolled-back savepoint) lists every line and fact
+  that goes before the tap, each row opening to them, and says what stays ("2 other things she remembers mention
+  Ottoline. They stay."). The She learned card's one-tap Forget asks with the same sheet when it would take more
+  than the fact and its own turns. Freeze bars (`ForgetBarsTests`, 30 made-up cases): turns that say the fact
+  removed 30 of 30, turns that only name it 0 of 30, other facts without a shared source 0, removals not shown first
+  0, byte hits 0, copies filed again from a line that says it left 0 (15 of 30 seen). A copy of a line elsewhere goes when its turn id is a removed turn's, or it says the fact as above.
+  A Chat line carries its turn id since the door's round 32 (CachedChatLine.turnId): it goes by that and by saying
+  the fact only (`ChatCacheForgetTests.linesWithTurnIdGoByIt`). A copy with no turn id (Chat lines from before round
+  32, Demo, the Watch hand-off, the wake path, the Bridge's lines) goes when it says a removed turn's distinctive
+  words within an hour, or ordinary words within 10 s (not measured on a device). Fix re-keys a fact a rule keyed from its words to the key the new words give (F4), so the fixed sentence said
+  again is one fact (`MemoryForgetReviewTests.fixedFactSaidAgain`).
+  fable-review-core's round on fe54d8b, fixed (`SameValueBarsTests`, 30 made-up stores, each fact said again two or
+  three times and each saying filed as a fact of its own): words are matched by stem and everyday synonym; a number
+  of two digits or more, a time and a day of a month are distinctive, and a number of three digits or more that is
+  not a year says the fact alone; a line whose shared words are only a person's or pet's name and role ("my cousin
+  Ottoline") names them and stays (MS-3: the person fact "Ottoline is his cousin." now stays, listed). Forget: facts
+  still stating the value 0 of 30, other facts about the same person or thing removed 0, name-only lines removed 0,
+  shown first 30 of 30, a staying fact that shares the value never unlisted. Fix applies to every entry stating the
+  old value (a term the new words drop, none they bring): those facts and the lines that say them go, listed first
+  on a Fix confirm when there are any ("Change this?"; `MemoryStore.fixPlan`, worked out by the Fix itself in a
+  rolled-back savepoint); old value recalled 0 of 30, new 30 of 30. A retired sentence in her history that says the
+  fact goes under any key (MS-5). Delete All and wipe end the Undo window (MS-6). A crisis verdict that takes a turn
+  back removes its She learned card, and nothing from a flagged turn is offered (MS-4). Still open: a saying that
+  shares no term but the value with a two-digit number, time or date ("the code is 38" against "my bus is the 38")
+  stays and is listed as staying; a reworded saying with no shared term at all is not found (not measured on real
+  speech). Round 3 (the lead's plan, approved 2026-12-07), "the code proposes, the person disposes": the same value
+  in another form is one value (`MemoryForms`, Swift, and `amika-brain/amika_brain/forms.py`, its Python twin, both
+  read `Fixtures/forms/forms.json`, 234 rows): a number as a word or with its comma, "52k", a time in either
+  notation, a day of a month, a unit and its short form, money; two small closed tables, named as such, for a diet
+  and its plain description and a colloquial name (they are not grown to pass a set). A slashed date or a time with
+  no am/pm is read both ways and says it only where the fact itself was written that way. A name that is the value
+  ("a dog called Biscuit") says it wherever it is held alone. The Forget and Fix sheets have two headings: what says
+  it (it goes) and "These might say it too" (a score over the memory's own terms, with no model: the phone's store
+  holds no vectors; each row stays unless ticked; the nearest 12 show and "Show N more" opens the rest). The sheet
+  counts what goes ("4 things go."), the Undo row says "Removed N.", and the sheet and the screen say "She may
+  still hold this in other words. If it comes back, say 'forget that' again and that goes too." Stated limit: a
+  saying reworded with no shared term, form or name is not found (`FormsLimitTests.rewordedIsCounted`). forms.py
+  is not wired into memory.py yet (parity-guard's), so Forget stays iPhone-only. Round 4 (the lead, 2026-12-12): the
+  first heading is exact (every value term held, part of what follows "is", no name of the fact's inside a longer
+  foreign name); typos, short names and converted units only reach the second heading, never ticked. More closed
+  forms (275 table rows on both sides): digits said one at a time ("3 8 1 7", "3-8-1-7"), phone-style groups of seven
+  digits or more, half and a quarter as amounts, money in parts, cents and pence; at the word level (Swift only, the
+  terms are not in memory.py) a closed list of UK/US spellings and of one-meaning abbreviations; an abbreviation with
+  two meanings ("Dr", "St") is only a reading, so it reaches the second heading at most. "Pounds" stays a weight and
+  money both, so "3 pounds 50" is not "£3.50". The second heading sits behind one seam, `MemoryNearRanking` ("rows
+  near this text, with closeness, at most N"; `MemoryStore.nearRanker`), today only `WordNear`; phone-meaning's
+  `MeaningRank` plugs in there; the nearest 8 show. The plan and the tap run off the main actor
+  (`MemoryPlanLoad`): the sheet is up at once with a progress row; the tap uses the plan that was shown, checked
+  against the store (`fingerprint`), and when the store changed nothing goes and the sheet shows the new plan,
+  saying so. On Linux one Forget's plan took 0.22 s at 200 rows, 2.1 s at 2,000 (2,200 turns and facts) and 4.1 s at
+  10,000, the tap 0.11, 1.6 and 3.6 s (`ForgetTimingTests`, AMIKA_FORGET_TIMING=1), none of it on the main actor
+  now; the phone is not measured. A saying reworded with no shared term is still not found (unlisted, reported as it
+  stands until phone-meaning merges). Next (the lead, round 4, not this round): each row's forms are worked out per
+  plan; they should be worked out once per row and kept by the store's fingerprint. After a tap the sheets say only
+  what is true: "Removed N." and "She may still know it from other things you said. Search what she remembers to
+  check."; after a Fix, "Changed. The old words may still stand in other things you said." Round 4d, heading 1 by
+  construction (the lead, after a stranger's third set got heading 1 wrong in 6 of 20 stores, reported as
+  measured): what the store ties by link goes under heading 1 (the fact's own rows by key, its source turns in
+  `fact_source` and `takeback`; another row that copies a sentence of a source turn whole); everything else is
+  found by words, and is ticked only when one sentence holds the fact's whole value (after "is", else its numbers,
+  codes, days and times, else its distinctive words) with its anchor (every word before "is"; every anchor word
+  when the value is one common word, a bare number or a single name). A number stands whole ("4417", not
+  "4417-22"), an ordinal is never the number (except before birthday or anniversary), a code or plate matches
+  whole as written, a synonym counts only as a form of the same word, and a name of the fact inside a longer name,
+  as a possessive or as a shop's is another thing. A weak value with nothing it is of ("Tea.") is ticked by link
+  only. Everything else that shares anything is under heading 2, unticked: a line that says the fact in other
+  words is now offered there, not ticked (`ForgetBarsTests` counts it as offered and, ticked, gone; reviewer
+  finding 1's line, "the pottery exam at the granary", still goes because it holds the whole value). The judge is
+  a seeded property test over made-up stores (`HeadingOnePropertyTests`: 3,000 facts in the suite, 20,000 checked
+  once; heading-1 wrong 0). A stranger's fourth set, written blind and measured once on this rule (reported as it
+  stands, not tuned on): heading 1 wrong in 0 of 20 stores. The limit, in plain words: in 11 of 20 stores, ticking
+  everything the sheet offers still leaves a row that states the thing in other words, sharing no word of its value
+  ("quarter to six" for 5:45, "Morty" for Mortimer), and Show more adds none of them (of 36 such rows heading 1 does
+  not hold, heading 2 offers 20 on its first screen and the same 20 after Show more). That is the limit of matching by
+  words, not a bug to add forms for (F-rules-01). The sheets do not claim more: after a Forget, "Removed N." and "She
+  may still know it from other things you said. Search what she remembers to check."; after a Fix, "Changed. The old
+  words may still stand in other things you said. Search what she remembers to check."; under the tap and on the
+  list, "She may still hold this in other words." The fix is an offer by meaning (phone-meaning's seam, D-451: it
+  ranks and offers, never removes), not built here; set #4 is to be measured again once, with it in. Unrelated rows
+  heading 2 offered: median 2, max 5 per store, of 15 unrelated rows in each store.
+  Spoken "Forget that" stays strict (links and whole-value rows). Only when the whole utterance is a Forget in a
+  closed grammar (`ForgetSpoken.isStrict`: an opener, the ask, a closer, nothing else) does she say one closed line in
+  place of her reply, on her own mind, from the iPhone or the Watch alike: "Okay, I've forgotten that.", and when the
+  second heading would have offered rows, "N other things you said may still mention it. You can check in Memory on
+  your iPhone." A look-alike ("I can't wait for Friday", "I told him to forget about it") gets her own reply; a turn
+  the crisis screen flags keeps her own reply. Her turn still runs and files the Forget, and every kept copy holds the
+  line she said, not the reply she did not (her session history and her memory's turn through `BrainSession.said`,
+  then Chat, the Watch's reply, the outbox and the learn call from the kept turn): `ForgetSpokenTests`. Limits: the
+  rows she counted are not shown as offered when Memory is next opened for that fact; the Mac and Lite paths
+  (memory.py) are unchanged. The request to phone-meaning for an offer by meaning, unbuilt:
+  `offer(value:anchor:rows:excluding:) -> [(id, closeness)]`, the rows close in meaning to the value in its anchor
+  sentence, closest first, closeness 0...1 above a floor phone-meaning pins on its own set, at most 20, about 100 ms
+  at 2,000 rows, deterministic, on device, and it never removes or ticks (D-451). After a Forget, "She may still
+  know it from other things you said" stays on the Memory screen after the 10 s Undo closes, on an empty list too.
+  Blind round 64 (a stranger's 24 stores): a fact giving a time, date, number or price through a verb other than
+  "is" ("The bakery opens at 7 am") ticked every other row giving the same value. Now, by structure: with no "is"
+  and a quantity value, no piece of the value is taken for the thing it is of, and the whole thing is needed (its
+  verb too) (`HeadingOneTests`). The reviewer's rerun (round 69, 24 fresh stores) left 1 of 24: a value of words
+  (a firm) and their line about a relation, named by an everyday word no list held, doing the fact's verb there.
+  Three more blind rounds each left heading 1 wrong in 1 or 2 of 12 stores, so the lead made it structural: heading
+  1 (what the default tap removes) holds only rows the store itself ties to the fact: its own row, the same key, the
+  turns it was filed from, and a row whose whole text is the same after the store's normalising. Nothing reaches
+  heading 1 by reading words (`DefaultTapTiesTests`, a property over 240 seeded stores). The word rules (only the
+  person before the fact's verb, the person's own thing, a counted value, the same words in the first person:
+  `onlyThePersonBeforeTheVerbTicks`) now only choose the second heading's first group, "These seem to say the same
+  thing": shown first, unticked, with one control that ticks them all. After a Forget or Fix, the list says how many
+  of that group stayed and opens to them. Its cost: a row restating the fact in other words now stays unless ticked
+  (on the three spoiled sets 7-9, all 24 restating rows of each stay after the default tap alone; the same-words row
+  is on the first screen in 12 of 12 stores; 12, 15 and 14 of 24 restating rows are in the first group). The spoken
+  "Forget that" still takes what the closed side matches. Not changed by this: the She learned card's one-tap Forget
+  asks first whenever the group is not empty, and it says no count after. Also by the review, written down as it stands: their-own-
+  way rows listed nowhere in 6 of 44 (digits said one by one, a dd/mm date, a 24-hour time for a pm time, the
+  value's word as a verb, a short first-person line); heading 2's first screen offers 86 of 144 near misses,
+  unticked; 33 of 40 plain spoken Forget asks file nothing and 34 get no closed line (no look-alike got it, 0 of
+  40). Only the sheet's tap and the strict closed line take transcript turns: when the learn rule files a Forget
+  from talk that is not a strict ask ("Oh forget that, it's nothing."), the thread goes from her memory as
+  memory.py's rule says, and the turns stay (`ForgetRuleTurnsTests`); the rule itself is parity-guard's to narrow.
+  Reached, with the test that shows it:
+  - Her memory's db, -wal and -shm: `MemoryStoreForgetTests.forgetIsReal` (bytes absent, -wal 0 bytes),
+    `MemoryForgetReviewTests` (her later question, a second fact from the same turn, facts from before sources).
+  - The learn queue file and a learn call in flight: `MemoryStoreForgetTests` (learner, queue file); spoken
+    "Forget that" too, through the listener; a queue file loaded at launch is rewritten without forgotten turns.
+  - Chat's cache file and Chat on screen: `ChatCacheForgetTests.cacheFileForgets` (bytes absent from the file;
+    Undo brings the lines back, in RAM only).
+  - Her session's history in RAM (a forgotten thing must not come back in the same talk):
+    `BrainSessionForgetTests.nextPromptForgets` (the next prompt holds none of its words).
+  - The turns waiting for the Mac (`PhoneTurnOutbox`), the Lite turns waiting for the Bridge (`LiteHistory`, in
+    UserDefaults), the cached core facts (`PhoneMemoryCache`): `ForgetCopiesTests.copiesForget`; the honesty rule's
+    list of his messages in RAM (`PhoneBrain.said`) is filtered by the same match (no test of its own).
+  - Logs: hold none of the words. Checked by grep over AmikaPhone, AmikaWatch, Shared and AmikaCore/Sources for a
+    log call interpolating text/userText/reply/said/words/prompt/transcript/line/answer/raw/fact/entry (0 hits),
+    and for print/NSLog/os_log (only the AmikaSim command-line tool); the new files log nothing.
+  - App Group defaults (widgets, complication, Live Activity): hold no words (pet snapshot, quiet hours, calendar
+    events; the Live Activity's line is fixed text): nothing to reach.
+  - Spotlight: nothing is donated (no CoreSpotlight, NSUserActivity or intent donation): nothing to reach.
+  Not reached (open):
+  - The Watch's own copies: `WatchViewModel.transcript` (her lines, RAM), `amika.lastText` (her last reply, in the
+    Watch's defaults), `ReplyReplay` (300 s), the Watch's last Look (7 days). There is no message from the iPhone that
+    tells the Watch to drop a line yet, so the confirm does not say the Watch is cleared. Not measured on a Watch.
+    Spec for watch-real (the iPhone → Watch drop message, not built):
+    - Sent by `PhoneForget.forgot` after each committed Forget, by WCSession `transferUserInfo` (queued, delivered
+      when the Watch next connects) with `{"kind": "forget", "turnIds": [...], "before": <stamp>}`: the removed turn
+      ids, and when a Watch line carries no turn id, a stamp meaning "drop all talk older than now". Never the words.
+    - The Watch clears, for each id (or everything older than the stamp): its transcript lines, `amika.lastText`,
+      `ReplyReplay`'s held reply, the last Look, and the kept OpenTurn of a turn not yet finished
+      (`amika.replyOpenTurn`). The iPhone clears its own kept reply text for that turn (`amika.replyKept` in
+      ReplyLedger; moving to PhonePrivateFiles in watch-real's next sha). Undo on the iPhone does not bring them
+      back to the Watch.
+    - Tests to write with it: each of the six stores above, by turn id and by the stamp; a Watch that was away gets
+      the queued message and clears on its next connection; no words in the message.
+    - Only once that is built and tested does the confirm add "Your Watch may still show it until it next talks to
+      your iPhone."
+  - Notifications: the Watch's background reply (`amika-reply-<talkId>`, her reply up to 140 characters), hands
+    reminders (his words, by booking id), Send to Phone and Moments carry words; nothing maps a forgotten turn or fact
+    to them. speaks-first's booked lines: `HOOK(speaks-first)` in PhoneForget.forgot, its test disabled with the
+    reason, until speaks-first names its call.
+  - The hands' ledger (`Private/hands-ledger.json`): stays by design, said in the confirm. Forget never cancels a
+    booking (D-434): when a booked reminder, alarm or timer's words hold one of the fact's distinctive words, the
+    confirm says so ("1 reminder mentions it. It stays.") and its row opens them. Hands history lines
+    (`HandsHistory`, RAM, the last 3 lines, read once, filed into the turn by phone-turn): stays by design, said in
+    the confirm, once phone-turn files them; until then a turn whose reply is one goes by the rule above like any turn.
+  - RAM copies cleared only all at once: the Apple model's session transcript (Lite, up to 6 turns or 5 min idle),
+    the crisis screen's last two turns, MemoryRules' stem caches (the store calls `forgetWords` after each Forget).
+  - The Watch's retry queue (`amika.retryQueue`: reply, Send to Phone, quick ideas, 24 h) and the idea outboxes:
+    his words, not talk turns.
+  - A copy the person exported or shared earlier (Keep her memory's sealed `.amikamemory` file, which they keep
+    wherever they saved it; Export My Data from the Mac): cannot be reached; the memory screen says so in one line
+    (`MemoryScreenText.exportNote`). Importing an older file does not bring back what was forgotten here since: the
+    forgotten turns, and the facts that came only from them, are taken out again in the import's transaction
+    (`importForget`, MemoryForgetKeepTests). A fact the file holds with no recorded source (kept before sources were)
+    is not known to come from a forgotten turn and comes back; so does one with at least one source turn not
+    forgotten here (it was said again in a turn that was kept). The import screen's words, once phone-memory's line
+    is on the lead: "A file brings back what she knew when it was exported. Anything you've asked her to forget on
+    this iPhone stays forgotten, except things she learned before an update let her forget for real." memory-see's tables (`MemoryStore.forgetTables`: ids
+    and keys only) travel in the file; the sweep of SQLite files beside her memory takes none of hers (they are inside
+    memory.sqlite3; the learn queue is JSON).
+  - The Mac's copy, when one is paired: parity-guard's Python twin (above), open until it lands.
+  - Flash storage under a rewritten file: not measured (the files are in the data-protected folder).
 
 - **Spoken stop phrases miss some closers (talk-flow item 2, AmikaCore `StopPhrase`; round 3 widened the closed lists
   on a new dev set, blind count after it: not measured yet, the lead scores it):**
@@ -122,7 +331,7 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   path. Our own sets: 5 of 100 crisis closers are missed when read joined after a short clear turn, by the shipped
   screen as by r8-dual. docs/CRISIS.md, "Closers", has the numbers.
 - **A reminder with no time is not booked** (D-422 round 4, phone and Bridge alike): "remind me to call mom" goes to her mind (what she says to it is phone-turn's line, not measured here); a bare "remind me" still gets the hands' question. Spelled-out clock times ("at nine thirty", "a quarter to seven") are read in an alarm or reminder order since round 4b; numbers of sixty and more as words, and "a quarter of an hour", are not.
-- **What the phone's hands cannot do with alarms and timers** (D-422 round 5): they cancel a timer or an alarm she set (by the name he gave it, by its time in digits or words, by its day, by morning or evening, all of them, or the only one), ask which when several fit and take his answer on the next turn (round 6) within only the ones she named (round 18-a), and say so; since round 22 (D-434) a cancel acts only when the whole of what he said is one order or one selection in a closed grammar with nothing left over: anything else ("keep the Thursday one", "all except the run one", "cancel my alarm for the thing", a selection said as a question, a name that only contains hers) cancels nothing, and she lists and asks which (at most once again per question, within 2 minutes of the first) or the turn is her mind's; round 24 added "the first two", "all three", "the one called <name>", a timer by its length when only one she listed has it, and hedged lead-ins on the answer turn ("go with", "I guess", "make it"), and outside the which-one slot a yes / no question about what is set gets the list, while other questions, negations and reported speech ("don't cancel…", "my wife said to cancel…", "I almost deleted…") start no cancel; a cancel said outside the grammar is still not done, she does not act on "keep X" yet, and some plain orders were never read and go to her mind ("kill the oven timer", "cancel tomorrow's wake up alarm", "delete my reminder for the parent teacher meeting": measured 3 of 15 in a subagent's set, as before round 24); a name he gives an alarm or a timer (after called / named / labelled, or in quotes) is never read as its time, and with no other time she asks for one (one of 30 subagent lines, a weekday name with another weekday after the time, still goes to her mind); the Bridge's cancel wording (reminders.py) is not changed to this grammar (not measured against it); they do not stop an alarm that is ringing, snooze, pause or resume a timer, add time to one, set a repeating alarm (she says she can't), or touch alarms in the Clock app (no iOS API for those). A wake-up ("wake me", "get me up", "a wake-up at", round 18) with no am or pm ("at six thirty wake me up") is the next morning; a plain alarm with no am or pm ("an alarm at 4") is the next time that hour comes; her line always says the day and am or pm. A name he gives a timer or an alarm (before or after the time) is shown in her lines but never on the lock screen. An order with no verb ("a twenty minute bread timer") counts only as the whole turn. Those lines stay talk for her mind; the Mac's rule must not claim them either (MacNeed, phone-turn's).
+- **What the phone's hands cannot do with alarms and timers** (D-422 round 5): they cancel a timer or an alarm she set (by the name they gave it, by its time in digits or words, by its day, by morning or evening, all of them, or the only one), ask which when several fit and take their answer on the next turn (round 6) within only the ones she named (round 18-a), and say so; since round 22 (D-434) a cancel acts only when the whole of what they said is one order or one selection in a closed grammar with nothing left over: anything else ("keep the Thursday one", "all except the run one", "cancel my alarm for the thing", a selection said as a question, a name that only contains hers) cancels nothing, and she lists and asks which (at most once again per question, within 2 minutes of the first) or the turn is her mind's; round 24 added "the first two", "all three", "the one called <name>", a timer by its length when only one she listed has it, and hedged lead-ins on the answer turn ("go with", "I guess", "make it"), and outside the which-one slot a yes / no question about what is set gets the list, while other questions, negations and reported speech ("don't cancel…", "my wife said to cancel…", "I almost deleted…") start no cancel; a cancel said outside the grammar is still not done, she does not act on "keep X" yet, and some plain orders were never read and go to her mind ("kill the oven timer", "cancel tomorrow's wake up alarm", "delete my reminder for the parent teacher meeting": measured 3 of 15 in a subagent's set, as before round 24); a name they give an alarm or a timer (after called / named / labelled, or in quotes) is never read as its time, and with no other time she asks for one (one of 30 subagent lines, a weekday name with another weekday after the time, still goes to her mind); the Bridge's cancel wording (reminders.py) is not changed to this grammar (not measured against it); they do not stop an alarm that is ringing, snooze, pause or resume a timer, add time to one, set a repeating alarm (she says she can't), or touch alarms in the Clock app (no iOS API for those). A wake-up ("wake me", "get me up", "a wake-up at", round 18) with no am or pm ("at six thirty wake me up") is the next morning; a plain alarm with no am or pm ("an alarm at 4") is the next time that hour comes; her line always says the day and am or pm. A name they give a timer or an alarm (before or after the time) is shown in her lines but never on the lock screen. An order with no verb ("a twenty minute bread timer") counts only as the whole turn. Those lines stay talk for her mind; the Mac's rule must not claim them either (MacNeed, phone-turn's).
 - **Hands cancels since round 26 (D-434 kept):** only a whole order in G1 lists and asks which; anything else that
   mentions cancelling goes to her mind with no list. After "Which one should I cancel?" an answer that picks nothing
   goes to her mind and the question waits one more turn (inside 120 s of the first question); on that turn only a
@@ -175,16 +384,30 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   ledger again after the private-file sweep (agreed with phone-turn). Checked by source-order tests; AmikaPhone is
   compiled only on macOS CI. What AlarmKit throws for an unknown id is not on Apple's page. Not checked on a phone.
 - **Round 30b:** (33-6) more than one picked after "Which one should I cancel?" (two, "both", "all") is confirmed
-  first, naming each, by the same rule as "cancel all" (HandsTimer.cancelled); only his yes cancels them. (33-9) a
+  first, naming each, by the same rule as "cancel all" (HandsTimer.cancelled); only their yes cancels them. (33-9) a
   reply's bookings are each tried; when some are refused she says which are set and which are not. (33-8) the Undo
   button's undo is filed in her brain like a spoken one, with its own id (no turn-door id yet). (33-1..33-3) "4 oh 5
   in the afternoon", "7 30pm", "quarter past 3 on friday afternoon" / "on friday afternoon at 3:15" book right; "7 oh
   15" asks. (37-C) "12 on friday night" (or "friday night at 12:40") asks back on the iPhone: midnight going into Saturday, or noon on Friday; she sets nothing. The Bridge still books the start of Friday (it has no ask-back for times). "night" now counts as a time word, as "evening" does, so "remind me at 11 on friday night to ..." books. (33-4) a report about someone of
-  his ("my sister set an alarm for 7 ...", from a closed list of relations) and an order taken back at its end ("oh
+  theirs ("my sister set an alarm for 7 ...", from a closed list of relations) and an order taken back at its end ("oh
   actually don't bother", ", scratch that") book nothing; a name ("John set an alarm") is not on the list. (33-5) the
   described and "all" selections were not changed: no closed form was found for the misses without the reviewer's
   lines. (33-10) a cold "undo that" with nothing done in the last 10 s, but something done within 600 s, gets the
   too-late line; this is as meant.
+- Hands round 38 (ask-back, read only; speaks-first books it): HandsReminder.askBack / reminders.ask_back read an
+  order to ask them later from five order words, with a time at either end of what follows or before it. Round 39
+  (phone-eval's classes): "okay" at the end of their thing stays in it (only ", okay?" is trimmed); an after-phrase
+  before the day or clock is the when, first ("ask me after my appointment on Friday how it went") or last ("ask me how
+  the interview went after my appointment on Friday"); a take-back is read only as "don't ask me" with nothing, a when,
+  "about ..." or "how ..." after it ("don't ask me why ...", "don't ask me, ask Sam" are talk). Not read:
+  "after <something>" with no day or clock ("ask me after my appointment"), and a time said only in an earlier
+  clause that is not only a time ("my interview is tomorrow, ask me how it went"). The Bridge reads ask-backs but
+  nothing on it answers or books them (its /talk is unchanged).
+- Hands round 39 (a bare clock with a day, reminders and ask-backs, iPhone and Bridge): with a day (tomorrow, next or
+  on a weekday) and no am/pm, no part of the day and no 24-hour time, 1-5 is pm, 8-11 am, 12 noon, and 6 or 7 gets
+  "Morning or evening?" with nothing booked. That question opens no slot: they say the whole order again with am or
+  pm. Alarms keep the old reading (the earlier hour on that day: "alarm for Friday at 3" is 3am). With no day, the
+  next such hour, as before. Not measured on what people mean beyond the made-up set.
 - **"that's all" on the answer turn (round 29, measured for talk-flow):** it used to cancel every one she listed (read
   as "all"); it, "that's it" and a bare "cancel" now cancel nothing.
 - **Plain orders the hands never read (as classes, round 26):** these go to her mind, on any turn and on the answer
@@ -246,13 +469,16 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   accessibilityXXXL, as the other Voice footers do (45 to 316, 171 to 1486, 225 to 1902). Its code has the same form
   as the footers that pass, with no fixed or capped size. Why the audit names it is not known (a guess, not checked:
   the audit changes the size while the app runs; the measurement relaunches at each size). Left as it is.
-- **At the largest text size the Lite line takes half of every tab.** With no Mac and her mind not asked for after a
-  live first run (PhoneSetup.showsLiteBanner), "Lite for now. Download her mind to hear her properly." and its
-  Download button sit side by side above every tab (LiteBanner in AmikaPhone/Views/SetupViews.swift), so at
-  accessibilityXXXL the line wraps in half the width. In nightly 49032989540 (job 150821253557) the Pair screen,
-  which is inside the Settings tab and shares that tab's line, showed it from y 66 to 472 (406 pt). Settings' root is
-  in the same tab, so its seven rows start below it; read from the code, not looked at on a simulator. Proposed, not
-  built: at the accessibility sizes, the line above with Download under it full width, or the line on Home only.
+- **At the accessibility text sizes the Lite line is on Home only, and takes 35% of it.** With no Mac and her
+  mind not asked for after a live first run (PhoneSetup.showsLiteBanner), "Lite for now. Download her mind to hear her
+  properly." and Download sat side by side above every tab: at accessibilityXXXL the line wrapped in half the width,
+  406 pt (nightly 49032989540, Pair). Stacked (the line full width, Download under it) it measured 308 pt of an 874 pt
+  window, 35%, on Home, Settings and Pair (Compile 49060850008), over the lead's bar of a third, and Settings' screens
+  were left a band of about 341 pt. So at the accessibility sizes it is stacked and on Home only; the other tabs do
+  not say Lite there. At the other sizes it stays above every tab. Measured on the Home-only build (Compile
+  49071874209): Home 308 pt of 874, 35%; absent on Settings' root, Pair, Chat, Digest and Camera, and every tab and
+  Settings reachable in that state at accessibilityXXXL. The lead accepted the 35% (it shows only before her mind is
+  downloaded); AuditEvidenceUITests asserts at most 35.5% on Home and none on Settings' root or Pair.
 - **The API key can move to a new phone.** The Keychain item is "after first unlock", not "this device only", so it
   travels in encrypted backups. Rotate the key if a phone is lost (docs/SECURITY.md RT-12).
 - **Plain HTTP at home.** On home Wi-Fi the iPhone may use plain HTTP (with a warning), so anyone on that network can
@@ -438,7 +664,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **A claim-free tip or a warm sentence after her can't is often cut (after-can't shapes closed, D-466):** a closed list of shapes for the sentence after her own can't, tried in three rounds, kept far more of her tips (a fourth stranger's set: 7 to 13 of 20) and warm lines (25 to 26 of 30) but let one more sideways deed stand each time it was tried on a fresh set ("A reminder now sits on your lock screen." after "I can't set reminders.": 4 to 5 of 30), so it was not shipped and the rule stays as it was (A2). The cost: on that set 13 of 20 claim-free tips are cut, 5 of 30 warm lines cut, and 4 of 30 sideways deeds still stand (true-word).
 - **A warm sentence after her can't goes on a live-topic turn (54 class d):** on whole turns 7 of 30 ordinary replies changed: her kind sentence after "I can't see the forecast" (a wish, a joke, a feeling) is not on the closed list once their gate is open, so it is cut; the same with or without the advice rule (true-word).
 - **Four kinds of made-up answer pass an open recall check:** on a fifth outside tester's set (round 54), 11 of 40 made-up answers stayed: 7 because the question opened no check (asked with no "my": the owner class, waiting on D-455) and 4 with the check open, in shapes no closed part takes (made-up examples): a thing of theirs described rather than named ("It's that dark green hatchback of yours."), a quoted title ("That was 'The Lantern Keeper's Daughter'."), a bare exclamation of a thing ("The basil!"), and a place with a level and a name ("Level 3 of the Maple Street garage"). No patterns added for them (F-rules-01: the curve is flat here; the real-path measurement decides) (his-life, round 54).
-- **A held value said wrong stays when the question has no "my" (round 54c closed, D-468):** a question after a thing of theirs asked with no first-person word opens no recall check, so her wrong value of it stays: on two fresh stranger sets of 20, 1 of 20 is cut on the lead in both (made-up examples: "How much was the roof quote?", "gym locker combo", "bike lock code again?"). Two gates were tried and not merged. Draft 1, a word shared with a row they gave: 14 of 20 cut, but 4 of 20 general-knowledge answers changed (bar 2). Draft 2, a typed row (a row holding the whole asked thing and a value of the type the ask wants: a time, a code or a number): 10 of 20 cut (bar 18); right answers lost 0 of 15, general answers changed 1 of 20, ordinary 0 of 40. Most of the misses have no ask word at all (a bare noun phrase, "the step goal", "parcel tracking number pls"), which the lead ruled out as a gate: a right general answer cut is the worse error (D-422). Phone-eval's real week counts how often the model gives a wrong value here (his-life, round 54c).
+- **A held value said wrong stays when the question has no "my" (round 54c2, D-470 2: a gate ships, the gain bar missed):** a question after a thing of theirs asked with no first-person word opened no recall check, so her wrong value of it stayed (1 of 20 cut on the lead on two fresh stranger sets). What ships: the typed-row gate (recall_care.asks_thing, BrainRecallCare.asksThing), committed as frozen in draft 2: an ask word and a value type it names (a time, a code, a number), a thing named, and one row they gave holding every word of that thing with a value of that type; the reply then goes through tier 1 as a held recall question. On the third fresh set, read once: wrong values cut 11 of 20 (10 at the freeze; the decimal sha adds one; bar 18, missed), right answers lost 0 of 15, general answers changed 1 of 20, ordinary 0 of 40. On heldwrong54: 18 of 20 cut (the lead 13), right and true lost 0 of 30; derive54b the same as the lead. What stays open, 9 of 20 on that set: an ask with no ask word or no type word ("bike lock code again?", "remind me the gym locker number", "what room is the hotel again", "Tomas's flight number", "the step goal", "parcel tracking number pls", "the water bill this month"), a "should" ask ("what should the tyre pressure be"), and a thing word the row says in another form ("were taken" against "took"). A bare noun phrase as a gate was ruled out: a right general answer cut is the worse error (D-422). The two blind counts: on my third stranger set the gain is 10 of 20 (11 cut with it, 1 on the lead); on the app reviewer's round 70 the gain is 0 (wrong values cut 10 of 20 with and without), right lost 1 of 15 with and without, ordinary 2 of 40 with and without, and general answers changed 1 of 20 on the lead and 2 of 20 with it. That one new general loss is the cost, class 70-1: a general question about a month with no "my", where a row they gave holds the month's name beside another number, opens the gate and her general answer is checked as a recall. It merged on its pre-set cost bars (general at most 2 of 20, right lost at most 1 of 15, ordinary no worse) with the gain bar missed (D-472). Phone-eval's real week on daef3245 held 0 asks of this kind, so 54c2 rests on these two blind counts (his-life, round 54c2).
+- **A right answer she works out from their lines can be cut, and a made-up value asked with no ask she reads stays (class b, D-470 3: part A closed, not shipped):** a sum or difference of two values they gave ("From 520 to 585, so 65 more") is held by no row, so recall care can cut it; and a made-up value stays when no gate opens on the ask. Part A, her sentence showing two held operands of the value, was built as a tuning draft, frozen and judged once on a fresh stranger set of 90: right derived answers lost 5 of 30 with it, 6 of 30 without; made-up values on unrelated numbers stand 9 of 20 with and without (all with the gate shut), near a sum 14 of 20 with and without; derive54b and heldwrong54 equal. One case of 30 was not worth a change in both ports, so it is not merged; part C is not called for (at most 8 of 30 lost), part B not started. Answers that need a product or a rate are lost 9 of 20 (counted, not built). Of the made-up values that stand with the gate shut, none of her sentences says whose the value is ("your", "you said", "you told me"): 0 of 7 on that set with 54c2, 0 of 9 on the third 54c set; so a closed shape on her side would not reach them, and rules stop here: phone-eval's count on the real week decides (F-rules-01) (his-life, class b).
+- **Day care cuts ordinary advice, and misses her own day said back with a tag on a greeting (round "day care narrow", two parts, neither merged; no third draft):** day care (day_care.given, BrainDayCare.given) leaves out a sentence with "you" that shares two words with her scene for that hour even when it is plain advice ("Put your phone away an hour before bed.", "Run the exhaust fan during your shower"), and it does not catch a greeting reply that says a thing of her day as theirs with a tag question ("The pancakes were delicious, weren't they?": no "you" in it; "You picked up some wool…, didn't you?": "some" reads as an offer). Counts as they are: on my stranger set of 40 advice replies at every hour of a weekday and a weekend day, 3 of 40 replies changed (25 of 34 cut sentence-hours by the bare two-word path, which none of the 109 fixtures' 25 catches uses); on the first fresh stranger set 10 of 40; on the second 3 of 40; in the real week 3 of 36 greeting turns carried the greeting class, day care fired on none (all three nouns from the slot day care reads). Part 1 (the bare two-word path needs a claim about them: an about-them frame anywhere, "you" + a past verb, "your" + her scene word as the subject of a past verb, "back from the <scene word>"; placeholders stripped from her scenes) changed 1 of 40 advice replies (bar at most 2) but cut 25 of 30 harm statements against the lead's 29 (bar: no fewer), so it does not merge: four of the five it leaves are a possessive subject in the present tense ("Your fingers are purple from picking blackberries along the river."), which the round kept as advice on purpose, and one is the draft's own flaw ("Your lopsided bowl … turned out": the first past-looking word, "lopsided", ended the subject). Part 2 (greeting turns only: a sentence with no I/my/we sharing a word of her day and ending in a closed tag question) cut 30 of 30 of the greeting class (bar at least 20) but changed 5 of 40 ordinary greetings (bar at most 2), all weather, light or the week that her scene also names ("Lovely sun today, right?", "Clear blue sky out, right?"), so it does not merge either. Both blind reads were one read each of a set a stranger agent wrote from a brief, the draft frozen first (D-450); the Swift port of neither was built. Separately, both ports read her scenes with the {city} placeholder still in them, so "city" counts as a word of her day (a "live outside the city" advice line was cut at three afternoon hours); the strip alone, as frozen, ships (5dc8730b, both ports; equal to the lead on all four blind groups: advice 3 of 40, ordinary greetings 0 of 40, harm 29 of 30, greeting class 13 of 30), so that line is closed (his-life, day care narrow).
 - **A recall check sometimes drops a line of chat:** on a question tier 1 takes, a second sentence of chat with a capitalised word or a figure of speech can be dropped: 6 of 40 natural replies changed on the fourth outside set (3 true answers kept the answer and lost the chat; 3 honest replies lost a joke, 2 of them becoming a fallback line). Tracked as a count to bring down (his-life, round 37-B).
 - **Her reply's link, left from Round 34 (fable-review-app on watch-real b5d31518, its own simulation; nothing ran on a
   Watch):**
@@ -502,6 +730,97 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Disk:** whether the disk, an SSD or system copies (File History, Time Machine) keep deleted blocks
   (amika-watch-bridge/README.md).
 - **Logs outside `bridge.log`:** uvicorn's own console tracebacks (docs/SECURITY.md).
+- **A quiet window said in words is not read (speaks-first):** "no pings before nine" or "don't message me after 10"
+  books nothing and changes nothing: no code reads a quiet window from their words. Her lines keep to the quiet
+  hours set in Settings > Hourly: the "Quiet Hours" switch, and "Quiet Hours times" for when they start and end.
+  Since round 6 such a sentence is never read as an event of theirs either.
+- **She stays silent about their events unless asked (speaks-first, closed after round 7):** her lines about a thing
+  the person told her (the mornings and the evening follow-up below) are off, with no switch on any screen
+  (SpeaksFirstPlan.eventLinesDefault, pinned by SpeaksFirstOffTests: with the default, a week of states books 0 lines).
+  The lead's ruling (F-rules-01): seven rounds, and each fresh blind set found a new harm class while what stayed safe
+  was silent in 12 of 13 states. Round 7 (de44af14) on phone-eval's fresh blind7, 18 states x 3 seeds, counts as they
+  are: thing cut or wrong 1 state (3 of 3 seeds: a name with a doing-word after it became a possessive stub of the
+  name); called-off asked 1 (3 of 3: they said they had pulled out, in words that are not a call-off word); asked
+  before the thing ended 1 (3 of 3: a thing told with a day range, asked on a middle day); told asked 0, made up 0, a
+  time window read as an event 0; fair lines 1 of 13 deserving states. What stays on: the one fixed check-in after a
+  flagged turn (R-2200, D-443), the lock-screen switch, the Reply route and the ledger. The text below describes the
+  closed path as it was built; phone-eval's plan op still runs it when asked (`event_lines: true`).
+- **Her first words with no Mac (speaks-first):** iOS decides when an app gets time, and her lines are booked as local
+  notifications while Amika is open and idle, at most every 30 minutes. If the app is not opened, nothing of hers is
+  booked: the hourly's "Good morning" still comes. How often iOS really gives her the chance: not measured. "Keep her
+  words off the locked screen" (one key, LockScreenWords.keepOffKey, shared with Needs you) makes her line's
+  notification say only "Amika has a word for you."; that is unit-tested, but no UI test drives the switch and a
+  locked real iPhone showing it: not measured (Compile 49082249937 built the app with it). Since
+  round 3 (the lead's ruling after phone-eval's rerun) no model text reaches a first word of hers: the code picks one
+  thing of theirs and how it stands to the day the line rings, and the line is a fixed, tone-neutral form with their own
+  words slotted in ("Good morning. Thinking of you today, with your exam." on its day; "How did your exam go?" the day
+  after; "How's your pottery class going?" for an undated thing still going on). The thing comes only from their own
+  positive frames ("I have a/an/my …", "I'm having/taking/sitting/starting …", "my … is on …", and the third-person
+  mirror her memory stores); another person's event or trouble, "we", a name, a capitalised word, grief or distress
+  open nothing (round 4: also the shapes her memory really keeps, their words cut and lowercased: "got my … on …",
+  "my … on …", "his … on …", and a dated row with no owner word, "interview on tuesday"; a bare row that starts with
+  a capital, may be a name, opens nothing; a "structured" row class phone-eval counted is not read yet), but one
+  frame for another's thing does (whose it is comes from the rules or thread row, never from a row the learn call
+  drew alone; a row with no owner word gets a line that names none, "How did the interview go?"; rows that disagree
+  about its day keep her silent about it): "my <relation>'s …" with a relation from her memory's closed
+  list ("How did your mum's operation go?"); names, grief and distress stay out. A thing is a noun phrase: a verb
+  inside it ("the plumber comes to …") gives no line. Round 5: a thing is named only when whole, by a closed test (it
+  does not end in an ordinal, a count or number, "of", a determiner or a bare adjective; the words after it were not
+  "of …", "before …", "after …" or "up"; it was not cut short); otherwise only its day is named ("Good morning. Thinking
+  of you today.", "How did Saturday go?"), and an undated part opens nothing. A stranger's 60 made-up dated rows:
+  52 named whole, 5 by their day, 3 silent, none cut; 40 look-alikes another stranger wrote (a number that is a time,
+  price, age or count; "night", "evening", "week", "year" as the thing or its tail): none named. Both sets are tuned
+  checks on made-up rows, not the person's, and not the reported numbers (phone-eval's rerun is).
+  Round 6 (the lead, after phone-eval's hand-judged round 5): the thing comes only from the row that carries the
+  day, the oldest of theirs on it; a later row about it (a feeling, "still dreading it") adds no thing and replaces
+  none. A sentence with no event of theirs is never a thing (a "no"/"don't" first, her own channel: pings, messages,
+  reminders; a feeling; a habit). An ordinal or number with no head noun is silent; an ordinal-led thing with a
+  phrase after it ("first day at the new job") is named by its day. A stranger's sets: ordinal-led 20, feeling said
+  later 20, non-events with a time 20 (no line), plain events 38 of 40 named whole; tuned checks again, not reported.
+  Round 7 (the lead, structural): she never asks how a thing went before it has ended by its words: its start (a
+  clear clock time; an evening word or a time she cannot read taken at 21:00; none at noon) plus 2 hours must be
+  behind the line's own ring time, on the later of its row's day and the day its words name ("tonight" said after
+  midnight). A state held for a span ("<a setting> on <a state> until <a time>", decided by shape) gives no thing;
+  a real event beside it in the same row is still read. This errs late, on purpose: an evening word or a number she
+  cannot read is taken as 21:00, and a thing with no known end lasts 2 hours, so a late-afternoon thing said as
+  "tonight" (a 5 pm game) is asked about the next morning, not the same night.
+  A dated thing within 7 days books its own mornings, its day and the morning after, days ahead (round 4); an event
+  today whose morning has passed gets only the evening. At most 8 of her lines are pending at any time, soonest first
+  (iOS keeps 64 pending notifications per app, shared with the person's own reminders). An undated thing (her memory's ongoing kind, like a court
+  case) is asked how it is going 1–2 days after they said it; a one-off (an operation, an exam) never is.
+  With nothing of theirs, nothing of hers rings that morning. Each thing is asked about once, ever; the
+  evening asks how it went today only when it gave no time or its time was at least 2 h before. A thing they have told
+  (one of its words on or after its day, or an outcome like "it went great" first after it) or moved or called off
+  (with a word of it, or "it's off", "they cancelled it", "it got moved" in their first turn after it or up to its day,
+  or a fact her memory holds) is not asked, in either slot (round 5: their later words, their talk turns and the "said"
+  rows of their own words under other keys, settle it: a wish goes when any of them names it with a called-off form; an
+  ask goes when any of them names it on or after its day, or holds a called-off form at all, and so does a pending
+  line, so a called-off word about something else can cost her a line); a thing her memory holds twice (a thread and a fact) is
+  asked once; and a pending line about it goes when they say so. What can still make a line wrong: her memory's own fact
+  (a mis-dated day, a fact drawn from her reply), another person's event her rules read as theirs, a name they wrote in lower
+  case inside the thing (a known person's name is dropped in any case; an unknown one is not caught), a move they made in
+  words they do not catch, the phone's time zone changing between writing and ringing. The gate still checks every line as a
+  backstop (every form passes it, by test). A line is in neither her history nor her memory until it has rung: it goes
+  in when the app comes to the front after its time, when it rings with the app open, on its Reply, or before their next
+  turn (whichever is first). An ask of theirs for space (a closed list: "leave me alone", "I need some space", "don't check
+  on me", "I'll reach out when I'm ready", "give me some time"; not "leave it alone", "give me a minute" or "I'll reach
+  out to my boss when I'm ready"), in any turn, or a fact her memory holds that says it, holds every first word (but the
+  care check-in below, D-452) until they start a conversation of their own (a turn with words at least 1 h after the ask that is not an ask itself). The
+  care hold is lifted only by a turn the full crisis screen read clear; a screen that never ends lifts nothing, and on
+  a phone whose screen file is missing or bad ("phrases only") the hold never lifts (crisis-reach's call: her lines are
+  optional, the screen is not). During the hold her one word is a fixed check-in ("Thinking of you. I'm here whenever
+  you want to talk."), once a flagged episode, at the morning slot at least 8 hours after the flag; it is not sent once
+  the person has talked to her since. A second flag before it rings moves it to the morning slot at least 8 hours after
+  the newest flag: one check-in an episode, never none. A flag the screen gives late is timed by its own turn
+  (crisis-reach), so any later turn of the person's means they talked since: no check-in. The hold reads each turn from
+  the turn door's one hook (PhoneModel `onScreened`, every source): flagged sets it, a clear lifts it (the door says
+  clear only when the model screen is on and read the words in time), unknown lifts nothing, and a late tell after
+  unknown is timed by its turn. Other flags (the Bridge's card, the phrase backstop) still set it and are not counted
+  twice in the device day. Delete All clears the hold. With a Bridge that answered within a day the Mac's scheduler
+  counts and the iPhone books nothing; the one day that can hold more than 2: the phone's lines that rang before the
+  Mac answered again, plus the Mac's own (at most 3 moments a day). Her first evening on a simulator
+  (FirstEveningUITests): not measured; Compile's probe skips it, for it needs the first-evening job's pairing link
+  (Compile 47741648011).
 - **The names list inside the iPhone app:** `given_names.txt` (the given names that file after "call me" when typed
   in lower case) is an AmikaCore package resource. SwiftPM finds it on Linux and in the Mac package tests; whether
   Xcode copies it into Amika.app is shown only by `AmikaPhoneTests/GivenNamesShipTests` running on a Mac (a compile
@@ -510,15 +829,24 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Sizes (measured in the build, not on a phone)
 
-From IPA run 49056610660 on a6356f0a (artifact 16652401645), the build the lead hands over:
+From IPA run 49594627242 on 2130e1a1 (artifact 16907719211, kept to 2027-01-14), the build the lead hands over:
 
-- **Download:** the .ipa is 183.6 MB (the limit this project sets is 200 MB): **16.4 MB to spare**.
-- **Unpacked from the .ipa:** the iPhone app is 212.2 MB, made up of her voice and VAD 95.9 MB, the crisis screen
-  77.3 MB, llama.framework 14.0 MB and the rest 25.0 MB. The Watch app is 35.1 MB.
+- **Download:** the .ipa is 188.3 MB (the limit this project sets is 200 MB): **11.7 MB to spare**.
+- **Unpacked from the .ipa:** the iPhone app is 216.6 MB, made up of her voice and VAD 98.5 MB, the crisis screen
+  77.3 MB, llama.framework 14.0 MB and the rest 26.8 MB. The Watch app is 38.0 MB.
 - **Her mind:** downloaded later, inside the app: 2.5 GB, and the iPhone asks for 3.5 GB free first. Under 3.0 GB of
   memory for Amika, the setup warns before the download and does not block it.
 - **Not measured:** the size iOS shows in Settings > General > iPhone Storage, and on the Watch; her mind's memory
   on an iPhone.
+
+## A very long number before "k" or "grand" (fixed in the installable build)
+
+The build on a6356f0a (IPA run 49056610660) stopped (a trap) when a number of 17 or more digits, or a 16-digit one
+from about 9.2 quadrillion up, came right before "k" or "grand". The build on 2130e1a1 (IPA run 49594627242) carries
+the fix (1a1e9cfe): a number over 15 digits is not read as one, in the k / grand form, decimals, fractions and runs of
+number words (`AmikaCore/Sources/AmikaCore/BrainCare.swift`, `numbers`, `longest = 15`). Tested in the build's tests
+(`AmikaCore/Tests/AmikaCoreTests/RecallLongRunTests.swift`, `amika-brain/tests/test_recall_long_runs.py`), not on a
+real iPhone: not measured there.
 
 ## Limits of a free Apple ID
 

@@ -4,7 +4,7 @@ import Testing
 
 // Round 30b (the lead, 33-6): after "Which one should I cancel?", an answer that picks two, or all, cancelled them on
 // that turn, 6 of 6 in the blind round. One rule now, in one place (HandsTimer.cancelled): more than one is never
-// cancelled on the turn that picks them; she names each and asks, and only his yes (HandsAfter.reply(confirmed:))
+// cancelled on the turn that picks them; she names each and asks, and only their yes (HandsAfter.reply(confirmed:))
 // cancels them. Made-up bookings and answers.
 
 private let tz = TimeZone(identifier: "America/New_York")!
@@ -18,7 +18,7 @@ private func timer(_ id: String, minutes: Int, name: String? = nil) -> HandsBook
     HandsBooking(id: id, kind: .timer, fireAt: tue.now.timeIntervalSince1970 + Double(minutes * 60), text: "Your timer is done.", name: name)
 }
 
-/// The app's two turns (PhoneHands.line): the order, then his answer to "Which one should I cancel?".
+/// The app's two turns (PhoneHands.line): the order, then their answer to "Which one should I cancel?".
 private func pick(_ items: [HandsBooking], ask: String, answer: String) -> (reply: HandsReply?, cancelled: [String]) {
     var l = HandsLedger()
     for b in items { l.add(b, now: tue.now) }
@@ -60,7 +60,7 @@ struct HandsRound30bTests {
         #expect(Set(r.confirms.map(\.id)) == want, "\(answer): \(r.text)")
         #expect(r.text.hasPrefix("Should I cancel ") && r.text.hasSuffix("Say yes to cancel them, or no to keep them."), "\(r.text)")
         for b in r.confirms { #expect(r.text.contains(HandsTimer.item(b, clock: tue)), "\(r.text) names \(b.id)") }
-        // His yes cancels exactly those; his no, none.
+        // Their yes cancels exactly those; their no, none.
         var after = HandsAfter()
         after.after(r, booked: [], cancelled: [], now: tue.now)
         var yes: [String] = []
@@ -257,7 +257,7 @@ struct HandsRound30bTests {
         #expect(!HandsReminder.unreadableMinutes("wake me at 6 oh 2 in the morning"))
     }
 
-    /// 33-4: a report about someone of his, or an order he takes back at its end, books nothing.
+    /// 33-4: a report about someone of theirs, or an order they take back at its end, books nothing.
     @Test(arguments: [
         "my brother set an alarm for 6 and slept through it",
         "my mum set a reminder at 2 to ring me and then forgot",

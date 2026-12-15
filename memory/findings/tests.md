@@ -207,3 +207,101 @@ A blind set written by a subagent contained 'for real' in a step-out row (l4b st
 check_all.sh prints the Swift totals only (for example 'Test run with 2891 tests in 527 suites passed'). It does not show each test by name. To see a named test pass, read the swift test output itself. A total that rose by one only shows that one test was added; it does not show that it passed.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12622 tool","169e526f:L12625 agent","169e526f:L12608 tool"],"by":["claude-code"]} -->
+
+## F-tests-63900 DeleteAllTests.everyStoringCallInTheAppsIsAListedStore fails if a .write(to:) in the app is not in…
+`DeleteAllTests.everyStoringCallInTheAppsIsAListedStore` fails if a `.write(to:)` in the app is not in `DeleteAll.knownStoringCalls`. A new write in AmikaPhone/Services/Notifications.swift failed check_all until it was listed under `.memory` (71a96385).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5455 tool","2b5c70e6:L5459 tool","2b5c70e6:L5495 agent"],"by":["claude-code"]} -->
+
+## F-tests-63901 XCTest accessibility audit can fail 'Audit failed to complete in time' on the first cold test
+On Compile 47698860680 (3d8939e6) attempt 1, the apple job failed in testBothSheetsPassTheAuditAtTheDefaultSize, the first and cold test: XCTest's accessibility audit reported 'Audit failed to complete in time' (code -56), 2 min 46 s in. The export audit had just reported 0 failures. Attempt 2 of the same run passed on apple and core-mac. A one-retry wrapper for 'Failed to get launch progress' only was added in 641b6891 and was not needed in the run that passed (Compile 47708244277).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6516 tool","2b5c70e6:L6616 agent","2b5c70e6:L6673 tool","2b5c70e6:L6843 tool","2b5c70e6:L6846 tool"],"by":["claude-code"]} -->
+
+## F-tests-1802 RouteMirrorTests aborts when run in parallel with signal 6; cause was a stale AmikaCore/.build
+On 1a1e9cfe (on the merged daef3245), `swift test` in AmikaCore/ aborted with `error: Exited with unexpected signal code 6`, with malloc_printerr under _swift_release_dealloc in RouteMirrorTests. Parallel RouteMirror runs crashed 6 of 15 on the incremental build; 0 of 15 on a fresh worktree build of daef3245; 0 of 12 after `rm -rf AmikaCore/.build` and a clean `swift build --build-tests` on the same tree. Cause: the 1.1 GB incremental .build held products from before a 279-commit merge. Rule: after a big merge, remove AmikaCore/.build before the gate; serial runs (`--no-parallel`) pass.
+Unsure (self-check): The note says serial runs (--no-parallel) pass, but the serial run's tests passed and then the process still aborted at teardown with signal 6 (free(): invalid pointer), so a serial run is not a clean pass. The transcript: "Swift Testing passed every one of its 3043 tests serially, but the process still aborted afterwards." (L12452, L12461, L12471).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12407 tool","3534add4:L12424 tool","3534add4:L12435 agent","3534add4:L12498 tool","3534add4:L12529 tool","3534add4:L12541 agent","3534add4:L12545 agent","3534add4:L12452 agent","3534add4:L12461 tool","3534add4:L12471 agent"],"by":["claude-code"]} -->
+
+## F-tests-97201 EasySetupTests Lite-line count breaks when Home's liteBanner call gains an argument
+`laterIsLiveOnLiteAndOnlySkipIsDemoMode` (AmikaCore/Tests/AmikaCoreTests/EasySetupTests.swift:826) counts the text `.liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)` in AmikaPhone/Views/PhoneViews.swift and expects 6. After Home's call gained `, home: true`, the count was 5: 'Expectation failed: (tabs.components(separatedBy: ".liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)").count → 5) == 6'. Fix used: match the text without its closing parenthesis, keep the count of 6, and also assert Home's `home: true` and the slot's accessibility-size rule. Passed on re-run of check_all (EXIT=0).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8230 tool","01e77706:L8234 tool","01e77706:L8237 agent","01e77706:L8243 agent","01e77706:L8244 tool"],"by":["claude-code"]} -->
+
+## F-tests-2300 The repo check bans key paths on UI elements in UI tests
+check_all's scripts pytest fails on `.map(\.label)` in a UI test: AssertionError: MemoryUITests.swift: ['(\\.label)']; use a closure such as map { $0.label } (.github/scripts/test_art_proof.py:173). Use `.map { $0.label }` instead.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2808 tool","4bb13d23:L2811 agent"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
+
+## F-tests-2301 testLearnedCardAccessibilityAudit (MemoryUITests) is red
+The learned-card accessibility audit test is red on the memory-see tree. The planned fix is to let the card settle before the audit runs; the card audit was not yet re-run after the fix.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-tests-2302 NothingDoneTests checks PhoneModel source text, so a call-shape edit fails it
+NothingDoneTests.swift's test theAppPassesItOnBothOfHerPaths reads the source of AmikaPhone/Models/PhoneModel.swift and expects the exact text 'extra: NothingDone.extra(route.path, acted: false), turnId: id)'. After the spoken-Forget closed line changed the snapshot call, the full local swift test run on the merged tree (2956 tests in 544 suites) reported 1 issue in this test. Any change to that call text must update this test too. The test lives in AmikaCore/Tests/AmikaPhoneTurnTests/NothingDoneTests.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7022 tool","4bb13d23:L7024 agent","4bb13d23:L7028 agent","4bb13d23:L7029 tool"],"by":["claude-code"]} -->
+
+## F-tests-2200 Swift pin tests match exact source text of PhoneModel.swift calls; wrapping a call breaks them
+Some AmikaCore tests read AmikaPhone/Models/PhoneModel.swift as text and check exact call text. After the lead base was merged and the error-path call was wrapped in held(...), the full swift test run failed: everyAwaitOfATurnIsFollowedByTheWipeCheck() recorded an issue at TurnDoorTests.swift:433:26 (2879 tests in 524 suites, 2 issues). Fixed by changing the two expected lines in TurnDoorTests.swift to the wrapped form (465a5fcf); the full swift test then passed with 2879 tests in 524 suites.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3773 tool","e16b16d4:L3823 agent","e16b16d4:L3827 agent","e16b16d4:L3828 tool"],"by":["claude-code"]} -->
+
+## F-tests-2201 Swift #require over a throwing call inside a closure does not compile
+Tried: #require(try store.threads().first { ... }) (unverified) in SpeaksFirstRound4Tests. Error: macro expansion #require:1:189: error: call can throw, but it is executed in a non-throwing autoclosure.
+Worked: assign the throwing call to a let first (threads = try store.threads()), then #require over that let; swift test then built.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4491 tool","e16b16d4:L4496 agent"],"by":["claude-code"]} -->
+
+## F-tests-03 Bridge tests and contract fixture regeneration in amika-watch-bridge
+Run the Bridge tests with `cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q`. Fixtures shared with Swift are regenerated only on purpose, with `UPDATE_FIXTURES=1 .venv/bin/python -m pytest tests/test_contract.py -q`, and the Swift side then runs `swift test` in AmikaCore with PATH set to /opt/swift/usr/bin first.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L593 agent","ca86516d:L594 tool","ca86516d:L689 agent","ca86516d:L693 tool","ca86516d:L699 agent","ca86516d:L700 tool"],"by":["claude-code"]} -->
+
+## F-tests-04 Delete All timing test fails only under machine load
+tests/test_redteam_lifecycle.py test_delete_all_with_a_reader_held_answers_fast_and_does_not_hold_up_other_requests failed once in a full Bridge run: get and delete each took about 6.2 s against a 2.0 s limit on a loaded 4-core container. It passed 15 of 15 alone and 0 of 12 failed in a loop under load. Not reproduced; the red-team session added statement names to the failure message.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L10530 tool","ca86516d:L10538 tool","ca86516d:L10546 tool","ca86516d:L10699 tool"],"by":["claude-code"]} -->
+
+## F-tests-05 The Pocket adapter reload test failed under load on the real clock; it runs on a fake clock now
+The adapter reload test in AmikaCore/Tests/AmikaCoreTests/PocketTests.swift failed in 2 of 3 full runs on a busy machine: a 10 ms fake load was stretched past the 20 s load budget in PocketReload, so the turn fell back to lite. Fix (0538850d): pass the test's fake clock (now: { clock.now }) to PocketReload.prepare. The late-load branch keeps its own fake-clock test.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L29288 tool","ca86516d:L29294 agent","ca86516d:L29309 agent","ca86516d:L29312 agent"],"by":["claude-code"]} -->
+
+## F-tests-26800 DeleteAllUITests alert field: flake fixed by a 20 s wait; probe green
+DeleteAllUITests (AmikaPhoneUITests/DeleteAllUITests.swift) failed in scheduled lead run 47537418155 (apple (rest), job 145728385830): the alert's text field was not found within the 10 s wait on the first launch after install (AUDIT-DELETEALL line did not print for that run). Fix in d54f770: wait 20 s for the field; if still missing, print what the alert holds, save a screenshot, close the alert and open it once more. Probe run 47557639301 on 682597e: both tests passed on the first try (testABusyAmikaOffersDeleteAnywayWithAWarning, testTheWrongWordDeletesNothing). One green probe does not prove the flake is gone.
+Unsure (self-check): The title says 'flake fixed', but the transcript says only one green probe ran and it is not known whether the flake is cured. The transcript: "Not measured: whether this cures the flake seen in run 47537418155. That failure was intermittent (it passed on iteration 2 there), and one green run does not show it is gone." (L1423).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L1183 tool","812182fb:L1190 tool","812182fb:L1216 tool","812182fb:L1395 tool","812182fb:L1407 tool","812182fb:L1416 tool","812182fb:L1423 agent"],"by":["claude-code"]} -->
+
+## F-tests-26801 amika-brain 'Are you an AI?' tests failed on lead eedb04b9 and passed after the clock fix
+Three amika-brain tests (test_asked_whether_she_is_an_ai_she_never_denies_it_whatever_the_model_wrote, test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial, test_asked_whether_she_is_an_ai_no_streamed_event_carries_a_denial) failed 3 of 5 in check_all on the merge of eedb04b9 (and 3 failed, 2 passed on a clean worktree of eedb04b9, twice). They passed after the lead's 47162d18 (weekday clock fix) was merged into claude/v15-phone-hands; check_all then ALL PASSED exit 0 on 79df00e. The earlier run before the merge was on the lead's commit, not on phone-hands code. Seen again in phone-hands bd8c396 merged with eedb04b9 (as 1ad7814): the same tests fail there, and they passed at 71117b8.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L1649 tool","812182fb:L1674 agent","812182fb:L1675 tool","812182fb:L1720 agent","812182fb:L1786 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## F-tests-26802 Bridge crisis-screen timing test failed once under full check_all load
+test_a_late_or_broken_screen_costs_the_reply_nothing_more in amika-watch-bridge/tests/test_crisis_screen.py asserts a wall-clock time under 0.45 s. It failed once in a full check_all run (1 failed, 3666 passed) and passed 5 of 5 when run alone (0.86 to 8.92 s). The crisis-reach worker changed it so it no longer depends on the wall clock (reported at L2294).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L2210 tool","812182fb:L2213 tool","812182fb:L2218 tool","812182fb:L2294 agent"],"by":["claude-code"]} -->
+
+## F-tests-26803 amika-brain test used the real clock and failed on every branch after midnight UTC
+An amika-brain test failed on every branch from midnight UTC because it used the real clock; the lead fixed it at d52299f0. Check the lead's branch before a full check_all run.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L2294 agent"],"by":["claude-code"]} -->
+
+## F-tests-26804 Moving a store call into a helper fails DeleteAllTests
+Moving the reminder store call in Shared/ReminderBooking.swift into a request() helper made everyStoringCallInTheAppsIsAListedStore() fail: Expectation failed: (known.subtracting(found).sorted() → ["Shared/ReminderBooking.swift .add(UNNotificationRequest"]) == []. Keep the call in the form the test lists by name; putting it back that way passed (26 tests in 5 suites).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7460 tool","812182fb:L7471 agent","812182fb:L7472 tool"],"by":["claude-code"]} -->
+
+## F-tests-06 The Pocket eviction test read the real clock, so a full run fell back to Lite
+PocketReload.prepare has a 20 s loadBudget measured on the clock it is given. In a full Swift run under load, PocketMindGovernorTests' eviction test passed 20 s on the real clock and fell back to Lite. Fixed by giving the test a clock that stands still (136f0f03, pushed). The five Pocket tests pass alone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L34559 agent","ca86516d:L34564 agent","ca86516d:L34569 tool","ca86516d:L34959 tool"],"by":["claude-code"]} -->
+
+## F-tests-07 art timing test failed once under gate load, passes alone
+`art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders` failed once in gate full36 with `AssertionError: {False: 0.047, True: 0.059}` (`assert 0.059 < (0.047 * 1.25)`). Run alone three times on the same tree it passed (1 passed in 28.12s, 26.95s, 33.61s). Treat a single failure of this wall-clock comparison under load as flaky until it repeats alone.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L44216 tool","ca86516d:L44264 tool"],"by":["claude-code"]} -->

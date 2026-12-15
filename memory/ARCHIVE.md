@@ -1119,3 +1119,166 @@ Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_bra
 **Superseded 2026-12-13:** replaced by F-tools-1916 (from branch claude/v15-true-word)
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-13","evidence":["35baa18e:L340 agent","35baa18e:L341 tool","35baa18e:L343 agent"]} -->
+
+## F-tools-2403 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
+
+**Superseded 2026-12-13:** replaced by F-tools-63901 (from branch claude/v15-phone-memory)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["8bf8fdb8:L4052 agent","8bf8fdb8:L4053 tool"],"by":["claude-code"]} -->
+
+## F-tools-39 Bash tool moves commands past 120 s to background
+A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+
+**Superseded 2026-12-13:** replaced by F-tools-97205 (from branch claude/v15-phone-amika)
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-13","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"missed":["2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
+
+## D-23642 K=10 rebuild waits for the lead's rescore and merges ce1639ba first
+Decision: the K=10 patch stays local as a patch until the lead's rescore comes back; when rebuilt, merge the lead's ce1639ba first, then rebuild on top of J-1.
+Why: the lead's cross-session message: 'K=10 stays parked as a patch until then' and 'When you rebuild K=10 on top of J-1, merge the lead ce1639ba first.'
+
+**Superseded 2026-12-13:** The lead's rescore is merged (6a871d1e), and the lead ruled that K=10 is built on the sha it sends, not on ce1639ba.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12647 agent"],"by":["claude-code"]} -->
+
+## F-process-23602 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
+On 2026-12-13 the merge of the lead's ce1639ba (2e29eda1) was pushed as b19aa238 although check_all.sh had exited 1. The push ran in the same command that printed the gate's exit file, joined with ';' not '&&'. Read the exit code in its own step before any push, and push only after it reads 0.
+
+**Retired 2026-12-13:** Duplicate of E165, which covers the same b19aa238 push and now carries the push guard.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12692 tool","169e526f:L12695 agent"],"by":["claude-code"]} -->
+
+## F-build-23607 AmikaCore swift test crashed the process on merge 2e29eda1
+On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's AmikaCore swift test step crashed the process, not a failing test: `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed: (unsigned long) (size) >= (unsigned long) (nb)` with signal 6. No test was named. Every Python suite passed in the same run. Not repeated: a standalone `swift test` on the same tree passed 3036 tests in 552 suites (130 s), and a second full check_all.sh on the same code exited 0. Cause not found; the lead is running the AmikaCore suite under the address and thread sanitizers.
+
+**Superseded 2026-12-13:** replaced by F-build-2002 (from branch claude/v15-watch-real)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12696 agent","169e526f:L12706 agent","169e526f:L12709 agent"],"by":["claude-code"]} -->
+
+## D-454 Forget and Fix: heading 1 is by link or the whole value with its anchor; everything else is only offered
+A row is under heading 1 only by a tie the store has (the fact's own row, the same key, the words it was filed from) or because it holds the whole value, every term, with the fact's anchor word in the same sentence when the value is one common word, a bare number or a single name. An ordinal is never the cardinal; a name in another role is another thing; a code or plate matches whole or not at all. The judge before a stranger is a seeded property test over generated near-miss rows (heading-1 wrong 0), then a fourth stranger's set measured once. Unlisted rows are heading 2's and MeaningRank's, through MemoryStore.nearRanker. The texts after Forget and Fix say what was removed by count and that she may still know it from other things they said.
+Why: memory-see's three stranger sets gave heading-1 wrong 1, then a first-word case, then 6 of 20 stores (ordinals, one shar
+
+**Superseded 2026-12-13:** Replaced by the lead's structural ruling (06:37): heading 1 is by store ties only; word and whole-value matches are no l (D-2341, from branch claude/v15-memory-see)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-2321 memory-see round 4d: heading 1 is strict by construction
+Decision: Forget and Fix's heading 1 ticks a row only when the store links it to the fact (its key, fact_source or takeback turn) or one sentence holds the fact's whole value together with its anchor. Numbers stay whole, ordinals apart, codes whole as written; a name in another role is another thing; a paraphrase that leaves out part of the value goes under heading 2, unticked. The judge is the seeded property test HeadingOnePropertyTests (heading-1 wrong 0 over 3000 facts).
+Why: the lead asked for heading 1 wrong 0; stranger set #3 on da0c8243 had heading-1 wrong 6 (F-memory-2312), and the lead's message at L5440 set the order.
+Rejected: the round 4c patch (9105a55c), which the lead turned down; spoken 'Forget that' keeps no second heading, pending the lead's answer.
+Corrected 2026-12-13 by the self-check (L7804); it said: "Decision: Forget and Fix's heading 1 ticks a row only when the store links it to the fact (its key, fact_source or takeback turn) or one sentence holds the fact's whole value together with its anchor. Numbers stay whole, ordinals apart, co…"
+
+**Superseded 2026-12-13:** The lead's structural ruling (06:37) replaces the link-or-whole-value heading 1 rule: heading 1 ticks only rows the stor
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5440 tool","4bb13d23:L5638 tool","4bb13d23:L5755 tool","4bb13d23:L5914 agent","4bb13d23:L7804 tool"],"by":["claude-code"]} -->
+
+## D-2323 Spoken 'Forget that' says one closed line, with the count of rows that may still mention it
+Decision: on the iPhone's own mind, a spoken 'Forget that' that is not a crisis-flagged turn replaces her reply with one closed line from ForgetSpoken.line(offered:) (AmikaCore/Sources/AmikaCore/ForgetSpoken.swift, wired in AmikaPhone/Models/PhoneModel.swift). With no rows the second heading would have offered, the line is "Okay, I've forgotten that." With N >= 1 rows, it adds the count and says the rest can be checked in Memory on this iPhone. The Forget itself is unchanged; a crisis-flagged turn keeps her own reply.
+Why: the lead's round 4d point 4: spoken 'Forget that' must say when heading 2 had rows she did not remove.
+Rejected: not stated. Earlier state: no count in spoken Forget (D-2321), pending the lead's answer.
+
+**Superseded 2026-12-13:** Narrowed: the closed line is said only when the whole utterance is a strict Forget, and every kept copy of her turn hold
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6175 agent","4bb13d23:L6418 agent","4bb13d23:L6482 agent"],"by":["claude-code"]} -->
+
+## D-2330 memory-see round 69: the fact's verb done by someone a possessive names is their thing
+Decision: when the fact's subject is the person (he/she/they/I/we) and the fact has no 'is', its first content word is the person's verb. A row where my/his/her/their/our plus a someone the fact does not name sits right before that verb is about another person: it is offered under heading 2, not ticked. The check needs no list of who. Rows like 'I work at Pellow and Strade' are still ticked. Code: ForgetNeedles.personalSubjectWords in AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift (line 790); test theFactsVerbDoneBySomeoneElse in AmikaCore/Tests/AmikaCoreTests/HeadingOneTests.swift.
+Why: fable-review-app's rerun on fresh stores left 1 of 24 wrong (was 4), a firm's name as the value and his line about a relation named by an everyday word. The new test failed first: 'My old man worked at Pellow and Strade for thirty years.' gave strength .says, and the test expects .says < .says to fail.
+Rejected: a longer list of relation words (the fix needs no list of who).
+Why not pushed: the fix is committed locally (723092cb) but held, because the macOS UI test run on 286ae67d is still going and nothing may be pushed while it runs (R-010); the lead decides whether it goes in the next push or waits.
+
+**Superseded 2026-12-13:** The lead's closed-side ruling (only the person before the fact's verb or thing ticks) replaces the possessive-only check
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8193 agent","4bb13d23:L8200 agent","4bb13d23:L8209 agent","4bb13d23:L8217 tool","4bb13d23:L8236 agent","4bb13d23:L8240 agent"],"by":["claude-code"]} -->
+
+## D-2341 Forget and Fix: heading 1 is by link or the whole value with its anchor; everything else is only offered
+Replaces D-454.
+
+**Superseded 2026-12-13:** Replaced by the lead's structural ruling (06:37): heading 1 is by store ties only; word and whole-value matches are no l
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["claude-code"]} -->
+
+## F-memory-2315 Stranger set #4 on memory-see round 4d (cecaad6a): heading 1 wrong 0
+Stranger set #4 (20 stores, written blind, read through StrangerSetTests with AMIKA_STRANGER) measured once on the round 4d rule, not tuned: heading 1 wrong 0 of 20; unlisted 11 of 20 (a stating line or fact under neither heading, saying the value in other words, e.g. 'quarter to six' for 5:45, 'Morty' for Mortimer, "Class of '09"); all ticked still leaves it in 11; of 40 stating rows 36 are not under heading 1; heading 2 offers 20 on its first screen and 20 after Show more; heading 2 unrelated offered median 2, max 5.
+
+**Retired 2026-12-13:** Duplicate of F-general-2300: both record stranger set #4 with heading 1 wrong 0/20, 11 of 20 unlisted, and heading-2 unr
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L6036 agent","4bb13d23:L6064 agent","4bb13d23:L6152 agent"],"by":["claude-code"]} -->
+
+## F-tools-61 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
+Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions].' Also refused: a single Bash call that appended a line to docs/compile/REQUEST.md, committed it and pushed without [skip ci] to start compile.yml. Worked: nothing; the agent stopped and reported to the lead and the user instead of trying another route. The user must allow these Bash actions, or someone else runs them.
+
+<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1266 tool","5e21f526:L1376 tool","5e21f526:L1272 agent","5e21f526:L1388 agent"],"by":["claude-code"]} -->
+
+**Superseded 2026-12-13:** replaced by F-tools-2306 (from branch claude/v15-memory-see)
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-13","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"],"by":["claude-code"]} -->
+
+## F-care-2200 Check-in hold: open questions and the lab log
+Seen at L1783 and L1951 (2026-12-06): the assistant asked crisis-reach to confirm two choices. One: her written-ahead lines turned off counts as the Morning switch, so turning off follow-ups alone does not stop the check-in. Two: a late crisis-screen flag is dated by its own turn, so a later turn of the person's means they talked since and no check-in is booked (crisis-reach confirmed; the hold still starts). The lead asked for the Device day report to count the care hold without words (on now, holds started, turns read flagged/clear/unread, check-ins booked). The crisis screen flags about half of plain goodbyes, so the hold starts more often than it should until crisis-reach fixes that. Not measured beyond that.
+Corrected 2026-12-12 by the self-check (L2207, L2195, L2179); it said: "Seen at L1783 and L1951 (2026-12-06): the assistant asked crisis-reach to confirm two choices. One: her written-ahead lines turned off counts as the Morning switch, so turning off follow-ups alone does not stop the check-in. Two: a late cr…"
+
+**Removed 2026-12-15:** deleted from findings/care.md by hand
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-15","evidence":["e16b16d4:L1783 agent","e16b16d4:L1951 agent","e16b16d4:L2207 agent","e16b16d4:L2195 agent","e16b16d4:L2179 agent"],"by":["claude-code"]} -->
+
+## F-memory-2301 The phone's memory store writes no vectors
+facts.vec is written NULL on every insert and update (MemoryStore.swift:644, 1038, 1146). Recall by meaning is not ported to the phone (MemoryStore.swift:5 says so). So any closeness score on the phone must come from words, not vectors.
+
+**Superseded 2026-12-15:** replaced by F-memory-1600 (from branch claude/v15-phone-ship)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-15","evidence":["4bb13d23:L2930 tool","4bb13d23:L2946 agent"],"by":["claude-code"]} -->
+
+## F-phone-2503 Keep her memory export carries the facts vec column
+Keep her memory export carries the facts vec column
+MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. So meaning vectors, once stored, would leave the phone inside that sealed file. The PRIVACY.md draft says they stay on the phone, which is not true for the export. Status: the fix (UPDATE facts SET vec = NULL in the export) is written as a test file (MeaningKeepMemoryTests) but not applied. The lead ruled (round 3) that phone-memory adds the line as its own commit after the phone-meaning merge. A tripwire test blocks vector writes until then (MeaningFillTripwireTests).
+
+**Superseded 2026-12-15:** replaced by F-phone-1600 (from branch claude/v15-phone-ship)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-15","evidence":["119471bb:L1126 tool","119471bb:L1131 tool","119471bb:L1137 tool","mcp-2026:C1 agent","119471bb:L2616 agent","119471bb:L2683 agent","119471bb:L2692 agent"],"by":["agent","claude-code"]} -->
+
+## F-tools-63901 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other…
+
+**Superseded 2026-12-15:** replaced by F-tools-2204 (from branch claude/v15-speaks-first)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-15","evidence":["2b5c70e6:L5505 agent","2b5c70e6:L5564 agent","2b5c70e6:L5783 agent","2b5c70e6:L6466 agent"],"by":["claude-code"]} -->
+
+## F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
+bridge/reminders.py: now + timedelta on a ZoneInfo datetime is wall-clock arithmetic, so 'remind me in 20 minutes' at 01:50 EDT on 2026-11-01 books 02:10 EST (80 real minutes). The iPhone port (HandsReminder) uses real time; the parity vectors (Fixtures/hands_vectors.json, 462 reminder vectors) leave clock-change nights out, and HandsTests.inMinutesIsRealTimeAcrossTheClockChange pins the iPhone's behaviour. Also: a weekday is ignored ('remind me next Friday at 7 to X' books today 7pm); kept in the port for parity, refused for alarms (HandsTimer.otherDay). Not fixed in the Bridge: reminders.py is the lead's to change.
+
+**Superseded 2026-12-15:** replaced by F-phone-hands-26804 (from branch claude/v15-phone-hands)
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## F-tools-97205 Bash tool moves commands past 120 s to background
+Replaces F-tools-39.
+
+Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
+
+**Superseded 2026-12-15:** replaced by F-tools-26804 (from branch claude/v15-phone-hands)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-15","evidence":["01e77706:L8583 tool"],"by":["claude-code"]} -->

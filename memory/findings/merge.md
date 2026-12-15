@@ -174,3 +174,33 @@ Tried: git merge --no-edit FETCH_HEAD on claude/v15-needs-you failed with "error
 The branch claude/v15-crisis-reach carries phone-meaning's rounds 1 and 1b (gate hook 6615ff5e, journal commit 23875d5e). Per the lead's message, a merge of the branch head would bring 35 non-notes files of phone-meaning's unreviewed work into the lead, with conflicts in docs/CRISIS.md and docs/KNOWN_ISSUES.md. The journal sha merges right after phone-meaning's merge; do not rebase.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12412 tool"],"by":["claude-code"]} -->
+
+## F-merge-63900 Merging the lead's b438e069 into phone-memory conflicts on the memory branch note; keep the local copy
+Merging the lead's b438e069 into claude/v15-phone-memory gave: `CONFLICT (modify/delete): memory/branches/claude-v15-phone-memory.md deleted in b438e069 and modified in HEAD.` The file was left in the tree as HEAD's version. Resolved with `git add memory/branches/claude-v15-phone-memory.md` and a commit; the conflicted file is kept, not deleted (Why: not stated). The other files merged automatically.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7414 tool","2b5c70e6:L7424 agent","2b5c70e6:L7425 tool"],"by":["claude-code"]} -->
+
+## F-merge-17704 Merging the lead's fdfd29cb conflicts on memory/branches/claude-v15-phone-turn.md (modify/delete)
+Merging the lead's fdfd29cb into claude/v15-phone-turn gave `CONFLICT (modify/delete): memory/branches/claude-v15-phone-turn.md deleted in fdfd29cb and modified in HEAD`. Resolved by keeping this branch's version (git add, then commit as 1bd8d78a with `[skip ci]`). No source file conflicted, including BrainTurn.swift and PhoneModel.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20874 tool","722d2df1:L20878 agent","722d2df1:L20879 tool"],"by":["claude-code"]} -->
+
+## F-merge-1800 Merging the lead's 90dcb22e: the notes file was deleted upstream and modified locally
+git merge FETCH_HEAD of the lead's 90dcb22e first failed with 'Your local changes to the following files would be overwritten by merge: memory/.records.jsonl'; committing the notes first let the merge start. It then stopped with CONFLICT (modify/delete): memory/branches/claude-v15-his-life.md deleted in 90dcb22e and modified in HEAD; the local version was kept (git add then git commit --no-edit, merge 670f91dc).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13200 tool","3534add4:L13204 tool","3534add4:L13209 tool"],"by":["claude-code"]} -->
+
+## F-merge-24 Worker merges conflict in memory/ notes files almost every time
+Merging a worker branch into the lead conflicts in memory/ files (findings, rules, ARCHIVE.md, STATE.md) almost every time. Resolve by keeping both sides of each conflict, then run `node .context-librarian/cli.mjs sync`, then check for conflict markers before any push. A worker's restatement of the lead's push rule also landed in memory/rules.md as R-008 after the device-day-c merge; it was flagged.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L12711 tool","ca86516d:L12716 tool","ca86516d:L12717 agent","ca86516d:L12830 tool","ca86516d:L12838 agent"],"by":["claude-code"]} -->
+
+## F-merge-25 A notes sync after a merge can retire live notes as merged into unrelated decisions
+After merging claude/v15-own-voice into the lead, `node .context-librarian/cli.mjs sync` moved F-build-14 ("A new RAM store changes the /debug contract fixture") to the archive as merged into D-053, an unrelated decision (art-proof stage 2). It also retired live D-064 as merged into D-060 and revived archived D-060. Worked instead: F-build-14 was restored by hand, and the tool was flagged with `node .context-librarian/cli.mjs flag`. After a merge, check the git diff of memory/ before committing.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15153 agent","ca86516d:L15160 agent","ca86516d:L15164 agent","ca86516d:L15180 agent","ca86516d:L15181 tool","ca86516d:L15184 agent"],"by":["claude-code"]} -->
+
+## F-merge-26 Notes merges: sync can drop or renumber merged entries
+Merging a branch whose memory/ notes lack an entry made `node .context-librarian/cli.mjs sync` import the absence as a hand deletion: F-ci-12 was retired by a merge twice. Taking one side of a conflicted memory/findings/apps.md dropped that branch's six new entries (F-apps-05, 06, 09 to 12), though memory/.records.jsonl held them; they were restored by hand, then sync. Parallel branches also allocated the same new ids (D-083 to D-087, D-097 to D-101, F-build-19 to 21, F-ci-20), renumbered on merge (D-103 to D-107, F-build-26 to 28, F-ci-25). Check ids and missing entries after each notes merge.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15838 tool","ca86516d:L15842 agent","ca86516d:L16292 agent","ca86516d:L16265 tool"],"by":["claude-code"]} -->

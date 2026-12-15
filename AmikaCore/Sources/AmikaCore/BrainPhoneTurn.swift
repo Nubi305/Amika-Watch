@@ -37,6 +37,10 @@ public final class BrainPhoneTurn {
     /// Her turns one after another on `session` (B-4).
     let chain = BrainTurnChain()
 
+    /// speaks-first: run on her turn chain as each turn of theirs begins, before their words reach her session (the app
+    /// files there the lines of hers that have rung: SpeaksFirstBook.fileRung). Set once, before her first turn.
+    public var hisTurnBegins: (@Sendable (BrainSession) -> Void)?
+
     public init(session: BrainSession, screen: BrainCrisisScreen) { (self.session, self.screen) = (session, screen) }
 
     /// What he heard of her reply `turnId`, when the app knows better than her stream did (the Watch played less):
@@ -64,6 +68,13 @@ public final class BrainPhoneTurn {
         return kept.value
     }
 
+    /// memory-see: a Forget (the screen's or "Forget that") took these turns: her history loses them after the turn
+    /// that is running, in order with her turns (BrainSession.forget).
+    public func forget(_ gone: MemoryForgotten) {
+        let box = UncheckedBox(self)
+        chain.then { box.value.session.forget(gone) }
+    }
+
     /// Her memory was closed (Delete All) since this turn object was made: a turn still waiting is not hers to answer.
     var memoryClosed: Bool { (session.memory as? MemoryStoreBrainMemory)?.store.isClosed ?? false }
 
@@ -89,7 +100,9 @@ public final class BrainPhoneTurn {
         // Delete All (or a store closed, a memory warning) since this turn was asked: what its gates stem is not kept
         // (MemoryRules.turnEpoch), and the caches are emptied again when it ends (review fable-core rounds 5 and 7).
         let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
+        chain.yieldAside()  // speaks-first: a line she writes ahead gives way to them
         return await MemoryRules.forgettingAgainIfEmptied(since: asked) {
+            hisTurnBegins?(session)
             let medical = medicalQuestion ?? MedicalRule.isMedical(text)
             let line = BrainContextLine.build(context, includeHealth: includeHealth, extra: extra, medicalQuestion: medical,
                                               crisis: care?.kind == "crisis")

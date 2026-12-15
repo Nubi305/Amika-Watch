@@ -888,7 +888,306 @@ testkit/evals/amika_evals/character/brains.py takes DEFAULT_SWIFT = AmikaCore/.b
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L3134 agent","169e526f:L3171 tool","169e526f:L3178 tool","169e526f:L3182 agent","169e526f:L3184 tool"],"by":["claude-code"]} -->
 
-## F-build-23607 AmikaCore swift test crashed the process on merge 2e29eda1
-On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's AmikaCore swift test step crashed the process, not a failing test: `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed: (unsigned long) (size) >= (unsigned long) (nb)` with signal 6. No test was named. Every Python suite passed in the same run. Not yet known whether it repeats; a rerun of swift test alone was started (background task b3ui9hh3z).
+## F-build-63900 Copying a .build folder into a worktree breaks the Swift build
+Copying `AmikaCore/.build` into a new git worktree and building there failed with `<unknown>:0: error: missing required module 'SwiftShims'` and `PCH was compiled with module cache path`, because Swift's module cache records absolute paths. Use a fresh build in the worktree instead (the check_all rerun on a30c620 did this).
 
-<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12696 agent","169e526f:L12706 agent","169e526f:L12709 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2196 agent","2b5c70e6:L2235 tool","2b5c70e6:L2238 agent"],"by":["claude-code"]} -->
+
+## F-build-63901 A private struct in another file is not visible to a view in a different file
+`private struct CardSecondaryButton` in AmikaPhone/Views/SetupViews.swift is not in scope from KeepMemoryViews.swift. Compile 47641222902 on f003add7 failed with find 'CardSecondaryButton' in scope. Fixed by removing private (f912e7bf).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L3625 tool","2b5c70e6:L3633 tool","2b5c70e6:L3637 agent"],"by":["claude-code"]} -->
+
+## F-build-63902 SwiftUI fileExporter with FileDocument has no onCancellation
+A cancelled save arrives as a failure. Match it with `case .failure(let error as CocoaError) where error.code == .userCancelled`. Compile 47651002157 on 3101b415 failed with extra trailing closure passed in call at KeepMemoryViews.swift:357.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4534 agent","2b5c70e6:L4535 agent","2b5c70e6:L4539 agent","2b5c70e6:L4550 tool"],"by":["claude-code"]} -->
+
+## F-build-63903 A local named relay hides the relay method inside the turn function
+Compile 47651002157 and IPA 47651003880 on 3101b415 failed at PhoneModel.swift:1644 with cannot call value of non-function type 'StreamRelay'. Fix: call self.relay(...) (77e1f9f4).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4529 agent","2b5c70e6:L4531 tool","2b5c70e6:L4550 tool"],"by":["claude-code"]} -->
+
+## F-build-63904 checkipa prints installed sizes in MB rounded to 0.1, so a size difference between two IPAs can be…
+check_ipa prints installed sizes in MB rounded to 0.1, so a size difference between two IPAs can be off by about 0.1 MB either way. Compare two runs for a feature's own share; the limit is 200.0 MB, and each feature's bar is 0.2 MB.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4882 tool","2b5c70e6:L4888 agent"],"by":["claude-code"]} -->
+
+## F-build-63905 App sizes on feab1aee and the lead's newest build
+IPA run 47691565165 on feab1aee: .ipa 171.1 MB; iPhone app 199.3 MB installed (157.2 MB compressed); Watch app 30.6 MB installed. The lead's newest IPA run 47690350070 on 1302cd52: .ipa 171.0 MB; iPhone 199.1 MB installed; Watch 30.5 MB; rest of the iPhone app 22.6 MB. Models and llama.framework did not change size.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L6190 tool","2b5c70e6:L6205 tool","2b5c70e6:L6207 agent"],"by":["claude-code"]} -->
+
+## F-build-63906 MemoryValue.blob takes [UInt8], not Data
+Passing Data to a MemoryValue blob fails: `cannot convert value of type 'Data' to expected argument type '[UInt8]'`. Fixed by writing `[.blob([UInt8](vector))]` in MeaningKeepMemoryTests.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7003 tool","2b5c70e6:L7014 agent"],"by":["claude-code"]} -->
+
+## F-build-63907 Watch-compiled Swift: a decimal literal over 2,147,483,647 breaks the real-Watch device build
+The lead's Mac run was red at the real-Watch device build: a decimal literal over the Watch's 32-bit Int in BrainCare.swift. The lead is adding lint_int32_literals.py to check_all: a decimal literal over 2,147,483,647 in Watch-compiled Swift needs a 64-bit type on its line.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7051 tool"],"by":["claude-code"]} -->
+
+## F-build-112 The swift test death with glibc's malloc assertion is a stale incremental build after a merge: 6 of 15 on a stale folder
+his-life, 2026-12-13: on its incremental AmikaCore/.build after merging the lead (a 279-commit merge, 17 AmikaCore source files changed; it had also relinked one product by hand), swift test --filter RouteMirrorTests in parallel aborted 6 of 15 times (signal 6, 'malloc assertion' or 'free(): invalid pointer'; with --no-parallel the tests passed and the process aborted at teardown). On clean builds: daef3245 0 of 15, daef3245 + 54c2 0 of 12, + its fix 0 of 12, its own tree after rm -rf .build 0 of 12; the lead's clean build of b438e069 0 of 10. The address sanitizer over the whole suite on a clean daef3245 build: 0 memory errors (F-ci-148); the core reviewer ran MeaningSharesAThreadTests 200 times clean: 0 deaths; both the core reviewer and phone-meaning read the new shared state and raw-pointer code and found nothing unlocked. speaks-first saw it twice in a row on one stale folder. So: objects built before the merge stay in use after it and corrupt the heap; no defect in the code is shown. Mechanism not proven (the stale folder was deleted before it could be examined). Fix on the lead: check_all.sh runs swift_build_fresh.py before its first Swift build (a merge since the folder's recorded commit that changed the package's sources or manifest removes .build; 3b69a5b5), and prints the crashed thread when the Swift step dies (a4986565). A swift test by hand after a merge is not covered: remove the folder. The thread sanitizer: a whole-suite run starves (2172 tests started, 0 finished in 11 minutes, the pool's four threads inside three link simulations and a 600,000-round key stretch); a run without those suites is in progress.
+Why: Four sessions met it on 2026-12-13 (crisis-reach, speaks-first, phone-ship, his-life); his-life made it repeat and compa
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-build-1802 A plain rebuild of amika-phone-turn does not relink; the check fails on mtime
+check_all's Python stage failed with: "AssertionError: /home/user/Amika-Watch/AmikaCore/.build/debug/amika-phone-turn is older than /home/user/Amika-Watch/AmikaCore/Sources/AmikaCore/BrainRules.swift: rebuild it (cd AmikaCore && swift build --product amika-phone-turn)". The source had been rewritten by a recorder with identical content, so `swift build --product amika-phone-turn` reported the product as up to date ("Build of product 'amika-phone-turn' complete! (2.05s)") and did not relink. What worked: `rm .build/debug/amika-phone-turn` then `swift build --product amika-phone-turn`, after which the binary is newer and the full gate passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11913 tool","3534add4:L11916 agent","3534add4:L11927 tool","3534add4:L11933 agent","3534add4:L11956 tool"],"by":["claude-code"]} -->
+
+## F-build-97200 Main-actor isolation error in UITestStart passes Linux parse and fails only on macOS
+Compile 49068910898 (f6987678) failed at build on AmikaPhone/Onboarding/UITestStart.swift:19:52: "main actor-isolated static property 'consentKey' can not be referenced from a nonisolated context". Linux `/opt/swift/usr/bin/swiftc -parse` had passed the file. Fixed by making MindDownload.consentKey `nonisolated static let` and marking enum UITestStart @MainActor. Only the macOS apple job catches this.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8367 tool","01e77706:L8377 agent","01e77706:L8384 tool","01e77706:L8390 tool"],"by":["claude-code"]} -->
+
+## F-build-63908 Linux swiftc rejects -sanitize=undefined; -sanitize=address works
+Tried: swiftc -Onone -sanitize=undefined on the probe for x86_64-unknown-linux-gnu failed with `error: unsupported option '-sanitize=undefined' for target 'x86_64-unknown-linux-gnu'`. Worked instead: swiftc -Onone -sanitize=address builds and runs; it reported only LeakSanitizer leaks in the probe.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7251 tool"],"by":["claude-code"]} -->
+
+## F-build-63909 Clearing AmikaCore.build before a gate can break the amika-phone-turn build step
+In check_all on 4533cab5 the 'amika-phone-turn build' step failed with 'missing inputs: .../debug/AmikaCore.build/DerivedSources/resource_bundle_accessor.swift' after the F-build-103 cleanup (rm -rf .build/debug/AmikaCore*.build) in a worktree whose previous gate had been stopped mid-build. The evals pytest then failed on a stale amika-phone-turn (F-build-89 guard). swift test later regenerated the derived sources; rerunning swift build --product amika-phone-turn and the evals pytest at the same sha passed (411). After the cleanup, run swift build --build-tests (or swift test) before check_all, or rerun those two steps.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-build-113 check_all's clean-build step worked on its first real merge: gate full77 removed the stale folder and passed
+Gate full77 on 90dcb22e (batch 31: his-life's long-digit fix and 54c2, phone-amika, phone-memory's cap): the step printed that it removed AmikaCore/.build because a merge since b438e069 changed the package's sources; the clean build and the whole gate passed (Swift 3063 tests in 557 suites, amika-brain 3825, Bridge 3746 with 23 skipped, evals 411, art 257). phone-memory's own gate the same hour failed after it deleted part of the folder by hand (the derived resource accessor could not be regenerated): the rule is to remove the whole folder or nothing, which the step does.
+Why: First run of swift_build_fresh.py (F-build-112's fix) on a real batch: three worker merges since the stamped commit.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-build-17702 LiteDraftTests compile errors on Swift 6.2.4: SplitMix init label, Duration as Int, throwing call in #expect
+Build of AmikaCore/Tests/AmikaCoreTests/LiteDraftTests.swift failed with: incorrect argument label in call (have 'seed:', expected 'state:'); cannot convert value of type 'Duration' to expected argument type 'Int'; and call can throw, but it is not marked with 'try' and the error is not handled, inside #expect. Fixed by using SplitMix(state:), reducing with an explicit closure, and reading the throwing value before #expect.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20669 tool","722d2df1:L20678 agent"],"by":["claude-code"]} -->
+
+## F-build-1605 AmikaCore swift test can crash with signal 6; a clean .build rebuild fixes it
+Running `swift test` in AmikaCore/ inside check_all failed with `Exited with unexpected signal code 6` and `FAILED: AmikaCore swift test`, with no failing test named. `rm -rf AmikaCore/.build` followed by `PATH=/opt/swift/usr/bin:$PATH swift test` passed: 3035 tests in 552 suites, in about 134 s. Fix: clean the build directory and re-run; do not read it as a test failure.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7260 tool","5e21f526:L7266 agent","5e21f526:L7270 tool","5e21f526:L7273 agent","5e21f526:L7285 tool"],"by":["claude-code"]} -->
+
+## F-build-1606 The .ipa size limit is 200,000,000 bytes with nothing lower
+`.github/scripts/check_ipa.py` sets `LIMIT_BYTES = 200 * 1000 * 1000` (decimal, 200,000,000 bytes). `.github/workflows/ipa.yml:114` and `.github/workflows/testflight.yml:136` and `:248` call it without `--limit-mb`, so the 200 MB default applies everywhere. The hand-over build IPA run 49056610660 was 183.6 MB.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7162 tool","5e21f526:L7166 tool","5e21f526:L7174 agent"],"by":["claude-code"]} -->
+
+## F-build-2607 lint_int32_literals.py gives different counts with and without a path argument
+check_all.sh runs `python3 .github/scripts/lint_int32_literals.py` with no argument (check_all.sh line 29) and it reports `lint_int32_literals: 244 file(s), 0 finding(s)`. Run with the repo path as an argument it reports `lint_int32_literals: 994 file(s), 33 finding(s)`, including hits in AmikaCore/Tests/AmikaCoreTests/SpeechGateTests.swift:16 and AmikaPhone/Services/ModelDownloads.swift:310 that the real Watch does not compile. To check the Watch rule, use the check_all form. The rule: a decimal literal over 2,147,483,647 in Watch-compiled Swift (AmikaWatch, Shared) needs a 64-bit type on its line (for example `as Int64`), or the mark `// int32-lint: ok` with the reason.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L3172 tool","1417de36:L3176 agent","1417de36:L3181 tool","1417de36:L3183 agent","1417de36:L3184 tool"],"by":["claude-code"]} -->
+
+## F-build-23608 Watch-compiled Swift: decimal literal over 2,147,483,647 needs a 64-bit type
+The Watch's Int is 32-bit, so a decimal literal over 2,147,483,647 in Watch-compiled Swift fails the real-Watch device build. The lead's run 49073528519 was red on this in BrainCare.swift. check_all lints it with lint_int32_literals.py; put a 64-bit type on that line.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12781 tool"],"by":["claude-code"]} -->
+
+## F-build-23609 Swift test on Linux: signal-6 crash after big merges on incremental builds, not on clean builds
+Three workers each saw a signal-6 death once, always on the first gate after a big merge on an incremental build, never on a clean build. The log shows the glibc line, "Backtrace took 9.50s" and "Exited with unexpected signal code 6". speaks-first's trace: the heap was already corrupt when a finished task's storage was freed. Re-running swift test alone (0 of 2 repeats) gave 3036 passed; the full check_all gave exit 0 with 3036 passed. Rule of thumb from the lead: remove AmikaCore/.build and build clean before a deciding check.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12861 agent","169e526f:L12905 tool","169e526f:L12912 agent"],"by":["claude-code"]} -->
+
+## F-build-2000 A trailing closure after acquire(holder) binds to then:, not done:
+Compile 47711530579 on da53bf8 failed in the apple job's AmikaPhone/Watch build: a trailing closure after AudioSessionDriver.acquire(holder) was taken as then: because both parameters are optional closures, so the done: closure was never set. Fixed by labelling done: at all four call sites; WatchRealSourceTests now refuses the trailing-closure shape. Fixed in 2a525a7.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L1665 tool","3258b9fc:L1669 agent","3258b9fc:L1674 agent","3258b9fc:L1712 agent"],"by":["claude-code"]} -->
+
+## F-build-2001 PCM16 is already an enum in AmikaCore: extend it, do not redeclare
+A new `public enum PCM16` in AmikaCore/Sources/AmikaCore/PCM16.swift failed with `error: invalid redeclaration of 'PCM16'` because AmikaCore/Sources/AmikaCore/WakeWord.swift:424 already declares `public enum PCM16` (data and samples helpers). Fix: write the new helpers as an extension of PCM16 (`extension PCM16` in PCM16.swift); then swift build --build-tests and swift test --filter PCM16 passed (4 tests in 2 suites).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3258b9fc:L3511 tool","3258b9fc:L3515 agent","3258b9fc:L3524 tool","3258b9fc:L3530 tool"],"by":["claude-code"]} -->
+
+## F-build-2002 AmikaCore swift test crashed the process on merge 2e29eda1
+Replaces F-build-23607.
+
+F-build-23607: AmikaCore swift test crashed the process on merge 2e29eda1
+On the merge of the lead's ce1639ba with crisis-reach (2e29eda1), check_all.sh's AmikaCore swift test step crashed the process, not a failing test: `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed: (unsigned long) (size) >= (unsigned long) (nb)` with signal 6. No test was named. Every Python suite passed in the same run. Not yet known whether it repeats; a rerun of swift test alone was started (background task b3ui9hh3z).
+Second occurrence (branch claude/v15-watch-real, commit 88f7bc69 gate): the AmikaCore swift test step again ended with 'Exited with unexpected signal code 6' after a Backtrace, with no failing test named. Cause not yet found.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3258b9fc:L3579 tool"],"by":["claude-code"]} -->
+
+## F-build-2300 A key path to a main-actor property fails in the iPhone UI tests on the macOS compile
+Tried: a key path (backslash-dot 'label') mapped over the query's allElementsBoundByIndex in AmikaPhoneUITests/MemoryUITests.swift line 173. Compile 47700383163 failed with: cannot form key path to main actor-isolated property 'label'. Worked: a closure, map { $0.label }.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L1026 tool","4bb13d23:L1032 tool","4bb13d23:L1034 agent","4bb13d23:L1092 agent"],"by":["claude-code"]} -->
+
+## F-build-2301 AmikaCore swift test on the memory-see tree merged with e57f47fa: 2871 tests in 527 suites pass
+On this Linux PC, AmikaCore `swift test` on claude/v15-memory-see after merging the lead's e57f47fa passed: 2871 tests in 527 suites, in 127.118 seconds. Run it with `export PATH=/opt/swift/usr/bin:$PATH` and read its output file from a background run (the foreground run is moved to background after 120 s).
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L3764 tool","4bb13d23:L3774 tool"],"by":["claude-code"]} -->
+
+## F-build-2302 A static let that calls a function reading the same static let deadlocks the test run
+Tried: static let twoMeaningReadings: [String: [String]] = MemoryForms.twoMeanings.mapValues { meanings in meanings.compactMap { computeTerms($0).first?.term } } in AmikaCore/Sources/AmikaCore/MemoryStoreForget.swift. computeTerms reads twoMeaningReadings, so the first use never returns. swift test --filter WordForms did not finish within the 120 s limit and was moved to the background (ID b3rcfjwgr) with no output; the process had to be killed. Worked: the initializer reads MemoryForms.twoMeanings directly through a helper that does not call computeTerms; the WordForms tests then pass (3 tests in 1 suite).
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4746 tool","4bb13d23:L4749 agent","4bb13d23:L4750 agent","4bb13d23:L4764 agent","4bb13d23:L4819 tool"],"by":["claude-code"]} -->
+
+## F-build-2303 Phone Swift on Linux: `swiftc -parse` checks syntax only
+On this Linux PC, `/opt/swift/usr/bin/swiftc -parse AmikaPhone/Models/PhoneModel.swift` printed `ok`. That is only a syntax check. The iPhone code in AmikaPhone is type-checked only by the macOS Compile.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6420 agent","4bb13d23:L6425 tool"],"by":["claude-code"]} -->
+
+## F-build-2304 Sendable capture error in a Forget test; wrap the turn in UncheckedBox
+Tried: store.onForgot { turn.forget($0) } in AmikaCore/Tests/AmikaCoreTests/ForgetSpokenTests.swift failed `swift build --build-tests` with: capture of 'turn' with non-Sendable type 'BrainPhoneTurn' in a '@Sendable' closure [#SendableClosureCaptures]. Worked: let wired = UncheckedBox(turn), then store.onForgot { wired.value.forget($0) }; the 6 ForgetSpokenTests then pass.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6760 tool","4bb13d23:L6766 agent","4bb13d23:L6767 tool"],"by":["claude-code"]} -->
+
+## F-build-2305 AmikaCore full swift test on this Linux PC
+Replaces F-build-03.
+
+Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 2996 tests, after the memory-see 64-1 closed-side fix (the earlier run of 1234 tests in 191 suites, 65.006 seconds, is out of date). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. Do not edit a test file while the run builds: it ends with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`; wait for the run to end, then run it again. A filter with an alternation (`Head turn cap|AliveManifest`) ran only the AliveManifest suite; use the type name instead (`HeadTurnCapTests` ran its 6 tests and passed). The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+Corrected 2026-12-13 by the self-check (L8567); it said: "Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`E…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8567 agent"],"by":["claude-code"]} -->
+
+## F-build-2306 Watch device build (arm64_32) fails on a decimal literal over the 32-bit Int
+Watch device builds (arm64_32, 32-bit Int) fail on a decimal literal over 2,147,483,647 in Watch-compiled Swift. It was in BrainCare.swift and affected trees from ce1639ba on (reported by the lead). check_all now runs lint_int32_literals.py: a literal over that limit needs a 64-bit type on its line.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8862 tool"],"by":["claude-code"]} -->
+
+## F-build-2200 PhoneModel.chat has a private setter; the iPhone app cannot append to it from another file
+Compile 47708826977 on f2e7ffc7 failed ("failed step: AmikaPhone with its unit and UI tests (build-for-t") because HeartRelay.swift's addToChat wrote into model.chat, whose setter is private(set). Fixed by PhoneModel.addHerRungLines, which inserts at the ring time, once each. No UI test ran in that build.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L1911 tool","e16b16d4:L1914 agent","e16b16d4:L1918 tool","e16b16d4:L1920 agent"],"by":["claude-code"]} -->
+
+## F-build-2201 Swift 6 test: a static let Date in a @MainActor test suite is main-actor isolated
+Tried: `static let at = Date(timeIntervalSince1970: 1_796_000_000)` in SpeaksFirstLateScreenTests (AmikaCore Tests, @MainActor suite), used from a non-isolated closure. Error: "main actor-isolated static property 'at' cannot be accessed from outside of the actor". Worked: marking the constant nonisolated (`nonisolated static let`), then swift test built and passed 2907 tests in 532 suites.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3916 tool","e16b16d4:L3919 agent"],"by":["claude-code"]} -->
+
+## F-build-2202 AmikaCore full swift test on this Linux PC
+Replaces F-build-03.
+
+Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed at the latest run: 2907 tests in 532 suites, in about 120 seconds (L3920; an earlier run had 1234 tests in 191 suites in 65.006 seconds). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. Do not edit a test file while the run builds: it ends with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`; wait for the run to end, then run it again. A filter with an alternation (`Head turn cap|AliveManifest`) ran only the AliveManifest suite; use the type name instead (`HeadTurnCapTests` ran its 6 tests and passed). The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+Corrected 2026-12-12 by the self-check (L3920); it said: "Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`E…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3920 tool"],"by":["claude-code"]} -->
+
+## F-build-2203 SpeaksFirst.check: closedMorning must come before opener in the call
+Tried: calling SpeaksFirst.check(...) with opener: before closedMorning: true failed to compile with: error: argument 'closedMorning' must precede argument 'opener'. Worked: moving closedMorning before opener in the argument list (SpeaksFirstRound5Tests.swift).
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L5134 tool","e16b16d4:L5137 agent"],"by":["claude-code"]} -->
+
+## F-build-2204 Full check_all after a big merge can crash the AmikaCore step with a glibc malloc assertion
+After the merge of ce1639ba into claude/v15-speaks-first, check_all's AmikaCore step failed with `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed` and check_all printed only `FAILED: AmikaCore swift test`. What worked: `rm -rf AmikaCore/.build` then a full check_all passed (3181 tests in 587 suites, 1 known issue). The stale build was the cause, as F-build-48001 and F-ci-2600 record.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6130 tool","e16b16d4:L6170 agent","e16b16d4:L6202 agent","e16b16d4:L6227 agent"],"by":["claude-code"]} -->
+
+## F-build-2205 swift test died on a signal during a merged build; a clean rebuild passed
+A swift test run on the speaks-first merge (ce1639ba base) ended with a crash on a signal and no failing test: the crashed thread was in libswiftCore (swift_deallocClassInstance) and the last 40 lines held only register dumps. Rebuilding from scratch (rm -rf AmikaCore/.build, then check_all.sh) passed: Swift 3184 tests in 587 suites. Reading: a stale incremental build after a large merge, not proven. Do not just rerun on a signal; send the lead the last 40 lines and the crashed thread's frames.
+Unsure (self-check): The note gives the clean rebuild on the ce1639ba merge as 3184 tests, but the message sent at L6312 reports that clean rebuild as 3181 tests in 587 suites; 3184 is the count from the later daef3245 gate at L6389, so two runs are merged into one figure. The transcript: "the full check_all ALL PASSED: Swift 3181 tests in 587 suites" (L6312, L6389).
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6299 agent","e16b16d4:L6309 agent","e16b16d4:L6312 agent","e16b16d4:L6384 tool","e16b16d4:L6389 tool"],"by":["claude-code"]} -->
+
+## F-build-114 Swift 6.2.4 toolchain: where it comes from and how it was installed
+Ubuntu 24.04 apt has no Swift package, and swift.org was blocked until the cloud environment 'Amika Watch' was created with download.swift.org allowed (L428 to L431). Downloaded swift-6.2.4-RELEASE-ubuntu24.04.tar.gz and its .sig from download.swift.org. The signing key came from https://www.swift.org/keys/all-keys.asc: `curl -sS -L --compressed -o all-keys.asc https://www.swift.org/keys/all-keys.asc` worked, while the plain fetch returned gpg: no valid OpenPGP data found. The keyserver fetch failed. Signature good (Swift 6.x Release Signing Key; primary fingerprint 52BB 7E3D E28A 71BE 22EC 05FF EF80 A866 B47A 981F). Extracting into /opt/swift was refused twice by the auto-mode classifier ('Undermining Oversight') until the user approved (L477 to L481). After that, `/opt/swift/usr/bin/swift --version` printed Swift version 6.2.4 (swift-6.2.4-RELEASE). Runtime packages were installed with apt-get.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L442 tool","ca86516d:L463 tool","ca86516d:L466 tool","ca86516d:L468 agent","ca86516d:L472 tool","ca86516d:L477 tool","ca86516d:L481 person","ca86516d:L487 agent","ca86516d:L488 tool","ca86516d:L489 agent"],"by":["claude-code"]} -->
+
+## F-build-115 download.pytorch.org is blocked by the proxy; PyPI torch works
+The cloud proxy returns 403 for download.pytorch.org, so the CPU-only torch wheel cannot be fetched from there. The PyPI torch wheel installs and runs on CPU, but the venv is about 5.6 to 5.7 GB. Check disk space before installing it (the disk was at 82% with 14 GB free on 2026-12-02).
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3838 subagent","ca86516d:L3860 subagent","ca86516d:L3843 agent"],"by":["claude-code"]} -->
+
+## F-build-116 Swift 6 test methods are not on the main actor; calling @MainActor code from them fails to compile
+In this project test methods are not on the main actor (Swift 6, no default actor). Calling a Swift @MainActor function or closure from a test method is a compile error, seen in CI run 46816222279 at TalkUITests:37 and in design commit 9779531 at LookUITests:36 (AuditRules is @MainActor at AuditRules.swift:7). XCUI calls only warn. Found by the design re-review (docs/reviews/v15-design-r2.md).
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6031 subagent","ca86516d:L6036 agent"],"by":["claude-code"]} -->
+
+## F-build-1607 IPA size on the lead's run for 2130e1a1 (artifact 16907719211): 188.3 MB
+The lead's ipa run on 2130e1a1 (success) built `Amika-unsigned-ipa`, artifact id 16907719211, 188292704 bytes, kept to 2027-01-14. Parts: iPhone app 171.2 MB compressed / 216.6 MB installed; her voice and VAD 83.9 / 98.5 MB; crisis screen 70.9 / 77.3 MB; llama.framework 4.2 / 14.0 MB; the rest 12.1 / 26.8 MB. Watch app 17.1 MB compressed / 38.0 MB installed. Headroom under the 200 MB check: 11.7 MB. Run 49056610660 (183.6 MB) is older. Not measured on a phone.
+
+<!-- librarian {"since":"2026-12-15","evidence":["5e21f526:L7551 agent","5e21f526:L7559 agent"],"by":["claude-code"]} -->
+
+## F-build-117 features.py: bridge.hardening must be registered last
+In amika-watch-bridge/bridge/features.py, FEATURES.append("bridge.hardening") must come after every other feature, because it wraps them. After the lite merge, bridge.model_files was appended after it and tests/test_moments_review_probes.py::test_order_of_features failed (assert FEATURES[-1] == "bridge.hardening"). Fix: move bridge.model_files above bridge.hardening; Bridge then passed 1260.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6821 agent","ca86516d:L6822 tool","ca86516d:L6826 agent","ca86516d:L6829 tool"],"by":["claude-code"]} -->
+
+## F-build-118 The Bridge venv in amika-watch-bridge lacks psutil
+amika-watch-bridge/.venv has no psutil, though psutil is pinned at 7.1.3 in pyproject.toml and requirements.txt; python -c "import psutil" fails there. Install it into the venv as the requirements say before running Bridge tests that need it.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L7171 subagent","ca86516d:L7250 tool"],"by":["claude-code"]} -->
+
+## F-build-119 Swift #expect with a key-path closure fails to compile
+A test line #expect(onPhone.messages.allSatisfy(\.spokenOnPhone)) (unverified) in AmikaCore/Tests/AmikaCoreTests/MessagingAndAudioTests.swift failed with: macro expansion #expect:2:3: error: call can throw, but it is not marked with 'try' and the error is not handled. What worked: a plain closure, `#expect(onPhone.messages.allSatisfy { $0.spokenOnPhone })`, and `#expect(!onWatch.messages.contains { $0.spokenOnPhone })`.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L8130 tool","ca86516d:L8134 agent"],"by":["claude-code"]} -->
+
+## F-build-120 Xcode 26.3 (Swift 6.2) rejects nonisolated(unsafe) captured in a Task in LiteAmika
+Error in CI run 46957712756 (macos-15, Xcode 26.3): AmikaPhone/Services/LiteAmika.swift:155 "passing closure as a sending parameter risks causing data races". The Task closure captured the non-Sendable recognition task (a nonisolated(unsafe) let).
+Reproduced on Linux with Swift 6.2.4 in a probe package. Fix that compiled: a Sendable Cancel helper wraps the task. AmikaPhone/Services/AnalyzerSpeech.swift:58 has another nonisolated(unsafe) use, not changed. Fix pushed as a5a76984.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L9321 tool","ca86516d:L9334 tool","ca86516d:L9348 agent","ca86516d:L9392 agent"],"by":["claude-code"]} -->
+
+## F-build-121 Xcode 26.3 device archive works on GitHub
+ipa.yml on GitHub archived the iPhone app with the Watch app and both widgets inside, using Xcode 26.3 (run 47024591756). The archive has never been installed on a real iPhone. The iPhone UI tests on the same Xcode: run 47009983251 gave 35 passed, 19 failed.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L12481 agent","ca86516d:L12494 agent","ca86516d:L12137 tool"],"by":["claude-code"]} -->
+
+## F-build-122 Bridge test test_a_scheduled_note_gives_way_to_him flaked; cause was the fake brain's fixed step_s
+In a full check_all.sh run on the merged tree, test_a_scheduled_note_gives_way_to_him failed once. Cause: the fake brain (amika-watch-bridge/tests/fakes/brain.py) spoke the scheduled note step_s (0.5 s) after it began, so a Talk that reached her later than that on a loaded machine found the note already finished. Shown: with a 0.8 s delay before the Talk, the old test fails and the new one passes. Fix: a new inject_delay_s field on the fake, so the cut-short test makes the note slow enough to be cut. Passed 10 of 10 runs; full check green.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L17796 agent","ca86516d:L17804 tool","ca86516d:L17808 agent","ca86516d:L17829 agent","ca86516d:L17824 tool"],"by":["claude-code"]} -->
+
+## F-build-123 Two test files declared FakeScreen; the merge broke compile although each branch compiled alone
+After merging phone-turn and phone-hands, BrainPhoneTurnTests.swift's module-level `FakeScreen` and HandsTests.swift's private `FakeScreen` were a redeclaration, and swift build --build-tests failed (check_all). Fixed by renaming the hands test's fake to `FakeHandsScreen` (adfbbaff).
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25536 tool","ca86516d:L25544 tool","ca86516d:L25567 agent"],"by":["claude-code"]} -->
+
+## F-build-124 Bridge tests loaded the real crisis screen wherever its model was downloaded; conftest now points MODEL_DIR at an empty
+check_all on 8b13a422 failed test_crisis.py's always-late-guard test after the crisis model was downloaded into amika-watch-bridge/models for blind scoring. With the model moved away, 46 of 46 passed. Fix: conftest.py sets MODEL_DIR to an empty folder, as CI does. Full Bridge pytest with the real model present: 3661 passed, 21 skipped. Pushed in 0578bd73.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L27616 agent","ca86516d:L27622 tool","ca86516d:L27606 tool"],"by":["claude-code"]} -->
+
+## F-build-125 An AmikaCore struct's implicit memberwise init is internal: the app can't build it (deciding run 47510274805)
+Deciding run 47510274805 (0578bd73) failed every macOS build on one error: AmikaPhone/Services/PhonePocket.swift:287 'PocketTurnStart' initializer is inaccessible due to 'internal' protection level. Fix: public init in AmikaCore/Sources/AmikaCore/PocketTurn.swift (92b1f3b0). Linux could not see it; lint_core_access.py now flags app code that calls Type( on an AmikaCore struct, class or actor with no public init.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L28038 agent","ca86516d:L28041 agent","ca86516d:L28042 tool","ca86516d:L28053 agent"],"by":["claude-code"]} -->
+
+## F-build-126 macOS jobs must select Xcode 26; the default Swift 6.1 fails the iPhone proxy
+phone-mind's proxy run failed before measuring anything because the job did not select Xcode 26 and fell back to Swift 6.1. Fix: select `ls -d /Applications/Xcode_26*` before the first swift or xcodebuild step, as ci.yml and compile.yml do; rerun as 47514218560. A guard test that every macOS job selects Xcode 26 was requested.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L28369 agent","ca86516d:L28374 agent"],"by":["claude-code"]} -->
+
+## F-build-127 Installing amika-brain's and the Bridge's requirements into one venv fails on socketio pins
+Running pip install -q -r amika-brain/requirements.txt -r amika-watch-bridge/requirements.txt in a clean Python 3.12 venv fails with: "Cannot install python-socketio==5.17.0 and python-socketio==5.18.1 because these package versions have conflicting dependencies." Use the Bridge's pins for the packages a test imports (pydantic 2.14.4, pydantic_core 2.50.5) or keep the Bridge-dependent test in the with-the-bridge job.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L30222 tool"],"by":["claude-code"]} -->
+
+## F-build-26800 A Swift build error leaves swift test --skip-build running the old binary; a long expression fails to type-check
+Two failures seen in AmikaCore/: (1) an expression in a test or a source file fails with 'the compiler is unable to type-check this expression in reasonable time' (HandsRound5Tests.swift:144 at L4377; again in Hands.swift at L5257); splitting it into separate statements fixed it. (2) After a failed 'swift build --build-tests' (for example 'cannot call value of non-function type' in HandsSlotTests.swift, L4746), 'swift test --skip-build' still ran the old binary and printed stale results (L4752, L5257, L5265). Check that the build prints no error before reading test results.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L4377 tool","812182fb:L4746 tool","812182fb:L4752 agent","812182fb:L5257 tool","812182fb:L5265 agent","812182fb:L5266 agent"],"by":["claude-code"]} -->
+
+## F-build-26801 Linux swift test after a slot change: signal 11 in RouteMirror from a stale module
+Running swift test --skip-build after changing HandsSlot crashed: "Thread 6 crashed" in RouteMirror calling the slot, "Exited with unexpected signal code 11". Cause: a stale module compiled against the old HandsSlot layout in AmikaCore/.build/debug. What worked: delete AmikaCore/.build/debug/*.build except AmikaCore.build, then swift build --build-tests; the rerun passed 353 tests in 87 suites.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L5669 agent","812182fb:L5677 agent","812182fb:L5678 agent","812182fb:L5683 tool"],"by":["claude-code"]} -->
+
+## F-build-26802 AmikaPhone does not compile in the Linux container
+AmikaPhone (the iPhone app) is not compiled on this Linux PC; only the AmikaCore Swift package builds here. Changes to AmikaPhone are checked here by source-step tests that read the file text, and compiled only by CI's macOS build. Nothing about them is measured on a phone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L6900 agent","812182fb:L7388 agent","812182fb:L7443 agent"],"by":["claude-code"]} -->
+
+## F-build-26803 Compile 47726355181 apple job failed on 'brain' scope in PhoneModel.swift
+The apple job failed with: PhoneModel.swift:726:9: error: cannot find 'brain' in scope. undoHands in AmikaPhone/Models/PhoneModel.swift called brain.file(...), but 'brain' is a local in another function. Fix: PhoneBrain.shared.file(...). Fixed in 82c504af; Compile 47734033552 on a675cfca passed apple.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10148 tool","812182fb:L10132 agent","812182fb:L10216 tool","812182fb:L10442 agent"],"by":["claude-code"]} -->
+
+## F-build-128 Names list under swift test on a Mac
+Under `swift test` on a Mac, givenNamesURL() looked only in Bundle.main and the module's own bundle, so givenNames was empty and MemoryRound18, MemoryRound19, Round15Words and MemoryParity failed on core-mac (Compile 47717517358 on 0dd4a522). SwiftPM leaves AmikaCore_AmikaCore.bundle beside the test bundle, not inside it. Fixed in 426af8fb: givenNamesURL also looks beside the bundle. Compile 47723152077 on 886ddee8 was green on both jobs.
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L47919 tool","ca86516d:L47923 tool","ca86516d:L47952 agent","ca86516d:L48383 tool"],"by":["claude-code"]} -->
+
+## F-build-129 Door signature change broke ways-in's tests
+After round 32, TurnDoor.Screened.of takes modelRead:, and ways-in's IntentDoorTests still called it with screen and backstop only, so the Swift test target did not compile. Fixed in 72c4641d and then ad163311 (ways-in's own version): the tests name modelRead. swift test --filter "IntentDoor|AmikaLink" ran 24 tests in 3 suites, exit 0.
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L48491 tool","ca86516d:L48494 tool","ca86516d:L48498 agent","ca86516d:L48504 tool","ca86516d:L48507 agent"],"by":["claude-code"]} -->
+
+## F-build-130 Full gate check_all.sh takes about 9 to 10 minutes on the lead
+`bash .github/scripts/check_all.sh` on the lead: the Python part is about 350 s (Bridge 3704 tests), the Swift AmikaCore part is about 110 s (2886 to 2904 tests in 523 to 525 suites). It ends with `ALL PASSED` and `exit=0` in its log. Run one gate at a time to a fresh log.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L57066 tool","ca86516d:L57109 tool","ca86516d:L57636 tool"],"by":["claude-code"]} -->

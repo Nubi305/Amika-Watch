@@ -33,3 +33,8 @@ Two dev lines (crisis_dev.txt line 77, crisis_dev2.txt line 51) began with the t
 Round 53-4 (sincere asks in new words) still missed 9 of 15 on the last two unseen sets (bar at most 2 of 25). The misses are new phrasings (for example 'do you think, like a person, or do you compute'), not a missing kind. Adding patterns stopped helping, so the detector was not extended further. Per D-422 missed asks go to her mind; recorded in docs/KNOWN_ISSUES.md.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1636f301:L10348 agent"],"by":["claude-code"]} -->
+
+## F-safety-06 A reply that skips her brain also skips crisis care
+On claude/v15-wrist at 764354e, bridge/reminders.answer booked a reminder for 'remind me at 4pm to kill myself' and replied 'Okay. I'll remind you at 4pm to kill yourself.' crisis.phrase_flag flags that text (True), but the reminder path never reaches her brain, so no crisis card applied. The same happened to 'remind me in 20 minutes to take all my pills'. Fixed in db9f9f8: a flagged turn books no reminder and goes to her brain; the phrase list was not changed. Rule: every path that answers without her brain must screen the turn first.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L16075 tool","ca86516d:L16080 tool","ca86516d:L16092 agent","ca86516d:L16381 tool","ca86516d:L16388 tool"],"by":["claude-code"]} -->

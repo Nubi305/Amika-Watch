@@ -3,7 +3,7 @@ import Testing
 @testable import AmikaCore
 
 // D-422 round 6 (from fable-review-app round 15): a clock time in words before the noun ("my eight a.m. alarm"); a
-// wake-up with no am or pm is the morning; the name he gives a timer or an alarm is kept, shown and cancelled by; his
+// wake-up with no am or pm is the morning; the name they give a timer or an alarm is kept, shown and cancelled by; their
 // answer to "Which one should I cancel?"; a repeating alarm says she can't. Made-up lines written for this file.
 
 private let tz = TimeZone(identifier: "America/New_York")!
@@ -59,7 +59,7 @@ struct HandsRound6Tests {
         let one = ledger([alarm("a7", daysAhead: 1, 7)])
         #expect(cancelled(reply("turn the early alarm off, I'm up", ledger: one)) == ["a7"])
         #expect(cancelled(reply("switch my morning alarm off i'm awake", ledger: one)) == ["a7"])
-        // "the alarm for nine" with none at nine: nothing, and she says so as he said it.
+        // "the alarm for nine" with none at nine: nothing, and she says so as they said it.
         let none = reply("Shut off the alarm for nine.", ledger: l)
         #expect(cancelled(none).isEmpty && none?.text.hasPrefix("You have no alarm at 9.") == true, "\(none?.text ?? "")")
     }
@@ -87,7 +87,7 @@ struct HandsRound6Tests {
         #expect(reply("wake me at eleven", at: clock(9))?.text == "Okay. Alarm set for 11am.")
     }
 
-    /// His name for a timer or an alarm is kept: in her line, in the list, and to cancel by.
+    /// Their name for a timer or an alarm is kept: in her line, in the list, and to cancel by.
     @Test func namesAreKept() throws {
         let pasta = booked(reply("Set a pasta timer for nine minutes.")).first
         #expect(pasta?.name == "pasta" && pasta?.text == "Your pasta timer is done.")
@@ -118,7 +118,7 @@ struct HandsRound6Tests {
         #expect(cancelled(reply("turn off my alarm", ledger: single)) == ["w"])
     }
 
-    /// "Which one should I cancel?" waits one turn for his answer: a day, a time, a name, "both"; anything else
+    /// "Which one should I cancel?" waits one turn for their answer: a day, a time, a name, "both"; anything else
     /// ("never mind") cancels nothing.
     @Test func hisAnswerToWhichOne() throws {
         // Thursday 7am, Friday 7am, Friday 6am "run".

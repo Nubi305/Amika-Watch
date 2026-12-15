@@ -26,7 +26,7 @@ private func alarm(_ id: String, _ daysAhead: Int, _ hour: Int, _ minute: Int = 
                  text: name ?? "Alarm", name: name)
 }
 
-/// A timer he set for `lasts` minutes, with `left` minutes to go.
+/// A timer they set for `lasts` minutes, with `left` minutes to go.
 private func timer(_ id: String, left: Int, lasts: Int, name: String? = nil) -> HandsBooking {
     HandsBooking(id: id, kind: .timer, fireAt: tue.now.timeIntervalSince1970 + Double(left * 60), text: "Your timer is done.", name: name,
                  lasts: Double(lasts * 60))
@@ -201,7 +201,7 @@ struct HandsRound26SetTests {
         ("set a 15 minute timer called face mask off", .timer, "face mask off", nil, nil, 900),
     ]
 
-    /// She asked which of three (listed in this order), and he answers.
+    /// She asked which of three (listed in this order), and they answer.
     static func answered(_ kind: HandsBooking.Kind, _ said: String) -> (HandsReply?, [String]) {
         let items = kind == .alarm ? alarms : timers
         var app = App(items)

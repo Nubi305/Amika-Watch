@@ -185,6 +185,11 @@ final class AmikaNotifications: NSObject {
             // Needs you: Done or Later (1 hour) from the reminder's notification, through the same store call.
             PhoneNeedsYou.shared.attach(model)
             await PhoneNeedsYou.shared.answer(item, answer)
+        case .talk(let text):
+            // speaks-first: the person's answer to her first word (the app is in front: `.foreground`): her line goes into Chat
+            // and her history first, then their words as a turn; what they had typed in the composer stays.
+            AppNavigator.shared.tab = .chat
+            await SpeaksFirstPhone.reply(text, model: model)
         case .open(let link):
             AppNavigator.shared.open(link)  // the app is in front (`.foreground` actions and taps): select the tab
         case .ignore:
@@ -229,17 +234,27 @@ extension AmikaNotifications: UNUserNotificationCenterDelegate {
         }
     }
 
-    /// While the app is open: the hourly and Amika's alerts show and sound as when it is closed; a Look request is not
-    /// needed (the app is in front, so the photo was taken directly); others keep the old default (not shown).
+    /// While the app is open: the hourly, Amika's alerts, bedtime, reminders, the 21:00 summary and her first words
+    /// show and sound as when it is closed (AmikaCore ForegroundNotifications, tested); a Look request is not needed
+    /// (the app is in front, so the photo was taken directly); others keep the old default (not shown).
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let request = notification.request
-        let shown = request.content.categoryIdentifier == HourlyNotification.categoryIdentifier
-            || request.identifier.hasPrefix(AlertNotificationContent.identifierPrefix)
-            || BedtimeNotice.allIdentifiers.contains(request.identifier)  // heart (D-62): the iPhone's own wind-down
+        let shown = ForegroundNotifications.shows(identifier: request.identifier, category: request.content.categoryIdentifier,
+                                                  thread: request.content.threadIdentifier)
         // Under a UI test: no banner over the app (UITestIsolation, AmikaCore).
         let presented = UITestIsolation.presentsInForeground(shown, arguments: ProcessInfo.processInfo.arguments)
         completionHandler(presented ? [.banner, .list, .sound] : [])
+        // speaks-first: her line rang with the app open: it is said now (Chat, her history and memory).
+        if request.identifier.hasPrefix(SpeaksFirstPlan.identifierPrefix) {
+            Task { @MainActor in await AmikaNotifications.shared.herLineRang() }
+        }
+    }
+
+    /// speaks-first: her rung lines are filed (SpeaksFirstPhone.fileRung).
+    func herLineRang() async {
+        guard let model else { return }
+        await SpeaksFirstPhone.fileRung(model: model)
     }
 }
 

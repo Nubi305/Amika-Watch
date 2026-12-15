@@ -36,7 +36,7 @@ def test_remind_me_at_4pm_to_stretch_is_read():
     assert (got.reminder.at, got.reminder.day, got.reminder.text) == ("16:00", "2026-12-01", "stretch")
     assert got.reminder.fire_at == "2026-12-01T16:00:00-05:00"
     assert got.text == "Okay. I'll remind you at 4pm to stretch."
-    # The other ways of saying it, in his zone; a bare "at 4" is the next 4 o'clock.
+    # The other ways of saying it, in their zone; a bare "at 4" is the next 4 o'clock.
     cases = {
         "remind me to stretch at 4": ("16:00", "stretch"),
         "Remind me in 20 minutes to call my mom": ("13:25", "call my mom"),
@@ -60,7 +60,7 @@ def test_a_time_she_cannot_read_gets_the_fixed_true_line():
 
 
 def test_a_reminder_with_no_time_is_not_a_booking():
-    # Round 4 (D-422): a reminder books only with a time; an untimed one is her mind's to answer (it asks him plainly).
+    # Round 4 (D-422): a reminder books only with a time; an untimed one is her mind's to answer (it asks them plainly).
     for said in ("remind me to stretch", "remind me next week to pay rent", "Remind me to go easy on myself",
                  "remind me about the nice weekend we had, tell me about it", "Remind me tomorrow how we first met",
                  "remind me about tonight, it was so rough", "I need a reminder that it gets easier"):

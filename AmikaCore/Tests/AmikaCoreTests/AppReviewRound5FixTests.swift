@@ -15,7 +15,7 @@ struct AppReviewRound5FixTests {
     @Test("Her own path waits for the turn's verdict at most TurnVerdicts.replyWait, then the phrase backstop")
     func verdictIsBounded() throws {
         let model = try Self.source("AmikaPhone/Models/PhoneModel.swift")
-        #expect(model.contains("let verdict = await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)"))
+        #expect(model.contains("let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))"))
         #expect(!model.contains("let verdict = await turnVerdict(id, heard)"))
     }
 

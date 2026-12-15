@@ -31,7 +31,7 @@ public struct HandsHistory: Sendable, Equatable {
 
 /// What the hands did with a turn, for the turn door (phone-turn, round 30), read by the turn's id beside its history.
 public enum HandsOutcome: String, Sendable, Equatable {
-    /// A booking or a cancel went through (an undo too), or a read answered (his list, his calendar).
+    /// A booking or a cancel went through (an undo too), or a read answered (their list, their calendar).
     case acted
     /// A question back: "Which one should I cancel?", or the confirm before a cancel of more than one.
     case asked

@@ -20,3 +20,8 @@ Why: Checked for task device-truth before running it on a runner; the lead asked
 pymobiledevice3 11.69.1 (pip in a scratch venv) has: `crash flush`; crash pull {out} [remote_file] (unverified) with a regex match and an erase option; `syslog live` with a label filter. With no iPhone attached, each command fails with: Failed to connect to usbmuxd socket. Make sure it's running. The flags were checked only against this CLI's help output, not against a device.
 
 <!-- librarian {"since":"2026-12-04","evidence":["57109e68:L217 agent","57109e68:L219 agent","57109e68:L260 tool"],"by":["claude-code"]} -->
+
+## F-device-04 The user's iPhone and Watch are on iOS 26.1 and watchOS 26.1
+User-stated 2026-12-02: iPhone iOS 26.1, Watch watchOS 26.1. Both are within Xcode 26.3's range (its SDKs go up to 26.2). Nothing has run on the real devices yet. Automatic updates should be off on both until the apps are installed. Recorded in docs/KNOWN_ISSUES.md (bee4eab3).
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L9192 person","ca86516d:L9207 agent","ca86516d:L9208 tool","ca86516d:L9212 agent"],"by":["claude-code"]} -->

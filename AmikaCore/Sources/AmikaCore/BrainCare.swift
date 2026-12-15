@@ -321,6 +321,12 @@ public enum BrainRecallCare {
         return (fallbackLines[i], i)
     }
 
+    // (recall_care.LONGEST, D-470) a number over 15 digits is not read as one, in digits or in words: no run of any
+    // length traps her reader, and the two ports read the same. 10 ** 15 is spelled as an Int64 for the Watch's
+    // 32-bit build (F-ci-147); the Watch never reads numbers.
+    static let longest = 15
+    static let tooBig = Int(truncatingIfNeeded: 1_000_000_000_000_000 as Int64)
+
     // A number compares by value, read by one closed grammar on both sides.
     static func plain(_ words: [String]) -> Int? {
         var total = 0, current = 0
@@ -337,6 +343,7 @@ public enum BrainRecallCare {
             } else {
                 current += n
             }
+            if current >= tooBig || total >= tooBig { return nil }  // past 15 digits ("hundred hundred hundred ...")
             last = w
         }
         return total + current
@@ -435,30 +442,38 @@ public enum BrainRecallCare {
         }
         // thousands said another way (6d, 31-b): "23k", "12.5k", "23 grand"; "twenty-three grand", "thirty-one and a half thousand"
         text = BrainRules.recallKDigits.sub(text) { m in
+            let blank = String(repeating: " ", count: m.group(0)!.utf16.count)
+            if m.group(1)!.unicodeScalars.filter({ $0 != "." }).count > longest { return blank }  // too long to be a number
             let value = Double(m.group(1)!.asciiDigits)!
-            var values: Set<Int> = [Int((value * 1000).rounded())]
+            // Python's round(): a half goes to the even neighbour
+            var values: Set<Int> = [Int((value * 1000).rounded(.toNearestOrEven))]
             if m.group(2) == "k" && value == value.rounded() { values.insert(Int(value)) }
             out.append(values)
             return String(repeating: " ", count: m.group(0)!.utf16.count)
         }
         // (recall_care._DECIMAL, D-470 1) a decimal is one number, kept apart from whole numbers
         text = BrainRules.recallDecimal.sub(text) { m in
-            let whole = Int(m.group(1)!.replacingOccurrences(of: ",", with: "").asciiDigits)!
+            let wholeDigits = m.group(1)!.replacingOccurrences(of: ",", with: "")
+            if wholeDigits.unicodeScalars.count > longest {  // too long to be a number
+                return String(repeating: " ", count: m.group(0)!.utf16.count)
+            }
+            let whole = Int(wholeDigits.asciiDigits)!
             let frac = Int(String((m.group(2)!.asciiDigits + "00").prefix(3)))!
             // recall_care.DECIMAL is 10 ** 12, over the real Watch's 32-bit Int (arm64_32): written plainly it is a compile
             // error in the Watch's device build and nowhere else (F-ci-147). It is spelled as an Int64 and the sum wraps
-            // where it does not fit. Her brain runs on the iPhone, 64 bits, where the value is Python's.
+            // where it does not fit. Her brain runs on the iPhone, 64 bits, where the value is Python's: with the whole
+            // part at most 15 digits the sum stays under 2 ** 63 and never wraps.
             let one = Int(truncatingIfNeeded: 1_000_000_000_000 as Int64) &+ whole &* 1000 &+ frac
             out.append(alone ? [one, whole] : [one])
             // the grounding side keeps the part after the dot as its own number too (deed care's splitter cuts "$38.50")
-            if alone { out.append([Int(m.group(2)!.asciiDigits)!]) }
+            if alone && m.group(2)!.unicodeScalars.count <= longest { out.append([Int(m.group(2)!.asciiDigits)!]) }
             return String(repeating: " ", count: m.group(0)!.utf16.count)
         }
         text = BrainRules.recallKWords.sub(text) { m in m.group(1)! + (m.group(2) != nil ? " thousand five hundred" : " thousand") }
         out += BrainRules.recallYearShort.findall(text).map { y in let n = Int(y.asciiDigits)!; return [n, 1900 + n, 2000 + n] }
         text = BrainRules.recallYearShort.sub(text, "   ")
         out += BrainRules.recallDigits.findall(text).map { $0.replacingOccurrences(of: ",", with: "") }
-            .filter { $0.utf16.count <= 15 }.map { [Int($0.asciiDigits)!] }
+            .filter { $0.unicodeScalars.count <= longest }.map { [Int($0.asciiDigits)!] }
         var run: [String] = []
         var last = 0
         let found = BrainRules.recallToken.finditer(text)
@@ -834,6 +849,54 @@ public enum BrainRecallCare {
         return (parts.isEmpty ? [t] : parts).contains(where: widePart) || wideParts(t)
     }
 
+    /// Round 54c2 (recall_care.asks_thing, D-470 2): an ask with no "my" for a value of the type its ask word names (a
+    /// time, a code, a number) after a thing a row of what they gave holds whole, with a value of that type in the row.
+    static let kTypes: [(String, PyRe)] = [("time", BrainRules.recallKTime), ("code", BrainRules.recallKCode),
+                                            ("number", BrainRules.recallKNumber)]
+
+    static func kRowType(_ row: String, _ kind: String) -> Bool {
+        if kind == "time" {
+            return !times(MemoryRules.straight(row).pyLower).1.isEmpty || BrainRules.recallKWeekday.found(row)
+                || BrainRules.recallKMonth.found(row) || BrainRules.recallDDate.found(row) || BrainRules.recallKOrdinal.found(row)
+        }
+        if kind == "code" { return BrainRules.recallKDigitToken.found(row) }
+        return !numbers(times(MemoryRules.straight(row).pyLower).0).isEmpty  // a clock time is the time type's
+    }
+
+    static func kAsk(_ text: String) -> Bool {
+        if BrainRules.recallPWh.found(text) || BrainRules.recallPCue.found(text) { return true }
+        return sentences(text).contains {
+            $0.pyRStrip().hasSuffix("?") && !BrainRules.recallPVerb.found($0) && !BrainRules.recallPClause.found($0)
+                && BrainRules.recallPAlone.match($0) == nil
+        }
+    }
+
+    static func kThingWords(_ text: String) -> [String] {
+        var t = text.pyLower
+        for (_, pattern) in kTypes { t = pattern.sub(t, " ") }
+        return BrainRules.recallWord.findall(t).filter { !BrainRules.recallStop.contains($0) && ($0.pyLen >= 3 || more[$0] != nil) }
+    }
+
+    public static func asksThing(_ text: String, said: [String]) -> Bool {
+        let t = norm(text)
+        if asks(t) || BrainRules.recallHis.found(t) || BrainRules.recallCount.found(t) || BrainRules.recallPRhet.found(t)
+            || BrainRules.recallPNot.found(t) || !kAsk(t) { return false }
+        let kinds = kTypes.filter { $0.1.found(t) }.map(\.0)
+        let words = kThingWords(t)
+        guard let kind = kinds.first, !words.isEmpty else { return false }  // no value type, or nothing named
+        for x in said {
+            for line in norm(x).components(separatedBy: "\n") {
+                for r in sentences(line) where !r.pyStrip().isEmpty {
+                    let rowKeys = keys(r)
+                    if words.allSatisfy({ rowKeys.contains(root($0)) || rowKeys.contains($0.pyPrefix(5)) }) && kRowType(r, kind) {
+                        return true  // a row holds the whole asked thing and a value of the type asked
+                    }
+                }
+            }
+        }
+        return false
+    }
+
     /// Round 52: tier 2's gate from closed parts in any order (recall_care._wide_parts): something of his, an ask
     /// part anywhere, and none of D-438's exclusions.
     static func wideParts(_ text: String) -> Bool {
@@ -1164,7 +1227,8 @@ public enum BrainCanonCare {
 public enum BrainDayCare {
     /// The words of her day and her scene for `now`.
     public static func dayWords(_ persona: BrainPersona, _ now: BrainClock) -> Set<String> {
-        let text = persona.slotTexts(now).joined(separator: " ")
+        // a placeholder in her scenes ("{city}", "{user_name}") is never a word of her day: left out, not filled in
+        let text = BrainRules.dayPlaceholder.sub(persona.slotTexts(now).joined(separator: " "), " ")
         var short = Set<String>()
         for word in PyRe("[a-zA-Z]+").findall(text) {
             let w = word.pyLower

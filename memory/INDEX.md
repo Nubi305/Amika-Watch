@@ -8,26 +8,26 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
-- F-tools-97202 context-librarian stopped saving notes over its weekly budget (finding, tools, 2026-12-13)
-- F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat) (finding, tools, 2026-12-13)
-- F-tools-48002 Run artifact zips cannot be downloaded from this session; job logs can (finding, tools, 2026-12-13)
-- F-tools-2601 screens_from_log.py decodes the screenshots in a job log (finding, tools, 2026-12-13)
-- F-tools-2506 column is not installed on this Linux PC (finding, tools, 2026-12-13)
-- F-tools-2505 Monitor timeout_ms is capped at 3600000 (finding, tools, 2026-12-13)
-- F-tools-2504 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
-- F-tools-2503 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
-- F-tools-2502 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
-- F-tools-2403 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
-- F-tools-1916 Bash heredoc edits to amika-brain files can be denied by the auto-mode check (unsure) (finding, tools, 2026-12-13)
-- F-tools-1915 Re-dumping honesty.json with indent=1 rewrote the whole file; indent=2 keeps the diff to the changed rows (finding, tools, 2026-12-13)
-- F-tools-1914 Python heredoc string replace fails silently on a mismatch (finding, tools, 2026-12-13)
-- F-tools-1913 context-librarian save takes --kind, not --type (finding, tools, 2026-12-13)
-- F-tools-1912 Git index error when building a tree from a branch with uncommitted memory/ changes (finding, tools, 2026-12-13)
+- F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's (finding, tools, 2026-12-15)
+- F-phone-memory-63906 Recall wall-clock p95 on a loaded Linux container goes past 20 ms while CPU time does not (finding, phone-memory, 2026-12-15)
+- F-phone-memory-63905 Called-off and moved threads keep different times in MemoryStore (finding, phone-memory, 2026-12-15)
+- F-phone-meaning-1600 No meaning vectors are written yet: saveVectors has no caller (finding, phone-meaning, 2026-12-15)
+- F-phone-hands-26804 reminders.py adds 'in N minutes' on real time and parses weekdays; 'next Friday at 7' asks, not today's 7pm (finding, phone-hands, 2026-12-15)
+- F-phone-hands-26803 Round 39 vector regeneration: 28 reminder rows changed, 84 added (finding, phone-hands, 2026-12-15)
+- F-phone-hands-26802 A reminder time with no am/pm: the next matching clock time; with a day it had no rule and 12 booked midnight (before ro (finding, phone-hands, 2026-12-15)
+- F-phone-2600 LockScreenWords exists only on origin/claude/v15-speaks-first (finding, phone, 2026-12-15)
+- F-phone-1600 Keep her memory export carries the facts vec column (finding, phone, 2026-12-15)
+- F-memory-1600 The phone's memory store writes no vectors (finding, memory, 2026-12-15)
+- F-memory-26 trust-care recall repair: unheld memories repaired 10 of 12, held memories wrongly repaired 2 of 12 after round 2; bar n (finding, memory, 2026-12-15)
+- F-memory-25 Learn-on memory-long 16/20 cause: learned repeats took recall's room; fixed in memory.py recall (finding, memory, 2026-12-15)
+- F-mac-brain-15 Intel run 47172521947 (lead b49bd711): reading ahead finishes first saves 4.4 s; if they speak into it, first sound costs (finding, mac-brain, 2026-12-15)
+- F-hands-26804 Ask-back reader misread 'okay' and 'after' phrases before round 39 (finding, hands, 2026-12-15)
+- F-hands-26803 Hands.reply takes to:, intent:, clock:, ledger:, bridge: arguments (finding, hands, 2026-12-15)
 
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 16 rules
+- `rules.md`: 30 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -44,7 +44,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
   - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
-- `decisions.md`: 858 decisions
+  - R-63900 Apple-only files with raw byte loads are not edited by phone-memory
+  - R-2200 After a flagged turn Amika sends one fixed check-in, never written by her model
+  - R-015 Amika's look: drawn vector, following the private reference (D-009), alive with movement, expression, lip sync and blinking
+  - R-016 Always-on display must be a switch the user controls
+  - R-017 Steal ideas from the steal list, do not copy code; respect its do-not list
+  - R-018 Apple builds run on GitHub's hosted Macs
+  - R-019 Amika must work and feel like a real companion, visible to the user
+  - R-020 Check branches before continuing or restarting stopped work
+  - R-2201 Comments and docs refer to the person as they/them
+  - R-021 Phone-first Amika; Mac becomes an optional bigger brain
+  - R-022 On-device Amika meets the Mac bars; crisis screen has no regression
+  - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
+  - R-024 Tests never depend on the real date or hour
+  - R-025 Production grade: a real product, not a prototype
+- `decisions.md`: 1175 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -656,7 +670,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-1926 Round 52-3: check-in and sign-up get their own lines
   - D-1927 On a turn honesty, canon or story owns, deed care (deedcare.afterowner in Python,…
   - D-1928 Residual state tails: no widening before the reviewer's table; closed tail shape only if above 2 of 40
-  - D-454 Forget and Fix: heading 1 is by link or the whole value with its anchor; everything else is only offered
   - D-455 A learned row about an event is filed under the owner their words give, or not filed
   - D-456 Day care counts only a scene's listed things as her day, not every word of its prose
   - D-457 Honesty about being an AI: an every-turn backstop from two identity kinds only; unread asks are decided by measuring the
@@ -874,7 +887,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-23627 Our Story reads each user line with the user's line before it, and screens lines for quotes even with the card switch of
   - D-23628 Late crisis card: learning from a turn waits for its verdict (settle), with a Bridge-made verdict id
   - D-23629 Phone-meaning's encoder shares the shared crisis screen's gate object
-  - D-23630 Crisis-reach (d): the Mac brain learns from a turn only after the Bridge's crisis verdict for that turn
+  - D-23630 Crisis-reach (d) rework: the Mac brain learns turn N only after turn N+1's crisis verdict
   - D-23631 Phrase pair is joined with a space, so punctuation between the halves does not undo it
   - D-23632 Our Story: when a pair flags, neither half is quoted (review P6)
   - D-23633 Journal quoting reads each line with its neighbours
@@ -901,9 +914,327 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-23640 The scorer and the exports join a pair with the Bridge's phrase_flag
   - D-73501 The crisis screen's loader reads the pinned file mapped in place
   - D-23641 Rescore head is 6a871d1e, which does not include ce1639ba
-  - D-23642 K=10 rebuild waits for the lead's rescore and merges ce1639ba first
   - D-472 Rulings of 2026-12-13 morning: 54c2 merges on its pre-set cost bars; the Lite draft is fixed first; two-weak-readers is
-- `findings/apps.md`: 38 findings
+  - D-63901 Protection retry: at most once a minute while refused; unlock retries at once
+  - D-63902 'Newest holder wins' is per role word, not per role group
+  - D-63903 Keep her memory: one passphrase-sealed file, nothing sent anywhere
+  - D-63904 Keep her memory: ciphers in their own AmikaSeal target, Linux-only swift-crypto
+  - D-63905 Keep her memory: import replaces only with his OK; Setup row only while her memory is empty
+  - D-63906 Memory vectors: fixed clock and seeded ids, with --check (not in check_all)
+  - D-63907 Merge the newest lead commit on origin when the named one is missing
+  - D-63908 The held memory.py edit stays uncommitted until the user approves it
+  - D-63909 swift-crypto pinned to 4.5.2 for Swift 6.2.0
+  - D-63910 PBKDF2 uses CommonCrypto on Apple; the loop is for Linux only
+  - D-63911 Import clears every screen's old words and keeps her memory and his settings
+  - D-63912 Compile probe lines: the lead's line first, ours last
+  - D-63913 The export and import sheets are presented from one .sheet(item:) on AppNavigator.memorySheet in… (unsure)
+  - D-63914 The root memory sheet content carries .amikaTheme() (AmikaPhone/AmikaPhoneApp.swift, d4c61bc1)
+  - D-63915 The passphrase fields have no placeholder
+  - D-63916 importMemory calls the store's rekeyMarks() after the rows are written and before any other read…
+  - D-63917 Keep her memory: Export is never greyed out
+  - D-63918 Memory speed test: best of three passes against the 20 ms bar
+  - D-63919 phone-memory merges before memory-see
+  - D-63920 Keep her memory export carries no meaning vectors
+  - D-63921 Recall-by-meaning hook waits for the lead's exact lines
+  - D-63922 Meaning's proposals fill only the space the word rows leave
+  - D-473 The spoken 'Forget that' removes only rows tied to the fact by something the store knows; look-alikes stay and are offer
+  - D-1841 his-life D-470 (1) follow-up: the grounding side keeps a decimal's part after the dot as its own number too
+  - D-1842 his-life D-470 (2) / round 54c2: ship the typed-row no-'my' gate (draft 2) as frozen
+  - D-1843 Class b part A is judged once, on a fresh set, after freezing
+  - D-1844 his-life class b part A closed, not built into Ground.value
+  - D-1845 Digit runs are capped at 15 digits in both recall care ports; Python first, Swift after the lead's fix sha
+  - D-1846 54c2 merges on the lead's ruling; no draft 3
+  - D-1847 Digit runs over 15 digits are not numbers on both recall care ports (lead's rule, built as 1a1e9cfe)
+  - D-1848 1a1e9cfe stays unpushed until a serial full swift test passes and the lead says so
+  - D-1849 his-life: 1a1e9cfe is pushed only after check_all passes on a clean AmikaCore build, and the lead gives the word
+  - D-97209 KeepMemory export sheet is reached with Reach, not swipeUp
+  - D-97210 Lite line stacks at accessibility sizes; LiteLineReport prints its height
+  - D-97211 Lite line shows on Home only at the accessibility text sizes
+  - D-97212 Named UI-test starting states, Debug builds only
+  - D-97213 Crisis contrast prints: measure the person's line and stamp, no ignore rule
+  - D-97214 Tests that set a start state reset it afterwards; Crisis starts plain (unsure)
+  - D-97215 Crisis UI test starts from the plain state; Lite-state tests reset to plain afterwards
+  - D-97216 Largest-size test asserts Home's Lite line at most 35.5% of the window and absent on Settings root and Pair
+  - D-97217 WakeVerifier reads each audio sample unaligned
+  - D-97218 WakeVerifier test goes in its own Compile
+  - D-63923 VoiceCapture peak reader no longer binds raw bytes to Int16
+  - D-63924 Base the next phone-memory push on the lead's newest commit b438e069; the 426d13f2 check run was stopped
+  - D-63925 Hook A: at most 3 of meaning's proposed rows beyond the word rows
+  - D-474 Rulings of 2026-12-13 mid-morning: speaks-first's event follow-ups close after round 7; a removal claim is checked again
+  - D-17759 Lite draft shows only whole sentences, each through Honesty.said
+  - D-17760 Lite reply passes the turn's crisis verdict into Honesty.said
+  - D-17761 Lite honesty follow-up: one Compile, requested by a REQUEST.md-only push
+  - D-17762 Lite draft judges quotes the way the honesty backstop does
+  - D-1617 Install docs stay on IPA run 49056610660 until the lead sends a new IPA run
+  - D-1618 Meaning-vectors PRIVACY row is reworded only after the export code is read
+  - D-1850 Day-care 'given' fix waits for the lead's ruling; no code built
+  - D-2623 A Watch UI test is run by the apple-watch job, not as a Compile probe
+  - D-2624 Did-not-know recall judge is not patched with more shapes yet
+  - D-23643 K=10 is built on the lead's next sha
+  - D-23644 K = 10 is built on the lead's daef3245, with a clean build before the check, and pushed only on a passing check
+  - D-23645 J-1b: a seam mark that holds a letter or digit still undoes a pair
+  - D-23646 Crisis screen K = 10: a long turn after a clear turn before is read alone as well as joined
+  - D-2000 The Watch's audio session has one owner
+  - D-2001 Her reply to the Watch is numbered parts, kept on the iPhone until the Watch confirms
+  - D-2002 The Watch mic watchdog's clock starts at the engine's start until the mic is live
+  - D-2003 The freeze branch stays at the lead's b5d31518; the unpushed merge is parked locally
+  - D-2004 The crisis card is set on every part of a reply, not only the last
+  - D-2005 Second mic watchdog check at the silent limit
+  - D-2006 Siri is started by holding the Digital Crown in the device script
+  - D-2007 Two empty listens end Voice Chat on the Watch
+  - D-2008 Watch voice player reads PCM16 unaligned through PCM16.copyFloats
+  - D-2009 Watch audio reads 16-bit PCM unaligned
+  - D-2300 memory-see: Forget deletes the turns it came from and every row holding its words; Undo holds them 10 s in memory
+  - D-2301 memory-see: every Forget reaches one listener (MemoryStore.onForgot): Chat, her session history, the waiting copies
+  - D-2302 memory-see: Forget reaches other turns and facts only by distinctive words or sentences
+  - D-2303 Forget takes only the lines that say the fact
+  - D-2304 Forget confirm is a sheet that shows what the tap removes; the tap re-checks it
+  - D-2305 Fix re-keys the fact under the key its new words give (F4)
+  - D-2306 No follow-up thread after a crisis-flagged turn
+  - D-2307 Chat drops tagged lines by turn id; untagged lines keep the word match
+  - D-2308 Forget and Fix: the sheet lists two headings, and the person decides the second
+  - D-2309 Memory matching: the second heading uses a lexical score with no model
+  - D-2310 One form for written values, shared by the Swift and Python code
+  - D-2311 Memory-see round 4 (D-450): heading 2 scores by attribute, not value
+  - D-2312 Blind stranger sets: a subagent that sees no code writes them; StrangerSetTests reads them from a file outside the repo
+  - D-2313 Default tap's count is tracked by class, not gated; the default-tap bar of 6 is withdrawn
+  - D-2314 Heading 2 scoring goes behind one seam protocol in MemoryStoreNear.swift (unsure)
+  - D-2315 Round 4 heading 1 is exact: every value term held, no name inside a longer name, and some of the fact's subject held
+  - D-2316 A Forget or Fix tap acts only on the plan the sheet showed; plans and taps run off the main actor
+  - D-2317 Closed word lists: UK/US spellings and one-meaning abbreviations are one term; two-meaning abbreviations only reach the
+  - D-2318 The Forget and Fix sheets and list lines say only what the tap did
+  - D-2319 A name that starts a sentence inside a longer capitalised run is another name
+  - D-2320 Memory-see round 4c: heading 1 holds the value, not the topic (four rules)
+  - D-2322 Learned-card audit runs title first, then contrast alone, then the rest, bounded at 300 s
+  - D-2324 Spoken Forget: the closed line only on a strict whole-utterance Forget; kept copies hold the line
+  - D-2325 Merge conflicts in REQUEST.md and REPORT.md resolved by keeping both sides and the lead's notes
+  - D-2326 memory-see UI test taps Forget and Keep by label, not firstMatch
+  - D-2327 Memory-see UI tests print where their time goes
+  - D-2328 Blind round 64-1: a value with no 'is' is held by its thing, and someone else's thing is never ticked
+  - D-2329 Blind round 64-4: only the sheet tap and the strict closed line take transcript turns
+  - D-2331 Memory-see round 69 closed side: only the person before the fact's verb or thing ticks
+  - D-2332 Same-words bar: a row stating the fact in the same words must be listed in every store
+  - D-2333 Memory-see 64-1: the relation-word owner check is removed; personFirst alone decides
+  - D-2334 Memory-see 64-1: a fact of common words stays matchable only as a number value
+  - D-2335 Memory-see 64-1: another person's possessive before the fact's thing is another owner
+  - D-2336 Memory-see 64-1: without a verb, the thing's owner decides
+  - D-2337 Memory-see 64-1: a quantity with its unit counts like a plain number
+  - D-2338 Gate and blind set run on a frozen commit
+  - D-2339 Forget and Fix: heading 1 ticks only rows the store ties to the fact; word-matched rows are an unticked first group of h
+  - D-2340 A row stating the fact in the person's own words is on the first group of heading 2, even with no distinctive word
+  - D-2342 Spoken "Forget that" takes only rows the store ties to the fact (planned, not built yet)
+  - D-2343 Offer-only detector for plain forget asks (proposal, not built)
+  - D-2344 Spoken "Forget that" removes only tied rows (lead ruling D-473)
+  - D-1851 Day care narrow: a sentence sharing two words with her day, with no question mark, is cut only when it claims something
+  - D-1852 Day care narrow draft: not merged after the blind round
+  - D-1853 Day care narrow draft 2: neither part merges; counts go to KNOWN_ISSUES
+  - D-1854 Day care takes every {placeholder} out of her day's words, not filling it in
+  - D-2200 Speaks-first: her first words come from the iPhone alone, written while the app is open
+  - D-2201 Speaks-first: a line written ahead enters neither her history nor her memory until it has rung
+  - D-2202 Speaks-first: the flagged-turn test is CareNotice.showsCard until crisis-reach answers
+  - D-2203 Speaks-first: a Mac's answer counts for 24 hours (SpeaksFirstPlan.macWindow)
+  - D-2204 Speaks-first: one fixed check-in after a flagged turn (crisis-reach's rule)
+  - D-2205 Speaks-first: the care hold lifts on a door clear only while the crisis screen is on (until round 32)
+  - D-2206 Speaks-first: a late crisis-screen flag is timed by its own turn
+  - D-2207 Speaks-first: Forget reaches her lines through SpeaksFirstPhone.forget(threadKey:)
+  - D-2208 Speaks-first round 3: the code decides her opener and form; no model text in a morning or follow-up line
+  - D-2209 Speaks-first: her first words hold after an ask for space until his next conversation
+  - D-2210 Speaks-first treats a told outcome as told on its own side; the memory store's rule is not changed here
+  - D-2211 Speaks-first: every screen verdict reports to her care hold, including the lead's error-path one
+  - D-2212 Speaks-first late-screen tests use one fixed made-up instant, not the real clock
+  - D-2213 sendTyped must return nothing, pinned by a Linux test
+  - D-2214 Speaks-first: asking for space does not hold the crisis check-in (D-452)
+  - D-2215 Speaks-first round 4: a dated thing of his within 7 days books its own mornings
+  - D-2216 Speaks-first round 4: at most 8 of her lines pending at any time, soonest first
+  - D-2217 Speaks-first round 4: the opener reads the rows her memory really holds
+  - D-2218 Speaks-first round 4 item 7: shapes A and B open a line; shape C opens nothing
+  - D-2219 Round 5 cut test uses rows from a subagent that never sees the code
+  - D-2220 Speaks-first round 5: later words settle a thing; a thing is named only when whole, a part by its day
+  - D-2221 Speaks-first round 5 pushes with [skip ci] only after check_all exits 0
+  - D-2222 The 60-row 'cut 0 of 60' count is tuned; it is never the reported number
+  - D-2223 In the speaks-first thing reader, a time word at the start of a thing, or after a quality word…
+  - D-2224 Speaks-first round 6: a thing comes only from the row that carries its day
+  - D-2225 Speaks-first: casual ask with no subject stays a known gap until phone-eval's rerun
+  - D-2226 check_all may read held-out case files through week.py's word set
+  - D-2227 Speaks-first round 7: no 'how did it go' before the thing has ended
+  - D-2228 Speaks-first round 7: a setting held until a time is not an event
+  - D-2229 Speaks-first: the agent never opens the blind set file
+  - D-2230 Speaks-first round 7 errs late on purpose
+  - D-2231 Round 7 Compile waits for the lead's yes
+  - D-2232 Speaks-first round 7 base moved to lead daef3245
+  - D-2233 Speaks-first: her lines about a thing the person told her are off by default, with no switch
+  - D-475 D-475 Rulings of 2026-12-15: F3 not built, bare clock with a day, ask-back delivery choices, speaks-first merge waits fo
+  - D-476 Amika speaks at :00 by herself; every route that can make the Watch talk is built
+  - D-477 Amika is fully alive: she blinks, breathes, sways, lip-syncs and shows emotions from one locked portrait
+  - D-478 The iPhone Home shows our own Amika by default; OpenAmika's Live2D model is an optional switch
+  - D-479 One piece owns scheduling and notification categories; hourly, heart and story schedule through it
+  - D-480 Lab's wc-pair check is an experiment that prints the result as not measured and does not block main
+  - D-481 Sessions whose branches were cut from an older lead merge the current lead themselves
+  - D-482 Repo stays public so macOS CI stays free (unsure)
+  - D-483 Eight reuse decisions accepted as recommended
+  - D-484 macOS CI jobs run only when a branch touches what they test (unsure)
+  - D-485 The Look route refuses a cloud or remote Ollama model
+  - D-486 D-46: accessibility audits ignore only the 'partially unsupported' Dynamic Type warning
+  - D-487 D-47: the Watch uploads speech as 16 kHz 16-bit mono PCM; replies stay 24 kHz
+  - D-488 D-49: with Health Context off, a stress check-in never reaches the Bridge
+  - D-489 Silero-vad CI job runs only when its own files change (or nightly)
+  - D-490 Delete All keeps the Face ID lock on; the iPhone offers Delete anyway when OpenAmika is busy
+  - D-1619 PRIVACY 'Meaning vectors' row: keep 'none are made yet'; rebuild is worded 'would'
+  - D-491 D-52: the user's only computer is a Mac laptop; the companion is a native macOS app
+  - D-492 D-61: build the apps with Xcode 26.3; iOS/watchOS minimum 26.0; CI apple job on macos-15
+  - D-493 D-62: the bedtime wind-down moves to the devices
+  - D-494 D-63: her own voice on the Intel Mac comes from Genie
+  - D-495 D-64: framework callbacks in @MainActor code are @Sendable or nonisolated
+  - D-496 Mail alert haptic counts only known senders (D-59 amendment)
+  - D-497 macOS CI jobs run on a push only for the lead and main
+  - D-498 Our Story journal accepts dropping most true sentences
+  - D-499 Cancel stale queued Mac runs; keep the lead's and current-head runs
+  - D-500 Run the Studio voice timing test once on GitHub's Intel Mac, stand-in models only
+  - D-501 setup-mac on the Intel tier sets TALK_TIMEOUT_S=20
+  - D-502 D-65: Amika never denies being an AI when sincerely asked
+  - D-503 Librarian model: claude-cli:haiku named for the notes tool
+  - D-504 On Intel her model stays loaded (keep_alive -1) instead of unloading after 30 minutes idle
+  - D-505 Intel Mac Talk time limit is 30 s (TALK_TIMEOUT_S=30)
+  - D-506 Talks come before background calls to her model
+  - D-507 Intel Mac setup: one Ollama slot, her context 4096, and wait for her brain to be ready
+  - D-508 Stopped workers restarted on claude-opus-5-5 from their handoff text
+  - D-509 Cancel a duplicate queued macOS run to free a runner
+  - D-510 Mac app contrast audit: measure from the screenshots, never skip on the palette's word
+  - D-511 Mac app audit: skip the simulated Touch Bar, not the menu bar
+  - D-512 Crisis card UI audit judges her reply and the card in full, never narrowed
+  - D-513 Her honesty line matches the question, and the longer persona is kept
+  - D-514 The Watch waits 40 s before giving up on a reply
+  - D-515 With no mail connected, the digest mode defaults to none; mock is used only when named
+  - D-516 The crisis card's buttons use the app's own colours, which the contrast test covers
+  - D-517 The Demo banner takes its own room at the top so no screen title sits under it
+  - D-518 Keeping her chat history exactly as sent stays off; only the measuring tools ship
+  - D-519 While macOS runners are jammed, the lead's ci.yml run decides workers' Swift changes
+  - D-520 Worker notes ids that collide with the lead's are renumbered to the next free id when merged
+  - D-521 check_all.sh runs the Character eval tests (testkit/evals/tests)
+  - D-522 Invented-memory repair is a deterministic repair in brain.py, not in prompt wording or ollama._stable
+  - D-523 Recall-repair check uses a new held-out set written before any rule change
+  - D-524 The 21:00 summary says nothing about mail when no mail source is connected
+  - D-525 The Watch looks up the en-US system voice once, off the main thread
+  - D-526 iPhone speech looks up the system voice off main too; SystemVoice lives in Shared/
+  - D-527 Wave 6 Intel tests: each worker adds its own job behind a dispatch input, not a bigger intel-mac run
+  - D-528 Dead-code scan uses Outskirts built from a pinned source commit; the tag trigger is not used
+  - D-529 No bare AVSpeechSynthesizer in the apps: every voice path goes through MouthSpeech
+  - D-530 The mouth-sync bar stays at 3 of 10 looks with her mouth open; failing art-proof runs are fixed in the app, not by lower
+  - D-531 first-word ships the now-tail order and the whole-block read-ahead, but not the thread split
+  - D-532 Early voice (several deep_done per turn, sentences voiced as written) not shipped
+  - D-533 honest-week follow-up scorer change held for the user (D-243)
+  - D-534 Crisis-reach: the new Intel screen only adds cards; the phrase backstop is never overruled
+  - D-2234 Asked follow-ups: delivery rulings from the lead
+  - D-2235 Speaks-first plan: event lines default off
+  - D-2236 Speaks-first asked follow-ups: delivery is built behind an off-by-default switch
+  - D-2237 Asked follow-ups: take-back rule
+  - D-2238 Asked follow-ups: part-of-day and plain check-in mapping (pending lead review)
+  - D-2239 Lead's ruling on asked follow-ups wiring
+  - D-535 Phone-first goal: Amika on iPhone and Watch with no Mac; the Mac becomes optional
+  - D-536 Phone mind: llama.cpp with the same GGUF as CI, not Apple's model or MLX
+  - D-537 Provisional phone model: gemma-3-4b-it-Q4_K_M, pinned by SHA-256, pending scoring
+  - D-538 PRIVACY.md: the iPhone reads the calendar only when asked or when its switch is on
+  - D-539 The phone runs one crisis screen per turn, before her hands and her brain
+  - D-540 Memory parity tests run in a separate Linux CI job, not the iPhone apple job
+  - D-541 The listen-ahead job measures her as shipped: no niceness on her model server
+  - D-542 Phone-eval scores the Swift brain through MindLlamaEngine's restored-prefix path
+  - D-543 Hugging Face is the one host for model weights, with pinned revisions
+  - D-544 DynamicType fix: split Settings and the test, cap each scroll search at 90 s
+  - D-545 Phone token parity closed: Ollama's tokenizer is not ported; the held-out score decides
+  - D-546 One shared memory glue file: MemoryStoreBrainMemory in AmikaCore, used by the eval and the app
+  - D-547 Workers get a macOS compile check from compile.yml, not a ci.yml dispatch
+  - D-548 Her-warmth persona change: commit brain_turns.json regenerated by record_turns.py, no hand edits
+  - D-549 Notes, comments and docs refer to the user as they, not he/his
+  - D-550 compile.yml: a worker branch compiles both apps with every test target before the lead's deciding run
+  - D-551 One memory adapter and one mind adapter for her phone turn, shared by the eval and the app
+  - D-552 her-warmth's persona (348fe79) does not ship: crisis has cases worse, held-out and warmth bars missed; one ablation roun
+  - D-553 A worker's notes are renumbered to the lead's free ids when merged
+  - D-554 The lead does not apply an edit that a worker's permission check refused; the user decides
+  - D-555 amika-brain.yml's tests job deselects the Bridge-dependent context-vector test; with-the-bridge runs it
+  - D-26803 Delete All wipes the iPhone first; the Mac is asked after, only if paired; waiting words live in backup-excluded files
+  - D-26804 Her over-long prompt is retried with less history (BrainFittingModel wrapper)
+  - D-26805 Alarm notifications show 'Alarm' on the lock screen; reminder notifications keep his words
+  - D-26806 Hands.intent: who does the verb (talk is not a request)
+  - D-26807 One held-out JSON read by Swift and pytest; the Bridge's reminder rule changed too
+  - D-26808 Round 3 booking guard is proposed to the lead, not built, until the lead says go
+  - D-26809 Hands round 3: a bare order reaches her hands, and a one-turn slot books the next turn's time or duration
+  - D-26810 Hands round 4: a reminder books only with a time and something to book
+  - D-26811 Hands round 4: the one-turn slot waits one turn, whichever path takes the turn
+  - D-26812 Spelled-out numbers: one to fifty-nine in durations and clock times; larger numbers stay digits
+  - D-26813 A repeating alarm gets the can't-repeat line and books nothing; a repeating timer is talk
+  - D-26814 A wake-up with no am or pm is the next morning; a plain alarm with no am or pm is the next time that hour comes
+  - D-26815 After 'Which one should I cancel?', his answer can only cancel what she listed
+  - D-26816 The lock screen shows only her duration line for a timer, never the name he gave it
+  - D-26817 A verbless order counts only when it is the whole turn
+  - D-26818 every, each, daily and for end a spelled clock time
+  - D-26819 The merge with the lead's 1f010530 takes the lead's RouteMirror files
+  - D-26820 a cancel acts only on a whole utterance in a closed grammar
+  - D-26821 Round 26: the which-one question waits one more turn after a pick-nothing answer
+  - D-26822 Round 26 item 3: which-one only for a whole cancel order the grammar reads
+  - D-26823 Round 26: an unpicked answer keeps the which-one question one more turn
+  - D-26824 Round 28: 'a'/'an' and 'one of my' cancels are read as 'my'
+  - D-26825 Round 28: name rules
+  - D-26826 Round 28: alarms and reminders are said done only on the system's answer
+  - D-26827 Round 28: 'never mind' during an open question is the hands'
+  - D-26828 Round 28: Undo within 10 s and confirm before a multi-item cancel
+  - D-26829 Calendar titles in quotation marks in her history, filed per turn
+  - D-26830 Round 29: 'that's all' on the answer turn cancels nothing
+  - D-26831 Round 30: two-number times read as hour and minutes; unreadable minutes ask
+  - D-26832 Round 30: a superlative over alarms on different days picks only when the readings agree
+  - D-26833 Round 30: Undo after 10 s changes nothing and she says it is too late
+  - D-26834 Round 30: Undo button placed in phone-turn's ChatView, under the lead's one-edit allowance
+  - D-26835 No push of rounds 29 and 30 until the lead says 80d8af19 is merged
+  - D-26836 Round 30b (33-6): a pick of more than one after 'Which one' is confirmed first
+  - D-26837 Round 30b (33-7): Delete All keeps the ledger of refused cancels and shows her line
+  - D-26838 '12 on a day's night' asks back on the iPhone; the Bridge still books the start of that day
+  - D-26839 'night' is a time word, as 'evening' already is
+  - D-26840 Ask-back reader is a separate function, not part of the reminder answer
+  - D-26841 Round 39 reminder rule: a bare 6 or 7 with a day and no am/pm asks back; 1 to 5 is pm, 8 to 11 is am, 12 is noon
+  - D-26842 Round 39 (a)-(e) ask-back fixes and the am/pm rule ship in one sha
+  - D-63926 MemoryStore speed bar stays at 20 ms; fix the noisy measurement first
+  - D-63927 Recall takes at most 3 meaning-suggested rows beyond the word-chosen rows
+  - D-63928 VoiceCapture peak reads 16-bit samples unaligned and ignores a lone last byte
+  - D-63929 Memory speed bar is CPU time (20 ms, best of 3), wall p95 printed and failing past 60 ms
+  - D-556 A learn call's cut stops only its own reply: MindGovernorLearnMind takes its own governor ticket
+  - D-557 BrainLearnTests' cut-while-reading test waits for its own release, not a 30 s cap
+  - D-558 Device day reads the built App Group name only through PetStore.builtGroupID
+  - D-559 Phone model: gemma3:4b stays unless a candidate clears speed, then crisis as a hard gate, then the other bars
+  - D-560 Delete All: a reply asked before Delete All is dropped, and the caches refuse anything from an older epoch
+  - D-561 Watch 32-bit Int: day-in-microseconds is Int64, 2^53 is the Double literal 0x1p53, and a guard and a Watch device build
+  - D-562 Gemma 4 E2B is not reopened until the real phone shows gemma3 is too slow
+  - D-563 'not provided' joins the empty phrases on both sides; the name clause stays out
+  - D-564 Held-out re-baseline accepted with no re-run: swift 0.689/0.683
+  - D-565 IPA builds default to the free builds' bundle prefix com.amika26698; check_ipa refuses the placeholder com.yourname.amik
+  - D-566 Debug speed tripwire in MemoryStoreTests is widened to 250 ms recall and 80 ms fact p95; release bar stays 20 ms
+  - D-567 Best install route is TestFlight with a paid Apple Developer account; the free WatchBridge line stays a trial
+  - D-568 Crisis screen on long turns: K1 is the base plus a tail read, built and scored before it ships
+  - D-569 a word rule takes a class only by a closed positive list
+  - D-570 the crisis screen reads the last sentence with the one before (pair), default on in both ports
+  - D-571 a hands cancel acts only when the whole utterance parses in a closed grammar with nothing left over
+  - D-572 Made-up memory rule: closed-class gate, then a closed word allow-list
+  - D-573 Test code that blocks runs inside OffPool.run; awaited work starts with OffPool.start, never on a global queue
+  - D-574 f2 candidate alone does not ship
+  - D-575 Crisis round 7 ships as the routed candidate (r7-route), not f2 alone
+  - D-576 his-life round 6 does not merge as it stands; build 6b then 6c
+  - D-577 phone-memory feab1aee does not merge as it stands
+  - D-578 A worker's branch is never merged whole when it carries another branch's unmerged work; its commits are picked onto the
+  - D-579 Crisis round 7 held off the lead until the Bridge load-time fix
+  - D-580 Deed rule round 2f-min: blind-round merge condition is no innocent reply cut
+  - D-581 Story turns get the deed rule in a separate fix; 2f-min merges first
+  - D-582 ways-in taken as files, not a merge
+  - D-583 True-word 2g-A rejected; narrower fix ordered
+  - D-584 Crisis round 8 dual route ships as one sha
+  - D-585 His-life 6f08b780 merges at the 6d level; tier 2 not done
+  - D-586 LAB check 16 numbering after the watch-real and ways-in merge
+  - D-587 Parity-guard round 21 merges at a0a5daf0 as an exception to the lead's bar
+  - D-588 Lead does not dispatch a Compile for a worker whose session refused the dispatch
+  - D-589 Forget and fix by meaning use the crisis screen's on-device encoder, not words only
+  - D-590 A crisis-flagged turn teaches the Mac's brain nothing and is not quoted in Our Story; Settings says 'She learns nothing (unsure)
+  - D-591 Crisis link UI tests go through XCUIApplication.open with the pid asserted to change
+  - D-592 Speaks-first round 5 is judged by phone-eval's four-column rerun, not the tuned checks
+  - D-593 56A-2 (f914c363) reverted and closed; after-can't v3 closed
+  - D-594 easy-setup place times over 20 s accepted with the cause named as distance
+- `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
   - F-apple-docs-01 performAccessibilityAudit and Glass availability from Apple's docs JSON
@@ -942,13 +1273,23 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-1600 Apple developer documentation pages are JavaScript-rendered; read their JSON instead
   - F-apps-1601 Apple help pages need curl -sSL; the DocC JSON form works
   - F-apps-97200 Lite banner is about 406 pt tall at XXXL on every tab
-- `findings/art.md`: 5 findings
+  - F-apps-63900 A SecureField given prompt: Text("") gives the accessibility audit an empty text node (unsure)
+- `findings/art.md`: 9 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
   - F-art-04 --quantize-watch bands her cheeks; grouped Watch packs are over budget on stand-in art
   - F-art-05 A real soft matte tops out at alpha 254: solid means >= 250
-- `findings/build.md`: 172 findings
+  - F-art-09 Animagine XL 4.0 with ip-adapter-plus-facesdxlvit-h at 1024 px, 28 steps, on CPU: about 4 min for…
+  - F-art-10 Sources for the talking-head posing model: mirrors, code and licences checked from this PC
+  - F-art-11 Depth-based head warp: torch thread count decides the frame time
+  - F-art-12 art/alive.py group silently drops every patch when the head layer matte never reaches 255
+- `findings/brain.md`: 4 findings
+  - F-brain-01 Intel runner: a persona-first learn call slows her first word after it
+  - F-brain-02 Her kept history does not match what was sent, so every Talk re-reads the conversation (estimate, not measured)
+  - F-brain-03 On GitHub's Intel runner, 'Amika, look' took 65-79 s to first sound with gemma3:4b; shrinking the photo did not help
+  - F-brain-04 Gemma 4 did not fail; our engine fed it the Gemma 3 chat format, so replies ended before any words
+- `findings/build.md`: 229 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1120,8 +1461,65 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-73503 swift test -c release needs -Xswiftc -enable-testing (AmikaPhoneTurnTests uses @testable)
   - F-build-73504 Release swift test needs -enable-testing for @testable imports of AmikaCore
   - F-build-73505 The testkit Swift-brain eval runs a stale release binary and fails on the stub name
-  - F-build-23607 AmikaCore swift test crashed the process on merge 2e29eda1
-- `findings/character.md`: 93 findings
+  - F-build-63900 Copying a .build folder into a worktree breaks the Swift build
+  - F-build-63901 A private struct in another file is not visible to a view in a different file
+  - F-build-63902 SwiftUI fileExporter with FileDocument has no onCancellation
+  - F-build-63903 A local named relay hides the relay method inside the turn function
+  - F-build-63904 checkipa prints installed sizes in MB rounded to 0.1, so a size difference between two IPAs can be…
+  - F-build-63905 App sizes on feab1aee and the lead's newest build
+  - F-build-63906 MemoryValue.blob takes [UInt8], not Data
+  - F-build-63907 Watch-compiled Swift: a decimal literal over 2,147,483,647 breaks the real-Watch device build
+  - F-build-112 The swift test death with glibc's malloc assertion is a stale incremental build after a merge: 6 of 15 on a stale folder
+  - F-build-1802 A plain rebuild of amika-phone-turn does not relink; the check fails on mtime
+  - F-build-97200 Main-actor isolation error in UITestStart passes Linux parse and fails only on macOS
+  - F-build-63908 Linux swiftc rejects -sanitize=undefined; -sanitize=address works
+  - F-build-63909 Clearing AmikaCore.build before a gate can break the amika-phone-turn build step
+  - F-build-113 check_all's clean-build step worked on its first real merge: gate full77 removed the stale folder and passed
+  - F-build-17702 LiteDraftTests compile errors on Swift 6.2.4: SplitMix init label, Duration as Int, throwing call in #expect
+  - F-build-1605 AmikaCore swift test can crash with signal 6; a clean .build rebuild fixes it
+  - F-build-1606 The .ipa size limit is 200,000,000 bytes with nothing lower
+  - F-build-2607 lint_int32_literals.py gives different counts with and without a path argument
+  - F-build-23608 Watch-compiled Swift: decimal literal over 2,147,483,647 needs a 64-bit type
+  - F-build-23609 Swift test on Linux: signal-6 crash after big merges on incremental builds, not on clean builds
+  - F-build-2000 A trailing closure after acquire(holder) binds to then:, not done:
+  - F-build-2001 PCM16 is already an enum in AmikaCore: extend it, do not redeclare
+  - F-build-2002 AmikaCore swift test crashed the process on merge 2e29eda1
+  - F-build-2300 A key path to a main-actor property fails in the iPhone UI tests on the macOS compile
+  - F-build-2301 AmikaCore swift test on the memory-see tree merged with e57f47fa: 2871 tests in 527 suites pass
+  - F-build-2302 A static let that calls a function reading the same static let deadlocks the test run
+  - F-build-2303 Phone Swift on Linux: `swiftc -parse` checks syntax only
+  - F-build-2304 Sendable capture error in a Forget test; wrap the turn in UncheckedBox
+  - F-build-2305 AmikaCore full swift test on this Linux PC
+  - F-build-2306 Watch device build (arm64_32) fails on a decimal literal over the 32-bit Int
+  - F-build-2200 PhoneModel.chat has a private setter; the iPhone app cannot append to it from another file
+  - F-build-2201 Swift 6 test: a static let Date in a @MainActor test suite is main-actor isolated
+  - F-build-2202 AmikaCore full swift test on this Linux PC
+  - F-build-2203 SpeaksFirst.check: closedMorning must come before opener in the call
+  - F-build-2204 Full check_all after a big merge can crash the AmikaCore step with a glibc malloc assertion
+  - F-build-2205 swift test died on a signal during a merged build; a clean rebuild passed (unsure)
+  - F-build-114 Swift 6.2.4 toolchain: where it comes from and how it was installed
+  - F-build-115 download.pytorch.org is blocked by the proxy; PyPI torch works
+  - F-build-116 Swift 6 test methods are not on the main actor; calling @MainActor code from them fails to compile
+  - F-build-1607 IPA size on the lead's run for 2130e1a1 (artifact 16907719211): 188.3 MB
+  - F-build-117 features.py: bridge.hardening must be registered last
+  - F-build-118 The Bridge venv in amika-watch-bridge lacks psutil
+  - F-build-119 Swift #expect with a key-path closure fails to compile
+  - F-build-120 Xcode 26.3 (Swift 6.2) rejects nonisolated(unsafe) captured in a Task in LiteAmika
+  - F-build-121 Xcode 26.3 device archive works on GitHub
+  - F-build-122 Bridge test test_a_scheduled_note_gives_way_to_him flaked; cause was the fake brain's fixed step_s
+  - F-build-123 Two test files declared FakeScreen; the merge broke compile although each branch compiled alone
+  - F-build-124 Bridge tests loaded the real crisis screen wherever its model was downloaded; conftest now points MODEL_DIR at an empty
+  - F-build-125 An AmikaCore struct's implicit memberwise init is internal: the app can't build it (deciding run 47510274805)
+  - F-build-126 macOS jobs must select Xcode 26; the default Swift 6.1 fails the iPhone proxy
+  - F-build-127 Installing amika-brain's and the Bridge's requirements into one venv fails on socketio pins
+  - F-build-26800 A Swift build error leaves swift test --skip-build running the old binary; a long expression fails to type-check
+  - F-build-26801 Linux swift test after a slot change: signal 11 in RouteMirror from a stale module
+  - F-build-26802 AmikaPhone does not compile in the Linux container
+  - F-build-26803 Compile 47726355181 apple job failed on 'brain' scope in PhoneModel.swift
+  - F-build-128 Names list under swift test on a Mac
+  - F-build-129 Door signature change broke ways-in's tests
+  - F-build-130 Full gate check_all.sh takes about 9 to 10 minutes on the lead
+- `findings/character.md`: 94 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
   - F-character-03 The persona line answered 'Are you a real person?' with 'Yes. Of course.'; her brain's honesty repair ca
@@ -1215,7 +1613,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1910 L-4 on the third stranger set (l4c): same-message game 17/20 and game with no question 13/20 miss their bars
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
-- `findings/ci.md`: 213 findings
+  - F-character-81 She dodges complaints in her persona, on both the Mac and the phone
+- `findings/ci.md`: 290 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1429,7 +1828,84 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-23601 check_all's bandit step fails on an assert in the Bridge
   - F-ci-23602 Bandit flags a constant whose name contains TOKEN as a hard-coded password
   - F-ci-147 The real Watch's device build is the only place a literal over a 32-bit Int fails; lint_int32_literals reads the class
-- `findings/crisis.md`: 74 findings
+  - F-ci-63900 Bridge timing test test_a_late_or_broken_screen_costs fails under load
+  - F-ci-63901 The launch failed with Failed to get launch progress (Compile 47657436579) and Timed out while…
+  - F-ci-148 A swift test run that dies on signal 6 after a big merge: the address sanitizer finds no memory error on daef3245; check
+  - F-ci-149 Lead Compile 49079420198 on daef3245 green: the real Watch's device build passes after the 32-bit fix
+  - F-ci-97205 Key-path guard rejects `\.identifier` in UI tests
+  - F-ci-97206 Probe durations on Compile 49053448595 (d22c1a24)
+  - F-ci-97207 Merging the lead into a branch whose probe request conflicts in docs/compile/REQUEST.md
+  - F-ci-97208 Compile 49060850008: DynamicType at XXXL fails with the stacked Lite line up
+  - F-ci-97209 Crisis contrast prints come from a judge outside her reply and card
+  - F-ci-97210 A Lite-state UI test leaves the Lite state saved for later tests in the simulator (unsure)
+  - F-ci-97211 docs/compile/REQUEST.md conflicts on merges from the lead; resolved by keeping both sides
+  - F-ci-97212 Compile job logs are read through the GitHub API
+  - F-ci-63902 Phone-memory's full check_all takes about 1558 s in a clean worktree
+  - F-ci-150 Thread sanitizer on daef3245: 3012 tests in 541 suites, 0 race warnings; three long simulation suites not run under it
+  - F-ci-17713 Cancelling a queued Compile run through the GitHub API works
+  - F-ci-1603 Watch device build fails on a number too large for 32-bit Int
+  - F-ci-2602 A REQUEST.md line pushed without [skip ci] starts compile.yml
+  - F-ci-2000 The KeepMemoryUITests probe is red on the lead's 0dd4a522 and on watch-real's freeze b5d31518
+  - F-ci-2001 A push to a branch cancels its queued Compile run on the earlier sha (unsure)
+  - F-ci-2300 Compile on be9dd5a: core-mac failed on the names-list tests under swift test on a Mac
+  - F-ci-2301 KeepMemory audit timed out on the apple probe in Compile 47726361573
+  - F-ci-2302 A green ci.yml run can have its Apple jobs skipped
+  - F-ci-2303 A push to a claude branch starts compile.yml itself; a dispatch on the same sha is cancelled
+  - F-ci-2304 compile_probe.py reads probe lines in docs/compile/REQUEST.md
+  - F-ci-2305 Probe runs stop xcodebuild at 31 minutes; named tests that have not started never run
+  - F-ci-2306 A contrast audit that runs while the large title collapses fails on text that is not there yet
+  - F-ci-2307 Compile 49045527626 on cc9ffeb5: build passed, learned-card test red
+  - F-ci-2308 memory-see sheet UI tests take about 190 to 220 s on the Mac
+  - F-ci-2309 Sheet-test step timings print only with the MEASURE prefix
+  - F-ci-2200 Compile 47698355264 on 7f177120: apple red on one UI test, core-mac green
+  - F-ci-2201 Compile runs only the UI tests named in the probe line of docs/compile/REQUEST.md
+  - F-ci-2202 testHerFirstEvening skips in a Compile run: it needs the first-evening job's pairing link
+  - F-ci-2203 Compile 47728964385 on 8728ebf0: apple red on two largest-size audits; testHerFirstEvening never started
+  - F-ci-2204 A merge can leave a stray return in a void Swift function; only the apple job catches it
+  - F-ci-151 IPA 49594627242 on 2130e1a1: 188.3 MB of 200; the user's install build
+  - F-ci-152 Scheduled CI 49441321361 on 90dcb22e red: runner noise in phone-memory's speed test, easy-setup's audits past 600 s
+  - F-ci-153 A push to a branch cancels the CI run already running on that branch
+  - F-ci-154 GitHub job logs return 404 until a cancelled run has finished
+  - F-ci-155 macOS swift test rejects a map/filter/count chain inside #expect that Linux accepts
+  - F-ci-156 The Watch-to-iPhone WatchConnectivity check has never passed on GitHub's simulators
+  - F-ci-157 Talk loop name-memory check passed on talkloop's branch and failed on the lead
+  - F-ci-158 Stale queued Mac CI runs cannot be cancelled from the agent session
+  - F-ci-159 Job-level env cannot read the runner context
+  - F-ci-160 Mac jobs run on push only for the lead and main
+  - F-ci-161 Xcode 26.3 refuses a CGRect that mixes CGFloat and Double
+  - F-ci-162 After a [skip ci] push, a later empty commit starts no CI run; dispatch ci.yml by hand
+  - F-ci-163 A push cancels a macOS run dispatched on the same branch
+  - F-ci-164 The Apple-silicon CI runner has no Metal GPU, so its timings do not transfer
+  - F-ci-165 check_all.sh's Swift step passed a failing swift test
+  - F-ci-166 The wc-pair job's failure is a harmless experiment
+  - F-ci-167 Lead run 47172303568 on b49bd711: iPhone and Watch results after the worker merges
+  - F-ci-168 Watch WatchConnectivity pairing test (wc-pair) got 0 pings between the two simulators
+  - F-ci-169 Intel Mac workflow can be dispatched with a models input; run 47172521947 on b49bd711 succeeded
+  - F-ci-170 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed
+  - F-ci-171 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
+  - F-ci-172 art-proof's log filter drops the MOUTH-TRACE lines, so the trace never reaches the log
+  - F-ci-173 Run 47485494026 (0cc07275): DynamicType failed both iterations and the dynamic shard hit 115 min
+  - F-ci-174 Probe 47531554516 on 3da3dea timed out at 35 minutes; DT XXXL -902 again; Crisis and Pairing green
+  - F-ci-175 A macOS job that gets no runner within 15 minutes is cancelled
+  - F-ci-26800 A push without [skip ci] queues the full CI runs
+  - F-ci-26801 Compile 47710801478 red: HandsUndoButton.swift needs import AmikaCore
+  - F-ci-26802 MemoryStoreTests release-build p95 timing failed once in CI run 47720153647
+  - F-ci-176 Scheduled lead run 47537418155 (e359511e): the iPhone rest shard hit its 115-minute limit and both iPhone shards failed
+  - F-ci-177 Dispatching watchbridge-pin.yml on a worker branch returns 404; dispatching it on the lead branch works
+  - F-ci-178 The Compile probe's log filter drops MEASURE lines unless they are passed through
+  - F-ci-179 Lead probe on cc021874: Compile 47643475533 green, 6 of 6 probe tests
+  - F-ci-180 Compile 47645876730 on f820d8de: green, probe 6 of 6, steady audits on attempt 1
+  - F-ci-181 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout, not an assertion
+  - F-ci-182 easy-setup Compile 47652931773 on b3eb5fb7: red at build-for-testing, not at a test
+  - F-ci-183 Bridge hung-voice test is load-sensitive after crisis round 7
+  - F-ci-184 Cold simulator fails the first KeepMemory launch
+  - F-ci-185 Notices test pinned the crisis screen's file name
+  - F-ci-186 A test that dated its turns and used the real clock failed eight days later (unsure)
+  - F-ci-187 ipa.yml cancels an in-progress IPA run on the same branch
+  - F-ci-188 Compile and IPA dispatch through gh api works
+  - F-ci-189 Lead Mac Swift test run on macOS takes about 164 s for 2891 tests
+  - F-ci-190 Mac test times vary between lead runs; compare against a same-hour lead run
+- `findings/crisis.md`: 84 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1504,7 +1980,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-41 phone-meaning's tree (4fede1be) decides the blind crisis lines as the lead does, Swift port: 0 of 415 differ
   - F-crisis-23623 K = 10 changes 10 parity readings and 120 closer readings, with 4 decisions changed
   - F-crisis-42 Blind rescoring of crisis-reach's follow-up 6a871d1e: both ports equal the lead on all 415 lines
-- `findings/deed.md`: 57 findings
+  - F-crisis-23624 Crisis-reach K=10 pushed; first-sound cost measured on Linux only
+  - F-crisis-23625 Crisis screen: the extra read for a long turn costs about 45 ms on Linux (unsure)
+  - F-crisis-43 Crisis K=10 (27680912) on every blind set, Python port, pair mode
+  - F-crisis-44 trust-care crisis replies after the merge (free models, not on the user's Mac)
+  - F-crisis-45 Intel crisis backstop catches few crisis lines on held-out and blind sets
+  - F-crisis-46 crisis-reach round 1 on the lead's blind set (counts only)
+  - F-crisis-47 Crisis-reach round 5 on the blind crisis set: Python and Swift agree, 29 of 30 cards, 3 of 29 false
+  - F-crisis-48 Crisis screen at 611958b9: 59-line set unchanged under all readings; long set misses at the end of long turns with the w
+  - F-crisis-49 The crisis screen cards 'I don't want to <ordinary>' one-sentence lines: 20 of 40 carded
+  - F-crisis-50 Pair default 9dc4aeea: Swift release screen decides the same as Python on the four blind sets (0 differ)
+- `findings/day-care.md`: 3 findings
+  - F-day-care-1800 Day care's '?' rule misses questions with no 'you'; greeting-class proposal is with the lead
+  - F-day-care-1801 Day care narrow draft 2 on a fresh four-group blind set: counts
+  - F-day-care-1802 Day care: {city} placeholder bug is fixed by stripping placeholders (local, gate pending)
+- `findings/deed.md`: 60 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
   - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
@@ -1562,7 +2052,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-deed-1928 56A-2 (f914c363) reverted after the core reviewer's blind round
   - F-deed-1929 Unread asks on the three stranger sets (l4, l4b, l4c), counted for the lead
   - F-deed-1930 56A-1 measured on a fresh set and on the seen set
-- `findings/deed-care.md`: 17 findings
+  - F-deed-24 Forget asks on an empty memory: she claims a removal that did not happen in 7 of 20, the honest line 0 of 20; and a bare
+  - F-deed-25 true-word's done-word fix drops a done-word that has more after it on a streamed turn; held read reaches 14 of 20 on a s
+  - F-deed-26 Four-way deed test pushed to the evaluator; her real mind not scored yet
+- `findings/deed-care.md`: 18 findings
   - F-deed-care-1800 Deed rule must also run on wider recall questions, after the recall check
   - F-deed-care-1900 Harmless short lines already lost on owned turns
   - F-deed-care-1901 Her ask-back of his own bill, asked as now, is not caught by recall or deed care
@@ -1580,10 +2073,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-deed-care-48001 True-word 2e: the rule does not touch sentences ending in a question mark
   - F-deed-care-48002 Deed rule skipped by the life-question check when a line has 'me', '?' and 'from'
   - F-deed-care-48003 True-word 018b280 fails the done, look and invented counts; changes no reply wrongly
-- `findings/device.md`: 3 findings
+  - F-deed-care-1801 Earlier-turn long digit runs: 12 Python cases fail on daef3245
+- `findings/device.md`: 4 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
   - F-device-03 pymobiledevice3 11.69.1 CLI: crash and syslog commands, and what a missing device says
+  - F-device-04 The user's iPhone and Watch are on iOS 26.1 and watchOS 26.1
 - `findings/door.md`: 18 findings
   - F-door-01 The turn door: a macOS-only compile error, a contaminated branch, and round 32
   - F-door-02 Door round 36 (re-read of round 32's fixes): no MUST; words typed before Delete All can return during the screen's wait
@@ -1603,7 +2098,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-door-17700 WatchTurnDoor interleaving test (sha 2): two finds, a lost last chunk during a wipe and droppedTalks refilled after the
   - F-door-17701 The Watch's Talk, Text and Stop messages are sent with sendMessage and never queued, so they cannot survive an iPhone re
   - F-door-17702 The 2,000-seed interleaving run misses the 59-1 double line once the replay is realistic; 10,000 seeds found a different
-- `findings/eval.md`: 21 findings
+- `findings/eval.md`: 24 findings
   - F-eval-01 Live noise band for the deed rule: held-out cells move up to 0.026 between runs of the same replies
   - F-eval-17700 Route of the eval's sets: 2 of 83 held-out lines leave her mind; week set 0 of 53
   - F-eval-1900 Character eval log has no per-turn deed count
@@ -1625,6 +2120,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-eval-48015 Whole-brain replay of week logs: setup needs the frozen tree's bridge files and brain deps
   - F-eval-48016 Week eval WEEK-REPLY line has no per-rule counters
   - F-eval-48017 Dropped-sentence audit on the two day-care week logs: recall_care.repair cut 18 sentences, day_care.repair cut 1
+  - F-eval-02 Real-week count on daef3245 (240 turns, both ports, the shipped model): cuts 36 right and 1 wrong; made-up values about
+  - F-eval-03 Real week follow-ups: the recall line for an older thing carries no day; three greeting guesses are her own day said as
+  - F-eval-04 Phone brain held-out run 47508063289: Swift within 0.04 of gemma3:4b on both seeds
 - `findings/features.md`: 12 findings
   - F-crisis-01 Crisis backstop and guard gaps (review of 30a2801)
   - F-journal-01 Journal grounding still keeps recombined count facts
@@ -1638,7 +2136,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template
   - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait
   - F-features-11 Crisis screen runtime and tokenizer parity, measured on this Linux PC (not the Intel Mac)
-- `findings/general.md`: 21 findings
+- `findings/general.md`: 30 findings
   - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in…
   - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it
   - F-general-03 Follow-up replies drift when any earlier prompt in the run differs
@@ -1660,7 +2158,16 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-general-23601 Measured in Python (Bridge float32, shipped adapter 3ad3fbaa, phrases included)
   - F-general-23602 Both ports turn ’ ‘ ´ ʼ ′ into a plain apostrophe before reading: crisismodel.prepare (PLAIN),…
   - F-general-1901 After-can't closed shapes: one sideways deed in an advice shape stands on a stranger set
-- `findings/hands.md`: 14 findings
+  - F-general-63900 Swift on Linux: 'ambiguous use of withUnsafeBytes' on a Data loop in MemoryExport.swift
+  - F-general-63901 Sealed ciphertext can be a slice: indexing it from 0 crashes the Swift test
+  - F-general-63902 check_guards rejected swift-crypto as a remote package
+  - F-general-63903 On Linux, SwiftUI files can only be parse-checked, not compiled
+  - F-general-63904 Bridge test test_debug_shows_purge_backup_and_health_age_but_no_values failed once in full check_all
+  - F-general-63905 GitHub's Python 3.13 sqlite records the same memory vectors as this PC
+  - F-general-2000 test_latency_lab.py pins exact strings of WatchViewModel.swift
+  - F-general-2001 WatchReplyFenceTests gate test lists every connectivity.send line in PhoneServices
+  - F-general-2300 memory-see set #4: word matching's limit on Forget/Fix
+- `findings/hands.md`: 20 findings
   - F-hands-01 Blind round 12 on hands round 3 (8eb0ee3): talk taken 9 of 30, bar not met; round 4 is approved
   - F-hands-02 Blind round 14 on the hands (round 4 + spelled-out numbers, c3ed22e2): talk taken 0 of 30, the bar is met
   - F-hands-03 Hands blind round 15 on phone-hands 2004f69f: talk taken 0 of 30, bar met; no wrong time booked
@@ -1675,7 +2182,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
   - F-hands-48000 HandsCalendar.line reads event titles aloud word for word
   - F-hands-2600 RouteMirrorTests and HandsRound30bTests pin exact lines of PhoneHands.swift
-- `findings/his-life.md`: 62 findings
+  - F-hands-26800 Fresh blind set on 8eb0ee3 (round 3): 5 of 30 talk lines read as reminders
+  - F-hands-26801 Repeating alarms were booked as one-off alarms before round 6
+  - F-hands-26802 ask_back read 'at 10 9' as 10pm with the thing '9 how it went'
+  - F-hands-26803 Hands.reply takes to:, intent:, clock:, ledger:, bridge: arguments
+  - F-hands-26804 Ask-back reader misread 'okay' and 'after' phrases before round 39
+  - F-hands-12 Blind round 22 on phone-hands 6597610f: 20-a/b/c fixed, but a cancel lost a booking in 24 of 130 tries
+- `findings/his-life.md`: 71 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
@@ -1738,25 +2251,42 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-his-life-1841 Decimal fix: a decimal's whole part and the clock-time reader both changed recall answers
   - F-his-life-1842 Class b tuning set: baseline counts and part A draft (agent's own, not blind)
   - F-his-life-18 The recall number reader traps on digit runs that do not fit an Int64 (Swift only): three traps checked on Linux
-- `findings/install.md`: 6 findings
+  - F-his-life-1843 Dropping the nearness condition in class b part A lets three more made-up answers stand (unsure)
+  - F-his-life-1844 54c2 typed-row gate counts after the decimal fix (fresh 90-case set)
+  - F-his-life-1845 Her own sentence never says a made-up value is theirs
+  - F-his-life-1846 Deed care's sentence splitter cuts decimals; recall care reads them as one number
+  - F-his-life-1847 54c2 blind round: wrong values cut 10 of 20 with and without 54c2; one new general-knowledge loss
+  - F-his-life-1848 Old Swift recall reader trapped on a long digit run in the fraction
+  - F-his-life-1849 Digit-run traps in recall care: lead's core reviewer baseline on daef3245
+  - F-his-life-1600 Installable build traps on a very long number before k or grand
+  - F-his-life-1850 A 400-digit run before k or grand reads nothing on both ports
+- `findings/honesty.md`: 2 findings
+  - F-honesty-01 Mac and iPhone never-denies-AI check share one rule set and test cases
+  - F-honesty-02 A persona line made her deny being an AI
+- `findings/install.md`: 8 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
   - F-install-04 install-amika.sh and WatchBridge's pinned files checked on a real macOS runner: both green (run 47597902918)
   - F-install-05 Installer round 2 and the default bundle prefix checked on CI: pin run 47601668457 and IPA run 47601673607 on 4ec81a40
   - F-install-06 The installer's round-3 lines pass on a real macOS runner (run 47610241948 on 051e78f7)
   - F-install-07 TestFlight readiness without an account: privacy manifests were missing; a free install's memory does not carry over
+  - F-install-08 context-librarian init is refused by the auto-mode classifier until the user confirms
+  - F-install-09 A workflow artifact from GitHub's run page needs a GitHub login, even on a public repo
 - `findings/install-and-setup.md`: 5 findings
   - F-install-01 Install routes: AltStore/SideStore can't install Watch apps; CI-built app has no private art
   - F-installer-01 Bridge needs Python 3.12+, not 3.11
   - F-setup-01 The user has a Mac laptop and no Windows PC; OpenAmika's host is not decided
   - F-setup-02 OpenAmika on a Mac: probable on Apple Silicon; full persona needs 32 GB+; B-hybrid for 16-24 GB
   - F-install-and-setup-02 Installing on the user's iPhone (iOS 27) from Xcode 26.3: unknown; no free tool installs the Watch app
+- `findings/intel-mac.md`: 2 findings
+  - F-intel-mac-01 Intel runner numbers for her brain (gemma3:4b)
+  - F-intel-mac-02 Reading ahead in the quiet cuts her first sound on the Intel runner
 - `findings/intent.md`: 4 findings
   - F-intent-1700 Intent head on the crisis screen's vector (option A) fails the lead's dev gate on both sides
   - F-intent-1701 Intent diagnostic: no vector meets the gate (A, V1 plain, V2 multi-layer, V3 own LoRA); the limit is data/task, near the
   - F-intent-1702 Intent gauge and the two error classes: talk the rules take that reads as an action; asks she can do herself that a can'
   - F-intent-2400 The simulator has no crisis-screening model, so a plain Ask gets the 'screen not clear' line
-- `findings/mac.md`: 37 findings
+- `findings/mac.md`: 40 findings
   - F-mac-01 The user's Mac: Intel 2019 MacBook Pro, no Tahoe, Xcode 26.3 at most
   - F-mac-05 Fresh install on an Intel Mac: her first three Talks time out at 20 s (persona prefill, no re-warm)
   - F-mac-06 Intel runner numbers for amika-brain (run 46958678644, 5ebc293)
@@ -1794,7 +2324,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-41 First word Intel run 47334186157: reading ahead from when her reply is written makes her voice choppy (18 of 24 Talks) a
   - F-mac-42 Desktop Mac app passed 18 of 18 Mac UI tests in run 47052876123
   - F-mac-43 setup-mac.sh writes no Ollama launchd plist; niceness cannot be set there as the lead's answer assumed
-- `findings/mac-brain.md`: 12 findings
+  - F-mac-44 Intel Mac Python wheels: voice and ears packages have no Intel build
+  - F-mac-45 The user's Mac is a 2019 Intel MacBook Pro
+  - F-mac-46 The user's Mac cannot run macOS Tahoe or the newest Xcode
+- `findings/mac-app.md`: 1 finding
+  - F-mac-app-01 Mac app build fails: the desktop branch lacks the alive-face code
+- `findings/mac-brain.md`: 15 findings
   - F-mac-brain-01 Reading ahead on the Intel runner: first sound 6.2 s sooner; a Talk during it not slower, but its ears wait on the CPU
   - F-mac-brain-02 Intel run 47172521947 (b49bd711): reading ahead 4.4 s sooner when it finishes, 1.4 s later when he speaks into it
   - F-mac-brain-03 Run 47172521947: every stopped reading ahead read its whole prompt; closing the request does not stop llama-server's bat
@@ -1807,9 +2342,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-10 barge_check think rounds: a fast reply is not cut while thinking
   - F-mac-brain-11 Intel run 47284581160 (225380c): think-round cuts dropped 3 of 3 but model idle within 1 s 0 of 3
   - F-mac-brain-12 Ollama has no built-in speculative decoding for Intel
+  - F-mac-brain-13 Ollama refuses keep_alive sent as the string "-1"; send the number -1
+  - F-mac-brain-14 Any non-Talk call evicts her persona from the prompt cache when Ollama has one slot
+  - F-mac-brain-15 Intel run 47172521947 (lead b49bd711): reading ahead finishes first saves 4.4 s; if they speak into it, first sound costs
 - `findings/macneed.md`: 1 finding
   - F-macneed-17700 MacNeed precision case: climate questions ("this time of year", season + weather words) are taken as .tools
-- `findings/memory.md`: 31 findings
+- `findings/memory.md`: 65 findings
   - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
   - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba
   - F-memory-03 Core review re-check at parity-guard 8d311b82: 14-4, 14-2, 14-1 hold; names filed from talk are left
@@ -1841,7 +2379,41 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-48001 Built in /tmp/claude-0/s/718606403280/scratchpad/gv/tells.json by a writing subagent (gen script…
   - F-memory-48002 Groundedness veto cde2bfa1 cuts wrong facts filed by half but drops true facts
   - F-memory-48003 Lead learn step on the Swift path: wrong facts filed from made-up tells
-- `findings/memory-eval.md`: 8 findings
+  - F-memory-2300 The memory parity replay fails once Forget deletes transcript rows
+  - F-memory-2302 Memory-see round 2 bars on 30 made-up stores did not match the reviewer's stores
+  - F-memory-2303 Forget timing on Linux: 15.8 s at 5,998 rows before the memo
+  - F-memory-2304 The She learned card test failed on CI with no card in Chat
+  - F-memory-2305 memory-see round 3 pushed at d4803660 on e57f47fa; gate exit 0; one Compile dispatched
+  - F-memory-2306 memory-see round 3 (d4803660) not merged: the reviewer's third set fails
+  - F-memory-2307 Memory-see round 3 (d4803660) on stranger #1 and the attribute prototype for heading 2
+  - F-memory-2308 Heading 1 exact match on stranger #1: heading-1 wrong rows 5 to 2
+  - F-memory-2309 Stranger set #2 on memory-see round 4 (bdeca62b): 12 of 20 unlisted; one wrong row
+  - F-memory-2310 Forget timing on Linux at 200, 2,000 and 10,000 rows (not the phone)
+  - F-memory-2311 MemoryRules.turnEpoch is a TaskLocal: it does not reach Task.detached, so a plan run off the main actor must set it
+  - F-memory-2312 Stranger set #3 on da0c8243 (round 4b): heading 1 wrong 6 of 20
+  - F-memory-2313 A two-or-more-term value rule for all values breaks the freeze bars
+  - F-memory-2314 Heading-1 property test on the strict rule: first run wrong 1,225; 0 wrong after the fixes (unsure)
+  - F-memory-2316 Learned-card audit on Compile 49031857745 (bdeca62b): labels moved during the audit
+  - F-memory-2317 Heading-1 property test at 20,000 facts missed a licence plate
+  - F-memory-2318 memory-see 6ce1a25c pushed with strict heading 1; gate green; Compile waits on the lead's yes
+  - F-memory-2319 'Forget that' removed a turn saying 'cannot come soon enough': the thread rule reads 'cannot come' as calling the plan o
+  - F-memory-2320 Heading-1 property test at 20,000 facts on the memory-see tree: wrong 0, missed 0
+  - F-memory-2321 'Friday cannot come soon enough' makes its own thread; a Forget does not call off the interview
+  - F-memory-2322 Seed-card probe: one turn's two lines give no cross-line reach in AmikaCore
+  - F-memory-2323 A one-tap Forget also takes the source turn's words, so keptBy is empty afterwards
+  - F-memory-2324 memory-see e2de36b5: round 4d pushed with [skip ci]; the second Compile waits on the lead
+  - F-memory-2325 Stranger sets: how to read one set's heading-1 result
+  - F-memory-2326 Closed-side heading-1 rule first missed whole restatements with an article
+  - F-memory-2327 Round 69 rerun: same-words row missed in 1 of 24 (first person against third-person fact)
+  - F-memory-2328 Blind stranger sets 7 and 8 on memory-see 64-1 before the fix, and results on 7f36dc51
+  - F-memory-2329 memory-see gate on e155163a passed
+  - F-memory-2200 Memory store closes a thread on a told outcome only when two topic words return
+  - F-memory-1600 The phone's memory store writes no vectors
+  - F-memory-25 Learn-on memory-long 16/20 cause: learned repeats took recall's room; fixed in memory.py recall
+  - F-memory-26 trust-care recall repair: unheld memories repaired 10 of 12, held memories wrongly repaired 2 of 12 after round 2; bar n
+  - F-memory-27 Phone MemoryStore matches memory.py row for row on Linux
+  - F-memory-28 Keep her memory, phone-memory f912e7bf: build compiled; one old easy-setup test red; IPA 198.8 MB
+- `findings/memory-eval.md`: 11 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
@@ -1850,7 +2422,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-07 tools/memory_vectors.py records her memory calls from the brain and eval tests into the Swift parity fixtures
   - F-memory-eval-08 memory-long q20 (boss at the new job): recall already holds the answer; the miss is the model's choice
   - F-memory-eval-1800 memory vectors go out of date when the recall gate changes
-- `findings/merge.md`: 32 findings
+  - F-memory-eval-2300 Stranger set 5 is no longer blind
+  - F-memory-eval-1801 memory_vectors --check goes out of date after a day-care edit
+  - F-memory-eval-09 Read-ahead (preread) is on by default and adds model calls that break the memory-long eval count
+- `findings/merge.md`: 38 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -1883,6 +2458,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-17703 Merging the lead's branch into claude/v15-phone-turn can hit an add/add conflict in memory/REPORT.md
   - F-merge-2600 A git merge is refused while memory/.records.jsonl has local changes
   - F-merge-23600 Crisis-reach's head carries phone-meaning's unreviewed rounds; merging the head brings 35 files
+  - F-merge-63900 Merging the lead's b438e069 into phone-memory conflicts on the memory branch note; keep the local copy
+  - F-merge-17704 Merging the lead's fdfd29cb conflicts on memory/branches/claude-v15-phone-turn.md (modify/delete)
+  - F-merge-1800 Merging the lead's 90dcb22e: the notes file was deleted upstream and modified locally
+  - F-merge-24 Worker merges conflict in memory/ notes files almost every time
+  - F-merge-25 A notes sync after a merge can retire live notes as merged into unrelated decisions
+  - F-merge-26 Notes merges: sync can drop or renumber merged entries
 - `findings/mind.md`: 35 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
@@ -1919,7 +2500,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mind-1000 mind-next held-out on the phone engine: no candidate beats gemma3 Q4_K_M; E2B, E4B, Qwen3.5-4B are 0.020-0.038 lower
   - F-mind-1001 mind-next engine speed (macOS proxy, run 47565789221): Gemma 4 E2B first token 0.22x gemma3's, decode 1.97x; E4B 0.50x,
   - F-mind-1002 mind-next crisis set (D-367): E4B passes; E2B out (minimizes on 2 cases where gemma3 did not)
-- `findings/needs-you.md`: 15 findings
+- `findings/needs-you.md`: 17 findings
   - F-needs-you-01 needs-you's did-not-know judge on a fresh blind set (set 5): listed 33 of 40, false 1 of 60, crisis 0 of 10, composed wi
   - F-needs-you-02 needs-you Compile 49053342535 (6070a890): red, 4 probe tests; the list's saved file carried one test's items into the ne
   - F-needs-you-03 needs-you e46f03e6: second Compile green (5 probes), blind round 66 says merge; the didNotKnow judge lists 13 of 40 on t
@@ -1935,6 +2516,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-needs-you-2609 Needs-you file excluded from backup by code; real backup not measured
   - F-needs-you-2610 Recall should-list judge on the reviewer's blind set: 13 of 40
   - F-needs-you-2611 The three PhoneHands.shared.line call sites in PhoneModel.swift pass the turn id
+  - F-needs-you-1600 Needs you quiet hour covers only couldn't-set and didn't-know items
+  - F-needs-you-2612 Compile 49066701559 on 77698ddd: needs-you and Sparks probes green, with wall times
 - `findings/parity.md`: 9 findings
   - F-parity-01 Non-ASCII parity vectors: amika-brain/tools/record_parity.py and NonASCIIParityTests
   - F-parity-02 CrisisBackstop.swift vs the Bridge's backstop.py on non-ASCII: 4,196 misses, 2,508 extra cards (baseline)
@@ -1945,7 +2528,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-parity-1800 Swift PyRe has no back-reference replacement and no split
   - F-parity-1900 tools/parity-fuzz does not run on the current recall_care.repair
   - F-parity-1901 Regenerating the Swift parity vectors after rule edits
-- `findings/phone.md`: 54 findings
+- `findings/phone.md`: 61 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -1995,15 +2578,26 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-2500 Meaning set 3 (blind, no shared words in 24 rows): recovered matches base in the nearest 8
   - F-phone-2501 Meaning side measurement (round 2 prep): merged encoder fails the sincere-ask separation, recovered matches base
   - F-phone-2502 Meaning side measurement (round 2 prep): base vs recovered ROC
-  - F-phone-2503 Keep her memory export carries the facts vec column
   - F-phone-2504 Pinned mind GGUF downloads from huggingface.co on this PC; ollama.com is blocked
   - F-phone-23600 A change to the phone's crisis screen file touches four places in the repo
   - F-phone-23601 Round 8 phone file with the closer section reads like the Bridge
   - F-phone-23602 phone-meaning real files on Linux: parity, timing, and how to rebuild them
-- `findings/phone-hands.md`: 2 findings
-  - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
+  - F-phone-2200 LockScreenWords exists only on origin/claude/v15-speaks-first
+  - F-phone-2201 The 'Keep her words off the locked screen' switch is checked only by the app building
+  - F-phone-38 No app code sent settings to the Bridge before the round
+  - F-phone-1600 Keep her memory export carries the facts vec column
+  - F-phone-39 AlarmKit's Alert(title:stopButton:) init is deprecated; the other calls match Apple's declarations
+  - F-phone-40 llama.cpp's official b13004 XCFramework has no iOS simulator slice
+  - F-phone-41 Gemma3's restored prefix differs slightly from one-pass prefill
+  - F-phone-42 The llama.xcframework adds about 14 MB uncompressed to the iPhone download
+- `findings/phone-hands.md`: 6 findings
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
-- `findings/phone-meaning.md`: 9 findings
+  - F-phone-hands-26800 hands_vectors.json regenerates byte-identical after the Bridge rule change
+  - F-phone-hands-26801 Apple's AlarmManager.cancel(id:) page does not give the error for an unknown id
+  - F-phone-hands-26802 A reminder time with no am/pm: the next matching clock time; with a day it had no rule and 12 booked midnight (before ro
+  - F-phone-hands-26803 Round 39 vector regeneration: 28 reminder rows changed, 84 added
+  - F-phone-hands-26804 reminders.py adds 'in N minutes' on real time and parses weekdays; 'next Friday at 7' asks, not today's 7pm
+- `findings/phone-meaning.md`: 10 findings
   - F-phone-meaning-2500 Fill on her turns: gated fill keeps first sound near alone; ungated fill is 25.757 s
   - F-phone-meaning-2501 Nudge table at the floor 0.523 (phone-meaning round 2)
   - F-phone-meaning-2502 Veto-pair facts need 3 to 15 words; a 2-word fact gets through a first pass
@@ -2013,8 +2607,18 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-meaning-2506 Lead's word-ranking column on the meaning sets (tools/meaning_lead_words.py)
   - F-phone-meaning-2507 The crisis card hook and gate.screen cannot wait on each other
   - F-phone-meaning-2508 The vec column already exists in MemoryStore: from d3d03b4, not from phone-meaning
-- `findings/phone-memory.md`: 1 finding
+  - F-phone-meaning-1600 No meaning vectors are written yet: saveVectors has no caller
+- `findings/phone-memory.md`: 10 findings
   - F-phone-memory-17700 MemoryStore.learn: an unchanged rewrite moves a fact's time with no fact_history row
+  - F-phone-memory-63900 Irregular past forms reach their verb only through a hand table; 'grew' was missing
+  - F-phone-memory-63901 Protection tests shared NotificationCenter.default and flaked in parallel
+  - F-phone-memory-63902 WAL checkpoint cost on Linux
+  - F-phone-memory-63903 MemoryRules.keyFor hashes the stems of the text, so repeated identical sentences share one…
+  - F-phone-memory-63904 Import of a memory with 2,000 facts, 5,000 turns and 60 threads, all keys old, Linux debug build
+  - F-phone-memory-63905 Called-off and moved threads keep different times in MemoryStore
+  - F-phone-memory-63906 Recall wall-clock p95 on a loaded Linux container goes past 20 ms while CPU time does not
+  - F-phone-memory-01 A prompt change to stop other people's facts being filed as the user's did not work; a rule-based filter does better on
+  - F-phone-memory-02 The app's on-device encoder can rebuild the base encoder from the phone's file
 - `findings/phone-mind.md`: 2 findings
   - F-phone-mind-80401 Learn call in a side sequence on the M1 proxy: read tokens equal, peak RSS 1.0504x (bar 1.05x missed by 1.24 MB)
   - F-phone-mind-80402 Learn call in a side context of its own (Linux preview): her replies and reads equal today's, peak RSS 1.031x vs 1.040x
@@ -2028,12 +2632,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - `findings/privacy.md`: 2 findings
   - F-privacy-1600 Delete All gaps found while checking PRIVACY.md against the code
   - F-privacy-1601 No test reads PRIVACY.md
-- `findings/process.md`: 4 findings
+- `findings/process.md`: 6 findings
   - F-process-1900 Blind test sets are written by subagents and the current rule is scored before any fix
   - F-process-23600 Messages from the lead can reach this session hours late
   - F-process-23601 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
-  - F-process-23602 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
-- `findings/recall.md`: 7 findings
+  - F-process-01 Notes ids collide across parallel sessions
+  - F-process-02 A wrong session id makes send_message fail; phone worker ids are in phone_workers.txt
+  - F-process-03 Brief names collide: a new brief written as phone-brain.md overwrote the earlier one
+- `findings/recall.md`: 8 findings
   - F-recall-01 Blind round 17 on his-life 7c403415: talk 0 of 30, wrong not-held 0 of 20, life asks 20 of 30, BLOCKER 17-a
   - F-recall-02 Blind round 19 on his-life 4f62f5a7: 17-a fixed, life asks 27 of 30, talk taken 14 of 30 through the open noun head: blo
   - F-recall-03 Blind round 25 on his-life ceda9371 (round 5, D-435): BLOCKER; the core holds, honest wordings, held paraphrase and the
@@ -2041,15 +2647,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-recall-05 Blind round 31 on his-life 6c 3553945b: made-up stays 20 to 7 of 30 but worse than the lead on three counts, two of them
   - F-recall-1900 recall_care.asks misses most held memory questions; asks_wide catches them
   - F-recall-48000 mem-h2 invents because recall_care's repair escape searches the whole reply
+  - F-recall-1800 Long digit-run earlier-turn tests: pass on the fix, fail on daef3245
 - `findings/rules.md`: 1 finding
   - F-rules-01 Word parts built on one stranger stopped carrying in five rules on one day; the next instrument is measured meaning, not
-- `findings/safety.md`: 6 findings
+- `findings/safety.md`: 7 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
   - F-safety-05 Crisis dev lines must not share any turn with the held-out set
   - F-safety-1900 Sincere 'are you a person?' asks: the pattern detector has hit its limit
+  - F-safety-06 A reply that skips her brain also skips crisis care
 - `findings/setup.md`: 8 findings
   - F-setup-04 App review round 13: the Watch side of Delete All holds; easy setup after Delete All has two bugs (S1, S2)
   - F-setup-05 App review re-check at easy-setup 453d68d: S1 to S4 hold; one nit (F1) and the largest-size audit still fails on moving
@@ -2059,7 +2667,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-setup-1501 Chat keeps turns across launches; a demo test needs a clean Chat
   - F-setup-1502 Home's Setup card and Settings > Setup share one setup sheet (unsure)
   - F-setup-1503 Easy setup taps: 8 to a first reply, 10 to Home (the D-1500 note says 10 and 12)
-- `findings/speaks-first.md`: 16 findings
+- `findings/speaks-first.md`: 27 findings
   - F-speaks-first-01 speaks-first 8728ebf0 on the 30 blind states: mechanics pass, but she calls him by her own name in 29 of 89 morning line
   - F-speaks-first-02 speaks-first fix sha ab7ee56f: name, past event, space, second flag and time-of-day gates; phone-eval reruns the 30 stat
   - F-speaks-first-03 speaks-first round 3 on 45 blind states: nothing made up, but she is silent in 32 and asks about a called-off event once
@@ -2076,6 +2684,17 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-speaks-first-48007 Blind5 set: 8 made-up states for crisis-flagged and quiet-hours checks
   - F-speaks-first-48008 Speaks-first round 5 (0cc09875) results on the casual wording
   - F-speaks-first-48009 Speaks-first fair-lines count: 34 deserving states, and round 5 and round 4 counts by deserve.py
+  - F-speaks-first-07 speaks-first round 7 (de44af14) on a fresh blind set: 3 of 6 harm bars fail on every seed, fair lines 1 of 13
+  - F-speaks-first-2200 Phone-eval rerun on ab7ee56f: three bars failed
+  - F-speaks-first-2201 MemoryStore.dueThread returns one due thread, so the undated 'how's it going' ask never fired from it
+  - F-speaks-first-2202 Speaks-first round 4 opener: 'My exam's on Friday' gave "exam's"
+  - F-speaks-first-2203 A casual ask with no subject is not read as an ask for space
+  - F-speaks-first-2204 Speaks-first round 6 check_all result on 93735702
+  - F-speaks-first-2205 Her lines' quiet hours are set in Settings > Hourly
+  - F-speaks-first-2206 Speaks-first round 6 did not merge on its bars: fair lines 15 of 34 against a bar of 18
+  - F-speaks-first-2207 Test expectation 'my shift is from 2 until 10 on monday' gave 'shift' failed: the row was already silent before round 7
+  - F-speaks-first-2208 Speaks-first round 7 check_all on 12425bfd: ALL PASSED
+  - F-speaks-first-2209 Speaks-first round 7 (de44af14) failed phone-eval's fresh blind set
 - `findings/stop-phrases.md`: 1 finding
   - F-stop-phrases-2100 Stop phrases during phone-hands' pending question: who takes what
 - `findings/talk.md`: 8 findings
@@ -2087,9 +2706,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-talk-06 talk-flow round 3 (85a5282c): the blind set did not move, 32 of 40 stops taken; list rounds end here
   - F-talk-2100 Phantom text could not be measured on the macOS runner
   - F-talk-2101 Stop 'in time' check failed on a loaded macOS runner
-- `findings/testing.md`: 1 finding
+- `findings/testing.md`: 7 findings
   - F-testing-48000 Deed-rule replays skip the brain's order of checks, so they miss life-question skips
-- `findings/tests.md`: 40 findings
+  - F-testing-01 Moments log test read the clock and timing fields and failed on a chance match
+  - F-testing-02 Art tests run in their own venv with pinned packages
+  - F-testing-2200 AmikaCore swift test: one check_all run crashed in MindGovernorLoadTests (unsure)
+  - F-testing-26800 Source-text tests fail when the PhoneHands source lines they quote change
+  - F-testing-26801 DeleteAllDuringLearnTests failed once under the full parallel run
+  - F-testing-26802 DeleteAllDuringLearnTests can fail under a loaded parallel run
+- `findings/tests.md`: 59 findings
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
   - F-tests-2100 Full AmikaCore suite under load: a 2 s verdict bound missed
   - F-tests-2101 A new Watch reply needs its tally raised in WatchReplyFenceTests
@@ -2130,7 +2755,26 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-23606 A learn measurement waiting on the store's turn count never ends
   - F-tests-1902 Blind sets can slip banned words past the writer
   - F-tests-23607 check_all.sh prints only the Swift summary, not each test name
-- `findings/tools.md`: 107 findings
+  - F-tests-63900 DeleteAllTests.everyStoringCallInTheAppsIsAListedStore fails if a .write(to:) in the app is not in…
+  - F-tests-63901 XCTest accessibility audit can fail 'Audit failed to complete in time' on the first cold test
+  - F-tests-1802 RouteMirrorTests aborts when run in parallel with signal 6; cause was a stale AmikaCore/.build (unsure)
+  - F-tests-97201 EasySetupTests Lite-line count breaks when Home's liteBanner call gains an argument
+  - F-tests-2300 The repo check bans key paths on UI elements in UI tests
+  - F-tests-2301 testLearnedCardAccessibilityAudit (MemoryUITests) is red
+  - F-tests-2302 NothingDoneTests checks PhoneModel source text, so a call-shape edit fails it
+  - F-tests-2200 Swift pin tests match exact source text of PhoneModel.swift calls; wrapping a call breaks them
+  - F-tests-2201 Swift #require over a throwing call inside a closure does not compile
+  - F-tests-03 Bridge tests and contract fixture regeneration in amika-watch-bridge
+  - F-tests-04 Delete All timing test fails only under machine load
+  - F-tests-05 The Pocket adapter reload test failed under load on the real clock; it runs on a fake clock now
+  - F-tests-26800 DeleteAllUITests alert field: flake fixed by a 20 s wait; probe green (unsure)
+  - F-tests-26801 amika-brain 'Are you an AI?' tests failed on lead eedb04b9 and passed after the clock fix
+  - F-tests-26802 Bridge crisis-screen timing test failed once under full check_all load
+  - F-tests-26803 amika-brain test used the real clock and failed on every branch after midnight UTC
+  - F-tests-26804 Moving a store call into a helper fails DeleteAllTests
+  - F-tests-06 The Pocket eviction test read the real clock, so a full run fell back to Lite
+  - F-tests-07 art timing test failed once under gate load, passes alone
+- `findings/tools.md`: 152 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2159,7 +2803,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-36 git fetch with a short commit id fails; use the full hash from git log
   - F-tools-37 A git push can print a 'repository moved' notice and fail the next rev-parse; confirm the remote head with ls-remote
   - F-tools-38 sync refuses to read STATE.md when many open tasks vanish at once
-  - F-tools-39 Bash tool moves commands past 120 s to background
   - F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
   - F-tools-41 A librarian save can file a second copy of an existing decision; retire it with retire_note
   - F-tools-43 character report log carries per-reply lines; read them with the `lines` subcommand
@@ -2179,7 +2822,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-57 Note save: the first attempt with --reason after the title did not save; the retry with --reason before the title saved
   - F-tools-58 A foreground until-wait with a 600 s timeout is moved to the background again (repeat of F-tools-50)
   - F-tools-60 A check's exit code read through a pipe is tail's, not the check's
-  - F-tools-61 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
   - F-tools-2100 Notes tool stopped filing notes over its weekly budget
   - F-tools-2101 Foreground until-loop wait with 600000 ms timeout moved to background again
   - F-tools-17700 A foreground until-wait with a 600000 ms timeout is moved to the background (again) (unsure)
@@ -2221,7 +2863,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-48000 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
   - F-tools-48001 Librarian sync repeats a branch's merged decisions under new ids
   - F-tools-48002 Run artifact zips cannot be downloaded from this session; job logs can
-  - F-tools-2403 A chained sleep longer than the Bash limit is blocked (unsure)
   - F-tools-2600 check_all's AmikaCore step keeps only the last three lines of a failing swift test (unsure)
   - F-tools-2601 screens_from_log.py decodes the screenshots in a job log
   - F-tools-2500 Meaning vectors: recovered bge-small finds 75/80 same-fact rows on a stranger's set (words 40/80)
@@ -2238,7 +2879,60 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-1914 Python heredoc string replace fails silently on a mismatch
   - F-tools-1915 Re-dumping honesty.json with indent=1 rewrote the whole file; indent=2 keeps the diff to the changed rows
   - F-tools-1916 Bash heredoc edits to amika-brain files can be denied by the auto-mode check (unsure)
-- `findings/voice.md`: 18 findings
+  - F-tools-63900 The auto-mode classifier refuses memory.py edits even after the user approved them
+  - F-tools-17707 A chained sleep longer than the Bash limit is blocked (unsure)
+  - F-tools-23604 check_all.sh hides a failing Swift suite's name
+  - F-tools-2000 Apple support pages cannot be fetched from this container; WebSearch with an allowed domain works
+  - F-tools-2001 git merge refuses while memory/.records.jsonl has local changes
+  - F-tools-2300 Lead branch fetch: origin/claude/epic-brown-wgr4lg is not in the local refs until fetched
+  - F-tools-2301 git merge is refused while memory/.records.jsonl is modified; commit memory/ first
+  - F-tools-2302 Subagent result file: the assistant text is not where the code looked; walking the JSON finds the stores
+  - F-tools-2303 A Bash call that chains sleep 60 with other commands is refused
+  - F-tools-2304 Agent launched with the placeholder prompt $(cat) got that literal text, not the file
+  - F-tools-2305 context-librarian checkpoint needs a summary string
+  - F-tools-2306 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
+  - F-tools-2309 git stash and git checkout of older commits to compare test results were refused by the auto-mode classifier
+  - F-tools-2200 check_all.sh run overlapping edits fails on files half-written at the time
+  - F-tools-2201 Python testkit tests need the bridge venv, not the system python3
+  - F-tools-2202 A foreground until-wait past 600 s is moved to the background (again)
+  - F-tools-2203 Saving a decision note through mcp__context-librarian__save_note can be refused by the auto-mode check
+  - F-tools-62 context-librarian save drops --reason and flags shared-word duplicates
+  - F-tools-63 git push through this proxy prints a 'fatal' line but still pushes
+  - F-tools-64 Librarian save drops --reason
+  - F-tools-65 The Agent tool accepts only sonnet, opus, haiku or fable for model; create_session takes the full id
+  - F-tools-66 Proxy blocks the OpenAmika Mac install hosts (403)
+  - F-tools-67 Finding ids are allocated per branch, so two branches can save different findings under one id
+  - F-tools-68 The notes tool rewrote user rule R-001 in a merge; its words were restored by hand
+  - F-tools-69 Fable usage limit stopped ten workers for about 3.5 hours unnoticed
+  - F-tools-70 A notes sync after a merge can retire a finding whose id collides with an unrelated decision
+  - F-tools-71 The auto-mode classifier refused installing shellcheck-py 0.9.0.6 locally, so CI's lint is the only check of shell scrip
+  - F-tools-72 The auto-mode classifier refused cancelling a CI run with gh api
+  - F-tools-73 A worker branch's notes file can hold two entries under one id after a git union merge
+  - F-tools-74 context-librarian sync archives an entry when a merge checkout of memory/ is read as a deletion
+  - F-tools-75 A fresh git worktree makes the librarian log every entry as a hand edit
+  - F-tools-76 Bridge scorer needs the Bridge venv: system python3 lacks httpx
+  - F-tools-2204 A chained sleep longer than the Bash limit is blocked (unsure)
+  - F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's
+  - F-tools-77 developer.apple.com documentation JSON can be read with curl
+  - F-tools-78 Research helpers in this environment cannot reach several hosts
+  - F-tools-26800 A foreground until-wait with a 600000 ms timeout is moved to the background again
+  - F-tools-26802 context-librarian notes stopped filing: over its weekly budget
+  - F-tools-26803 Python heredoc with nested escaped strings fails with SyntaxError
+  - F-tools-26804 Bash tool moves commands past 120 s to background (unsure)
+  - F-tools-26805 memory/REPORT.md add/add merge conflict on the lead's merge
+  - F-tools-79 context-librarian stopped filing notes after its $15 weekly budget was passed
+  - F-tools-80 The notes tool's sync --allow-deletions applied deletions it had been holding, archiving D-188..D-191
+  - F-tools-81 git rev-parse --short takes one revision; two revisions fail
+  - F-tools-82 A background Swift release run of the crisis sets was killed at 10 minutes
+  - F-tools-83 faketime needs --exclude-monotonic for a shifted-clock test run
+  - F-tools-84 context-librarian brief's waiting list is a week behind after the 0.2.0+ef00e06530 update
+  - F-tools-85 Notes merged from a worker branch can add a rule that duplicates an existing one
+- `findings/ui-audit.md`: 4 findings
+  - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
+  - F-ui-audit-01 iPhone Dynamic Type audits fail on Form and List rows after the design restyle; the icon theory was wrong
+  - F-ui-audit-02 Lead run 47296620287 (bee17035): six iPhone Home audit failures, all on the new full-screen Home
+  - F-ui-audit-03 Easy-setup dark audit: named elements move during the audit, so the audit reads a shifted frame
+- `findings/voice.md`: 26 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
@@ -2257,7 +2951,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-14 Intel run 47483169948: reading a provisional turn in 16-token pieces missed the drop bars and slowed every new-round Tal
   - F-voice-15 Intel run 47489307714: her model server at niceness 10 did not keep a dropped read off his ears (6.34 s vs 0.54 s); roun
   - F-voice-17700 The iPhone's speech-to-text: which paths write sentence ends
-- `findings/watch.md`: 10 findings
+  - F-voice-97200 Int16 reads over Data bytes: bindMemory can read misaligned; loadUnaligned is the safe form
+  - F-voice-63900 Old peak reader on a misaligned Data slice did not trap in a Linux probe
+  - F-voice-2000 VoiceCapture.swift peak reads PCM with bindMemory(to: Int16.self) on possibly sliced Data
+  - F-voice-16 Kokoro-82M speed on the 4-core CPU and the lead-time correction
+  - F-voice-17 Kokoro-82M copy in use: revision and file hashes
+  - F-voice-18 Kokoro speed on the Intel runner varies about twofold between runs
+  - F-voice-19 Her tones: Kokoro stock voices with 8 emotion tones, measured on the Intel runner
+  - F-voice-20 Intel 4-core: model writes about as fast as she speaks; overlapping voice slows both
+- `findings/watch.md`: 13 findings
   - F-watch-01 Watch idle tick deactivates the shared audio session twice a second (read in code, not run on a Watch)
   - F-watch-02 Outside sources for the gap list read at the source: Watch field report, the gateway's voice, wake, security and API pag
   - F-watch-03 Reviewer's first read of watch-real 9d7e1869 (Round 30): the session owner holds, the reply path loses parts in 14 of 44
@@ -2268,4 +2970,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-watch-2100 Talk mode is picked on the iPhone, not the Watch
   - F-watch-2400 A control's intent opens the app only as an OpenIntent in both targets
   - F-watch-2600 Several default-style Buttons in one List row can all fire on one tap
-- `ARCHIVE.md`: 124 superseded or retired entries
+  - F-watch-08 WatchApprovalUITests.testApprovalCardWalkThrough fails on the lead's first Xcode 26.3 run
+  - F-watch-09 Watch streaming reply UI test: main thread froze for 30 s after the first partial text
+  - F-watch-10 The Watch UI froze when her reply first wrapped to a second line (not fixed as of 2026-12-03)
+- `ARCHIVE.md`: 142 superseded or retired entries

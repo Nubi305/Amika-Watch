@@ -19,7 +19,7 @@ struct PhoneRootView: View {
         TabView(selection: $navigator.tab) {
             Tab("Amika", systemImage: "sparkles", value: PhoneTab.amika) {
                 HomeView(model: model).demoModeBanner(model.isDemoMode && !HomeBisect.hides("banner"))
-                    .liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)  // review E1: Later, no Mac
+                    .liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner, home: true)  // review E1: Later, no Mac
             }
             Tab("Chat", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.chat) {
                 ChatView(model: model).demoModeBanner(model.isDemoMode).liteBanner(!model.isDemoMode && PhoneSetup.shared.showsLiteBanner)
@@ -103,6 +103,7 @@ struct HomeView: View {
         let colors = palette.colors
         VStack(alignment: .leading, spacing: AmikaSpacing.l) {
             SetupHomeCard(model: model)  // easy setup: her mind, the Watch, the Mac (SetupViews.swift)
+            MorningHomeCard(model: model)  // speaks-first: the morning with no Mac (HeartRelay.swift)
             if !PhoneSetup.shared.showsOnHome { MindProgressLine() }  // her mind's download until it is ready
             // No Mac paired: there is nothing to fetch, so no "Bridge offline" here (review E1: the iPhone-only path
             // never says Bridge); the Digest tab shows the labelled made-up digest instead.
@@ -140,6 +141,7 @@ struct HomeView: View {
             if !HomeBisect.hides("journal"), PhoneOnlyWording.showsOurStory(macPaired: model.macPaired || JournalModel.seeded) {
                 JournalHomeRow(model: model)  // Our Story (JournalView.swift, docs/STORY.md)
             }
+            MemoryHomeRow()  // what she remembers (MemoryViews.swift, docs/briefs/memory-see.md)
         }
         .accessibilitySortPriority(PhoneHomeOrder.more.priority)
     }
@@ -191,6 +193,7 @@ struct ChatView: View {
                     if !model.liteDraft.isEmpty {
                         HStack(alignment: .top) { LiteBadge(); Text(model.liteDraft) }
                     }
+                    MemoryLearnedCardsView()  // "She learned": Keep or Forget (MemoryViews.swift, memory-see)
                     StreamingDraftRow(model: model)  // v1.5 streaming: her words as they arrive
                     if model.showsLite, let reason = model.liteSwitch.reason,
                        let line = PhoneOnlyWording.liteBanner(reason, macPaired: model.macPaired, herMindReady: PhoneHerMind.shared.ready) {

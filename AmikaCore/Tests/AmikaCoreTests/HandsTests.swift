@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-// docs/briefs/phone-hands.md: reminders, timers, alarms and his calendar on the iPhone, with no Mac. The parity
+// docs/briefs/phone-hands.md: reminders, timers, alarms and their calendar on the iPhone, with no Mac. The parity
 // vectors are bridge/reminders.py's and bridge/calendar_context.py's own answers (Fixtures/hands_vectors.json, written
 // by amika-watch-bridge/tools/gen_hands_vectors.py). Every sentence is made up.
 
@@ -76,11 +76,33 @@ struct HandsParityTests {
             var all_day: Bool
             var when: String
         }
+        struct AskBack: Decodable {
+            var text: String
+            var now: String
+            var zone: String?
+            var kind: String
+            var line: String?
+            var thing: String?
+            var day: String?
+            var at: String?
+            var tonight: Bool?
+            var after: Bool?
+            var part: String?
+        }
+        struct AskTaken: Decodable {
+            var text: String
+            var taken: Bool
+            var thing: String?
+        }
         var cannot_set: String
         var default_text: String
+        var morning_or_evening: String
         var reminders: [Reminder]
         var words: [Words]
         var calendar: [Calendar]
+        var ask_back_cannot: String
+        var ask_backs: [AskBack]
+        var ask_back_taken: [AskTaken]
     }
 
     static func vectors() throws -> Vectors {
@@ -97,13 +119,14 @@ struct HandsParityTests {
         let v = try Self.vectors()
         #expect(v.cannot_set == HandsReminder.cannotSet)
         #expect(v.default_text == HandsReminder.defaultText)
+        #expect(v.morning_or_evening == HandsReminder.morningOrEvening)
     }
 
     /// 100% of the vectors: the same answer, line, wall time, day, offset and words as reminders.py.
     @Test func everyReminderVectorMatchesThePython() throws {
         let v = try Self.vectors()
         #expect(v.reminders.count >= 400)
-        #expect(Set(v.reminders.map(\.kind)) == ["none", "cannot", "set"])
+        #expect(Set(v.reminders.map(\.kind)) == ["none", "cannot", "ask", "set"])
         var matched = 0
         for vec in v.reminders {
             let got = HandsReminder.answer(vec.text, clock: clock(vec.now, vec.zone), id: "x")
@@ -111,6 +134,7 @@ struct HandsParityTests {
             switch vec.kind {
             case "none": #expect(got == nil, "\(tag)")
             case "cannot": #expect(got == HandsReminderAnswer(text: v.cannot_set), "\(tag)")
+            case "ask": #expect(got == HandsReminderAnswer(text: v.morning_or_evening), "\(tag)")
             default:
                 #expect(got?.text == vec.line, "\(tag)")
                 #expect(got?.reminder?.at == vec.at, "\(tag)")
@@ -121,12 +145,40 @@ struct HandsParityTests {
             let same: Bool = switch vec.kind {
             case "none": got == nil
             case "cannot": got == HandsReminderAnswer(text: v.cannot_set)
+            case "ask": got == HandsReminderAnswer(text: v.morning_or_evening)
             default: got?.text == vec.line && got?.reminder?.fireAt == vec.fire_at && got?.reminder?.text == vec.what
                 && got?.reminder?.at == vec.at && got?.reminder?.day == vec.day
             }
             if same { matched += 1 }
         }
         #expect(matched == v.reminders.count, "parity \(matched) of \(v.reminders.count)")
+    }
+
+    /// Round 38: every ask-back vector, the same answer, line, thing and stated time as reminders.py's ask_back.
+    @Test func everyAskBackVectorMatchesThePython() throws {
+        let v = try Self.vectors()
+        #expect(v.ask_back_cannot == HandsReminder.askBackCannot)
+        #expect(v.ask_backs.count >= 400)
+        #expect(Set(v.ask_backs.map(\.kind)) == ["none", "cannot", "ask", "set"])
+        var matched = 0
+        for vec in v.ask_backs {
+            let got = HandsReminder.askBack(vec.text, clock: clock(vec.now, vec.zone))
+            let want: HandsReminderAnswer? = switch vec.kind {
+            case "none": nil
+            case "cannot": HandsReminderAnswer(text: v.ask_back_cannot, kind: .askBack)
+            case "ask": HandsReminderAnswer(text: v.morning_or_evening, kind: .askBack)
+            default: HandsReminderAnswer(text: vec.line ?? "", kind: .askBack,
+                                         askBack: HandsAskBack(thing: vec.thing, day: vec.day ?? "", at: vec.at, tonight: vec.tonight ?? false,
+                                                               after: vec.after ?? false, part: vec.part))
+            }
+            #expect(got == want, "\(vec.text) @ \(vec.now) \(vec.zone ?? "-")")
+            if got == want { matched += 1 }
+        }
+        #expect(matched == v.ask_backs.count, "parity \(matched) of \(v.ask_backs.count)")
+        for t in v.ask_back_taken {
+            let got = HandsReminder.askBackTakenBack(t.text)
+            #expect((got != nil) == t.taken && got?.thing == t.thing, "\(t.text)")
+        }
     }
 
     @Test func whatHeAskedForAndTheBackstopMatchThePython() throws {
@@ -224,7 +276,7 @@ struct HandsIntentTests {
             ("Do I have any meetings tomorrow?", .calendar),
             ("What’s my next appointment?", .calendar),
             ("What's on my schedule this afternoon", .calendar),
-            ("Schedule a meeting with Dana at 3", nil),  // a change to his calendar: the Mac's tools
+            ("Schedule a meeting with Dana at 3", nil),  // a change to their calendar: the Mac's tools
             ("Add lunch to my calendar", nil),
             ("Move my dentist appointment to Friday", nil),
             ("I had a long meeting today", nil),
@@ -360,7 +412,7 @@ struct HandsBookingTests {
             return ids
         }
         let all = try #require(reply("Cancel my reminders", ledger: l))
-        // Round 29: more than one asks first; nothing is cancelled before his yes.
+        // Round 29: more than one asks first; nothing is cancelled before their yes.
         #expect(all.text == "Should I cancel both reminders: at 4pm: stretch; tomorrow at 9am: take your pills? Say yes to cancel them, or no to keep them."
                 && cancelled(all).isEmpty && all.confirms.map(\.id) == ["r1", "r2"])
         let one = try #require(reply("delete the reminder to take my pills", ledger: l))
@@ -410,7 +462,7 @@ struct HandsCalendarTests {
         #expect(reply("what's on my calendar", calendar: untitled)?.text == "Next on your calendar: busy, today 1:30pm (in 25 min).")
     }
 
-    /// The permission is asked when he first asks (in context), then she answers again; refused: she says so.
+    /// The permission is asked when they first ask (in context), then she answers again; refused: she says so.
     @Test func permissionInContext() {
         let ask = reply("What's on my calendar?", calendar: FakeCalendar(access: .notDetermined, all: events))
         #expect(ask?.actions == [.askCalendar])

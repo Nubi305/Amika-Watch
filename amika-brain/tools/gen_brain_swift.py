@@ -212,7 +212,8 @@ def block() -> str:
     let("recallPeople", pat(recall_care._PEOPLE))
     # round 44: what tells him a fact of his life on an unheld turn, and a name given as his after a held answer
     let("recallTShapes", "[" + ", ".join(pat(p) for p in recall_care._T_SHAPES) + "]", "[PyRe]")
-    for name in ("_T_GUESS", "_T_NOT", "_T_ASKS", "_T_FROM_WHAT", "_T_HOPE", "_T_OR", "_T_WHICH", "_T_HELP", "_P_OWN", "_P_WH", "_P_CUE", "_P_VERB", "_P_ALONE", "_P_NOT", "_P_RHET", "_P_QUICK", "_P_CLAUSE", "_T_NOT_FRAGMENT", "_HIS_NAME"):
+    for name in ("_T_GUESS", "_T_NOT", "_T_ASKS", "_T_FROM_WHAT", "_T_HOPE", "_T_OR", "_T_WHICH", "_T_HELP", "_P_OWN", "_P_WH", "_P_CUE", "_P_VERB", "_P_ALONE", "_P_NOT", "_P_RHET", "_P_QUICK", "_P_CLAUSE", "_T_NOT_FRAGMENT", "_HIS_NAME",
+                 "_K_TIME", "_K_CODE", "_K_NUMBER", "_K_WEEKDAY", "_K_MONTH", "_K_DIGIT_TOKEN", "_K_ORDINAL"):
         let("recall" + "".join(w.title() for w in name.strip("_").split("_")), pat(getattr(recall_care, name)))
     let("recallScales", words(recall_care._SCALES))
     let("recallNotAlone", words(recall_care._NOT_ALONE))
@@ -235,7 +236,7 @@ def block() -> str:
     let("canonAsks", "[" + ", ".join(f"({literal(k)}, {pat(p)})" for k, p in canon_care.ASKS.items()) + "]",
         "[(String, PyRe)]")
     # day_care.py
-    for name in ("_SENTENCE", "_HERS", "_HIS", "_ASIDE", "_ABOUT_HIM", "_ASKS_HIM", "_OFFER", "_WORD", "_READY", "_BREWING"):
+    for name in ("_SENTENCE", "_HERS", "_HIS", "_ASIDE", "_ABOUT_HIM", "_ASKS_HIM", "_OFFER", "_WORD", "_READY", "_BREWING", "_PLACEHOLDER"):
         let("day" + _camel(name), pat(getattr(day_care, name)))
     let("dayDrinks", words(day_care._DRINKS))
     let("dayFiller", words(day_care._FILLER))

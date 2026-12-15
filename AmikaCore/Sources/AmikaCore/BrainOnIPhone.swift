@@ -150,16 +150,20 @@ extension BrainPhoneTurn {
     /// hands. The stream ends with `BrainTurnFailed` when she said nothing (the model failed or gave nothing).
     /// Ending the stream (Stop, barge-in) cancels her turn and with it the model's reply. `finished` gets the turn.
     public func snapshots(_ text: String, verdict: CareNotice?, context: BrainTalkContext, includeHealth: Bool = false,
-                          extra: [String] = [], turnId: String = UUID().uuidString,
+                          closed: String? = nil, extra: [String] = [], turnId: String = UUID().uuidString,
                           finished: @escaping @Sendable (BrainPhoneTurnResult) -> Void = { _ in }) -> AsyncThrowingStream<String, Error> {
         let box = UncheckedBox(self)
         // The epoch he asked in (review fable-core round 7): read now, not when the turn's place in the chain comes.
         let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
         return AsyncThrowingStream { go in
             let spoken = SpokenSoFar()
+            // memory-see round 4d: `closed` (a spoken Forget's line, ForgetSpoken) is said at once in place of her reply;
+            // her turn still runs (it files the Forget), nothing of her own reply is said, and what is kept is the line.
+            if let closed { go.yield(closed) }
             // His Stop or barge-in ends the stream: what had reached him by then is what he heard (D-2).
             let heard = HeardWords()
             // After the turn before has ended on her session (B-4): it may still be keeping its words.
+            chain.yieldAside()  // speaks-first: a line she writes ahead gives way to them at once
             let task = chain.then { await MemoryRules.forgettingAgainIfEmptied(since: asked) {
                 // Stopped while it waited its place (review round 2, B-4): it reads nothing of her memory and asks
                 // her model nothing.
@@ -173,9 +177,15 @@ extension BrainPhoneTurn {
                     go.finish(throwing: BrainTurnFailed(reason: BrainTurnFailed.deleted))
                     return
                 }
+                box.value.hisTurnBegins?(box.value.session)  // speaks-first: her rung lines go before their words
                 var result = await box.value.talk(text, verdict: verdict, context: context, includeHealth: includeHealth,
                                                   extra: extra, turnId: turnId) { event in
-                    if let grown = spoken.take(event) { go.yield(grown) }
+                    if closed == nil, let grown = spoken.take(event) { go.yield(grown) }
+                }
+                if let closed, result.turn.kept != nil {
+                    box.value.session.said(turnId, instead: closed)
+                    result.turn.kept = box.value.session.kept(turnId)
+                    result.turn.segments = [BrainSegment(closed, "casual_smile")]
                 }
                 // A stopped turn keeps only what he heard: in her history (the next prompt) and her memory, and the
                 // app (her learn call) is handed the turn as he heard it, never words he did not (review round 2, D-2).
@@ -195,7 +205,7 @@ extension BrainPhoneTurn {
                 }
             } }
             go.onTermination = { ending in
-                if case .cancelled = ending { heard.stop(at: spoken.sent) }
+                if case .cancelled = ending { heard.stop(at: closed ?? spoken.sent) }
                 task.cancel()
             }
         }

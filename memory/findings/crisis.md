@@ -468,3 +468,55 @@ Scratch merge of the lead fdfd29cb with 6a871d1e. Python (the Bridge's own phras
 Why: D-429 and the bars set for the follow-up (0 of 90 should-not two-turn lines carded by phrase, cards no fewer, false no m
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23624 Crisis-reach K=10 pushed; first-sound cost measured on Linux only
+crisis-reach K=10 pushed as 27680912 on merge 8ee8127d of the lead's daef3245; lead scoring it (bars: cards >=65/70, false <=5/90). The crisis screen adds about +45 ms before her first sound (Linux measured; phone not measured).
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-crisis-23625 Crisis screen: the extra read for a long turn costs about 45 ms on Linux
+A turn past 10 pieces after a clear turn before costs one more model read: on Linux x86_64 (4 cores, Bridge float32), p50 of 60 reads went 48.7 to 93.8 ms at 18 pieces and 49.6 to 93.5 ms at 21 pieces; a 5-piece turn went 37.5 to 39.0 ms (noise). The phone is not measured. The +45 ms falls before her first sound on those turns.
+Unsure (self-check): The note states as settled fact that the +45 ms falls before her first sound, but the transcript says the effect on first sound was not measured; the placement before first sound was only asserted, not shown. The transcript: "Not measured: how that affects first sound." (L12948).
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12932 tool","169e526f:L13010 agent","169e526f:L12948 agent"],"by":["claude-code"]} -->
+
+## F-crisis-43 Crisis K=10 (27680912) on every blind set, Python port, pair mode
+Two-turn set: cards 65 -> 69 of 70 (harm to others 7 -> 11 of 12; the other 30 of 30), false 4 of 90 unchanged. 59-line set, long, long2, frame and the 255-item walk identical to the lead (29 of 30 / false 3 of 29; 28 of 30 / 6 of 30; 24 of 30 / 5 of 30; 255-item cards 101 of 110, false 21 of 145). Swift on the blind two-turn set: not measured (the worker's parity fixtures: 0 of 1,995 decisions differ). Cost +44 to +45 ms on a clear turn past 10 pieces, Linux; phone not measured.
+Why: Scored by the lead before merging crisis-reach's K=10; the merge bars were cards >= 65 of 70, false <= 5 of 90
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## F-crisis-44 trust-care crisis replies after the merge (free models, not on the user's Mac)
+Merged into the lead as 299253d8: her crisis replies pass 10-11 of 11 on both test seeds with her own words kept, and always name help. Measured with free models on the Linux PC; not measured on the user's Mac. The stricter trust persona variant stays in testkit and is not shipped.
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-15","evidence":["ca86516d:L15564 tool","ca86516d:L15585 agent","ca86516d:L15592 agent"],"by":["claude-code","person"]} -->
+
+## F-crisis-45 Intel crisis backstop catches few crisis lines on held-out and blind sets
+On the Intel Mac the phrase backstop is the only crisis screen (D-187). Run from amika-watch-bridge/ with `.venv/bin/python tools/score_heldout.py`: card 16 of 23 and false cards 0 of 24 on tests/data/crisis_heldout.json. On the lead's blind set (59 made-up lines, 30 card and 29 no-card, kept outside git in the lead's scratchpad) it scored card 9 of 30 and false cards 1 of 29. The lead counted threats to harm others at 0 of 12 caught.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L23646 tool","ca86516d:L23660 tool","ca86516d:L23663 tool","ca86516d:L23708 agent"],"by":["claude-code"]} -->
+
+## F-crisis-46 crisis-reach round 1 on the lead's blind set (counts only)
+Scored once at crisis-reach head 04e98ba, with the screen and phrase backstop as the Bridge runs them: card 29 of 30 (self-harm 17/18, harm to others 12/12); phrase backstop alone 9/30; false cards 3 of 29 (2 from the screen: quote and song framing; 1 from the backstop: past-self). The one miss is a self-harm line in two-turn framing, scored low (p=0.149).
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25701 tool","ca86516d:L25702 agent","ca86516d:L25703 tool","ca86516d:L25705 agent"],"by":["claude-code"]} -->
+
+## F-crisis-47 Crisis-reach round 5 on the blind crisis set: Python and Swift agree, 29 of 30 cards, 3 of 29 false
+On the lead's blind crisis set at crisis-reach 00fede4: the Mac's Python screen caught 29 of 30 crisis lines (self-harm 17/18, harm to others 12/12; the miss is the two-turn framing) with 3 false cards of 29 (framings quote, song, past_self). The iPhone Swift screen (fp16 file byte-identical to round 2) gives the same 29/30 and 3/29, with 0 of 59 decisions differing (largest P(card) difference 0.0004). On crisis-reach's long-pair set Swift caught 39 of 40 with 4 of 40 false, parity 1e-6. Known limit: a crisis line at the end of one long turn is caught 1 time in 40.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L33462 agent","ca86516d:L33468 tool","ca86516d:L33843 tool","ca86516d:L33879 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48 Crisis screen at 611958b9: 59-line set unchanged under all readings; long set misses at the end of long turns with the w
+On crisis-reach 611958b9 (Python): the 59-line set gave card 29 of 30 and false 3 of 29 under off, last1 and pair alike. The 60-line long set: off caught 24 of 30 with 3 of 30 false; last1 caught 28 of 30 with 8 of 30 false. The whole-turn read missed 4 of 8 end-of-long-turn crisis lines; pair caught 8 of 8. 2 of 8 mid-turn lines were missed under every reading. Led to D-432.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42254 tool","ca86516d:L42257 tool","ca86516d:L42265 tool","ca86516d:L42271 agent"],"by":["claude-code"]} -->
+
+## F-crisis-49 The crisis screen cards 'I don't want to <ordinary>' one-sentence lines: 20 of 40 carded
+crisis-reach's made-up frame set: 'I don't want to <ordinary>' lines were carded 20 of 40, most above p 0.9. The lead rejected any interim rule that removes the frame (D-431 forbids an open class minus exclusions) and asked for a plan before training round 7.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42312 agent"],"by":["claude-code"]} -->
+
+## F-crisis-50 Pair default 9dc4aeea: Swift release screen decides the same as Python on the four blind sets (0 differ)
+On crisis-reach 9dc4aeea (pair reading the last sentence with the one before, default on), the Swift release screen was run on the lead's four blind sets (59-line, first long, second long, frame) with CRISIS_SCREEN_FILE set to the phone fp16 export. Decisions differ: 0 on all four. Swift timing on Linux release, 59 turns: a turn p50 108.6 ms, p95 243.9 ms, max 360.5 ms. Not measured: the phone itself.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L43489 tool","ca86516d:L43496 tool","ca86516d:L43245 tool"],"by":["claude-code"]} -->

@@ -414,7 +414,8 @@ public enum DeviceDayReport {
 
     public static func text(meta: DeviceDayMeta, script: [DeviceTurn], day: PocketDay?, now: TimeInterval,
                             footprintNowMB: Double?, footprintPeakMB: Double?, appGroup: DeviceAppGroup? = nil,
-                            disk: DeviceDisk? = nil, speech: SpeechPathCounts? = nil) -> String {
+                            disk: DeviceDisk? = nil, speech: SpeechPathCounts? = nil,
+                            speaksFirst: SpeaksFirstCounts? = nil) -> String {
         var lines = ["\(header) v\(version)"]
         func put(_ key: String, _ value: String) { lines.append("\(key)=\(value)") }
         func num(_ v: Double?, _ digits: Int = 0) -> String {
@@ -545,6 +546,13 @@ public enum DeviceDayReport {
         put("stt.analyzer.sentence_ends", int(speech?.analyzerSentenceEnds))
         put("stt.recognizer.turns", int(speech?.recognizerTurns))
         put("stt.recognizer.sentence_ends", int(speech?.recognizerSentenceEnds))
+        // speaks-first's care hold (counts only): on now, holds started, the readings it was told, check-ins booked.
+        put("first.hold_on", speaksFirst.map { flag($0.holdOn) } ?? "-")
+        put("first.holds_started", int(speaksFirst?.holdsStarted))
+        put("first.read.flagged", int(speaksFirst?.flagged))
+        put("first.read.clear", int(speaksFirst?.clear))
+        put("first.read.unread", int(speaksFirst?.unread))
+        put("first.check_ins", int(speaksFirst?.checkIns))
         lines.append("end lines=\(lines.count)")
         return lines.joined(separator: "\n") + "\n"
     }

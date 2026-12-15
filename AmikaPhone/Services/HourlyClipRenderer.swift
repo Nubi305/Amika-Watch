@@ -200,7 +200,8 @@ final class HourlyClipRenderer: NSObject {
         let notes = HourlyRuntime.phoneNotifications(
             now: now, hours: Self.hoursAhead, calendar: calendar, clock: HourClock.preferred(), settings: model.settings,
             phoneMute: mute, digest: digestInfo(), watchPaired: active && session.isPaired,
-            watchAppInstalled: active && session.isWatchAppInstalled, lastReport: lastReport)
+            watchAppInstalled: active && session.isWatchAppInstalled, lastReport: lastReport,
+            bridge: !model.apiKey.isEmpty)  // speaks-first: no Bridge, no digest to promise
         let ids = notes.map { HourlyRuntime.phoneIdentifier(for: $0.fireDate) }
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: HourlyRuntime.staleIdentifiers(pending: pending, keep: ids, phone: true))

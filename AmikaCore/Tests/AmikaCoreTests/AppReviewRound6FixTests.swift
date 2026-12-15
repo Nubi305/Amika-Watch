@@ -25,7 +25,7 @@ import Foundation
         let model = try source("AmikaPhone/Models/PhoneModel.swift")
         #expect(model.contains("let late = await turnVerdicts.verdict(id, heard, within: TurnVerdicts.replyWait)"))
         #expect(model.contains("verdict: TurnVerdicts.stronger(verdict, late)"))
-        #expect(model.contains("let lastVerdict = TurnVerdicts.stronger(verdict, await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))"))
+        #expect(model.contains("let lastVerdict = TurnVerdicts.stronger(verdict, held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)))"))
         #expect(model.contains("shown : lastVerdict)"))
     }
 

@@ -322,7 +322,7 @@ phone-eval ad6c0d48 is pushed (check_all exit 0; it merges the lead's 4ec81a40).
 ## F-phone-2600 LockScreenWords exists only on origin/claude/v15-speaks-first
 `LockScreenWords` (the 'Keep her words off the locked screen' setting, key `amika.keepWordsOffLockScreen`, hidden body `Amika has a word for you.`) is defined in AmikaCore/Sources/AmikaCore/SpeaksFirst.swift on origin/claude/v15-speaks-first only. It is not in the branch that holds NeedsYou.swift; NeedsYou reads the same key until that branch merges.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L208 tool","1417de36:L215 tool","1417de36:L220 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-15","evidence":["1417de36:L208 tool","1417de36:L215 tool","1417de36:L220 agent"],"by":["claude-code"]} -->
 
 ## F-phone-2500 Meaning set 3 (blind, no shared words in 24 rows): recovered matches base in the nearest 8
 Set 3 (amika-watch-bridge/tests/data/meaning_set3.json: 40 groups, 1,050 unrelated rows, 1,170 in all), scored with .venv/bin/python tools/meaning_probe.py --set tests/data/meaning_set3.json: recovered 68 of 80 in the nearest 8 and 72 of 80 in the nearest 12, the same as base (68 and 72). Words (IDF stems) 39 of 80. On the no_shared_word groups: words 0 of 24, base 15 of 24, recovered 15 of 24 in the nearest 8 (17 of 24 in the nearest 12). Not measured on a phone.
@@ -338,12 +338,6 @@ On the honesty fixture (asks vs not_asks, anchors excluded): base honesty_all AU
 Pooled across the fixtures, base and recovered: asks ROC area 0.915; veto paraphrase against guess 0.991, against made_up 0.999, against someone_else 0.58. With the adapter on, the asks ROC area falls to about 0.46.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
-
-## F-phone-2503 Keep her memory export carries the facts vec column
-Keep her memory export carries the facts vec column
-MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. So meaning vectors, once stored, would leave the phone inside that sealed file. The PRIVACY.md draft says they stay on the phone, which is not true for the export. Status: the fix (UPDATE facts SET vec = NULL in the export) is written as a test file (MeaningKeepMemoryTests) but not applied. The lead ruled (round 3) that phone-memory adds the line as its own commit after the phone-meaning merge. A tripwire test blocks vector writes until then (MeaningFillTripwireTests).
-
-<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1126 tool","119471bb:L1131 tool","119471bb:L1137 tool","mcp-2026:C1 agent","119471bb:L2616 agent","119471bb:L2683 agent","119471bb:L2692 agent"],"by":["agent","claude-code"]} -->
 
 ## F-phone-2504 Pinned mind GGUF downloads from huggingface.co on this PC; ollama.com is blocked
 The pinned mind file gemma-3-4b-it-Q4_K_M.gguf (ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e, 2489757856 bytes) downloaded with curl from huggingface.co; its SHA-256 starts 882e8d2d, matching PhoneModels/phone_models.json. ollama.com/install.sh returned 000 and the agent proxy reported ollama.com:443 rejected with HTTP 403, so Ollama and llama-server are not on this PC. Linux harnesses use llama-cpp-python from pypi.org instead.
@@ -364,3 +358,48 @@ The phone file (amika-watch-bridge/tools/export_crisis_screen.py, fp16) is 77,26
 On this Linux PC, phone-meaning a3b46b60 with its real files: MEANING_PARITY 222 texts, lowest cosine to the Bridge 0.99999976, windows differ 0. MEANING_TIMING one row 56.45 ms (median of 50), 11.8 tokens a row, 2000 rows 123.5 s. Rebuild the crisis file with `python tools/export_crisis_screen.py --base DIR OUT.bin --quant fp16` in amika-watch-bridge/ (venv .venv): it gives 77266688 bytes, sha256 `e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f`. Rebuild the factors with `python tools/export_meaning_factors.py OUT.bin`: 2669440 bytes, sha256 `377cdf72e25745b52754ca1651b4163bba71b7bc2751a804759effff50674b0f`. Both matched their pins.
 
 <!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10474 tool","169e526f:L10550 tool","169e526f:L10469 agent"],"by":["claude-code"]} -->
+
+## F-phone-2200 LockScreenWords exists only on origin/claude/v15-speaks-first
+Replaces F-phone-2600.
+
+`LockScreenWords` (the 'Keep her words off the locked screen' setting, key `amika.keepWordsOffLockScreen`, hidden body `Amika has a word for you.`) was defined in AmikaCore/Sources/AmikaCore/SpeaksFirst.swift on origin/claude/v15-speaks-first only. Merged 2026-12-13 into the speaks-first branch as 5861e4af (local, not pushed): `keepOffKey` is declared once in AmikaCore/Sources/AmikaCore/LockScreenWords.swift, and SpeaksFirst.swift's `LockScreenWords` became an extension (hiddenBody, body) that joins it. NeedsYou reads the same key.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6046 agent","e16b16d4:L6051 agent","e16b16d4:L6066 agent"],"by":["claude-code"]} -->
+
+## F-phone-2201 The 'Keep her words off the locked screen' switch is checked only by the app building
+No UI test drives `LockScreenWords.keepOffKey` (`amika.keepWordsOffLockScreen`). Compile 49082249937 on 55d7a548 built the app with it, and the 5 probe tests passed, but none of them exercises the switch. On a locked real iPhone: not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6462 tool","e16b16d4:L6469 agent","e16b16d4:L6513 agent"],"by":["claude-code"]} -->
+
+## F-phone-38 No app code sent settings to the Bridge before the round
+Before 40c1653, no app code called BridgeClient.updateSettings (AmikaCore/Sources/AmikaCore/BridgeClient.swift), so the Bridge never received quiet hours, inboxes or the Health Context opt-in from the iPhone. Fixed by AmikaCore/Sources/AmikaCore/BridgeSettingsSync.swift (one POST per change, tested on Linux) and wiring in AmikaPhone/Models/PhoneModel.swift.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L4702 agent","ca86516d:L4821 agent","ca86516d:L4834 agent","ca86516d:L4846 tool","ca86516d:L4851 agent"],"by":["claude-code"]} -->
+
+## F-phone-1600 Keep her memory export carries the facts vec column
+Replaces F-phone-2503.
+
+Keep her memory export carries the facts vec column
+MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. Status: the lead's b438e069 now runs `UPDATE facts SET vec = NULL` on the export's copy before VACUUM (MemoryStore.swift:1646), and importMemory blanks any vec a file brings (MemoryStore.swift:1789). Tests: MeaningKeepMemoryTests. The phone's own vector writes are still gated by MeaningFillTripwireTests.
+
+<!-- librarian {"since":"2026-12-15","evidence":["5e21f526:L7469 agent","5e21f526:L7479 tool"],"by":["claude-code"]} -->
+
+## F-phone-39 AlarmKit's Alert(title:stopButton:) init is deprecated; the other calls match Apple's declarations
+Phone-hands' AlarmKit calls match Apple's declarations for alarmkit/alarmmanager/alarmconfiguration and alarmkit/alarmpresentation/alert. Alert(title:stopButton:) has been deprecated since 26.1: a warning only, left as is.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L24926 tool","ca86516d:L25040 agent"],"by":["claude-code"]} -->
+
+## F-phone-40 llama.cpp's official b13004 XCFramework has no iOS simulator slice
+The official llama.cpp b13004 XCFramework has no simulator slice, so phone-mind builds only the test-only simulator part here and takes the shipped device files from upstream by hash. The app's build with MindLlama linked is not yet proven on macOS (mind.yml app job).
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25365 tool","ca86516d:L25730 agent"],"by":["claude-code"]} -->
+
+## F-phone-41 Gemma3's restored prefix differs slightly from one-pass prefill
+With gemma3's sliding-window cache, a restored prefix gives the same top token as a one-pass prefill but a logit gap of about 1.2 to 1.5. The phone always runs from a restored prefix (MindLlamaEngine saves, clears and restores even on a fresh build), so warm equals cold there.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25456 agent"],"by":["claude-code"]} -->
+
+## F-phone-42 The llama.xcframework adds about 14 MB uncompressed to the iPhone download
+Measured on the Linux side by phone-mind: the framework adds about 14 MB uncompressed to the iPhone download (device slice). The crisis screen file is 66.6 MB; the app's size bar is 200 MB (F-phone size bar). Not measured as a shipped .ipa size.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L26453 agent"],"by":["claude-code"]} -->

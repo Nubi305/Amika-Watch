@@ -41,3 +41,8 @@ On the round 54 set, recall_care.asks reads 1 of 25 'recall_held' memory questio
 mem-h2 invention cause: recall_care repair()'s _NOT_KNOWN escape searched over the whole reply, so a denial followed by a claim passed. Found in the phone-eval session.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-recall-1800 Long digit-run earlier-turn tests: pass on the fix, fail on daef3245
+amika-brain/tests/test_long_run_turns.py has 12 whole-brain turns: 100, 310, 400 and 1000 digits written as "{d}k", "about {d} grand" and "{d}.5k", said earlier, then three ordinary questions. All 12 pass on the fix; all 12 fail on daef3245's recall_care (checked by swapping that file in). AmikaCore has RecallLongRunTurnTests for the Swift side.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13440 agent"],"by":["claude-code"]} -->

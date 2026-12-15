@@ -1,0 +1,458 @@
+{
+ "_": "Made up by phone-hands (round 38, ask-back), read by HandsAskBackTests.swift and amika-watch-bridge/tests/test_ask_back.py. Clock: Tue 2026-12-01 13:05 America/New_York.",
+ "now": "2026-12-01T13:05:00-05:00",
+ "zone": "America/New_York",
+ "asks": [
+  {
+   "said": "ask me tomorrow how the interview went",
+   "thing": "how the interview went",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "Ask me how my first day went on Friday",
+   "thing": "how my first day went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "check in with me tonight",
+   "thing": null,
+   "day": "2026-12-01",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "check on me at 9pm",
+   "thing": null,
+   "day": "2026-12-01",
+   "at": "21:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "follow up with me in 2 hours about the landlord",
+   "thing": "about the landlord",
+   "day": "2026-12-01",
+   "at": "15:05",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "can you ask me tomorrow whether I called the dentist?",
+   "thing": "whether I called the dentist",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "please check in with me after my appointment on Friday",
+   "thing": "after my appointment",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "said": "hey amika, ask me on Thursday how the date went",
+   "thing": "how the date went",
+   "day": "2026-12-03",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "ask how my sister's surgery went tomorrow evening",
+   "thing": "how my sister's surgery went",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": "evening"
+  },
+  {
+   "said": "Tomorrow at 6pm, ask me if I went for the run",
+   "thing": "if I went for the run",
+   "day": "2026-12-02",
+   "at": "18:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "check on me in an hour",
+   "thing": null,
+   "day": "2026-12-01",
+   "at": "14:05",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "could you follow up with me on Monday about the job offer",
+   "thing": "about the job offer",
+   "day": "2026-12-07",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "ask me tonight what the doctor said",
+   "thing": "what the doctor said",
+   "day": "2026-12-01",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "ask me at 5 how the meeting with Priya went",
+   "thing": "how the meeting with Priya went",
+   "day": "2026-12-01",
+   "at": "17:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "I want you to check in with me tomorrow morning",
+   "thing": null,
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "said": "ask me on Saturday how the party went",
+   "thing": "how the party went",
+   "day": "2026-12-05",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "check in with me at 8:30 tonight about the essay",
+   "thing": "about the essay",
+   "day": "2026-12-01",
+   "at": "20:30",
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "follow up with me tomorrow at noon",
+   "thing": null,
+   "day": "2026-12-02",
+   "at": "12:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "ask me in 30 minutes if I took my pills",
+   "thing": "if I took my pills",
+   "day": "2026-12-01",
+   "at": "13:35",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "would you check on me Friday evening",
+   "thing": null,
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": "evening"
+  },
+  {
+   "said": "ok so ask me tomorrow how I slept",
+   "thing": "how I slept",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "ask me how my exam went after it finishes on Wednesday",
+   "thing": "how my exam went",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "said": "check in with me on Sunday about how the move is going",
+   "thing": "about how the move is going",
+   "day": "2026-12-06",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "Ask me tomorrow afternoon whether the parcel came",
+   "thing": "whether the parcel came",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": "afternoon"
+  },
+  {
+   "said": "can you follow up with me at 7pm tomorrow about the rent",
+   "thing": "about the rent",
+   "day": "2026-12-02",
+   "at": "19:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "check on me tonight at 10",
+   "thing": null,
+   "day": "2026-12-01",
+   "at": "22:00",
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "ask me next Tuesday how the first session went",
+   "thing": "how the first session went",
+   "day": "2026-12-08",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "ask me in two hours how the call went",
+   "thing": "how the call went",
+   "day": "2026-12-01",
+   "at": "15:05",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "after dinner tonight, check in with me",
+   "thing": "after dinner",
+   "day": "2026-12-01",
+   "at": null,
+   "tonight": true,
+   "after": true,
+   "part": null
+  },
+  {
+   "said": "please ask me tomorrow if I've booked the flights",
+   "thing": "if I've booked the flights",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "follow up with me on Thursday at 3pm about the test results",
+   "thing": "about the test results",
+   "day": "2026-12-03",
+   "at": "15:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "check in with me tomorrow",
+   "thing": null,
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "ask me at 6:15 how dinner with my dad went",
+   "thing": "how dinner with my dad went",
+   "day": "2026-12-01",
+   "at": "18:15",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "Amika, check on me in 45 minutes",
+   "thing": null,
+   "day": "2026-12-01",
+   "at": "13:50",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "ask me tomorrow night how the gig went",
+   "thing": "how the gig went",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": "night"
+  },
+  {
+   "said": "could you ask me on Wednesday morning what I decided",
+   "thing": "what I decided",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "said": "check in with me on Friday after the hearing",
+   "thing": "after the hearing",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "said": "ask me how the presentation went at 4pm",
+   "thing": "how the presentation went",
+   "day": "2026-12-01",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "just follow up with me tonight about the bills",
+   "thing": "about the bills",
+   "day": "2026-12-01",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "said": "ask how my run went in an hour",
+   "thing": "how my run went",
+   "day": "2026-12-01",
+   "at": "14:05",
+   "tonight": false,
+   "after": false,
+   "part": null
+  }
+ ],
+ "look_alikes": [
+  "ask me anything",
+  "can you ask me something?",
+  "ask him tomorrow how it went",
+  "don't ask me how it went",
+  "don't ask me tomorrow how the interview went",
+  "my mum will ask me tomorrow how the interview went",
+  "she checked on me last night",
+  "nobody ever checks in with me",
+  "you never ask me how my day went",
+  "why did you ask me that yesterday",
+  "they're going to follow up with me on Friday about the job",
+  "ask me later, I'm tired",
+  "my boss wants to check in with me tomorrow",
+  "I wish someone would ask me how I'm doing tonight",
+  "did you ask me how the date went on Saturday?",
+  "the nurse will check on me at 9pm",
+  "ask me again",
+  "ask me how I feel",
+  "he asked me how it went on Friday",
+  "remember when you checked on me at 3am",
+  "ask me how it went",
+  "check on me",
+  "never ask me about him again",
+  "stop asking me how I'm doing",
+  "you can ask me tomorrow if you want",
+  "will you ask me how I'm doing?",
+  "I asked him to check on me tonight",
+  "please don't check in with me tonight",
+  "don't follow up with me about the job tomorrow",
+  "ask me about my day",
+  "my therapist said she'd follow up with me next week",
+  "it's nice when you check in with me in the morning",
+  "can you check on me?",
+  "ask my sister tomorrow how the interview went",
+  "follow up with the landlord on Friday",
+  "check on the cake in 20 minutes",
+  "ask me tomorrow, actually never mind",
+  "ask me how the interview went tomorrow, no don't",
+  "I don't want you to ask me about it tonight",
+  "if you ask me tomorrow I'll tell you"
+ ],
+ "cannot": [
+  "ask me next month how the move went",
+  "check in with me in 2 weeks",
+  "follow up with me next week about the loan",
+  "ask me at 10 9 how it went",
+  "check on me in 3 days"
+ ],
+ "taken_back": [
+  {
+   "said": "don't ask me about the interview",
+   "thing": "about the interview"
+  },
+  {
+   "said": "don't ask me how the interview went",
+   "thing": "how the interview went"
+  },
+  {
+   "said": "never mind the check-in",
+   "thing": null
+  },
+  {
+   "said": "forget the check-in tomorrow",
+   "thing": null
+  },
+  {
+   "said": "don't check in with me tomorrow",
+   "thing": null
+  },
+  {
+   "said": "you don't need to ask me how it went anymore",
+   "thing": "how it went"
+  },
+  {
+   "said": "cancel the follow-up",
+   "thing": null
+  },
+  {
+   "said": "Actually, don't follow up with me about the rent",
+   "thing": "about the rent"
+  }
+ ],
+ "taken_back_look_alikes": [
+  "ask me about the interview tomorrow",
+  "don't worry about the check-in",
+  "the check-in was nice",
+  "I never mind the check-ins",
+  "don't ask",
+  "check in with me tonight"
+ ]
+}

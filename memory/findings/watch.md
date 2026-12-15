@@ -57,3 +57,18 @@ Finding: Apple's controls article (widgetkit/creating-controls-to-perform-action
 Review finding on the Watch needs-you list (AmikaWatch/Views/NeedsYouWatchView.swift:90-94): several default-style Buttons in one List row, so one row tap can fire Done and Later, or Dismiss and Open on iPhone. Round 2b gives each answer its own button. Not measured on a Watch.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1450 subagent","1417de36:L1490 agent"],"by":["claude-code"]} -->
+
+## F-watch-08 WatchApprovalUITests.testApprovalCardWalkThrough fails on the lead's first Xcode 26.3 run
+Run 46957712756 (4af8f5e, Xcode 26.3): WatchApprovalUITests testApprovalCardWalkThrough fails with "XCTAssertTrue failed - the next approval did not appear". The other 11 Watch UI tests pass. From the screenshots the approval card is see-through and holding to approve does nothing. Sent to the Watch screens owner.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L9356 tool","ca86516d:L9384 agent","ca86516d:L9385 tool","ca86516d:L9386 agent","ca86516d:L9398 agent"],"by":["claude-code"]} -->
+
+## F-watch-09 Watch streaming reply UI test: main thread froze for 30 s after the first partial text
+On the Watch simulator (40 mm), the StreamingUITests reply test froze the main thread in 3 of 4 runs (runs 47061241966 on 6d4d166b and earlier). WATCH-STALL lines showed the main thread stopped answering just after the first partial text appeared (face=thinking, stream open, chars=15) and never recovered. The same test had passed on run 47035232161 (a9c3f0e3, with the 60 s .any query), so the query alone does not explain it. The fix on claude/v15-watch-ui-green replaced the manual scroll with the Watch's built-in bottom anchor; run 47069135932 passed all 26 Watch tests. Not yet merged: needs one more passing run. The debug-only watchdog is AmikaWatch/Interaction/MainStallWatch.swift, enabled by -AmikaStallWatch.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L13458 agent","ca86516d:L14027 agent","ca86516d:L14086 tool","ca86516d:L14097 agent","ca86516d:L14142 agent","ca86516d:L14207 agent"],"by":["claude-code"]} -->
+
+## F-watch-10 The Watch UI froze when her reply first wrapped to a second line (not fixed as of 2026-12-03)
+As of 2026-12-03 the Watch froze when her reply's text first wrapped to a second line, on both layouts. Removing the auto-scroll did not stop it. A guess was that on the 40 mm Watch the reply area was squeezed to zero height; this was not confirmed. The freeze cleared after 20 s once. The next run was to capture the main thread's stack.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L14357 agent","ca86516d:L14377 agent"],"by":["claude-code"]} -->

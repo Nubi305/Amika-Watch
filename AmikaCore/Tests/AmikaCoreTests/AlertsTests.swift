@@ -79,7 +79,7 @@ struct AlertsTests {
         let ids = NotificationCatalog.all.map(\.identifier)
         #expect(Set(ids).count == ids.count)
         #expect(ids == ["amika.hourly", "amika-digest-item", "amika-approval", "amika-job", "amika-idea", "amika-look",
-                       "amika-needs-you-reminder"])
+                       "amika-needs-you-reminder", "amika.first"])
         let actionIds = NotificationCatalog.all.flatMap { $0.actions.map(\.identifier) }
         #expect(Set(actionIds).count == actionIds.count)
     }

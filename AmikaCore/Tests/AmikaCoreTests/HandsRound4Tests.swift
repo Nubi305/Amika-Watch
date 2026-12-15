@@ -72,7 +72,7 @@ struct HandsRound4Tests {
         }
     }
 
-    /// "How long is left on my timer" behind fillers is a read of his timers.
+    /// "How long is left on my timer" behind fillers is a read of their timers.
     @Test func howLongIsLeftBehindFillers() {
         for said in ["okay so um how long is left on my timer", "uh hey, how much time is left on the timer"] {
             #expect(Hands.intent(said) == .listTimers, "\(said)")

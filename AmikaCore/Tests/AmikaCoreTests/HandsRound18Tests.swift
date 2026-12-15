@@ -34,7 +34,7 @@ struct HandsRound18Tests {
     @Test func patternsCompile() { #expect(HandsNames.allPatternsCompile && HandsNames.wakeOpen.regex != nil)
         #expect(Hands.verbless.regex != nil && Hands.politeOnly.regex != nil) }
 
-    /// A wake-up said another way is a wake-up: the morning when he gives no am or pm.
+    /// A wake-up said another way is a wake-up: the morning when they give no am or pm.
     @Test func wakeUpsSaidAnotherWay() throws {
         let cases: [(String, TimeInterval)] = [
             ("get me up at half past six", at(1, 6, 30)), ("Could you get me up at eight?", at(1, 8)),
@@ -62,7 +62,7 @@ struct HandsRound18Tests {
         }
     }
 
-    /// The name he gives after the time or the duration is kept, as before it.
+    /// The name they give after the time or the duration is kept, as before it.
     @Test func namesAfterTheTimeOrDuration() {
         #expect(booked(reply("set an alarm for 5:45pm for choir"))?.name == "choir")
         #expect(reply("alarm for 5:45pm for choir")?.text == "Okay. Your choir alarm is set for 5:45pm.")

@@ -55,6 +55,9 @@ rest rests rested resting drink drinks drinking drank drunk""".split()))
 
 
 _BREWING = re.compile(r"\b(?:kettle|boil(?:s|ed|ing)? (?:the )?water)\b", _I)
+# a placeholder in her scenes ("{city}", "{user_name}") is never a word of her day: left out before they are read, not
+# filled in (filled, it would be a value of theirs)
+_PLACEHOLDER = re.compile(r"\{[^{}]*\}")
 
 
 def day_words(scenes: dict, now: datetime) -> frozenset[str]:
@@ -62,7 +65,7 @@ def day_words(scenes: dict, now: datetime) -> frozenset[str]:
     period = next((name for name, (start, end) in scenes["periods"].items()
                    if start <= now.hour < end or start <= now.hour + 24 < end), "")
     key = f"{'weekend' if now.weekday() >= 5 else 'weekday'}/{period}"
-    text = " ".join([*scenes["today"].get(key, []), scenes["scene"].get(key, "")])
+    text = _PLACEHOLDER.sub(" ", " ".join([*scenes["today"].get(key, []), scenes["scene"].get(key, "")]))
     # a three-letter word counts ("bed", "tea") and one inflected from it ("running", "cats", "ran" aside), not the
     # three-letter stem of a longer word ("ear" of "early")
     short = set()

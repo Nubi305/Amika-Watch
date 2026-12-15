@@ -3,13 +3,13 @@ import Foundation
 // D-434 (round 22): a cancel acts only when the WHOLE utterance parses in a closed grammar with nothing left over.
 // A word the grammar does not take means no cancel, whatever the word is: there is no list of "keep / except / not /
 // but" to extend. Outside the slot the grammar is an order ([fillers] verb [all | every | both] [name | time | day]
-// kind [time | day | name] [please]); on his answer to "Which one should I cancel?" it is a selection (an ordinal in
+// kind [time | day | name] [please]); on their answer to "Which one should I cancel?" it is a selection (an ordinal in
 // the order she spoke, both / all, a name she listed by its words, a time or a day she listed, never mind). Strictness
 // over reach: a missed cancel costs one more sentence, a wrong cancel costs a missed alarm.
 enum HandsCancelParse {
     // MARK: words
 
-    /// His words as the grammar reads them: apostrophes straight (MemoryRules.straight), lower case, spelled-out
+    /// Their words as the grammar reads them: apostrophes straight (MemoryRules.straight), lower case, spelled-out
     /// clock times as digits, "7 am" / "7 a.m." as "7am", no commas or full stops. "6:30" keeps its colon.
     static func words(_ said: String) -> [String] {
         var s = MemoryRules.straight(said).lowercased()
@@ -67,7 +67,7 @@ enum HandsCancelParse {
         return w.count
     }
 
-    /// Whether his words, which read as a cancel, are an order, a yes / no question about what is set, or talk.
+    /// Whether their words, which read as a cancel, are an order, a yes / no question about what is set, or talk.
     static func notAnOrder(_ said: String) -> Reading {
         var w = words(said)
         while let f = w.first, fillers.contains(f) { w.removeFirst() }
@@ -191,7 +191,7 @@ enum HandsCancelParse {
         }
     }
 
-    /// What his words name: all, both, a name she knows, a time, a day, a part of the day, a reminder's words.
+    /// What their words name: all, both, a name she knows, a time, a day, a part of the day, a reminder's words.
     struct Pick {
         var all = false, both = false
         /// Round 28: "one of my timers": one, not all; she asks which when several fit.
@@ -201,7 +201,7 @@ enum HandsCancelParse {
         var day: (days: Int, said: String)?
         var part: (range: ClosedRange<Int>, said: String)?
         var text: String?
-        /// The word he put before the reminder's words: "to", "about", "for".
+        /// The word they put before the reminder's words: "to", "about", "for".
         var textSaid = "to"
         /// Words before the noun the grammar did not take: no cancel ("the swimming alarm": "You have no swimming alarm").
         var unknown: [String] = []
@@ -272,7 +272,7 @@ enum HandsCancelParse {
                                        ["cancelling"], ["canceling"], ["deleting"], ["removing"], ["clearing"], ["stopping"],
                                        ["dismissing"], ["scrapping"]]
 
-    /// Round 30 (29-b): the gate. The kind his whole words cancel in this grammar, before anything is known of what is
+    /// Round 30 (29-b): the gate. The kind their whole words cancel in this grammar, before anything is known of what is
     /// set (no names: at most two words before the noun it does not know, as the old gate). nil: not a whole order.
     static func wholeOrder(_ said: String) -> HandsBooking.Kind? {
         let w = words(said)
@@ -283,7 +283,7 @@ enum HandsCancelParse {
         return nil
     }
 
-    /// His whole words as one cancel order of `kind`, or nil (anything left over, or not an order).
+    /// Their whole words as one cancel order of `kind`, or nil (anything left over, or not an order).
     static func order(_ w: [String], kind: HandsBooking.Kind, known: [HandsBooking], clock: HandsClock) -> Pick? {
         var c = Cursor(w)
         while c.takeOne(fillers) != nil {}
@@ -311,7 +311,7 @@ enum HandsCancelParse {
             || c.take(["all"]) || c.take(["every"]) { p.all = true }
         else if c.take(["both", "of", "my"]) || c.take(["both", "of", "the"]) || c.take(["both", "my"]) || c.take(["both", "the"])
             || c.take(["both"]) { p.both = true }
-        // Round 28: "one of my timers", "one of the alarms": the plural noun names one he does not say, as "my".
+        // Round 28: "one of my timers", "one of the alarms": the plural noun names one they do not say, as "my".
         else if c.take(["one", "of", "my"]) || c.take(["one", "of", "the"]) || c.take(["one", "of", "those"]) { p.one = true }
         // Round 28: "a" / "an" before the noun is as "my", never a name ("cancel a timer": she asks which of several).
         else { _ = c.takeOne(["the", "my", "that", "this", "those", "these", "any", "our", "a", "an"]) }
@@ -329,7 +329,7 @@ enum HandsCancelParse {
         guard let said = c.takeOne(noun) else { return nil }
         if p.one, !said.hasSuffix("s") { return nil }  // "one of my timer": not the grammar
         if offAfter { guard c.take(["off"]) else { return nil } }
-        // The passive frame: the tail is the order, right after the noun, and nothing he did not say of a booked thing.
+        // The passive frame: the tail is the order, right after the noun, and nothing they did not say of a booked thing.
         if passive { guard p.unknown.isEmpty, passiveTails.contains(where: { c.take($0) }) else { return nil } }
         // After the noun.
         while !c.done {
@@ -340,7 +340,7 @@ enum HandsCancelParse {
             let at = c.i
             if kind == .reminder, let prep = c.takeOne(["to", "about", "for"]), !c.done {
                 let rest = c.rest.filter { !["please", "thanks"].contains($0) }
-                // A reminder's words he gave, whether or not she has one like that: kept whole (round 26), so one she
+                // A reminder's words they gave, whether or not she has one like that: kept whole (round 26), so one she
                 // does not have gets "You have no reminder about …" rather than her mind.
                 if !rest.isEmpty, p.text == nil {
                     p.text = rest.joined(separator: " ")
@@ -369,7 +369,7 @@ enum HandsCancelParse {
         return p
     }
 
-    // MARK: his answer to "Which one should I cancel?"
+    // MARK: their answer to "Which one should I cancel?"
 
     enum Answer {
         /// "never mind", "neither": nothing.
@@ -399,7 +399,7 @@ enum HandsCancelParse {
     static let lengthWords: Set<String> = ["minute", "minutes", "min", "mins", "hour", "hours", "second", "seconds", "sec", "secs",
                                            "half", "an", "a", "and", "quarter", "of"]
     /// NUM (round 26): a whole number, in digits or words, from the reader the order path uses for a timer's length
-    /// (HandsReminder.number), so a length he set is one he can pick by. "a" / "an" / "half" are not counts.
+    /// (HandsReminder.number), so a length they set is one they can pick by. "a" / "an" / "half" are not counts.
     static func count(_ w: String) -> Int? {
         guard !["a", "an", "half", "half an"].contains(w), let n = HandsReminder.number(w), n >= 1, n == n.rounded() else { return nil }
         return Int(n)
@@ -682,7 +682,7 @@ enum HandsCancelParse {
         return Array(b.dropLast())
     }
 
-    /// His words are an order to cancel this kind (Hands.intent).
+    /// Their words are an order to cancel this kind (Hands.intent).
     static func cancels(_ said: String, kind: HandsBooking.Kind) -> Bool {
         switch Hands.intent(said) {
         case .cancelTimer: kind == .timer
@@ -694,7 +694,7 @@ enum HandsCancelParse {
 
     /// Not a selection. She asks again (once) only when it is shaped as one with more besides: a selector (a whole
     /// name she listed, an ordinal, both / all) said as a choice ("the second one", "the gym one", "both of them",
-    /// "number two") or with a cancel verb. Anything else, talk that happens to hold "first" or "gym" too, is not his
+    /// "number two") or with a cancel verb. Anything else, talk that happens to hold "first" or "gym" too, is not their
     /// answer: the turn goes its normal way.
     static func unclear(_ w: [String], _ listed: [HandsBooking], kind: HandsBooking.Kind) -> Answer {
         // Round 24-d: a re-ask is for a short answer that opens with its selector, not for talk that holds one later

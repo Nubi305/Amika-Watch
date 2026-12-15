@@ -1,7 +1,7 @@
 import Foundation
 
 // docs/briefs/phone-hands.md part 3: "what's on my calendar?" answered on the iPhone from EventKit (read-only), with
-// the permission asked when he first asks. The words for each event are the Bridge's
+// the permission asked when they first ask. The words for each event are the Bridge's
 // (bridge/calendar_context.py LatestCalendar.when: "today 3pm (in 1 h 55 min)", "now, until 2:15pm", "all day
 // tomorrow"), held to it by the parity vectors (Fixtures/hands_vectors.json). Nothing here leaves the iPhone.
 
@@ -67,7 +67,7 @@ public enum HandsCalendar {
         return "On your calendar: \(items.joined(separator: "; "))."
     }
 
-    /// The reply: the line, or the permission to ask first (in context: he just asked), or why she can't see it.
+    /// The reply: the line, or the permission to ask first (in context: they just asked), or why she can't see it.
     static func reply(source: (any CalendarEventSource)?, clock: HandsClock) -> HandsReply {
         guard let source else { return HandsReply(text: HandsLine.calendarDenied) }
         switch source.access {

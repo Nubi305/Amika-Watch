@@ -63,7 +63,7 @@ final class PhoneDeviceDay {
         return DeviceDayReport.text(meta: Self.meta(), script: turns, day: PhonePocket.shared.day,
                                     now: Date().timeIntervalSince1970, footprintNowMB: footprint?.now,
                                     footprintPeakMB: footprint?.peak, appGroup: Self.appGroup(), disk: Self.disk(),
-                                    speech: speech)
+                                    speech: speech, speaksFirst: SpeaksFirstPhone.book.ledger.counts)
     }
 
     /// The app on disk now: the bundle, the data container (Library, Documents, tmp) and the downloaded models.

@@ -22,8 +22,8 @@ private func timer(_ id: String, minutes: Int, name: String? = nil) -> HandsBook
     HandsBooking(id: id, kind: .timer, fireAt: tue.now.timeIntervalSince1970 + Double(minutes * 60), text: "Your timer is done.", name: name)
 }
 
-/// What the order picks: cancelled now, or (round 29: more than one) what she asks him to confirm (HandsRound29Tests:
-/// nothing is cancelled before his yes).
+/// What the order picks: cancelled now, or (round 29: more than one) what she asks them to confirm (HandsRound29Tests:
+/// nothing is cancelled before their yes).
 private func cancelled(_ r: HandsReply?) -> [String] {
     var ids: [String] = []
     for action in r?.actions ?? [] { if case .cancel(let b) = action { ids += b.map(\.id) } }
@@ -161,7 +161,7 @@ struct HandsRound20Tests {
         #expect(Set(cancelled(all)) == ["t", "f", "r"])
     }
 
-    /// 20-b: on the answer turn, a booking outside her list: she does not say he has none, nor count her list as all.
+    /// 20-b: on the answer turn, a booking outside her list: she does not say they have none, nor count her list as all.
     @Test func herLinesSpeakOfWhatSheNamed() {
         let items = [alarm("r1", 1, 6, name: "run"), alarm("r2", 2, 6, name: "run"), alarm("g", 0, 21, name: "gym")]
         // D-434: a name she did not list is no selection, and nothing is cancelled. Round 28: shaped as a selection,
@@ -190,7 +190,7 @@ struct HandsRound20Tests {
     /// which by the time left.
     @Test func ordinalsCountAsSheSaid() {
         let items = [timer("y1", minutes: 1, name: "yoga"), timer("y2", minutes: 10, name: "yoga"), timer("p", minutes: 30, name: "pasta")]
-        // The first fires before he answers.
+        // The first fires before they answer.
         let gone = askThenAnswer(items, ask: "cancel the yoga timer", answer: "the first one", after: 90)
         #expect(gone.listed == ["y1", "y2"])
         #expect(cancelled(gone.reply).isEmpty, "\(gone.reply?.text ?? "")")

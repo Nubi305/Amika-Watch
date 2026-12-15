@@ -1157,3 +1157,403 @@ The Watch app is built for arm64_32, where Int is 32 bits, and AmikaCore is comp
 Why: Lead Compile 49073528519 on ce1639ba was red at one step, 'The Watch app for a real Watch (device build, arm64_32)', whi
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-63900 Bridge timing test test_a_late_or_broken_screen_costs fails under load
+In check_all on a30c620 (a Swift build running on the same machine) the Bridge test `test_a_late_or_broken_screen_costs` failed: its 0.45 s limit was exceeded (0.74 s). Run alone it passed 3 of 3; the full Bridge run passed (3670 passed, 22 skipped). The lead is replacing the timing with an event-based wait.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2256 tool","2b5c70e6:L2258 agent","2b5c70e6:L2270 tool","2b5c70e6:L2293 agent"],"by":["claude-code"]} -->
+
+## F-ci-63901 The launch failed with Failed to get launch progress (Compile 47657436579) and Timed out while…
+The launch failed with `Failed to get launch progress` (Compile 47657436579) and `Timed out while requesting launch progress` (Compile 47671026585). It passed in run 47645876730 and in Compile 47668466235. The lead confirmed it is not from the Keep-memory work.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L4813 tool","2b5c70e6:L4799","2b5c70e6:L5589 tool","2b5c70e6:L5561 tool"],"by":["claude-code"]} -->
+
+## F-ci-148 A swift test run that dies on signal 6 after a big merge: the address sanitizer finds no memory error on daef3245; check
+Three workers each saw swift test die once with 'Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed' and signal 6, each time on the first gate after a big merge on an incremental .build, never again on a clean build (F-build-103). speaks-first kept the trace: the crashed thread was freeing a finished task's storage (swift::AsyncTask::PrivateStorage::destroy under _int_free), so the heap was already corrupt; one other thread was in a sim test's map, one in PyRe.search inside ICU's matcher. The lead ran the whole Swift suite under the address sanitizer on daef3245 (clean build, separate scratch path): 3038 tests in 552 suites, 0 memory errors (no use after free, no overflow, no double free); 1 test failed only on its time budget under the sanitizer (MemoryRekeyReviewTests aStoreAtTheCapWithALongHistoryOpensQuickly: 5.37 s against 4.0 s). The leak report (6.07 MB in 5149 allocations) is 99% the UTF-16 pattern buffer malloc'd in Foundation's _CFRegularExpressionCreate on Linux for long patterns (sizes are twice the pattern length), reached through PyRe, PyRegex, CrisisBackstop, Honesty and HandsPattern: Linux Foundation only, Apple's NSRegularExpression is other code; it grows a long-lived Linux process that compiles long patterns again and again, which the phone never runs. So: a stale incremental build stays the best reading, real heap corruption in our code is not shown, and the thread sanitizer run is still owed. Not measured: macOS, the phone. Tooling: check_all.sh's Swift step now keeps a failed run's log and prints, through swift_test_evidence.py, the failing lines, the lines that say the run died, the crashed thread's frames and each other thread's first frame in this package (a4986565).
+Why: Three sessions (crisis-reach, speaks-first, phone-ship) each met one death of swift test on 2026-12-13 and the cause was
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-149 Lead Compile 49079420198 on daef3245 green: the real Watch's device build passes after the 32-bit fix
+2026-12-13: apple and core-mac success; steps green in order: iPhone build-for-testing, Watch build-for-testing, 'The Watch app for a real Watch (device build, arm64_32, unsigned)', then the probes (DeleteAllUITests, NeedsYouUITests). Worker Compiles reopened for shas that hold daef3245 or later: phone-amika 49081800565 green (Lite line at the largest size 308 pt = 35% of Home, asserted at 35.5%; Crisis card probe passes once the Lite state no longer leaks between tests; a third run with no element-less clip on Pair), speaks-first 49082249937 and easy-setup 49082925229 (dispatched by the lead) running. Checked in the code the same day: the Watch app uses none of the brain's types, so the number reader runs on the iPhone only and the 32-bit Int was a compile matter there. Also corrected: the installable build a6356f0a already holds the k reader (Int of value times 1000), so a number of 16 or more digits right before k or grand traps there; it lacks the decimal reader; plain digit runs over 15 digits are skipped (read in the code, not run on that build).
+Why: It is the run that proves cf5dccef (F-ci-147) and reopened worker Compiles
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-97205 Key-path guard rejects `\.identifier` in UI tests
+The scripts pytest guard test_ui_tests_use_no_key_paths_to_element_properties (.github/scripts/test_art_proof.py) fails check_all with `AssertionError: SettingsNav.swift: ['(\\.identifier)']; use a closure such as map { $0.label }`. Write `map { $0.identifier }` instead of a key path in AmikaPhoneUITests. Fixed in SettingsNav.swift (L7419); check_all then exited 0 (L7462).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7415 tool","01e77706:L7419 agent","01e77706:L7420 tool"],"by":["claude-code"]} -->
+
+## F-ci-97206 Probe durations on Compile 49053448595 (d22c1a24)
+Compile 49053448595 on d22c1a24 (4c195a48): all four probes passed inside the 35-minute probe step: AuditEvidenceUITests.testMindDownloadAskAtTheLargestSizeNamedElementsAuditedWhole 362.432 s; AuditEvidenceUITests.testVoiceFooterHeightsAtTheDefaultAndTheLargestSize 255.116 s; ListeningUITests.testSwitchShowsConsentScreen 74.756 s; LiteChatUITests.testSettingsExplainsLiteAmika 53.891 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7652 tool","01e77706:L7657 agent"],"by":["claude-code"]} -->
+
+## F-ci-97207 Merging the lead into a branch whose probe request conflicts in docs/compile/REQUEST.md
+Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-amika conflicted only in docs/compile/REQUEST.md (conflict markers at lines 71 to 81). Resolved by deleting the marker lines and keeping every request line, with the probe line last; then committed as b5972c5e.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7694 tool","01e77706:L7706 tool","01e77706:L7709 agent","01e77706:L7710 tool"],"by":["claude-code"]} -->
+
+## F-ci-97208 Compile 49060850008: DynamicType at XXXL fails with the stacked Lite line up
+On Compile 49060850008 (9fa5874c on 45cf0616) DynamicTypeUITests testKeyTextsAtAccessibilityXXXL failed with: 'Chat: tab not reachable at accessibilityXXXL', 'Settings did not show its root list', and 'Pair: text clipped at accessibilityXXXL (top): Looking for your Bridge on this Wi-Fi...'. The Lite line measured 308 pt of 874 pt (35%) on the window. KeepMemoryUITests testBothSheetsPassTheAuditAtTheLargestSize (245 s) and AuditEvidence Pair crossing (46 s) passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7829 tool","01e77706:L7834 tool"],"by":["claude-code"]} -->
+
+## F-ci-97209 Crisis contrast prints come from a judge outside her reply and card
+Compile 49059212581 printed AUDIT-CRISIS-1 and AUDIT-CRISIS-2 '(not her reply or the card) [phone chat] Contrast failed' on the person's line 'Everything feels like too much today.' and on the time stamp '3:15 AM'. The print comes from the judge in CrisisUITests.swift (line 163); the test passes because these labels sit outside what it audits.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L7918 agent","01e77706:L7914 tool"],"by":["claude-code"]} -->
+
+## F-ci-97210 A Lite-state UI test leaves the Lite state saved for later tests in the simulator
+Compile 49071874209: after LiteStateUITests and AuditEvidenceUITests ran -AmikaStartState lite at XXXL, CrisisUITests (which named no state) inherited Lite. On Chat the Lite line left a band of 238...745 too short for the card's last line; the region note at y 863 was never judged, and CrisisUITests failed at CrisisUITests.swift:29 after 533.667 s. Fix in progress: the Crisis test launches with -AmikaStartState plain, and LiteStateUITests resets to plain after itself. Not measured until the next probe.
+Unsure (self-check): The note states as fact that CrisisUITests inherited the Lite state from earlier tests, but the transcript shows that only as a hypothesis ("may leave"), and the cause was never confirmed. The transcript: "a test before this one may leave the Lite state behind (AuditEvidence's Lite-line test runs just before)" (L8541).
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8505 tool","01e77706:L8511 tool","01e77706:L8521 tool","01e77706:L8546 agent","01e77706:L8582 agent","01e77706:L8541 agent"],"by":["claude-code"]} -->
+
+## F-ci-97211 docs/compile/REQUEST.md conflicts on merges from the lead; resolved by keeping both sides
+Merging the lead's daef3245 conflicted only on docs/compile/REQUEST.md. Resolved with `sed -i '/^<<<<<<< /d;/^=======$/d;/^>>>>>>> /d' docs/compile/REQUEST.md`, then `git add` and commit, which kept both sides' lines. Result committed as 2ccf0c6d.
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8781 tool","01e77706:L8790 tool","01e77706:L8793 agent","01e77706:L8794 tool"],"by":["claude-code"]} -->
+
+## F-ci-97212 Compile job logs are read through the GitHub API
+Compile job logs: gh api repos/nubi305/amika-watch/actions/jobs/<job id>/logs saved to a file, then grep for 'Test Case' lines and the failing step names read with gh api repos/nubi305/amika-watch/actions/jobs/<job id>.
+Corrected 2026-12-13 by the self-check (L9019); it said: "Compile job logs: gh api repos/nubi305/amika-watch/actions/jobs/<job id>/logs (unverified) saved to a file, then grep for 'Test Case' lines and the failing step names read with gh api repos/nubi305/amika-watch/actions/jobs/<job id>."
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L9018 agent","01e77706:L9058 agent","01e77706:L9019 tool"],"by":["claude-code"]} -->
+
+## F-ci-63902 Phone-memory's full check_all takes about 1558 s in a clean worktree
+check_all.sh on the phone-memory merge 6430327f ran exit 0 after 1558 s in a clean worktree at /tmp/claude-0/s/347212922516/scratchpad/wt-after: `Test run with 3049 tests in 554 suites passed after 135.805 seconds.` and `ALL PASSED`. check_guards reported 17 guards with no problems, lint_test_waits and test_ui_test_shapes exit 0. Run it in the background (it runs past the Bash timeout).
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7372 tool","2b5c70e6:L7377 agent"],"by":["claude-code"]} -->
+
+## F-ci-150 Thread sanitizer on daef3245: 3012 tests in 541 suites, 0 race warnings; three long simulation suites not run under it
+swift test --sanitize=thread on the lead daef3245, Linux x86_64, 4 cores, scratch build. Run 1 starved: 2172 tests started, 0 finished in 11 minutes, all four pool threads inside long synchronous tests (three link simulations and one 600,000-round key stretch), slowed by the sanitizer; stopped by the lead. Run 2 skipped AmikaSimTests, AmikaSealTests and CryptoMemorySealer and ran 3012 tests in 541 suites in 1152 s: 0 ThreadSanitizer warnings. 3 tests failed on time only under the sanitizer (analysisIsFasterThanRealTime 12.7 s against 2.5; the 10,000-fact recall p95 775 ms against 250; aStoreAtTheCapWithALongHistoryOpensQuickly 6.5 s against 4.0). XCTest part: 14 tests, 0 failures. Not measured: the three skipped suites under the thread sanitizer; Apple platforms.
+Why: Follow-up to F-ci-148 (the signal-6 test deaths): a race in shared state was one of two suspected causes; the sanitizer
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-ci-17713 Cancelling a queued Compile run through the GitHub API works
+Tried: `gh api -X POST repos/nubi305/amika-watch/actions/runs/49078667609/cancel` to stop Compile 49078667609, which carried fdfd29cb and would have failed the Watch device step. It returned `{}` and the run still showed in_progress at once; the run's output later read "completed cancelled". So the cancel took effect, but the status is not updated immediately.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20949 agent","722d2df1:L20950 tool","722d2df1:L20989 tool"],"by":["claude-code"]} -->
+
+## F-ci-1603 Watch device build fails on a number too large for 32-bit Int
+The lead's Mac build run failed on the Watch device build: a number in BrainCare.swift is too large for the Watch's 32-bit integer type (lead's note F-ci-147). The lead is adding lint_int32_literals.py so the Linux gate catches this class. Not measured on this session's branch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7327 tool","5e21f526:L7339 agent","5e21f526:L7390 tool"],"by":["claude-code"]} -->
+
+## F-ci-2602 A REQUEST.md line pushed without [skip ci] starts compile.yml
+Appending one line to docs/compile/REQUEST.md, committing it and pushing to a claude/** branch without `[skip ci]` started a Compile run: on claude/v15-needs-you, push 31831d0c queued run 49083050482 (Compile) at once. The point of that run is the Watch's build-for-testing step for the Watch UI test. Keep `[skip ci]` off only when a Compile is wanted.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L3276 agent","1417de36:L3279 agent","1417de36:L3280 tool"],"by":["claude-code"]} -->
+
+## F-ci-2000 The KeepMemoryUITests probe is red on the lead's 0dd4a522 and on watch-real's freeze b5d31518
+Compile 47713549396 (2a525a7), 47717517358 (lead, 0dd4a522) and 47717584130 (b5d31518) all fail the probe step on AmikaPhoneUITests KeepMemoryUITests testBothSheetsPassTheAuditAtTheLargestSize (phone-memory's test). The error says 'Audit failed to complete in time' and no element matches the identifier keepMemoryChoose. The watch-real code does not touch that screen. Every other step passed in those runs.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L1753 tool","3258b9fc:L1988 tool","3258b9fc:L1998 tool","3258b9fc:L2001 tool"],"by":["claude-code"]} -->
+
+## F-ci-2001 A push to a branch cancels its queued Compile run on the earlier sha
+Compile 47736480851 on 793cd494 was queued, and its result was 'completed cancelled' after the push of 1e9001d9 landed on the same branch. The lead then dispatched the Compile for 1e9001d9 itself. Do not push to a branch while its Compile is queued unless its result no longer matters.
+Unsure (self-check): The note says the cancellation came after the push of 1e9001d9 and that the lead then dispatched that Compile; the transcript shows the cancelled result was read at L3093, before the push at L3109, and that the lead was only asked to dispatch (L3312) with no sign it happened, while the agent itself  The transcript: "run 47736480851 on claude/v15-watch-real @ 793cd49: completed cancelled" (L3093, L3109, L3343).
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2812 tool","3258b9fc:L2943 agent","3258b9fc:L3093 tool","3258b9fc:L3110 tool","3258b9fc:L3109 agent","3258b9fc:L3343 agent"],"by":["claude-code"]} -->
+
+## F-ci-2300 Compile on be9dd5a: core-mac failed on the names-list tests under swift test on a Mac
+Compile 47720239677 on be9dd5a: apple success; core-mac failed with all 64 issues in parity-guard's round 18 names-list tests (MemoryRound18Tests, the brain memory parity whatHeSaysIsFiled). The names list was not found under swift test on a Mac. The lead's 426af8f fixes it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2064 tool","4bb13d23:L2066 tool","4bb13d23:L2073 tool","4bb13d23:L2101 agent"],"by":["claude-code"]} -->
+
+## F-ci-2301 KeepMemory audit timed out on the apple probe in Compile 47726361573
+Compile 47726361573 on fe54d8b: core-mac success, apple BUILD SUCCEEDED. The apple probe ran KeepMemoryUITests and testBothSheetsPassTheAuditAtTheDefaultSize failed with 'Audit failed to complete in time' (job exit code 65). The audit reported no accessibility issue. Cause not confirmed; read as a runner timeout.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2136 tool","4bb13d23:L2139 agent","4bb13d23:L2159 agent"],"by":["claude-code"]} -->
+
+## F-ci-2302 A green ci.yml run can have its Apple jobs skipped
+Run 47755550927 on 9767df0 finished success, but its apple and apple-watch jobs were skipped; only the Linux jobs and phone-memory ran. The UI tests (the Fix sheet, the Forget sheet, the She learned card and their audits) were therefore not run on 9767df0. Check the job list, not only the run's conclusion.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2956 agent","4bb13d23:L2960 tool","4bb13d23:L2964 agent"],"by":["claude-code"]} -->
+
+## F-ci-2303 A push to a claude branch starts compile.yml itself; a dispatch on the same sha is cancelled
+Pushing 9767df0 to claude/v15-memory-see started Compile 47755550858 by itself. A workflow_dispatch of compile.yml on the same sha started 47755548684, which was cancelled by the workflow's own concurrency rule. So a push is enough for one Compile run; do not dispatch a second.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2839 agent","4bb13d23:L2840 tool","4bb13d23:L2844 tool","4bb13d23:L2847 tool"],"by":["claude-code"]} -->
+
+## F-ci-2304 compile_probe.py reads probe lines in docs/compile/REQUEST.md
+A line in docs/compile/REQUEST.md that ends with 'probe: AmikaPhoneUITests/Class/testMethod ...' is read by .github/scripts/compile_probe.py, which prints one -only-testing:AmikaPhoneUITests/Class/testMethod argument per named test. Running `python3 .github/scripts/compile_probe.py docs/compile/REQUEST.md` checked the memory-see round 3 line: rc=0 with six -only-testing arguments.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L3613 agent","4bb13d23:L3625 agent","4bb13d23:L3626 tool"],"by":["claude-code"]} -->
+
+## F-ci-2305 Probe runs stop xcodebuild at 31 minutes; named tests that have not started never run
+A probe shell line (sleep 1860, then pkill -INT -x xcodebuild) stopped xcodebuild at 31 minutes with SIGINT on Compile 49017989965. The probe log then printed 'named but never started' for AmikaPhoneUITests/MemoryUITests/testMemoryAccessibilityAudit, and a test that had started (testLearnedCardShowsBothAndForgetLeavesOne) got no passed or failed line. Read the apple job log with gh api jobs logs and grep for 'Test Case' lines.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4102 agent","4bb13d23:L4107 tool"],"by":["claude-code"]} -->
+
+## F-ci-2306 A contrast audit that runs while the large title collapses fails on text that is not there yet
+Run 49017989965 and the Easy setup audit failed contrast on texts the evidence showed were not on screen at audit, because the large title collapsed mid-audit and moved the content. The fix pattern the lead asked for: run contrast on its own first, then the other checks, each through AuditRules.steadyAudit (reads frames before and after, scrolls back and re-audits when content moved, fails what is left by name with AUDIT-STEADY lines). No rule is widened. Bound the time of the test; 821 s for one test was too long.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5937 agent","4bb13d23:L5957 tool","4bb13d23:L6003 tool"],"by":["claude-code"]} -->
+
+## F-ci-2307 Compile 49045527626 on cc9ffeb5: build passed, learned-card test red
+Compile 49045527626 on cc9ffeb5 (claude/v15-memory-see): apple job build succeeded; 4 tests passed; the learned-card accessibility audit passes in about 32 s (it was 821 s). One test failed: testLearnedCardShowsBothAndForgetLeavesOne, with `Failed to not hittable` for the button identifier learnedKeep (label 'Keep: He is restoring an old canoe.') at MemoryUITests.swift:261. Read the apple job log with gh api jobs logs and grep for 'Test Case' lines.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L6980 tool","4bb13d23:L6988 agent","4bb13d23:L6990 tool","4bb13d23:L6994 tool"],"by":["claude-code"]} -->
+
+## F-ci-2308 memory-see sheet UI tests take about 190 to 220 s on the Mac
+Compile 49053438121 on fbf6e0e2 (claude/v15-memory-see) was green. Per-test seconds: testForgetSheetShowsBeforeItRemoves 220.833; testFixSheetShowsBeforeItChanges 192.689; testLearnedCardAccessibilityAudit 193.080 (each audit step 5 to 10 s); testForgetThenUndoWithinTenSeconds 76.309; testForgetWithoutUndoStaysForgotten 83.680; testLearnedCardShowsBothAndForgetLeavesOne 22.967. The sheet tests are the ones that break the 115-minute nightly budget (F-ci-135), so they need cutting.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7533 tool","4bb13d23:L7538 tool"],"by":["claude-code"]} -->
+
+## F-ci-2309 Sheet-test step timings print only with the MEASURE prefix
+The Compile workflow's grep dropped the TIMING lines from the memory-see sheet tests, so they were renamed to start with `MEASURE ` and will print on the next Compile run. Read them there to find the slow steps of the sheet tests (F-ci-2308).
+Why: the timing lines from Compile 49053438121 were filtered out by the workflow grep.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-2200 Compile 47698355264 on 7f177120: apple red on one UI test, core-mac green
+Compile 47698355264 on claude/v15-speaks-first 7f177120: core-mac success; apple failed at the Probe step on EasySetupUITests.testTheDefaultPathReachesHomeWithNoMacAndNoSettings (exit code 65), at the onboarding step where "Her mind" did not show. The apps built. No screenshot was kept for the failed test.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L1017 tool","e16b16d4:L1023 agent","e16b16d4:L1034 tool"],"by":["claude-code"]} -->
+
+## F-ci-2201 Compile runs only the UI tests named in the probe line of docs/compile/REQUEST.md
+A Compile run reads the probe named on the last line of docs/compile/REQUEST.md ("probe: AmikaPhoneUITests/Class[/testMethod] ..."). Compile 47711037836 on a36f8427 ran only the probe then in the file (KeepMemoryUITests, 3 passed), so EasySetupUITests did not run and the earlier onboarding failure stayed unexplained. Put the tests you need in the last probe line.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L2030 tool","e16b16d4:L2042 tool","e16b16d4:L2094 agent"],"by":["claude-code"]} -->
+
+## F-ci-2202 testHerFirstEvening skips in a Compile run: it needs the first-evening job's pairing link
+In Compile 47741648011 (ab7ee56f) the probe -only-testing:AmikaPhoneUITests/FirstEveningUITests/testHerFirstEvening started and skipped after about 2 seconds. The test throws `throw XCTSkip("no pairing link at \(Self.linkFile): only the first-evening job runs this")` (FirstEveningUITests.swift:116). So a Compile run cannot exercise her first evening; the first-evening job must run it. Her first evening stays not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3247 tool","e16b16d4:L3250 agent"],"by":["claude-code"]} -->
+
+## F-ci-2203 Compile 47728964385 on 8728ebf0: apple red on two largest-size audits; testHerFirstEvening never started
+Compile 47728964385 (8728ebf0): core-mac success, apple builds succeeded, probe red. EasySetupUITests: 4 passed, 2 failed (testNewScreensPassTheAuditLargestDark and testNewScreensPassTheAuditLargestLight), both on contrast lines for text measured at 6.18:1, 19.51:1 and 21:1 while the screen moved under the audit. The light audit was cut off when the UI test step hit its 31-minute stop, so testHerFirstEvening did not run. The same audit failure appears on 453d68d (probe 47629769364) before the Morning card existed. Whether the Morning card adds movement at the largest size is not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L2716 agent","e16b16d4:L2717 tool","e16b16d4:L2752 agent","e16b16d4:L2754 agent"],"by":["claude-code"]} -->
+
+## F-ci-2204 A merge can leave a stray return in a void Swift function; only the apple job catches it
+After merging the lead base, sendTyped() in AmikaPhone/Models/PhoneModel.swift kept a stray `return true`. Compile 49018520806 on 22b6a048: core-mac success; apple failed at the AmikaPhone build-for-testing step with `error: unexpected non-void return value in void function` (line 1507). The Linux tests passed because they do not compile AmikaPhone. Fixed in 73a8035e by removing the line.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4070 tool","e16b16d4:L4073 agent","e16b16d4:L4094 tool","e16b16d4:L4103 agent"],"by":["claude-code"]} -->
+
+## F-ci-151 IPA 49594627242 on 2130e1a1: 188.3 MB of 200; the user's install build
+IPA run 49594627242 on the lead 2130e1a1 (batch 32): .ipa 188.3 MB (limit 200.0, 11.7 to spare; was 183.6 at 49056610660); iPhone app 171.2 MB compressed / 216.6 MB installed (voice+VAD 83.9/98.5, crisis screen 70.9/77.3, llama.framework 4.2/14.0, rest 12.1/26.8); Watch app 17.1 / 38.0 MB; artifact 16907719211 kept to 2027-01-14. It waited 10 min for a macos-26 runner.
+Why: The user asked on 2026-12-15 to install and test her; this is the build the install line fetches
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## F-ci-152 Scheduled CI 49441321361 on 90dcb22e red: runner noise in phone-memory's speed test, easy-setup's audits past 600 s
+phone-memory (Linux): recall p95 best of 3 = 23.93 ms vs the 20 ms bar (MemoryStoreTests.swift:418); the SAME sha gave 15.30 ms on 2026-12-13, single passes over 8 runs range 10.2 to 36.8 ms: the shared runner, not the code. apple (rest): EasySetupUITests at the largest size: LightNotice past its 600 s budget at home-notice-other (627 s; Home steps 100 to 200 s each), its retry failed to terminate the app, LightSetup failed 'OK closes her mind's ready notice' after 1322 s, step timed out at 115 min. wc-pair: not measured (0 pings).
+Why: Read with ci_summary and the job logs; routed to phone-memory and easy-setup
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## F-ci-153 A push to a branch cancels the CI run already running on that branch
+ci.yml sets the concurrency group `ci-${{ github.ref }}` with `cancel-in-progress: true`, so each push to a branch cancels the run in progress on it. Seen on 2026-12-02: the push of 0fa4e29 cancelled run 46830686682, and the push of 130a58f cancelled run 46839155186 before its jobs started. To keep a run alive, hold pushes until it completes.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L2913 tool","ca86516d:L3104 agent","ca86516d:L3120 tool","ca86516d:L3122 agent"],"by":["claude-code"]} -->
+
+## F-ci-154 GitHub job logs return 404 until a cancelled run has finished
+Right after a run was cancelled, `gh api repos/nubi305/amika-watch/actions/jobs/143286711509/logs` returned HTTP 404 with BlobNotFound ("The specified blob does not exist."). The same log was readable once the cancel had finished (1318 lines).
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L2917 agent","ca86516d:L2921 tool","ca86516d:L2939 tool"],"by":["claude-code"]} -->
+
+## F-ci-155 macOS swift test rejects a map/filter/count chain inside #expect that Linux accepts
+On macOS CI, AmikaCore/Tests/AmikaCoreTests/ScreenStatesTests.swift:43 (greetingByHour: a (0..<24).map then filter then count == 7 chain inside #expect) failed with "unable to type-check this expression in reasonable time" and stopped swift test. Linux passed. Fixed in 15f8bde by splitting it into locals. A similar line at ErrorMatrixAndAccessibilityTests.swift:74 has not been checked on macOS.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3042 tool","ca86516d:L3049 tool","ca86516d:L3051 tool","ca86516d:L3058 tool","ca86516d:L3064 agent"],"by":["claude-code"]} -->
+
+## F-ci-156 The Watch-to-iPhone WatchConnectivity check has never passed on GitHub's simulators
+Job wc-pair fails with "No WatchConnectivity round trip between the paired simulators". It failed on claude/v15-lab runs 46820190242, 46826521028 and 46830942966, and three more were cancelled. Lab's trace: the iPhone answered the Watch's pings, but 0 of 20 replies came back. The simulators install the Watch app separately, so the iPhone does not see it as installed.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3248 tool","ca86516d:L3252 tool","ca86516d:L3257 agent","ca86516d:L3282 agent","ca86516d:L3450 agent"],"by":["claude-code"]} -->
+
+## F-ci-157 Talk loop name-memory check passed on talkloop's branch and failed on the lead
+On the lead at 87c65c9, run 46923076146 failed Talk loop check (b) test_b_five_turns_and_she_remembers_the_name: the stand-in answered "Your name is Amika. How can I help you today?". The same test passed on claude/v15-talkloop, and decoding is greedy, so something the lead's Bridge adds to the prompt changes the answer. Not yet resolved; assigned to a talkloop-b investigation.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6233 tool","ca86516d:L6237 agent","ca86516d:L6249 tool"],"by":["claude-code"]} -->
+
+## F-ci-158 Stale queued Mac CI runs cannot be cancelled from the agent session
+Cancelling about 15 queued runs (branches already merged or replaced) with a gh api runs cancel loop was refused by the Claude Code auto mode classifier: Reason: [Destructive or Unwanted Actions]. The queue stayed as it was; the user was asked to allow it or cancel in GitHub's Actions tab. Queued macOS runs delayed the lead's run 46947080444 by hours.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L7494 agent","ca86516d:L7495 tool"],"by":["claude-code"]} -->
+
+## F-ci-159 Job-level env cannot read the runner context
+Tried: a job-level `env: W: ${{ runner.temp }}/voice` in .github/workflows/studio-mac-measure.yml. Error: "Unrecognized named-value: 'runner'. Located at position 1 within expression: runner.temp (HTTP 422)" on dispatch.
+Worked: set the work folder in a first step with `echo "W=$RUNNER_TEMP/voice" >> "$GITHUB_ENV"`.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L8979 tool","ca86516d:L8985 agent","ca86516d:L8986 agent","ca86516d:L8987 tool"],"by":["claude-code"]} -->
+
+## F-ci-160 Mac jobs run on push only for the lead and main
+After the cancellations the agent reported that Mac jobs now run on a push only for claude/epic-brown-wgr4lg and main, so ordinary branch pushes no longer queue a full macOS run.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L8665 agent"],"by":["claude-code"]} -->
+
+## F-ci-161 Xcode 26.3 refuses a CGRect that mixes CGFloat and Double
+Mixing a CGFloat width with a Double openness in one CGRect expression fails the Apple build with `ambiguous use of operator '-'` (CI run 46975936511, Shared/AmikaFace.swift:279; both apps stopped). Reproduced on Linux Swift 6.2.4 with `swiftc -typecheck` on a stand-in. Fix that worked: the open-mouth geometry moved into AmikaCore DrawnMouth.swift (openRect) with tests, and the view only draws that rect. Keep CGFloat and Double conversions explicit in shared drawing code.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L9770 tool","ca86516d:L9795 tool","ca86516d:L9803 agent","ca86516d:L9818 agent"],"by":["claude-code"]} -->
+
+## F-ci-162 After a [skip ci] push, a later empty commit starts no CI run; dispatch ci.yml by hand
+ci.yml runs on push with paths-ignore (docs, memory, *.md). When the code went out earlier under [skip ci] and the next push is an empty commit or notes only, GitHub compares the pushed range and creates no CI run. To build what is already on the branch, start ci.yml with workflow_dispatch on the branch (run 47009983251 was started this way on 4f82c48c).
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L11769 agent","ca86516d:L11778 agent","ca86516d:L11782 tool","ca86516d:L11788 agent"],"by":["claude-code"]} -->
+
+## F-ci-163 A push cancels a macOS run dispatched on the same branch
+Dispatching ci.yml on claude/v15-phone-ui-green (run 47036494407) and then pushing one second later cancelled that run at 04:36:27. The push's own run (47036497145) skips the macOS jobs, and both share one concurrency group. Order: push first, then dispatch, then read the new dispatched run id. Run 47039803356 replaced it.
+Correction: run 47031433364 was not cancelled by a push. Its apple job failed to compile and its apple-watch job was cancelled later.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L12971 agent","ca86516d:L12972 tool","ca86516d:L12976 agent","ca86516d:L12983 agent","ca86516d:L12987 tool","ca86516d:L12990 agent"],"by":["claude-code"]} -->
+
+## F-ci-164 The Apple-silicon CI runner has no Metal GPU, so its timings do not transfer
+The macos-15 (Apple silicon) runner has no Metal GPU passthrough. Her brain ran on 3 CPU cores there, at 2+ minutes per reply. The first streamed reply's first word came at 60.8 s (whole reply 71.9 s), against 7.6 to 10.1 s on the Intel runner. Its times are not valid for Intel or the user's Mac. Real-Mac speed is not measured.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L12190 agent","ca86516d:L12191 agent","ca86516d:L13066 agent"],"by":["claude-code"]} -->
+
+## F-ci-165 check_all.sh's Swift step passed a failing swift test
+The old Swift step grepped the last 3 lines of `swift test` output for passed, so a failing run could pass. intel-waits e6b95de passed check_all while Swift coverage run 47121156270 failed MessagingAndAudioTests aStreamThatGoesQuietStillGivesUp. Fixed in a95a8e59: the step passes only on `swift test` exit code 0 with a passed summary. Checked: all 1394 tests passed gives rc=0; one deliberately failing test gives rc=1.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15313 agent","ca86516d:L15337 tool","ca86516d:L15343 tool","ca86516d:L15349 agent"],"by":["claude-code"]} -->
+
+## F-ci-166 The wc-pair job's failure is a harmless experiment
+The `wc-pair` job (macos-26, paired-simulator WatchConnectivity) prints 'not measured' when 0 of 20 pings arrive and then exits 1. It has `continue-on-error: true` and is not one of apple, apple-watch or bridge, so it does not decide a merge to main.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15858 tool","ca86516d:L15861 agent"],"by":["claude-code"]} -->
+
+## F-ci-167 Lead run 47172303568 on b49bd711: iPhone and Watch results after the worker merges
+Baseline lead run 47146622937 on 299253d8 had apple 20 failed and 35 passed UI tests; its iOS step took about 51 min. Run 47172303568 on b49bd711: the apple job went to 17 failing UI tests (DeleteAllUITests.testABusyAmikaOffersDelete among them) with 40 passed. The apple-watch job went from 2 known failures (FirstRunUITests testFirstRunThenDemoMode and DesignUITests testEveryWatchScreen) to 1: StreamingUITests testAStreamedReplyShowsAsItArrives, 96.5 s, on the 40 mm simulator, passing on rerun in the same job. The iOS step limit was raised to 100 minutes by phone-ui-green.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L16723 tool","ca86516d:L17264 agent","ca86516d:L17397 tool","ca86516d:L17402 agent","ca86516d:L17469 agent","ca86516d:L17470 tool","ca86516d:L17526 agent"],"by":["claude-code"]} -->
+
+## F-ci-168 Watch WatchConnectivity pairing test (wc-pair) got 0 pings between the two simulators
+In wrist's run 47125971976, the wc-pair test got 0 pings between the two simulators. Reported by the worker as a likely simulator pairing problem, not code; not investigated.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L17327 agent"],"by":["claude-code"]} -->
+
+## F-ci-169 Intel Mac workflow can be dispatched with a models input; run 47172521947 on b49bd711 succeeded
+intel-mac.yml runs on schedule and on workflow_dispatch with an input models; the default is gemma3:4b,gemma3:1b,llama3.2:3b. Run 47172521947 on b49bd711 (dispatched with models gemma3:4b) completed success. Its first-word timings with the read-ahead and learn call together are not yet compared to the baseline (not measured on the combined tree).
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L17283 tool","ca86516d:L17289 agent","ca86516d:L17290 tool","ca86516d:L17513 tool","ca86516d:L17526 agent"],"by":["claude-code"]} -->
+
+## F-ci-170 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed
+Lead ci.yml run 47190752670 on 8cc58d15 (Watch voice fix included). apple-watch: success, all Watch UI tests pass; the StreamingUITests stall is gone with the off-main voice lookup. apple: 17 failed, 41 passed, counted from the job log's Test Case lines (ci_summary.py printed 40; run 47172303568 had 17 failed and 40 passed per the first count). Onboarding fresh install and PhoneLab now pass. New failures: AliveBlinkUITests.testHerHeadMovesOnHerShoulders ("Failed to get launch progress" at AliveBlinkUITests.swift:22, a simulator launch failure) and CrisisUITests.testCrisisCardShowsBesideHerReplyAndPassesTheAudit (every element on the card failed contrast at once; the screen had slid 26 pt during the audit).
+Corrected 2026-12-03 by the self-check (L18330, L18089); it said: "Lead ci.yml run 47190752670 on 8cc58d15 (Watch voice fix included). apple-watch: success, all Watch UI tests pass; the StreamingUITests stall is gone with the off-main voice lookup. apple: 17 failed, 40 passed (run 47172303568 had 17 and 4…"
+
+<!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L18035 agent","ca86516d:L18037 tool","ca86516d:L18075 agent","ca86516d:L18089 agent","ca86516d:L18051 tool","ca86516d:L18330 tool"],"by":["claude-code"]} -->
+
+## F-ci-171 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
+Lead ci.yml run 47208824525 on 252e920d (phone-ui-green's c6485528 fixes and trust-care round 1 in it). apple-watch success, bridge success, apple 5 failed / 53 passed (counted from the job log's Test Case lines). Remaining failures: DeleteAllUITests.testABusyAmikaOffersDeleteAnywayWithAWarning (confirmation text not D-29 word for word, DeleteAllUITests.swift:41); OnboardingUITests.testAFailedBridgeTestSaysWhyAndHowToFix (contrast on 'Test Connection'); a debug-info contrast failure; PhoneWiringUITests.testMarkDoneFromTheThreadScreen ('Text clipped' x2 at wiring-thread); PairingUITests scanner launch error (-902) after one retry. CrisisUITests and AliveBlinkUITests passed. wc-pair (continue-on-error experiment) printed not measured: iPhone received 0 pings, Watch 0 replies, watch_app=false.
+Correction: ci_summary.py's pass count printed 40 for this run; the job log has 53 passed. Count the Test Case lines in the apple job log instead of trusting the summary total.
+
+<!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L18259 agent","ca86516d:L18261 tool","ca86516d:L18318 agent","ca86516d:L18326 tool","ca86516d:L18330 tool","ca86516d:L18339 agent"],"by":["claude-code"]} -->
+
+## F-ci-172 art-proof's log filter drops the MOUTH-TRACE lines, so the trace never reaches the log
+The art-proof.yml step pipes xcodebuild output through grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|ART-PROOF|ALIVE" | head -400, so any trace line with another prefix is lost. In run 47307288930 the log had 0 MOUTH-TRACE lines while the MOUTH-PROOF lines did appear. Fixed by mouth-everywhere in 03a6b7b2: traces and per-look verdicts now reach the log.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L21116 agent","ca86516d:L21123 tool","ca86516d:L21144 agent"],"by":["claude-code"]} -->
+
+## F-ci-173 Run 47485494026 (0cc07275): DynamicType failed both iterations and the dynamic shard hit 115 min
+Lead run 47485494026 on 0cc07275: apple (rest) green; apple (dynamic) red. All 16 PhoneWiringUITests and PairingUITests passed. AUDIT-THREAD-REPLY before == after (32,357.67,338,22), so D-266's Reply rebuild holds. DynamicTypeUITests.testKeyTextsReachable failed both iterations (3267 s, then 2636 s); xcodebuild printed `** TEST FAILED **` at 07:43:22, then the step hit its 115-minute limit. Main not moved.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25797 tool","ca86516d:L25884 tool","ca86516d:L25895 agent","ca86516d:L25900 agent","ca86516d:L25901 tool"],"by":["claude-code"]} -->
+
+## F-ci-174 Probe 47531554516 on 3da3dea timed out at 35 minutes; DT XXXL -902 again; Crisis and Pairing green
+Compile run 47531554516 on the lead at 3da3dea ran the probe the request named: CrisisUITests 3 of 3 and PairingUITests 4 of 4 passed. DynamicTypeUITests testKeyTextsAtAccessibilityXXXL (226 s) failed with -902 'Invalid target app' twice, app state 4 (foreground), and a springboard alert was up. The probe step then hit its limit: "The action 'Probe (the iPhone UI tests the request's last line names, if any)' has timed out after 35 minutes." MindDownload and SettingsGroups did not finish, and the result bundle was missing (xcresult Info.plist does not exist). Fix in progress: compile.yml sends SIGINT at 31 minutes so the bundle and screenshots still come out. Not measured until a probe shows it.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L30612 tool","ca86516d:L30618 agent","ca86516d:L30622 tool","ca86516d:L30631 tool","ca86516d:L30654 agent"],"by":["claude-code"]} -->
+
+## F-ci-175 A macOS job that gets no runner within 15 minutes is cancelled
+On 2026-12-15 three macos-15 jobs were cancelled at exactly 15:00 after queueing with no runner assigned (runner_name empty, no step run, no log kept): Compile 49604326462 apple (17:35:45-17:50:47), Intel Mac 49614659586 meaning-recall-arm (18:25:29-18:40:31) and Compile 49615202404 core-mac (18:28:06-18:43:08). At 18:25-18:43 five macos-15 jobs were queued at once (two Compiles of two jobs each plus the arm job); the jobs that got runners ran normally. No session cancelled them (memory-see and phone-meaning both checked). Later the same evening it happened with only three jobs queued (Intel Mac 49622254534 meaning-recall-arm, 19:02:26-19:17:28) and with two (Compile 49615202404 attempt 2: apple cancelled at 15:00, core-mac got a runner after 10 min), while this repo had no other run in progress, so the limit is outside the repo. GitHub names it in the job's annotations (Intel Mac 49643548058, meaning-recall-arm, cancelled alone at 21:01:55 with nothing else running in the repo): "The job was not acquired by Runner of type hosted even after multiple attempts" and "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times." So it is GitHub's macOS arm64 capacity; macos-15-intel jobs are not named. How to apply: queue one macOS job at a time and dispatch the next only when it has a runner; a run cancelled this way is re-run, not read as a failure.
+Why: Three cancels today looked like someone else's action; all three were jobs that never got a runner
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":[],"by":["agent","person"]} -->
+
+## F-ci-26800 A push without [skip ci] queues the full CI runs
+Pushing the merge commit 1a5f0354 to claude/v15-phone-hands without [skip ci] queued Compile, CI and Swift coverage (macOS) plus Character and amika-brain (Linux). The macOS runs were cancelled within a minute with gh api -X POST repos/nubi305/amika-watch/actions/runs/$id/cancel (runs 47626949716, 47626949778, 47626949718), before any started. Character 47626949708 and amika-brain 47626949790 stayed queued.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L3881 tool","812182fb:L3888 tool","812182fb:L3891 agent","812182fb:L3896 tool"],"by":["claude-code"]} -->
+
+## F-ci-26801 Compile 47710801478 red: HandsUndoButton.swift needs import AmikaCore
+Compile 47710801478 on 24a96f94 failed in the apple job: AmikaPhone/Views/HandsUndoButton.swift could not find 'AmikaSpacing' in scope (AmikaCore's type). Fix: add import AmikaCore (3121ab52). Compile 47714978373 on that fix is green; core-mac passed in both.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9139 tool","812182fb:L9147 agent","812182fb:L9763 tool"],"by":["claude-code"]} -->
+
+## F-ci-26802 MemoryStoreTests release-build p95 timing failed once in CI run 47720153647
+CI run 47720153647 on c3a758c2 failed only in the phone-memory job: MemoryStoreTests 'recall and filing with 10,000 facts and 5,000 turns: p95 at most 20 ms each (release build)' failed after 33.835 seconds. Not yet checked whether it repeats or is load-sensitive.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10081 tool"],"by":["claude-code"]} -->
+
+## F-ci-176 Scheduled lead run 47537418155 (e359511e): the iPhone rest shard hit its 115-minute limit and both iPhone shards failed
+Run 47537418155 (schedule, e359511e) was red: the dynamic shard failed DynamicTypeUITests testKeyTextsAtAccessibilityXXXL; the rest shard timed out at 115 minutes, with MindDownloadUITests, PhoneLabUITests audit, SettingsGroupsUITests dark mode, OnboardingUITests contrast and DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning failing. The lead routed each to its owner (phone-amika, phone-hands). Probe runs 47545200417 and 47550242118 failed on the same large-text checks.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L32219 tool","ca86516d:L32222 tool","ca86516d:L32576 tool","ca86516d:L32590 agent"],"by":["claude-code"]} -->
+
+## F-ci-177 Dispatching watchbridge-pin.yml on a worker branch returns 404; dispatching it on the lead branch works
+Dispatching `watchbridge-pin.yml` on `claude/v15-phone-ship` failed with `gh: Not Found (HTTP 404)`. The same dispatch on `claude/epic-brown-wgr4lg` returned rc=0 and ran. Dispatch from the lead branch, after merging the worker's workflow.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L37189 tool","ca86516d:L37483 agent"],"by":["claude-code"]} -->
+
+## F-ci-178 The Compile probe's log filter drops MEASURE lines unless they are passed through
+The probe step in .github/workflows/compile.yml passed only lines matching error:, Test Case, TEST, xcodebuild: error and AUDIT, so a printed MEASURE line never reached the log. Fixed in 257d16a9 by adding MEASURE to that filter. Print measurements as MEASURE lines so they reach the log.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L40001 agent","ca86516d:L40005 agent","ca86516d:L40006 tool"],"by":["claude-code"]} -->
+
+## F-ci-179 Lead probe on cc021874: Compile 47643475533 green, 6 of 6 probe tests
+Compile 47643475533 on cc021874 (batch 4) built and passed all 6 probe tests (DeviceDayUITests, PhoneHandsUITests, OnboardingUITests fresh install among them).
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L41709 agent","ca86516d:L41714 agent","ca86516d:L41716 tool"],"by":["claude-code"]} -->
+
+## F-ci-180 Compile 47645876730 on f820d8de: green, probe 6 of 6, steady audits on attempt 1
+Compile 47645876730 on f820d8de (batch 5) passed: probe 6 of 6, and every steady audit passed on attempt 1.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42013 agent","ca86516d:L42014 tool"],"by":["claude-code"]} -->
+
+## F-ci-181 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout, not an assertion
+Compile 47651313945 on 1f010530 (batch 7) built. Six probe tests passed. DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning failed after 77.811 s on a launch timeout of the run's first test, not on an assertion. FirstEveningUITests testHerFirstEvening started and was skipped with no matching attachments.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42433 tool","ca86516d:L42436 agent","ca86516d:L42445 agent","ca86516d:L42446 tool","ca86516d:L42452 agent"],"by":["claude-code"]} -->
+
+## F-ci-182 easy-setup Compile 47652931773 on b3eb5fb7: red at build-for-testing, not at a test
+Compile 47652931773 on b3eb5fb7 failed at build-for-testing: EasySetupUITests.swift:145:17 'the compiler is unable to type-check this expression in reasonable time' and :156:31 'cannot convert value of type Float16 to expected argument type CGFloat'. The app itself built. Linux does not compile the UI tests, so this only shows on macOS.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42555 tool","ca86516d:L42569 agent"],"by":["claude-code"]} -->
+
+## F-ci-183 Bridge hung-voice test is load-sensitive after crisis round 7
+Test test_hung_voice_server_still_lets_the_text_out_before_the_timeout (amika-watch-bridge/tests/test_openamika_live.py) has a 2.5 s limit. Before the crisis round 7 merge it took 2.2-2.4 s; with f9ebe5e3 it took 5-6 s alone and in the full gate it failed once. The suite passed on the next gate run (3691 passed) without a code change, so the failure is timing. Re-run alone three times before judging.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L46963 agent","ca86516d:L46971 tool","ca86516d:L46977 tool","ca86516d:L47151 agent"],"by":["claude-code"]} -->
+
+## F-ci-184 Cold simulator fails the first KeepMemory launch
+The first launch on a cold simulator failed with 'Failed to get launch progress' or 'Failed to launch … Timed out' in KeepMemoryUITests (Compiles 47717517358, 47716673331, 47713549396); the other tests passed. Fix on the lead (886ddee8): compile.yml boots the simulator and waits for it before the probe, and KeepMemory's launch retry also takes the second cold-launch text. Read a red probe as an infra failure only after this fix is in.
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L47947 tool","ca86516d:L48016 tool","ca86516d:L48025 tool","ca86516d:L48160 agent"],"by":["claude-code"]} -->
+
+## F-ci-185 Notices test pinned the crisis screen's file name
+test_notices_coverage.py asserted the exact name crisis-screen-5c38ec7c-3ad3fbaa-fp16, which round 7's routed file (crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16) changed; test_what_it_looks_for_in_this_repo failed in gate full48. Fixed in f2bd43ef: the test looks for the family name crisis-screen-5c38ec7c- so the next round's file name does not break it.
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L48611 tool","ca86516d:L48624 tool","ca86516d:L48625 agent","ca86516d:L48669 agent"],"by":["claude-code"]} -->
+
+## F-ci-186 A test that dated its turns and used the real clock failed eight days later
+PhoneTurnOutboxTests dated its turns 2026-12-02 and called append and restore with the default clock. The outbox drops a turn older than seven days, so the test failed on 2026-12-12: `boundedDedupedAndKeepsItsOrderThroughAFailedUpload` at BrainChoiceTests.swift:268:9 (gate full59 exit 1, one test). Fixed in e57f47fa by giving the tests their own clock. Rule R-024 already says tests pass fixed times; this one passed a fixed turn date but not a fixed clock.
+Unsure (self-check): The title says the test failed eight days after its turns were dated, but the turns were dated 2026-12-02 and the failing gate ran on 2026-12-12, which is about ten days later. The transcript: "recorded an issue at BrainChoiceTests.swift:268:9" (L50828).
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["ca86516d:L50828 tool","ca86516d:L50895 agent","ca86516d:L50906 tool","ca86516d:L50968 tool"],"by":["claude-code"]} -->
+
+## F-ci-187 ipa.yml cancels an in-progress IPA run on the same branch
+The ipa.yml workflow has concurrency group `ipa-${{ github.ref }}` with cancel-in-progress: true. A new dispatch on the same branch cancels the run already going. Dispatch it once per head, after the previous one has finished.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L57132 tool"],"by":["claude-code"]} -->
+
+## F-ci-188 Compile and IPA dispatch through gh api works
+`gh api -X POST repos/nubi305/amika-watch/actions/workflows/compile.yml/dispatches -f ref=<branch>` and the same call on `ipa.yml` return a queued run (checked: Compile 49059247519 on claude/v15-easy-setup, IPA 49056610660 on claude/epic-brown-wgr4lg). The run id is read from the runs API after about 10 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L57135 agent","ca86516d:L57136 tool","ca86516d:L57417 agent","ca86516d:L57419 tool"],"by":["claude-code"]} -->
+
+## F-ci-189 Lead Mac Swift test run on macOS takes about 164 s for 2891 tests
+Lead Compile 49059129551 on 6ffbdf2a (true-word A2 and B): core-mac ran 2891 tests in 524 suites in 163.96 s, and apple passed. A worker's debug-build run of the same tests on fbad1f53 (Compile 49059212581) stalled at 402 s, with every test taking 199 to 241 s, so compare run times against this one.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L57612 agent","ca86516d:L57742 tool","ca86516d:L57716 tool"],"by":["claude-code"]} -->
+
+## F-ci-190 Mac test times vary between lead runs; compare against a same-hour lead run
+Lead Compile 49065037968 on 938148d7 (started 04:07 UTC) ran core-mac in 190.1 s for 2908 tests; the lead's earlier run had taken 164.0 s. A worker's time bar set against the 164 s figure missed by 52.9 s, and the bar was accepted with no third Compile. The lead alone moves about 26 s between runs, so a core-mac time bar must be read against a lead run of the same hour.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L58464 tool","ca86516d:L58468 tool","ca86516d:L58471 agent"],"by":["claude-code"]} -->

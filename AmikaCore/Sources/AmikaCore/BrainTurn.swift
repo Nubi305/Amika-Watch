@@ -145,6 +145,18 @@ public final class BrainSession {
         storyWords = BrainStoryCare.storyWords(persona)
     }
 
+    /// speaks-first: her line written ahead, filed once it has rung (never before they could see it): her history
+    /// gets it now, directly before their next words, and her memory keeps it at `at` (its ring time, the store's clock).
+    public func file(_ kept: BrainKeptTurn, at: Double? = nil) {
+        guard !history.contains(where: { $0.turnId == kept.turnId }) else { return }
+        history.append(kept)
+        if let store = memory as? MemoryStoreBrainMemory {
+            _ = try? store.keepOrThrow(kept, at: at)
+        } else {
+            _ = memory.keep(kept)
+        }
+    }
+
     /// What he heard of her reply `turnId` after a Stop or a barge-in (brain.py `_barge`, the barge-in work): her
     /// history and her memory keep the first `words` words of it, so the next prompt and her memory hold only what he
     /// heard; none heard, the turn is forgotten. More than she wrote: nothing changes. No cut note (barge.py `note`):
@@ -171,6 +183,28 @@ public final class BrainSession {
         history[i] = cut
         memory.cut(turnId, reply: cut.reply, raw: cut.raw)
         return .cut
+    }
+
+    /// memory-see round 4d (the lead): a spoken Forget's closed line is what she said. Her history and her memory keep
+    /// it as her reply, through the same path as a Stop (`memory.cut`), and the reply she did not say is kept nowhere: it
+    /// could name the very thing just forgotten and come back in her next prompt.
+    public func said(_ turnId: String, instead reply: String) {
+        guard let i = history.lastIndex(where: { $0.turnId == turnId }) else { return }
+        var turn = history[i]
+        turn.reply = reply
+        turn.raw = BrainReply.tagged([BrainSegment(reply, "casual_smile")])
+        turn.sent = nil
+        history[i] = turn
+        memory.cut(turnId, reply: turn.reply, raw: turn.raw)
+    }
+
+    /// memory-see: a Forget took these turns, or turns holding these words (MemoryForgotten.reaches): her history
+    /// loses them, so the next prompt cannot bring a forgotten thing back in the same talk.
+    public func forget(_ gone: MemoryForgotten) {
+        history.removeAll { turn in
+            gone.turnIds.contains(turn.turnId) || gone.needles.matches(turn.text) || gone.needles.matches(turn.reply)
+                || gone.needles.matches(turn.sent ?? "")
+        }
     }
 
     /// The words of her first sentence in turn `turnId` (0 when she has none): what a Stop from a Watch that sends no
@@ -237,7 +271,9 @@ public final class BrainSession {
         // unheld, her reply is held until whole and only what is honest or grounded stays (BrainRecallCare.repair).
         // Nothing left: a FALLBACK line, never the one said last.
         let recallGiven = given.map(\.0) + [recall.block]
-        let recalled = !proactive && !asked && !crisis && BrainRecallCare.asks(text)
+        // round 54c2 (D-470 2): or an ask with no "my" after a thing a row they gave holds whole (recall_care.asks_thing)
+        let recalled = !proactive && !asked && !crisis
+            && (BrainRecallCare.asks(text) || BrainRecallCare.asksThing(text, said: recallGiven))
         let unheld = recalled && !BrainRecallCare.held(text, said: recallGiven, context: fullContext)
         // Tier 2 (round 7, D-440): a wider ask after his life that tier 1 does not take. Her reply streams; each
         // sentence in a closed claim shape around a value nothing she was shown holds goes (BrainRecallCare.cut, in

@@ -89,3 +89,8 @@ Found on 2026-12-06 (true-word 2e live runs; reproduced locally without a new CI
 True-word 018b280 (reported from phone-eval): fails done 23/22, look 8/6 and invented 18/16. Wrong changes 0; heldout 0.692 and 0.687.
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-deed-care-1801 Earlier-turn long digit runs: 12 Python cases fail on daef3245
+A test file tests/test_long_run_turns.py (amika-brain) runs a 100 to 1,000 digit run right before 'k' or 'grand' in a line said in an earlier turn, then an ordinary question. Against the fixed recall_care.py all 12 pass. Against the pre-fix version (git show daef3245:amika-brain/amika_brain/recall_care.py) all 12 fail, each with the brain's error event (OverflowError path). The Swift twin RecallLongRunTurnTests.swift passes in swift test (19 tests in 7 suites with the recall set parity); it was not run against the pre-fix Swift code.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13261 agent","3534add4:L13262 tool","3534add4:L13267 agent","3534add4:L13268 tool","3534add4:L13324 tool"],"by":["claude-code"]} -->
