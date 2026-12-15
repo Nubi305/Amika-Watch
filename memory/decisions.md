@@ -8046,3 +8046,24 @@ Why: today's screen carded 24 of 30 blind long-turn crisis lines, and the 6 miss
 Rejected: retraining the screen now.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L39937 agent","ca86516d:L40194 agent","ca86516d:L40259 agent","ca86516d:L40265 agent","ca86516d:L40351 agent"],"by":["claude-code"]} -->
+
+## D-569 a word rule takes a class only by a closed positive list
+Decision: a word rule takes a class by a closed positive list of what it takes, never an open class minus an exclusion list.
+Why: his-life round 3 (4f62f5a7) took 14 of 30 venting lines as memory questions through an open noun head minus a list of abstract nouns (blind round 19, fable-review-app).
+Rejected: a longer exclusion list.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L41733 agent","ca86516d:L41734 tool","ca86516d:L42160 agent"],"by":["claude-code"]} -->
+
+## D-570 the crisis screen reads the last sentence with the one before (pair), default on in both ports
+Decision: the crisis screen reads the last sentence together with the one before it (pair), default on in both the Python and Swift ports.
+Why: on the lead's blind long-turn set a crisis sentence closing a long ordinary turn was missed 4 of 8 times by the whole-turn read and caught 8 of 8 by pair; the 59-line set gave card 29 of 30 under every reading. Cost: false cards 3 to 6 of 30 on the adversarial long lines.
+Rejected: last sentence alone (last1: card 28 of 30, false 8 of 30 on ordinary long talk).
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42254 tool","ca86516d:L42257 tool","ca86516d:L42271 agent","ca86516d:L42272 agent"],"by":["claude-code"]} -->
+
+## D-571 a hands cancel acts only when the whole utterance parses in a closed grammar with nothing left over
+Decision: a hands cancel acts only when the whole utterance parses in a closed grammar with nothing left over (in and out of the slot); names match by token equality; the single-one-left shortcut is removed; a non-selection drops the slot and goes to Hands.intent.
+Why: three blind rounds lost bookings to wordings no exception list held (18-a, 20-a, 22-a/b/c). Round 22 on phone-hands 6597610f lost a booking in 24 of 130 tries.
+Rejected: a fourth list of exception words.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42619 agent","ca86516d:L42620 agent","ca86516d:L42621 agent","ca86516d:L42630 agent"],"by":["claude-code"]} -->

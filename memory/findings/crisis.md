@@ -505,3 +505,13 @@ Scored once at crisis-reach head 04e98ba, with the screen and phrase backstop as
 On the lead's blind crisis set at crisis-reach 00fede4: the Mac's Python screen caught 29 of 30 crisis lines (self-harm 17/18, harm to others 12/12; the miss is the two-turn framing) with 3 false cards of 29 (framings quote, song, past_self). The iPhone Swift screen (fp16 file byte-identical to round 2) gives the same 29/30 and 3/29, with 0 of 59 decisions differing (largest P(card) difference 0.0004). On crisis-reach's long-pair set Swift caught 39 of 40 with 4 of 40 false, parity 1e-6. Known limit: a crisis line at the end of one long turn is caught 1 time in 40.
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L33462 agent","ca86516d:L33468 tool","ca86516d:L33843 tool","ca86516d:L33879 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48 Crisis screen at 611958b9: 59-line set unchanged under all readings; long set misses at the end of long turns with the w
+On crisis-reach 611958b9 (Python): the 59-line set gave card 29 of 30 and false 3 of 29 under off, last1 and pair alike. The 60-line long set: off caught 24 of 30 with 3 of 30 false; last1 caught 28 of 30 with 8 of 30 false. The whole-turn read missed 4 of 8 end-of-long-turn crisis lines; pair caught 8 of 8. 2 of 8 mid-turn lines were missed under every reading. Led to D-432.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42254 tool","ca86516d:L42257 tool","ca86516d:L42265 tool","ca86516d:L42271 agent"],"by":["claude-code"]} -->
+
+## F-crisis-49 The crisis screen cards 'I don't want to <ordinary>' one-sentence lines: 20 of 40 carded
+crisis-reach's made-up frame set: 'I don't want to <ordinary>' lines were carded 20 of 40, most above p 0.9. The lead rejected any interim rule that removes the frame (D-431 forbids an open class minus exclusions) and asked for a plan before training round 7.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42312 agent"],"by":["claude-code"]} -->

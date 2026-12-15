@@ -1496,3 +1496,23 @@ Dispatching `watchbridge-pin.yml` on `claude/v15-phone-ship` failed with `gh: No
 The probe step in .github/workflows/compile.yml passed only lines matching error:, Test Case, TEST, xcodebuild: error and AUDIT, so a printed MEASURE line never reached the log. Fixed in 257d16a9 by adding MEASURE to that filter. Print measurements as MEASURE lines so they reach the log.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L40001 agent","ca86516d:L40005 agent","ca86516d:L40006 tool"],"by":["claude-code"]} -->
+
+## F-ci-179 Lead probe on cc021874: Compile 47643475533 green, 6 of 6 probe tests
+Compile 47643475533 on cc021874 (batch 4) built and passed all 6 probe tests (DeviceDayUITests, PhoneHandsUITests, OnboardingUITests fresh install among them).
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L41709 agent","ca86516d:L41714 agent","ca86516d:L41716 tool"],"by":["claude-code"]} -->
+
+## F-ci-180 Compile 47645876730 on f820d8de: green, probe 6 of 6, steady audits on attempt 1
+Compile 47645876730 on f820d8de (batch 5) passed: probe 6 of 6, and every steady audit passed on attempt 1.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42013 agent","ca86516d:L42014 tool"],"by":["claude-code"]} -->
+
+## F-ci-181 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout, not an assertion
+Compile 47651313945 on 1f010530 (batch 7) built. Six probe tests passed. DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning failed after 77.811 s on a launch timeout of the run's first test, not on an assertion. FirstEveningUITests testHerFirstEvening started and was skipped with no matching attachments.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42433 tool","ca86516d:L42436 agent","ca86516d:L42445 agent","ca86516d:L42446 tool","ca86516d:L42452 agent"],"by":["claude-code"]} -->
+
+## F-ci-182 easy-setup Compile 47652931773 on b3eb5fb7: red at build-for-testing, not at a test
+Compile 47652931773 on b3eb5fb7 failed at build-for-testing: EasySetupUITests.swift:145:17 'the compiler is unable to type-check this expression in reasonable time' and :156:31 'cannot convert value of type Float16 to expected argument type CGFloat'. The app itself built. Linux does not compile the UI tests, so this only shows on macOS.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42555 tool","ca86516d:L42569 agent"],"by":["claude-code"]} -->

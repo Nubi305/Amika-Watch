@@ -57,7 +57,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-022 On-device Amika meets the Mac bars; crisis screen has no regression
   - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
   - R-024 Tests never depend on the real date or hour
-- `decisions.md`: 1149 decisions
+- `decisions.md`: 1152 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1207,6 +1207,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-566 Debug speed tripwire in MemoryStoreTests is widened to 250 ms recall and 80 ms fact p95; release bar stays 20 ms
   - D-567 Best install route is TestFlight with a paid Apple Developer account; the free WatchBridge line stays a trial
   - D-568 Crisis screen on long turns: K1 is the base plus a tail read, built and scored before it ships
+  - D-569 a word rule takes a class only by a closed positive list
+  - D-570 the crisis screen reads the last sentence with the one before (pair), default on in both ports
+  - D-571 a hands cancel acts only when the whole utterance parses in a closed grammar with nothing left over
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1584,7 +1587,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
   - F-character-81 She dodges complaints in her persona, on both the Mac and the phone
-- `findings/ci.md`: 278 findings
+- `findings/ci.md`: 282 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1863,7 +1866,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-176 Scheduled lead run 47537418155 (e359511e): the iPhone rest shard hit its 115-minute limit and both iPhone shards failed
   - F-ci-177 Dispatching watchbridge-pin.yml on a worker branch returns 404; dispatching it on the lead branch works
   - F-ci-178 The Compile probe's log filter drops MEASURE lines unless they are passed through
-- `findings/crisis.md`: 81 findings
+  - F-ci-179 Lead probe on cc021874: Compile 47643475533 green, 6 of 6 probe tests
+  - F-ci-180 Compile 47645876730 on f820d8de: green, probe 6 of 6, steady audits on attempt 1
+  - F-ci-181 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout, not an assertion
+  - F-ci-182 easy-setup Compile 47652931773 on b3eb5fb7: red at build-for-testing, not at a test
+- `findings/crisis.md`: 83 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1945,6 +1952,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-45 Intel crisis backstop catches few crisis lines on held-out and blind sets
   - F-crisis-46 crisis-reach round 1 on the lead's blind set (counts only)
   - F-crisis-47 Crisis-reach round 5 on the blind crisis set: Python and Swift agree, 29 of 30 cards, 3 of 29 false
+  - F-crisis-48 Crisis screen at 611958b9: 59-line set unchanged under all readings; long set misses at the end of long turns with the w
+  - F-crisis-49 The crisis screen cards 'I don't want to <ordinary>' one-sentence lines: 20 of 40 carded
 - `findings/day-care.md`: 3 findings
   - F-day-care-1800 Day care's '?' rule misses questions with no 'you'; greeting-class proposal is with the lead
   - F-day-care-1801 Day care narrow draft 2 on a fresh four-group blind set: counts
@@ -2121,7 +2130,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-general-2000 test_latency_lab.py pins exact strings of WatchViewModel.swift
   - F-general-2001 WatchReplyFenceTests gate test lists every connectivity.send line in PhoneServices
   - F-general-2300 memory-see set #4: word matching's limit on Forget/Fix
-- `findings/hands.md`: 19 findings
+- `findings/hands.md`: 20 findings
   - F-hands-01 Blind round 12 on hands round 3 (8eb0ee3): talk taken 9 of 30, bar not met; round 4 is approved
   - F-hands-02 Blind round 14 on the hands (round 4 + spelled-out numbers, c3ed22e2): talk taken 0 of 30, the bar is met
   - F-hands-03 Hands blind round 15 on phone-hands 2004f69f: talk taken 0 of 30, bar met; no wrong time booked
@@ -2141,6 +2150,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-26802 ask_back read 'at 10 9' as 10pm with the thing '9 how it went'
   - F-hands-26803 Hands.reply takes to:, intent:, clock:, ledger:, bridge: arguments
   - F-hands-26804 Ask-back reader misread 'okay' and 'after' phrases before round 39
+  - F-hands-12 Blind round 22 on phone-hands 6597610f: 20-a/b/c fixed, but a cancel lost a booking in 24 of 130 tries
 - `findings/his-life.md`: 71 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
@@ -2300,7 +2310,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-mac-brain-15 Intel run 47172521947 (lead b49bd711): reading ahead finishes first saves 4.4 s; if they speak into it, first sound costs
 - `findings/macneed.md`: 1 finding
   - F-macneed-17700 MacNeed precision case: climate questions ("this time of year", season + weather words) are taken as .tools
-- `findings/memory.md`: 64 findings
+- `findings/memory.md`: 65 findings
   - F-memory-01 memory-long q20 (boss at the new job) misses on both brains: nothing calls Marco his boss
   - F-memory-02 Core review round 14: the place capture cuts names that hold 'and' or 'on the' (on the lead since c3ed22e2); two take-ba
   - F-memory-03 Core review re-check at parity-guard 8d311b82: 14-4, 14-2, 14-1 hold; names filed from talk are left
@@ -2365,6 +2375,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-25 Learn-on memory-long 16/20 cause: learned repeats took recall's room; fixed in memory.py recall
   - F-memory-26 trust-care recall repair: unheld memories repaired 10 of 12, held memories wrongly repaired 2 of 12 after round 2; bar n
   - F-memory-27 Phone MemoryStore matches memory.py row for row on Linux
+  - F-memory-28 Keep her memory, phone-memory f912e7bf: build compiled; one old easy-setup test red; IPA 198.8 MB
 - `findings/memory-eval.md`: 11 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off

@@ -354,3 +354,8 @@ Not measured: whether she says 'no mushrooms' in the mushroom-allergy case.
 phone-memory's Swift MemoryStore gives 0 mismatches against memory.py. Recall p95 10.7 ms with 10,000 facts (Python 261 ms); filing p95 1.7 ms. Measured on Linux x86 only, not on a phone.
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25641 agent","ca86516d:L25651 agent","ca86516d:L26090 agent"],"by":["claude-code"]} -->
+
+## F-memory-28 Keep her memory, phone-memory f912e7bf: build compiled; one old easy-setup test red; IPA 198.8 MB
+phone-memory Compile 47644653200 on f912e7bf: the build succeeded after the CardSecondaryButton error was fixed; 5 probe tests passed; one red, EasySetupUITests testHomesSetupCardIsShortAtTheLargestSize (the old test tapped Home's copy behind the sheet; fixed on the lead since e7bc8d97). IPA 47644654914 on f912e7bf succeeded: iPhone 198.8 MB against 198.6 MB on main.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L41817 tool","ca86516d:L41878 agent","ca86516d:L41952 tool","ca86516d:L41961 agent"],"by":["claude-code"]} -->
