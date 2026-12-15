@@ -860,3 +860,8 @@ A background swift test -c release run over the four crisis blind sets printed [
 `faketime -f "+60d" swift test --skip-build` (from AmikaCore/, PATH=/opt/swift/usr/bin:$PATH) stuck at `[0/1] Planning build` with no output. `faketime --exclude-monotonic -f "+60d" swift test --skip-build` ran the suite: about 2,783 tests printed as passed before it was stopped; `staleStagedFilesAreDiscardedAndFreshOnesKept` (ArtPackTests.swift:262) failed on the tool's own file-time faking.
 
 <!-- librarian {"since":"2026-12-12","evidence":["ca86516d:L51070 agent","ca86516d:L51073 tool","ca86516d:L51088 tool","ca86516d:L51125 tool","ca86516d:L51136 tool"],"by":["claude-code"]} -->
+
+## F-tools-84 context-librarian brief's waiting list is a week behind after the 0.2.0+ef00e06530 update
+After the update to 0.2.0+ef00e06530 (2026-12-13), `doctor` reported the last librarian run as 2026-12-05 14:13, with no librarian jobs and 0 model calls in the last 7 days. `brief` still lists 'Waiting on' items from 2-3 December that were settled long ago (T-032, T-063, T-030, T-026, T-087). Notes saved by hand are current. Flagged to the tool as wrong_note.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L55613 agent","ca86516d:L55614 tool","ca86516d:L55628 agent","ca86516d:L55684 agent","ca86516d:L55685 tool"],"by":["claude-code"]} -->

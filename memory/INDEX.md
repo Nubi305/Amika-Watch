@@ -2767,7 +2767,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-26804 Moving a store call into a helper fails DeleteAllTests
   - F-tests-06 The Pocket eviction test read the real clock, so a full run fell back to Lite
   - F-tests-07 art timing test failed once under gate load, passes alone
-- `findings/tools.md`: 150 findings
+- `findings/tools.md`: 151 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2918,6 +2918,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-81 git rev-parse --short takes one revision; two revisions fail
   - F-tools-82 A background Swift release run of the crisis sets was killed at 10 minutes
   - F-tools-83 faketime needs --exclude-monotonic for a shifted-clock test run
+  - F-tools-84 context-librarian brief's waiting list is a week behind after the 0.2.0+ef00e06530 update
 - `findings/ui-audit.md`: 4 findings
   - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
   - F-ui-audit-01 iPhone Dynamic Type audits fail on Form and List rows after the design restyle; the icon theory was wrong
