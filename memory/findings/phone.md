@@ -339,12 +339,6 @@ Pooled across the fixtures, base and recovered: asks ROC area 0.915; veto paraph
 
 <!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
-## F-phone-2503 Keep her memory export carries the facts vec column
-Keep her memory export carries the facts vec column
-MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. So meaning vectors, once stored, would leave the phone inside that sealed file. The PRIVACY.md draft says they stay on the phone, which is not true for the export. Status: the fix (UPDATE facts SET vec = NULL in the export) is written as a test file (MeaningKeepMemoryTests) but not applied. The lead ruled (round 3) that phone-memory adds the line as its own commit after the phone-meaning merge. A tripwire test blocks vector writes until then (MeaningFillTripwireTests).
-
-<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L1126 tool","119471bb:L1131 tool","119471bb:L1137 tool","mcp-2026:C1 agent","119471bb:L2616 agent","119471bb:L2683 agent","119471bb:L2692 agent"],"by":["agent","claude-code"]} -->
-
 ## F-phone-2504 Pinned mind GGUF downloads from huggingface.co on this PC; ollama.com is blocked
 The pinned mind file gemma-3-4b-it-Q4_K_M.gguf (ggml-org/gemma-3-4b-it-GGUF at d0976223747697cb51e056d85c532013931fe52e, 2489757856 bytes) downloaded with curl from huggingface.co; its SHA-256 starts 882e8d2d, matching PhoneModels/phone_models.json. ollama.com/install.sh returned 000 and the agent proxy reported ollama.com:443 rejected with HTTP 403, so Ollama and llama-server are not on this PC. Linux harnesses use llama-cpp-python from pypi.org instead.
 
@@ -381,3 +375,11 @@ No UI test drives `LockScreenWords.keepOffKey` (`amika.keepWordsOffLockScreen`).
 Before 40c1653, no app code called BridgeClient.updateSettings (AmikaCore/Sources/AmikaCore/BridgeClient.swift), so the Bridge never received quiet hours, inboxes or the Health Context opt-in from the iPhone. Fixed by AmikaCore/Sources/AmikaCore/BridgeSettingsSync.swift (one POST per change, tested on Linux) and wiring in AmikaPhone/Models/PhoneModel.swift.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L4702 agent","ca86516d:L4821 agent","ca86516d:L4834 agent","ca86516d:L4846 tool","ca86516d:L4851 agent"],"by":["claude-code"]} -->
+
+## F-phone-1600 Keep her memory export carries the facts vec column
+Replaces F-phone-2503.
+
+Keep her memory export carries the facts vec column
+MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. Status: the lead's b438e069 now runs `UPDATE facts SET vec = NULL` on the export's copy before VACUUM (MemoryStore.swift:1646), and importMemory blanks any vec a file brings (MemoryStore.swift:1789). Tests: MeaningKeepMemoryTests. The phone's own vector writes are still gated by MeaningFillTripwireTests.
+
+<!-- librarian {"since":"2026-12-15","evidence":["5e21f526:L7469 agent","5e21f526:L7479 tool"],"by":["claude-code"]} -->

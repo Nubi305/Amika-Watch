@@ -1232,3 +1232,18 @@ Corrected 2026-12-12 by the self-check (L2207, L2195, L2179); it said: "Seen at 
 **Removed 2026-12-15:** deleted from findings/care.md by hand
 
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-15","evidence":["e16b16d4:L1783 agent","e16b16d4:L1951 agent","e16b16d4:L2207 agent","e16b16d4:L2195 agent","e16b16d4:L2179 agent"],"by":["claude-code"]} -->
+
+## F-memory-2301 The phone's memory store writes no vectors
+facts.vec is written NULL on every insert and update (MemoryStore.swift:644, 1038, 1146). Recall by meaning is not ported to the phone (MemoryStore.swift:5 says so). So any closeness score on the phone must come from words, not vectors.
+
+**Superseded 2026-12-15:** replaced by F-memory-1600 (from branch claude/v15-phone-ship)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-15","evidence":["4bb13d23:L2930 tool","4bb13d23:L2946 agent"],"by":["claude-code"]} -->
+
+## F-phone-2503 Keep her memory export carries the facts vec column
+Keep her memory export carries the facts vec column
+MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. So meaning vectors, once stored, would leave the phone inside that sealed file. The PRIVACY.md draft says they stay on the phone, which is not true for the export. Status: the fix (UPDATE facts SET vec = NULL in the export) is written as a test file (MeaningKeepMemoryTests) but not applied. The lead ruled (round 3) that phone-memory adds the line as its own commit after the phone-meaning merge. A tripwire test blocks vector writes until then (MeaningFillTripwireTests).
+
+**Superseded 2026-12-15:** replaced by F-phone-1600 (from branch claude/v15-phone-ship)
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-15","evidence":["119471bb:L1126 tool","119471bb:L1131 tool","119471bb:L1137 tool","mcp-2026:C1 agent","119471bb:L2616 agent","119471bb:L2683 agent","119471bb:L2692 agent"],"by":["agent","claude-code"]} -->

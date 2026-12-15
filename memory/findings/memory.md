@@ -183,11 +183,6 @@ Tried: running MemoryParityTests with the new Forget (the transcript delete on).
 
 <!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L288 tool","4bb13d23:L298 agent","4bb13d23:L302 tool"],"by":["claude-code"]} -->
 
-## F-memory-2301 The phone's memory store writes no vectors
-facts.vec is written NULL on every insert and update (MemoryStore.swift:644, 1038, 1146). Recall by meaning is not ported to the phone (MemoryStore.swift:5 says so). So any closeness score on the phone must come from words, not vectors.
-
-<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L2930 tool","4bb13d23:L2946 agent"],"by":["claude-code"]} -->
-
 ## F-memory-2302 Memory-see round 2 bars on 30 made-up stores did not match the reviewer's stores
 The round 2 Forget and Fix bars (SameValueBarsTests, 30 made-up stores) passed on memory-see's own stores: 0 of 30 still stating the value. Fable-review-core's rerun on 9767df0 still found 15 of 30 stating it, and 7 of those were never on the sheet. Round 3 adds the form normaliser and the two-heading sheet for this reason.
 
@@ -331,3 +326,11 @@ Gate on claude/v15-memory-see at e155163a passed: AmikaCore swift test 3007 test
 Throwaway probe on the real MemoryStore (UTC, since deleted): a thread about a job interview is closed by a telling only when two of the thread's topic words come back in it. 'The interview went really well, they offered me the job!' closed it; 'It went great, I got it!' and 'The interview was fine' leave it open, so her morning asks again. The store's rule belongs to its owner; the agent may not edit the memory store from the speaks-first branch.
 
 <!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3332 agent","e16b16d4:L3336 agent","e16b16d4:L3340 agent","e16b16d4:L3348 agent"],"by":["claude-code"]} -->
+
+## F-memory-1600 The phone's memory store writes no vectors
+Replaces F-memory-2301.
+
+The phone's memory store writes NULL to facts.vec on every insert and update (MemoryStore.swift:644, 1038, 1146). The one path that writes real vectors is saveVectors (MemoryStore.swift:1545), which has no caller yet. Recall by meaning is not ported to the phone (MemoryStore.swift:5 says so). So any closeness score on the phone must come from words, not vectors.
+Corrected 2026-12-15 by the self-check (L7479); it said: "facts.vec is written NULL on every insert and update (MemoryStore.swift:644, 1038, 1146). Recall by meaning is not ported to the phone (MemoryStore.swift:5 says so). So any closeness score on the phone must come from words, not vectors."
+
+<!-- librarian {"since":"2026-12-15","evidence":["5e21f526:L7479 tool"],"by":["claude-code"]} -->

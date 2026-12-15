@@ -1095,3 +1095,8 @@ The cloud proxy returns 403 for download.pytorch.org, so the CPU-only torch whee
 In this project test methods are not on the main actor (Swift 6, no default actor). Calling a Swift @MainActor function or closure from a test method is a compile error, seen in CI run 46816222279 at TalkUITests:37 and in design commit 9779531 at LookUITests:36 (AuditRules is @MainActor at AuditRules.swift:7). XCUI calls only warn. Found by the design re-review (docs/reviews/v15-design-r2.md).
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6031 subagent","ca86516d:L6036 agent"],"by":["claude-code"]} -->
+
+## F-build-1607 IPA size on the lead's run for 2130e1a1 (artifact 16907719211): 188.3 MB
+The lead's ipa run on 2130e1a1 (success) built `Amika-unsigned-ipa`, artifact id 16907719211, 188292704 bytes, kept to 2027-01-14. Parts: iPhone app 171.2 MB compressed / 216.6 MB installed; her voice and VAD 83.9 / 98.5 MB; crisis screen 70.9 / 77.3 MB; llama.framework 4.2 / 14.0 MB; the rest 12.1 / 26.8 MB. Watch app 17.1 MB compressed / 38.0 MB installed. Headroom under the 200 MB check: 11.7 MB. Run 49056610660 (183.6 MB) is older. Not measured on a phone.
+
+<!-- librarian {"since":"2026-12-15","evidence":["5e21f526:L7551 agent","5e21f526:L7559 agent"],"by":["claude-code"]} -->

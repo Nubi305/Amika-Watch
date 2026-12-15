@@ -7127,12 +7127,12 @@ Decision: the iPhone accessibility audits ignore only "Dynamic Type font sizes a
 ## D-487 D-47: the Watch uploads speech as 16 kHz 16-bit mono PCM; replies stay 24 kHz
 Decision: the Watch uploads speech at 16 kHz 16-bit mono PCM (was 24 kHz). Her replies stay 24 kHz. No compression for now. The spec's 100 KB per turn is superseded: 15 s of 16 kHz PCM is 480 KB. Why: perf's simulated lab (40 KB/s link, 500 seeds) cut end-of-speech to last byte at the Bridge from p50 4.2 s to 0.53 s for a 15 s turn; OpenAmika converts everything to 16 kHz anyway. Rejected: AAC or Opus compression, which would save only about another 0.2-0.3 s and needs an AAC encoder on the Watch that nobody has confirmed works. All numbers are simulated, not measured on devices.
 
-<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L5513 agent","ca86516d:L5518 agent","ca86516d:L5522 tool","ca86516d:L5526 agent","ca86516d:L5524 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-15","evidence":["ca86516d:L5513 agent","ca86516d:L5518 agent","ca86516d:L5522 tool","ca86516d:L5526 agent","ca86516d:L5524 agent"],"by":["claude-code"]} -->
 
 ## D-488 D-49: with Health Context off, a stress check-in never reaches the Bridge
 Decision: with Health Context off, a stress check-in never reaches the Bridge. It is a fixed on-Watch message with its own limit of one a day on the Watch, and takes none of the 2 shared proactive slots. With Health Context on, it claims a shared slot as before. Why: heart re-review 4 found the PC could still infer a stress check-in: the nightly purge log and /debug store_counts show the number of moment claims (3 on a stress day, 1 otherwise), and a stress check-in using a shared slot left a skipped bedtime message as a tell. Trade-off: on a bad day up to 3 proactive moments instead of 2. Rejected: keeping stress check-ins on the shared slots with Health Context off.
 
-<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6014 agent","ca86516d:L6015 agent","ca86516d:L6016 tool","ca86516d:L6026 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-15","evidence":["ca86516d:L6014 agent","ca86516d:L6015 agent","ca86516d:L6016 tool","ca86516d:L6026 agent"],"by":["claude-code"]} -->
 
 ## D-489 Silero-vad CI job runs only when its own files change (or nightly)
 Decision: the silero-vad job on the lead runs only when its files change in the push (or on schedule), through a vad output of the changes job. Why: listening's merge note said the job had no gate and would take a scarce macOS runner on every branch push. Checked by simulating the changes step: a push that adds the VAD files gives vad=true, a push with no change gives vad=false, and another branch gives vad=true. Rejected: not stated.
@@ -7143,3 +7143,9 @@ Decision: the silero-vad job on the lead runs only when its files change in the 
 Decision: Delete All keeps the Face ID lock on, since a wipe should never lower security. When OpenAmika is busy, the iPhone offers a Delete anyway option after a warning. The Watch wipe falls back to a delivery that cannot be lost. Why: stated in the agent's summary of the review round. Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L5646 agent","ca86516d:L5928 agent"],"by":["claude-code"]} -->
+
+## D-1619 PRIVACY 'Meaning vectors' row: keep 'none are made yet'; rebuild is worded 'would'
+Decision: the Meaning vectors row keeps its opening 'none are made yet' and describes the export and import behaviour of the lead's b438e069 (the export blanks vectors in its copy; an import drops any it carries). The rebuild is worded 'would'.
+Why: `saveVectors` has no caller in AmikaPhone or AmikaCore (L7483, L7484), so no vector is made yet.
+
+<!-- librarian {"since":"2026-12-15","evidence":["5e21f526:L7483 agent","5e21f526:L7484 tool","5e21f526:L7488 agent","5e21f526:L7520 agent"],"by":["claude-code"]} -->

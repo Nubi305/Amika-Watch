@@ -724,26 +724,24 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 
 ## Sizes (measured in the build, not on a phone)
 
-From IPA run 49056610660 on a6356f0a (artifact 16652401645), the build the lead hands over:
+From IPA run 49594627242 on 2130e1a1 (artifact 16907719211, kept to 2027-01-14), the build the lead hands over:
 
-- **Download:** the .ipa is 183.6 MB (the limit this project sets is 200 MB): **16.4 MB to spare**.
-- **Unpacked from the .ipa:** the iPhone app is 212.2 MB, made up of her voice and VAD 95.9 MB, the crisis screen
-  77.3 MB, llama.framework 14.0 MB and the rest 25.0 MB. The Watch app is 35.1 MB.
+- **Download:** the .ipa is 188.3 MB (the limit this project sets is 200 MB): **11.7 MB to spare**.
+- **Unpacked from the .ipa:** the iPhone app is 216.6 MB, made up of her voice and VAD 98.5 MB, the crisis screen
+  77.3 MB, llama.framework 14.0 MB and the rest 26.8 MB. The Watch app is 38.0 MB.
 - **Her mind:** downloaded later, inside the app: 2.5 GB, and the iPhone asks for 3.5 GB free first. Under 3.0 GB of
   memory for Amika, the setup warns before the download and does not block it.
 - **Not measured:** the size iOS shows in Settings > General > iPhone Storage, and on the Watch; her mind's memory
   on an iPhone.
 
-## A very long number before "k" or "grand" (the installable build, IPA run 49056610660)
+## A very long number before "k" or "grand" (fixed in the installable build)
 
-In the build on a6356f0a, her recall reads "23k" or "12.5 grand" as thousands by multiplying the number by 1,000
-and turning it into a whole number. That step stops the app (a trap) when the result does not fit: a number of 17 or
-more digits, or a 16-digit one from about 9.2 quadrillion up, written right before "k" or "grand". Read in the code
-(`AmikaCore/Sources/AmikaCore/BrainCare.swift`, `numbers`; `BrainRules.recallKDigits`), not run on that build.
-On the newer lead the same text also stopped later turns while it stayed in the conversation window or in her
-memory (F-his-life-18); on a6356f0a that is not measured. Ordinary numbers, phone numbers and card-length numbers
-without "k" or "grand" are not affected in that build (plain digit runs longer than 15 digits are skipped). On a real
-iPhone: not measured. A fix is required before the next build is handed over.
+The build on a6356f0a (IPA run 49056610660) stopped (a trap) when a number of 17 or more digits, or a 16-digit one
+from about 9.2 quadrillion up, came right before "k" or "grand". The build on 2130e1a1 (IPA run 49594627242) carries
+the fix (1a1e9cfe): a number over 15 digits is not read as one, in the k / grand form, decimals, fractions and runs of
+number words (`AmikaCore/Sources/AmikaCore/BrainCare.swift`, `numbers`, `longest = 15`). Tested in the build's tests
+(`AmikaCore/Tests/AmikaCoreTests/RecallLongRunTests.swift`, `amika-brain/tests/test_recall_long_runs.py`), not on a
+real iPhone: not measured there.
 
 ## Limits of a free Apple ID
 

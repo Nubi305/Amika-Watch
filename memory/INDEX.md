@@ -8,21 +8,21 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-phone-meaning-1600 No meaning vectors are written yet: saveVectors has no caller (finding, phone-meaning, 2026-12-15)
 - F-phone-2600 LockScreenWords exists only on origin/claude/v15-speaks-first (finding, phone, 2026-12-15)
+- F-phone-1600 Keep her memory export carries the facts vec column (finding, phone, 2026-12-15)
+- F-memory-1600 The phone's memory store writes no vectors (finding, memory, 2026-12-15)
 - F-crisis-43 Crisis K=10 (27680912) on every blind set, Python port, pair mode (finding, crisis, 2026-12-15)
 - F-ci-152 Scheduled CI 49441321361 on 90dcb22e red: runner noise in phone-memory's speed test, easy-setup's audits past 600 s (finding, ci, 2026-12-15)
 - F-ci-151 IPA 49594627242 on 2130e1a1: 188.3 MB of 200; the user's install build (finding, ci, 2026-12-15)
+- F-build-1607 IPA size on the lead's run for 2130e1a1 (artifact 16907719211): 188.3 MB (finding, build, 2026-12-15)
+- D-1619 PRIVACY 'Meaning vectors' row: keep 'none are made yet'; rebuild is worded 'would' (decision, 2026-12-15)
+- D-488 D-49: with Health Context off, a stress check-in never reaches the Bridge (decision, 2026-12-15)
+- D-487 D-47: the Watch uploads speech as 16 kHz 16-bit mono PCM; replies stay 24 kHz (decision, 2026-12-15)
 - D-475 D-475 Rulings of 2026-12-15: F3 not built, bare clock with a day, ask-back delivery choices, speaks-first merge waits fo (decision, 2026-12-15)
 - F-voice-97200 Int16 reads over Data bytes: bindMemory can read misaligned; loadUnaligned is the safe form (finding, voice, 2026-12-13)
 - F-voice-63900 Old peak reader on a misaligned Data slice did not trap in a Linux probe (finding, voice, 2026-12-13)
 - F-voice-2000 VoiceCapture.swift peak reads PCM with bindMemory(to: Int16.self) on possibly sliced Data (finding, voice, 2026-12-13)
-- F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit (finding, ui-audit, 2026-12-13)
-- F-tools-97205 Bash tool moves commands past 120 s to background (finding, tools, 2026-12-13)
-- F-tools-97202 context-librarian stopped saving notes over its weekly budget (finding, tools, 2026-12-13)
-- F-tools-97201 A foreground until-wait with a 590000 or 600000 ms timeout is moved to the background (repeat) (finding, tools, 2026-12-13)
-- F-tools-63901 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-13)
-- F-tools-63900 The auto-mode classifier refuses memory.py edits even after the user approved them (finding, tools, 2026-12-13)
-- F-tools-48002 Run artifact zips cannot be downloaded from this session; job logs can (finding, tools, 2026-12-13)
 
 ## Every entry
 
@@ -49,7 +49,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-015 Amika's look: drawn vector, following the private reference (D-009), alive with movement, expression, lip sync and blinking
   - R-016 Always-on display must be a switch the user controls
   - R-017 Steal ideas from the steal list, do not copy code; respect its do-not list
-- `decisions.md`: 1020 decisions
+- `decisions.md`: 1021 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1070,6 +1070,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-488 D-49: with Health Context off, a stress check-in never reaches the Bridge
   - D-489 Silero-vad CI job runs only when its own files change (or nightly)
   - D-490 Delete All keeps the Face ID lock on; the iPhone offers Delete anyway when OpenAmika is busy
+  - D-1619 PRIVACY 'Meaning vectors' row: keep 'none are made yet'; rebuild is worded 'would'
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1119,7 +1120,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-09 Animagine XL 4.0 with ip-adapter-plus-facesdxlvit-h at 1024 px, 28 steps, on CPU: about 4 min for…
   - F-art-10 Sources for the talking-head posing model: mirrors, code and licences checked from this PC
   - F-art-11 Depth-based head warp: torch thread count decides the frame time
-- `findings/build.md`: 210 findings
+- `findings/build.md`: 211 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1330,6 +1331,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-114 Swift 6.2.4 toolchain: where it comes from and how it was installed
   - F-build-115 download.pytorch.org is blocked by the proxy; PyPI torch works
   - F-build-116 Swift 6 test methods are not on the main actor; calling @MainActor code from them fails to compile
+  - F-build-1607 IPA size on the lead's run for 2130e1a1 (artifact 16907719211): 188.3 MB
 - `findings/character.md`: 93 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -2122,7 +2124,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-48002 Groundedness veto cde2bfa1 cuts wrong facts filed by half but drops true facts
   - F-memory-48003 Lead learn step on the Swift path: wrong facts filed from made-up tells
   - F-memory-2300 The memory parity replay fails once Forget deletes transcript rows
-  - F-memory-2301 The phone's memory store writes no vectors
   - F-memory-2302 Memory-see round 2 bars on 30 made-up stores did not match the reviewer's stores
   - F-memory-2303 Forget timing on Linux: 15.8 s at 5,998 rows before the memo
   - F-memory-2304 The She learned card test failed on CI with no card in Chat
@@ -2151,6 +2152,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-2328 Blind stranger sets 7 and 8 on memory-see 64-1 before the fix, and results on 7f36dc51
   - F-memory-2329 memory-see gate on e155163a passed
   - F-memory-2200 Memory store closes a thread on a told outcome only when two topic words return
+  - F-memory-1600 The phone's memory store writes no vectors
 - `findings/memory-eval.md`: 10 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
@@ -2312,7 +2314,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-2500 Meaning set 3 (blind, no shared words in 24 rows): recovered matches base in the nearest 8
   - F-phone-2501 Meaning side measurement (round 2 prep): merged encoder fails the sincere-ask separation, recovered matches base
   - F-phone-2502 Meaning side measurement (round 2 prep): base vs recovered ROC
-  - F-phone-2503 Keep her memory export carries the facts vec column
   - F-phone-2504 Pinned mind GGUF downloads from huggingface.co on this PC; ollama.com is blocked
   - F-phone-23600 A change to the phone's crisis screen file touches four places in the repo
   - F-phone-23601 Round 8 phone file with the closer section reads like the Bridge
@@ -2320,10 +2321,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-2200 LockScreenWords exists only on origin/claude/v15-speaks-first
   - F-phone-2201 The 'Keep her words off the locked screen' switch is checked only by the app building
   - F-phone-38 No app code sent settings to the Bridge before the round
+  - F-phone-1600 Keep her memory export carries the facts vec column
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
-- `findings/phone-meaning.md`: 9 findings
+- `findings/phone-meaning.md`: 10 findings
   - F-phone-meaning-2500 Fill on her turns: gated fill keeps first sound near alone; ungated fill is 25.757 s
   - F-phone-meaning-2501 Nudge table at the floor 0.523 (phone-meaning round 2)
   - F-phone-meaning-2502 Veto-pair facts need 3 to 15 words; a 2-word fact gets through a first pass
@@ -2333,6 +2335,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-meaning-2506 Lead's word-ranking column on the meaning sets (tools/meaning_lead_words.py)
   - F-phone-meaning-2507 The crisis card hook and gate.screen cannot wait on each other
   - F-phone-meaning-2508 The vec column already exists in MemoryStore: from d3d03b4, not from phone-meaning
+  - F-phone-meaning-1600 No meaning vectors are written yet: saveVectors has no caller
 - `findings/phone-memory.md`: 6 findings
   - F-phone-memory-17700 MemoryStore.learn: an unchanged rewrite moves a fact's time with no fact_history row
   - F-phone-memory-63900 Irregular past forms reach their verb only through a hand table; 'grew' was missing
@@ -2641,4 +2644,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-watch-2100 Talk mode is picked on the iPhone, not the Watch
   - F-watch-2400 A control's intent opens the app only as an OpenIntent in both targets
   - F-watch-2600 Several default-style Buttons in one List row can all fire on one tap
-- `ARCHIVE.md`: 137 superseded or retired entries
+- `ARCHIVE.md`: 139 superseded or retired entries

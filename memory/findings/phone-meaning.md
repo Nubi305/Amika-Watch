@@ -48,3 +48,8 @@ The crisis card hook (`onScreened`, `CrisisCardHook`) and `gate.screen` cannot w
 MemoryStore.addedColumns adds `vec BLOB` to the facts table (beside event_on and person), and every write that changes a fact's text sets it to NULL. It came in with d3d03b4 on the lead's branch. The phone-meaning branch reads it and would write it, and adds no column. The store's INSERT writes NULL for vec at creation.
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2594 agent","119471bb:L2662 agent","119471bb:L2666 tool","119471bb:L2670 agent"],"by":["claude-code"]} -->
+
+## F-phone-meaning-1600 No meaning vectors are written yet: saveVectors has no caller
+`saveVectors` (MemoryStore) has no caller in AmikaPhone or AmikaCore, and AmikaPhone/Services/PhoneMeaning.swift says 'Nothing calls `near` yet.' Checked after the lead's b438e069 merge, so the PRIVACY row's 'none are made yet' is still true.
+
+<!-- librarian {"since":"2026-12-15","evidence":["5e21f526:L7471 tool","5e21f526:L7483 agent","5e21f526:L7484 tool"],"by":["claude-code"]} -->
