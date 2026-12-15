@@ -5411,3 +5411,8 @@ Set: private, `scratchpad/ab2/set.json` (40 asks, 40 look-alikes, 8 take-backs, 
 Re-read of the same private set (`scratchpad/ab2/set.json`) on phone-hands cbe00854, with the clock and runners as in F-hands-48001. Asks read 40/40, day/clock/flags 40/40, thing exact 40/40. Look-alikes read 0/40. Take-backs read 8/8 (a leading "about" is still kept). Take-back look-alikes read 0/8. Swift = Python 96/96. Exactly 5 rows changed against 41d2e304, the same on both ports: the five shapes (a)-(e) of F-hands-48001, all now right. The am/pm rule for bare clocks is not exercised (the set has none). The first read's outputs are kept as base_py.jsonl and base_sw.jsonl in scratchpad/ab2.
 
 <!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## D-48062 Ask-back re-read on cbe00854 is judged on the lead's bars
+Decision: the re-read of phone-hands cbe00854 is judged on the lead's bars: thing string-equal at least 38 of 39, take-back look-alikes at least 7 of 8, and every other class no worse than 41d2e304. Why: the lead set these bars in its message for the re-read (they are not the D-48061 bars). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-15","evidence":["8072da25:L17323 agent","8072da25:L17326 agent","8072da25:L17331 tool"],"by":["claude-code"]} -->
