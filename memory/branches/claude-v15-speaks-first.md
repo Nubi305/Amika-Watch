@@ -446,3 +446,56 @@ Decision: the asked follow-up delivery (slot, frame, book, cancel) is built in A
 Why: the lead's ruling after round 7: reading their events from free talk is closed (F-rules-01); follow-ups are on request only.
 
 <!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L7096 tool","e16b16d4:L7228 agent"],"by":["claude-code"]} -->
+
+## D-2237 Asked follow-ups: take-back rule
+Decision: a plain take-back ("never mind the check-in") drops every waiting ask. A take-back that names a thing drops only asks sharing a content word with it, and a name that matches none drops nothing.
+Why: phone-hands' reader has these take-back cases, and the old rule dropped only the newest ask. The agent changed it and sent it to the lead for review.
+Rejected: dropping only the newest ask.
+Why: the reader was not yet callable from the lead branch (only on branch `d0579a53`), so the agent built the take-back handling meanwhile and sent it to the lead for review.
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["e16b16d4:L7394 agent","e16b16d4:L7416 tool","e16b16d4:L7459 agent"],"by":["claude-code"]} -->
+
+## D-2238 Asked follow-ups: part-of-day and plain check-in mapping (pending lead review)
+Decision: a part of day maps to: morning gives her morning slot that day (07:10 with default quiet hours), afternoon 14:00, evening 18:10, night 21:00. A check-in with nothing named gets the one fixed line `You asked me to check in.`
+Why: the reader returns these cases and the delivery side had no rule for them. The agent chose these and sent them to the lead for review; the lead has not ruled on them yet.
+Rejected: not stated.
+Why: phone-hands' reader is only on branch `d0579a53`, not the lead branch, so it could not be called yet; these cases were built meanwhile.
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["e16b16d4:L7459 agent"],"by":["claude-code"]} -->
+
+## D-2239 Lead's ruling on asked follow-ups wiring
+Decision: speaks-first wires phone-hands' reader into delivery itself and calls it from the phone's speaks-first path, skipping a flagged turn. No Python port of the ring-time and cancel rules. The Python/Swift agreement bar means phone-hands' own parity tests. phone-eval gets one ask_back operation in the Swift harness, with its JSON pinned in a test. One Compile runs only on the lead's word.
+Why: the lead's reply: "I wire the reader myself, add one ask_back op for phone-eval, and wait for their word before the Compile." Later the lead confirmed the same split.
+Rejected: not stated.
+Why `phone-hands`' parity tests are used instead of a Python port: the lead ruled a Python port not needed, since the "Python and Swift agree on every row" bar means phone-hands' own parity tests for the reader.
+Why the Compile waits for the lead's word: the macOS queue is full with the build the user is about to install, so the Compile is allowed once and only when the lead says so.
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["e16b16d4:L7357 agent","e16b16d4:L7459 agent"],"by":["claude-code"]} -->
+
+## F-tools-2204 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-63901.
+
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other……
+
+<!-- librarian {"since":"2026-12-15","evidence":["e16b16d4:L7275 agent","e16b16d4:L7277 tool"],"by":["claude-code"]} -->
+
+## F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's
+A two-dot `git diff` against origin/claude/epic-brown-wgr4lg listed lines that were not this branch's own, so the first pronoun check was wrong. Diff against the merge base instead (90dcb22e2717b0ced841f2c6adbb9b8d64bfedab for HEAD); that also covers uncommitted edits.
+
+<!-- librarian {"since":"2026-12-15","evidence":["e16b16d4:L7539 agent","e16b16d4:L7540 agent","e16b16d4:L7541 tool"],"by":["claude-code"]} -->
+
+## R-2201 Comments and docs refer to the person as they/them
+Comments, docs and @Suite titles call the person they/them, as the lead asked: "comments and docs only, verbs agreeing". Identifiers, regex, test data and persona prompt text stay unchanged. Check the change with a diff against the merge base, then gate, push with [skip ci] and send the lead the sha.
+
+<!-- librarian {"since":"2026-12-15","evidence":["e16b16d4:L7485 tool","e16b16d4:L7546 agent"],"by":["claude-code"]} -->
