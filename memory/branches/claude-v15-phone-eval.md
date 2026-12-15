@@ -5429,3 +5429,8 @@ Rejected: not stated.
 Unsure (self-check): The note states the re-read bars as a settled decision ("judged on these bars"), but the transcript shows they were only the assistant's proposal to the lead, with no reply, as the note's own Why line admits. The transcript: "Bars I'll hold (b) to, unless you set others:" (L17435).
 
 <!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["8072da25:L17435 agent","8072da25:L17416 agent"],"by":["claude-code"]} -->
+
+## F-hands-48004 Round 40 (b) 75be0b65 on the am/pm blind set: 19/30 answers booked exact, 0 wrong, look-alikes 0/20, flagged 0/5, Swift
+The am/pm blind set of F-hands-48003, read on phone-hands 75be0b65. Swift: HandsSlot.turn(order), then 30 s later HandsSlot.turn(answer), then HandsReminder.answer. Python: reminders.with_part(order, answer), then answer (the Bridge has no slot). Answers booked at the exact wall time: 19/30, below the lead's bar of ≥27. Wrong time: 0. The pending order is completed on 0/20 look-alikes; the 2 new orders book their own time. Flagged rows: 0/5 booked (the closed grammar refuses them). Swift = Python 55/55. The 11 misses: a part of day + a reason clause after a comma (3); another clock with am/pm, refused by design (3); a typo of the part word (2); a tail word outside the list, an apology or "pls" (2); a part word, then a full stop, then the clock (1). Runners: runB and runB_py.py, scorer scoreB.py, in the same scratch folder as the set.
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
