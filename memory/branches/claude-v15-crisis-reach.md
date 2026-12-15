@@ -824,3 +824,30 @@ Rejected: not stated.
 Tried: `git fetch -q origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` then `git rev-parse --short origin/claude/v15-crisis-reach origin/claude/epic-brown-wgr4lg`. Error: `fatal: Needed a single revision` (Bash exit code 128). Worked: `git ls-remote origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` returned both heads.
 
 <!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13136 tool","169e526f:L13141 agent","169e526f:L13142 tool"],"by":["claude-code"]} -->
+
+## D-23649 (d) rework choices inside D-469: stream-order pairing, the turn after a flag is learned, counts on /debug, strict window
+Made by the crisis-reach worker on 38816705 (2026-12-15). (1) The Mac brain pairs a turn with the turn kept just before it, whatever the Bridge's session: her brain has one conversation for all devices, and the iPhone's turnBefore does the same; the Bridge's screen still pairs per session. (2) The turn after a flagged turn is learned (no J-4-like skip), as on the iPhone; a skip would need the same change in BrainLearn (phone-mind's file, R-73501). (3) The Bridge's counts (clear, flagged, no_id for a kind not known in 1 s) are on the authed GET /debug crisis_verdicts, not the public /health; her brain's own /api/evo/health carries crisis_verdicts (counts only) once an id came. (4) The window edge is inclusive, as the iPhone's <= pairWindow: a turn is released only after PAIR_WINDOW_S has passed (found by the H7 fixture: at exactly 600 s the first draft released the turn before the flag). (5) chat_history.record_turns, a production wrapper of talk, now passes verdict_id through; without it no id ever reached the brain on /talk. (6) The lead's test_bridge_live test_she_remembers changed: after two turns 1 fact, not 2 (the second waits for the third turn's verdict).
+Why: Parity with the iPhone's BrainLearn.turnEnded (H7 compares end states), and /health's key set is public and pinned by te
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## D-23650 Gate fix for test_phone_turns_bridge.py sent as a patch, not committed
+Decision: the one-turn fact expectation in amika-brain/tests/test_phone_turns_bridge.py is changed to two turns only as a patch sent to the lead (/tmp/claude-0/s/578307323653/scratchpad/phone_turns_bridge.patch), not committed on this branch.
+Why: rule R-73501 says not to edit phone-turn's files from the crisis-reach session; the patch passes 3 of 3 on the worktree.
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13989 agent","169e526f:L14003 agent","169e526f:L14007 agent"],"by":["claude-code"]} -->
+
+## F-brain-23600 Mac brain's crisis hold moves a fact to the turn after next
+With the verdict hold on (D-469 H4), a fact from turn N reaches the prompt of turn N+2, not N+1; turn N's words are in N+1's history. On a made-up 40-turn script: 0 of 39 next-turn prompts missed both the words and the fact; without the hold, 16 carried N's fact. Tests that expected a fact after one turn must change: amika-brain/tests/test_bridge_live.py test_she_remembers_and_delete_all_wipes_her_memory (now three turns), and amika-brain/tests/test_phone_turns_bridge.py (fails check_all; two-turn patch proposed).
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13654 agent","169e526f:L13659 agent","169e526f:L13699 tool","169e526f:L13989 agent","169e526f:L14003 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23626 chat_history.record_turns drops verdict_id unless it is passed through
+`bridge/chat_history.py` `record_turns` wraps `client.talk` with a fixed signature (text, context_line, session_id). A `verdict_id` sent through the wrapper was dropped, so no id reached her brain on `/talk`. Test output: DBG <function record_turns.<locals>.talk ...> (text: 'str', context_line: 'str', session_id: 'str') (unverified). Fixed by passing `verdict_id` through when the wrapped call takes it (commit 4de61783).
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13625 tool","169e526f:L13627 agent","169e526f:L13635 agent","169e526f:L13636 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23627 First sound and learn measure for the (d) rework, Linux only
+Linux, in-process, stub brain, 240 turns each, interleaved: first sentence p50 36.8 ms with the hold and 37.1 ms without (p90 48.5 and 50.3). Not measured on a phone or a Mac. Learn measure (test_crisis_learn_measure, 464.9 s): model run missed crisis lines with no card 24, of which 12 were learned; guard run 0 missed and 0 learned. The model path therefore still learns some missed crisis lines.
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13832 tool","169e526f:L13835 agent","169e526f:L13966 tool","169e526f:L13977 tool"],"by":["claude-code"]} -->
