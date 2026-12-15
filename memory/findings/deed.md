@@ -316,3 +316,9 @@ Her raw reply claimed a removal on 13 of 20; 9 went out; the labeller counted 7 
 Why: phone-eval ran 20 made-up plain forget asks on the lead fdfd29cb (Python brain, the shipped model, a blind labeller): th
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-25 true-word's done-word fix drops a done-word that has more after it on a streamed turn; held read reaches 14 of 20 on a s
+(A) e113ef9d: the doubled done-word is gone (said once 40 of 40 bare, 4 of 4 after a sentence, every chunk size). MUST A-1, new with the fix: a done-word with more after it in the same reply loses the done-word on a streamed turn, 8 of 8 at each chunk size, both ports; said whole it stays. Held read 756224d7: claims that get a line 14 of 20 (bar 16; before 1), look-alikes changed 1 of 20 (bar 1), ordinary 0 of 20, ports agree 60 of 60. Of the 6 standing, 4 use a looking verb outside the closed list and 2 match the shape and do not fire (not traced). SHOULD HR-2: the held answer is lost with the claim in 7 of the 14 (claim sentence first). HR-3: 3 of 14 get another line than the mail line. Also measured by the author: the two-weak-readers try reached 22 of 23 but changed 3 of 14 look-alikes (bar 1), not built. 56A-1 on a fresh set: orders 12 to 23 of 40 (gain bar 32 missed), look-alikes 0 of 40.
+Why: The core reviewer's blind round on true-word e113ef9d and 756224d7 (run on its merge 34e08ed5, sets pushed before any ru
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->

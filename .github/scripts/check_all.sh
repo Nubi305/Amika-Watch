@@ -35,6 +35,10 @@ step "amika-brain pytest"   bash -c "cd amika-brain && ../$PY -m pytest -q -p no
 # The Character workflow's tests (character.yml): a lead merge once broke one that nothing here ran (F-tools-23).
 # Before the evals pytest: its swift-brain test runs the newest amika-phone-turn build, and fails on one older than
 # AmikaCore's sources (F-build-89). An incremental debug build, the one swift test below makes anyway.
+# An incremental build carried across a merge has killed swift test with a corrupt heap (F-build-103, F-ci-148):
+# the build folder remembers the commit it was checked at, and a merge since then that changed the package's
+# sources means a clean build, here, before the first Swift build (about ten minutes more, on merges only).
+step "swift build folder"   python3 .github/scripts/swift_build_fresh.py
 step "amika-phone-turn build" bash -c "cd AmikaCore && PATH=$SWIFT:\$PATH swift build --product amika-phone-turn >/dev/null"
 # The swift-crypto pin must build on every container's Swift, 6.2.0 too (review round 15-1); after the build above,
 # which makes its checkout.

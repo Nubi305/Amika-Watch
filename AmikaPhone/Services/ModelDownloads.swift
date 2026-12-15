@@ -268,8 +268,10 @@ final class MindDownload {
     static let shared = MindDownload()
 
     private enum Keys {
-        static let consent = "amika.mind.consent"
+        static let consent = MindDownload.consentKey
     }
+    /// Nonisolated: a constant, read by the debug UITestStart as the app starts.
+    nonisolated static let consentKey = "amika.mind.consent"
 
     private(set) var network: NetworkKind = .offline
     private(set) var done: Int?
@@ -293,9 +295,11 @@ final class MindDownload {
 
     #if DEBUG
     /// -AmikaUITest -AmikaSeedMindDownload ask|progress: a made-up 2.5 GB mind and no network at all, so
-    /// MindDownloadUITests can audit the card in each state (debug builds only).
+    /// MindDownloadUITests can audit the card in each state (debug builds only). `-AmikaStartState mindReady`
+    /// (UITestStart): the same made-up mind, ready (no file on disk; she is not loaded from it).
     static let seed: String? = {
         let args = ProcessInfo.processInfo.arguments
+        if UITestStartState.named(in: args)?.mindPresent == true { return "ready" }
         guard args.contains("-AmikaUITest"), let i = args.firstIndex(of: "-AmikaSeedMindDownload"), i + 1 < args.count else { return nil }
         return args[i + 1]
     }()
@@ -320,6 +324,12 @@ final class MindDownload {
                 consent = MindDownloadConsent(sha256: Self.seededMind.files[0].sha256)
                 done = 1_050_000_000
             }
+            #if DEBUG
+            if seed == "ready" {
+                consent = MindDownloadConsent(sha256: Self.seededMind.files[0].sha256)
+                ready = true
+            }
+            #endif
             return
         }
         consent = UserDefaults.standard.data(forKey: Keys.consent).flatMap { try? JSONDecoder().decode(MindDownloadConsent.self, from: $0) }

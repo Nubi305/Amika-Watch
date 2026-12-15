@@ -79,6 +79,30 @@ A model session lives for at most **6 turns**, or until 5 minutes idle, or until
 conversation; then a fresh session with fresh instructions. Replies are capped at **180 tokens** and clipped to
 **400 characters** at a word boundary. A context-window error drops the session; the next turn starts clean.
 
+## What is on screen while she writes (AmikaCore `LiteDraft`, tested)
+
+Her reply streams into Chat as a draft. The draft holds only her **whole sentences**, and each one goes through
+`Honesty.said`, the same rule as the finished answer, with the same crisis flag. So no sentence the finished answer
+drops (a false denial that she is an AI) is ever on screen, even for a moment. The rules:
+- A sentence shows once text follows its end mark.
+- It shows only where the 400-character clip cannot cut it off.
+- The draft shows two words or more, and never loses a sentence it showed.
+- The honest line the rule adds appears only in the finished answer.
+- A reply to a plain "are you an AI?" shows nothing until it is whole.
+- Quotes (core reviewer, LD-1 and LD-2): the backstop blanks quoted spans before it reads sentences, so the draft
+  does the same. A mark inside a closed quote ends no sentence, and from a quote that is still open nothing is shown
+  until it closes; the stream's end closes it. Spaced dots (". . .") can still differ by a dot between the draft and
+  the answer (LD-3, not fixed).
+- The turn's own crisis verdict is the flag. On a flagged turn, a game they set up does not stand the every-turn
+  backstop down.
+
+The cost is that a sentence appears one sentence later than the old draft, which showed every token: on plain
+streams, two characters after its end mark (the space and one letter of the next sentence). After a newline it waits
+for the next space. The quote rule costs this on 1,200 made-up ordinary streams: the first sentence comes later than
+before it in 94, by 24 to 72 characters (median 30). In 72 of those nothing shows before the finished answer, mostly
+when a line has a lone opening quote such as "'cause", which the rule could pair with a later quote. Real time on a
+phone is not measured. Her voice is unchanged: it starts with the finished answer.
+
 ## When lite can't run — the old text stays
 
 Lite is built unavailable-first. `LiteAmika.availability` maps Apple's `SystemLanguageModel.Availability`
@@ -206,6 +230,7 @@ off too, so numbers and symbols reach Kokoro's G2P unnormalized.
 ## Not measured
 
 - The on-device model's replies, latency, memory and battery on a real iPhone (simulator CI cannot run it).
+- How long the streamed draft lags behind the model on a real iPhone (measured in snapshots in LiteDraftTests only).
 - Whether the persona excerpts (her persona is mostly Chinese) produce an in-character lite Amika on Apple's model.
 - On-device speech recognition quality for the Watch's 24 kHz audio.
 - Foundation Models and on-device Speech while the iPhone app is in the background (how a Watch turn usually
