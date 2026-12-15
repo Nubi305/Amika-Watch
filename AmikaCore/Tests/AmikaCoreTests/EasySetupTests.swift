@@ -1217,6 +1217,40 @@ struct FirstReplyWithNoMacTests {
         #expect(!AuditBarEdge.crosses(top: 20, bottom: 130.4, edge: edge), "ending within half a point: not this rule")
     }
 
+    /// The lead's ruling (b) after Compile 49596890056: inside a large sheet over the tab bar, the zone ends at the
+    /// sheet's own floor (the window's bottom less the home indicator, no band); a bar at the sheet's bottom brings its
+    /// band back; with no sheet, every screen keeps the tab bar's top less the band (791 - 83 on the probe's simulator).
+    @Test func theZonesFloorIsTheSheetsOwnOnlyWhileASheetCoversTheTabBar() {
+        let down = AuditZone.bottom(windowBottom: 874, tabBarTop: 791, band: 83, sheetCoversTabBar: false, sheetBottomBarTop: nil)
+        #expect(down.floor == 791 && down.bottom == 708, "sheet down: the tab bar's band")
+        let up = AuditZone.bottom(windowBottom: 874, tabBarTop: 791, band: 83, sheetCoversTabBar: true, sheetBottomBarTop: nil)
+        #expect(up.floor == 840 && up.bottom == 840, "sheet up: the window less the home indicator, no band")
+        #expect(up.bottom >= 804, "Compile 49596890056's section end, 804, fits")
+        let barred = AuditZone.bottom(windowBottom: 874, tabBarTop: 791, band: 83, sheetCoversTabBar: true, sheetBottomBarTop: 790)
+        #expect(barred.floor == 790 && barred.bottom == 707, "a bar at the sheet's bottom: its band again")
+        let noBar = AuditZone.bottom(windowBottom: 874, tabBarTop: nil, band: 83, sheetCoversTabBar: false, sheetBottomBarTop: nil)
+        #expect(noBar.floor == 874 && noBar.bottom == 791, "no tab bar and no sheet: the window's bottom less the band")
+    }
+
+    /// The sheet's floor is set only in the Show all test, only after the tab bar was found not hittable, with both
+    /// conditions asserted and printed, and cleared when the sheet goes; the audit then judges against no tab bar.
+    @Test func theSheetFloorIsShowAllsAloneAndChecked() throws {
+        let url = DeleteAllTests.repo.appendingPathComponent("AmikaPhoneUITests/EasySetupUITests.swift")
+        let ui = try String(contentsOf: url, encoding: .utf8)
+        #expect(ui.components(separatedBy: "sheetCover = SheetCover(").count == 2, "one place sets the sheet's floor")
+        let from = try #require(ui.range(of: "    private func auditShowAllsMac("))
+        let to = try #require(ui.range(of: "    func testNewScreensPassTheAuditLight()", range: from.upperBound..<ui.endIndex))
+        let body = String(ui[from.lowerBound..<to.lowerBound])
+        #expect(body.contains("if !tabBarHittable { sheetCover = SheetCover(bottomBarTop: bottomBars.map { $0.minY }.min()) }"))
+        #expect(body.contains("XCTAssertFalse(tabBarHittable,") && body.contains("XCTAssertTrue(bottomBars.isEmpty,"))
+        #expect(body.contains("sheet floor: tab bar") && body.contains("defer { sheetCover = nil }"))
+        let set = try #require(body.range(of: "sheetCover = SheetCover("))
+        let measure = try #require(body.range(of: "place(app, title, addMac, \"\\(tag)-measure\")"))
+        #expect(set.lowerBound < measure.lowerBound, "set before the measure")
+        #expect(ui.contains("sheetCoversTabBar: sheetCover != nil"), "the zone reads it through AuditZone")
+        #expect(ui.contains("tabBar: auditTabBar(app), in: self"), "the audit's rules judge against no covered tab bar")
+    }
+
     /// The exception is the Show all test's alone, contrast only, by frame never by label, and printed as AUDIT-IGNORED
     /// with the measured ratio and the frame.
     @Test func theBarEdgeExceptionIsShowAllsAloneAndContrastOnly() throws {

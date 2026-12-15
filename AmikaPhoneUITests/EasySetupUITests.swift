@@ -29,6 +29,7 @@ final class EasySetupUITests: XCTestCase {
         continueAfterFailure = false
         taps = 0
         launched = nil
+        sheetCover = nil
     }
 
     /// The app this test launched, ended by this test (the nightly 49441321361: "Failed to terminate" came at the next
@@ -111,8 +112,8 @@ final class EasySetupUITests: XCTestCase {
                 let evidence: String = "easy-setup-\(screen)-\(pass)\(suffix)"
                 do {
                     try AuditRules.steadyAudit(app, for: types, prefix: "AUDIT-EASYSETUP", screen: "\(screen)-\(pass)",
-                                               tabBar: AuditRules.tabBarFrame(app), in: self, evidence: evidence,
-                                               judge: judge("\(screen)-\(pass)", AuditRules.tabBarFrame(app)))
+                                               tabBar: auditTabBar(app), in: self, evidence: evidence,
+                                               judge: judge("\(screen)-\(pass)", auditTabBar(app)))
                     break
                 } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56
                             && pass == "contrast" && measuredOn56 != nil {
@@ -233,9 +234,28 @@ final class EasySetupUITests: XCTestCase {
     /// bar's top less the edge band (lead, probe 47610355484; D-210: placed, no rule widened).
     private func clearZone(_ app: XCUIApplication) -> (top: CGFloat, bottom: CGFloat) {
         let window = app.windows.firstMatch.frame
-        let bar = AuditRules.tabBarFrame(app)
-        let floor = bar.isEmpty ? window.maxY : bar.minY
-        return (window.minY + Self.topSafe + AuditRules.bottomEdgeBand, floor - AuditRules.bottomEdgeBand)
+        let floor = zoneFloor(window: window, tabBar: AuditRules.tabBarFrame(app))
+        return (window.minY + Self.topSafe + AuditRules.bottomEdgeBand, floor.bottom)
+    }
+
+    /// A large sheet over the tab bar, set only after the same run found the tab bar not hittable under it (the lead's
+    /// ruling (b), after Compile 49596890056), with the top of any bar found at the sheet's bottom edge.
+    private struct SheetCover { let bottomBarTop: CGFloat? }
+    private var sheetCover: SheetCover?
+
+    /// The screen's floor and the zone's bottom (AuditZone): the tab bar's top less the band; inside a sheet that covers
+    /// the tab bar, the sheet's own floor.
+    private func zoneFloor(window: CGRect, tabBar: CGRect) -> (floor: CGFloat, bottom: CGFloat) {
+        let z = AuditZone.bottom(windowBottom: Double(window.maxY), tabBarTop: tabBar.isEmpty ? nil : Double(tabBar.minY),
+                                 band: Double(AuditRules.bottomEdgeBand), sheetCoversTabBar: sheetCover != nil,
+                                 sheetBottomBarTop: sheetCover?.bottomBarTop.map { Double($0) })
+        return (CGFloat(z.floor), CGFloat(z.bottom))
+    }
+
+    /// The tab bar the audit's rules judge against: none while a sheet covers it, so what sits over the covered bar is
+    /// judged like the rest of the sheet (handle sets aside contrast past a bar's top).
+    private func auditTabBar(_ app: XCUIApplication) -> CGRect {
+        sheetCover == nil ? AuditRules.tabBarFrame(app) : .zero
     }
 
     /// Frames at rest, the tab bar's with them: identical reads every 0.5 s for `quiet` seconds, polled up to `timeout`
@@ -319,7 +339,7 @@ final class EasySetupUITests: XCTestCase {
             let now = readSpan(app, span)
             let zone = now.zone
             let window: CGRect = now.window
-            let floor: CGFloat = now.tabBar.isEmpty ? window.maxY : now.tabBar.minY
+            let floor: CGFloat = now.floor
             let groupTop: CGFloat = now.top
             let groupEnd: CGFloat = now.end
             // One snapshot of the tree, not a frame query per element: Compile 49050320424 (light, XXXL, the notice up)
@@ -470,6 +490,7 @@ final class EasySetupUITests: XCTestCase {
     private struct Read {
         let window: CGRect
         let tabBar: CGRect
+        let floor: CGFloat  // what the bottom band sits above: the tab bar's top, or the sheet's floor
         let top: CGFloat
         let end: CGFloat
         let zone: (top: CGFloat, bottom: CGFloat)
@@ -490,9 +511,10 @@ final class EasySetupUITests: XCTestCase {
         }
         let first: CGRect = frame(span.firstKey, span.types.first, span.first)
         let last: CGRect = frame(span.lastKey, span.types.last, span.last)
-        let floor: CGFloat = bar.isEmpty ? window.maxY : bar.minY
-        let zone = (top: window.minY + Self.topSafe + AuditRules.bottomEdgeBand, bottom: floor - AuditRules.bottomEdgeBand)
-        return Read(window: window, tabBar: bar, top: first.minY, end: span.upToLastsTop ? last.minY : last.maxY, zone: zone)
+        let floor = zoneFloor(window: window, tabBar: bar)
+        let zone = (top: window.minY + Self.topSafe + AuditRules.bottomEdgeBand, bottom: floor.bottom)
+        return Read(window: window, tabBar: bar, floor: floor.floor, top: first.minY,
+                    end: span.upToLastsTop ? last.minY : last.maxY, zone: zone)
     }
 
     /// Scrolls by the exact difference (a slow drag held before release, so it doesn't fling) until `first`'s top and
@@ -1077,6 +1099,22 @@ final class EasySetupUITests: XCTestCase {
         let addMac = app.buttons["setupAction-mac"].firstMatch
         XCTAssertTrue(line.waitForExistence(timeout: 10), "the Mac's row in Show all")
         try withinBudget("\(tag)-sheet")
+        // The sheet's own floor (the lead's ruling (b), after Compile 49596890056: the section ended at y 804, the end
+        // of the sheet's content, against a zone judged by Home's tab bar behind the sheet). Each condition asserted
+        // here and printed: (1) the tab bar is not hittable under the sheet; (2) no bar at the sheet's bottom edge,
+        // else its band applies again. Only while this sheet is up; every other screen keeps the tab bar's band.
+        let sheetWindow: CGRect = app.windows.firstMatch.frame
+        let tabBarElement = app.tabBars.firstMatch
+        let tabBarHittable: Bool = tabBarElement.exists && tabBarElement.isHittable
+        let bottomBars: [CGRect] = app.toolbars.allElementsBoundByIndex
+            .filter { $0.exists && $0.isHittable }.map { $0.frame }
+            .filter { $0.height > 0 && $0.maxY >= sheetWindow.maxY - AuditRules.bottomEdgeBand - AuditZone.homeIndicator }
+        print("AUDIT-EASYSETUP-MEASURE [\(tag)] sheet floor: tab bar \(AuditRules.tabBarFrame(app)) hittable \(tabBarHittable); bars at the sheet's bottom edge \(bottomBars); window \(sheetWindow)")
+        XCTAssertFalse(tabBarHittable, "Home's tab bar is covered while Show all is up: \(AuditRules.tabBarFrame(app))")
+        XCTAssertTrue(bottomBars.isEmpty, "nothing at the Show all sheet's bottom edge: \(bottomBars)")
+        if !tabBarHittable { sheetCover = SheetCover(bottomBarTop: bottomBars.map { $0.minY }.min()) }
+        defer { sheetCover = nil }
+        print("AUDIT-EASYSETUP-MEASURE [\(tag)] zone \(clearZone(app)) inside the sheet")
         // The measure first, so it prints whatever the audit finds (Compile 49082925229 stopped at the audit and printed
         // none): the section placed, each part's frame against the sheet's window and the clear zone.
         place(app, title, addMac, "\(tag)-measure")
@@ -1116,6 +1154,7 @@ final class EasySetupUITests: XCTestCase {
         placeIfMoved(app, addMac, "\(tag)-add-mac")
         XCTAssertTrue(addMac.isHittable, "Add my Mac can be tapped after the audit: \(addMac.frame)")
         addMac.tap()
+        sheetCover = nil  // Show all is gone; the Mac's sheet is not measured here
         XCTAssertTrue(app.staticTexts["macCommand"].firstMatch.waitForExistence(timeout: 10), "the Mac's sheet replaces Show all")
         try withinBudget("\(tag)-done")
     }
