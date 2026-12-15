@@ -383,3 +383,23 @@ Keep her memory export carries the facts vec column
 MemoryStore's export (exportMemory) seals the facts table, whose columns include vec, into the passphrase file. Left out of it: the take-back record and owed turns. Status: the lead's b438e069 now runs `UPDATE facts SET vec = NULL` on the export's copy before VACUUM (MemoryStore.swift:1646), and importMemory blanks any vec a file brings (MemoryStore.swift:1789). Tests: MeaningKeepMemoryTests. The phone's own vector writes are still gated by MeaningFillTripwireTests.
 
 <!-- librarian {"since":"2026-12-15","evidence":["5e21f526:L7469 agent","5e21f526:L7479 tool"],"by":["claude-code"]} -->
+
+## F-phone-39 AlarmKit's Alert(title:stopButton:) init is deprecated; the other calls match Apple's declarations
+Phone-hands' AlarmKit calls match Apple's declarations for alarmkit/alarmmanager/alarmconfiguration and alarmkit/alarmpresentation/alert. Alert(title:stopButton:) has been deprecated since 26.1: a warning only, left as is.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L24926 tool","ca86516d:L25040 agent"],"by":["claude-code"]} -->
+
+## F-phone-40 llama.cpp's official b13004 XCFramework has no iOS simulator slice
+The official llama.cpp b13004 XCFramework has no simulator slice, so phone-mind builds only the test-only simulator part here and takes the shipped device files from upstream by hash. The app's build with MindLlama linked is not yet proven on macOS (mind.yml app job).
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25365 tool","ca86516d:L25730 agent"],"by":["claude-code"]} -->
+
+## F-phone-41 Gemma3's restored prefix differs slightly from one-pass prefill
+With gemma3's sliding-window cache, a restored prefix gives the same top token as a one-pass prefill but a logit gap of about 1.2 to 1.5. The phone always runs from a restored prefix (MindLlamaEngine saves, clears and restores even on a fresh build), so warm equals cold there.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25456 agent"],"by":["claude-code"]} -->
+
+## F-phone-42 The llama.xcframework adds about 14 MB uncompressed to the iPhone download
+Measured on the Linux side by phone-mind: the framework adds about 14 MB uncompressed to the iPhone download (device slice). The crisis screen file is 66.6 MB; the app's size bar is 200 MB (F-phone size bar). Not measured as a shipped .ipa size.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L26453 agent"],"by":["claude-code"]} -->

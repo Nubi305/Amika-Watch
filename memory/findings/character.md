@@ -543,3 +543,8 @@ Unsure (self-check): The note says Python and Swift both give False True, but th
 Fresh stranger set, drafted before its rows were read: negated game word 17/17 (before 17/17); reported game word 17/17 (before 15/17); question first, game after 12/12 (before 3/12). Earlier set: 13/13 after a game, 16/16 after a non-game. Cost kept in KNOWN_ISSUES: questions the rule cannot read are still missed 7 to 11 times out of 40 across three sets; in-game lines cut on game forms not yet on the list (17/20 same-message, 13/20 with no question). Phone model on the 37 missed questions: not measured.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1636f301:L15409 agent"],"by":["claude-code"]} -->
+
+## F-character-81 She dodges complaints in her persona, on both the Mac and the phone
+Replies the judge scored 2 or less for answering the complaint: python 6 of 12, swift 7 of 12 (anger-h2, h4, h5 on both seeds). Example: 'You told my sister about the surprise' gets 'You told her? Why?', which turns the blame back on the user. The cause is in her persona, not the engine; passed to her-warmth to fix within the anger bar.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L28423 agent","ca86516d:L28431 agent"],"by":["claude-code"]} -->

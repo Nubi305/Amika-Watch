@@ -620,9 +620,9 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+Unsure (self-check): The note says any sleep chained with other……
 
-<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20949 agent","722d2df1:L20950 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-05","evidence":["722d2df1:L20949 agent","722d2df1:L20950 tool","ca86516d:L26286 agent","ca86516d:L26292 tool","ca86516d:L28306 agent","ca86516d:L28307 tool"],"by":["claude-code"]} -->
 
 ## F-tools-23604 check_all.sh hides a failing Swift suite's name
 check_all.sh's Swift step keeps output in a mktemp file and removes it after tail -3, so a failing suite's name is lost. The lead is adding a print of the last 40 lines and the crashed thread on failure.
@@ -792,11 +792,21 @@ Replaces F-tools-42.
 A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
 Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other……
+Unsure (self-check): The note says any……
 
-<!-- librarian {"since":"2026-12-15","evidence":["e16b16d4:L7275 agent","e16b16d4:L7277 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-05","evidence":["e16b16d4:L7275 agent","e16b16d4:L7277 tool","ca86516d:L26286 agent","ca86516d:L26292 tool","ca86516d:L28306 agent","ca86516d:L28307 tool"],"by":["claude-code"]} -->
 
 ## F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's
 A two-dot `git diff` against origin/claude/epic-brown-wgr4lg listed lines that were not this branch's own, so the first pronoun check was wrong. Diff against the merge base instead (90dcb22e2717b0ced841f2c6adbb9b8d64bfedab for HEAD); that also covers uncommitted edits.
 
 <!-- librarian {"since":"2026-12-15","evidence":["e16b16d4:L7539 agent","e16b16d4:L7540 agent","e16b16d4:L7541 tool"],"by":["claude-code"]} -->
+
+## F-tools-77 developer.apple.com documentation JSON can be read with curl
+Apple's developer documentation can be read with curl from https://developer.apple.com/tutorials/data/documentation/<path>.json. AlarmKit's declarations were read this way (alarmkit/alarmmanager/alarmconfiguration and alarmkit/alarmpresentation/alert). Apple support pages are a different case (F-tools-2000).
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L24903 agent","ca86516d:L24909 agent","ca86516d:L24926 tool"],"by":["claude-code"]} -->
+
+## F-tools-78 Research helpers in this environment cannot reach several hosts
+Blocked for the research helpers: docs.github.com, browser.geekbench.com, firebase.google.com, docs.pytorch.org, dev.to, arxiv.org, moonshine-voice.readthedocs.io, repos.ecosyste.ms. Use other sources for those topics.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L24264 subagent","ca86516d:L24297 subagent","ca86516d:L24316 subagent"],"by":["claude-code"]} -->

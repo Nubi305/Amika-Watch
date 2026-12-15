@@ -23,3 +23,13 @@ On 2026-12-13 the merge of the lead's ce1639ba (2e29eda1) was pushed as b19aa238
 Sessions working in parallel get the same next id. mac-brain and mac-setup each saved a decision as D-023 on their own branches (D-14503 setup-mac already uses D-023), and alive-b reported two different D-020 entries in memory/decisions.md after a merge. Merging keeps both under one id. Flagged to the librarian; do not renumber in place.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L7833 agent","ca86516d:L7835 tool","ca86516d:L8510 agent"],"by":["claude-code"]} -->
+
+## F-process-02 A wrong session id makes send_message fail; phone worker ids are in phone_workers.txt
+A send_message to session_01E2FzvjPvQ2wrWXcp3ZZ4Ej failed with `failed to send message: the requested resource was not found`. phone-ship's session is session_01E2FzvkRcmGX211n4FLZzwD. The ids of the phone-first workers are in /tmp/claude-0/-home-user/ca86516d-f3cf-5583-ae19-4a2f7e3c123e/scratchpad/phone_workers.txt; look them up there before sending.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25078 tool","ca86516d:L25079 agent","ca86516d:L25082 agent"],"by":["claude-code"]} -->
+
+## F-process-03 Brief names collide: a new brief written as phone-brain.md overwrote the earlier one
+Writing a new brief as docs/briefs/phone-brain.md overwrote the earlier phone-brain worker's brief. It was restored with git checkout; the new worker's brief is docs/briefs/phone-turn.md (branch claude/v15-phone-turn). Run ls docs/briefs before choosing a name.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L24563 tool","ca86516d:L24566 agent","ca86516d:L24567 agent"],"by":["claude-code"]} -->

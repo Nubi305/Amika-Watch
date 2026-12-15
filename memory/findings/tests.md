@@ -264,3 +264,8 @@ Run the Bridge tests with `cd amika-watch-bridge && .venv/bin/python -m pytest t
 tests/test_redteam_lifecycle.py test_delete_all_with_a_reader_held_answers_fast_and_does_not_hold_up_other_requests failed once in a full Bridge run: get and delete each took about 6.2 s against a 2.0 s limit on a loaded 4-core container. It passed 15 of 15 alone and 0 of 12 failed in a loop under load. Not reproduced; the red-team session added statement names to the failure message.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L10530 tool","ca86516d:L10538 tool","ca86516d:L10546 tool","ca86516d:L10699 tool"],"by":["claude-code"]} -->
+
+## F-tests-05 The Pocket adapter reload test failed under load on the real clock; it runs on a fake clock now
+The adapter reload test in AmikaCore/Tests/AmikaCoreTests/PocketTests.swift failed in 2 of 3 full runs on a busy machine: a 10 ms fake load was stretched past the 20 s load budget in PocketReload, so the turn fell back to lite. Fix (0538850d): pass the test's fake clock (now: { clock.now }) to PocketReload.prepare. The late-load branch keeps its own fake-clock test.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L29288 tool","ca86516d:L29294 agent","ca86516d:L29309 agent","ca86516d:L29312 agent"],"by":["claude-code"]} -->

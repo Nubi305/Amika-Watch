@@ -349,3 +349,8 @@ Recall repair (her reply to a made-up shared memory is replaced in her brain) on
 Not measured: whether she says 'no mushrooms' in the mushroom-allergy case.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-15","evidence":["ca86516d:L17966 agent","ca86516d:L18031 agent","ca86516d:L18186 agent","ca86516d:L18194 agent"],"by":["claude-code","person"]} -->
+
+## F-memory-27 Phone MemoryStore matches memory.py row for row on Linux
+phone-memory's Swift MemoryStore gives 0 mismatches against memory.py. Recall p95 10.7 ms with 10,000 facts (Python 261 ms); filing p95 1.7 ms. Measured on Linux x86 only, not on a phone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25641 agent","ca86516d:L25651 agent","ca86516d:L26090 agent"],"by":["claude-code"]} -->

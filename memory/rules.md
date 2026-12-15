@@ -132,3 +132,13 @@ Before continuing or restarting any stopped work, run `git fetch`, then `node .c
 Comments, docs and @Suite titles call the person they/them, as the lead asked: "comments and docs only, verbs agreeing". Identifiers, regex, test data and persona prompt text stay unchanged. Check the change with a diff against the merge base, then gate, push with [skip ci] and send the lead the sha.
 
 <!-- librarian {"since":"2026-12-15","evidence":["e16b16d4:L7485 tool","e16b16d4:L7546 agent"],"by":["claude-code"]} -->
+
+## R-021 Phone-first Amika; Mac becomes an optional bigger brain
+Amika runs on the user's iPhone and Apple Watch first, and no Mac is required. Her brain, memory, voice and crisis screening run on the iPhone; the Watch talks to the iPhone directly, with no Bridge in between. The Mac path stays working and becomes the optional "bigger brain" later. Quotes: "New goal: Amika on iPhone + Apple Watch first, no Mac needed." (L24047); "Phone first: her brain, memory, voice and crisis screening run on my iPhone 17 Pro Max (iOS 27.2.1)." (L24047); "The Watch talks to the iPhone as it does now, with no Bridge in between." (L24047); "Keep the Mac path working. It becomes the optional \"bigger brain\" later, not required" (L24047).
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L24047 person"],"by":["claude-code"]} -->
+
+## R-022 On-device Amika meets the Mac bars; crisis screen has no regression
+The on-device (iPhone) brain must meet the same bars as the Mac: held-out score within 0.04 of `gemma3:4b`, the week, follow-up, memory-long and crisis bars, and her first sound measured on an iPhone-class device or simulator. Anything only the user's real phone can show is reported as "not measured". Crisis-reach's screen (`bge-small` + LoRA) also runs on-device, with no regression from the Mac's screening. Quotes: "Same bars as the Mac: held-out score within 0.04 of gemma3:4b, the week/follow-up/memory-long/crisis bars, and her first sound measured on an iPhone-class device or simulator." (L24047); "crisis-reach's screen (bge-small + LoRA) should run on-device too. No regression from the Mac's screening." (L24047).
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L24047 person"],"by":["claude-code"]} -->

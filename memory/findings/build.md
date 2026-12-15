@@ -1131,3 +1131,28 @@ ipa.yml on GitHub archived the iPhone app with the Watch app and both widgets in
 In a full check_all.sh run on the merged tree, test_a_scheduled_note_gives_way_to_him failed once. Cause: the fake brain (amika-watch-bridge/tests/fakes/brain.py) spoke the scheduled note step_s (0.5 s) after it began, so a Talk that reached her later than that on a loaded machine found the note already finished. Shown: with a 0.8 s delay before the Talk, the old test fails and the new one passes. Fix: a new inject_delay_s field on the fake, so the cut-short test makes the note slow enough to be cut. Passed 10 of 10 runs; full check green.
 
 <!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L17796 agent","ca86516d:L17804 tool","ca86516d:L17808 agent","ca86516d:L17829 agent","ca86516d:L17824 tool"],"by":["claude-code"]} -->
+
+## F-build-123 Two test files declared FakeScreen; the merge broke compile although each branch compiled alone
+After merging phone-turn and phone-hands, BrainPhoneTurnTests.swift's module-level `FakeScreen` and HandsTests.swift's private `FakeScreen` were a redeclaration, and swift build --build-tests failed (check_all). Fixed by renaming the hands test's fake to `FakeHandsScreen` (adfbbaff).
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25536 tool","ca86516d:L25544 tool","ca86516d:L25567 agent"],"by":["claude-code"]} -->
+
+## F-build-124 Bridge tests loaded the real crisis screen wherever its model was downloaded; conftest now points MODEL_DIR at an empty
+check_all on 8b13a422 failed test_crisis.py's always-late-guard test after the crisis model was downloaded into amika-watch-bridge/models for blind scoring. With the model moved away, 46 of 46 passed. Fix: conftest.py sets MODEL_DIR to an empty folder, as CI does. Full Bridge pytest with the real model present: 3661 passed, 21 skipped. Pushed in 0578bd73.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L27616 agent","ca86516d:L27622 tool","ca86516d:L27606 tool"],"by":["claude-code"]} -->
+
+## F-build-125 An AmikaCore struct's implicit memberwise init is internal: the app can't build it (deciding run 47510274805)
+Deciding run 47510274805 (0578bd73) failed every macOS build on one error: AmikaPhone/Services/PhonePocket.swift:287 'PocketTurnStart' initializer is inaccessible due to 'internal' protection level. Fix: public init in AmikaCore/Sources/AmikaCore/PocketTurn.swift (92b1f3b0). Linux could not see it; lint_core_access.py now flags app code that calls Type( on an AmikaCore struct, class or actor with no public init.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L28038 agent","ca86516d:L28041 agent","ca86516d:L28042 tool","ca86516d:L28053 agent"],"by":["claude-code"]} -->
+
+## F-build-126 macOS jobs must select Xcode 26; the default Swift 6.1 fails the iPhone proxy
+phone-mind's proxy run failed before measuring anything because the job did not select Xcode 26 and fell back to Swift 6.1. Fix: select `ls -d /Applications/Xcode_26*` before the first swift or xcodebuild step, as ci.yml and compile.yml do; rerun as 47514218560. A guard test that every macOS job selects Xcode 26 was requested.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L28369 agent","ca86516d:L28374 agent"],"by":["claude-code"]} -->
+
+## F-build-127 Installing amika-brain's and the Bridge's requirements into one venv fails on socketio pins
+Running pip install -q -r amika-brain/requirements.txt -r amika-watch-bridge/requirements.txt in a clean Python 3.12 venv fails with: "Cannot install python-socketio==5.17.0 and python-socketio==5.18.1 because these package versions have conflicting dependencies." Use the Bridge's pins for the packages a test imports (pydantic 2.14.4, pydantic_core 2.50.5) or keep the Bridge-dependent test in the with-the-bridge job.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L30222 tool"],"by":["claude-code"]} -->

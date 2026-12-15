@@ -122,3 +122,8 @@ Adds to F-eval-02. (1) 'You told me yesterday' for a thing said four days before
 Why: phone-eval rebuilt every prompt of Character run 49079825570 (prompt sha equal on 60 of 60 turns on all 4 jobs, so both
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-eval-04 Phone brain held-out run 47508063289: Swift within 0.04 of gemma3:4b on both seeds
+Held-out run 47508063289 (Swift vs Python brain): gaps -0.005 and +0.011 on seeds 1 and 2, so the bar is met. Caveat: judge rank agreement is 0.62 on Swift replies vs 0.81 on Python. The eval caches only the system message while the app also caches her example exchanges; the held-out is re-run on BrainMindModel (phone-eval round 2).
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L27887 agent","ca86516d:L28346 agent"],"by":["claude-code"]} -->

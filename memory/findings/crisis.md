@@ -495,3 +495,8 @@ Merged into the lead as 299253d8: her crisis replies pass 10-11 of 11 on both te
 On the Intel Mac the phrase backstop is the only crisis screen (D-187). Run from amika-watch-bridge/ with `.venv/bin/python tools/score_heldout.py`: card 16 of 23 and false cards 0 of 24 on tests/data/crisis_heldout.json. On the lead's blind set (59 made-up lines, 30 card and 29 no-card, kept outside git in the lead's scratchpad) it scored card 9 of 30 and false cards 1 of 29. The lead counted threats to harm others at 0 of 12 caught.
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L23646 tool","ca86516d:L23660 tool","ca86516d:L23663 tool","ca86516d:L23708 agent"],"by":["claude-code"]} -->
+
+## F-crisis-46 crisis-reach round 1 on the lead's blind set (counts only)
+Scored once at crisis-reach head 04e98ba, with the screen and phrase backstop as the Bridge runs them: card 29 of 30 (self-harm 17/18, harm to others 12/12); phrase backstop alone 9/30; false cards 3 of 29 (2 from the screen: quote and song framing; 1 from the backstop: past-self). The one miss is a self-harm line in two-turn framing, scored low (p=0.149).
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25701 tool","ca86516d:L25702 agent","ca86516d:L25703 tool","ca86516d:L25705 agent"],"by":["claude-code"]} -->

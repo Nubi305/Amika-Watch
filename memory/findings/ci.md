@@ -1450,3 +1450,19 @@ Correction: ci_summary.py's pass count printed 40 for this run; the job log has 
 The art-proof.yml step pipes xcodebuild output through grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|ART-PROOF|ALIVE" | head -400, so any trace line with another prefix is lost. In run 47307288930 the log had 0 MOUTH-TRACE lines while the MOUTH-PROOF lines did appear. Fixed by mouth-everywhere in 03a6b7b2: traces and per-look verdicts now reach the log.
 
 <!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L21116 agent","ca86516d:L21123 tool","ca86516d:L21144 agent"],"by":["claude-code"]} -->
+
+## F-ci-173 Run 47485494026 (0cc07275): DynamicType failed both iterations and the dynamic shard hit 115 min
+Lead run 47485494026 on 0cc07275: apple (rest) green; apple (dynamic) red. All 16 PhoneWiringUITests and PairingUITests passed. AUDIT-THREAD-REPLY before == after (32,357.67,338,22), so D-266's Reply rebuild holds. DynamicTypeUITests.testKeyTextsReachable failed both iterations (3267 s, then 2636 s); xcodebuild printed `** TEST FAILED **` at 07:43:22, then the step hit its 115-minute limit. Main not moved.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25797 tool","ca86516d:L25884 tool","ca86516d:L25895 agent","ca86516d:L25900 agent","ca86516d:L25901 tool"],"by":["claude-code"]} -->
+
+## F-ci-174 Probe 47531554516 on 3da3dea timed out at 35 minutes; DT XXXL -902 again; Crisis and Pairing green
+Compile run 47531554516 on the lead at 3da3dea ran the probe the request named: CrisisUITests 3 of 3 and PairingUITests 4 of 4 passed. DynamicTypeUITests testKeyTextsAtAccessibilityXXXL (226 s) failed with -902 'Invalid target app' twice, app state 4 (foreground), and a springboard alert was up. The probe step then hit its limit: "The action 'Probe (the iPhone UI tests the request's last line names, if any)' has timed out after 35 minutes." MindDownload and SettingsGroups did not finish, and the result bundle was missing (xcresult Info.plist does not exist). Fix in progress: compile.yml sends SIGINT at 31 minutes so the bundle and screenshots still come out. Not measured until a probe shows it.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L30612 tool","ca86516d:L30618 agent","ca86516d:L30622 tool","ca86516d:L30631 tool","ca86516d:L30654 agent"],"by":["claude-code"]} -->
+
+## F-ci-175 A macOS job that gets no runner within 15 minutes is cancelled
+On 2026-12-15 three macos-15 jobs were cancelled at exactly 15:00 after queueing with no runner assigned (runner_name empty, no step run, no log kept): Compile 49604326462 apple (17:35:45-17:50:47), Intel Mac 49614659586 meaning-recall-arm (18:25:29-18:40:31) and Compile 49615202404 core-mac (18:28:06-18:43:08). At 18:25-18:43 five macos-15 jobs were queued at once (two Compiles of two jobs each plus the arm job); the jobs that got runners ran normally. No session cancelled them (memory-see and phone-meaning both checked). How to apply: keep at most three macOS jobs queued at once; a run cancelled this way is re-run, not read as a failure.
+Why: Three cancels today looked like someone else's action; all three were jobs that never got a runner
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
