@@ -77,13 +77,13 @@ class Reminder(BaseModel):
 
 
 class AskBack(BaseModel):
-    """Round 38: an order to her to ask him later ("ask me tomorrow how the interview went"), as he stated it. The
-    thing is his words exactly as typed (None: a plain check-in). `at` is set only for a clock time or "in 2 hours";
+    """Round 38: an order to her to ask them later ("ask me tomorrow how the interview went"), as they stated it. The
+    thing is their words exactly as typed (None: a plain check-in). `at` is set only for a clock time or "in 2 hours";
     a day alone, "tonight" (`tonight`) or a day with a part of it (`part`) leave the hour to speaks-first, which also
     adds its 2 hours when `after` ("after my appointment on Friday") is set (HandsAskBack in AmikaCore)."""
     thing: Optional[str] = None
-    day: str  # "2026-12-02", his local date
-    at: Optional[str] = None  # "17:00", his local clock
+    day: str  # "2026-12-02", their local date
+    at: Optional[str] = None  # "17:00", their local clock
     tonight: bool = False
     after: bool = False
     part: Optional[str] = None  # morning | afternoon | evening | night
@@ -91,13 +91,13 @@ class AskBack(BaseModel):
 
 class AskBackTakenBack(BaseModel):
     """Round 38: a later turn taking a booked ask-back back ("don't ask me about the interview", "never mind the
-    check-in"): his thing as typed, or None for all of them. speaks-first matches it to what it booked."""
+    check-in"): their thing as typed, or None for all of them. speaks-first matches it to what it booked."""
     thing: Optional[str] = None
 
 
 class ReminderAnswer(BaseModel):
     """What the Bridge says to a reminder request: the line, and the reminder when it could read a time. Round 38:
-    `kind` "ask_back" for an order to ask him later (ask_back()), with `ask_back` when its time could be read."""
+    `kind` "ask_back" for an order to ask them later (ask_back()), with `ask_back` when its time could be read."""
     text: str
     reminder: Optional[Reminder] = None
     kind: str = "reminder"
@@ -132,7 +132,7 @@ _MIND_DOING = re.compile(r"\bmind (\w+ing)\b", re.I)
 _ORDER_ANCHOR = re.compile(
     r"\b(?:(?:would you |do you )?mind (\w+ing)|i (?:need|want|would like) (?:a|an|you to)|i'd like (?:a|an|you to)"
     r"|remind|set|start|put|make|create|wake|cancel|delete|remove|clear|stop|turn|check|read|show|tell|list|give)\b", re.I)
-# Round 30b (33-4): someone of his is a subject too ("my sister set an alarm"), and an order taken back at its end
+# Round 30b (33-4): someone of theirs is a subject too ("my sister set an alarm"), and an order taken back at its end
 # ("..., scratch that") books nothing (Hands.relations, Hands.takenBack).
 _RELATIONS = r"mum|mom|mother|dad|father|parents?|sister|brother|wife|husband|partner|son|daughter|kids?|child|children|friend|boss|girlfriend|boyfriend|roommate|flatmate|housemate|grandma|grandpa|granny|nan|aunt|uncle|cousin|colleague|coworker|co-worker|neighbou?r|teacher|doctor|nurse|coach|baby|family"
 _SUBJECT_BEFORE = re.compile(r"\b(?:i|we|he|she|they|you|someone|somebody|everyone|nobody|it|who)\s+(?:\w+\s+){0,2}$"
@@ -474,13 +474,13 @@ def _when(text: str, now: datetime, day_rule: bool = False) -> tuple[Optional[da
 
 _JOINER = re.compile(r"\b(to|that|about|of)\b\s+", re.I)
 _TAIL = re.compile(r"(?:\s+" + _TIME_WORD + r")+[^\w]*$", re.I)
-# A time at the end of what he wants opens with a time word of its own ("at 5", "tomorrow at 5", "in 20 minutes",
+# A time at the end of what they want opens with a time word of its own ("at 5", "tomorrow at 5", "in 20 minutes",
 # "5pm"), never with a bare weekday or number: "the meeting moved to thursday" keeps its Thursday.
 _TAIL_OPENS = re.compile(r"^\s+(?:at|by|in|on|tomorrow|tonight|today|this|next|noon|midnight|midday|\d{1,2}(?:[:.]\d{2})?\s*[ap]\.?m\b)", re.I)
 
 
 def _when_slotted(text: str, now: datetime, day_rule: bool = False) -> tuple[Optional[datetime], str]:
-    """Round 26: the time comes from the time slot only: before what he wants to be reminded of, or at its very end
+    """Round 26: the time comes from the time slot only: before what they want to be reminded of, or at its very end
     ("to call mom at 5"). A time word inside what ("about the noon meeting") stays in it and is never the time. Two
     times in the slot, or none there: no time (she asks)."""
     order = _INTENT.search(text)
@@ -587,7 +587,7 @@ async def vet(asked: Optional[ReminderAnswer], text: str, screening) -> tuple[Op
     return None, care
 
 
-# Round 38 (the lead): a second kind, an order to her to ask him later. Read only here; speaks-first books it (its
+# Round 38 (the lead): a second kind, an order to her to ask them later. Read only here; speaks-first books it (its
 # slot, its frame, its cancel). A closed grammar: the order opens its clause (after fillers, "can you", "I want you
 # to" or a time), is one of five order words, and carries a time at either end of what follows it, or before it. No
 # subject, no negation, no question about the past; with no time it stays talk. HandsReminder.askBack ports this.
@@ -617,7 +617,7 @@ _ASK_TIME_ONLY = re.compile(r"^\W*(?:" + _ASK_OPENER + r"\b\W*)*(?:" + _ASK_AFTE
 _ASK_BOUNDARY = re.compile(r"[.!?;,]+(?:\s+|$)|\s[-–—]+\s|\s+(?:and|so|but|then)\s+", re.I)
 _ASK_STOP = re.compile(r"(?<![ap]\.m)[.!?;](?=\s|$)|\s[-–—]+\s"
                        r"|,\s*(?=(?:i|i'm|i've|i'll|i'd|it|it's|that|that's|because|cause|cos|since|but)\b)", re.I)
-# "okay" ends his thing ("if the test went okay"); only a tag after a comma ("..., okay?") is taken off (round 39 a).
+# "okay" ends their thing ("if the test went okay"); only a tag after a comma ("..., okay?") is taken off (round 39 a).
 _ASK_TAIL_WORD = r"(?:please|thanks|thank you|for me|amika|then|too|anymore|any more|after all)"
 _ASK_EDGE_LEAD = re.compile(r"^[\s,]*(?:(?:(?:and|or)\s+)?(" + _ASK_CHUNK + r")|please)(?![\w'])", re.I)
 _ASK_EDGE_TRAIL = re.compile(r"(?:(?<![\w'])(?:(" + _ASK_CHUNK + r")|" + _ASK_TAIL_WORD + r")|,\s*(?:okay|ok))[\s,.!?]*$", re.I)
@@ -685,7 +685,7 @@ def _ask_order(flat: str):
 
 def ask_back(text: str, context_time: Optional[str] = None, zone: Optional[str] = None,
              now: Optional[datetime] = None) -> Optional[ReminderAnswer]:
-    """None when the turn is not an order to ask him later (talk, or a reminder). Otherwise her line, and `ask_back`
+    """None when the turn is not an order to ask them later (talk, or a reminder). Otherwise her line, and `ask_back`
     when its time could be read; with a time she cannot keep this week, her "can't set" line of its own kind."""
     flat = (text or "").replace("’", "'")
     if _TAKEN_BACK.search(flat) or asks_for_reminder(flat):

@@ -251,7 +251,7 @@ struct HandsRound24Tests {
         _ = o.say("cancel my gym alarm")
         _ = o.say("set a timer for 5 minutes")
         #expect(o.slot.notPicked == nil)
-        // The note holds no words of his.
+        // The note holds no words of theirs.
         #expect(Mirror(reflecting: o.slot).children.contains { $0.label == "notPicked" })
     }
 

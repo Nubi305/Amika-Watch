@@ -3,29 +3,29 @@ import Foundation
 // D-422, round 3: a bare order ("set a timer", "set an alarm", "remind me") is a clear order with nothing yet to book.
 // It still reaches her hands, which ask for what is missing ("Tell me how long, like 10 minutes."), and the one-turn
 // slot lets a duration or a time on the next turn, within 2 minutes, book it. The slot holds the kind asked for and
-// when, never his words; anything else he says, Delete All (PhoneHands.wipe), or a turn the crisis screening flags
+// when, never their words; anything else they say, Delete All (PhoneHands.wipe), or a turn the crisis screening flags
 // empties it. The turn that books goes through the same vet as any other (Hands.reply).
 
-/// What the hands asked for on the last turn: the kind and when. No words of his.
+/// What the hands asked for on the last turn: the kind and when. No words of theirs.
 public struct HandsAsked: Sendable, Equatable {
-    /// A bare order's missing time, or (round 6) which of his alarms, timers or reminders to cancel.
+    /// A bare order's missing time, or (round 6) which of their alarms, timers or reminders to cancel.
     public enum Kind: String, Sendable, Equatable { case timer, alarm, reminder, cancelTimer, cancelAlarm, cancelReminder }
     public let kind: Kind
     /// When she first asked: a re-ask does not move it (round 22), so the slot never outlives 2 minutes from there.
     public let at: Date
-    /// For "Which one should I cancel?": the ids of the bookings she listed (round 18-a). Ids, never his words.
+    /// For "Which one should I cancel?": the ids of the bookings she listed (round 18-a). Ids, never their words.
     public var among: [String] = []
     /// She has asked again once already (round 22): she asks again at most once per question.
     public var askedAgain = false
-    /// Round 26: his answer picked nothing and went to her mind; the question waits one more turn (inside the same 2
+    /// Round 26: their answer picked nothing and went to her mind; the question waits one more turn (inside the same 2
     /// minutes), and on that turn only a whole selection or "never mind" acts. Kept once only.
     public var kept = false
-    /// How long the slot waits for his answer.
+    /// How long the slot waits for their answer.
     public static let lasts: TimeInterval = 120
 }
 
 /// The bookings she listed when she asked "Which one should I cancel?", in her order (round 18-a), and whether she may
-/// ask once more (round 22). Ids, never his words.
+/// ask once more (round 22). Ids, never their words.
 public struct HandsListed: Sendable, Equatable, ExpressibleByArrayLiteral {
     public let ids: [String]
     public let mayAskAgain: Bool
@@ -45,9 +45,9 @@ public struct HandsSlot: Sendable, Equatable {
     /// Turns begun since the hands asked (`began`): the answer is the very next turn, whichever path took the turns
     /// between (round 4: a turn the Mac's path takes never reaches `turn`).
     public private(set) var begun = 0
-    /// The question his last turn answered, until she asks again (round 22: at most once, timed from the first).
+    /// The question their last turn answered, until she asks again (round 22: at most once, timed from the first).
     public private(set) var answered: HandsAsked?
-    /// Round 24-c: this turn was his answer to "Which one should I cancel?", it picked nothing, and her mind answers
+    /// Round 24-c: this turn was their answer to "Which one should I cancel?", it picked nothing, and her mind answers
     /// it: what she asked about, for her context's note (HandsLine.notPickedNote). nil on every other turn.
     public private(set) var notPicked: HandsBooking.Kind?
 
@@ -107,9 +107,9 @@ public struct HandsSlot: Sendable, Equatable {
         }
     }
 
-    /// She asked "Which one should I cancel?" (HandsReply.asksWhich): his next turn may name it ("the Tuesday one",
+    /// She asked "Which one should I cancel?" (HandsReply.asksWhich): their next turn may name it ("the Tuesday one",
     /// "both", "the gym one"); "never mind" or anything else empties the slot and cancels nothing.
-    /// `among`: the ids of the bookings she listed (HandsReply.listed); his answer reaches only those. With none
+    /// `among`: the ids of the bookings she listed (HandsReply.listed); their answer reaches only those. With none
     /// listed, nothing waits.
     public mutating func askedWhich(_ kind: HandsBooking.Kind, among: [String], now: Date) {
         guard !among.isEmpty else { return }
@@ -119,7 +119,7 @@ public struct HandsSlot: Sendable, Equatable {
         case .alarm: k = .cancelAlarm
         case .reminder: k = .cancelReminder
         }
-        // Asked again about what his last turn answered: once only, timed from her first question (round 22).
+        // Asked again about what their last turn answered: once only, timed from her first question (round 22).
         if let last = answered, last.kind == k, Set(among).isSubset(of: Set(last.among)) {
             answered = nil
             guard !last.askedAgain else { return }
@@ -132,7 +132,7 @@ public struct HandsSlot: Sendable, Equatable {
     }
 
     /// The turn booked nothing because it was flagged, or the Mac does it, or Delete All: nothing waits. `keep`: the
-    /// hands declined the turn and it was not flagged (PhoneHands passes `care == nil`): when it was his answer to "Which
+    /// hands declined the turn and it was not flagged (PhoneHands passes `care == nil`): when it was their answer to "Which
     /// one should I cancel?" and her mind takes it (nothing picked), the question waits one more turn (round 26).
     public mutating func forget(keep: Bool = false) {
         let last = answered
@@ -154,7 +154,7 @@ public struct HandsSlot: Sendable, Equatable {
         begun = 0
     }
 
-    /// Round 29 (talk-flow): her question waits for his next words ("Which one should I cancel?", or "For how long?").
+    /// Round 29 (talk-flow): her question waits for their next words ("Which one should I cancel?", or "For how long?").
     /// Called after the turn began and before PhoneHands.line reads it.
     public func awaitsAnswer(now: Date) -> Bool {
         guard let asked else { return false }
@@ -172,12 +172,12 @@ public struct HandsSlot: Sendable, Equatable {
     }
 
     static let patterns: [String] = [
-        // The whole of what he said is the order, with nothing to book: "set a timer", "could you set an alarm
+        // The whole of what they said is the order, with nothing to book: "set a timer", "could you set an alarm
         // please", "remind me", "wake me up".
         #"^\W*(?:(?:hey|ok|okay|so|amika|please|can you|could you|would you|will you|just)\b\W*)*"#
             + #"(?:(?:set|start|make|put on|give me)\s+(?:a|an|me a|my|the)\s+(timer|alarm|reminder)|(remind) me|(wake) me(?: up)?)"#
             + #"(?:\s+(?:please|for me))*\W*$"#,
-        // His answer is only a time or a duration: "10 minutes", "for half an hour", "7am", "tomorrow at 6:30".
+        // Their answer is only a time or a duration: "10 minutes", "for half an hour", "7am", "tomorrow at 6:30".
         #"^\W*(?:(?:ok|okay|um|uh|so|make it|let's say|for|at|in|on|by|about|please|thanks|a|an|half|and|hours?|hrs?|minutes?|mins?|seconds?|secs?|noon|midnight|midday|tomorrow|tonight|today|this|next|morning|afternoon|evening|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\.?m\.?|p\.?m\.?|o'?clock|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|forty-five|fifty|quarter|past|to|of|oh|\d[\w:.]*)\b\W*)+$"#,
     ]
     static let bare = HandsPattern(patterns[0])
@@ -198,7 +198,7 @@ public struct HandsSlot: Sendable, Equatable {
         }
     }
 
-    /// The order his answer completes, or nil when it is not only a time or a duration. A reminder may also say what
+    /// The order their answer completes, or nil when it is not only a time or a duration. A reminder may also say what
     /// ("to call the bank at 5"), read as "remind me to call the bank at 5".
     static func answer(_ said: String, to kind: HandsAsked.Kind) -> String? {
         let flat = MemoryRules.straight(said).trimmingCharacters(in: .whitespacesAndNewlines)

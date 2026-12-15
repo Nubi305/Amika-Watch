@@ -1,7 +1,7 @@
 import Foundation
 
 // docs/briefs/phone-hands.md: her hands on the iPhone. Reminders (HandsReminder, the Bridge's reminders.py ported),
-// timers, alarms, and his calendar read aloud, with no Mac. The iPhone app books what is decided here
+// timers, alarms, and their calendar read aloud, with no Mac. The iPhone app books what is decided here
 // (AmikaPhone/Services/PhoneHands.swift); everything that decides is here, tested on Linux.
 //
 // Who does it: the iPhone when it answers the turn or the Mac is away. With the Mac as her mind and reachable, the
@@ -26,7 +26,7 @@ public struct PhraseBackstopScreen: HandsCrisisScreen {
 
 public enum HandsVet {
     /// bridge/reminders.py `vet`: flagged when the Bridge's verdict for the turn is a crisis (any category, harm to
-    /// others too), or the screen flags his sentence, or what is to be booked said as his own wish ("I want to
+    /// others too), or the screen flags their sentence, or what is to be booked said as their own wish ("I want to
     /// <what>": "remind me at 4pm to end it all" does not read as a statement, "I want to end it all" does).
     /// `bridge`: the Bridge's /brain/screen verdict when it answered in time; nil with the Mac away.
     public static func flagged(_ text: String, screen: any HandsCrisisScreen = PhraseBackstopScreen(), bridge: StreamCare? = nil) -> Bool {
@@ -40,7 +40,7 @@ public enum HandsVet {
     public static func wordsFlag(_ text: String) -> Bool { flagged(text) }
 }
 
-// MARK: - what he asked for
+// MARK: - what they asked for
 
 public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case reminder, listReminders, cancelReminders
@@ -56,12 +56,12 @@ public enum Hands {
         #"\breminders?\b"#,
         #"\btimers?\b"#,
         #"\b(alarms?|wake me(?: up)?)\b"#,
-        // A read of his calendar: the words, and no word that would change it (those are the Mac's tools).
+        // A read of their calendar: the words, and no word that would change it (those are the Mac's tools).
         #"\b(calendar|agenda|schedule|meetings?|appointments?|events?|plans)\b"#,
         #"\b(add|book|create|move|reschedule|invite|put|set up|accept|decline|rsvp)\b|^\W*(?:please\s+)?schedule\b|\b(?:you|please|to|and)\s+schedule\b"#,
         // A question about it: "what's on my calendar", "do I have any meetings", "when is my next appointment".
         #"\b(what(?:'s| is| do i have| have i got)? (?:on|in|for) (?:my|the|today|tomorrow)|what(?:'s| is| are) my (?:next |first )?(?:calendar|agenda|schedule|plans|meetings?|appointments?|events?|day)|what do i have|do i have (?:any|a|an|anything|something|meetings?|appointments?|plans)|have i got (?:any|a|an|anything)|any (?:more )?(?:meetings?|appointments?|events?|plans)|anything on|(?:my|the) next (?:meeting|appointment|event)|when(?:'s| is| are) my|where(?:'s| is) my (?:next )?(?:meeting|appointment|event)|check my (?:calendar|schedule|agenda)|read me my|tell me my|how (?:does|do|is) my (?:day|calendar|schedule|agenda|afternoon|morning|evening|week)|am i (?:free|busy)|is there (?:a|an|anything))"#,
-        // His day asked about with no calendar word.
+        // Their day asked about with no calendar word.
         #"\b(am i (?:free|busy)|how(?:'s| does| is) my (?:day|afternoon|morning|evening|week|weekend|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday) look(?:ing)?)\b"#
             // "What do I have on Friday", "what's on tonight", "what have I got today", "do I have anything tomorrow
             // morning": a question that opens the clause and names a day or a time (plainAsk keeps "what's on my
@@ -70,7 +70,7 @@ public enum Hands {
             + #"(?=.*\b(?:today|tonight|tomorrow|morning|afternoon|evening|week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|at \d|\d\s*(?:am|pm)))"#
             // "How many meetings do I have today", "what time is my first meeting".
             + #"|\bhow many (?:meetings|appointments|events|calls)\b|\bwhat time(?:'s| is| are) my\b"#,
-        // A figure of speech: the timer or the alarm of his life, his heart, their fights; set aside.
+        // A figure of speech: the timer or the alarm of their life, their heart, their fights; set aside.
         #"\b(?:timers?|alarms?|alarm clocks?|clocks?|calendars?|schedules?)\s+(?:on|in|of|for)\s+(?:my|our|his|her|their|the)\s+(?:life|lives|heart|head|soul|mind|body|marriage|fights?|arguments?|relationship|feelings|grief|pain)\b|\b(?:alarm(?: clock)?|timer)s?\s+(?:aside|down|away)\b"#,
     ]
     static let cancel = HandsPattern(patterns[0])
@@ -88,16 +88,16 @@ public enum Hands {
         (patterns + talkPatterns + [#"\bmind (\w+ing)\b"#] + HandsReminder.patterns + HandsTimer.patterns + HandsSlot.patterns).allSatisfy(HandsPattern.compiles)
     }
 
-    /// What his words ask the hands for, or nil (her brain, or the Mac, takes the turn). English only, like the
+    /// What their words ask the hands for, or nil (her brain, or the Mac, takes the turn). English only, like the
     /// Bridge's word rules. "Remind me" comes first, as on the Bridge: "remind me in 10 minutes to stop the timer" is
     /// a reminder.
     ///
     /// Who does the verb (fable app review round 8, the reading phone-turn uses for MacNeed): an order to her, or a
-    /// question put to her about his own things, is a request; "I/we" + the verb ("I set an alarm on my heart years
-    /// ago"), a figure of speech ("the timer on the oven reminded me of her") or a question about his life ("is there
+    /// question put to her about their own things, is a request; "I/we" + the verb ("I set an alarm on my heart years
+    /// ago"), a figure of speech ("the timer on the oven reminded me of her") or a question about their life ("is there
     /// any hope left for me after that appointment") is talk, and her brain takes the turn. So each clause is read on
     /// its own and counts only when it opens as an order or a question to her (`opensAsRequest`), and a question
-    /// that lists or reads his things carries at most one word that is not about them (`plainAsk`).
+    /// that lists or reads their things carries at most one word that is not about them (`plainAsk`).
     public static func intent(_ text: String) -> HandsIntent? {
         // Round 30 (29-b): a whole cancel order in the parser's own grammar is a cancel: the gate and the parser read
         // one verb list, one set of openers and tails (HandsCancelParse.verbs, openers, politeTail).
@@ -273,18 +273,18 @@ public enum Hands {
         // 5: where an order starts after fillers. Group 1: the verb after "mind / would you mind" ("mind checking").
         #"\b(?:(?:would you |do you )?mind (\w+ing)|i (?:need|want|would like) (?:a|an|you to)|i'd like (?:a|an|you to)|remind|set|start|put|make|create|wake|cancel|delete|remove|clear|stop|turn|check|read|show|tell|list|give)\b"#,
         // 6: a subject right before the verb: "I set", "we used to set", "she would tell me". Two words between at most.
-        // Round 30b (33-4): or someone of his, "my sister set an alarm", "our boss made a reminder".
+        // Round 30b (33-4): or someone of theirs, "my sister set an alarm", "our boss made a reminder".
         #"\b(?:i|we|he|she|they|you|someone|somebody|everyone|nobody|it|who)\s+(?:\w+\s+){0,2}$|\b(?:my|our|his|her|their|your)\s+(?:\w+\s+)?(?:"# + Hands.relations + #")(?:'s)?\s+(?:\w+\s+){0,1}$"#,
-        // 7: ... unless it is him asking: "I guess set", "could you", "would you mind".
+        // 7: ... unless it is them asking: "I guess set", "could you", "would you mind".
         #"\b(?:i (?:need|want|would like|guess)|i'd like|mind|can you|could you|would you|will you|if you can|if you could)\b"#,
         // 8: (i) a cancel's object is a booked thing, and nothing follows but its time or what it is for.
         // ... or "turn / switch / shut <the gym alarm> off" (round 5).
         #"\b(?:turn|switch|shut)\s+(?:(?:the|my|all|both|that|this|those|these|of)\s+)*(?:[\w:.'-]+\s+){0,2}(?:timers?|alarms?)\s+off\b(?:\W+(?:please|now|too|thanks|thank you|for me|i'm (?:awake|up)|i am (?:awake|up)|i'm getting up))*\W*$|"#
             + #"\b(?:cancel|delete|remove|clear|stop|turn off|switch off|shut off|get rid of|forget about|forget|kill|dismiss|don't need|do not need)\s+(?:(?:the|my|all|every|both|that|this|those|these|any|of)\s+)*(?:one\s+of\s+(?:my|the|those)\s+)?(?:[\w:.'-]+\s+){0,2}(?:timers?|alarms?|reminders?)\b(?:\s+(?:(?:for|at|on|by)\s+\S+|morning|afternoon|evening|night|in\s+\d\S*|about\b.*|to\b.*|tomorrow|tonight|today|this\s+\w+|next\s+\w+|\S*\d\S*|am|pm|please|now|too|anymore|then|set|i set|you set|that i set|thanks|i'm (?:awake|up)|i am (?:awake|up)))*\W*$"#,
     ]
-    /// Round 30b (33-4): who of his can be a subject ("my sister set an alarm" is a report, not an order to her).
+    /// Round 30b (33-4): who of theirs can be a subject ("my sister set an alarm" is a report, not an order to her).
     static let relations = #"mum|mom|mother|dad|father|parents?|sister|brother|wife|husband|partner|son|daughter|kids?|child|children|friend|boss|girlfriend|boyfriend|roommate|flatmate|housemate|grandma|grandpa|granny|nan|aunt|uncle|cousin|colleague|coworker|co-worker|neighbou?r|teacher|doctor|nurse|coach|baby|family"#
-    /// Round 30b (33-4): an order he takes back at its end, "set a timer for 10 minutes oh actually don't bother",
+    /// Round 30b (33-4): an order they take back at its end, "set a timer for 10 minutes oh actually don't bother",
     /// "remind me at 4 to stretch, scratch that": nothing is booked, the turn is her mind's.
     static let takenBack = HandsPattern(#"(?:[,.;!?-]|\b(?:oh|actually|wait|hmm|no|nah|nope))\s*(?:(?:oh|actually|wait|hmm|no|nah|nope|on second thought)\b[\s,.!-]*)*(?:don't bother|do not bother|never ?mind|forget it|forget that|forget about it|scratch that|cancel that|don't do (?:it|that)|don't|do not|skip it|leave it|not needed|no need)\W*$"#)
     static let clauseEnd = HandsPattern(talkPatterns[0])
@@ -315,9 +315,9 @@ public enum Hands {
         return out.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
-    /// The words a plain question about his reminders, timers, alarms or calendar is made of. A question that carries
+    /// The words a plain question about their reminders, timers, alarms or calendar is made of. A question that carries
     /// two or more others ("is there any hope left for me after that appointment", "do I have a reason to get up when
-    /// the alarm rings") is about his life, not his things.
+    /// the alarm rings") is about their life, not their things.
     /// The fillers an order may open with (opensAsRequest) are plain too: "okay so um how long is left on my timer".
     static let plainWords: Set<String> = Set(("""
         what what's whats which when when's where where's how how's is are am was do does did have has got i i'm me my \
@@ -363,9 +363,9 @@ public struct HandsBooking: Codable, Sendable, Equatable {
     public var kind: Kind
     public var fireAt: TimeInterval
     public var text: String
-    /// What he called it (round 6): "pasta", "gym". Shown in her line and her list, and cancelled by.
+    /// What they called it (round 6): "pasta", "gym". Shown in her line and her list, and cancelled by.
     public var name: String?
-    /// A timer's length as he set it, in seconds (round 24-c: "the 10 minute one"). nil for alarms and reminders.
+    /// A timer's length as they set it, in seconds (round 24-c: "the 10 minute one"). nil for alarms and reminders.
     public var lasts: TimeInterval?
 
     public init(id: String, kind: Kind, fireAt: TimeInterval, text: String, name: String? = nil, lasts: TimeInterval? = nil) {
@@ -380,13 +380,13 @@ public struct HandsBooking: Codable, Sendable, Equatable {
     /// The notification's id. Under ReminderPlan's prefix, so ReminderBooking.wipe and Delete All remove it too.
     public var notificationId: String { ReminderPlan.prefix + (kind == .reminder ? "" : kind.rawValue + "-") + id }
 
-    /// What the notification shows, also on the locked phone (review fable-app item 13): an alarm's label is his words,
-    /// so it shows "Alarm"; a timer's line is hers ("Your 10 minutes timer is done.") with nothing of his. A reminder
-    /// shows what he asked to be reminded of, as the Bridge's reminders do (ReminderPlan).
+    /// What the notification shows, also on the locked phone (review fable-app item 13): an alarm's label is their words,
+    /// so it shows "Alarm"; a timer's line is hers ("Your 10 minutes timer is done.") with nothing of theirs. A reminder
+    /// shows what they asked to be reminded of, as the Bridge's reminders do (ReminderPlan).
     public var lockScreenText: String {
         switch kind {
         case .reminder: text
-        // Her own duration line only ("Your 10 minutes timer is done."); a name he gave it is his words (round 18).
+        // Her own duration line only ("Your 10 minutes timer is done."); a name they gave it is their words (round 18).
         case .timer: name == nil && text.range(of: #"^Your [0-9a-z ,]*?\b(?:seconds?|minutes?|hours?) timer is done\.$"#,
                                                options: .regularExpression) != nil ? text : "Timer"
         case .alarm: "Alarm"
@@ -471,16 +471,16 @@ public struct HandsReply: Sendable, Equatable {
     public var actions: [Action]
     /// Her line instead of `text` when booking failed (notifications or alarms not allowed): never a bare promise.
     public var ifBookingFails: String?
-    /// She asked "Which one should I cancel?" (round 6): his next turn may answer it (HandsSlot.askedWhich).
+    /// She asked "Which one should I cancel?" (round 6): their next turn may answer it (HandsSlot.askedWhich).
     public var asksWhich: HandsBooking.Kind?
-    /// The ids of the bookings she listed in that question, in the order she said them: his answer can reach only
+    /// The ids of the bookings she listed in that question, in the order she said them: their answer can reach only
     /// these (round 18-a).
     public var listed: [String]
     /// Round 26: her line as it goes into her history, when it differs from the spoken `text` (calendar titles in
     /// quotation marks). nil: `text`. The app's turn path files `historyLine` (phone-turn wires it).
     public var history: String?
     public var historyLine: String { history ?? text }
-    /// Round 29: she asked him to confirm a cancel of these (more than one): his next turn's yes cancels them
+    /// Round 29: she asked them to confirm a cancel of these (more than one): their next turn's yes cancels them
     /// (HandsAfter.asksConfirm). Nothing is cancelled on this turn.
     public var confirms: [HandsBooking]
     /// Round 29: what this reply books or cancels can be undone on the next turn (HandsAfter.did). An undo cannot.
@@ -593,8 +593,8 @@ extension Hands {
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
-        // His answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
-        // those bookings, in the order she listed them; nothing else he has set (round 18-a).
+        // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
+        // those bookings, in the order she listed them; nothing else they have set (round 18-a).
         func pending(_ kind: HandsBooking.Kind) -> [HandsBooking] {
             let all = ledger.pending(kind, now: clock.now)
             guard let among else { return all }

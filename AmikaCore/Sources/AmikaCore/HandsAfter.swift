@@ -5,7 +5,7 @@ import Foundation
 // can be undone on the next turn, inside 10 seconds ("undo that"), or by the button on her reply. Right after a
 // booking, a whole "cancel" or "never mind" takes that booking back (the lead's ruling with talk-flow's stop phrases).
 // Each waits for the very next turn only; the words are a closed list, said as the whole turn (D-434). Holds bookings
-// (to put back what was cancelled), never his words.
+// (to put back what was cancelled), never their words.
 
 public struct HandsAfter: Sendable, Equatable {
     /// What the hands did on a turn.
@@ -15,20 +15,20 @@ public struct HandsAfter: Sendable, Equatable {
         public let at: Date
     }
 
-    /// A cancel of more than one that she asked him to confirm.
+    /// A cancel of more than one that she asked them to confirm.
     public struct Confirm: Sendable, Equatable {
         public let bookings: [HandsBooking]
         public let kind: HandsBooking.Kind
         public let at: Date
     }
 
-    /// What his turn does with what waits.
+    /// What their turn does with what waits.
     public enum Step: Sendable, Equatable {
         /// Take back the last act: cancel what it booked, book again what it cancelled.
         case undo(Act)
-        /// He said yes: cancel these.
+        /// They said yes: cancel these.
         case confirmed([HandsBooking])
-        /// He said no to the confirm.
+        /// They said no to the confirm.
         case declined
         /// Round 30: "undo that" after the 10 s: nothing is undone, and she says so.
         case tooLate(Act)
@@ -38,7 +38,7 @@ public struct HandsAfter: Sendable, Equatable {
     public private(set) var confirm: Confirm?
     /// Turns begun since the act or the confirm: each waits for the very next turn only.
     public private(set) var begun = 0
-    /// Round 30: the last act, kept past the turn and the 10 s (not his words) so a late "undo that" is told it is too
+    /// Round 30: the last act, kept past the turn and the 10 s (not their words) so a late "undo that" is told it is too
     /// late rather than handed to her mind. Gone after `lateFor`, after an undo, and on Delete All (`wipe`).
     public private(set) var lastAct: Act?
 
@@ -63,7 +63,7 @@ public struct HandsAfter: Sendable, Equatable {
         begun = 0
     }
 
-    /// She asked him to confirm a cancel of these.
+    /// She asked them to confirm a cancel of these.
     public mutating func asksConfirm(_ bookings: [HandsBooking], kind: HandsBooking.Kind, now: Date) {
         guard bookings.count > 1 else { return }
         act = nil
@@ -94,7 +94,7 @@ public struct HandsAfter: Sendable, Equatable {
         return fresh(act.at, within: Self.undoFor, now: now)
     }
 
-    /// Something of the hands' waits for his next words: a confirm, a booking a whole "cancel" takes back, or an
+    /// Something of the hands' waits for their next words: a confirm, a booking a whole "cancel" takes back, or an
     /// undo. talk-flow's stop phrases leave the turn to the hands while this is true (with the which-one slot:
     /// PhoneHands.awaitsAnswer).
     public func awaitsAnswer(now: Date) -> Bool {
@@ -123,10 +123,10 @@ public struct HandsAfter: Sendable, Equatable {
                                         ["undo", "the", "last", "thing"], ["undo", "what", "you", "just", "did"], ["undo", "that", "one"],
                                         ["take", "that", "back"], ["take", "it", "back"],
                                         ["reverse", "that"], ["reverse", "it"], ["revert", "that"], ["revert", "it"]]
-    /// After a cancel only: what he wants back is what was cancelled.
+    /// After a cancel only: what they want back is what was cancelled.
     static let backWords: [[String]] = [["put", "it", "back"], ["put", "them", "back"], ["put", "that", "back"], ["bring", "it", "back"],
                                         ["bring", "them", "back"], ["bring", "that", "back"]]
-    /// Right after a booking only: the booking is what he takes back.
+    /// Right after a booking only: the booking is what they take back.
     static let takeBackWords: [[String]] = [["cancel"], ["cancel", "that"], ["cancel", "it"], ["never", "mind"], ["nevermind"],
                                             ["scratch", "that"], ["scrap", "that"], ["scrap", "it"], ["forget", "it"], ["forget", "that"],
                                             ["don't", "set", "it"], ["dont", "set", "it"], ["don't"], ["dont"], ["changed", "my", "mind"],
@@ -173,7 +173,7 @@ public struct HandsAfter: Sendable, Equatable {
         return kinds.contains { $0.rawValue == noun || $0.rawValue + "s" == noun }
     }
 
-    /// His words with what waits: a step, or nil (what waited is gone and the turn goes its normal way). Read as the
+    /// Their words with what waits: a step, or nil (what waited is gone and the turn goes its normal way). Read as the
     /// whole turn, after the closed leads and a polite tail.
     public mutating func turn(_ said: String, now: Date) -> Step? {
         let waitingConfirm = confirm.flatMap { fresh($0.at, within: Self.answerFor, now: now) ? $0 : nil }
@@ -239,7 +239,7 @@ public struct HandsAfter: Sendable, Equatable {
     }
 
     /// The turn's reply from what waits (a confirm, or an act to undo), read before the which-one slot: nil when
-    /// nothing waits or his words are not for it (and what waited is gone). Every turn passes here.
+    /// nothing waits or their words are not for it (and what waited is gone). Every turn passes here.
     public mutating func reply(to said: String, clock: HandsClock) -> HandsReply? {
         switch turn(said, now: clock.now) {
         case nil: return nil
@@ -287,17 +287,17 @@ public struct HandsAfter: Sendable, Equatable {
         return HandsReply(text: line, actions: actions, ifBookingFails: HandsLine.notAllowed, undoable: false)
     }
 
-    /// Her reply when he confirms or declines.
+    /// Her reply when they confirm or decline.
     /// Those whose time has passed since she asked are gone already: not cancelled, and she says so.
     public static func reply(confirmed bookings: [HandsBooking], clock: HandsClock) -> HandsReply {
         let still = bookings.filter { $0.fireAt > clock.now.timeIntervalSince1970 }
         guard let kind = still.first?.kind else { return HandsReply(text: "Those are gone already, so I cancelled nothing.", undoable: false) }
-        return HandsTimer.cancelNow(still, kind: kind, clock: clock)  // his yes: the only way more than one goes
+        return HandsTimer.cancelNow(still, kind: kind, clock: clock)  // their yes: the only way more than one goes
     }
 
     public static let declinedLine = "Okay, I cancelled nothing."
 
-    /// Round 30b (33-8): his part of the turn filed for the Undo button (PhoneModel.undoHands): its label.
+    /// Round 30b (33-8): their part of the turn filed for the Undo button (PhoneModel.undoHands): its label.
     public static let buttonSaid = "Undo"
 
     /// Round 30: "undo that" after the 10 s. Nothing is undone; she says so, and how to do it by hand.

@@ -3,7 +3,7 @@ import Testing
 @testable import AmikaCore
 
 // Round 18-a (fable-review-app blind round 18 on d98f02a5, a data-loss blocker): after a narrowed "Which one should I
-// cancel?", "both" / "all of them" cancelled every alarm or timer he had, ones she never listed included. The class:
+// cancel?", "both" / "all of them" cancelled every alarm or timer they had, ones she never listed included. The class:
 // an answer to "Which one" can only touch the bookings she listed in that question (HandsReply.listed ->
 // HandsSlot.askedWhich -> Hands.reply(among:)). The four shapes reproduced 4 of 4 on d98f02a5 before this fix.
 
@@ -76,7 +76,7 @@ struct HandsRound18aTests {
         #expect(got.reply?.text.hasSuffix("Which one should I cancel?") == true && got.reply?.listed == ["a", "b", "c"])
     }
 
-    /// Her line names each one: in the confirm (round 30b, 33-6), and again once his yes cancels them.
+    /// Her line names each one: in the confirm (round 30b, 33-6), and again once their yes cancels them.
     @Test func herLineNamesEach() {
         let got = askThenAnswer([alarm("r1", 1, 6, name: "run"), alarm("r2", 2, 6, name: "run"), alarm("n9", 0, 21)],
                                 ask: "turn off the run alarm", answer: "both")

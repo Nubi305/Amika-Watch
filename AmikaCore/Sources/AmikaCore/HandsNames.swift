@@ -1,8 +1,8 @@
 import Foundation
 
-// D-422 round 6: what he calls a timer or an alarm ("the pasta timer", "an alarm for the gym", "an alarm called school
+// D-422 round 6: what they call a timer or an alarm ("the pasta timer", "an alarm for the gym", "an alarm called school
 // run"), kept with it, shown in her line and her list, and used to cancel it; a clock time in words before the noun
-// ("my seven a.m. alarm", "the six thirty alarm"); and his answer to "Which one should I cancel?".
+// ("my seven a.m. alarm", "the six thirty alarm"); and their answer to "Which one should I cancel?".
 enum HandsNames {
     static let weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
 
@@ -90,7 +90,7 @@ enum HandsNames {
             .replacingOccurrences(of: "around", with: "at") + " " + rest
     }
 
-    /// Round 24-a: a name given by a label word ("called", "named", "labelled") or in double quotes, and his words
+    /// Round 24-a: a name given by a label word ("called", "named", "labelled") or in double quotes, and their words
     /// without it. A word in name position is never read as the time or the day: "an alarm called seven for 6:30am" is
     /// the seven alarm at 6:30am. A name that starts with a time or day word runs through such words ("called noon
     /// friday", "labelled tomorrow morning"); one that starts with another word stops at the first ("called gym
@@ -158,7 +158,7 @@ enum HandsNames {
             var taken = 1
             while taken < min(words.count, 4) {
                 let w = words[taken].0
-                // Round 26: "in"/"on" inside a name when one plain word follows and ends what he said ("called bread
+                // Round 26: "in"/"on" inside a name when one plain word follows and ends what they said ("called bread
                 // in oven"); with anything after it, or a time word, it ends the name as before.
                 if (w == "in" || w == "on"), taken + 2 <= 3, taken + 1 < words.count, words.count == taken + 2 {
                     let next = words[taken + 1]
@@ -188,7 +188,7 @@ enum HandsNames {
         return nil
     }
 
-    /// Round 26: a reminder he named rather than said what of ("set a reminder for 5pm labelled pills"): the same order
+    /// Round 26: a reminder they named rather than said what of ("set a reminder for 5pm labelled pills"): the same order
     /// with the name as what to be reminded about, or nil when that is no reminder order either. Swift only: the
     /// Bridge's reminders.py does not read it (not measured there).
     static func labelledReminder(_ text: String) -> String? {
@@ -199,7 +199,7 @@ enum HandsNames {
 
     static let weekdayName = HandsPattern(#"\b(?:a|an|my|the)\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\s+alarm\s+(?:for|on)\s+(?:next\s+|this\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b"#)
 
-    /// The name he gave a timer or an alarm, or nil.
+    /// The name they gave a timer or an alarm, or nil.
     static func name(in text: String) -> String? {
         let flat = spelledBeforeNoun(MemoryRules.straight(text))
         for pattern in [called, forAfterTime, afterDuration, before, forWhat] {
@@ -242,7 +242,7 @@ enum HandsNames {
         return (m.group(1) ?? m.group(2))?.lowercased()
     }
 
-    /// The day he named, as days from today, or nil.
+    /// The day they named, as days from today, or nil.
     static func daysAhead(in text: String, clock: HandsClock) -> Int? {
         guard let word = dayNamed.search(text)?.group(1)?.lowercased() else { return nil }
         switch word {

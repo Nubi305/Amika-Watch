@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-// docs/briefs/phone-hands.md: reminders, timers, alarms and his calendar on the iPhone, with no Mac. The parity
+// docs/briefs/phone-hands.md: reminders, timers, alarms and their calendar on the iPhone, with no Mac. The parity
 // vectors are bridge/reminders.py's and bridge/calendar_context.py's own answers (Fixtures/hands_vectors.json, written
 // by amika-watch-bridge/tools/gen_hands_vectors.py). Every sentence is made up.
 
@@ -276,7 +276,7 @@ struct HandsIntentTests {
             ("Do I have any meetings tomorrow?", .calendar),
             ("What’s my next appointment?", .calendar),
             ("What's on my schedule this afternoon", .calendar),
-            ("Schedule a meeting with Dana at 3", nil),  // a change to his calendar: the Mac's tools
+            ("Schedule a meeting with Dana at 3", nil),  // a change to their calendar: the Mac's tools
             ("Add lunch to my calendar", nil),
             ("Move my dentist appointment to Friday", nil),
             ("I had a long meeting today", nil),
@@ -412,7 +412,7 @@ struct HandsBookingTests {
             return ids
         }
         let all = try #require(reply("Cancel my reminders", ledger: l))
-        // Round 29: more than one asks first; nothing is cancelled before his yes.
+        // Round 29: more than one asks first; nothing is cancelled before their yes.
         #expect(all.text == "Should I cancel both reminders: at 4pm: stretch; tomorrow at 9am: take your pills? Say yes to cancel them, or no to keep them."
                 && cancelled(all).isEmpty && all.confirms.map(\.id) == ["r1", "r2"])
         let one = try #require(reply("delete the reminder to take my pills", ledger: l))
@@ -462,7 +462,7 @@ struct HandsCalendarTests {
         #expect(reply("what's on my calendar", calendar: untitled)?.text == "Next on your calendar: busy, today 1:30pm (in 25 min).")
     }
 
-    /// The permission is asked when he first asks (in context), then she answers again; refused: she says so.
+    /// The permission is asked when they first ask (in context), then she answers again; refused: she says so.
     @Test func permissionInContext() {
         let ask = reply("What's on my calendar?", calendar: FakeCalendar(access: .notDetermined, all: events))
         #expect(ask?.actions == [.askCalendar])
