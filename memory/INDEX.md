@@ -58,7 +58,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
-- `decisions.md`: 1170 decisions
+- `decisions.md`: 1173 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1229,6 +1229,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-587 Parity-guard round 21 merges at a0a5daf0 as an exception to the lead's bar
   - D-588 Lead does not dispatch a Compile for a worker whose session refused the dispatch
   - D-589 Forget and fix by meaning use the crisis screen's on-device encoder, not words only
+  - D-590 A crisis-flagged turn teaches the Mac's brain nothing and is not quoted in Our Story; Settings says 'She learns nothing (unsure)
+  - D-591 Crisis link UI tests go through XCUIApplication.open with the pid asserted to change
+  - D-592 Speaks-first round 5 is judged by phone-eval's four-column rerun, not the tuned checks
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign

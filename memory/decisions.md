@@ -8178,3 +8178,25 @@ Rejected: dispatching for the worker anyway.
 Decision: the phone's memory sheet matches reworded facts with the on-device encoder already in the app (bge-small with its adapters), scored alongside the words. Why: the words-only sheet still missed reworded facts: Forget left the value in 20 of 30 on the reviewer's third fresh set (memory-see round 3, d4803660), so 'a different matching approach' was chosen. Rejected: a words-only sheet (memory-see round 3), and a second model download (the encoder is already in the app, so no new download size).
 
 <!-- librarian {"since":"2026-12-12","evidence":["ca86516d:L51431 agent","ca86516d:L51558 agent","ca86516d:L51603 agent","ca86516d:L51622 agent","ca86516d:L51673 agent"],"by":["claude-code"]} -->
+
+## D-590 A crisis-flagged turn teaches the Mac's brain nothing and is not quoted in Our Story; Settings says 'She learns nothing
+Decision: the Python brain's `_archive` keeps a flagged turn and learns nothing from it (no learn_from, no stated name, no learn call), matching the Swift side (D-401). The nightly journal counts a flagged line but never quotes it. Settings, PRIVACY.md and docs/CRISIS.md now say only what is true: the words are kept like any message, and she learns nothing from that message.
+Why: a read-only audit found the Settings sentence 'Nothing about it is saved.' false, the Mac brain learned from flagged turns, and Our Story quoted flagged lines.
+Rejected: deleting the flagged words after the conversation; that is the user's decision and is still open.
+Unsure (self-check): The note says the nightly journal never quotes a flagged line, but the lead's own report says a line flagged only together with the line before it can still be quoted; the journal's check reads each line alone. The transcript: "One limit: a line flagged only together with the line before it can still be quoted." (L54158).
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["ca86516d:L53886 agent","ca86516d:L53928 agent","ca86516d:L54019 agent","ca86516d:L54067 agent","ca86516d:L54102 agent","ca86516d:L54103 tool","ca86516d:L54158 agent"],"by":["claude-code"]} -->
+
+## D-591 Crisis link UI tests go through XCUIApplication.open with the pid asserted to change
+Decision: the crisis link UI test uses XCUIApplication.open on the amika://crisis path and asserts the app's pid changed; one test is kept, and the earlier relaunch-based tests are not used as a fresh-process measure.
+Why: the ways-in worker's pid and crash-report check showed the 'card closes the sheet under it' failures came from the test tool relaunching the app, not a crash; the lead agreed.
+Rejected: keeping the relaunch-based tests and calling them a measure of a fresh process.
+
+<!-- librarian {"since":"2026-12-12","evidence":["ca86516d:L54375 tool","ca86516d:L54385 agent"],"by":["claude-code"]} -->
+
+## D-592 Speaks-first round 5 is judged by phone-eval's four-column rerun, not the tuned checks
+Decision: round 5 (0cc09875) is not merged on its own numbers; phone-eval reruns her first words in four columns (lead 53dc38c9, round 4 d5b5e666, round 5 0cc09875, and the same three on 18 new states), counts by class only, and no new patterns or code are added until it is back.
+Why: the lead's words: 'The numbers I report for round 5 are its numbers, not the tuned checks.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["ca86516d:L54388 agent","ca86516d:L54389 agent"],"by":["claude-code"]} -->
