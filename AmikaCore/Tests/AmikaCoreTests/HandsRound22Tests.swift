@@ -23,8 +23,8 @@ private func timer(_ id: String, minutes: Int, name: String? = nil) -> HandsBook
 /// A: gym tomorrow (Wednesday) 6am; B: gym Thursday 6am; C: Friday 7:30am. Asked "cancel my gym alarm", she lists A, B.
 private let blind = [alarm("A", 1, 6, name: "gym"), alarm("B", 2, 6, name: "gym"), alarm("C", 3, 7, 30)]
 
-/// What the order picks: cancelled now, or (round 29: more than one) what she asks him to confirm (HandsRound29Tests:
-/// nothing is cancelled before his yes).
+/// What the order picks: cancelled now, or (round 29: more than one) what she asks them to confirm (HandsRound29Tests:
+/// nothing is cancelled before their yes).
 private func cancelled(_ r: HandsReply?) -> [String] {
     var ids: [String] = []
     for action in r?.actions ?? [] { if case .cancel(let b) = action { ids += b.map(\.id) } }
@@ -158,7 +158,7 @@ struct HandsRound22Tests {
         ("the one for tomorrow morning", ["A"]),
     ]
 
-    /// Asks "cancel my gym alarm" (she lists A and B), then his answer.
+    /// Asks "cancel my gym alarm" (she lists A and B), then their answer.
     fileprivate static func answer(_ said: String) -> (asked: HandsReply?, reply: HandsReply?, app: App) {
         var app = App(blind)
         let asked = app.say("cancel my gym alarm")

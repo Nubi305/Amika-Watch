@@ -23,7 +23,7 @@ from bridge.calendar_context import LatestCalendar, StoredEvent  # noqa: E402
 
 OUT = ROOT.parent / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "hands_vectors.json"
 
-# (his local now with its offset, his zone)
+# (their local now with its offset, their zone)
 CLOCKS = [
     ("2026-12-01T13:05:00-05:00", "America/New_York"),  # tests/test_reminders.py's own
     ("2026-12-01T23:50:00+00:00", "Europe/London"),  # just before midnight
@@ -211,7 +211,7 @@ def reminder_vector(text: str, now: str, zone: str | None) -> dict:
     return out
 
 
-# Round 38: orders to ask him later, the made-up set's lines and a few more edges, on every clock.
+# Round 38: orders to ask them later, the made-up set's lines and a few more edges, on every clock.
 ASK_SET = json.loads((OUT.parent / "hands_ask_back_set.json").read_text(encoding="utf-8"))
 ASK_BACKS = ([r["said"] for r in ASK_SET["asks"]] + ASK_SET["look_alikes"] + ASK_SET["cannot"] + [
     "ask me at nine thirty tonight how the show was",

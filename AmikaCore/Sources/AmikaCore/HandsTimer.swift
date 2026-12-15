@@ -44,7 +44,7 @@ public enum HandsTimer {
     /// "How long is left on my timer?", "When is my alarm?": a question about what is set, not a new one.
     static func asksAbout(_ text: String) -> Bool { asksLeft.matches(text) }
 
-    /// Every "<number> <unit>" in his words, added up: "1 hour and 30 minutes", "an hour and a half", "90 seconds".
+    /// Every "<number> <unit>" in their words, added up: "1 hour and 30 minutes", "an hour and a half", "90 seconds".
     public static func seconds(in text: String) -> TimeInterval? {
         let ns = text as NSString
         guard let regex = duration.regex else { return nil }
@@ -87,7 +87,7 @@ public enum HandsTimer {
         }
     }
 
-    /// A name he gave, and no other time or length left (round 24-a): she asks, never guesses.
+    /// A name they gave, and no other time or length left (round 24-a): she asks, never guesses.
     static func askTime(_ kind: HandsBooking.Kind, name: String) -> String {
         kind == .timer
             ? "I didn't start it: I took \"\(name)\" as the timer's name, so how long should it run? Say it with the time, like: a timer called \(name) for 10 minutes."
@@ -95,14 +95,14 @@ public enum HandsTimer {
     }
 
     static func timer(_ said: String, clock: HandsClock, id: String) -> HandsReply {
-        // A name he gave by "called" or in quotes is never the duration (round 24-a).
+        // A name they gave by "called" or in quotes is never the duration (round 24-a).
         let labelled = HandsNames.labelled(said)
         let text = labelled?.rest ?? said
         guard let seconds = seconds(in: text), seconds >= 1, seconds <= maxTimer else {
             if let labelled { return HandsReply(text: askTime(.timer, name: labelled.name)) }
             return HandsReply(text: cannotTimer)
         }
-        // His name for it, kept (round 6): "a pasta timer", "a timer for the eggs".
+        // Their name for it, kept (round 6): "a pasta timer", "a timer for the eggs".
         let name = labelled?.name ?? HandsNames.name(in: text)
         let booking = HandsBooking(id: id, kind: .timer, fireAt: clock.now.addingTimeInterval(seconds).timeIntervalSince1970,
                                    text: name.map { "Your \($0) timer is done." } ?? "Your \(spokenDuration(seconds)) timer is done.",
@@ -114,13 +114,13 @@ public enum HandsTimer {
 
     /// A wake-up with no am or pm (round 6): "At six thirty wake me up" asked at 2pm is 6:30 tomorrow morning, not
     /// tonight. A plain alarm keeps the next time the hour comes ("an alarm at 4 to take the bread out"); her line
-    /// always says the day and am or pm, so he can correct it.
+    /// always says the day and am or pm, so they can correct it.
     static let wakeWord = HandsPattern(#"\b(?:wake|waking|get me up|wake-?up)\b"#)
     static let saysHalfDay = HandsPattern(#"\d\s*[ap]\.?m\b|\b(?:[ap]\.m\.?|tonight|evening|afternoon|night|noon|midnight|midday|morning)\b|\b(?:1[3-9]|2[0-3]):\d{2}\b|\bin\s+\S+(?:\s+\S+)?\s+(?:hours?|hrs?|minutes?|mins?)\b"#)
     public static let cannotRepeat = "I can't set a repeating alarm yet. I can set one for a single time, like tomorrow at 6am."
 
     static func alarm(_ said: String, clock: HandsClock, id: String) -> HandsReply {
-        // A name he gave by "called" or in quotes is never the time or the day (round 24-a).
+        // A name they gave by "called" or in quotes is never the time or the day (round 24-a).
         let labelled = HandsNames.labelled(said)
         let unlabelled = labelled?.rest ?? said
         // "get me up at seven", "set a wake-up for five" (round 18): as "wake me up at ...".
@@ -207,14 +207,14 @@ public enum HandsTimer {
         }
     }
 
-    /// Cancel (D-434, round 22): she acts only when the WHOLE of what he said parses as one cancel order in a closed
+    /// Cancel (D-434, round 22): she acts only when the WHOLE of what they said parses as one cancel order in a closed
     /// grammar (HandsCancelParse.order) with nothing left over; anything else cancels nothing, and she lists them and
     /// asks which. What the order names (a name, a time, a day, a part of the day, a reminder's words) picks exactly;
     /// a name by its words, never a part of one.
-    /// `spoken`: on his answer to "Which one should I cancel?", the ids she listed, in the order she said them;
+    /// `spoken`: on their answer to "Which one should I cancel?", the ids she listed, in the order she said them;
     /// `pending` is then only those still set, in that order, and nothing outside them is ever cancelled (round 18-a).
     /// That turn is read whole by HandsCancelParse.answer: a selection acts; what holds a selector and more makes her ask
-    /// again (once, `mayAskAgain`); anything else is not his answer: nil, and the turn is her mind's.
+    /// again (once, `mayAskAgain`); anything else is not their answer: nil, and the turn is her mind's.
     static func cancel(_ said: String, kind: HandsBooking.Kind, pending: [HandsBooking], clock: HandsClock,
                        spoken: HandsListed? = nil) -> HandsReply? {
         if let spoken { return answer(said, kind: kind, pending: pending, clock: clock, spoken: spoken) }
@@ -234,11 +234,11 @@ public enum HandsTimer {
         if let t = p.time { when.append(t.spoken) }
         if let d = p.day { when.append(d.said) }
         let thing = ((what + [kind.rawValue]).joined(separator: " ") + (p.text.map { " \(p.textSaid) \($0)" } ?? ""))
-        // A word before the noun that is no name of his: "the swimming alarm" (none like that).
+        // A word before the noun that is no name of theirs: "the swimming alarm" (none like that).
         if !p.unknown.isEmpty { return HandsReply(text: "You have no \(([thing] + when).joined(separator: " ")). " + listed) }
         let chosen = p.filters ? pending.filter { p.keeps($0, clock: clock) } : pending
         if p.filters, chosen.isEmpty { return HandsReply(text: "You have no \(([thing] + when).joined(separator: " ")). " + listed) }
-        // Round 29 (the lead): an order that takes more than one asks him first; his yes on the next turn cancels them.
+        // Round 29 (the lead): an order that takes more than one asks them first; their yes on the next turn cancels them.
         if p.all { return cancelled(chosen, kind: kind, clock: clock, among: pending) }
         if p.both {
             guard chosen.count == 2 else {
@@ -251,7 +251,7 @@ public enum HandsTimer {
                         lead: p.filters ? "You have \(chosen.count) \(noun(kind, chosen.count)) like that" : many)
     }
 
-    /// His answer to "Which one should I cancel?" (D-434 rule 2), or nil when it is not one.
+    /// Their answer to "Which one should I cancel?" (D-434 rule 2), or nil when it is not one.
     static func answer(_ said: String, kind: HandsBooking.Kind, pending: [HandsBooking], clock: HandsClock,
                        spoken: HandsListed) -> HandsReply? {
         var reading = HandsCancelParse.answer(said, kind: kind, spoken: spoken.ids, listed: pending, clock: clock)
@@ -291,7 +291,7 @@ public enum HandsTimer {
     }
 
     /// "<lead>: <the ones she lists>. Which one should I cancel?", with the ids of exactly the ones she said (her list
-    /// names at most `listed`): his answer can reach only those.
+    /// names at most `listed`): their answer can reach only those.
     static func askWhich(_ among: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock, lead: String) -> HandsReply {
         let shown = Array(among.prefix(listed))
         return HandsReply(text: "\(lead): \(joined(among.map { item($0, clock: clock) })). Which one should I cancel?",
@@ -303,17 +303,17 @@ public enum HandsTimer {
         still ? (n == 1 ? "This one is still set" : "These \(n) are still set") : (n == 1 ? "The one I named" : "The \(n) I named")
     }
 
-    /// The one gate for a cancel he asked for (round 30b, 33-6): more than one is never cancelled on this turn; she
-    /// names each and asks first (`confirm`), whether he said "all", "both", or picked two after "Which one should I
-    /// cancel?". Only his yes on the next turn reaches `cancelNow` with more than one (HandsAfter.reply(confirmed:)).
+    /// The one gate for a cancel they asked for (round 30b, 33-6): more than one is never cancelled on this turn; she
+    /// names each and asks first (`confirm`), whether they said "all", "both", or picked two after "Which one should I
+    /// cancel?". Only their yes on the next turn reaches `cancelNow` with more than one (HandsAfter.reply(confirmed:)).
     static func cancelled(_ chosen: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock, among: [HandsBooking] = [],
                           sayWhich: Bool = false) -> HandsReply {
         chosen.count > 1 ? confirm(chosen, kind: kind, clock: clock)
                          : cancelNow(chosen, kind: kind, clock: clock, among: among, sayWhich: sayWhich)
     }
 
-    /// `among`: the others he could have meant; when one of them has the same name, her line also says the time
-    /// (round 20-c), so he knows which went; `sayWhich` (an answer by ordinal) always says it.
+    /// `among`: the others they could have meant; when one of them has the same name, her line also says the time
+    /// (round 20-c), so they know which went; `sayWhich` (an answer by ordinal) always says it.
     static func cancelNow(_ chosen: [HandsBooking], kind: HandsBooking.Kind, clock: HandsClock, among: [HandsBooking] = [],
                           sayWhich: Bool = false) -> HandsReply {
         let line: String

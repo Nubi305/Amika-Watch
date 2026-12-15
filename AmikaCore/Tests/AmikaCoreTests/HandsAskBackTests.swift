@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-// Round 38 (the lead): an order to her to ask him later, read on the made-up set (Fixtures/hands_ask_back_set.json),
+// Round 38 (the lead): an order to her to ask them later, read on the made-up set (Fixtures/hands_ask_back_set.json),
 // which amika-watch-bridge/tests/test_ask_back.py reads too. Clock: Tue 2026-12-01 13:05 New York.
 
 @Suite("Hands round 38: an order to ask him later is read with his words and the time he said")
@@ -41,7 +41,7 @@ struct HandsAskBackTests {
         #expect(ISO8601DateFormatter().date(from: s.now) == Self.clock.now)
     }
 
-    /// 40 of 40 asks: the thing string-equal to his words, the time exact.
+    /// 40 of 40 asks: the thing string-equal to their words, the time exact.
     @Test func everyAskReadsItsThingAndTime() throws {
         let s = try Self.set()
         var read = 0

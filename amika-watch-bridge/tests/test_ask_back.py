@@ -1,4 +1,4 @@
-"""Round 38: an order to her to ask him later (reminders.ask_back), read on the made-up set that HandsAskBackTests.swift
+"""Round 38: an order to her to ask them later (reminders.ask_back), read on the made-up set that HandsAskBackTests.swift
 reads too (AmikaCore/Tests/AmikaCoreTests/Fixtures/hands_ask_back_set.json)."""
 import json
 from pathlib import Path
@@ -17,7 +17,7 @@ def test_every_ask_reads_its_thing_and_time():
         assert got is not None and got.kind == "ask_back" and got.ask_back is not None, row["said"]
         assert got.ask_back.model_dump() == {k: row[k] for k in FIELDS}, row["said"]
         if row["thing"] is not None:
-            assert row["thing"] in row["said"].replace("’", "'"), row["said"]  # his words as typed
+            assert row["thing"] in row["said"].replace("’", "'"), row["said"]  # their words as typed
 
 
 def test_look_alikes_stay_talk():

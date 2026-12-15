@@ -83,7 +83,7 @@ struct HandsSlotTests {
         // A timer's slot does not take a clock time, nor an alarm's a bare duration with no time.
         _ = slot.turn("set a timer", now: t0)
         #expect(slot.turn("7am", now: t0.addingTimeInterval(5)) == nil)
-        // His answer with more words in it is not the answer.
+        // Their answer with more words in it is not the answer.
         _ = slot.turn("set a timer", now: t0)
         #expect(slot.turn("10 minutes, I just can't anymore", now: t0.addingTimeInterval(5)) == nil)
         #expect(slot.asked == nil)
@@ -130,12 +130,12 @@ struct HandsSlotTests {
         #expect(booked(reply(third.turn("at 4pm to end it all", now: t0.addingTimeInterval(5)), at: t0.addingTimeInterval(5))).isEmpty)
     }
 
-    /// The slot holds the kind asked for and when: no words of his.
+    /// The slot holds the kind asked for and when: no words of theirs.
     @Test func theSlotHoldsNoWords() {
         var slot = HandsSlot()
         _ = slot.turn("Could you set a timer for me please", now: t0)
         let asked = Mirror(reflecting: slot.asked as Any).children.first.map { Mirror(reflecting: $0.value) }
-        #expect(asked?.children.map(\.label) == ["kind", "at", "among", "askedAgain", "kept"])  // among: booking ids she listed (round 18-a), never his words; askedAgain: round 22; kept: round 26
-        #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun", "answered", "notPicked"])  // begun: a count of turns; answered: the question his last turn answered (round 22); notPicked: a kind (round 24-c)
+        #expect(asked?.children.map(\.label) == ["kind", "at", "among", "askedAgain", "kept"])  // among: booking ids she listed (round 18-a), never their words; askedAgain: round 22; kept: round 26
+        #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun", "answered", "notPicked"])  // begun: a count of turns; answered: the question their last turn answered (round 22); notPicked: a kind (round 24-c)
     }
 }

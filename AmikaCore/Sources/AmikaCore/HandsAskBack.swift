@@ -1,6 +1,6 @@
 import Foundation
 
-// Round 38 (the lead): a second kind in the reader of orders with a time, an order to her to ask him later ("ask me
+// Round 38 (the lead): a second kind in the reader of orders with a time, an order to her to ask them later ("ask me
 // tomorrow how the interview went", "check in with me tonight"). Read only here; speaks-first books it (its slot, its
 // frame, its cancel) and turns the stated time into its ring time. Ported line for line from bridge/reminders.py
 // `ask_back` and `ask_back_taken_back`; the parity vectors (Fixtures/hands_vectors.json, `ask_backs`) are the Python's
@@ -12,13 +12,13 @@ public enum HandsAnswerKind: String, Sendable, Equatable {
     case askBack
 }
 
-/// An order to ask him later, as he stated it (bridge/reminders.py AskBack). `thing`: his words exactly as typed (nil:
+/// An order to ask them later, as they stated it (bridge/reminders.py AskBack). `thing`: their words exactly as typed (nil:
 /// a plain check-in). `at`: set only for a clock time or "in 2 hours"; a day alone, "tonight" or a day with a part of
 /// it leave the hour to speaks-first, which also adds its 2 hours when `after` ("after my appointment on Friday").
 public struct HandsAskBack: Sendable, Equatable {
     public var thing: String?
-    public var day: String  // "2026-12-02", his local date
-    public var at: String?  // "17:00", his local clock
+    public var day: String  // "2026-12-02", their local date
+    public var at: String?  // "17:00", their local clock
     public var tonight: Bool
     public var after: Bool
     public var part: String?  // morning | afternoon | evening | night
@@ -33,7 +33,7 @@ public struct HandsAskBack: Sendable, Equatable {
     }
 }
 
-/// A later turn taking a booked ask-back back ("don't ask me about the interview", "never mind the check-in"): his
+/// A later turn taking a booked ask-back back ("don't ask me about the interview", "never mind the check-in"): their
 /// thing as typed, or nil for all of them. speaks-first matches it to what it booked.
 public struct HandsAskBackTakenBack: Sendable, Equatable {
     public var thing: String?
@@ -59,7 +59,7 @@ extension HandsReminder {
     static let askOpener = "(?:hey|hi|ok|okay|so|and|then|also|just|amika|um|uh|oh|well|now|alright|right|please)"
     static let askPolite = "(?:can you|could you|would you|will you|i want you to|i'd like you to|i would like you to|i need you to)"
     static let askAfter = #"(after\s+(?:[\w']+\s+){0,3}?[\w']+)\s+(?="# + askChunk + #"(?![\w']))"#
-    /// "okay" ends his thing ("if the test went okay"); only a tag after a comma ("..., okay?") is taken off (round 39 a).
+    /// "okay" ends their thing ("if the test went okay"); only a tag after a comma ("..., okay?") is taken off (round 39 a).
     static let askTailWord = "(?:please|thanks|thank you|for me|amika|then|too|anymore|any more|after all)"
     static let askQuestionWord = #"(?:how|if|whether|what|why|when|who|where|which)\b"#
 
@@ -166,7 +166,7 @@ extension HandsReminder {
         return nil
     }
 
-    /// nil when the turn is not an order to ask him later (talk, or a reminder). Otherwise her line, and `askBack`
+    /// nil when the turn is not an order to ask them later (talk, or a reminder). Otherwise her line, and `askBack`
     /// when its time could be read; with a time she cannot keep this week, her "can't set" line of its own kind.
     public static func askBack(_ text: String, clock: HandsClock) -> HandsReminderAnswer? {
         let flat = text.replacingOccurrences(of: "\u{2019}", with: "'")

@@ -3,9 +3,9 @@ import Testing
 @testable import AmikaCore
 
 // Fable app review round 8 (lead → phone-hands): Hands.intent took 4 of the reviewer's 18 made-up talk sentences as
-// a request, so her hands would answer a calendar or alarm question while he tells her something heavy. The reading
-// (phone-turn's for MacNeed): who does the verb. An order to her, or a question put to her about his own things, is
-// a request; "I/we" + the verb, a figure of speech, or a question about his life is talk.
+// a request, so her hands would answer a calendar or alarm question while they tell her something heavy. The reading
+// (phone-turn's for MacNeed): who does the verb. An order to her, or a question put to her about their own things, is
+// a request; "I/we" + the verb, a figure of speech, or a question about their life is talk.
 //
 // The sets are in Fixtures/hands_talk_sets.json, read the same way by the Bridge's tests (bridge/reminders.py), so
 // both languages are judged on one set. Each held-out set was committed before the rule it judges changed.
