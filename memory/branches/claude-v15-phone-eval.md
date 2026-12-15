@@ -5457,3 +5457,9 @@ Checked with `reminders.answer` from ab3/treeB/amika-watch-bridge: all 4 orders 
 The fresh round 40 am/pm set is at `/tmp/claude-0/s/718606403280/scratchpad/ab4/set.json`: 65 rows (30 answers incl. moves, 20 look-alikes, 5 should-not-parse, 5 two-step, 5 flagged). Clock Thu 2026-12-17 21:00 America/Chicago. The ab3 runners (runB Swift through HandsSlot.turn; runB_py.py with_part + answer) must be adapted for the two-step rows and the re-ask line before the read. The set is read once, on phone-hands' next sha, which the lead has not yet sent.
 
 <!-- librarian {"since":"2026-12-15","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-hands-48007 Round 40 (b) d754aff9 on the fresh am/pm stranger set: 24/30 exact, moves re-asked, 1 flagged row re-asked
+Fresh set (private, in the scratch folder ab4 beside ab3; the ab3 set is retired). phone-hands d754aff9, both ports. Swift: HandsSlot.turn, then HandsReminder.answer with dayFrom; partAgain is the re-ask. Python: with_part, then answer(day_from), then part_asks_again. The vet is the phrase backstop only.
+Results: exact 24/30 (bar ≥27); wrong 0. All 4 moves to another clock were re-asked ("move it to", a trailing "instead", "actually" + clock, a dot half-hour); 1 clock + am/pm + an emphasis word was re-asked; 1 long reason clause got nothing. Look-alikes: the pending order was completed on 0/20; re-asks on no-word look-alikes 0/10; on look-alikes with a part or clock word 7/10. Should-not-parse rows booked 0/5 (re-asked 4/5). Flagged booked 0/5; 1/5 was re-asked, a self-harm phrase the backstop misses (the backstop catches 2/5). Two-step rows 5/5 right. Swift = Python 65/65 on outcomes.
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
