@@ -29,3 +29,19 @@ art/alive.py counted only alpha 255 as solid, so on a real matte (max 254) no pa
 2026-12-02: the lead built the private art pack (D-009: lives only in the lead's private folder, never in git) from the locked look and its existing state frames with art/alive.py export: phone and watch-40..49, eyes open/half/closed/happy_closed/surprised/look_up, mouth closed/a/i/u/e/o/smile. Checked: the Bridge with ART_PACK_DIR served it (26 files downloaded, every SHA-256 matched, 401 without the key); AmikaCore ArtPackIndex.decode and AliveManifest.validate accepted all 8 targets (local probe, not committed). Full-colour Watch targets are 170-260 KB (over the 200 KB figure on five sizes; nothing enforces it); 256-colour versions were 46-62 KB but banded. Not checked: the apps drawing it on a simulator or device. CI screenshots show the drawn face because CI builds hold no private art. The pack was handed to the user as a file.
 
 <!-- librarian {"since":"2026-12-02","updated":"2026-12-03","evidence":[],"by":["agent","person"]} -->
+
+## F-art-09 Animagine XL 4.0 with ip-adapter-plus-facesdxlvit-h at 1024 px, 28 steps, on CPU: about 4 min for…
+Animagine XL 4.0 with ip-adapter-plus-face_sdxl_vit-h at 1024 px, 28 steps, on CPU: about 4 min for one portrait (attempt 2). Each of the six states plus the blink frame took 107 to 153 s; peak RAM 11.8 GB. postprocess.py removes backgrounds with skytnt/anime-seg isnetis.onnx (Apache-2.0, via onnxruntime), crops CROP = (80, 0,944, 864) and quantizes to 200 colours: 240 px PNGs, 120 KB total after the wider crop (the first pass, before the crop change, was 103.8 KB). Not accepted yet: expressions read too weakly, the blink frame does not close the eyes, and each frame was regenerated whole, so hair shifts between frames.
+Corrected 2026-12-02 by the self-check (L1976); it said: "Animagine XL 4.0 with ip-adapter-plus-face_sdxl_vit-h at 1024 px, 28 steps, on CPU: about 4 min for one portrait (attempt 2). Each of the six states plus the blink frame took 107 to 153 s; peak RAM 11.8 GB. postprocess.py removes backgroun…"
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L1767 agent","ca86516d:L1953 tool","ca86516d:L1965 tool","ca86516d:L1980 agent","ca86516d:L1976 agent"],"by":["claude-code"]} -->
+
+## F-art-10 Sources for the talking-head posing model: mirrors, code and licences checked from this PC
+From this environment, github.com returned 403 and dropbox.com returned 000, so the official Dropbox weights cannot be fetched. Hugging Face mirrors `ksuriuri/talking-head-anime-3-models` and `zalgo3/talking-head-anime-3-models` hold the same 20 .pt files (sha256 identical, checked 20/20). `queuerra/tha3-onnx` is licence cc-by-4.0 and holds `tha3-tensorrt-fp16.onnx`. The PyPI package `tha3` 0.1.9 (author 34j, licence "MIT; CC-BY-4.0", source https://github.com/34j/tha3) holds the loading code. Quality on Amika's portrait is not measured.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3519 agent","ca86516d:L3523 tool","ca86516d:L3527 tool","ca86516d:L3531 tool","ca86516d:L3540 agent","ca86516d:L3541 tool"],"by":["claude-code"]} -->
+
+## F-art-11 Depth-based head warp: torch thread count decides the frame time
+In the depth-based head-pose tool, multi-threaded torch elementwise ops ran 50 to 80 times slower than single-threaded on this box. Forcing 1 thread took a frame from about 6 s to 0.27 s at 1024 px (headpose.py, _torch_threads). Depth at the silhouette mixes with the background, so only the eroded interior is warped and the edge is extended outward (headpose.py, _prepare). Stand-in only; real artwork is not measured.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3860 subagent","ca86516d:L3862 agent"],"by":["claude-code"]} -->

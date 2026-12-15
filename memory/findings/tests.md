@@ -254,3 +254,8 @@ Tried: #require(try store.threads().first { ... }) (unverified) in SpeaksFirstRo
 Worked: assign the throwing call to a let first (threads = try store.threads()), then #require over that let; swift test then built.
 
 <!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4491 tool","e16b16d4:L4496 agent"],"by":["claude-code"]} -->
+
+## F-tests-03 Bridge tests and contract fixture regeneration in amika-watch-bridge
+Run the Bridge tests with `cd amika-watch-bridge && .venv/bin/python -m pytest tests/ -q`. Fixtures shared with Swift are regenerated only on purpose, with `UPDATE_FIXTURES=1 .venv/bin/python -m pytest tests/test_contract.py -q`, and the Swift side then runs `swift test` in AmikaCore with PATH set to /opt/swift/usr/bin first.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L593 agent","ca86516d:L594 tool","ca86516d:L689 agent","ca86516d:L693 tool","ca86516d:L699 agent","ca86516d:L700 tool"],"by":["claude-code"]} -->

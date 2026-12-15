@@ -7041,3 +7041,48 @@ F3 (a day on older recall lines): not built; only 3 of the week's 12 made-up-det
 Why: The lead's rulings after two days away, from the workers' measured numbers (R-006: decide and report)
 
 <!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## D-476 Amika speaks at :00 by herself; every route that can make the Watch talk is built
+Decision: the hourly piece builds every route that can make the Watch talk at :00, behind Settings switches and measured in the Lab, instead of shipping tap-to-hear as the answer.
+Why: the user, 2026-12-02: "why can't she talk".
+Rejected: tap-to-hear as the only route (the agent's recommendation at L3496).
+Rejected: tap-to-hear as the only route, because at :00 it needs a tap before she speaks, and the user asked "why can't she talk" ("Clear: she talks"). watchOS can't play a custom notification sound and needs a paid account for Time Sensitive alerts, which is why she can't speak on her own at :00.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L3496 agent","ca86516d:L3516 person","ca86516d:L3550 agent","ca86516d:L3518 agent"],"by":["claude-code"]} -->
+
+## D-477 Amika is fully alive: she blinks, breathes, sways, lip-syncs and shows emotions from one locked portrait
+Decision: Amika blinks, breathes, sways, lip-syncs to her voice and shows emotions, all from one locked portrait. Two ways are built and judged with numbers: layered sprites and a posing model. Stays free and local (R-001).
+Why: the user, 2026-12-02: "there are tons of ways we could make frames, so she blinks and she is fully alive".
+Why: before briefing anyone, the posing model's official weights link is a Dropbox host that this environment's network blocks, so a feasibility check on where the weights could be downloaded from was needed first.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L3516 person","ca86516d:L3551 tool","ca86516d:L3558 agent","ca86516d:L3518 agent"],"by":["claude-code"]} -->
+
+## D-478 The iPhone Home shows our own Amika by default; OpenAmika's Live2D model is an optional switch
+Decision: the iPhone Home shows our own living Amika by default. A Settings switch can load OpenAmika's Live2D model from the user's PC at run time. It is never bundled, because its licence is for personal use only.
+Why: the user answered the agent's question about the Live2D model with "yes he is our own model, our creation" (L3516); the agent kept the switch and saved it as D-017.
+Rejected: Live2D as the default.
+Rejected: Live2D as the default, because the spec's Live2D model is OpenAmika's own character, licensed for personal use only, and it doesn't look like her.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L3496 agent","ca86516d:L3516 person","ca86516d:L3551 tool"],"by":["claude-code"]} -->
+
+## D-479 One piece owns scheduling and notification categories; hourly, heart and story schedule through it
+Decision: the hourly piece owns hourly scheduling on both devices (the Watch's HourlyScheduler.swift and the iPhone's). The alerts piece owns bridge/scheduler.py, registers every notification category in one place, and enforces the cap of 2 proactive messages a day. Heart and Our Story expose timed work to that scheduler and write no timer of their own.
+Why: registering categories in two places would overwrite each other, and a second hourly scheduler would clash with the first.
+Rejected: a second hourly scheduler in the alerts piece.
+Why: Heart and Our Story schedule through alerts' scheduler so they can't clash with each other, and only one counter enforces the two-a-day limit on proactive messages.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L3309 agent","ca86516d:L3313 agent","ca86516d:L3400 agent","ca86516d:L3421 agent"],"by":["claude-code"]} -->
+
+## D-480 Lab's wc-pair check is an experiment that prints the result as not measured and does not block main
+Decision: the wc-pair job runs as an experiment. It prints "not measured: <reason>" instead of failing the build, and the real number comes from the Lab check on the user's devices.
+Why: the check has never passed on GitHub's simulators (failed runs 46820190242, 46826521028 and 46830942966; the trace shows the iPhone's replies never came back).
+Why: the simulators install the Watch app separately, so the iPhone doesn't see it as installed; the iPhone answers the Watch's pings, but the answers never come back. An earlier run got 0 of 20 replies back on the paired simulators.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L3252 tool","ca86516d:L3282 agent","ca86516d:L3450 agent"],"by":["claude-code"]} -->
+
+## D-481 Sessions whose branches were cut from an older lead merge the current lead themselves
+Decision: a session whose branch is based on an older lead merges the current lead into its own branch and confirms on its own CI. The lead does not resolve those conflicts.
+Why: a trial merge of watch-interaction conflicted in eight files, and of hourly in eight files; three of them were app code that only macOS CI can compile (L3299).
+Rejected: the lead resolving the conflicts by hand in a separate worktree.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3157 agent","ca86516d:L3299 agent","ca86516d:L3301 agent","ca86516d:L3356 agent"],"by":["claude-code"]} -->

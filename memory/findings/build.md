@@ -1080,3 +1080,13 @@ A swift test run on the speaks-first merge (ce1639ba base) ended with a crash on
 Unsure (self-check): The note gives the clean rebuild on the ce1639ba merge as 3184 tests, but the message sent at L6312 reports that clean rebuild as 3181 tests in 587 suites; 3184 is the count from the later daef3245 gate at L6389, so two runs are merged into one figure. The transcript: "the full check_all ALL PASSED: Swift 3181 tests in 587 suites" (L6312, L6389).
 
 <!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6299 agent","e16b16d4:L6309 agent","e16b16d4:L6312 agent","e16b16d4:L6384 tool","e16b16d4:L6389 tool"],"by":["claude-code"]} -->
+
+## F-build-114 Swift 6.2.4 toolchain: where it comes from and how it was installed
+Ubuntu 24.04 apt has no Swift package, and swift.org was blocked until the cloud environment 'Amika Watch' was created with download.swift.org allowed (L428 to L431). Downloaded swift-6.2.4-RELEASE-ubuntu24.04.tar.gz and its .sig from download.swift.org. The signing key came from https://www.swift.org/keys/all-keys.asc: `curl -sS -L --compressed -o all-keys.asc https://www.swift.org/keys/all-keys.asc` worked, while the plain fetch returned gpg: no valid OpenPGP data found. The keyserver fetch failed. Signature good (Swift 6.x Release Signing Key; primary fingerprint 52BB 7E3D E28A 71BE 22EC 05FF EF80 A866 B47A 981F). Extracting into /opt/swift was refused twice by the auto-mode classifier ('Undermining Oversight') until the user approved (L477 to L481). After that, `/opt/swift/usr/bin/swift --version` printed Swift version 6.2.4 (swift-6.2.4-RELEASE). Runtime packages were installed with apt-get.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L442 tool","ca86516d:L463 tool","ca86516d:L466 tool","ca86516d:L468 agent","ca86516d:L472 tool","ca86516d:L477 tool","ca86516d:L481 person","ca86516d:L487 agent","ca86516d:L488 tool","ca86516d:L489 agent"],"by":["claude-code"]} -->
+
+## F-build-115 download.pytorch.org is blocked by the proxy; PyPI torch works
+The cloud proxy returns 403 for download.pytorch.org, so the CPU-only torch wheel cannot be fetched from there. The PyPI torch wheel installs and runs on CPU, but the venv is about 5.6 to 5.7 GB. Check disk space before installing it (the disk was at 82% with 14 GB free on 2026-12-02).
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3838 subagent","ca86516d:L3860 subagent","ca86516d:L3843 agent"],"by":["claude-code"]} -->

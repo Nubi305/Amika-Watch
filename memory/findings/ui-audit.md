@@ -8,3 +8,8 @@ type: findings
 Compile 47682390407 (cf4a5c2b): at the largest size the export audit failed 'Face ID Lock' 1.76:1 (content still), with Settings' texts still in the accessibility tree behind the sheet. Moving the screens to a fullScreenCover (ed83ab77) still failed: Compile 47685011626 reported 'the audit of export failed (1, content still after 1 attempt(s)); stopping'. The sheet version passed all three tests on Compile 47680111459 (9c4b0f3e). Reverted to a sheet in 8ecd92af.
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5947 tool","2b5c70e6:L6056 tool","2b5c70e6:L6063 tool","2b5c70e6:L6085 agent","2b5c70e6:L6100 tool"],"by":["claude-code"]} -->
+
+## F-ui-audit-01 iPhone Dynamic Type audits fail on Form and List rows after the design restyle; the icon theory was wrong
+After the design restyle, LookUITests.testAccessibilityAuditOnEveryScreen, DesignUITests.testAccessibilityAuditInDarkMode and PhoneLabUITests.testLabPassesTheAccessibilityAudit flag "Text clipped" and "Dynamic Type partially unsupported" on the Home status chip, the Camera screen, the Settings Bridge status rows (OpenAmika and the Plain-HTTP warning) and two Lab Form buttons (Send report to Bridge, Export as markdown). Removing the SF Symbol row icon did not fix it: plain text without an icon fails the same way. The design session owns the shared cause.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3083 agent","ca86516d:L3196 agent","ca86516d:L3236 agent","ca86516d:L3257 agent","ca86516d:L3258 agent","ca86516d:L3272 agent"],"by":["claude-code"]} -->

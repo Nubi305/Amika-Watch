@@ -97,3 +97,18 @@ From the lead, as relayed in a cross-session message: for the Apple-only raw loa
 Rule as the assistant stated it at L1783 and L1951, crediting crisis-reach's rule and the lead's rule: after a flagged turn, Amika may say one fixed check-in, never written by her model. The exact line is `Thinking of you. I'm here whenever you want to talk.` It comes once per flagged stretch (from the first flag until a turn the full crisis screen reads as clear), at her morning slot after quiet hours and at least 8 hours after the flag; if that morning is too soon it waits for the next morning. It is not sent if the person talks to her after the flag (a booked one is cancelled with its notification), if her Morning line is off, or while a Mac is handling her moments. It counts toward her two lines a day. A second flag during the hold starts no second line. Delete All clears the hold. The lead's and crisis-reach's own words are not in this transcript; only the assistant's restatements are shown. Related decision: D-2204.
 
 <!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L1783 agent","e16b16d4:L1951 agent"],"by":["claude-code"]} -->
+
+## R-015 Amika's look: drawn vector, following the private reference (D-009), alive with movement, expression, lip sync and blinking
+Amika is a drawn vector character for now. "Drawn vector Amika for now (Recommended)" (L1053). Make her look more like the private reference the user chose (L1344; the reference stays out of git, D-009). Make her fully alive: "there are tons of ways we could make frames, so she blinks and she is fully alive" (L3516), so her frames should include blinking. She must be a full animation character that moves, with head movement, smile and lip sync: "We need her to have head movement, smile, lip sync, all the above" (L3745); "real movement or face expression or make your look more alive like a full animation character that can move" (L3929). Lip sync must be better, and she must not stay in the same position: "lip sync needs to be better, and for some reason she stays in the same position" (L4145). Requirement: her animation covers head movement, facial expression and smile, lip sync to speech, blinking, and motion, not a static pose.
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-15","evidence":["ca86516d:L1053 person","ca86516d:L1344 person","ca86516d:L3745 person","ca86516d:L3929 person","ca86516d:L4145 person"],"by":["claude-code","person"]} -->
+
+## R-016 Always-on display must be a switch the user controls
+"Make it always on or a switch that I can have is always on" (L1186): the always-on behaviour must be a switch the user can turn on. This is about the display; the steal list still rules out always-on listening without explicit consent.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L1186 person"],"by":["claude-code"]} -->
+
+## R-017 Steal ideas from the steal list, do not copy code; respect its do-not list
+From the attached steal list (L1035): steal the idea and rebuild it for Amika, do not copy code. "Do NOT copy code. Steal the IDEA, rebuild it for Amika." (steal list header, attached at L1035). The do-not list also applies: no always-on listening without consent, no 8 separate bots, no cloud-only design, no multiplayer without invite and approval, no spammy proactive texts.
+
+<!-- librarian {"since":"2026-12-02","evidence":[],"by":["claude-code"]} -->

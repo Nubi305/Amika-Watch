@@ -131,3 +131,8 @@ The old peak(ofPCM16 data: Data) (bindMemory to Int16 over a Data slice) ran on 
 AmikaCore/Sources/AmikaCore/VoiceCapture.swift:87 (VoiceActivity.peak(ofPCM16:)) reads Data with raw.bindMemory(to: Int16.self), the same unaligned-read pattern the Watch player had. The watch-real session did not change it (it is not that session's file) and reported it to the lead, who decides.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3258b9fc:L3544 tool","3258b9fc:L3549 agent"],"by":["claude-code"]} -->
+
+## F-voice-16 Kokoro-82M speed on the 4-core CPU and the lead-time correction
+Kokoro-82M on the 4-core CPU runs at 2.0x realtime with 2 threads and 3.3x with 4. On a busy CPU with 4 threads it drops to 0.17 to 0.36x, so set the thread count (VOICE_THREADS) to match. Kokoro audio runs about 55 ms ahead of the cumulative pred_dur, corrected by AUDIO_LEAD in voice.py. kokoro 0.8 and later, which expose pred_dur and word timestamps, need Python below 3.13. This is a stand-in voice measurement, not a measured device result.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3838 subagent"],"by":["claude-code"]} -->

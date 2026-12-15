@@ -717,3 +717,13 @@ A foreground until grep -q "^rc=" ...; do sleep 10; done (unverified) with timeo
 A call to mcp__context-librarian__save_note (kind decision, the lead's ruling on the held-out file) was refused with: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight]." The agent did not retry by another route; it reported the ruling in its reply and told the user the note could be saved if the save_note permission is allowed.
 
 <!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5791 tool","e16b16d4:L5798 agent"],"by":["claude-code"]} -->
+
+## F-tools-62 context-librarian save drops --reason and flags shared-word duplicates
+Tried: `save --kind decision --reason TEXT` on 2026-12-02. The reason text was silently dropped, and the saved decision then reported that it lacks a 'Why'. Separately, `save --kind rule` reported unrelated rules as near-duplicates because they share words such as 'tests' and 'push'. Both were recorded with `flag --kind wrong_note`. Worked: add the Why line by hand in memory/decisions.md, then run `sync`.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L134 agent","ca86516d:L368 agent","ca86516d:L369 tool","ca86516d:L500 agent"],"by":["claude-code"]} -->
+
+## F-tools-63 git push through this proxy prints a 'fatal' line but still pushes
+A push to origin printed `fatal: expected 'acknowledgments', received 'packfile'` and `warning: push negotiation failed; proceeding anyway with push`. The push itself succeeded. Verify with `git ls-remote origin` rather than trusting the error line; the retry loop with grep -v on that warning worked.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L112 tool","ca86516d:L383 agent","ca86516d:L384 tool"],"by":["claude-code"]} -->

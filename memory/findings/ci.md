@@ -1346,3 +1346,23 @@ phone-memory (Linux): recall p95 best of 3 = 23.93 ms vs the 20 ms bar (MemorySt
 Why: Read with ci_summary and the job logs; routed to phone-memory and easy-setup
 
 <!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## F-ci-153 A push to a branch cancels the CI run already running on that branch
+ci.yml sets the concurrency group `ci-${{ github.ref }}` with `cancel-in-progress: true`, so each push to a branch cancels the run in progress on it. Seen on 2026-12-02: the push of 0fa4e29 cancelled run 46830686682, and the push of 130a58f cancelled run 46839155186 before its jobs started. To keep a run alive, hold pushes until it completes.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L2913 tool","ca86516d:L3104 agent","ca86516d:L3120 tool","ca86516d:L3122 agent"],"by":["claude-code"]} -->
+
+## F-ci-154 GitHub job logs return 404 until a cancelled run has finished
+Right after a run was cancelled, `gh api repos/nubi305/amika-watch/actions/jobs/143286711509/logs` returned HTTP 404 with BlobNotFound ("The specified blob does not exist."). The same log was readable once the cancel had finished (1318 lines).
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L2917 agent","ca86516d:L2921 tool","ca86516d:L2939 tool"],"by":["claude-code"]} -->
+
+## F-ci-155 macOS swift test rejects a map/filter/count chain inside #expect that Linux accepts
+On macOS CI, AmikaCore/Tests/AmikaCoreTests/ScreenStatesTests.swift:43 (greetingByHour: a (0..<24).map then filter then count == 7 chain inside #expect) failed with "unable to type-check this expression in reasonable time" and stopped swift test. Linux passed. Fixed in 15f8bde by splitting it into locals. A similar line at ErrorMatrixAndAccessibilityTests.swift:74 has not been checked on macOS.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3042 tool","ca86516d:L3049 tool","ca86516d:L3051 tool","ca86516d:L3058 tool","ca86516d:L3064 agent"],"by":["claude-code"]} -->
+
+## F-ci-156 The Watch-to-iPhone WatchConnectivity check has never passed on GitHub's simulators
+Job wc-pair fails with "No WatchConnectivity round trip between the paired simulators". It failed on claude/v15-lab runs 46820190242, 46826521028 and 46830942966, and three more were cancelled. Lab's trace: the iPhone answered the Watch's pings, but 0 of 20 replies came back. The simulators install the Watch app separately, so the iPhone does not see it as installed.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3248 tool","ca86516d:L3252 tool","ca86516d:L3257 agent","ca86516d:L3282 agent","ca86516d:L3450 agent"],"by":["claude-code"]} -->
