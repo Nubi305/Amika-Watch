@@ -7,10 +7,14 @@ struct AmikaPhoneApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        #if DEBUG
+        UITestStart.apply()  // a UI test's named starting state, before anything below reads it (debug builds only)
+        #endif
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
         PhoneMemoryFiles.sweepAtLaunch()  // Keep her memory: no unsealed copy outlives a killed export or import
         let model = PhoneModel()
+        PhoneForget.model = model  // memory-see: a Forget reaches Chat (PhoneForget.swift)
         SystemVoice.warmUp()  // the system voice is looked up off main before she first reads aloud (Shared/SystemVoice)
         PhoneCrisisScreen.warmUp()  // the crisis screen's model read off main; without it the phrases screen alone
         // v1.5 alerts: the notification delegate and every category, in one place, before anything else posts.

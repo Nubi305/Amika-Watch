@@ -139,15 +139,8 @@ final class PhoneHerMind {
         // not made again on the memory being deleted.
         guard turn == nil, !lettingGo, !wiping, !DeleteAll.Unfinished.pending(.standard), let file = MindDownload.shared.file, let sha = MindDownload.shared.mind?.files.first?.sha256 else { return }
         guard let persona = try? BrainPersona.bundled(.main) else { return Self.log.error("her mind: no persona in the app") }
-        let store: MemoryStore
-        do {
-            store = try HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders(), reprotectFailed: {
-                Self.log.error("her mind: memory folder's protection not set again")  // never a path; the store still opens
-            })
-        } catch {
-            // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.
-            return Self.log.error("her mind: memory store not opened")  // never his words or a path
-        }
+        // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.
+        guard let store = memory() else { return Self.log.error("her mind: memory store not opened") }  // never his words or a path
         let mind = mind ?? PhoneMind(model: PhoneMind.Model(path: file.path, sha256: sha))
         self.mind = mind
         PhonePocket.shared.attachMind(mind.governor)
@@ -160,6 +153,10 @@ final class PhoneHerMind {
         let learner = BrainLearner(mind: MindGovernorLearnMind(mind.governor), store: store,
                                    file: LearnQueueFile(folder: PhoneMemoryFiles.folder()), learnsHisWords: true)
         self.learner = learner
+        // The "She learned" card in Chat (MemoryViews.swift): what a turn kept, after its learn call.
+        Task { await learner.setOnKept { card in Task { @MainActor in MemoryLearnedCards.shared.add(card) } } }
+        // a crisis verdict that takes a turn back takes its card with it (memory-see MS-4)
+        Task { await learner.setOnTakenBack { ids in Task { @MainActor in MemoryLearnedCards.shared.takenBack(ids) } } }
         watchForeground()
         // Made for a Watch turn in the background: it waits for the foreground.
         let inFront = UIApplication.shared.applicationState == .active
@@ -173,6 +170,23 @@ final class PhoneHerMind {
             BrainClock.at(Date(), timeZone: .current)
         }
         Self.log.info("her mind: ready")
+    }
+
+    /// Her memory, opened once and shared by her turn and the memory screen (MemoryViews.swift): two connections
+    /// would each keep their own index of the facts, and a Forget on one would not reach the other's recall.
+    func memory() -> MemoryStore? {
+        if let store { return store }
+        guard !lettingGo else { return nil }  // an import is replacing her memory (letGo): not opened beside it
+        guard !wiping else { return nil }  // Delete All: the memory screen does not open her files while they go
+        do {
+            store = try HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders(), reprotectFailed: {
+                Self.log.error("her mind: memory folder's protection not set again")  // never a path; the store still opens
+            })
+        } catch {
+            Self.log.error("her mind: memory store not opened")  // never his words or a path
+        }
+        if let store { PhoneForget.listen(store) }  // memory-see: every Forget reaches Chat, her history, the queue
+        return store
     }
 
     @ObservationIgnored private var watching: [NSObjectProtocol] = []
@@ -227,6 +241,7 @@ final class PhoneHerMind {
         self.store = nil
         await learner?.wipe()  // what waits is dropped and its queue file removed; a call in flight stores nothing
         store?.close()
+        MemoryLearnedCards.shared.clear()
         PhoneMemoryFiles.deleteAll()
     }
 }
@@ -237,14 +252,35 @@ final class PhoneHerMind {
     static let shared = PhoneHerMind()
     var turn: BrainPhoneTurn? { nil }
     var ready: Bool { false }
-    var openStore: MemoryStore? { nil }
+    var learner: BrainLearner? { nil }
+    private var store: MemoryStore?
+    private var lettingGo = false
+    /// The memory screen's connection, for Keep her memory too: one connection, not two (KeepMemoryViews).
+    var openStore: MemoryStore? { store }
     var imports: Int { 0 }
-    func letGo() async {}
-    func takeBack() {}
+    func letGo() async {
+        lettingGo = true
+        store?.close()
+        store = nil
+    }
+    func takeBack() { lettingGo = false }
     func prepareIfReady() {}
     func heard() async {}
     func replied(_ kept: BrainKeptTurn?, verdict: CareNotice?) async {}
     func heardCut(_ turnId: String, kept: BrainKeptTurn?) async {}
-    func wipe() async { PhoneMemoryFiles.deleteAll() }
+    /// Her memory as the memory screen reads it (a Mac's import or an earlier build may have filled it).
+    func memory() -> MemoryStore? {
+        if store == nil, !lettingGo {
+            store = try? HerMemoryFiles.open(folder: PhoneMemoryFiles.folder(), files: PhoneProtectedFolders(), reprotectFailed: {})
+            if let store { PhoneForget.listen(store) }
+        }
+        return store
+    }
+    func wipe() async {
+        store?.close()
+        store = nil
+        MemoryLearnedCards.shared.clear()
+        PhoneMemoryFiles.deleteAll()
+    }
 }
 #endif

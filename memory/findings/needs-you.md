@@ -81,3 +81,13 @@ Fable-review-app's stranger set (blind, 110 lines, run once on e46f03e6, round 6
 The calls at AmikaPhone/Models/PhoneModel.swift:989 and :1668 pass `turnId: id` on their continuation lines (:990 and :1669), as :1868 does. So a late crisis flag finds the couldn't-set item at all three sites. The earlier KNOWN_ISSUES line that said two sites pass no turn id was wrong (fable round 67, 67-1); it was removed in f1a8af64.
 
 <!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2804 tool","1417de36:L2808 tool","1417de36:L2812 agent","1417de36:L2819 agent"],"by":["claude-code"]} -->
+
+## F-needs-you-1600 Needs you quiet hour covers only couldn't-set and didn't-know items
+`NeedsYou.swift` writes no couldn't-set or didn't-know item for a crisis-flagged turn or the hour after one (`lastFlagged`). A reminder that fires in that hour is still listed. The PRIVACY row must say this, not 'nothing for the hour after a crisis'.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7181 tool","5e21f526:L7200 tool","5e21f526:L7237 agent"],"by":["claude-code"]} -->
+
+## F-needs-you-2612 Compile 49066701559 on 77698ddd: needs-you and Sparks probes green, with wall times
+Compile 49066701559 on 77698ddd succeeded (apple success, core-mac success). Probes: NeedsYouUITests testAnApprovalIsAnsweredInTheListAndAnExpiredOneSendsNothing 58.413 s; testTheHomeRowIsAbsentAtZero 19.145 s; testTheListShowsOneOfEachKindAndPassesTheAudit 25.994 s; SparksUITests testApprovalsInboxApproves 17.422 s; testSparksBoardShowsTheFourColumns 16.889 s. The one AUDIT line was the allowed AUDIT-IGNORED on the list's Done button. Not measured on a real iPhone or Watch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2857 tool","1417de36:L2865 tool"],"by":["claude-code"]} -->

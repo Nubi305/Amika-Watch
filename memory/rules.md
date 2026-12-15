@@ -87,3 +87,8 @@ Lead's rule, as restated by the assistant at L5538 (2026-12-06): test waits must
 Lead's instruction for round 4: 'If nothing does, propose the smallest change ... and send it to me; don't edit phone-turn's or phone-mind's files.' Send the lead the change; the lead decides and merges it.
 
 <!-- librarian {"since":"2026-12-05","evidence":["169e526f:L2944 tool","169e526f:L3191 agent"],"by":["claude-code"]} -->
+
+## R-63900 Apple-only files with raw byte loads are not edited by phone-memory
+From the lead, as relayed in a cross-session message: for the Apple-only raw loads at AmikaPhone/Services/WakeVerifier.swift:78 and AmikaWatch/Services/AudioManager.swift:703, the lead's words were 'do not edit them. Send me the exact replacement lines as a patch in a message.' The lead routes them to phone-amika and watch-real, which compile them on the Mac.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7246 tool"],"by":["claude-code"]} -->

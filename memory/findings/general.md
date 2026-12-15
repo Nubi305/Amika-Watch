@@ -125,3 +125,48 @@ The after-can't shapes (closed shapes plus a deed-word deny list) met tip 17/20,
 Why: Measured on the third stranger set (ac3), 2026-12-13
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-general-63900 Swift on Linux: 'ambiguous use of withUnsafeBytes' on a Data loop in MemoryExport.swift
+Building the new MemoryExport.swift on Linux failed with `error: ambiguous use of 'withUnsafeBytes'` at line 130 (the XOR loop over the derived key). Fix that worked: replace the closure with a plain `for (i, byte) in u.enumerated() { t[i] ^= byte }`.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2804 tool","2b5c70e6:L2806 agent","2b5c70e6:L2808 agent"],"by":["claude-code"]} -->
+
+## F-general-63901 Sealed ciphertext can be a slice: indexing it from 0 crashes the Swift test
+A test crashed with 'Program crashed: Illegal instruction' in Data._Representation.subscript.getter when a sealed file's bytes were a slice that did not start at index 0. Fix: return `Data(box.ciphertext) + box.tag` from seal. The crash was not the cipher; a per-round fresh HMAC was tried first and doubled the time (7.9 s debug), then the copied keyed HMAC state was restored and passed 3 of 3 runs.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L3047 tool","2b5c70e6:L3058 agent","2b5c70e6:L3059 agent","2b5c70e6:L3064 agent","2b5c70e6:L3070 tool"],"by":["claude-code"]} -->
+
+## F-general-63902 check_guards rejected swift-crypto as a remote package
+check_guards.py's ALLOWED_REMOTE_PACKAGES allowed only the FluidAudio remote, so swift-crypto failed the guard. Fix: swift-crypto is allowed only with an exact pin (a test named test_fluidaudio_is_allowed_only_with_an_exact_pin covers the rule; a test for swift-crypto was added). After the change: 81 guard tests passed and check_guards reports 17 guards, no problems.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L3153 agent","2b5c70e6:L3169 agent","2b5c70e6:L3170 tool"],"by":["claude-code"]} -->
+
+## F-general-63903 On Linux, SwiftUI files can only be parse-checked, not compiled
+`swiftc -parse` on AmikaPhone SwiftUI files passes on Linux, but SwiftUI cannot be type-checked on Linux. Compile errors show only in the macOS Compile run.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2952 tool","2b5c70e6:L2960 agent","2b5c70e6:L3275 agent","2b5c70e6:L3280 tool"],"by":["claude-code"]} -->
+
+## F-general-63904 Bridge test test_debug_shows_purge_backup_and_health_age_but_no_values failed once in full check_all
+In a full check_all run on the merged head, test_debug_shows_purge_backup_and_health_age_but_no_values failed (it checks that a private value 171 does not appear on the debug page). It passed alone 3 of 3, and the full Bridge suite passed (3686 passed, 22 skipped). Agent's reading: the machine's live RAM was about 1719 MB at that moment. Treat as a flake under load until it recurs.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2839 tool","2b5c70e6:L2840 agent","2b5c70e6:L2841 tool","2b5c70e6:L2847 tool","2b5c70e6:L2964 agent"],"by":["claude-code"]} -->
+
+## F-general-63905 GitHub's Python 3.13 sqlite records the same memory vectors as this PC
+In amika-brain run 47630092304 (51e4a260), the with-the-bridge job ran `python tools/memory_vectors.py --check` and printed 'memory vectors: the same as a fresh recording' in about 25 s, so GitHub's recording matches the local one byte for byte.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L2590 tool","2b5c70e6:L2592 tool","2b5c70e6:L2593 agent"],"by":["claude-code"]} -->
+
+## F-general-2000 test_latency_lab.py pins exact strings of WatchViewModel.swift
+amika-watch-bridge/tests/test_latency_lab.py asserts exact Swift source strings, for example 'case .talkStart(' in AmikaWatch/ViewModels/WatchViewModel.swift. Any edit that changes those strings fails check_all's Bridge pytest (run at L740: 2 failed, 3689 passed). Update the pins with the edit, and read the Bridge result line before counting the run as passed.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L749 tool","3258b9fc:L755 agent","3258b9fc:L760 agent"],"by":["claude-code"]} -->
+
+## F-general-2001 WatchReplyFenceTests gate test lists every connectivity.send line in PhoneServices
+Tests/AmikaCoreTests/WatchReplyFenceTests.swift, test everyReplyToTheWatchPassesTheOneGate, fails when a new connectivity.send line appears in AmikaPhone/Services/PhoneServices.swift: 'Expectation failed: (code.contains("connectivity.send(.") → false)'. The fix was to name each allowed line in the test's allowance list, with its reason (round 2 added the resend and whole-text lines, L523).
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L516 tool","3258b9fc:L523 agent"],"by":["claude-code"]} -->
+
+## F-general-2300 memory-see set #4: word matching's limit on Forget/Fix
+Stranger set #4 (blind, measured once on the strict heading-1 rule at cc9ffeb5's heading code): heading 1 wrong 0/20. In 11 of 20 stores, ticking everything the sheet offers still leaves a row that states the thing in other words with no shared value word (e.g. 'quarter to six' for 5:45, 'Morty' for Mortimer); Show more adds none (36 such rows not under heading 1; heading 2 offers 20 on its first screen, the same 20 after Show more). That is the limit of word matching, not a bug to add forms for (F-rules-01). The fix is an offer by meaning in phone-meaning's seam (D-451: ranks and offers, never removes); set #4 is measured again once with it in. Heading-2 unrelated offered per store: median 2, max 5, of 15 unrelated rows.
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
