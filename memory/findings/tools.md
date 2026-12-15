@@ -777,3 +777,14 @@ Tried: `gh api -X POST repos/nubi305/amika-watch/actions/runs/47123461781/cancel
 After merging claude/v15-look-her, the agent picked a notes entry by id and took the wrong one; sync then imported 10 duplicates of existing entries. Fixed by hand edits that keep the new ids. The librarian could refuse or warn on duplicate ids in a rendered notes file at sync.
 
 <!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L16669 agent","ca86516d:L16606 agent","ca86516d:L16611 tool"],"by":["claude-code"]} -->
+
+## F-tools-74 context-librarian sync archives an entry when a merge checkout of memory/ is read as a deletion
+When a merge was resolved by running git checkout HEAD on memory/ARCHIVE.md, memory/STATE.md, memory/decisions.md, memory/INDEX.md, memory/rules.md and memory/findings/, the next sync read the checkout as a hand deletion and archived F-tools-27 (memory/ARCHIVE.md). Sync warned that 4 of the 174 entries of memory/decisions.md were gone at once and protected only that file.
+Fix: put the entry back in memory/findings/tools.md and sync again. Stage memory/ before committing a merge, so the notes commit holds what was intended.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L20299 agent","ca86516d:L20300 tool","ca86516d:L20312 agent","ca86516d:L20316 agent","ca86516d:L20317 agent","ca86516d:L20318 tool","ca86516d:L20327 agent"],"by":["claude-code"]} -->
+
+## F-tools-75 A fresh git worktree makes the librarian log every entry as a hand edit
+In a fresh git worktree (librarian.db missing), `sync` rebuilt the db from the markdown, then treated every entry as a hand edit and wrote task events into memory/.records.jsonl: T-007..T-011 reopened, T-004..T-006 moved to held, about 2,800 changed lines, none of them real changes. Rebuilding the db from the markdown should not log task events or count as edits. Flagged to the librarian.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L22026 agent","ca86516d:L22027 tool","ca86516d:L22063 tool","ca86516d:L22070 agent"],"by":["claude-code"]} -->

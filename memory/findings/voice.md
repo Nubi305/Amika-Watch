@@ -146,3 +146,15 @@ The Kokoro-82M copy used here is hexgrad/Kokoro-82M revision f3ff3571791e39611d3
 Kokoro ran at 0.74 of real time in one Intel runner run and 1.48 in another. Any claim that Kokoro is fast enough on the user's Mac is not measured until that Mac runs it.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L10757 agent"],"by":["claude-code"]} -->
+
+## F-voice-19 Her tones: Kokoro stock voices with 8 emotion tones, measured on the Intel runner
+Before this change, every live reply on the Intel Mac used one Kokoro voice (af_heart), and the Bridge's emotion tag was dropped before the voice received it (tag_of in amika-brain/openamika_protocol/voice.py). Her-tone adds 8 tones chosen from the tag.
+Intel run 47283129574 on c156949d (success, 57 passed): happy against sad and calm against excited differ on rate, F0 median, F0 range and energy (|d| of at least 0.8 on all four, per the merge message). The first segment is within 0.15 s of the stock voice (bar 0.2 s). Real-time factor is at most 3.6% slower than stock (bar 10%).
+Her own clips exist only on the user's Mac, so her own voice is not measured. The sample pair docs/samples/her-tone/happy.wav and sad.wav uses Kokoro stock voices; the user was asked to listen and say whether each sounds like its feeling.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L20376 tool","ca86516d:L20379 tool","ca86516d:L20388 tool","ca86516d:L20399 agent","ca86516d:L20411 agent","ca86516d:L20418 agent"],"by":["claude-code"]} -->
+
+## F-voice-20 Intel 4-core: model writes about as fast as she speaks; overlapping voice slows both
+On the Intel runner (i7-8700B, 4 cores) gemma3:4b writes at about 3.2 tokens/s, roughly her speaking speed. Running her voice while the model writes slowed the model by 16% and the voice by 19% (run 47347853827). First-word's reading-ahead test (Intel run 47334186157) gave first sound 17.77 s against 17.14 s, so it was not shipped. First sound on this runner is about 16.5 s; the 6-core Mac is not measured.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L21743 agent","ca86516d:L22114 agent","ca86516d:L21884 agent"],"by":["claude-code"]} -->

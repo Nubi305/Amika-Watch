@@ -1445,3 +1445,8 @@ Lead ci.yml run 47208824525 on 252e920d (phone-ui-green's c6485528 fixes and tru
 Correction: ci_summary.py's pass count printed 40 for this run; the job log has 53 passed. Count the Test Case lines in the apple job log instead of trusting the summary total.
 
 <!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L18259 agent","ca86516d:L18261 tool","ca86516d:L18318 agent","ca86516d:L18326 tool","ca86516d:L18330 tool","ca86516d:L18339 agent"],"by":["claude-code"]} -->
+
+## F-ci-172 art-proof's log filter drops the MOUTH-TRACE lines, so the trace never reaches the log
+The art-proof.yml step pipes xcodebuild output through grep -E "error:|Test Case|TEST|BUILD|xcodebuild: error|ART-PROOF|ALIVE" | head -400, so any trace line with another prefix is lost. In run 47307288930 the log had 0 MOUTH-TRACE lines while the MOUTH-PROOF lines did appear. Fixed by mouth-everywhere in 03a6b7b2: traces and per-look verdicts now reach the log.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L21116 agent","ca86516d:L21123 tool","ca86516d:L21144 agent"],"by":["claude-code"]} -->

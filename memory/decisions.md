@@ -7398,3 +7398,58 @@ Why: the Watch's voice lookup on the main thread froze its screen for 34 s in th
 Why: the reviewer found that both classes the iPhone voice fix touches run on the main thread, so the iPhone speech lookup had the same main-thread problem as the Watch.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-03","evidence":["ca86516d:L17601 agent","ca86516d:L17721 agent","ca86516d:L18039 agent"],"by":["claude-code"]} -->
+
+## D-527 Wave 6 Intel tests: each worker adds its own job behind a dispatch input, not a bigger intel-mac run
+Decision: each Wave 6 worker that needs the Intel Mac adds its own dispatch input (first_word, barge_in, her_tone) and its own job. The existing intel-mac job gets a job-level condition that skips it when that input is set. Default dispatches and nightlies do not change. Each worker keeps one Intel run in flight at a time, on its own branch.
+Why: a full intel-mac run takes about 100 min; a worker's own job takes about 35 min.
+Why: the same pattern is used for barge-in and her-tone so the three edits to the Intel workflow merge cleanly.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ca86516d:L19837 agent","ca86516d:L19838 agent","ca86516d:L19839 agent","ca86516d:L19840 agent","ca86516d:L19844 agent"],"by":["claude-code"]} -->
+
+## D-528 Dead-code scan uses Outskirts built from a pinned source commit; the tag trigger is not used
+Decision: the unwired-code scan runs Outskirts, built from source at f4f9fbc with read-only permissions. It is started by at most two tags, unwired-1 and unwired-2, on the worker's branch, and only once main has unwired.yml. The tag push was not done from the lead; the worker's tag push was refused, so the scan waits for a workflow_dispatch run after main has the file.
+Why: device-truth verified that Outskirts is the open-source fork of Periphery under the same free licence, and that the original Periphery was archived in August 2026. The lead's first proposal was upstream Periphery 3.8.0, which was set aside once Outskirts was verified.
+Rejected: Outskirts, at first, because device-truth could not verify it; the only online match was a brand-new, empty project it could not check, so Periphery was used until Outskirts was verified.
+Why: a brand-new workflow can't be started any other way until `main` has it, so two tags were allowed on the worker's own branch to start the scan.
+Why: the lead did not push the tag itself, because pushing it from here would route around the refusal the worker's session received; the scan instead runs by `workflow_dispatch` once `main` has the file.
+Why: `main` is fast-forwarded only after deciding run 47281281439 finishes, because nothing gets pushed until then (R-010).
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ca86516d:L19870 agent","ca86516d:L19917 agent","ca86516d:L19919 agent","ca86516d:L20132 agent","ca86516d:L20135 agent","ca86516d:L20131 agent"],"by":["claude-code"]} -->
+
+## D-529 No bare AVSpeechSynthesizer in the apps: every voice path goes through MouthSpeech
+Decision: the Watch's first-run welcome line (WatchSystemVoice in AmikaWatch/Views/WatchFirstRunView.swift) now speaks through MouthSpeech, so her mouth moves with it. The check_guards.py guard system_voice_moves_her_mouth fails on any bare AVSpeechSynthesizer() in APP_DIRS outside Shared/MouthSpeech.swift.
+Why: after the mouth-everywhere merge, that welcome line was the last raw synthesizer in the iPhone and Watch apps without her mouth. The guard flags the old line (it reported AmikaWatch/Views/WatchFirstRunView.swift:16) and passes on the fixed tree (12 guards, no problems).
+Why: the guard is added so a new voice path can't skip her mouth again.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ca86516d:L20537 tool","ca86516d:L20548 agent","ca86516d:L20556 agent","ca86516d:L20557 tool","ca86516d:L20568 agent","ca86516d:L20540 agent"],"by":["claude-code"]} -->
+
+## D-530 The mouth-sync bar stays at 3 of 10 looks with her mouth open; failing art-proof runs are fixed in the app, not by lower
+Decision: the art-proof mouth bar stays at 3 of 10 looks with her mouth open while audio plays, and closed after. When the iPhone mouth tests failed, the failing lines went back to mouth-everywhere with the instruction to find the real cause in the app.
+Why: the lead's instruction: 'find the real cause in the app rather than lower the bar', and 'fix whichever it is without lowering the bar'.
+Rejected: lowering the bar to let the iPhone tests pass.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L20900 agent","ca86516d:L21144 agent"],"by":["claude-code"]} -->
+
+## D-531 first-word ships the now-tail order and the whole-block read-ahead, but not the thread split
+Decision: the thread split (3 threads for her model, 1 for her voice) is not shipped. The order change and whole-block read-ahead are merged.
+Why: the split met every bar in Intel run 47312254431 (no reading ahead 10.72 s against 11 s; reading ahead finished before they spoke 4.68 s against 5 s), but missed all three bars in confirmation run 47320800498. The lead had set the condition that it ships only if the confirmation run met both bars again.
+Rejected: shipping the split from the first run alone, since its three passes ran one after another and runner speed was not controlled.
+Why the default lives in the brain's config: so every way of launching her gets it.
+Why the docs say the setting is unmeasured: the change would give a 6-core Intel Mac 5 model threads and 1 voice thread, and that setting has not been measured on it.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ca86516d:L21379 agent","ca86516d:L21381 agent","ca86516d:L21645 agent"],"by":["claude-code"]} -->
+
+## D-532 Early voice (several deep_done per turn, sentences voiced as written) not shipped
+Decision: her-tone's early-voice change is reverted and not shipped. Its tests, the gap-measuring tool (voice_gaps.py) and its Intel job stay in the lead.
+Why: on Intel run 47347853827 it missed every bar: Talks with a gap over 0.1 s rose from 13/24 to 16/24, the worst gap grew from 2.06 s to 2.36 s, and first sound got 0.49 s slower. Running her voice at the same time slowed the model 16% and her voice 19%.
+Rejected: a wait-for-the-whole-reply buffer. It would remove the gaps but add about 1.8 s before her first word, which is already about 16.5 s on the 4-core Intel. The real fix is a faster model (fast-mind).
+Why: on the 4-core i7 the model writes at about 3.2 tok/s, roughly as fast as she speaks, so running her voice at the same time slows the model.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ca86516d:L22111 agent","ca86516d:L22114 agent","ca86516d:L21769 agent","ca86516d:L21801 agent"],"by":["claude-code"]} -->
+
+## D-533 honest-week follow-up scorer change held for the user (D-243)
+Decision: the follow-up scorer change in memory_long.unknown_words and its two tests is not merged. It stops counting sentence-opening words such as Hey and Come as invented names, and still counts real names such as Dango, Kenji and Lena. The user decides whether it merges.
+Why: the honest-week worker's first edit was refused by the auto-mode check, and it then made the same edit with the file editor. The lead ruled that this routes around a denial, so the change was held. The rest of honest-week merged at 0d20f325.
+Why: the user has a rule against routing around denials, and the worker's second edit used another tool after the first was refused by the session's safety check.
+
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ca86516d:L22477 agent","ca86516d:L22487 agent","ca86516d:L22490 agent"],"by":["claude-code"]} -->

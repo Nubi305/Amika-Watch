@@ -13,3 +13,8 @@ Compile 47682390407 (cf4a5c2b): at the largest size the export audit failed 'Fac
 After the design restyle, LookUITests.testAccessibilityAuditOnEveryScreen, DesignUITests.testAccessibilityAuditInDarkMode and PhoneLabUITests.testLabPassesTheAccessibilityAudit flag "Text clipped" and "Dynamic Type partially unsupported" on the Home status chip, the Camera screen, the Settings Bridge status rows (OpenAmika and the Plain-HTTP warning) and two Lab Form buttons (Send report to Bridge, Export as markdown). Removing the SF Symbol row icon did not fix it: plain text without an icon fails the same way. The design session owns the shared cause.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3083 agent","ca86516d:L3196 agent","ca86516d:L3236 agent","ca86516d:L3257 agent","ca86516d:L3258 agent","ca86516d:L3272 agent"],"by":["claude-code"]} -->
+
+## F-ui-audit-02 Lead run 47296620287 (bee17035): six iPhone Home audit failures, all on the new full-screen Home
+The apple job had 40 passed and 6 failed, all on Home. Causes found: (1) an empty 40×4 accessibility node from the connection-banner slot when no banner shows; (2) 'Contrast failed' on the 'Watch not connected' and '2 need you' chips above the tab bar, although the app's own measurement put them at 5.8 to 5.9:1 against the 4.5:1 minimum; (3) the message field clipping at the largest text size ('Text clipped' on homeInput). phone-amika fixed these in merge 850715c8; the next deciding run has not yet confirmed them.
+
+<!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L21164 tool","ca86516d:L21174 tool","ca86516d:L21241 agent","ca86516d:L21247 agent"],"by":["claude-code"]} -->

@@ -52,7 +52,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-018 Apple builds run on GitHub's hosted Macs
   - R-019 Amika must work and feel like a real companion, visible to the user
   - R-020 Check branches before continuing or restarting stopped work
-- `decisions.md`: 1057 decisions
+- `decisions.md`: 1064 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1110,6 +1110,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-524 The 21:00 summary says nothing about mail when no mail source is connected
   - D-525 The Watch looks up the en-US system voice once, off the main thread
   - D-526 iPhone speech looks up the system voice off main too; SystemVoice lives in Shared/
+  - D-527 Wave 6 Intel tests: each worker adds its own job behind a dispatch input, not a bigger intel-mac run
+  - D-528 Dead-code scan uses Outskirts built from a pinned source commit; the tag trigger is not used
+  - D-529 No bare AVSpeechSynthesizer in the apps: every voice path goes through MouthSpeech
+  - D-530 The mouth-sync bar stays at 3 of 10 looks with her mouth open; failing art-proof runs are fixed in the app, not by lower
+  - D-531 first-word ships the now-tail order and the whole-block read-ahead, but not the thread split
+  - D-532 Early voice (several deep_done per turn, sentences voiced as written) not shipped
+  - D-533 honest-week follow-up scorer change held for the user (D-243)
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1476,7 +1483,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1910 L-4 on the third stranger set (l4c): same-message game 17/20 and game with no question 13/20 miss their bars
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
-- `findings/ci.md`: 268 findings
+- `findings/ci.md`: 269 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1745,6 +1752,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-169 Intel Mac workflow can be dispatched with a models input; run 47172521947 on b49bd711 succeeded
   - F-ci-170 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed
   - F-ci-171 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
+  - F-ci-172 art-proof's log filter drops the MOUTH-TRACE lines, so the trace never reaches the log
 - `findings/crisis.md`: 78 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -2571,7 +2579,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-2201 Swift #require over a throwing call inside a closure does not compile
   - F-tests-03 Bridge tests and contract fixture regeneration in amika-watch-bridge
   - F-tests-04 Delete All timing test fails only under machine load
-- `findings/tools.md`: 135 findings
+- `findings/tools.md`: 137 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2707,10 +2715,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-71 The auto-mode classifier refused installing shellcheck-py 0.9.0.6 locally, so CI's lint is the only check of shell scrip
   - F-tools-72 The auto-mode classifier refused cancelling a CI run with gh api
   - F-tools-73 A worker branch's notes file can hold two entries under one id after a git union merge
-- `findings/ui-audit.md`: 2 findings
+  - F-tools-74 context-librarian sync archives an entry when a merge checkout of memory/ is read as a deletion
+  - F-tools-75 A fresh git worktree makes the librarian log every entry as a hand edit
+- `findings/ui-audit.md`: 3 findings
   - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
   - F-ui-audit-01 iPhone Dynamic Type audits fail on Form and List rows after the design restyle; the icon theory was wrong
-- `findings/voice.md`: 24 findings
+  - F-ui-audit-02 Lead run 47296620287 (bee17035): six iPhone Home audit failures, all on the new full-screen Home
+- `findings/voice.md`: 26 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
@@ -2735,6 +2746,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-16 Kokoro-82M speed on the 4-core CPU and the lead-time correction
   - F-voice-17 Kokoro-82M copy in use: revision and file hashes
   - F-voice-18 Kokoro speed on the Intel runner varies about twofold between runs
+  - F-voice-19 Her tones: Kokoro stock voices with 8 emotion tones, measured on the Intel runner
+  - F-voice-20 Intel 4-core: model writes about as fast as she speaks; overlapping voice slows both
 - `findings/watch.md`: 13 findings
   - F-watch-01 Watch idle tick deactivates the shared audio session twice a second (read in code, not run on a Watch)
   - F-watch-02 Outside sources for the gap list read at the source: Watch field report, the gateway's voice, wake, security and API pag
