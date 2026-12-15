@@ -227,7 +227,8 @@ screen. Now, in the Bridge (`crisis_model.py`) and the phone (`CrisisScreenModel
   held-out, long pairs: 131) it carded 68 of 69 at every K and falsely carded 7 of 62 ordinary lines against 6 before
   (a dev4 line of 14 pieces read alone); the closer set gained one crisis card and two false ones. Cost, measured
   locally (Linux x86_64, 4 cores, Bridge float32, p50 of 60 reads after a clear turn): +45 ms on a turn of 18 or 21
-  pieces (one more model read: 49 → 94 ms), none on a 5-piece turn. Its effect on first sound was not measured.
+  pieces (one more model read: 49 → 94 ms), none on a 5-piece turn. On those turns it sits before her first sound:
+  +45 ms there as measured on Linux; on the phone not measured.
 - **A text too long for one read is read in windows** of 126 pieces, each half over the one before, the last ending
   at the text's end; the window likeliest to card is the verdict. A cut keeps the end. (Round 6: at most 8 windows.)
 
