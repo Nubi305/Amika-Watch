@@ -86,7 +86,9 @@ final class DynamicTypeUITests: XCTestCase {
         let app = XCUIApplication()
         // Reset caches: a chat saved by an earlier test replaced "Say Hi to Amika" on Amika and Chat (CI run
         // 47009983251, both sizes).
-        app.launchArguments = ["-AmikaUITestResetCaches"] + (contentSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
+        // A named start (UITestStart): no first run saved, as these launches met before any test finished one (Compile
+        // 49060850008: the Lite state an earlier test left behind put a 308 pt line above every tab here).
+        app.launchArguments = ["-AmikaUITestResetCaches", "-AmikaStartState", "plain"] + (contentSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         addUIInterruptionMonitor(withDescription: "Camera permission") { alert in
             for label in ["Allow", "OK", "Don’t Allow", "Don't Allow"] where alert.buttons[label].exists {
                 alert.buttons[label].tap()
@@ -157,6 +159,7 @@ final class DynamicTypeUITests: XCTestCase {
     private func auditClipped(_ app: XCUIApplication, screen: String, at place: String) {
         answerSystemAlert()
         AuditRules.settle(app, timeout: 5)
+        LiteLineReport.log(app, screen: "DT \(screen) (\(place))")
         let clipped = Collected()  // a class, not a captured var: the handler closure is `sending` (Swift 6)
         func run() throws {
             try app.performAccessibilityAudit(for: .textClipped) { issue in

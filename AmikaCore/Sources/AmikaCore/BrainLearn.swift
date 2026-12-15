@@ -99,7 +99,7 @@ public actor BrainLearner {
     private var stop = LearnStop()
     private var epoch = 0
     public private(set) var counts = BrainLearnCounts()
-    /// Told after each learn call whose turn kept something (the Chat's "She learned" card). Never his words in a log.
+    /// Told after each learn call whose turn kept something (the Chat's "She learned" card). Never their words in a log.
     private var onKept: (@Sendable (MemoryLearnedCard) -> Void)?
     public func setOnKept(_ tell: (@Sendable (MemoryLearnedCard) -> Void)?) { onKept = tell }
     /// Told the turns a crisis verdict took back (memory-see MS-4): a "She learned" card on one of them goes.

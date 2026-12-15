@@ -41,6 +41,16 @@ public struct MemoryThread: Equatable, Sendable {
     public var settledAt: Double?
 }
 
+/// A row meaning proposes for recall (docs/MEANING.md, the wiring): its fact key and its closeness to the ask.
+public struct MemoryProposal: Equatable, Sendable {
+    public let key: String
+    public let closeness: Float
+    public init(key: String, closeness: Float) { (self.key, self.closeness) = (key, closeness) }
+
+    /// At most this many proposed rows are taken beyond the rows words chose (docs/MEANING.md: K = 3, measured).
+    public static let most = 3
+}
+
 /// What recall gives her context for one message (memory.py `Recall`).
 public struct MemoryRecall: Equatable, Sendable {
     public var facts: [String]
@@ -1202,7 +1212,7 @@ public final class MemoryStore: @unchecked Sendable {
         }?.element
     }
 
-    /// Did he say words of crisis in the last day, or did the crisis screen flag a turn of it (`flaggedLately`,
+    /// Did they say words of crisis in the last day, or did the crisis screen flag a turn of it (`flaggedLately`,
     /// MemoryStoreForget.swift)? Then no thread is raised.
     private func lowLately(_ now: Double) throws -> Bool {
         try flaggedLately(now) || read("SELECT user_text FROM turns WHERE kind = 'talk' AND at >= ? ORDER BY id DESC LIMIT 200", [.real(now - 86400)])
@@ -1364,7 +1374,8 @@ public final class MemoryStore: @unchecked Sendable {
     /// in her history. `note`: she speaks first (a note): a thread comes up only through its follow-up line. `mark`:
     /// false looks without marking the thread asked.
     public func recall(_ message: String, skipRecent: Int = 12, maxFacts: Int = 12, maxMoments: Int = 2,
-                       budgetTokens: Int? = nil, note: Bool = false, mark: Bool = true) throws -> MemoryRecall {
+                       budgetTokens: Int? = nil, note: Bool = false, mark: Bool = true,
+                       proposed: [MemoryProposal] = [], proposedMost: Int = MemoryProposal.most) throws -> MemoryRecall {
         lock.lock(); defer { lock.unlock() }
         let budget = budgetTokens ?? self.budgetTokens
         let now = clockFunction()
@@ -1547,6 +1558,16 @@ public final class MemoryStore: @unchecked Sendable {
                 used += MemoryRules.tokens(moment) + 1
             }
         }
+        // Meaning's proposals (docs/MEANING.md): only from the budget the word ranking and the moments leave, never in
+        // a word row's place (a proposed line that holds a chosen one is left out), and at most `proposedMost` of them
+        // beyond what words chose (the measured K), closest first; none, the default, is today's recall.
+        var added = 0
+        for p in proposed.sorted(by: { $0.closeness != $1.closeness ? $0.closeness > $1.closeness : $0.key < $1.key }) {
+            guard let id = index.byKey[p.key], !out.contains(id), !index.core.contains(id), let f = entries[id]?.fact,
+                  !chosen.contains(where: { Py.contains(bare(f.text), $0.bare) }) else { continue }
+            if added >= proposedMost { break }
+            if take(f) { added += 1 }
+        }
         // Asked about food, what he can't eat comes first, then what he only dislikes
         let ordered = chosen.map(\.fact).enumerated().sorted { a, b in
             let fa = a.element, fb = b.element
@@ -1565,6 +1586,28 @@ public final class MemoryStore: @unchecked Sendable {
             if mark { try markAsked(key: thread.key, at: now) }  // once: it is not raised again
         }
         return MemoryRecall(facts: ordered.map { lines[$0.key]! }, moments: moments, followUp: followUp)
+    }
+
+    /// Meaning's vectors kept with their facts (docs/MEANING.md): text to vector, for MeaningNear.seed at launch.
+    public func factVectors() throws -> [String: [Float]] {
+        lock.lock(); defer { lock.unlock() }
+        var out: [String: [Float]] = [:]
+        for row in try read("SELECT text, vec FROM facts WHERE vec IS NOT NULL") {
+            guard let text = row[0].text, case .blob(let bytes) = row[1], bytes.count % 4 == 0 else { continue }
+            // read unaligned: an array of bytes promises no Float alignment
+            out[text] = bytes.withUnsafeBytes { raw in (0..<raw.count / 4).map { raw.loadUnaligned(fromByteOffset: $0 * 4, as: Float.self) } }
+        }
+        return out
+    }
+
+    /// Writes each vector to the facts whose text is still the one it was read from (a fact changed since keeps NULL).
+    /// Never into a "Keep her memory" file: exportMemory blanks `vec` in its copy and an import takes none in
+    /// (MeaningKeepMemoryTests). A row's vector goes with the row (Forget, Delete All, the caps).
+    public func saveVectors(_ pairs: [(text: String, vector: [Float])]) throws {
+        lock.lock(); defer { lock.unlock() }
+        for p in pairs {
+            _ = try write("UPDATE facts SET vec = ? WHERE text = ?", [.blob(p.vector.withUnsafeBytes { [UInt8]($0) }), .text(p.text)])
+        }
     }
 
     // MARK: counts, wipe, Delete All, import
@@ -1649,8 +1692,8 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// "Keep her memory": her whole memory sealed with their passphrase (MemoryExport), for them to keep. In it: turns,
     /// facts, fact_history, threads, meta (her learn state) and sqlite_sequence, as the file holds them. Not in it: the
-    /// take-back record and the owed turns (the crisis screen's bookkeeping for the minutes after a write), and what she
-    /// keeps in RAM to be quick (made again from the rows).
+    /// take-back record and the owed turns (the crisis screen's bookkeeping for the minutes after a write), the facts'
+    /// meaning vectors (`vec`, blanked in the copy), and what she keeps in RAM to be quick (made again from the rows).
     public func exportMemory(passphrase: String, sealer: MemorySealer, iterations: UInt32 = MemoryExport.iterations) throws -> Data {
         guard passphrase.count >= MemoryExport.minimumPassphrase else { throw MemoryExport.Failure.shortPassphrase }
         let snapshot = snapshotFile("export")
@@ -1664,6 +1707,9 @@ public final class MemoryStore: @unchecked Sendable {
             let copy = try MemoryDB(path: snapshot.path)
             try copy.query("DROP TABLE IF EXISTS takeback")
             try copy.query("DROP TABLE IF EXISTS owed")
+            // No meaning vector leaves the phone (docs/MEANING.md): it is made again from the text, belongs to this
+            // app's encoder, and would grow the file they keep. The copy only; her live store keeps its vectors.
+            try copy.query("UPDATE facts SET vec = NULL")
             try copy.query("VACUUM")
             copy.close()
         }
@@ -1807,6 +1853,9 @@ public final class MemoryStore: @unchecked Sendable {
             // file's, as meta came in above; a re-key that fails takes the import back with it, and nothing has read
             // or written the rows in between (backfill and recall come after).
             try rekeyMarks()
+            // A file's meaning vectors are not taken in (an export blanks them; an older or hand-made file may not):
+            // they belong to the encoder that made them, and the phone makes its own again from the text.
+            try write("UPDATE main.facts SET vec = NULL WHERE vec IS NOT NULL")
             // Her caps, as her next turn and next fact would apply them (fable-review-core 20-2): a file made with
             // other caps does not leave her holding more than hers.
             try write("DELETE FROM turns WHERE id <= (SELECT MAX(id) FROM turns) - ?", [.int(Int64(keepTurns))])

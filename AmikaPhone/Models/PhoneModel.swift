@@ -118,6 +118,9 @@ final class PhoneModel {
     private(set) var persona: PersonaSummary = PhoneModel.loadPersona()
     private(set) var liteHistory: LiteHistory = PhoneModel.loadLiteHistory()
     private(set) var liteDraft = ""
+    /// What of the streamed Lite answer may be shown (AmikaCore LiteDraft): whole sentences through the same honesty
+    /// rule as the finished answer, so no sentence it drops is ever on screen.
+    @ObservationIgnored private var liteDrafting = LiteDraft(userText: "")
     /// Delete All is under way (easy setup: the Watch is not told "Ready" while the iPhone's stores go, review S4).
     /// Re-review note 2: while it runs, Quick Ideas from the Watch wait; one from before it is dropped.
     var isWipingAll: Bool { watchDoor.wiping }
@@ -1023,12 +1026,15 @@ extension PhoneModel {
         liteDraft = ""
         do {
             // D-65 on this path too (AmikaCore Honesty): Lite's model is not amika-brain, so the rule is applied here.
-            let earlier = liteHistory.userTexts(sessionId: sessionId)
-            let holds = Honesty.holdsReply(to: text, earlier: earlier)
+            // The turn's own verdict (turnVerdict above) is the crisis flag: as in the full brain's turn, a game they
+            // set up does not stand the every-turn backstop down on a flagged turn (Honesty.said's crisis).
+            let earlier = liteHistory.userTexts(sessionId: sessionId), crisis = screened?.kind == "crisis"
+            liteDrafting = LiteDraft(userText: text, earlier: earlier, crisis: crisis)  // held replies (Honesty.holdsReply) show nothing
             let raw = try await lite.reply(to: text, sessionId: sessionId, persona: persona, context: liteContext()) { [weak self] partial in
-                if !holds { self?.liteDraft = partial }
+                guard let self else { return }
+                liteDraft = liteDrafting.shown(for: partial)
             }
-            let answer = Honesty.said(raw, to: text, earlier: earlier)
+            let answer = Honesty.said(raw, to: text, earlier: earlier, crisis: crisis)
             liteDraft = ""
             guard !gone(id) else { return }  // 36-1: Lite's turn from before Delete All is not filed
             liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))

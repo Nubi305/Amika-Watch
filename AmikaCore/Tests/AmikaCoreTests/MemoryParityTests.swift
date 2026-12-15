@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import AmikaCore
 
@@ -73,6 +74,10 @@ struct MemoryParityTests {
             return "rows differ\n" + out.joined(separator: "\n")
         }
     }
+
+    /// Recorded recalls asked again with every fact proposed: how many, how many lines meaning added, and any that lost
+    /// a word row, a moment or the follow-up (none may).
+    static let proposals = Mutex<(calls: Int, added: Int, displaced: [String])>((0, 0, []))
 
     struct Tally {
         var compared = 0, rows = 0, returns = 0, functions = 0, embedSkipped = 0, notApplicable = 0, mismatches: [String] = []
@@ -199,9 +204,24 @@ struct MemoryParityTests {
         case "facts":
             return .array(try store.facts().map(json))
         case "recall":
-            return json(try store.recall(a.str("message") ?? "", skipRecent: a.int("skip_recent") ?? 12, maxFacts: a.int("max_facts") ?? 12,
-                                         maxMoments: a.int("max_moments") ?? 2, budgetTokens: a.int("budget_tokens"),
-                                         note: a.bool("note") ?? false, mark: a.bool("mark") ?? true))
+            // Meaning's proposals never displace (docs/MEANING.md, the wiring): every fact proposed, before the recorded
+            // call (mark false: nothing written), keeps each line, moment and follow-up the call itself gives.
+            let message = a.str("message") ?? "", skip = a.int("skip_recent") ?? 12, most = a.int("max_facts") ?? 12
+            let moments = a.int("max_moments") ?? 2, budget = a.int("budget_tokens"), note = a.bool("note") ?? false
+            let all = try store.facts().enumerated().map { MemoryProposal(key: $0.element.key, closeness: Float(($0.offset * 7919) % 101) / 100) }
+            let proposed = try store.recall(message, skipRecent: skip, maxFacts: most, maxMoments: moments, budgetTokens: budget,
+                                            note: note, mark: false, proposed: all)
+            let found = try store.recall(message, skipRecent: skip, maxFacts: most, maxMoments: moments, budgetTokens: budget,
+                                         note: note, mark: a.bool("mark") ?? true, proposed: [])  // none: memory.py's recall
+            Self.proposals.withLock {
+                $0.calls += 1
+                $0.added += proposed.facts.count - found.facts.count
+                let lost = found.facts.filter { !proposed.facts.contains($0) }
+                if !lost.isEmpty || proposed.moments != found.moments || proposed.followUp != found.followUp {
+                    $0.displaced.append("\(message.prefix(80)): lost \(lost.prefix(2))")
+                }
+            }
+            return json(found)
         case "counts":
             let c = try store.counts()
             return .object(["turns": .number(Double(c.turns)), "facts": .number(Double(c.facts))])
@@ -388,6 +408,9 @@ struct MemoryParityTests {
         let tally = try MemoryParityTests.run("brain")
         #expect(tally.compared > 1000)
         #expect(tally.mismatches.count == 0)
+        let p = Self.proposals.withLock { $0 }
+        print("MEMORY-PROPOSALS \(p.calls) recalls asked again with every fact proposed; \(p.added) lines added; \(p.displaced.count) displaced")
+        #expect(p.calls > 0 && p.displaced.isEmpty, "\(p.displaced.prefix(5))")
     }
 
     @Test("the week, follow-up and memory-long evals: every call and every row the same as memory.py")
@@ -395,5 +418,7 @@ struct MemoryParityTests {
         let tally = try MemoryParityTests.run("evals")
         #expect(tally.compared > 1000)
         #expect(tally.mismatches.count == 0)
+        let p = Self.proposals.withLock { $0 }
+        #expect(p.calls > 0 && p.displaced.isEmpty, "\(p.displaced.prefix(5))")
     }
 }

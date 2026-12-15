@@ -7,6 +7,9 @@ struct AmikaPhoneApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        #if DEBUG
+        UITestStart.apply()  // a UI test's named starting state, before anything below reads it (debug builds only)
+        #endif
         // Spec 22.1: activate WatchConnectivity on launch, before any UI.
         PhoneConnectivityManager.shared.activate()
         PhoneMemoryFiles.sweepAtLaunch()  // Keep her memory: no unsealed copy outlives a killed export or import

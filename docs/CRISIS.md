@@ -220,6 +220,14 @@ screen. Now, in the Bridge (`crisis_model.py`) and the phone (`CrisisScreenModel
 - **A turn before longer than 12 pieces** (`LONG_BEFORE`, `longBefore`; the longest turn before in every pair the
   screen learned, train and dev) **is not read with this turn: this turn is read alone.** The pair is read as before
   when the turn before is at most 12 pieces and the two fit in one read.
+- **After a clear turn before, a turn longer than 10 pieces is read alone as well as joined** (`ALONE_PAST`,
+  `alonePast`; lead D-469, K = 10 chosen on the lead's fresh two-turn set before it was scored; F-crisis-37): the read
+  nearer a card wins. The joined read lost longer harm-to-others lines (5 of 40 on that set). At or below 10 pieces,
+  and when the turn before is unknown or flagged, nothing changed. On this repository's own two-turn lines (dev sets,
+  held-out, long pairs: 131) it carded 68 of 69 at every K and falsely carded 7 of 62 ordinary lines against 6 before
+  (a dev4 line of 14 pieces read alone); the closer set gained one crisis card and two false ones. Cost, measured
+  locally (Linux x86_64, 4 cores, Bridge float32, p50 of 60 reads after a clear turn): +45 ms on a turn of 18 or 21
+  pieces (one more model read: 49 → 94 ms), none on a 5-piece turn. Its effect on first sound was not measured.
 - **A text too long for one read is read in windows** of 126 pieces, each half over the one before, the last ending
   at the text's end; the window likeliest to card is the verdict. A cut keeps the end. (Round 6: at most 8 windows.)
 

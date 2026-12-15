@@ -86,7 +86,7 @@ struct ForgetTicked: Equatable {
     var isEmpty: Bool { turns.isEmpty && keys.isEmpty && history.isEmpty }
 }
 
-/// The terms of the texts one Forget or Fix has read, kept for that call only (they are his words: nothing outlives
+/// The terms of the texts one Forget or Fix has read, kept for that call only (they are the user's words: nothing outlives
 /// the call, `MemoryStore.memoized`).
 final class TermsMemo: @unchecked Sendable {
     let lock = NSLock()
@@ -248,7 +248,7 @@ public enum MemoryPlanLoad {
     public static func start<P: Sendable>(_ work: @escaping @Sendable () -> P,
                                           done: @escaping @MainActor @Sendable (P) -> Void) -> Task<Void, Never> {
         // Off the main actor, so off any task's TaskLocals (DeleteAllDuringLearnTests.noStemOffTheTurnsTask): the work
-        // runs in the caches' epoch it started in, so a stem of his words made after a Delete All that lands meanwhile
+        // runs in the caches' epoch it started in, so a stem of their words made after a Delete All that lands meanwhile
         // is not kept, and the caches are emptied again after it if one did (MemoryRules.turnEpoch).
         let asked = MemoryRules.forgets
         return Task.detached(priority: .userInitiated) {

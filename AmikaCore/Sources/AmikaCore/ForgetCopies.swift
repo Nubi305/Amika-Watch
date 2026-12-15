@@ -3,7 +3,7 @@ import Foundation
 // memory-see: the copies of the person's words that wait for the Mac (the lead's inventory). A Forget takes the
 // turns it reached from them: by turn id, or by the words and time (MemoryForgotten.reaches).
 extension MemoryForgotten {
-    /// Whether a queued turn (his words, hers, its time as ISO 8601) is one this Forget took.
+    /// Whether a queued turn (their words, hers, its time as ISO 8601) is one this Forget took.
     /// One line of Chat (or a copy of it) that may carry its turn id: with one, it goes when its turn went or it says
     /// the fact, and words near the time no longer decide; with none, as `reaches(text:at:)`.
     public func reaches(turnId: String?, text: String, at: Double) -> Bool {

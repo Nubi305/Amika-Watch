@@ -208,6 +208,9 @@ final class ApprovalsWatchModel {
         ])
         jobs = JobsSummary(active: 3, needsYou: 1, current: Job(id: "j-ok", server: "hermes", task: "Book a table", state: .waiting,
                                                                 needsYou: true))
+        // With `-AmikaUITestNeedsYou` the cards have already left the screen: Home and the Needs you list are reached,
+        // and the list's approval item opens its card again (NeedsYouWatchUITests).
+        if NeedsYouWatchModel.uiTestSeeded { for a in queue.open { queue.markLeftScreen(a.id) } }
     }
 
     private var now: TimeInterval { Date().timeIntervalSince1970 }
