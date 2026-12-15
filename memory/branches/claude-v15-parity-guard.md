@@ -753,3 +753,25 @@ Measured on 856 recalls from tools/memory_vectors.py (not built, not pushed). Ve
 Tried `python -m pytest -q -x -p no:cacheprovider -n auto` in amika-brain with the venv python; it failed with `python -m pytest: error: unrecognized arguments: -n`. Run the plain form instead: `python -m pytest -q -p no:cacheprovider` (see F-tests-1901).
 
 <!-- librarian {"since":"2026-12-13","evidence":["b4967f56:L17981 agent","b4967f56:L17982 tool"],"by":["claude-code"]} -->
+
+## D-1440 F3 not built: a recall line with no event day keeps "He said:"
+Decision: F3 is not built. docs/KNOWN_ISSUES.md records it as measured, not built, with the measured fix's cost.
+Why: the lead's message, relaying phone-eval: only 3 of the week's 12 made-up-detail turns trace to such a line, and the fix would change 368 of 856 recall blocks, which needs a full character rerun.
+
+<!-- librarian {"since":"2026-12-15","evidence":["b4967f56:L18113 agent","b4967f56:L18164 agent","b4967f56:L18068 agent"],"by":["claude-code"]} -->
+
+## D-1441 MemoryStore learnFrom keeps the lead's strict Forget line and F's spokenOf line together
+Decision: in AmikaCore/Sources/AmikaCore/MemoryStore.swift the merge keeps the lead's forgetThread(at:turns: ForgetSpoken.isStrict(userText)) (unverified) line first, then F's `let spoken = try spokenOf(userText, at: at)` line, before settling.
+Why: both sides changed the same spot; the spokenOf call must run before settling because it reads the threads his words are about, and the lead's line decides whether transcript turns are taken.
+
+<!-- librarian {"since":"2026-12-15","evidence":["b4967f56:L18083 tool","b4967f56:L18090 agent"],"by":["claude-code"]} -->
+
+## F-merge-1400 Leftover conflict-marker check must match at line start
+A note that quotes the conflict markers as text makes a plain grep for `<<<<<<<` fail. Match only `^<<<<<<< `, `^=======` and `^>>>>>>> ` at line start. In the merge of origin/claude/epic-brown-wgr4lg (2130e1a1) into F + F2, memory/findings/merge.md quoted the markers and tripped the check (grep showed lines 167 to 189); the line-start match resolved it.
+
+<!-- librarian {"since":"2026-12-15","evidence":["b4967f56:L18099 agent","b4967f56:L18100 tool","b4967f56:L18103 agent","b4967f56:L18104 agent","b4967f56:L18109 tool"],"by":["claude-code"]} -->
+
+## F-tests-1408 After merging the lead, record_turns.py --check and the fixture diffs
+After the merge of origin/claude/epic-brown-wgr4lg (2130e1a1), `amika-brain/tools/record_turns.py --check` reported brain_turns.json was behind the Python brain; running it re-recorded 396 turns. Against F's last head only gate-offer_deed-10 changed (the car-MOT reply now drops "A nudge on Monday?", and recall count goes 21 to 22). Against the lead's code 110 recorded conversations differ, mostly the gate-* cases (gate-held_deed, gate-held_question, gate-self_question, gate-offer_deed, gate-held_why, gate-self_night, gate-trip, gate-backstop-0 to 3) and week.
+
+<!-- librarian {"since":"2026-12-15","evidence":["b4967f56:L18125 agent","b4967f56:L18129 agent","b4967f56:L18130 tool","b4967f56:L18142 tool","b4967f56:L18146 tool"],"by":["claude-code"]} -->
