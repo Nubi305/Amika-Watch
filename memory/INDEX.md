@@ -58,7 +58,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
-- `decisions.md`: 1169 decisions
+- `decisions.md`: 1170 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1228,6 +1228,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-586 LAB check 16 numbering after the watch-real and ways-in merge
   - D-587 Parity-guard round 21 merges at a0a5daf0 as an exception to the lead's bar
   - D-588 Lead does not dispatch a Compile for a worker whose session refused the dispatch
+  - D-589 Forget and fix by meaning use the crisis screen's on-device encoder, not words only
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1607,7 +1608,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
   - F-character-81 She dodges complaints in her persona, on both the Mac and the phone
-- `findings/ci.md`: 285 findings
+- `findings/ci.md`: 286 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1893,6 +1894,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-183 Bridge hung-voice test is load-sensitive after crisis round 7
   - F-ci-184 Cold simulator fails the first KeepMemory launch
   - F-ci-185 Notices test pinned the crisis screen's file name
+  - F-ci-186 A test that dated its turns and used the real clock failed eight days later (unsure)
 - `findings/crisis.md`: 84 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -2596,7 +2598,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-meaning-2507 The crisis card hook and gate.screen cannot wait on each other
   - F-phone-meaning-2508 The vec column already exists in MemoryStore: from d3d03b4, not from phone-meaning
   - F-phone-meaning-1600 No meaning vectors are written yet: saveVectors has no caller
-- `findings/phone-memory.md`: 9 findings
+- `findings/phone-memory.md`: 10 findings
   - F-phone-memory-17700 MemoryStore.learn: an unchanged rewrite moves a fact's time with no fact_history row
   - F-phone-memory-63900 Irregular past forms reach their verb only through a hand table; 'grew' was missing
   - F-phone-memory-63901 Protection tests shared NotificationCenter.default and flaked in parallel
@@ -2606,6 +2608,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-memory-63905 Called-off and moved threads keep different times in MemoryStore
   - F-phone-memory-63906 Recall wall-clock p95 on a loaded Linux container goes past 20 ms while CPU time does not
   - F-phone-memory-01 A prompt change to stop other people's facts being filed as the user's did not work; a rule-based filter does better on
+  - F-phone-memory-02 The app's on-device encoder can rebuild the base encoder from the phone's file
 - `findings/phone-mind.md`: 2 findings
   - F-phone-mind-80401 Learn call in a side sequence on the M1 proxy: read tokens equal, peak RSS 1.0504x (bar 1.05x missed by 1.24 MB)
   - F-phone-mind-80402 Learn call in a side context of its own (Linux preview): her replies and reads equal today's, peak RSS 1.031x vs 1.040x
@@ -2761,7 +2764,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-26804 Moving a store call into a helper fails DeleteAllTests
   - F-tests-06 The Pocket eviction test read the real clock, so a full run fell back to Lite
   - F-tests-07 art timing test failed once under gate load, passes alone
-- `findings/tools.md`: 149 findings
+- `findings/tools.md`: 150 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2911,6 +2914,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-80 The notes tool's sync --allow-deletions applied deletions it had been holding, archiving D-188..D-191
   - F-tools-81 git rev-parse --short takes one revision; two revisions fail
   - F-tools-82 A background Swift release run of the crisis sets was killed at 10 minutes
+  - F-tools-83 faketime needs --exclude-monotonic for a shifted-clock test run
 - `findings/ui-audit.md`: 4 findings
   - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
   - F-ui-audit-01 iPhone Dynamic Type audits fail on Form and List rows after the design restyle; the icon theory was wrong

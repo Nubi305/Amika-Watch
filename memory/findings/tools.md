@@ -855,3 +855,8 @@ Running `node .context-librarian/cli.mjs sync --allow-deletions` after removing 
 A background swift test -c release run over the four crisis blind sets printed [killed] after the background limit of 10 minutes, before any set ran. Rerun with a one-hour timeout (3600000 ms) and the sets all finished. Use a long timeout for release builds of the Swift tests.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L43329 tool","ca86516d:L43340 agent","ca86516d:L43341 agent","ca86516d:L43496 tool"],"by":["claude-code"]} -->
+
+## F-tools-83 faketime needs --exclude-monotonic for a shifted-clock test run
+`faketime -f "+60d" swift test --skip-build` (from AmikaCore/, PATH=/opt/swift/usr/bin:$PATH) stuck at `[0/1] Planning build` with no output. `faketime --exclude-monotonic -f "+60d" swift test --skip-build` ran the suite: about 2,783 tests printed as passed before it was stopped; `staleStagedFilesAreDiscardedAndFreshOnesKept` (ArtPackTests.swift:262) failed on the tool's own file-time faking.
+
+<!-- librarian {"since":"2026-12-12","evidence":["ca86516d:L51070 agent","ca86516d:L51073 tool","ca86516d:L51088 tool","ca86516d:L51125 tool","ca86516d:L51136 tool"],"by":["claude-code"]} -->

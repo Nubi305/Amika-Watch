@@ -48,3 +48,8 @@ On a 4-core Linux container, release build, 10,000 facts and 5,000 turns, 7 pass
 A prompt change meant to stop other people's facts being filed as the user's gave 11 per seed against a bar of 3, so it stays out. A rule-based filter, replayed on recorded runs, gets 1-2 per seed. It has not yet been run live.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L36534 agent","ca86516d:L36865 agent"],"by":["claude-code"]} -->
+
+## F-phone-memory-02 The app's on-device encoder can rebuild the base encoder from the phone's file
+The crisis screen's on-device encoder (bge-small base, low-rank adapters) can be recovered from what the phone's file holds (adapter merged, fp16) plus 2,654,208 bytes of low-rank factors (rank 16): recovered vs base cosine min 1.000000, mean 1.000000. Probe: amika-watch-bridge/tools/meaning_probe.py on amika-watch-bridge/tests/data/meaning_set1.json (40 groups, 300 unrelated rows, stranger-written, committed 2a1a0236). Probe numbers were not visible in the transcript; they are not recorded here.
+
+<!-- librarian {"since":"2026-12-12","evidence":["ca86516d:L51604 tool","ca86516d:L51623 tool","ca86516d:L51659 tool"],"by":["claude-code"]} -->

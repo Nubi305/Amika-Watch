@@ -1531,3 +1531,9 @@ The first launch on a cold simulator failed with 'Failed to get launch progress'
 test_notices_coverage.py asserted the exact name crisis-screen-5c38ec7c-3ad3fbaa-fp16, which round 7's routed file (crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16) changed; test_what_it_looks_for_in_this_repo failed in gate full48. Fixed in f2bd43ef: the test looks for the family name crisis-screen-5c38ec7c- so the next round's file name does not break it.
 
 <!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L48611 tool","ca86516d:L48624 tool","ca86516d:L48625 agent","ca86516d:L48669 agent"],"by":["claude-code"]} -->
+
+## F-ci-186 A test that dated its turns and used the real clock failed eight days later
+PhoneTurnOutboxTests dated its turns 2026-12-02 and called append and restore with the default clock. The outbox drops a turn older than seven days, so the test failed on 2026-12-12: `boundedDedupedAndKeepsItsOrderThroughAFailedUpload` at BrainChoiceTests.swift:268:9 (gate full59 exit 1, one test). Fixed in e57f47fa by giving the tests their own clock. Rule R-024 already says tests pass fixed times; this one passed a fixed turn date but not a fixed clock.
+Unsure (self-check): The title says the test failed eight days after its turns were dated, but the turns were dated 2026-12-02 and the failing gate ran on 2026-12-12, which is about ten days later. The transcript: "recorded an issue at BrainChoiceTests.swift:268:9" (L50828).
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["ca86516d:L50828 tool","ca86516d:L50895 agent","ca86516d:L50906 tool","ca86516d:L50968 tool"],"by":["claude-code"]} -->

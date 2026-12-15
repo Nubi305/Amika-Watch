@@ -8165,7 +8165,7 @@ Decision: round 21 (a0a5daf0 = 4d019cb8 + title fix f46fadca + 38f04454) merges 
 Why: the counts that improve are false memories (traps filed as theirs 9 to 3 of 10; another's like onto them 3 to 0 of 13; 6 to 3 of 15 with the model in the loop); the count that worsens is a like they can say again (27 of 30 kept on the fresh set). The lead called it an exception to its own bar.
 Rejected: not stated beyond the above.
 
-<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L50475 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-07","updated":"2026-12-15","evidence":["ca86516d:L50475 agent"],"by":["claude-code","person"]} -->
 
 ## D-588 Lead does not dispatch a Compile for a worker whose session refused the dispatch
 Decision: if a worker's permission check refused a Compile dispatch, the lead does not dispatch it for that worker; the worker's user must approve the dispatch in its own session. The sha then gets its Mac check from the lead's own Compile after the merge.
@@ -8173,3 +8173,8 @@ Why: the lead's permission arrangement is the user's to give in each session (wa
 Rejected: dispatching for the worker anyway.
 
 <!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L50520 agent","ca86516d:L50133 agent"],"by":["claude-code"]} -->
+
+## D-589 Forget and fix by meaning use the crisis screen's on-device encoder, not words only
+Decision: the phone's memory sheet matches reworded facts with the on-device encoder already in the app (bge-small with its adapters), scored alongside the words. Why: the words-only sheet still missed reworded facts: Forget left the value in 20 of 30 on the reviewer's third fresh set (memory-see round 3, d4803660), so 'a different matching approach' was chosen. Rejected: a words-only sheet (memory-see round 3), and a second model download (the encoder is already in the app, so no new download size).
+
+<!-- librarian {"since":"2026-12-12","evidence":["ca86516d:L51431 agent","ca86516d:L51558 agent","ca86516d:L51603 agent","ca86516d:L51622 agent","ca86516d:L51673 agent"],"by":["claude-code"]} -->
