@@ -36,17 +36,51 @@ enum AuditRules {
         // and button's frame now, to print beside the frame the audit names (AUDIT-EVIDENCE-SHIFT).
         flag.framesAtEvidence = [:]
         // Text fields and views too (run 47457820967: the thread's empty Reply field grew during the audit).
-        let recorded = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
-            + app.textFields.allElementsBoundByIndex + app.textViews.allElementsBoundByIndex
-        for item in recorded where item.exists {
-            let label = item.label
-            if !label.isEmpty, flag.framesAtEvidence[label] == nil { flag.framesAtEvidence[label] = item.frame }
-        }
+        // From one snapshot (Compile 49632014130: 4.4 to 23.7 s per audit pass here on frame queries, one per
+        // element), the same content as the queries (AuditRulesEvidenceUITests holds the two equal on one screen);
+        // the queries stay as the fallback when the snapshot fails.
+        flag.framesAtEvidence = evidenceFramesFromSnapshot(app) ?? evidenceFramesFromQueries(app)
         flag.evidenceAt = Date()
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "audit-\(name)"
         shot.lifetime = .keepAlways
         return shot
+    }
+
+    /// evidence's frames, label -> frame, as the queries read them: every static text, then button, text field and
+    /// text view, each in tree order, the first of a label kept, empty labels left out.
+    static func evidenceFramesFromQueries(_ app: XCUIApplication) -> [String: CGRect] {
+        var out: [String: CGRect] = [:]
+        let recorded = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+            + app.textFields.allElementsBoundByIndex + app.textViews.allElementsBoundByIndex
+        for item in recorded where item.exists {
+            let label = item.label
+            if !label.isEmpty, out[label] == nil { out[label] = item.frame }
+        }
+        return out
+    }
+
+    /// The same from one snapshot: same types, same order, same rule; nil when the snapshot fails. Label and frame
+    /// are the only fields kept, and both are on every snapshot node.
+    static func evidenceFramesFromSnapshot(_ app: XCUIApplication) -> [String: CGRect]? {
+        MainActor.assumeIsolated { evidenceFramesOnMain(app) }
+    }
+    @MainActor
+    private static func evidenceFramesOnMain(_ app: XCUIApplication) -> [String: CGRect]? {
+        guard let root = try? app.snapshot() else { return nil }
+        var ordered: [(type: XCUIElement.ElementType, label: String, frame: CGRect)] = []
+        var stack = [root]
+        while let node = stack.popLast() {
+            ordered.append((node.elementType, node.label, node.frame))
+            stack.append(contentsOf: node.children.reversed())  // tree order, as the queries walk it
+        }
+        var out: [String: CGRect] = [:]
+        for type in [XCUIElement.ElementType.staticText, .button, .textField, .textView] {
+            for node in ordered where node.type == type && !node.label.isEmpty && out[node.label] == nil {
+                out[node.label] = node.frame
+            }
+        }
+        return out
     }
 
     /// Set by `handle` when an issue comes with no element (frame zero): Settings and Debug "Contrast failed",
