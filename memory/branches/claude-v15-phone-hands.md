@@ -429,12 +429,12 @@ DeleteAllDuringLearnTests.swift:113 ('On her mind's governor: Delete All mid-cal
 <!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10117 agent","812182fb:L10225 tool"],"by":["claude-code"]} -->
 
 ## D-26840 Ask-back reader is a separate function, not part of the reminder answer
-Decision: the ask-back reader is a new function (reminders.ask_back in the Bridge; HandsReminder askBack in AmikaCore, file HandsAskBack.swift). reminders.answer() and every reminder row are unchanged, and 'ask me ...' sentences return nothing from the reminder reader.
+Decision: the ask-back reader is a new function (reminders.ask_back in the Bridge; HandsReminder askBack in AmikaCore, file HandsAskBack.swift). reminders.answer() and every reminder row are unchanged, and 'ask me ...' sentences return nothing from the reminder reader. Pushed as 41d2e304 on claude/v15-phone-hands (code 3f9e270c). Nothing answers or books an ask-back yet; speaks-first is the first to call it. Known limits (KNOWN_ISSUES): 'ask me after my appointment' with no day or time is not read; 'at 5 tomorrow' is read as 5am, as reminders already do.
 Why: the Mac's chat would otherwise start answering 'ask me ...' sentences itself instead of her brain.
 Rejected: not stated.
 Why: several points of the lead's contract did not fit as written, so the agent sent them to the lead before building; nothing back from the lead changed the separate-function plan.
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["812182fb:L10526 agent","812182fb:L10708 agent","812182fb:L10525 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-15","evidence":["812182fb:L10526 agent","812182fb:L10708 agent","812182fb:L10525 agent","812182fb:L10748 agent","812182fb:L10752 agent"],"by":["claude-code"]} -->
 
 ## F-hands-26802 ask_back read 'at 10 9' as 10pm with the thing '9 how it went'
 Tried: the first ask_back reader on 'ask me at 10 9 how it went' returned `Okay. I'll ask you at 10pm 9 how it went.` (kind 'ask_back', thing '9 how it went'), so the set's cannot row failed. Fixed by adding _ASK_UNREADABLE in bridge/reminders.py and HandsReminder.unreadable (AmikaCore): minutes she cannot read now give the cannot line. After the fix ask_back returns `I can't set that check-in yet.`, and the 1358 ask-back vectors agree in both languages.
@@ -445,3 +445,10 @@ Tried: the first ask_back reader on 'ask me at 10 9 how it went' returned `Okay.
 Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-hands gave `CONFLICT (add/add): Merge conflict in memory/REPORT.md`. Resolved by taking the lead's copy (git checkout --theirs), since the notes tool regenerates REPORT.md. Merge commit 89c0c0ad.
 
 <!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10492 tool","812182fb:L10497 agent","812182fb:L10502 tool"],"by":["claude-code"]} -->
+
+## F-phone-hands-26802 A reminder time with no am/pm: the next matching clock time; with a day it has no rule and 12 books midnight
+With no day, 'remind me at N to stretch' books the next N o'clock, am or pm, whichever is first after now (New York: at 00:30, 1 gives 01:00; at 13:05, 1 gives 01:00 the next day; at 17:40, 3 gives 03:00 the next day). Python and Swift agree.
+With a day and no am/pm the rule cannot apply: 'remind me at 5 tomorrow' books 5am, and 'remind me at 12 tomorrow to call' books 2026-12-02T00:00:00-05:00 (asked at 2026-12-01T13:05 New York); 'remind me on friday at 12 to call' books 2026-12-04T00:00:00-05:00.
+The lead's proposed rule (with a day and no am/pm, 1 to 7 is pm and 8 to 11 is am) would change 28 of 1680 vector rows, from two sentences: 'remind me next Friday at 7 to call Sam' (07:00 to 19:00) and 'remind me at 6 05 tomorrow to water the tomatoes' (06:05 to 18:05). None of the 214 reminder sentences in the Swift tests change. In a probe with the rule patched, tests/test_hands_vectors.py::test_the_iphones_hands_vectors_are_current failed (1 failed, 304 passed). Not written; the lead decides.
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L10795 tool","812182fb:L10806 tool","812182fb:L10811 agent"],"by":["claude-code"]} -->
