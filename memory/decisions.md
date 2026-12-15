@@ -8200,3 +8200,17 @@ Why: the lead's words: 'The numbers I report for round 5 are its numbers, not th
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-12","evidence":["ca86516d:L54388 agent","ca86516d:L54389 agent"],"by":["claude-code"]} -->
+
+## D-593 56A-2 (f914c363) reverted and closed; after-can't v3 closed
+Decision: the true-word branch reverts 56A-2 and does not ship it; after-can't v3 is closed and A2 stays as it is.
+Why: the core reviewer's blind round found one class (a false claim not said as a deed word, carrying a word of what she was given) went from 6 to 22 of 24 standing after the change, a harm the gate does not allow; the second harm miss in the after-can't shape closed the line.
+Rejected: keeping 56A-2 with a longer word list.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L58643 agent","ca86516d:L58849 agent"],"by":["claude-code"]} -->
+
+## D-594 easy-setup place times over 20 s accepted with the cause named as distance
+Decision: the easy-setup place times over 20 s (35.7, 38.8, 22.9, 33.3 s) are closed as distance, not a tolerance: 120 to 960 pt at no more than 300 pt a drag, about 2.6 s a drag plus 2 s of quiet, and a 6 s first wait after a reveal. If a nightly shows either split over 550 s twice, the whole-distance drag becomes a ticket.
+Why: the Light test's split halves ran 385 s and 497 s against 863 s before, and the lead accepted the measured cause over another test-only sha.
+Rejected: a further one-snapshot wait change with a 2 s quiet as the bar's fix.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L58671 agent","ca86516d:L59016 agent"],"by":["claude-code"]} -->

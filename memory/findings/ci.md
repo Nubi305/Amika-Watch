@@ -1537,3 +1537,23 @@ PhoneTurnOutboxTests dated its turns 2026-12-02 and called append and restore wi
 Unsure (self-check): The title says the test failed eight days after its turns were dated, but the turns were dated 2026-12-02 and the failing gate ran on 2026-12-12, which is about ten days later. The transcript: "recorded an issue at BrainChoiceTests.swift:268:9" (L50828).
 
 <!-- librarian {"since":"2026-12-12","updated":"2026-12-12","evidence":["ca86516d:L50828 tool","ca86516d:L50895 agent","ca86516d:L50906 tool","ca86516d:L50968 tool"],"by":["claude-code"]} -->
+
+## F-ci-187 ipa.yml cancels an in-progress IPA run on the same branch
+The ipa.yml workflow has concurrency group `ipa-${{ github.ref }}` with cancel-in-progress: true. A new dispatch on the same branch cancels the run already going. Dispatch it once per head, after the previous one has finished.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L57132 tool"],"by":["claude-code"]} -->
+
+## F-ci-188 Compile and IPA dispatch through gh api works
+`gh api -X POST repos/nubi305/amika-watch/actions/workflows/compile.yml/dispatches -f ref=<branch>` and the same call on `ipa.yml` return a queued run (checked: Compile 49059247519 on claude/v15-easy-setup, IPA 49056610660 on claude/epic-brown-wgr4lg). The run id is read from the runs API after about 10 s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L57135 agent","ca86516d:L57136 tool","ca86516d:L57417 agent","ca86516d:L57419 tool"],"by":["claude-code"]} -->
+
+## F-ci-189 Lead Mac Swift test run on macOS takes about 164 s for 2891 tests
+Lead Compile 49059129551 on 6ffbdf2a (true-word A2 and B): core-mac ran 2891 tests in 524 suites in 163.96 s, and apple passed. A worker's debug-build run of the same tests on fbad1f53 (Compile 49059212581) stalled at 402 s, with every test taking 199 to 241 s, so compare run times against this one.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L57612 agent","ca86516d:L57742 tool","ca86516d:L57716 tool"],"by":["claude-code"]} -->
+
+## F-ci-190 Mac test times vary between lead runs; compare against a same-hour lead run
+Lead Compile 49065037968 on 938148d7 (started 04:07 UTC) ran core-mac in 190.1 s for 2908 tests; the lead's earlier run had taken 164.0 s. A worker's time bar set against the 164 s figure missed by 52.9 s, and the bar was accepted with no third Compile. The lead alone moves about 26 s between runs, so a core-mac time bar must be read against a lead run of the same hour.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L58464 tool","ca86516d:L58468 tool","ca86516d:L58471 agent"],"by":["claude-code"]} -->

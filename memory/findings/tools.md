@@ -865,3 +865,8 @@ A background swift test -c release run over the four crisis blind sets printed [
 After the update to 0.2.0+ef00e06530 (2026-12-13), `doctor` reported the last librarian run as 2026-12-05 14:13, with no librarian jobs and 0 model calls in the last 7 days. `brief` still lists 'Waiting on' items from 2-3 December that were settled long ago (T-032, T-063, T-030, T-026, T-087). Notes saved by hand are current. Flagged to the tool as wrong_note.
 
 <!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L55613 agent","ca86516d:L55614 tool","ca86516d:L55628 agent","ca86516d:L55684 agent","ca86516d:L55685 tool"],"by":["claude-code"]} -->
+
+## F-tools-85 Notes merged from a worker branch can add a rule that duplicates an existing one
+R-23600 (a restatement of the lead's test-wait rule, from crisis-reach's branch) duplicates R-48000 (from phone-eval's branch). The content was right; the duplicate is the problem. Flagged with the notes tool and removed. Check a worker's new rule against the existing rules before filing it.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L58771 tool","ca86516d:L58780 agent"],"by":["claude-code"]} -->

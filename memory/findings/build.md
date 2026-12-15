@@ -1186,3 +1186,8 @@ Under `swift test` on a Mac, givenNamesURL() looked only in Bundle.main and the 
 After round 32, TurnDoor.Screened.of takes modelRead:, and ways-in's IntentDoorTests still called it with screen and backstop only, so the Swift test target did not compile. Fixed in 72c4641d and then ad163311 (ways-in's own version): the tests name modelRead. swift test --filter "IntentDoor|AmikaLink" ran 24 tests in 3 suites, exit 0.
 
 <!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L48491 tool","ca86516d:L48494 tool","ca86516d:L48498 agent","ca86516d:L48504 tool","ca86516d:L48507 agent"],"by":["claude-code"]} -->
+
+## F-build-130 Full gate check_all.sh takes about 9 to 10 minutes on the lead
+`bash .github/scripts/check_all.sh` on the lead: the Python part is about 350 s (Bridge 3704 tests), the Swift AmikaCore part is about 110 s (2886 to 2904 tests in 523 to 525 suites). It ends with `ALL PASSED` and `exit=0` in its log. Run one gate at a time to a fresh log.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L57066 tool","ca86516d:L57109 tool","ca86516d:L57636 tool"],"by":["claude-code"]} -->
