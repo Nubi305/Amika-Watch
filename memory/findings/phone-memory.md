@@ -33,3 +33,13 @@ MemoryRules.keyFor hashes the stems of the text, so repeated identical sentences
 Import of a memory with 2,000 facts, 5,000 turns and 60 threads, all keys old, Linux debug build. Before the index: 0.62 s with no fact history; 6.21 s with 20 history rows per fact. After parity-guard's index on fact_history(key) (merged as b9ba322f): 1.09–1.72 s with no history; 2.07–2.53 s with 20 history rows. iPhone not measured.
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5322 tool","2b5c70e6:L5686 tool","2b5c70e6:L5691 tool","2b5c70e6:L5739 agent"],"by":["claude-code"]} -->
+
+## F-phone-memory-63905 Called-off and moved threads keep different times in MemoryStore
+In AmikaCore/Sources/AmikaCore/MemoryStore.swift a later message that calls off a thread writes its time to `replaced_at` on the fact_history row and to `settled_at` on the thread, which is marked settled. A move changes the history row's time but not the thread's; the threads table has no column for when a thread was moved. The said-row written by the same message carries the same `at` as the changed rows; the only link between them is that equal time, not a key or id. Answered to the lead for memory-see's D-473 question.
+
+<!-- librarian {"since":"2026-12-15","evidence":["2b5c70e6:L7627 tool","2b5c70e6:L7636 tool","2b5c70e6:L7639 agent","2b5c70e6:L7645 agent"],"by":["claude-code"]} -->
+
+## F-phone-memory-63906 Recall wall-clock p95 on a loaded Linux container goes past 20 ms while CPU time does not
+On a 4-core Linux container, release build, 10,000 facts and 5,000 turns, 7 passes each: quiet wall p95 9.8 to 15.0 ms, CPU 9.7 to 13.8 ms; with 4 busy loops wall 17.7 to 23.0 ms, CPU 9.9 to 12.8 ms; with 8 busy loops wall 25.0 to 32.1 ms, CPU 10.8 to 12.9 ms. Measured with a temporary probe (not committed). Wall-clock timing fails the 20 ms bar on a busy runner; CPU time does not move with load.
+
+<!-- librarian {"since":"2026-12-15","evidence":["2b5c70e6:L7732 tool","2b5c70e6:L7742 tool","2b5c70e6:L7770 agent"],"by":["claude-code"]} -->
