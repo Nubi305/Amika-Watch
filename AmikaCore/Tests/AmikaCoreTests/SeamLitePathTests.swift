@@ -116,7 +116,7 @@ struct SeamLitePathTests {
     @Test func theiPhoneCallsTheseRulesOnItsLitePath() throws {
         let source = try Self.phoneModel()
         let lite = try Self.body(of: "liteText", in: source)
-        #expect(lite.contains("Honesty.said(") && lite.contains("Honesty.holdsReply("), "D-65 is not applied to a Lite reply")
+        #expect(lite.contains("Honesty.said(") && lite.contains("LiteDraft(userText: text, earlier: earlier, crisis: crisis)"), "D-65 is not applied to a Lite reply")
         let relay = try Self.body(of: "relay", in: source)
         #expect(relay.contains("TurnOrigin(sessionId: sessionId)") && relay.contains("origin.repliesToWatch"),
                 "a reply made on the iPhone does not know where the turn came from")

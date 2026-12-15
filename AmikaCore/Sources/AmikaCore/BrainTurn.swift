@@ -173,6 +173,28 @@ public final class BrainSession {
         return .cut
     }
 
+    /// memory-see round 4d (the lead): a spoken Forget's closed line is what she said. Her history and her memory keep
+    /// it as her reply, through the same path as a Stop (`memory.cut`), and the reply she did not say is kept nowhere: it
+    /// could name the very thing just forgotten and come back in her next prompt.
+    public func said(_ turnId: String, instead reply: String) {
+        guard let i = history.lastIndex(where: { $0.turnId == turnId }) else { return }
+        var turn = history[i]
+        turn.reply = reply
+        turn.raw = BrainReply.tagged([BrainSegment(reply, "casual_smile")])
+        turn.sent = nil
+        history[i] = turn
+        memory.cut(turnId, reply: turn.reply, raw: turn.raw)
+    }
+
+    /// memory-see: a Forget took these turns, or turns holding these words (MemoryForgotten.reaches): her history
+    /// loses them, so the next prompt cannot bring a forgotten thing back in the same talk.
+    public func forget(_ gone: MemoryForgotten) {
+        history.removeAll { turn in
+            gone.turnIds.contains(turn.turnId) || gone.needles.matches(turn.text) || gone.needles.matches(turn.reply)
+                || gone.needles.matches(turn.sent ?? "")
+        }
+    }
+
     /// The words of her first sentence in turn `turnId` (0 when she has none): what a Stop from a Watch that sends no
     /// count keeps (round 10; an older Watch build).
     public func firstSentenceWords(_ turnId: String) -> Int {

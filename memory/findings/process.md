@@ -15,11 +15,6 @@ Three send_message notifications from the lead, queued at 00:59, 01:07 and 01:20
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11752 tool","169e526f:L11769 agent"],"by":["claude-code"]} -->
 
 ## F-process-23601 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
-On 2026-12-13 the merge of the lead's ce1639ba (2e29eda1) was pushed as b19aa238 although check_all.sh had exited 1 (AmikaCore swift test crashed: glibc malloc assertion, signal 6). The push ran in a command that printed the gate's exit file and then pushed regardless. Read the exit code before any push; chain the push with && on 'grep -q "^exit 0"' or push in a separate step.
+On 2026-12-13 the merge of the lead's ce1639ba (2e29eda1) was pushed as b19aa238 although check_all.sh had exited 1 (AmikaCore swift test crashed: glibc malloc assertion, signal 6). The push ran in a command that printed the gate's exit file and then pushed regardless. Read the exit code in its own step before any push, and push only with `grep -q '^exit 0' <exit file> && git push`, so the push cannot run after a failed gate.
 
-<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
-
-## F-process-23602 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
-On 2026-12-13 the merge of the lead's ce1639ba (2e29eda1) was pushed as b19aa238 although check_all.sh had exited 1. The push ran in the same command that printed the gate's exit file, joined with ';' not '&&'. Read the exit code in its own step before any push, and push only after it reads 0.
-
-<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12692 tool","169e526f:L12695 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":[],"by":["agent","claude-code"]} -->

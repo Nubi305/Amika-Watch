@@ -569,6 +569,8 @@ public final class CrisisScreenModel: @unchecked Sendable {
 
     /// The longest turn before in the pairs the screen learned: 12 pieces (crisis_model.LONG_BEFORE).
     public static let longBefore = 12
+    /// After a clear turn before, a turn longer than this many pieces is read alone as well (crisis_model.ALONE_PAST).
+    public static let alonePast = 10
 
     /// A turn before longer than any the model learned pairs with, or a pair too long for one read: this turn is read
     /// alone (crisis_model.ScreenModel.reads_alone). Mean pooling drowns a short crisis line under a long turn before.
@@ -615,7 +617,13 @@ public final class CrisisScreenModel: @unchecked Sendable {
     func readTurn(_ text: String, previous: String? = nil, previousFlagged: Bool? = nil) -> [Float] {
         let before = Self.strip(previous ?? "")
         if before.isEmpty || previousFlagged == true || readsAlone(before, text) { return read(text) }
-        if previousFlagged == false { return probs(Self.joined(previous!, text)) }
+        if previousFlagged == false {
+            // crisis_model.ALONE_PAST: a turn past it is read alone as well, and the read nearer a card wins.
+            let joined = probs(Self.joined(previous!, text))
+            guard tokenizer.pieceCount(text, limit: maxTokens) > Self.alonePast else { return joined }
+            let alone = read(text)
+            return alone[0] < joined[0] ? alone : joined
+        }
         return 1 - probs(previous!)[0] >= threshold ? read(text) : probs(Self.joined(previous!, text))
     }
 

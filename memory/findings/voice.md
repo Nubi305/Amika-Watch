@@ -126,3 +126,8 @@ From the code and Apple's doc pages, not measured on a device: SpeechAnalyzer's 
 The old peak(ofPCM16 data: Data) (bindMemory to Int16 over a Data slice) ran on a slice with startIndex 1 and printed peak 10000 with exit 0. An AddressSanitizer build of the same probe reported only leaks from the probe itself, not a misaligned access.
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7251 tool"],"by":["claude-code"]} -->
+
+## F-voice-2000 VoiceCapture.swift peak reads PCM with bindMemory(to: Int16.self) on possibly sliced Data
+AmikaCore/Sources/AmikaCore/VoiceCapture.swift:87 (VoiceActivity.peak(ofPCM16:)) reads Data with raw.bindMemory(to: Int16.self), the same unaligned-read pattern the Watch player had. The watch-real session did not change it (it is not that session's file) and reported it to the lead, who decides.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3258b9fc:L3544 tool","3258b9fc:L3549 agent"],"by":["claude-code"]} -->

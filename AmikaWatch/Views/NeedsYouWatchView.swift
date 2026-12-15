@@ -15,6 +15,22 @@ final class NeedsYouWatchModel {
     private(set) var items: [NeedsYouWristItem] = []
     private(set) var count = 0
 
+    /// `-AmikaUITestNeedsYou` (with `-AmikaUITestApprovals`, whose seeded approvals the approval item reopens): one
+    /// item of each kind, made up, no iPhone (NeedsYouWatchUITests). Never in a normal launch.
+    static let uiTestSeeded = ProcessInfo.processInfo.arguments.contains("-AmikaUITestNeedsYou")
+
+    private init() {
+        guard Self.uiTestSeeded else { return }
+        items = [
+            NeedsYouWristItem(id: "didNotKnow:ui-t2", kind: .didNotKnow, title: "What's my sister's dog called?"),
+            NeedsYouWristItem(id: "couldNot:ui-t1", kind: .couldNot, title: "Remind me to call Pim"),
+            NeedsYouWristItem(id: "reminder:ui-b1:1", kind: .reminderFired, title: "Water the made-up fern"),
+            NeedsYouWristItem(id: "approval:oc-ui1", kind: .approval, title: "Let Amika run gmail send_email?",
+                              detail: "to: sam@example.com, body: 7 works for me."),
+        ]
+        count = items.count
+    }
+
     // MARK: - incoming (WatchViewModel.handle)
 
     func handle(_ message: NeedsYouMessage) {
@@ -26,7 +42,7 @@ final class NeedsYouWatchModel {
     /// Asks the iPhone for the list (when the Watch's list appears), only while it is reachable: a request queued
     /// for later has nothing to add.
     func refresh() {
-        guard WatchConnectivityManager.shared.isReachable else { return }
+        guard !Self.uiTestSeeded, WatchConnectivityManager.shared.isReachable else { return }
         WatchConnectivityManager.shared.send(.needsYou(.request(id: UUID().uuidString, timestamp: Date().timeIntervalSince1970))) { _ in }
     }
 
@@ -95,6 +111,8 @@ struct NeedsYouWatchList: View {
                             .accessibilityIdentifier("\(answer.key)-\(item.id)")
                     }
                 }
+                .accessibilityElement(children: .contain)  // its answers stay buttons of their own
+                .accessibilityIdentifier("needsYouWatch-\(item.kind.rawValue)")
             }
         }
         .navigationTitle("Needs you")
