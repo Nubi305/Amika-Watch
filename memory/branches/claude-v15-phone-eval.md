@@ -5421,3 +5421,11 @@ Decision: the re-read of phone-hands cbe00854 is judged on the lead's bars: thin
 Set: private, `/tmp/claude-0/s/718606403280/scratchpad/ab3/set.json`. Clock Wed 2026-12-16 20:00 America/Chicago. It has 4 orders (a day plus a bare 6 or 7), 30 answer turns with an expected wall time, 20 look-alikes (2 of them new orders with their own expected times) and 5 flagged rows. Runners sit in the same folder: run/ (Swift: HandsReminder.answer, askBack, CrisisBackstop.matches) and run_py.py (reminders.answer, ask_back, words_flag; pass now=). Lead a5816a20 reads each turn alone. Every order gets the morning-or-evening line (55/55). Answers book 0/30. Look-alikes: 18 book nothing, and the 2 new orders book their own times. Flagged: 0 booked; the phrase backstop flags 4/5 (it misses a conditional about still being alive). Swift = Python on 55/55. Kept for the re-read on phone-hands' (b) sha.
 
 <!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## D-48063 Round 40 re-read bars: exact wall time on both ports; pending order books nothing on look-alikes; flagged rows 0 of 5; S
+Decision: the re-read of the round 40 am/pm set on phone-hands' (b) sha is judged on these bars: every answer books at its exact wall time on both ports; the pending order books nothing on all 20 look-alikes (the 2 new orders book only their own time); 0 of 5 flagged rows book; Swift equals Python on every row.
+Why: the lead asked for the set to be kept for re-reads on phone-hands' (b) sha; the bars were proposed to the lead, and no reply appears in this transcript.
+Rejected: not stated.
+Unsure (self-check): The note states the re-read bars as a settled decision ("judged on these bars"), but the transcript shows they were only the assistant's proposal to the lead, with no reply, as the note's own Why line admits. The transcript: "Bars I'll hold (b) to, unless you set others:" (L17435).
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["8072da25:L17435 agent","8072da25:L17416 agent"],"by":["claude-code"]} -->
