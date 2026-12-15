@@ -504,3 +504,15 @@ Why fixtures and test vectors are left alone: every test vector and fixture must
 `amika-watch-bridge/.venv/bin/python amika-watch-bridge/tools/gen_hands_vectors.py --check` prints `hands_vectors.json is current` when AmikaCore/Tests/AmikaCoreTests/Fixtures/hands_vectors.json matches the Bridge's output. Use it after editing comments or rules to show the fixture is byte-equal.
 
 <!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11517 tool"],"by":["claude-code"]} -->
+
+## D-26844 Round 40 (b): a reply to 'Morning or evening?' books the pending order
+Decision: after the iPhone or the Bridge asks 'Morning or evening? Say the time again with am or pm and I'll set it.', their next turn books the pending order only when that whole turn is a time of day, an am/pm, or the same clock with one, within 2 minutes; a flagged turn books nothing (D-138); a new order in that turn books its own thing and empties the slot; alarms are untouched. Implemented in AmikaCore HandsPartAnswer.swift and bridge/reminders.py with_part, with the same vectors.
+Why: the lead's go on (b) (L11655) after the round 40 (a) measurement showed 0 of 30 replies booked on both the iPhone and the Bridge (L11616, L11634).
+Rejected: counting a look-alike as booked when it is a new order in the answer turn (the lead's ruling: that books its own thing, as today).
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11616 tool","812182fb:L11634 tool","812182fb:L11638 agent","812182fb:L11655 tool","812182fb:L11706 tool","812182fb:L11717 tool"],"by":["claude-code"]} -->
+
+## F-build-26804 Python re rejects a regex that reuses a named group in alternation
+Tried: a combined Python regex in bridge/reminders.py that reused the named groups hour and minute in several alternatives failed with `re.PatternError: redefinition of group name 'hour' as group 4; was group 1 at position 594`. Worked: the clock is matched by one unnamed pattern, and a separate matcher (_PART_CLOCK_SAID) reads the digits.
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11683 tool","812182fb:L11692 tool","812182fb:L11696 agent"],"by":["claude-code"]} -->
