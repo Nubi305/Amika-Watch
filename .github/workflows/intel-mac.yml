@@ -59,6 +59,10 @@ on:
         description: "Only the phone's crisis screen on the arm64 macOS runner (docs/CRISIS.md \"On the iPhone\"): the export's SHA-256, parity with the Bridge's screen, a turn's time (a proxy), about 20 min"
         type: boolean
         default: false
+      meaning_recall_arm:
+        description: "Only recall by meaning's costs on the arm64 macOS runner (docs/MEANING.md, the wiring): the ask's read, proposals, fill and memory, release, both real files (a proxy, a measurement), about 25 min"
+        type: boolean
+        default: false
 
 concurrency:
   group: intel-mac-${{ github.ref }}
@@ -66,7 +70,7 @@ concurrency:
 
 jobs:
   intel-mac:
-    if: ${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen && !inputs.crisis_screen_arm }}
+    if: ${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen && !inputs.crisis_screen_arm && !inputs.meaning_recall_arm }}
     runs-on: macos-15-intel
     # The nightly run hit 120 three times (47285520640, 47394787733, 47552362990: the slot checks alone took 44 min and the
     # memory step was cut); the steps below are timed on their own. A public repo's hosted runner costs nothing.
@@ -555,6 +559,64 @@ jobs:
         with:
           name: crisis-screen-arm
           path: ${{ runner.temp }}/crisis-screen-arm.log
+          if-no-files-found: warn
+
+  # meaning-recall-arm: recall by meaning's costs (docs/MEANING.md, the wiring; phone-meaning) on GitHub's arm64 macOS
+  # runner, a proxy for the iPhone's CPU, never the phone's own number. Both real files are made here, never committed:
+  # the phone's crisis screen as crisis-screen-arm makes it (its SHA-256 checked), and the meaning factors as the app's
+  # (.github/scripts/build_meaning_factors.sh, checked against MeaningEncoder's pin). Then AmikaCore's
+  # MeaningRecallTimingTests in release prints MEANING_RECALL_TIME (the ask read alone: p50, p95, max over 50 asks
+  # against the turn's 60 ms wait; proposals over 2,000 facts; fill per fact) and MEANING_RECALL_MEMORY. A measurement:
+  # only when asked (meaning_recall_arm: true), alone, never in ci.yml's gate. The lines are printed by the step itself.
+  meaning-recall-arm:
+    if: inputs.meaning_recall_arm
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: This machine
+        run: |
+          sw_vers
+          sysctl -n machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu hw.memsize
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
+          swift --version
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The phone's crisis screen file, made here (the pinned base files; its SHA-256 checked)
+        working-directory: amika-watch-bridge
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install -q -r requirements.txt -r requirements-dev.txt
+          "$RUNNER_TEMP/venv/bin/python" tools/get_crisis_screen_model.py --dir "$RUNNER_TEMP/models"
+          BASE=$(ls -d "$RUNNER_TEMP"/models/crisis-screen/*)
+          "$RUNNER_TEMP/venv/bin/python" tools/export_crisis_screen.py --base "$BASE" "$RUNNER_TEMP/crisis-screen.bin"
+          CRISIS_SCREEN_DIR="$BASE" "$RUNNER_TEMP/venv/bin/python" -m pytest -q tests/test_crisis_screen_tools.py -k real_export
+      - name: The meaning factors, made as the app's (checked against MeaningEncoder's pin)
+        run: .github/scripts/build_meaning_factors.sh "$RUNNER_TEMP/phone"
+      - name: Recall by meaning's costs (release, both real files; the MEANING_RECALL lines printed here)
+        timeout-minutes: 30
+        run: |
+          cd AmikaCore
+          export CRISIS_SCREEN_FILE="$RUNNER_TEMP/crisis-screen.bin"
+          export MEANING_FACTORS_FILE=$(ls "$RUNNER_TEMP"/phone/meaning/*.bin)
+          # bash -e: the status is kept, so the lines are printed when the run fails too
+          status=0
+          swift test -c release -Xswiftc -enable-testing --filter MeaningRecallTiming > "$RUNNER_TEMP/meaning-recall-arm.log" 2>&1 || status=$?
+          grep -E "error:|✘" "$RUNNER_TEMP/meaning-recall-arm.log" | head -40 || true
+          LINES=$(grep -E "^MEANING_RECALL_" "$RUNNER_TEMP/meaning-recall-arm.log" || true)
+          [ -n "$LINES" ] || LINES="MEANING_RECALL_TIME not measured on Apple hardware: the suite printed no line (exit $status)"
+          echo "$LINES"
+          { echo "### Recall by meaning on arm64 macOS (run $GITHUB_RUN_ID; a proxy for the iPhone's CPU)";
+            echo "$LINES" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - name: Keep the log (an artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: meaning-recall-arm
+          path: ${{ runner.temp }}/meaning-recall-arm.log
           if-no-files-found: warn
 
   # her-tone: does Kokoro sound different per tone, and does any tone cost her first sound (docs/VOICE.md, "Her tone")?

@@ -30,16 +30,16 @@ def test_one_intel_runner_free_models_and_no_torch():
     # The main job; the first-word measurement (first_word: true), the crisis-guard measurement (crisis: true), her
     # tone alone (her_tone: true) and the barge-in check alone (barge_in: true), each a job of its own that runs only
     # when asked; first_word, her_tone and barge_in each skip the main job.
-    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "crisis-screen", "crisis-screen-arm", "her-tone", "barge-in", "voice-gaps",
+    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "crisis-screen", "crisis-screen-arm", "meaning-recall-arm", "her-tone", "barge-in", "voice-gaps",
                           "fast-mind-plan", "fast-mind", "draft", "pause-set", "listen-ahead"]
     # every job on the Intel runner but the fast-mind plan, which only reads its input, and the pause set (Linux)
     # (and the phone's crisis screen, on the arm64 runner: a proxy for the iPhone's CPU)
     assert all(job["runs-on"] == "macos-15-intel" for name, job in jobs.items()
-               if name not in ("fast-mind-plan", "pause-set", "crisis-screen-arm"))
+               if name not in ("fast-mind-plan", "pause-set", "crisis-screen-arm", "meaning-recall-arm"))
     assert jobs["fast-mind-plan"]["runs-on"].startswith("ubuntu") and "steps" in jobs["fast-mind-plan"]
     assert jobs["crisis-guard"]["if"] == "inputs.crisis"
     # nightly (no inputs) the main job runs and none of first-word, her-tone or barge-in does
-    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen && !inputs.crisis_screen_arm }}"
+    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen && !inputs.crisis_screen_arm && !inputs.meaning_recall_arm }}"
     assert jobs["first-word"]["if"] == "inputs.first_word"
     assert jobs["her-tone"]["if"] == "inputs.her_tone"
     assert "ollama" not in str(jobs["her-tone"]).lower()  # Kokoro alone
@@ -214,6 +214,27 @@ def test_amika_brains_tests_leave_out_only_the_one_that_needs_the_bridge_and_it_
     with_bridge = brain.split("\n  with-the-bridge:\n", 1)[1]
     line = next(l for l in with_bridge.splitlines() if "python -m pytest amika-brain/tests" in l)
     assert "--deselect" not in line and "-k " not in line
+
+
+def test_the_meaning_recall_job_measures_alone_on_arm64_in_release_with_both_files_and_prints_its_lines():
+    job = load()["jobs"]["meaning-recall-arm"]
+    assert job["if"] == "inputs.meaning_recall_arm" and job["runs-on"] == "macos-15"
+    assert load()["on"]["workflow_dispatch"]["inputs"]["meaning_recall_arm"]["default"] is False
+    text = str(job)
+    # Both real files made here, each checked: the screen's export against Swift's pin, the factors as the app's
+    assert "tools/export_crisis_screen.py" in text and "-k real_export" in text
+    assert ".github/scripts/build_meaning_factors.sh" in text
+    assert "CRISIS_SCREEN_FILE=" in text and "MEANING_FACTORS_FILE=" in text
+    # Release (the suite is off in debug), its lines printed by the step itself, not behind swift_test_watch.sh
+    assert "swift test -c release -Xswiftc -enable-testing --filter MeaningRecallTiming" in text
+    assert "swift_test_watch" not in text
+    assert 'grep -E "^MEANING_RECALL_"' in text and "not measured on Apple hardware" in text
+    assert "ollama" not in text.lower() and "secrets." not in text and "${{ inputs" not in text
+
+
+def test_meaning_recall_is_never_in_cis_gate():
+    ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert "MeaningRecallTiming" not in ci and "meaning_recall_arm" not in ci
 
 
 def test_the_nightly_job_has_room_for_every_step_it_runs():
