@@ -2,7 +2,70 @@
  "_": "Written by amika-watch-bridge/tools/gen_hands_vectors.py from bridge/reminders.py and bridge/calendar_context.py. Do not edit: run the tool.",
  "cannot_set": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
  "default_text": "your reminder",
+ "morning_or_evening": "Morning or evening? Say the time again with am or pm and I'll set it.",
  "reminders": [
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T15:00:00-05:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T09:00:00-05:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T12:00:00-05:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T18:00:00-05:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T18:00:00-05:00",
+   "what": "call Jo"
+  },
   {
    "text": "Remind me at 4pm to stretch",
    "now": "2026-12-01T13:05:00-05:00",
@@ -800,12 +863,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2026-12-04",
-   "fire_at": "2026-12-04T07:00:00-05:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -1123,12 +1182,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2026-12-02",
-   "fire_at": "2026-12-02T06:05:00-05:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -1240,6 +1295,68 @@
    "day": "2026-12-01",
    "fire_at": "2026-12-01T18:45:00-05:00",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T15:00:00+00:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T09:00:00+00:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T12:00:00+00:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T18:00:00+00:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T18:00:00+00:00",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -2026,12 +2143,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2026-12-01T23:50:00+00:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2026-12-04",
-   "fire_at": "2026-12-04T07:00:00+00:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -2341,12 +2454,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2026-12-01T23:50:00+00:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2026-12-02",
-   "fire_at": "2026-12-02T06:05:00+00:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -2458,6 +2567,68 @@
    "day": "2026-12-02",
    "fire_at": "2026-12-02T18:45:00+00:00",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2026-06-16",
+   "fire_at": "2026-06-16T15:00:00+09:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-06-16",
+   "fire_at": "2026-06-16T09:00:00+09:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2026-06-16",
+   "fire_at": "2026-06-16T12:00:00+09:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-06-16",
+   "fire_at": "2026-06-16T18:00:00+09:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-06-16",
+   "fire_at": "2026-06-16T18:00:00+09:00",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -3256,12 +3427,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2026-06-15T08:30:00+09:00",
    "zone": "Asia/Tokyo",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2026-06-19",
-   "fire_at": "2026-06-19T07:00:00+09:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -3579,12 +3746,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2026-06-15T08:30:00+09:00",
    "zone": "Asia/Tokyo",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2026-06-16",
-   "fire_at": "2026-06-16T06:05:00+09:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -3696,6 +3859,68 @@
    "day": "2026-06-15",
    "fire_at": "2026-06-15T18:45:00+09:00",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2026-12-03",
+   "fire_at": "2026-12-03T15:00:00-08:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-12-03",
+   "fire_at": "2026-12-03T09:00:00-08:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2026-12-03",
+   "fire_at": "2026-12-03T12:00:00-08:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-03",
+   "fire_at": "2026-12-03T18:00:00-08:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-03",
+   "fire_at": "2026-12-03T18:00:00-08:00",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -4494,12 +4719,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2026-12-04",
-   "fire_at": "2026-12-04T07:00:00-08:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -4817,12 +5038,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2026-12-03",
-   "fire_at": "2026-12-03T06:05:00-08:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -4934,6 +5151,68 @@
    "day": "2026-12-02",
    "fire_at": "2026-12-02T18:45:00-08:00",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T15:00:00+05:30",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T09:00:00+05:30",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T12:00:00+05:30",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T18:00:00+05:30",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T18:00:00+05:30",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -5732,12 +6011,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2026-12-01T17:45:30+05:30",
    "zone": "Asia/Kolkata",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2026-12-04",
-   "fire_at": "2026-12-04T07:00:00+05:30",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -6051,12 +6326,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2026-12-01T17:45:30+05:30",
    "zone": "Asia/Kolkata",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2026-12-02",
-   "fire_at": "2026-12-02T06:05:00+05:30",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -6168,6 +6439,68 @@
    "day": "2026-12-01",
    "fire_at": "2026-12-01T18:45:00+05:30",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T15:00:00-05:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T09:00:00-05:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T12:00:00-05:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T18:00:00-05:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-02",
+   "fire_at": "2026-12-02T18:00:00-05:00",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -6966,12 +7299,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2026-12-04",
-   "fire_at": "2026-12-04T07:00:00-05:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -7289,12 +7618,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2026-12-02",
-   "fire_at": "2026-12-02T06:05:00-05:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -7406,6 +7731,68 @@
    "day": "2026-12-01",
    "fire_at": "2026-12-01T18:45:00-05:00",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2026-11-02",
+   "fire_at": "2026-11-02T15:00:00-05:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-11-02",
+   "fire_at": "2026-11-02T09:00:00-05:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2026-11-02",
+   "fire_at": "2026-11-02T12:00:00-05:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-11-02",
+   "fire_at": "2026-11-02T18:00:00-05:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-11-02",
+   "fire_at": "2026-11-02T18:00:00-05:00",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -8204,12 +8591,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2026-11-06",
-   "fire_at": "2026-11-06T07:00:00-05:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -8527,12 +8910,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2026-11-02",
-   "fire_at": "2026-11-02T06:05:00-05:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -8644,6 +9023,68 @@
    "day": "2026-11-01",
    "fire_at": "2026-11-01T18:45:00-05:00",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T15:00:00-05:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T09:00:00-05:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T12:00:00-05:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T18:00:00-05:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-11-01",
+   "fire_at": "2026-11-01T18:00:00-05:00",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -9430,12 +9871,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2026-10-31T23:30:00-04:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2026-11-06",
-   "fire_at": "2026-11-06T07:00:00-05:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -9745,12 +10182,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2026-10-31T23:30:00-04:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2026-11-01",
-   "fire_at": "2026-11-01T06:05:00-05:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -9858,6 +10291,68 @@
    "day": "2026-11-01",
    "fire_at": "2026-11-01T18:45:00-05:00",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2027-03-15",
+   "fire_at": "2027-03-15T15:00:00-04:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2027-03-15",
+   "fire_at": "2027-03-15T09:00:00-04:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2027-03-15",
+   "fire_at": "2027-03-15T12:00:00-04:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2027-03-15",
+   "fire_at": "2027-03-15T18:00:00-04:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2027-03-15",
+   "fire_at": "2027-03-15T18:00:00-04:00",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -10656,12 +11151,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2027-03-19",
-   "fire_at": "2027-03-19T07:00:00-04:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -10979,12 +11470,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2027-03-15",
-   "fire_at": "2027-03-15T06:05:00-04:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -11096,6 +11583,68 @@
    "day": "2027-03-14",
    "fire_at": "2027-03-14T18:45:00-04:00",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T15:00:00-04:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T09:00:00-04:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T12:00:00-04:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T18:00:00-04:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2027-03-14",
+   "fire_at": "2027-03-14T18:00:00-04:00",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -11894,12 +12443,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2027-03-13T12:00:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2027-03-19",
-   "fire_at": "2027-03-19T07:00:00-04:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -12213,12 +12758,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2027-03-13T12:00:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2027-03-14",
-   "fire_at": "2027-03-14T06:05:00-04:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -12330,6 +12871,68 @@
    "day": "2027-03-13",
    "fire_at": "2027-03-13T18:45:00-05:00",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2026-03-30",
+   "fire_at": "2026-03-30T15:00:00+01:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-03-30",
+   "fire_at": "2026-03-30T09:00:00+01:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2026-03-30",
+   "fire_at": "2026-03-30T12:00:00+01:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-03-30",
+   "fire_at": "2026-03-30T18:00:00+01:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-03-30",
+   "fire_at": "2026-03-30T18:00:00+01:00",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -13128,12 +13731,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2026-04-03",
-   "fire_at": "2026-04-03T07:00:00+01:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -13451,12 +14050,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2026-03-30",
-   "fire_at": "2026-03-30T06:05:00+01:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -13568,6 +14163,68 @@
    "day": "2026-03-29",
    "fire_at": "2026-03-29T18:45:00+01:00",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2026-10-26",
+   "fire_at": "2026-10-26T15:00:00+00:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-10-26",
+   "fire_at": "2026-10-26T09:00:00+00:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2026-10-26",
+   "fire_at": "2026-10-26T12:00:00+00:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-10-26",
+   "fire_at": "2026-10-26T18:00:00+00:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-10-26",
+   "fire_at": "2026-10-26T18:00:00+00:00",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -14366,12 +15023,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2026-10-30",
-   "fire_at": "2026-10-30T07:00:00+00:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -14689,12 +15342,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2026-10-26",
-   "fire_at": "2026-10-26T06:05:00+00:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -14806,6 +15455,68 @@
    "day": "2026-10-25",
    "fire_at": "2026-10-25T18:45:00+00:00",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T15:00:00-05:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T09:00:00-05:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T12:00:00-05:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T18:00:00-05:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-05",
+   "fire_at": "2026-12-05T18:00:00-05:00",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -15604,12 +16315,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2026-12-04T09:00:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2026-12-11",
-   "fire_at": "2026-12-11T07:00:00-05:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -15923,12 +16630,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2026-12-04T09:00:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2026-12-05",
-   "fire_at": "2026-12-05T06:05:00-05:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -16040,6 +16743,68 @@
    "day": "2026-12-04",
    "fire_at": "2026-12-04T18:45:00-05:00",
    "what": "call dad"
+  },
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 3pm to call the dentist.",
+   "kind": "set",
+   "at": "15:00",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T15:00:00+01:00",
+   "what": "call the dentist"
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 9am to take your pills.",
+   "kind": "set",
+   "at": "09:00",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T09:00:00+01:00",
+   "what": "take my pills"
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 12pm to eat lunch.",
+   "kind": "set",
+   "at": "12:00",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T12:00:00+01:00",
+   "what": "eat lunch"
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T18:00:00+01:00",
+   "what": "call Jo"
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll remind you tomorrow at 6pm to call Jo.",
+   "kind": "set",
+   "at": "18:00",
+   "day": "2026-12-07",
+   "fire_at": "2026-12-07T18:00:00+01:00",
+   "what": "call Jo"
   },
   {
    "text": "Remind me at 4pm to stretch",
@@ -16830,12 +17595,8 @@
    "text": "remind me next Friday at 7 to call Sam",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
-   "line": "Okay. I'll remind you on Friday at 7am to call Sam.",
-   "kind": "set",
-   "at": "07:00",
-   "day": "2026-12-11",
-   "fire_at": "2026-12-11T07:00:00+01:00",
-   "what": "call Sam"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me next Friday at 7pm to call Sam",
@@ -17145,12 +17906,8 @@
    "text": "remind me at 6 05 tomorrow to water the tomatoes",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
-   "line": "Okay. I'll remind you tomorrow at 6:05am to water the tomatoes.",
-   "kind": "set",
-   "at": "06:05",
-   "day": "2026-12-07",
-   "fire_at": "2026-12-07T06:05:00+01:00",
-   "what": "water the tomatoes"
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
   },
   {
    "text": "remind me at 11 30 pm to lock the shed",
@@ -17265,6 +18022,42 @@
   }
  ],
  "words": [
+  {
+   "text": "remind me tomorrow at 3 to call the dentist",
+   "asked_for": "call the dentist",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "remind me on Friday at 7 to feed the cat",
+   "asked_for": "feed the cat",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "remind me tomorrow at 9 to take my pills",
+   "asked_for": "take my pills",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "remind me tomorrow at 12 to eat lunch",
+   "asked_for": "eat lunch",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "remind me tomorrow evening at 6 to call Jo",
+   "asked_for": "call Jo",
+   "words_flag": false,
+   "asks": true
+  },
+  {
+   "text": "remind me tomorrow at 6pm to call Jo",
+   "asked_for": "call Jo",
+   "words_flag": false,
+   "asks": true
+  },
   {
    "text": "Remind me at 4pm to stretch",
    "asked_for": "stretch",
@@ -18382,9 +19175,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll ask you tomorrow how your exam went after it finishes.",
+   "line": "Okay. I'll ask you tomorrow how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2026-12-02",
    "at": null,
    "tonight": false,
@@ -18976,11 +19769,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2026-12-04",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -19049,6 +19842,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-04",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2026-12-02",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-02",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2026-12-01",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2026-12-03",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Saturday if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2026-12-05",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
   },
   {
    "text": "ask me tomorrow how the interview went",
@@ -19321,9 +20332,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2026-12-01T23:50:00+00:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll ask you tomorrow how your exam went after it finishes.",
+   "line": "Okay. I'll ask you tomorrow how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2026-12-02",
    "at": null,
    "tonight": false,
@@ -19903,11 +20914,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2026-12-01T23:50:00+00:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2026-12-04",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -19976,6 +20987,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-04",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2026-12-02",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-02",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2026-12-01",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2026-12-03",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you on Saturday if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2026-12-05",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2026-12-01T23:50:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
   },
   {
    "text": "ask me tomorrow how the interview went",
@@ -20254,9 +21483,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2026-06-15T08:30:00+09:00",
    "zone": "Asia/Tokyo",
-   "line": "Okay. I'll ask you on Wednesday how your exam went after it finishes.",
+   "line": "Okay. I'll ask you on Wednesday how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2026-06-17",
    "at": null,
    "tonight": false,
@@ -20848,11 +22077,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2026-06-15T08:30:00+09:00",
    "zone": "Asia/Tokyo",
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2026-06-19",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -20921,6 +22150,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-06-19",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2026-06-16",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-06-16",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2026-06-16",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2026-06-19",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2026-06-15",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2026-06-16",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2026-06-19",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2026-06-16",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2026-06-18",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2026-06-19",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2026-06-16",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "line": "Okay. I'll ask you on Saturday if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2026-06-20",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2026-06-15T08:30:00+09:00",
+   "zone": "Asia/Tokyo",
+   "kind": "none"
   },
   {
    "text": "ask me tomorrow how the interview went",
@@ -21199,9 +22646,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
-   "line": "Okay. I'll ask you today how your exam went after it finishes.",
+   "line": "Okay. I'll ask you today how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2026-12-02",
    "at": null,
    "tonight": false,
@@ -21793,11 +23240,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2026-12-02T00:10:00-08:00",
    "zone": "America/Los_Angeles",
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2026-12-04",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -21866,6 +23313,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-04",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2026-12-03",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-03",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2026-12-03",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2026-12-03",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2026-12-03",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll follow up with you tomorrow on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2026-12-03",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2026-12-03",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "line": "Okay. I'll ask you on Saturday if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2026-12-05",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2026-12-02T00:10:00-08:00",
+   "zone": "America/Los_Angeles",
+   "kind": "none"
   },
   {
    "text": "ask me tomorrow how the interview went",
@@ -22144,9 +23809,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2026-12-01T17:45:30+05:30",
    "zone": "Asia/Kolkata",
-   "line": "Okay. I'll ask you tomorrow how your exam went after it finishes.",
+   "line": "Okay. I'll ask you tomorrow how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2026-12-02",
    "at": null,
    "tonight": false,
@@ -22738,11 +24403,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2026-12-01T17:45:30+05:30",
    "zone": "Asia/Kolkata",
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2026-12-04",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -22811,6 +24476,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-04",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2026-12-02",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-02",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2026-12-01",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2026-12-03",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "line": "Okay. I'll ask you on Saturday if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2026-12-05",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2026-12-01T17:45:30+05:30",
+   "zone": "Asia/Kolkata",
+   "kind": "none"
   },
   {
    "text": "ask me tomorrow how the interview went",
@@ -23089,9 +24972,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
-   "line": "Okay. I'll ask you tomorrow how your exam went after it finishes.",
+   "line": "Okay. I'll ask you tomorrow how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2026-12-02",
    "at": null,
    "tonight": false,
@@ -23683,11 +25566,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2026-12-01T13:05:00-05:00",
    "zone": null,
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2026-12-04",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -23756,6 +25639,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-04",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2026-12-02",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-02",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2026-12-01",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2026-12-03",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2026-12-02",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "line": "Okay. I'll ask you on Saturday if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2026-12-05",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2026-12-01T13:05:00-05:00",
+   "zone": null,
+   "kind": "none"
   },
   {
    "text": "ask me tomorrow how the interview went",
@@ -24034,9 +26135,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll ask you on Wednesday how your exam went after it finishes.",
+   "line": "Okay. I'll ask you on Wednesday how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2026-11-04",
    "at": null,
    "tonight": false,
@@ -24628,11 +26729,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2026-11-01T01:50:00-04:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2026-11-06",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -24701,6 +26802,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-11-06",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2026-11-02",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-11-02",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2026-11-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2026-11-06",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2026-11-01",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2026-11-02",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2026-11-06",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2026-11-02",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2026-11-05",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2026-11-06",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2026-11-02",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Saturday if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2026-11-07",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2026-11-01T01:50:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
   },
   {
    "text": "ask me tomorrow how the interview went",
@@ -24973,9 +27292,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2026-10-31T23:30:00-04:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll ask you on Wednesday how your exam went after it finishes.",
+   "line": "Okay. I'll ask you on Wednesday how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2026-11-04",
    "at": null,
    "tonight": false,
@@ -25555,11 +27874,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2026-10-31T23:30:00-04:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2026-11-06",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -25628,6 +27947,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-11-06",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2026-11-01",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-11-01",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2026-11-01",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2026-11-06",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2026-10-31",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2026-11-01",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2026-11-06",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2026-11-01",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2026-11-05",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2026-11-06",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2026-11-01",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you today if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2026-10-31",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2026-10-31T23:30:00-04:00",
+   "zone": "America/New_York",
+   "kind": "none"
   },
   {
    "text": "ask me tomorrow how the interview went",
@@ -25906,9 +28443,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll ask you on Wednesday how your exam went after it finishes.",
+   "line": "Okay. I'll ask you on Wednesday how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2027-03-17",
    "at": null,
    "tonight": false,
@@ -26500,11 +29037,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2027-03-14T01:50:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2027-03-19",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -26573,6 +29110,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2027-03-19",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2027-03-15",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2027-03-15",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2027-03-15",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2027-03-19",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2027-03-14",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2027-03-15",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2027-03-19",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2027-03-15",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2027-03-18",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2027-03-19",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2027-03-15",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Saturday if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2027-03-20",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2027-03-14T01:50:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
   },
   {
    "text": "ask me tomorrow how the interview went",
@@ -26851,9 +29606,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2027-03-13T12:00:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll ask you on Wednesday how your exam went after it finishes.",
+   "line": "Okay. I'll ask you on Wednesday how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2027-03-17",
    "at": null,
    "tonight": false,
@@ -27445,11 +30200,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2027-03-13T12:00:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2027-03-19",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -27518,6 +30273,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2027-03-19",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2027-03-14",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2027-03-14",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2027-03-14",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2027-03-19",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2027-03-13",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2027-03-14",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2027-03-19",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2027-03-14",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2027-03-18",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2027-03-19",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2027-03-14",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you today if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2027-03-13",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2027-03-13T12:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
   },
   {
    "text": "ask me tomorrow how the interview went",
@@ -27796,9 +30769,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll ask you on Wednesday how your exam went after it finishes.",
+   "line": "Okay. I'll ask you on Wednesday how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2026-04-01",
    "at": null,
    "tonight": false,
@@ -28390,11 +31363,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2026-03-29T00:45:00+00:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2026-04-03",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -28463,6 +31436,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-04-03",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2026-03-30",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-03-30",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2026-03-30",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2026-04-03",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2026-03-29",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2026-03-30",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2026-04-03",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2026-03-30",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2026-04-02",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2026-04-03",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2026-03-30",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you on Saturday if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2026-04-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2026-03-29T00:45:00+00:00",
+   "zone": "Europe/London",
+   "kind": "none"
   },
   {
    "text": "ask me tomorrow how the interview went",
@@ -28741,9 +31932,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll ask you on Wednesday how your exam went after it finishes.",
+   "line": "Okay. I'll ask you on Wednesday how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2026-10-28",
    "at": null,
    "tonight": false,
@@ -29335,11 +32526,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2026-10-25T00:30:00+01:00",
    "zone": "Europe/London",
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2026-10-30",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -29408,6 +32599,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-10-30",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2026-10-26",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-10-26",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2026-10-26",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2026-10-30",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2026-10-25",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2026-10-26",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2026-10-30",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2026-10-26",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2026-10-29",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2026-10-30",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2026-10-26",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "line": "Okay. I'll ask you on Saturday if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2026-10-31",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2026-10-25T00:30:00+01:00",
+   "zone": "Europe/London",
+   "kind": "none"
   },
   {
    "text": "ask me tomorrow how the interview went",
@@ -29686,9 +33095,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2026-12-04T09:00:00-05:00",
    "zone": "America/New_York",
-   "line": "Okay. I'll ask you on Wednesday how your exam went after it finishes.",
+   "line": "Okay. I'll ask you on Wednesday how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2026-12-09",
    "at": null,
    "tonight": false,
@@ -30355,6 +33764,224 @@
    "part": null
   },
   {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check on you at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-04",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2026-12-05",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-05",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2026-12-05",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you today to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2026-12-05",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you today how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2026-12-05",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2026-12-10",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you today how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2026-12-04",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2026-12-05",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "line": "Okay. I'll ask you tomorrow if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2026-12-05",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2026-12-04T09:00:00-05:00",
+   "zone": "America/New_York",
+   "kind": "none"
+  },
+  {
    "text": "ask me tomorrow how the interview went",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
@@ -30625,9 +34252,9 @@
    "text": "ask me how my exam went after it finishes on Wednesday",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
-   "line": "Okay. I'll ask you on Wednesday how your exam went after it finishes.",
+   "line": "Okay. I'll ask you on Wednesday how your exam went.",
    "kind": "set",
-   "thing": "how my exam went after it finishes",
+   "thing": "how my exam went",
    "day": "2026-12-09",
    "at": null,
    "tonight": false,
@@ -31207,11 +34834,11 @@
    "text": "follow up with me on Friday at 2 about the car",
    "now": "2026-12-06T22:15:00+01:00",
    "zone": "Europe/Berlin",
-   "line": "Okay. I'll follow up with you on Friday at 2am about the car.",
+   "line": "Okay. I'll follow up with you on Friday at 2pm about the car.",
    "kind": "set",
    "thing": "about the car",
    "day": "2026-12-11",
-   "at": "02:00",
+   "at": "14:00",
    "tonight": false,
    "after": false,
    "part": null
@@ -31280,6 +34907,224 @@
    "tonight": false,
    "after": false,
    "part": null
+  },
+  {
+   "text": "ask me tomorrow at 7 how the run went",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Morning or evening? Say the time again with am or pm and I'll set it.",
+   "kind": "ask"
+  },
+  {
+   "text": "check on me on Friday at 4",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll check on you on Friday at 4pm.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-11",
+   "at": "16:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow at 10 how the call went",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll ask you tomorrow at 10am how the call went.",
+   "kind": "set",
+   "thing": "how the call went",
+   "day": "2026-12-07",
+   "at": "10:00",
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "check in with me tomorrow morning at 6",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll check in with you tomorrow at 6am.",
+   "kind": "set",
+   "thing": null,
+   "day": "2026-12-07",
+   "at": "06:00",
+   "tonight": false,
+   "after": false,
+   "part": "morning"
+  },
+  {
+   "text": "ask me tomorrow if the test went okay",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll ask you tomorrow if the test went okay.",
+   "kind": "set",
+   "thing": "if the test went okay",
+   "day": "2026-12-07",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "Check in with me on Friday to see if the drive went ok",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll check in with you on Friday to see if the drive went ok.",
+   "kind": "set",
+   "thing": "to see if the drive went ok",
+   "day": "2026-12-11",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tonight whether the kids are okay?",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll ask you tonight whether the kids are okay.",
+   "kind": "set",
+   "thing": "whether the kids are okay",
+   "day": "2026-12-06",
+   "at": null,
+   "tonight": true,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me tomorrow how the test went, okay?",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll ask you tomorrow how the test went.",
+   "kind": "set",
+   "thing": "how the test went",
+   "day": "2026-12-07",
+   "at": null,
+   "tonight": false,
+   "after": false,
+   "part": null
+  },
+  {
+   "text": "ask me how the interview went after my appointment on Friday",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll ask you on Friday how the interview went.",
+   "kind": "set",
+   "thing": "how the interview went",
+   "day": "2026-12-11",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check on me about the knee after physio tomorrow",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll check on you tomorrow about the knee.",
+   "kind": "set",
+   "thing": "about the knee",
+   "day": "2026-12-07",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "follow up with me on the quote after the site visit on Thursday",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll follow up with you on Thursday on the quote.",
+   "kind": "set",
+   "thing": "on the quote",
+   "day": "2026-12-10",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "ask me after my appointment on Friday how it went",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll ask you on Friday how it went.",
+   "kind": "set",
+   "thing": "how it went",
+   "day": "2026-12-11",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "check in with me after the dentist tomorrow about my tooth",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll check in with you tomorrow about your tooth.",
+   "kind": "set",
+   "thing": "about my tooth",
+   "day": "2026-12-07",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Ask me after band practice on Saturday if I remembered the amp",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "line": "Okay. I'll ask you on Saturday if you remembered the amp.",
+   "kind": "set",
+   "thing": "if I remembered the amp",
+   "day": "2026-12-12",
+   "at": null,
+   "tonight": false,
+   "after": true,
+   "part": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "kind": "none"
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "kind": "none"
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "kind": "none"
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "kind": "none"
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "now": "2026-12-06T22:15:00+01:00",
+   "zone": "Europe/Berlin",
+   "kind": "none"
   }
  ],
  "ask_back_taken": [
@@ -31351,6 +35196,66 @@
   {
    "text": "check in with me tonight",
    "taken": false,
+   "thing": null
+  },
+  {
+   "text": "Don't ask me why the printer hates me",
+   "taken": false,
+   "thing": null
+  },
+  {
+   "text": "don't ask me what the capital of Peru is",
+   "taken": false,
+   "thing": null
+  },
+  {
+   "text": "do not ask me who ate the last cookie",
+   "taken": false,
+   "thing": null
+  },
+  {
+   "text": "Don't ask me where my keys went",
+   "taken": false,
+   "thing": null
+  },
+  {
+   "text": "Don't ask me, ask your mom",
+   "taken": false,
+   "thing": null
+  },
+  {
+   "text": "don't ask me, ask Sam about the tickets",
+   "taken": false,
+   "thing": null
+  },
+  {
+   "text": "no need to ask me, check with Priya",
+   "taken": false,
+   "thing": null
+  },
+  {
+   "text": "don't ask me about the interview",
+   "taken": true,
+   "thing": "about the interview"
+  },
+  {
+   "text": "do not ask me how the scan went",
+   "taken": true,
+   "thing": "how the scan went"
+  },
+  {
+   "text": "no need to ask me about the car",
+   "taken": true,
+   "thing": "about the car"
+  },
+  {
+   "text": "never mind the check-in",
+   "taken": true,
+   "thing": null
+  },
+  {
+   "text": "don't check in with me tomorrow",
+   "taken": true,
    "thing": null
   }
  ]

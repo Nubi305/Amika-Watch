@@ -50,3 +50,26 @@ def test_her_line_names_the_time_and_his_thing_as_hers():
     assert got.ask_back.thing == "how my interview went"
     got = reminders.ask_back("please check in with me after my appointment on Friday", NOW, ZONE)
     assert got.text == "Okay. I'll check in with you after your appointment on Friday."
+
+
+R39 = json.loads((Path(__file__).resolve().parents[2] / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures"
+                  / "hands_ask_back_round39.json").read_text(encoding="utf-8"))
+
+
+def test_round39_asks_keep_okay_and_take_the_after_phrase_as_the_when():
+    for row in R39["asks"]:
+        got = reminders.ask_back(row["said"], NOW, ZONE)
+        assert got is not None and got.ask_back is not None, row["said"]
+        assert got.ask_back.model_dump() == {k: row[k] for k in FIELDS}, row["said"]
+
+
+def test_round39_dont_ask_me_why_and_a_redirect_are_talk():
+    for row in R39["talk"]:
+        assert reminders.ask_back_taken_back(row["said"]) is None, row["said"]
+        assert reminders.ask_back(row["said"], NOW, ZONE) is None, row["said"]
+
+
+def test_round39_closed_take_backs_still_read():
+    for row in R39["taken_back"]:
+        got = reminders.ask_back_taken_back(row["said"])
+        assert got is not None and got.thing == row["thing"], row["said"]

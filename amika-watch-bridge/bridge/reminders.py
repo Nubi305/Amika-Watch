@@ -36,6 +36,9 @@ DEFAULT_TEXT = "your reminder"
 # This week: "next Friday at 7" said on a Friday is 7 days and some hours ahead. Further out is not what she promises.
 MAX_AHEAD = timedelta(days=8)
 MAX_TEXT = 120
+# Round 39 (the lead's ruling): a day and a bare 6 or 7 with no am/pm and no part of the day ("at 7 tomorrow") is not
+# guessed: she asks once and books nothing.
+MORNING_OR_EVENING = "Morning or evening? Say the time again with am or pm and I'll set it."
 
 # "I need a reminder to take my meds at 9" is an order like "I need a timer" (round 4); the book rule decides.
 _INTENT = re.compile(r"\b(remind me|set (?:a|an|me a) reminder|reminder (?:for|at|in)|(?:need|want|like|give me) a reminder)\b",
@@ -411,8 +414,29 @@ def _weekday(found, now: datetime) -> int:
     return ahead
 
 
-def _when(text: str, now: datetime) -> tuple[Optional[datetime], str]:
-    """The time asked for and the text with the time words taken out."""
+# What _when returns for a day and a bare 6 or 7 under the day rule: never a real time (she asks).
+_UNCLEAR = datetime(1970, 1, 1, tzinfo=dt_timezone.utc)
+_PART_SAID = re.compile(r"\b(?:morning|afternoon|evening|night|tonight)\b", re.I)
+
+
+def _day_hour(hour: int, suffix: str, day_offset: Optional[int], evening: bool, said: str) -> Optional[str]:
+    """Round 39, the day rule (reminders and ask-backs, not alarms): with a day said and a bare clock with no am/pm and
+    no part of the day, 1-5 and 12 are pm (12 is noon), 8-11 am, 6-7 "?" (she asks); otherwise the suffix as said."""
+    if suffix or day_offset is None or evening or _PART_SAID.search(said):
+        return suffix
+    if 6 <= hour <= 7:
+        return "?"
+    if 1 <= hour <= 5 or hour == 12:
+        return "pm"
+    if 8 <= hour <= 11:
+        return "am"
+    return suffix
+
+
+def _when(text: str, now: datetime, day_rule: bool = False) -> tuple[Optional[datetime], str]:
+    """The time asked for and the text with the time words taken out. `day_rule`: Round 39's reading of a bare clock
+    with a day (_day_hour); _UNCLEAR when she must ask."""
+    said = text
     day = None if _TOMORROW.search(text) else _day_words(text)
     if day is not None:
         text = text[:day.start()] + " " + text[day.end():]
@@ -439,6 +463,10 @@ def _when(text: str, now: datetime) -> tuple[Optional[datetime], str]:
         suffix = found.group(3) or ""
         if "clock" in suffix.lower():
             suffix = ""
+        if day_rule:
+            suffix = _day_hour(int(found.group(1)), suffix, day_offset, evening, said)
+            if suffix == "?":
+                return _UNCLEAR, rest[:found.start()] + " " + rest[found.end():]
         moment = _clock(int(found.group(1)), int(found.group(2) or 0), suffix, now, day_offset, evening)
         return moment, rest[:found.start()] + " " + rest[found.end():]
     return None, rest
@@ -451,14 +479,14 @@ _TAIL = re.compile(r"(?:\s+" + _TIME_WORD + r")+[^\w]*$", re.I)
 _TAIL_OPENS = re.compile(r"^\s+(?:at|by|in|on|tomorrow|tonight|today|this|next|noon|midnight|midday|\d{1,2}(?:[:.]\d{2})?\s*[ap]\.?m\b)", re.I)
 
 
-def _when_slotted(text: str, now: datetime) -> tuple[Optional[datetime], str]:
+def _when_slotted(text: str, now: datetime, day_rule: bool = False) -> tuple[Optional[datetime], str]:
     """Round 26: the time comes from the time slot only: before what he wants to be reminded of, or at its very end
     ("to call mom at 5"). A time word inside what ("about the noon meeting") stays in it and is never the time. Two
     times in the slot, or none there: no time (she asks)."""
     order = _INTENT.search(text)
     joiner = _JOINER.search(text, order.end() if order else 0)
     if joiner is None:
-        return _when(text, now)
+        return _when(text, now, day_rule)
     head, what = text[:joiner.start()], text[joiner.end():]
     tail = _TAIL.search(" " + what)
     while tail is not None and not _TAIL_OPENS.search(tail.group(0)):
@@ -470,7 +498,7 @@ def _when_slotted(text: str, now: datetime) -> tuple[Optional[datetime], str]:
         tail = None
     tail_text = tail.group(0) if tail else ""
     what_text = (" " + what)[:tail.start()] if tail else what
-    moment, slot_rest = _when(head + " " + tail_text, now)
+    moment, slot_rest = _when(head + " " + tail_text, now, day_rule)
     if moment is not None and any(p.search(slot_rest) for p in (_AT, _BARE, _NAMED, _IN_PHRASE)):
         return None, slot_rest + " " + joiner.group(0) + what_text  # two times: she asks
     return moment, slot_rest + " " + joiner.group(0) + what_text
@@ -507,7 +535,9 @@ def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = 
     if not asks_for_reminder(text):
         return None
     local_now = _now(context_time, zone, now or datetime.now(dt_timezone.utc))
-    moment, rest = _when_slotted(clock_words(text), local_now)
+    moment, rest = _when_slotted(clock_words(text), local_now, day_rule=True)
+    if moment is _UNCLEAR:
+        return ReminderAnswer(text=MORNING_OR_EVENING)
     if moment is None or _utc(moment) <= _utc(local_now) or _utc(moment) - _utc(local_now) > MAX_AHEAD:
         return ReminderAnswer(text=CANNOT_SET)
     joiner, what = _what(rest)
@@ -587,9 +617,16 @@ _ASK_TIME_ONLY = re.compile(r"^\W*(?:" + _ASK_OPENER + r"\b\W*)*(?:" + _ASK_AFTE
 _ASK_BOUNDARY = re.compile(r"[.!?;,]+(?:\s+|$)|\s[-–—]+\s|\s+(?:and|so|but|then)\s+", re.I)
 _ASK_STOP = re.compile(r"(?<![ap]\.m)[.!?;](?=\s|$)|\s[-–—]+\s"
                        r"|,\s*(?=(?:i|i'm|i've|i'll|i'd|it|it's|that|that's|because|cause|cos|since|but)\b)", re.I)
-_ASK_TAIL_WORD = r"(?:please|thanks|thank you|okay|ok|for me|amika|then|too|anymore|any more|after all)"
+# "okay" ends his thing ("if the test went okay"); only a tag after a comma ("..., okay?") is taken off (round 39 a).
+_ASK_TAIL_WORD = r"(?:please|thanks|thank you|for me|amika|then|too|anymore|any more|after all)"
 _ASK_EDGE_LEAD = re.compile(r"^[\s,]*(?:(?:(?:and|or)\s+)?(" + _ASK_CHUNK + r")|please)(?![\w'])", re.I)
-_ASK_EDGE_TRAIL = re.compile(r"(?<![\w'])(?:(" + _ASK_CHUNK + r")|" + _ASK_TAIL_WORD + r")[\s,.!?]*$", re.I)
+_ASK_EDGE_TRAIL = re.compile(r"(?:(?<![\w'])(?:(" + _ASK_CHUNK + r")|" + _ASK_TAIL_WORD + r")|,\s*(?:okay|ok))[\s,.!?]*$", re.I)
+# Round 39 (e): an after-phrase first, then its day or clock: "ask me after my appointment on Friday how it went".
+_ASK_QUESTION_WORD = r"(?:how|if|whether|what|why|when|who|where|which)\b"
+_ASK_AFTER_FIRST = re.compile(r"^\s*(after\s+(?:(?!" + _ASK_QUESTION_WORD + r")[\w']+\s+){0,3}?(?!" + _ASK_QUESTION_WORD
+                              + r")[\w']+)\s+(?=" + _ASK_CHUNK + r"(?![\w']))", re.I)
+# Round 39 (c, d): what may follow a take-back order: nothing, a when, "about <X>" or "how <X>".
+_ASK_TAKE_THING = re.compile(r"^(?:about|how)\b", re.I)
 _ASK_CLOCK_ONLY = re.compile(r"^(?:" + _ASK_CLOCK + r")$", re.I)
 _ASK_UNSET_ONLY = re.compile(r"^(?:" + _ASK_UNSET + r")$", re.I)
 _ASK_PART = re.compile(r"\b(morning|afternoon|evening|night)\b", re.I)
@@ -663,7 +700,16 @@ def ask_back(text: str, context_time: Optional[str] = None, zone: Optional[str] 
         rest = rest[:stop.start()]
     if m.group(1).lower() == "ask":  # "ask how ...": the thing starts at "how"
         rest = " " + rest.lstrip()
+    if not after_phrase and not _ASK_EDGE_LEAD.search(rest):
+        first = _ASK_AFTER_FIRST.match(rest)
+        if first:
+            after_phrase, rest = first.group(1), rest[first.end():]
     thing, lead, trail = _ask_edges(rest, tuple(before))
+    if trail:  # round 39 (b): "<thing> after my <event> on <day>": the after-phrase is the when, not the thing
+        inner = _ASK_THING_AFTER.search(thing)
+        if inner and thing[:inner.start()].strip(" ,"):
+            after_phrase = after_phrase or thing[inner.start():].strip()
+            thing = thing[:inner.start()].strip(" ,")
     times = before + lead + trail
     if not times:
         return None
@@ -697,7 +743,9 @@ def ask_back(text: str, context_time: Optional[str] = None, zone: Optional[str] 
     else:
         offset = None
     if clocks:
-        moment, _ = _when(cw, local_now)
+        moment, _ = _when(cw, local_now, day_rule=True)
+        if moment is _UNCLEAR:
+            return ReminderAnswer(text=MORNING_OR_EVENING, kind="ask_back")
         if moment is None or _utc(moment) <= _utc(local_now) or _utc(moment) - _utc(local_now) > MAX_AHEAD:
             return cannot
         day, at = moment.strftime("%Y-%m-%d"), moment.strftime("%H:%M")
@@ -754,4 +802,6 @@ def ask_back_taken_back(text: str) -> Optional[AskBackTakenBack]:
     thing, _, _ = _ask_edges(flat[m.end():])
     if m.re is _ASK_TAKE_NOUN and thing:
         return None
+    if thing and not _ASK_TAKE_THING.match(thing):
+        return None  # "don't ask me why ...", "don't ask me, ask Sam": talk, or a redirect, not a take-back
     return AskBackTakenBack(thing=thing or None)

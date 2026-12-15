@@ -400,8 +400,9 @@ Replaces F-tools-39.
 Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
 Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
 Unsure (self-check): The note says the Bash tool moves foreground commands to the background at a fixed 600 s maximum, and quotes a 600 s notice for a HomeBisect run; the transcript shows a 120 s limit on a call with no timeout (L9758) and a 600 s limit only on a call that set a 600000 ms timeout (L9789), and no HomeBis The transcript: "Command did not complete within its 120s timeout and was moved to the background" (L9758, L9789).
+Unsure (self-check): The note states a fixed 600 s foreground maximum, but the transcript shows a Bash call with no timeout moved to the background after the 120 s limit (L11265),…
 
-<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9758 tool","812182fb:L9789 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-15","evidence":["812182fb:L9758 tool","812182fb:L9789 tool","812182fb:L11265 tool"],"by":["claude-code"]} -->
 
 ## D-26838 '12 on a day's night' asks back on the iPhone; the Bridge still books the start of that day
 Decision: on the iPhone, a time like '12 on friday night' or 'friday night at 12:40' asks back: 'Did you mean midnight going into Saturday, or noon on Friday?' and sets nothing. It never books the start of that day. The Bridge is unchanged and still books the start of Friday; this is recorded in docs/KNOWN_ISSUES.md.
@@ -429,12 +430,10 @@ DeleteAllDuringLearnTests.swift:113 ('On her mind's governor: Delete All mid-cal
 <!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10117 agent","812182fb:L10225 tool"],"by":["claude-code"]} -->
 
 ## D-26840 Ask-back reader is a separate function, not part of the reminder answer
-Decision: the ask-back reader is a new function (reminders.ask_back in the Bridge; HandsReminder askBack in AmikaCore, file HandsAskBack.swift). reminders.answer() and every reminder row are unchanged, and 'ask me ...' sentences return nothing from the reminder reader. Pushed as 41d2e304 on claude/v15-phone-hands (code 3f9e270c). Nothing answers or books an ask-back yet; speaks-first is the first to call it. Known limits (KNOWN_ISSUES): 'ask me after my appointment' with no day or time is not read; 'at 5 tomorrow' is read as 5am, as reminders already do.
-Why: the Mac's chat would otherwise start answering 'ask me ...' sentences itself instead of her brain.
-Rejected: not stated.
-Why: several points of the lead's contract did not fit as written, so the agent sent them to the lead before building; nothing back from the lead changed the separate-function plan.
+Decision: the ask-back reader is a new function (reminders.ask_back in the Bridge; HandsReminder askBack in AmikaCore, file HandsAskBack.swift). reminders.answer() and every reminder row are unchanged, and 'ask me ...' sentences return nothing from the reminder reader. Pushed as 41d2e304 on claude/v15-phone-hands (code 3f9e270c). Nothing answers or books an ask-back yet; speaks-first is the first to call it. Known limits (KNOWN_ISSUES): 'ask me after my appointment' with no day or time is not read. A clock with a day and no am/pm follows the round 39 rule: 1 to 5 is pm ('at 5 tomorrow' books 17:00), 8 to 11 is am, 12 is noon, and 6 or 7 asks morning or evening; alarms keep the old reading. Rejected: not stated. Why: several points of the lead's contract did not fit as written, so the agent sent them to the lead before building; nothing back from the lead changed the separate-function plan.
+Corrected 2026-12-15 by the self-check (L11127, L11083); it said: "Decision: the ask-back reader is a new function (reminders.ask_back in the Bridge; HandsReminder askBack in AmikaCore, file HandsAskBack.swift). reminders.answer() and every reminder row are unchanged, and 'ask me ...' sentences return not…"
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-15","evidence":["812182fb:L10526 agent","812182fb:L10708 agent","812182fb:L10525 agent","812182fb:L10748 agent","812182fb:L10752 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-15","evidence":["812182fb:L10526 agent","812182fb:L10708 agent","812182fb:L10525 agent","812182fb:L10748 agent","812182fb:L10752 agent","812182fb:L11127 tool","812182fb:L11083 tool"],"by":["claude-code"]} -->
 
 ## F-hands-26802 ask_back read 'at 10 9' as 10pm with the thing '9 how it went'
 Tried: the first ask_back reader on 'ask me at 10 9 how it went' returned `Okay. I'll ask you at 10pm 9 how it went.` (kind 'ask_back', thing '9 how it went'), so the set's cannot row failed. Fixed by adding _ASK_UNREADABLE in bridge/reminders.py and HandsReminder.unreadable (AmikaCore): minutes she cannot read now give the cannot line. After the fix ask_back returns `I can't set that check-in yet.`, and the 1358 ask-back vectors agree in both languages.
@@ -446,9 +445,50 @@ Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-hands gave `CONFLI
 
 <!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10492 tool","812182fb:L10497 agent","812182fb:L10502 tool"],"by":["claude-code"]} -->
 
-## F-phone-hands-26802 A reminder time with no am/pm: the next matching clock time; with a day it has no rule and 12 books midnight
+## F-phone-hands-26802 A reminder time with no am/pm: the next matching clock time; with a day it had no rule and 12 booked midnight (before ro
 With no day, 'remind me at N to stretch' books the next N o'clock, am or pm, whichever is first after now (New York: at 00:30, 1 gives 01:00; at 13:05, 1 gives 01:00 the next day; at 17:40, 3 gives 03:00 the next day). Python and Swift agree.
-With a day and no am/pm the rule cannot apply: 'remind me at 5 tomorrow' books 5am, and 'remind me at 12 tomorrow to call' books 2026-12-02T00:00:00-05:00 (asked at 2026-12-01T13:05 New York); 'remind me on friday at 12 to call' books 2026-12-04T00:00:00-05:00.
-The lead's proposed rule (with a day and no am/pm, 1 to 7 is pm and 8 to 11 is am) would change 28 of 1680 vector rows, from two sentences: 'remind me next Friday at 7 to call Sam' (07:00 to 19:00) and 'remind me at 6 05 tomorrow to water the tomatoes' (06:05 to 18:05). None of the 214 reminder sentences in the Swift tests change. In a probe with the rule patched, tests/test_hands_vectors.py::test_the_iphones_hands_vectors_are_current failed (1 failed, 304 passed). Not written; the lead decides.
+Before round 39, with a day and no am/pm the rule could not apply: 'remind me at 5 tomorrow' booked 5am, and 'remind me at 12 tomorrow to call' booked 2026-12-02T00:00:00-05:00 (asked at 2026-12-01T13:05 New York); 'remind me on friday at 12 to call' booked 2026-12-04T00:00:00-05:00. Round 39 changed this: 12 with a day is noon, so those two sentences now book 2026-12-02T12:00 and 2026-12-04T12:00, and 'remind me at 5 tomorrow' books 17:00.
+The lead's proposed rule (with a day and no am/pm, 1 to 7 is pm and 8 to 11 is am) would change 28 of 1680 vector rows, from two sentences: 'remind me next Friday at 7 to call Sam' (07:00 to 19:00) and 'remind me at 6 05 tomorrow to water the tomatoes' (06:05 to 18:05). None of the 214 reminder sentences in the Swift tests change. In a probe with the rule patched, tests/test_hands_vectors.py::test_the_iphones_hands_vectors_are_current failed (1 failed, 304 passed).
+Superseded in part by the round 39 ruling: 6 and 7 with a day and no am/pm now ask back instead of reading pm; 1 to 5 pm, 8 to 11 am and 12 noon stand. See the round 39 decision.
+Corrected 2026-12-15 by the self-check (L10951); it said: "With no day, 'remind me at N to stretch' books the next N o'clock, am or pm, whichever is first after n…
 
-<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L10795 tool","812182fb:L10806 tool","812182fb:L10811 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["812182fb:L10795 tool","812182fb:L10806 tool","812182fb:L10811 agent","812182fb:L10848 tool","812182fb:L10951 tool"],"by":["claude-code"]} -->
+
+## D-26841 Round 39 reminder rule: a bare 6 or 7 with a day and no am/pm asks back; 1 to 5 is pm, 8 to 11 is am, 12 is noon
+Decision: when a reminder or ask-back has a day and a bare hour with no am/pm and no part of the day: 1 to 5 reads as pm, 8 to 11 as am, 12 as noon, and 6 or 7 is not guessed: she asks 'Morning or evening? Say the time again with am or pm and I'll set it.' and books nothing. A part of the day (e.g. 'tomorrow evening at 7') wins, and a stated am/pm wins. The rule applies to the reminder and ask-back paths only; alarms (HandsTimer.swift:133, which reads HandsReminder.when) stay unchanged, so 'wake me at 6 tomorrow' stays 6am.
+Why: the lead's ruling for round 39: a test per class (1 to 5 pm, 6 to 7 asks, 8 to 11 am, 12 noon, part-of-day wins, am/pm stated wins). The agent kept alarms out of the rule because they read the same parser and 'wake me at 6 tomorrow' has to stay 6am.
+Rejected: the proposal in F-phone-hands-26802 that 1 to 7 is pm and 8 to 11 is am; the lead's ruling sends 6 and 7 to a question instead.
+The edits waited until check_all50 finished; it passed (3192 Swift tests, 3752 Bridge tests) before the Bridge change was made.
+Corrected 2026-12-15 by the self-check (L10925, L10941); it said: "Decision: when a reminder or ask-back has a day and a bare hour with no am/pm and no part of the day: 1 to 5 reads as pm, 8 to 11 as am, 12 as noon, and 6 or 7 is not guessed: she asks 'Morning or evening? Say the time again with am or pm …"
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["812182fb:L10848 tool","812182fb:L10864 agent","812182fb:L10941 agent","812182fb:L10950 agent","812182fb:L10951 tool","812182fb:L10925 tool"],"by":["claude-code"]} -->
+
+## F-hands-26803 Hands.reply takes to:, intent:, clock:, ledger:, bridge: arguments
+A Swift test calling Hands.reply(said, intent: .reminder, clock: Self.clock, id: "x") does not match the signature. The signature is Hands.reply(to: text, intent: intent, clock: clock, ledger: HandsLedger(), bridge: nil), with defaults for calendar, screen, id and among (AmikaCore/Sources/AmikaCore/Hands.swift:592). The test was corrected with sed in HandsRound39Tests.swift.
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11088 tool","812182fb:L11095 agent"],"by":["claude-code"]} -->
+
+## F-phone-hands-26803 Round 39 vector regeneration: 28 reminder rows changed, 84 added
+Running amika-watch-bridge/tools/gen_hands_vectors.py after the round 39 day rule wrote 1764 reminder, 130 word, 13 calendar and 1414 ask-back vectors. Against the previous file, reminder rows changed 28 and were added 84, none removed. The 28 changed rows are 'remind me next Friday at 7 to call Sam' and 'remind me at 6 05 tomorrow to water the tomatoes' at each clock (now they ask back). Word and calendar vectors did not change. The regenerated file passes the --check mode and matches the Bridge.
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11044 tool","812182fb:L11140 tool"],"by":["claude-code"]} -->
+
+## F-phone-hands-26804 reminders.py adds 'in N minutes' on real time and parses weekdays; 'next Friday at 7' asks, not today's 7pm
+Replaces F-phone-hands-01.
+
+bridge/reminders.py now adds 'in N minutes' as real elapsed time (_utc(now) + timedelta), so it no longer lands on the wrong side of a clock change. Weekdays are parsed: 'remind me on Friday at 5 to pick up the dry cleaning' books Friday 17:00, and 'remind me next Friday at 7 to call Sam' asks 'Morning or evening?' (a bare 6 or 7 with a day asks, round 39) rather than booking today's 7pm. The parity vectors (Fixtures/hands_vectors.json, 1764 reminder vectors as regenerated in round 39) include clock-change nights and weekdays. HandsTests.inMinutesIsRealTimeAcrossTheClockChange pins the iPhone's behaviour. Alarms accept weekdays and refuse only a day she cannot book (e.g. 'next week at 7').
+Corrected 2026-12-15 by the self-check (L11012, L11083); it said: "bridge/reminders.py: now + timedelta on a ZoneInfo datetime is wall-clock arithmetic, so 'remind me in 20 minutes' at 01:50 EDT on 2026-11-01 books 02:10 EST (80 real minutes). The iPhone port (HandsReminder) uses real time; the parity vec…"
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11012 tool","812182fb:L11083 tool"],"by":["claude-code"]} -->
+
+## D-26842 Round 39 (a)-(e) ask-back fixes and the am/pm rule ship in one sha
+Decision: Round 39 (a)-(e) ask-back reader fixes and the am/pm rule go in one sha with one Compile. Every read row must be string-equal to phone-eval's expected value, take-back look-alikes must read 0, and every existing reminder, alarm and vector row stays unchanged except the am/pm list the lead gave. phone-eval then re-reads the same set once; until then the reader is not merged into the lead.
+Why: the lead's message: "Put (a)–(e) and the am/pm rule in ONE sha (one Compile) ... Then phone-eval re-reads the same set once. Until then I do not merge the reader into the lead".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11170 tool","812182fb:L11180 agent"],"by":["claude-code"]} -->
+
+## F-hands-26804 Ask-back reader misread 'okay' and 'after' phrases before round 39
+Before the round 39 fix, the round 38 ask-back reader (bridge/reminders.py and HandsAskBack.swift) gave: "ask me tomorrow if the test went okay" -> thing 'if the test went' (okay dropped, because `_ASK_TAIL_WORD` listed okay); "ask me how the interview went after my appointment on Friday" -> thing 'how the interview went after my appointment'; "ask me after my appointment on Friday how it went" -> None; "don't ask me about the interview" and "no need to ask me about the scan" read as take-backs. Fixed: okay is trimmed only as a comma tag (", okay?"); an after-phrase before the day is the when; a take-back is read only as "don't ask me" (or 'no need to ask me', 'never mind the check-in') followed by nothing, 'about' or 'how'; "don't ask me why ..." and "don't ask me, ask Sam" are talk. After the fix all (a)-(e) rows pass in Python; the Swift tests are not yet run (bt0q48fe6).
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11182 tool","812182fb:L11212 tool","812182fb:L11233 tool","812182fb:L11237 agent"],"by":["claude-code"]} -->

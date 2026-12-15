@@ -1,0 +1,33 @@
+{
+  "_": "Round 39 (the lead): a bare clock with a day, no am/pm, no part of the day. Made up. Read by HandsRound39Tests.swift and amika-watch-bridge/tests/test_day_rule.py. 'want': the wall time booked (yyyy-MM-dd HH:mm), or 'ask' (Morning or evening?, nothing booked). Clock: Tue 2026-12-01 13:05 New York.",
+  "now": "2026-12-01T13:05:00-05:00",
+  "zone": "America/New_York",
+  "reminders": [
+    {"class": "1-5 pm", "said": "remind me tomorrow at 3 to call the dentist", "want": "2026-12-02 15:00"},
+    {"class": "1-5 pm", "said": "remind me on Friday at 5 to pick up the dry cleaning", "want": "2026-12-04 17:00"},
+    {"class": "6-7 ask", "said": "remind me next Friday at 7 to call Sam", "want": "ask"},
+    {"class": "6-7 ask", "said": "remind me at 6 05 tomorrow to water the tomatoes", "want": "ask"},
+    {"class": "6-7 ask", "said": "remind me on Thursday at 6:30 to start dinner", "want": "ask"},
+    {"class": "8-11 am", "said": "remind me tomorrow at 9 to take my pills", "want": "2026-12-02 09:00"},
+    {"class": "8-11 am", "said": "remind me on Sunday at 11:30 to call grandma", "want": "2026-12-06 11:30"},
+    {"class": "12 noon", "said": "remind me tomorrow at 12 to eat lunch", "want": "2026-12-02 12:00"},
+    {"class": "part of day wins", "said": "remind me tomorrow evening at 6 to call Jo", "want": "2026-12-02 18:00"},
+    {"class": "part of day wins", "said": "remind me tomorrow morning at 7 to run", "want": "2026-12-02 07:00"},
+    {"class": "part of day wins", "said": "remind me on Friday afternoon at 3 to book the car", "want": "2026-12-04 15:00"},
+    {"class": "am/pm wins", "said": "remind me tomorrow at 7pm to call Jo", "want": "2026-12-02 19:00"},
+    {"class": "am/pm wins", "said": "remind me tomorrow at 3am to check the oven", "want": "2026-12-02 03:00"},
+    {"class": "24-hour wins", "said": "remind me tomorrow at 15:00 to pay rent", "want": "2026-12-02 15:00"},
+    {"class": "no day unchanged", "said": "remind me at 7 to call Sam", "want": "2026-12-01 19:00"},
+    {"class": "no day unchanged", "said": "remind me at 3 to stretch", "want": "2026-12-01 15:00"},
+    {"class": "no day unchanged", "said": "remind me at 11 to lock up", "want": "2026-12-01 23:00"}
+  ],
+  "ask_backs": [
+    {"class": "1-5 pm", "said": "ask me tomorrow at 1 how lunch went", "want": "2026-12-02 13:00"},
+    {"class": "6-7 ask", "said": "check on me on Friday at 6", "want": "ask"},
+    {"class": "6-7 ask", "said": "ask me tomorrow at 7 how the run went", "want": "ask"},
+    {"class": "8-11 am", "said": "ask me tomorrow at 10 how the call went", "want": "2026-12-02 10:00"},
+    {"class": "12 noon", "said": "ask me on Friday at 12 how the move went", "want": "2026-12-04 12:00"},
+    {"class": "part of day wins", "said": "check in with me tomorrow morning at 6", "want": "2026-12-02 06:00"},
+    {"class": "no day unchanged", "said": "ask me at 7 how dinner went", "want": "2026-12-01 19:00"}
+  ]
+}

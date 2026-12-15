@@ -93,4 +93,52 @@ struct HandsAskBackTests {
         #expect(HandsReminder.askBack("please check in with me after my appointment on Friday", clock: Self.clock)?.text
                 == "Okay. I'll check in with you after your appointment on Friday.")
     }
+
+    // Round 39 (a)-(e): phone-eval's failing classes, on rows made up here (Fixtures/hands_ask_back_round39.json).
+    struct R39Ask: Decodable {
+        var `class`: String
+        var said: String
+        var thing: String?
+        var day: String
+        var at: String?
+        var tonight: Bool
+        var after: Bool
+        var part: String?
+    }
+    struct R39Said: Decodable {
+        var said: String
+        var thing: String?
+    }
+    struct R39: Decodable {
+        var asks: [R39Ask]
+        var talk: [R39Said]
+        var taken_back: [R39Said]
+    }
+
+    static func round39() throws -> R39 {
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/hands_ask_back_round39", withExtension: "json"))
+        return try JSONDecoder().decode(R39.self, from: Data(contentsOf: url))
+    }
+
+    @Test func round39AsksKeepOkayAndTakeTheAfterPhraseAsTheWhen() throws {
+        for row in try Self.round39().asks {
+            let got = HandsReminder.askBack(row.said, clock: Self.clock)
+            #expect(got?.askBack == HandsAskBack(thing: row.thing, day: row.day, at: row.at, tonight: row.tonight,
+                                                 after: row.after, part: row.part), "\(row.class): \(row.said)")
+        }
+    }
+
+    @Test func round39DontAskMeWhyAndARedirectAreTalk() throws {
+        for row in try Self.round39().talk {
+            #expect(HandsReminder.askBackTakenBack(row.said) == nil, "\(row.said)")
+            #expect(HandsReminder.askBack(row.said, clock: Self.clock) == nil, "\(row.said)")
+        }
+    }
+
+    @Test func round39ClosedTakeBacksStillRead() throws {
+        for row in try Self.round39().taken_back {
+            #expect(HandsReminder.askBackTakenBack(row.said)?.thing == row.thing, "\(row.said)")
+            #expect(HandsReminder.askBackTakenBack(row.said) != nil, "\(row.said)")
+        }
+    }
 }

@@ -59,7 +59,9 @@ extension HandsReminder {
     static let askOpener = "(?:hey|hi|ok|okay|so|and|then|also|just|amika|um|uh|oh|well|now|alright|right|please)"
     static let askPolite = "(?:can you|could you|would you|will you|i want you to|i'd like you to|i would like you to|i need you to)"
     static let askAfter = #"(after\s+(?:[\w']+\s+){0,3}?[\w']+)\s+(?="# + askChunk + #"(?![\w']))"#
-    static let askTailWord = "(?:please|thanks|thank you|okay|ok|for me|amika|then|too|anymore|any more|after all)"
+    /// "okay" ends his thing ("if the test went okay"); only a tag after a comma ("..., okay?") is taken off (round 39 a).
+    static let askTailWord = "(?:please|thanks|thank you|for me|amika|then|too|anymore|any more|after all)"
+    static let askQuestionWord = #"(?:how|if|whether|what|why|when|who|where|which)\b"#
 
     static let askOrder = HandsPattern(#"\b(ask me|check in with me|check on me|follow up with me|ask(?=\s+how\b))(?![\w'])"#)
     static let askLead = HandsPattern(#"^\W*(?:"# + askOpener + #"\b\W*)*(?:"# + askAfter + #")?(?:"# + askChunk + #"(?![\w'])\W*)*"#
@@ -69,7 +71,12 @@ extension HandsReminder {
     static let askStop = HandsPattern(#"(?<![ap]\.m)[.!?;](?=\s|$)|\s[-–—]+\s"#
         + #"|,\s*(?=(?:i|i'm|i've|i'll|i'd|it|it's|that|that's|because|cause|cos|since|but)\b)"#)
     static let askEdgeLead = HandsPattern(#"^[\s,]*(?:(?:(?:and|or)\s+)?("# + askChunk + #")|please)(?![\w'])"#)
-    static let askEdgeTrail = HandsPattern(#"(?<![\w'])(?:("# + askChunk + ")|" + askTailWord + #")[\s,.!?]*$"#)
+    static let askEdgeTrail = HandsPattern(#"(?:(?<![\w'])(?:("# + askChunk + ")|" + askTailWord + #")|,\s*(?:okay|ok))[\s,.!?]*$"#)
+    /// Round 39 (e): an after-phrase first, then its day or clock: "ask me after my appointment on Friday how it went".
+    static let askAfterFirst = HandsPattern(#"^\s*(after\s+(?:(?!"# + askQuestionWord + #")[\w']+\s+){0,3}?(?!"# + askQuestionWord
+        + #")[\w']+)\s+(?="# + askChunk + #"(?![\w']))"#)
+    /// Round 39 (c, d): what may follow a take-back order: nothing, a when, "about <X>" or "how <X>".
+    static let askTakeThing = HandsPattern(#"^(?:about|how)\b"#)
     static let askChunkAnywhere = HandsPattern(#"(?<![\w'])"# + askChunk + #"(?![\w'])"#)
     static let askClockOnly = HandsPattern("^(?:" + askClock + ")$")
     static let askUnsetOnly = HandsPattern("^(?:" + askUnset + ")$")
@@ -88,7 +95,7 @@ extension HandsReminder {
 
     static var askBackPatternsCompile: Bool {
         [askOrder, askLead, askTimeOnly, askBoundary, askStop, askEdgeLead, askEdgeTrail, askChunkAnywhere, askClockOnly,
-         askUnsetOnly, askPart, askThingAfter, askTakeOrder, askTakeNoun].allSatisfy { $0.regex != nil }
+         askUnsetOnly, askPart, askThingAfter, askTakeOrder, askTakeNoun, askAfterFirst, askTakeThing].allSatisfy { $0.regex != nil }
     }
 
     // Python's re.findall and re.split for patterns with no group of their own; NSString offsets throughout.
@@ -170,8 +177,22 @@ extension HandsReminder {
         if found.order.lowercased() == "ask" {  // "ask how ...": the thing starts at "how"
             rest = " " + String(rest.drop { $0 == " " || $0 == "\t" || $0 == "\n" })
         }
+        var afterPhrase = found.after
+        if afterPhrase == nil, askEdgeLead.search(rest) == nil, let first = askAfterFirst.search(rest) {
+            afterPhrase = first.group(1)
+            rest = (rest as NSString).substring(from: first.range.location + first.range.length)
+        }
         let edges = askEdges(rest, before: found.times)
         var thing: String? = edges.thing
+        // Round 39 (b): "<thing> after my <event> on <day>": the after-phrase is the when, not the thing.
+        if !edges.trail.isEmpty, let inner = askThingAfter.search(edges.thing) {
+            let ns = edges.thing as NSString
+            let head = ns.substring(to: inner.range.location).trimmingCharacters(in: CharacterSet(charactersIn: " ,"))
+            if !head.isEmpty {
+                afterPhrase = afterPhrase ?? ns.substring(from: inner.range.location).trimmingCharacters(in: .whitespaces)
+                thing = head
+            }
+        }
         let times = found.times + edges.lead + edges.trail
         guard !times.isEmpty else { return nil }
         let cannot = HandsReminderAnswer(text: askBackCannot, kind: .askBack)
@@ -181,7 +202,7 @@ extension HandsReminder {
         let dayWords = times.filter { !askClockOnly.matches($0) }
         if clocks.count > 1 || dayWords.count > 1 { return cannot }
         let t = thing ?? ""
-        var after = found.after != nil || (!t.isEmpty && (t.lowercased().hasPrefix("after ") || askThingAfter.matches(t)))
+        var after = afterPhrase != nil || (!t.isEmpty && (t.lowercased().hasPrefix("after ") || askThingAfter.matches(t)))
         if let c = clocks.first, HandsPattern(#"^after\b"#).matches(c) { after = true }
         let said = times.map { HandsPattern(#"^(?:around|after)\b"#).sub("at", $0) }.joined(separator: " ")
         let cw = clockWords(said)
@@ -204,7 +225,9 @@ extension HandsReminder {
         let ahead: Int
         var moment: Date?
         if !clocks.isEmpty {
-            guard let m = when(cw, clock).0, m > clock.now, m.timeIntervalSince(clock.now) <= maxAhead else { return cannot }
+            let found = when(cw, clock, dayRule: true).0
+            if found == unclearMoment { return HandsReminderAnswer(text: morningOrEvening, kind: .askBack) }
+            guard let m = found, m > clock.now, m.timeIntervalSince(clock.now) <= maxAhead else { return cannot }
             moment = m
             day = clock.format(m, "yyyy-MM-dd")
             at = clock.format(m, "HH:mm")
@@ -218,7 +241,7 @@ extension HandsReminder {
             day = clock.format(cal.date(byAdding: .day, value: ahead, to: today) ?? today, "yyyy-MM-dd")
             at = nil
         }
-        if thing?.isEmpty ?? true { thing = found.after }
+        if thing?.isEmpty ?? true { thing = afterPhrase }
         let verb = askVerb[found.order.lowercased()] ?? "ask you"
         var whenWords: String
         if let moment, at != nil {
@@ -258,6 +281,8 @@ extension HandsReminder {
         guard let m = byOrder ?? askTakeNoun.search(flat) else { return nil }
         let thing = askEdges(ns.substring(from: m.range.location + m.range.length)).thing
         if byOrder == nil && !thing.isEmpty { return nil }
+        // "don't ask me why ...", "don't ask me, ask Sam": talk, or a redirect, not a take-back.
+        if !thing.isEmpty && !askTakeThing.matches(thing) { return nil }
         return HandsAskBackTakenBack(thing: thing.isEmpty ? nil : thing)
     }
 }
