@@ -292,3 +292,34 @@ Release build on Linux with real model files: the ask read alone (encoder query,
 In the full AmikaCore `swift test` run (gate 12084365) `aQueryNotReadInTimeGivesNoProposals` failed with `Expectation failed: (waited → 32.475478883 seconds) < (.seconds(2) → 2.0 seconds)`. The 4 pool threads were busy with other suites, so the wait took 32 s. Its other checks passed: no proposals, no vector kept for the ask.
 
 <!-- librarian {"since":"2026-12-13","evidence":["119471bb:L4973 tool","119471bb:L4978 tool"],"by":["claude-code"]} -->
+
+## D-2533 Patch 4 measures recall by meaning on an arm64 job outside ci.yml's required gate
+Decision: The arm64 measuring step goes into intel-mac.yml as a `meaning-recall-arm` job behind a `meaning_recall_arm` input. It prints the MEANING_RECALL_TIME line itself, and it stays out of ci.yml's required gate because it is a measurement. Saved as docs/meaning-hooks/4-lead-meaning-recall-arm.patch and committed locally as d1d43b66 (not pushed, not yet sent to the lead), for the lead to apply and dispatch.
+Why: The lead's instruction: 'Make the step print the MEANING_RECALL_TIME line itself (not hidden behind swift_test_watch.sh), and keep it out of ci.yml's required gate (it is a measurement).' The lead applies and dispatches the workflow.
+Rejected: Adding it to ci.yml; the lead ruled that a measurement must not gate the required CI.
+Why the step prints the MEANING_RECALL_TIME line itself: GitHub runs steps with `bash -e`, so a failing `swift test` would end the step before it printed anything.
+Corrected 2026-12-15 by the self-check (L5194, L5281); it said: "Decision: The arm64 measuring step goes into intel-mac.yml as a `meaning-recall-arm` job behind a `meaning_recall_arm` input. It prints the MEANING_RECALL_TIME line itself, and it stays out of ci.yml's required gate because it is a measure…"
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["119471bb:L5111 tool","119471bb:L5158 agent","119471bb:L5175 agent","119471bb:L5157 agent","119471bb:L5194 agent","119471bb:L5281 agent"],"by":["claude-code"]} -->
+
+## D-2534 Forget tripwire counts only a ranker's instance seed
+Decision: Tripwire 2 in AmikaCore/Tests/AmikaCoreTests/MeaningForgetTripwireTests.swift counts only a ranker instance's `.seed(` call (e.g. `near.seed(…)`), not a static seed such as memory-see's `MemoryScreenSeed.seed(store, …)`, which loads made-up facts for the UI tests and makes no vectors.
+Why: The full gate on d1d43b66 failed: `✘ Test meaningIsStartedOnlyWithDeleteAllForgettingIt() recorded an issue at MeaningForgetTripwireTests.swift:78:25: Issue recorded`. No app file calls PhoneMeaning, so the false positive came from the pattern. A fake app caller still makes the tripwire name both missing Delete All lines.
+Rejected: Removing the tripwire; it still catches a real caller.
+
+<!-- librarian {"since":"2026-12-15","evidence":["119471bb:L5230 tool","119471bb:L5245 tool","119471bb:L5258 agent","119471bb:L5265 agent","119471bb:L5266 tool"],"by":["claude-code"]} -->
+
+## F-merge-2500 A merge of a lead branch aborts when memory/ has local edits
+`git merge --no-edit FETCH_HEAD` after fetching the lead's `claude/epic-brown-wgr4lg` printed `Aborting` and `Merge with strategy ort failed.` because `memory/.records.jsonl` had uncommitted changes. Committing that file first (a 'notes' commit) let the merge go through.
+
+<!-- librarian {"since":"2026-12-15","evidence":["119471bb:L5115 tool","119471bb:L5120 tool"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2526 Linux recall-by-meaning timings (not a phone measurement)
+On this Linux PC, release build, `MEANING_RECALL_TIME linux release`: the ask read alone (encoder.query, gate free) p50 77.19 ms, p95 107.74 ms, max 113.35 ms over 50 asks (the turn waits 60 ms). Fill 89.31, 73.48, 69.47 ms a fact (3 runs of 64, batches of 8). Proposals over 2000 facts with the ask read: p50 61.41 ms, p95 63.25 ms; 45 of 50 at or over 60 ms. Ranking alone p50 3.59 ms. Memory: 2000 vectors resident +6276 KiB (2000 x 384 floats = 3000 KiB of numbers). Not measured on an iPhone.
+
+<!-- librarian {"since":"2026-12-15","evidence":["119471bb:L5202 tool"],"by":["claude-code"]} -->
+
+## F-phone-meaning-2527 Tripwire 2 false positive on a static MemoryScreenSeed.seed
+The Delete All tripwire in MeaningForgetTripwireTests matched memory-see's `MemoryScreenSeed.seed(store, …)` in AmikaPhone/Views/MemoryViews.swift as vector-making code. Error: `✘ Test meaningIsStartedOnlyWithDeleteAllForgettingIt() failed after 139.365 seconds with 2 issues.` Fixed by counting only instance seeds (commit 00f0a3e7).
+
+<!-- librarian {"since":"2026-12-15","evidence":["119471bb:L5230 tool","119471bb:L5258 agent"],"by":["claude-code"]} -->
