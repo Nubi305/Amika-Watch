@@ -8159,3 +8159,17 @@ Decision: his-life's 6f08b780 merges as the 6d-level rule after the lead merge a
 Decision: 16 Watch voice path (docs/WATCH_CHECK_16.md keeps its name), 17 Ways in, 18 Keep her memory. Why: watch-real and ways-in both used number 16 in docs/LAB.md, and the merge conflict showed both sections.
 
 <!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L48715 agent","ca86516d:L48716 tool","ca86516d:L48718 agent","ca86516d:L48721 agent"],"by":["claude-code"]} -->
+
+## D-587 Parity-guard round 21 merges at a0a5daf0 as an exception to the lead's bar
+Decision: round 21 (a0a5daf0 = 4d019cb8 + title fix f46fadca + 38f04454) merges despite own likes outside the simple frame being vetoed 9 of 22 (lead 0; bar 3).
+Why: the counts that improve are false memories (traps filed as theirs 9 to 3 of 10; another's like onto them 3 to 0 of 13; 6 to 3 of 15 with the model in the loop); the count that worsens is a like they can say again (27 of 30 kept on the fresh set). The lead called it an exception to its own bar.
+Rejected: not stated beyond the above.
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L50475 agent"],"by":["claude-code"]} -->
+
+## D-588 Lead does not dispatch a Compile for a worker whose session refused the dispatch
+Decision: if a worker's permission check refused a Compile dispatch, the lead does not dispatch it for that worker; the worker's user must approve the dispatch in its own session. The sha then gets its Mac check from the lead's own Compile after the merge.
+Why: the lead's permission arrangement is the user's to give in each session (watch-real had not dispatched and was asked why).
+Rejected: dispatching for the worker anyway.
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L50520 agent","ca86516d:L50133 agent"],"by":["claude-code"]} -->
