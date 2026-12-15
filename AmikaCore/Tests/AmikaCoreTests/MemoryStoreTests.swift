@@ -1,6 +1,11 @@
 import Foundation
 import Testing
 @testable import AmikaCore
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Darwin)
+import Darwin
+#endif
 
 /// Her memory on the iPhone (MemoryStore): what parity with memory.py does not cover by itself. Delete All leaves
 /// nothing behind, a wipe that cannot remove its file still leaves a memory that works, the Mac's file imports, the
@@ -327,8 +332,34 @@ struct MemoryStoreTests {
         return sorted[min(sorted.count - 1, Int((Double(sorted.count) * 0.95).rounded(.up)) - 1)]
     }
 
+    /// This thread's CPU time in nanoseconds: the work it did, not the time it waited for a core (CLOCK_THREAD_CPUTIME_ID,
+    /// on Glibc and Darwin). recall and learnFrom run on the calling thread (one lock, synchronous SQLite), so it sees all
+    /// their work.
+    static func threadCPU() -> UInt64 {
+        var ts = timespec()
+        clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts)
+        return UInt64(ts.tv_sec) * 1_000_000_000 + UInt64(ts.tv_nsec)
+    }
+
+    /// A clock that silently read 0 would pass any CPU bar: the thread CPU clock moves with work, and more with more.
+    @Test("the thread CPU clock moves with work, and more with more work")
+    func threadCPUClockMoves() {
+        func spin(_ n: Int) -> UInt64 {
+            var x: UInt64 = 0x9E37_79B9_7F4A_7C15
+            let c0 = Self.threadCPU()
+            for i in 0..<n { x = (x &* 6_364_136_223_846_793_005) &+ UInt64(truncatingIfNeeded: i) }
+            let c1 = Self.threadCPU()
+            #expect(x != 1)  // keeps the loop from being optimised away
+            return c1 - c0
+        }
+        let short = (0..<3).map { _ in spin(2_000_000) }.min()!
+        let long = (0..<3).map { _ in spin(20_000_000) }.min()!
+        #expect(short > 0, "the thread CPU clock read no time for a busy loop")
+        #expect(long > short * 3, "ten times the loop read \(long) ns against \(short) ns")
+    }
+
     /// Measured: `swift test -c release --filter MemoryStoreTests/speed` (the bar); the debug run guards it loosely.
-    @Test("recall and filing with 10,000 facts and 5,000 turns: p95 at most 20 ms each (release build)")
+    @Test("recall and filing with 10,000 facts and 5,000 turns: CPU p95 at most 20 ms each (release build)")
     func speed() throws {
         let home = try Self.folder()
         defer { try? FileManager.default.removeItem(at: home) }
@@ -349,22 +380,27 @@ struct MemoryStoreTests {
                         "I'm going rowing on Saturday.", "Morning, Amika.", "Remember the jazz night?",
                         "My sister Mara is moving to Leeds next Friday.", "I hate the train lately."]
         var recall: [Double] = [], filing: [Double] = []
+        var recallCPU: [Double] = [], filingCPU: [Double] = []  // the thread's CPU time: what a busy runner cannot add to
         var found = 0
         func pass(from first: Int) throws {
             recall = []
             filing = []
+            recallCPU = []
+            filingCPU = []
             for round in first..<(first + 200) {
                 now += 300
                 let message = messages[round % messages.count] + " (\(round))"
-                let t0 = DispatchTime.now().uptimeNanoseconds
+                let t0 = DispatchTime.now().uptimeNanoseconds, c0 = Self.threadCPU()
                 found += try store.recall(message).facts.count
-                let t1 = DispatchTime.now().uptimeNanoseconds
+                let t1 = DispatchTime.now().uptimeNanoseconds, c1 = Self.threadCPU()
                 try store.addTurn(turnId: "speed-\(round)", userText: message, replyText: "Oh?", replyRaw: "[casual_neutral]\"Oh?\"")
                 _ = try store.learnFrom(message)
-                let t2 = DispatchTime.now().uptimeNanoseconds
+                let t2 = DispatchTime.now().uptimeNanoseconds, c2 = Self.threadCPU()
                 if round >= first + 10 {  // after the first ten (caches warm, as in a conversation)
                     recall.append(Double(t1 - t0) / 1e6)
                     filing.append(Double(t2 - t1) / 1e6)
+                    recallCPU.append(Double(c1 - c0) / 1e6)
+                    filingCPU.append(Double(c2 - c1) / 1e6)
                 }
             }
         }
@@ -404,19 +440,31 @@ struct MemoryStoreTests {
         #else
         // The lead (after the scheduled run on a59ac1a9 read recall p95 25.43 ms, p50 8.15, where b9ba322f reads 10.78 ms
         // and p50 4.9 on a quiet machine): this job gates main, so runner noise must not fail it. Three passes of 190
-        // timed rounds each, and the bar (20 ms, unchanged) on the best pass's p95: noise only ever adds time.
+        // timed rounds each, and the bar on the best pass's p95: noise only ever adds time.
+        // The bar (20 ms, unchanged) is on the thread's CPU time (the lead, after scheduled run 49441321361 read wall
+        // p95 23.93 ms best of 3 on the same sha that read 15.30 two days before): with every core of a 4-core machine
+        // busy, wall p95 read 17.7-32.1 ms a pass (best of 7 still 25.0 with 8 busy loops) while CPU p95 read 9.7-13.8 in
+        // every pass, quiet or loaded. More work is more CPU, so a slower recall still fails; waiting for a core does not.
+        // Wall time is still printed, and fails past 60 ms (best of 3), so a stall that is not CPU (a lock, the disk)
+        // cannot hide behind the CPU bar.
         var recalls = [r95], filings = [f95]
+        var recallsCPU = [Self.p95(recallCPU)], filingsCPU = [Self.p95(filingCPU)]
         for second in 1..<3 {
             try pass(from: second * 200)
             recalls.append(Self.p95(recall))
             filings.append(Self.p95(filing))
+            recallsCPU.append(Self.p95(recallCPU))
+            filingsCPU.append(Self.p95(filingCPU))
         }
-        let bestR = recalls.min()!, bestF = filings.min()!
-        print(String(format: "MEMORY-SPEED (release, best of 3 passes): recall p95 %.2f ms (passes %@); filing p95 %.2f ms (passes %@)",
-                     bestR, recalls.map { String(format: "%.2f", $0) }.joined(separator: ", "),
-                     bestF, filings.map { String(format: "%.2f", $0) }.joined(separator: ", ")))
-        #expect(bestR <= 20, "recall p95 \(bestR) ms (best of \(recalls))")
-        #expect(bestF <= 20, "filing p95 \(bestF) ms (best of \(filings))")
+        let bestR = recalls.min()!, bestF = filings.min()!, cpuR = recallsCPU.min()!, cpuF = filingsCPU.min()!
+        func list(_ v: [Double]) -> String { v.map { String(format: "%.2f", $0) }.joined(separator: ", ") }
+        print(String(format: "MEMORY-SPEED (release, best of 3 passes): recall p95 CPU %.2f ms (passes %@), wall %.2f ms (passes %@); "
+                     + "filing p95 CPU %.2f ms (passes %@), wall %.2f ms (passes %@)",
+                     cpuR, list(recallsCPU), bestR, list(recalls), cpuF, list(filingsCPU), bestF, list(filings)))
+        #expect(cpuR <= 20, "recall CPU p95 \(cpuR) ms (best of \(recallsCPU))")
+        #expect(cpuF <= 20, "filing CPU p95 \(cpuF) ms (best of \(filingsCPU))")
+        #expect(bestR <= 60, "recall wall p95 \(bestR) ms (best of \(recalls)): a stall the CPU time does not show")
+        #expect(bestF <= 60, "filing wall p95 \(bestF) ms (best of \(filings)): a stall the CPU time does not show")
         #endif
         store.close()
     }
