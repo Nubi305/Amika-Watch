@@ -37,7 +37,8 @@ struct HandsRound40Tests {
     static func take(_ slot: inout HandsSlot, _ said: String, at: Date, care: StreamCare? = nil) -> HandsReply? {
         slot.began()
         guard let read = slot.turn(said, now: at) else { return nil }
-        guard let reply = Hands.reply(to: read.text, intent: read.intent, clock: clock(at), ledger: HandsLedger(),
+        let turnClock = HandsClock(now: at, timeZone: zone, dayFrom: slot.dayFrom)
+        guard let reply = Hands.reply(to: read.text, intent: read.intent, clock: turnClock, ledger: HandsLedger(),
                                       bridge: care, id: "x", among: read.among) else {
             slot.forget(keep: care == nil)
             return nil
@@ -106,6 +107,81 @@ struct HandsRound40Tests {
         #expect(Self.take(&flaggedFirst, "remind me tomorrow at 7 to take my pills", at: Self.now, care: crisis) == nil)
         #expect(flaggedFirst.asked == nil)
         #expect(Self.booked(Self.take(&flaggedFirst, "7pm", at: Self.now.addingTimeInterval(20))) == nil)
+    }
+
+    /// The lead's ruling 2 (D-138): a flagged turn between the question and the answer empties the slot, so no later
+    /// turn completes an order that was pending across it, whether the hands read that turn or another path took it.
+    @Test func aFlaggedTurnBetweenEmptiesTheSlot() {
+        let crisis = StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["user"])
+        var slot = HandsSlot()
+        _ = Self.take(&slot, "remind me tomorrow at 7 to take my pills", at: Self.now)
+        #expect(slot.asked?.order != nil)
+        #expect(Self.take(&slot, "I can't do this anymore", at: Self.now.addingTimeInterval(10), care: crisis) == nil)
+        #expect(slot.asked == nil && slot.dayFrom == nil)
+        #expect(Self.booked(Self.take(&slot, "evening", at: Self.now.addingTimeInterval(20))) == nil)
+        // The flagged answer itself: nothing booked, nothing left.
+        var answer = HandsSlot()
+        _ = Self.take(&answer, "remind me tomorrow at 7 to take my pills", at: Self.now)
+        #expect(Self.take(&answer, "evening", at: Self.now.addingTimeInterval(10), care: crisis) == nil)
+        #expect(answer.asked == nil && answer.dayFrom == nil)
+        #expect(Self.booked(Self.take(&answer, "evening", at: Self.now.addingTimeInterval(20))) == nil)
+        // A flagged turn another path answers (it only begins here): the next turn finds the slot empty.
+        var other = HandsSlot()
+        _ = Self.take(&other, "remind me tomorrow at 7 to take my pills", at: Self.now)
+        other.began()
+        #expect(Self.booked(Self.take(&other, "evening", at: Self.now.addingTimeInterval(20))) == nil)
+        #expect(other.asked == nil)
+    }
+
+    /// The lead's ruling 3: the day words are read by the order turn's clock. Said at 23:59, answered at 00:01: the
+    /// day after the order turn's date, and her line says it as from now.
+    @Test func aMidnightBetweenTheTwoTurnsKeepsTheDay() throws {
+        let said = Date(timeIntervalSince1970: 1_796_187_540)  // Tue 2026-12-01 23:59 New York
+        #expect(Self.clock(said).format(said, "yyyy-MM-dd HH:mm") == "2026-12-01 23:59")
+        var slot = HandsSlot()
+        let first = Self.take(&slot, "remind me tomorrow at 7 to take my pills", at: said)
+        #expect(first?.text == HandsReminder.morningOrEvening)
+        let reply = Self.take(&slot, "evening", at: said.addingTimeInterval(120))
+        let b = try #require(Self.booked(reply))
+        #expect(Self.wall(b) == "2026-12-02 19:00")
+        #expect(reply?.text == "Okay. I'll remind you at 7pm to take your pills.")
+        #expect(slot.dayFrom == said)
+        _ = slot.turn("thanks", now: said.addingTimeInterval(130))
+        #expect(slot.dayFrom == nil)
+        var friday = HandsSlot()
+        let thursday = said.addingTimeInterval(2 * 86_400)  // Thu 2026-12-03 23:59
+        _ = Self.take(&friday, "remind me on Friday at 7 to call Jo", at: thursday)
+        let f = try #require(Self.booked(Self.take(&friday, "morning", at: thursday.addingTimeInterval(90))))
+        #expect(Self.wall(f) == "2026-12-04 07:00")
+        // Without the order turn's clock the same text would read tomorrow from 00:01: the day it must not book.
+        let plain = HandsReminder.answer("remind me tomorrow at 7pm to take my pills",
+                                         clock: Self.clock(said.addingTimeInterval(120)), id: "x")
+        #expect(plain?.reminder?.day == "2026-12-03")
+    }
+
+    /// The lead's ruling 1 (D-422): the pending order lives in memory only. Neither the slot nor its question can be
+    /// encoded, and no source outside HandsSlot reads the order.
+    @Test func thePendingOrderStaysInMemory() throws {
+        var slot = HandsSlot()
+        _ = Self.take(&slot, "remind me tomorrow at 7 to take my pills", at: Self.now)
+        let asked = try #require(slot.asked)
+        #expect(asked.order != nil)
+        #expect(!((slot as Any) is any Encodable) && !((asked as Any) is any Encodable))
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        var readers: [String] = []
+        for dir in ["AmikaCore/Sources", "AmikaPhone", "AmikaWatch"] {
+            guard let files = FileManager.default.enumerator(at: root.appendingPathComponent(dir), includingPropertiesForKeys: nil) else { continue }
+            for case let url as URL in files where url.pathExtension == "swift" && url.lastPathComponent != "HandsSlot.swift" {
+                let text = try String(contentsOf: url, encoding: .utf8)
+                if text.contains("asked?.order") || text.contains("asked!.order") || text.contains(".asked.order") {
+                    readers.append(url.lastPathComponent)
+                }
+            }
+        }
+        #expect(readers.isEmpty, "\(readers)")
+        slot.forget()
+        #expect(slot.asked == nil)
     }
 
     /// One turn and 2 minutes, as the slot for a bare order.

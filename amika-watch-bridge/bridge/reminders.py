@@ -438,8 +438,8 @@ _PART_HOUR = {"six": 6, "seven": 7}
 
 
 def with_part(order: str, said: str) -> Optional[str]:
-    """Round 40: the order she asked "Morning or evening?" about, completed with his answer: its bare 6 or 7 o'clock
-    given the am or pm he said. None when his turn is not wholly that answer, says both, or names another clock."""
+    """Round 40: the order she asked "Morning or evening?" about, completed with their answer: its bare 6 or 7 o'clock
+    given the am or pm they said. None when their turn is not wholly that answer, says both, or names another clock."""
     said = (said or "").replace("’", "'")
     m = _PART_ANSWER.match(said)
     if not m:
@@ -577,13 +577,17 @@ def _you(what: str) -> str:
 
 
 def answer(text: str, context_time: Optional[str] = None, zone: Optional[str] = None,
-           now: Optional[datetime] = None) -> Optional[ReminderAnswer]:
+           now: Optional[datetime] = None, day_from: Optional[str] = None) -> Optional[ReminderAnswer]:
     """None when the turn is not a reminder request (her brain answers it). Otherwise her line, and the reminder when
-    the time could be read and is within the next 48 hours."""
+    the time could be read and is within the next 48 hours. `day_from` (round 40): the time of the turn that gave the
+    order, for an order their answer to "Morning or evening?" completed: its day words ("tomorrow", "on Friday") are
+    read against that turn's clock, so a midnight between the two turns does not move the day; the line and the
+    48 hours go by now."""
     if not asks_for_reminder(text):
         return None
     local_now = _now(context_time, zone, now or datetime.now(dt_timezone.utc))
-    moment, rest = _when_slotted(clock_words(text), local_now, day_rule=True)
+    read_at = _now(day_from, zone, local_now) if day_from else local_now
+    moment, rest = _when_slotted(clock_words(text), read_at, day_rule=True)
     if moment is _UNCLEAR:
         return ReminderAnswer(text=MORNING_OR_EVENING)
     if moment is None or _utc(moment) <= _utc(local_now) or _utc(moment) - _utc(local_now) > MAX_AHEAD:

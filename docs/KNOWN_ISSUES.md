@@ -409,11 +409,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   pm. Alarms keep the old reading (the earlier hour on that day: "alarm for Friday at 3" is 3am). With no day, the
   next such hour, as before. Not measured on what people mean beyond the made-up set.
 - Hands round 40 (the answer to "Morning or evening?", iPhone): the question now opens the one-turn slot for 2 minutes,
-  holding the pending order in memory for that turn only (forget, Delete All or a flagged turn empties it). A reply in
-  the closed grammar ("evening", "pm", "7 in the morning", "the evening one") books it; a clock that differs from the
-  pending one books nothing; a new order books its own and empties the slot; "never mind" goes to her mind. "Tomorrow"
-  is read again at the answer, so a midnight crossing inside the 2 minutes can shift the day. The Bridge has no slot:
-  it has reminders.with_part only, for the parity vectors. Measured on the made-up tune set only (30/30); the stranger
+  holding the pending order and when it was said in memory only, never on disk, in the store or a log, for that turn
+  (forget, Delete All, a flagged turn or any other turn empties it; past 2 minutes it is never read, and the next turn
+  clears it). A reply in the closed grammar ("evening", "pm", "7 in the morning", "the evening one") books it; a clock
+  that differs from the pending one books nothing; a new order books its own and empties the slot; "never mind" goes
+  to her mind. The day words are read by the order turn's clock (a midnight between the turns keeps the day). The
+  Bridge has no slot: it has reminders.with_part and answer's day_from only, for the parity vectors. Measured on the made-up tune set only (30/30); the stranger
   set is phone-eval's.
 - **"that's all" on the answer turn (round 29, measured for talk-flow):** it used to cancel every one she listed (read
   as "all"); it, "that's it" and a bare "cancel" now cancel nothing.

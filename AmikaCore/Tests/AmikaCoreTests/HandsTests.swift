@@ -104,6 +104,17 @@ struct HandsParityTests {
         var ask_backs: [AskBack]
         var ask_back_taken: [AskTaken]
         var parts: [Part]
+        var part_days: [PartDay]
+    }
+    struct PartDay: Decodable {
+        var order: String
+        var said: String
+        var ordered_at: String
+        var now: String
+        var zone: String
+        var completed: String?
+        var line: String?
+        var fire_at: String?
     }
     struct Part: Decodable {
         var order: String
@@ -199,6 +210,24 @@ struct HandsParityTests {
             if got == p.completed { matched += 1 }
         }
         #expect(matched == v.parts.count, "parity \(matched) of \(v.parts.count)")
+    }
+
+    /// Round 40 (the lead's ruling 3): the completed order's day words read by the order turn's clock, as the Python.
+    @Test func everyPartDayVectorMatchesThePython() throws {
+        let v = try Self.vectors()
+        #expect(v.part_days.count >= 40)
+        #expect(v.part_days.contains { $0.ordered_at.prefix(10) != $0.now.prefix(10) && $0.fire_at != nil })
+        for p in v.part_days {
+            let tag = "\(p.order) / \(p.said) @ \(p.ordered_at) -> \(p.now)"
+            let completed = HandsReminder.withPart(order: p.order, said: p.said)
+            #expect(completed == p.completed, "\(tag)")
+            guard let completed else { continue }
+            var at = clock(p.now, p.zone)
+            at.dayFrom = hDate(p.ordered_at)
+            let got = HandsReminder.answer(completed, clock: at, id: "x")
+            #expect(got?.text == p.line, "\(tag)")
+            #expect(got?.reminder?.fireAt == p.fire_at, "\(tag)")
+        }
     }
 
     @Test func whatHeAskedForAndTheBackstopMatchThePython() throws {

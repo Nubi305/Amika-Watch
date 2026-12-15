@@ -266,6 +266,33 @@ PART_SAID = sorted({r["answer"] for r in PART_SET["answers"] + PART_SET["look_al
 ]
 
 
+# Round 40 (the lead's ruling 3): the day words are read by the order turn's clock, across a midnight and not.
+PART_DAY_ORDERS = [
+    "remind me tomorrow at 7 to take my pills",
+    "remind me on Friday at 7 to call Jo",
+    "remind me Saturday at 6 to water the tomatoes",
+    "remind me next Friday at 6:30 to call Jo",
+]
+PART_DAY_SAID = ["evening", "morning", "7pm"]
+PART_DAY_CLOCKS = [  # (the order turn, the answer turn, zone)
+    ("2026-12-01T23:59:00-05:00", "2026-12-02T00:01:00-05:00", "America/New_York"),
+    ("2026-12-03T23:58:30-05:00", "2026-12-04T00:00:20-05:00", "America/New_York"),
+    ("2026-12-04T23:59:00-05:00", "2026-12-05T00:00:30-05:00", "America/New_York"),
+    ("2026-12-01T13:05:00-05:00", "2026-12-01T13:05:40-05:00", "America/New_York"),
+    ("2026-12-31T23:59:00+00:00", "2027-01-01T00:01:00+00:00", "UTC"),
+]
+
+
+def part_day_vector(order: str, said: str, ordered_at: str, now: str, zone: str) -> dict:
+    completed = reminders.with_part(order, said)
+    out: dict = {"order": order, "said": said, "ordered_at": ordered_at, "now": now, "zone": zone, "completed": completed}
+    got = reminders.answer(completed, now, zone, day_from=ordered_at) if completed else None
+    if got is not None:
+        out["line"] = got.text
+        out["fire_at"] = got.reminder.fire_at if got.reminder else None
+    return out
+
+
 def calendar_vector(now: str, start: str, end: str | None, all_day: bool) -> dict:
     moment = datetime.fromisoformat(now)
     event = StoredEvent("x", datetime.fromisoformat(start), datetime.fromisoformat(end) if end else None, "", all_day)
@@ -286,6 +313,8 @@ def vectors() -> dict:
         "ask_back_cannot": reminders.ASK_BACK_CANNOT,
         "ask_backs": [ask_back_vector(t, now, zone) for now, zone in CLOCKS for t in ASK_BACKS],
         "parts": [{"order": o, "said": t, "completed": reminders.with_part(o, t)} for o in PART_ORDERS for t in PART_SAID],
+        "part_days": [part_day_vector(o, t, a, n, z) for a, n, z in PART_DAY_CLOCKS for o in PART_DAY_ORDERS
+                      for t in PART_DAY_SAID],
         "ask_back_taken": [{"text": t, "taken": (g := reminders.ask_back_taken_back(t)) is not None,
                             "thing": g.thing if g else None} for t in ASK_TAKEN],
     }

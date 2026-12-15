@@ -81,7 +81,8 @@ public struct RouteMirror: Sendable, Equatable {
             if Hands.onPhone(answerer.choice, macAway: macAway) {
                 // A flagged turn undoes and confirms nothing (D-138), as PhoneHands.line's decide().
                 let decided = waited.map { careShown ? nil : $0 } ?? read.flatMap { (intent, said, among) in
-                    Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, calendar: calendar,
+                    Hands.reply(to: said, intent: intent, clock: HandsClock(now: now, timeZone: clock.timeZone, dayFrom: slot.dayFrom),
+                                ledger: ledger, calendar: calendar,
                                 id: "hands-\(Int(t * 1000))", among: among)
                 }
                 if let reply = decided {

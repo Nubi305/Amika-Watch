@@ -66,11 +66,19 @@ struct HandsPattern: @unchecked Sendable {
 public struct HandsClock: Sendable, Equatable {
     public var now: Date
     public var timeZone: TimeZone
+    /// Round 40: the time of the turn that gave the order, when their answer to "Morning or evening?" completed it
+    /// (HandsSlot.dayFrom): a reminder's day words ("tomorrow", "on Friday") are read against that turn's clock, so a
+    /// midnight between the two turns does not move the day. Her line and the 48 hours still go by `now`.
+    public var dayFrom: Date?
 
-    public init(now: Date, timeZone: TimeZone) {
+    public init(now: Date, timeZone: TimeZone, dayFrom: Date? = nil) {
         self.now = now
         self.timeZone = timeZone
+        self.dayFrom = dayFrom
     }
+
+    /// The clock a reminder's day words are read against: the order turn's (`dayFrom`), else now.
+    var reading: HandsClock { dayFrom.map { HandsClock(now: $0, timeZone: timeZone) } ?? self }
 
     var calendar: Calendar {
         var c = Calendar(identifier: .gregorian)
@@ -529,7 +537,7 @@ public enum HandsReminder {
     /// and is within the next 48 hours. `id` names the notification (a new UUID per request).
     public static func answer(_ text: String, clock: HandsClock, id: String = UUID().uuidString) -> HandsReminderAnswer? {
         guard asks(text) else { return nil }
-        let (moment, rest) = whenSlotted(clockWords(text), clock, dayRule: true)
+        let (moment, rest) = whenSlotted(clockWords(text), clock.reading, dayRule: true)
         if moment == unclearMoment { return HandsReminderAnswer(text: morningOrEvening) }
         guard let moment, moment > clock.now, moment.timeIntervalSince(clock.now) <= maxAhead else {
             return HandsReminderAnswer(text: cannotSet)

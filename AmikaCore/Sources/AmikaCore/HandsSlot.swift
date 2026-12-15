@@ -3,11 +3,13 @@ import Foundation
 // D-422, round 3: a bare order ("set a timer", "set an alarm", "remind me") is a clear order with nothing yet to book.
 // It still reaches her hands, which ask for what is missing ("Tell me how long, like 10 minutes."), and the one-turn
 // slot lets a duration or a time on the next turn, within 2 minutes, book it. The slot holds the kind asked for and
-// when, never their words (round 40: after "Morning or evening?" it also holds the pending order, in memory, for that one
-// turn); anything else they say, Delete All (PhoneHands.wipe), or a turn the crisis screening flags
+// when, never their words (round 40: after "Morning or evening?" it also holds the pending order and when it was said, in
+// memory only, never written to disk, the store or a log, for that one turn; nil for every other kind; forget(), Delete
+// All and the 2-minute expiry clear it); anything else they say, Delete All (PhoneHands.wipe), or a turn the crisis screening flags
 // empties it. The turn that books goes through the same vet as any other (Hands.reply).
 
-/// What the hands asked for on the last turn: the kind and when. No words of theirs.
+/// What the hands asked for on the last turn: the kind and when. No words of theirs, but for round 40's pending order.
+/// Not Codable on purpose: the slot lives in memory only and is never written to disk, the store or a log (D-422).
 public struct HandsAsked: Sendable, Equatable {
     /// A bare order's missing time, or (round 6) which of their alarms, timers or reminders to cancel.
     /// `part` (round 40): she asked "Morning or evening?" about a reminder's bare 6 or 7 o'clock (round 39).
@@ -55,6 +57,9 @@ public struct HandsSlot: Sendable, Equatable {
     /// Round 24-c: this turn was their answer to "Which one should I cancel?", it picked nothing, and her mind answers
     /// it: what she asked about, for her context's note (HandsLine.notPickedNote). nil on every other turn.
     public private(set) var notPicked: HandsBooking.Kind?
+    /// Round 40: this turn was their answer to "Morning or evening?" and completed the order: when that order was said,
+    /// for the reminder's day words (HandsClock.dayFrom). nil on every other turn.
+    public private(set) var dayFrom: Date?
 
     public init() {}
 
@@ -69,6 +74,7 @@ public struct HandsSlot: Sendable, Equatable {
         begun = 0
         answered = nil
         notPicked = nil
+        dayFrom = nil
         if let waiting, let cancel = Self.cancels(waiting.kind) {
             let intent = Hands.intent(said)
             if !HandsCancelParse.isQuestion(said), intent == nil || intent == cancel {
@@ -84,6 +90,7 @@ public struct HandsSlot: Sendable, Equatable {
         // Round 40: their answer to "Morning or evening?": only a whole time of day or am/pm completes the order.
         if let waiting, waiting.kind == .part, let pending = waiting.order,
            let order = HandsReminder.withPart(order: pending, said: said), Hands.intent(order) == .reminder {
+            dayFrom = waiting.at
             return (.reminder, order, nil)
         }
         if let waiting, let order = Self.answer(said, to: waiting.kind), let intent = Hands.intent(order) {
@@ -156,6 +163,7 @@ public struct HandsSlot: Sendable, Equatable {
         let last = answered
         asked = nil
         answered = nil
+        dayFrom = nil
         begun = 0
         if let last {
             notPicked = Self.booked(last.kind)
@@ -186,6 +194,7 @@ public struct HandsSlot: Sendable, Equatable {
         // What the last turn answered, and its note, belong to that turn only.
         answered = nil
         notPicked = nil
+        dayFrom = nil
         guard asked != nil else { return }
         if begun >= 1 { forget() } else { begun += 1 }
     }

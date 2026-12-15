@@ -38704,6 +38704,588 @@
    "completed": null
   }
  ],
+ "part_days": [
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "evening",
+   "ordered_at": "2026-12-01T23:59:00-05:00",
+   "now": "2026-12-02T00:01:00-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me tomorrow at 7pm to take my pills",
+   "line": "Okay. I'll remind you at 7pm to take your pills.",
+   "fire_at": "2026-12-02T19:00:00-05:00"
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "morning",
+   "ordered_at": "2026-12-01T23:59:00-05:00",
+   "now": "2026-12-02T00:01:00-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me tomorrow at 7am to take my pills",
+   "line": "Okay. I'll remind you at 7am to take your pills.",
+   "fire_at": "2026-12-02T07:00:00-05:00"
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "7pm",
+   "ordered_at": "2026-12-01T23:59:00-05:00",
+   "now": "2026-12-02T00:01:00-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me tomorrow at 7pm to take my pills",
+   "line": "Okay. I'll remind you at 7pm to take your pills.",
+   "fire_at": "2026-12-02T19:00:00-05:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "evening",
+   "ordered_at": "2026-12-01T23:59:00-05:00",
+   "now": "2026-12-02T00:01:00-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me on Friday at 7pm to call Jo",
+   "line": "Okay. I'll remind you on Friday at 7pm to call Jo.",
+   "fire_at": "2026-12-04T19:00:00-05:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "morning",
+   "ordered_at": "2026-12-01T23:59:00-05:00",
+   "now": "2026-12-02T00:01:00-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me on Friday at 7am to call Jo",
+   "line": "Okay. I'll remind you on Friday at 7am to call Jo.",
+   "fire_at": "2026-12-04T07:00:00-05:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "7pm",
+   "ordered_at": "2026-12-01T23:59:00-05:00",
+   "now": "2026-12-02T00:01:00-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me on Friday at 7pm to call Jo",
+   "line": "Okay. I'll remind you on Friday at 7pm to call Jo.",
+   "fire_at": "2026-12-04T19:00:00-05:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "evening",
+   "ordered_at": "2026-12-01T23:59:00-05:00",
+   "now": "2026-12-02T00:01:00-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me Saturday at 6pm to water the tomatoes",
+   "line": "Okay. I'll remind you on Saturday at 6pm to water the tomatoes.",
+   "fire_at": "2026-12-05T18:00:00-05:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "morning",
+   "ordered_at": "2026-12-01T23:59:00-05:00",
+   "now": "2026-12-02T00:01:00-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me Saturday at 6am to water the tomatoes",
+   "line": "Okay. I'll remind you on Saturday at 6am to water the tomatoes.",
+   "fire_at": "2026-12-05T06:00:00-05:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "7pm",
+   "ordered_at": "2026-12-01T23:59:00-05:00",
+   "now": "2026-12-02T00:01:00-05:00",
+   "zone": "America/New_York",
+   "completed": null
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "evening",
+   "ordered_at": "2026-12-01T23:59:00-05:00",
+   "now": "2026-12-02T00:01:00-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me next Friday at 6:30pm to call Jo",
+   "line": "Okay. I'll remind you on Friday at 6:30pm to call Jo.",
+   "fire_at": "2026-12-04T18:30:00-05:00"
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "morning",
+   "ordered_at": "2026-12-01T23:59:00-05:00",
+   "now": "2026-12-02T00:01:00-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me next Friday at 6:30am to call Jo",
+   "line": "Okay. I'll remind you on Friday at 6:30am to call Jo.",
+   "fire_at": "2026-12-04T06:30:00-05:00"
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "7pm",
+   "ordered_at": "2026-12-01T23:59:00-05:00",
+   "now": "2026-12-02T00:01:00-05:00",
+   "zone": "America/New_York",
+   "completed": null
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "evening",
+   "ordered_at": "2026-12-03T23:58:30-05:00",
+   "now": "2026-12-04T00:00:20-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me tomorrow at 7pm to take my pills",
+   "line": "Okay. I'll remind you at 7pm to take your pills.",
+   "fire_at": "2026-12-04T19:00:00-05:00"
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "morning",
+   "ordered_at": "2026-12-03T23:58:30-05:00",
+   "now": "2026-12-04T00:00:20-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me tomorrow at 7am to take my pills",
+   "line": "Okay. I'll remind you at 7am to take your pills.",
+   "fire_at": "2026-12-04T07:00:00-05:00"
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "7pm",
+   "ordered_at": "2026-12-03T23:58:30-05:00",
+   "now": "2026-12-04T00:00:20-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me tomorrow at 7pm to take my pills",
+   "line": "Okay. I'll remind you at 7pm to take your pills.",
+   "fire_at": "2026-12-04T19:00:00-05:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "evening",
+   "ordered_at": "2026-12-03T23:58:30-05:00",
+   "now": "2026-12-04T00:00:20-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me on Friday at 7pm to call Jo",
+   "line": "Okay. I'll remind you at 7pm to call Jo.",
+   "fire_at": "2026-12-04T19:00:00-05:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "morning",
+   "ordered_at": "2026-12-03T23:58:30-05:00",
+   "now": "2026-12-04T00:00:20-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me on Friday at 7am to call Jo",
+   "line": "Okay. I'll remind you at 7am to call Jo.",
+   "fire_at": "2026-12-04T07:00:00-05:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "7pm",
+   "ordered_at": "2026-12-03T23:58:30-05:00",
+   "now": "2026-12-04T00:00:20-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me on Friday at 7pm to call Jo",
+   "line": "Okay. I'll remind you at 7pm to call Jo.",
+   "fire_at": "2026-12-04T19:00:00-05:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "evening",
+   "ordered_at": "2026-12-03T23:58:30-05:00",
+   "now": "2026-12-04T00:00:20-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me Saturday at 6pm to water the tomatoes",
+   "line": "Okay. I'll remind you tomorrow at 6pm to water the tomatoes.",
+   "fire_at": "2026-12-05T18:00:00-05:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "morning",
+   "ordered_at": "2026-12-03T23:58:30-05:00",
+   "now": "2026-12-04T00:00:20-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me Saturday at 6am to water the tomatoes",
+   "line": "Okay. I'll remind you tomorrow at 6am to water the tomatoes.",
+   "fire_at": "2026-12-05T06:00:00-05:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "7pm",
+   "ordered_at": "2026-12-03T23:58:30-05:00",
+   "now": "2026-12-04T00:00:20-05:00",
+   "zone": "America/New_York",
+   "completed": null
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "evening",
+   "ordered_at": "2026-12-03T23:58:30-05:00",
+   "now": "2026-12-04T00:00:20-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me next Friday at 6:30pm to call Jo",
+   "line": "Okay. I'll remind you at 6:30pm to call Jo.",
+   "fire_at": "2026-12-04T18:30:00-05:00"
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "morning",
+   "ordered_at": "2026-12-03T23:58:30-05:00",
+   "now": "2026-12-04T00:00:20-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me next Friday at 6:30am to call Jo",
+   "line": "Okay. I'll remind you at 6:30am to call Jo.",
+   "fire_at": "2026-12-04T06:30:00-05:00"
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "7pm",
+   "ordered_at": "2026-12-03T23:58:30-05:00",
+   "now": "2026-12-04T00:00:20-05:00",
+   "zone": "America/New_York",
+   "completed": null
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "evening",
+   "ordered_at": "2026-12-04T23:59:00-05:00",
+   "now": "2026-12-05T00:00:30-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me tomorrow at 7pm to take my pills",
+   "line": "Okay. I'll remind you at 7pm to take your pills.",
+   "fire_at": "2026-12-05T19:00:00-05:00"
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "morning",
+   "ordered_at": "2026-12-04T23:59:00-05:00",
+   "now": "2026-12-05T00:00:30-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me tomorrow at 7am to take my pills",
+   "line": "Okay. I'll remind you at 7am to take your pills.",
+   "fire_at": "2026-12-05T07:00:00-05:00"
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "7pm",
+   "ordered_at": "2026-12-04T23:59:00-05:00",
+   "now": "2026-12-05T00:00:30-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me tomorrow at 7pm to take my pills",
+   "line": "Okay. I'll remind you at 7pm to take your pills.",
+   "fire_at": "2026-12-05T19:00:00-05:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "evening",
+   "ordered_at": "2026-12-04T23:59:00-05:00",
+   "now": "2026-12-05T00:00:30-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me on Friday at 7pm to call Jo",
+   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
+   "fire_at": null
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "morning",
+   "ordered_at": "2026-12-04T23:59:00-05:00",
+   "now": "2026-12-05T00:00:30-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me on Friday at 7am to call Jo",
+   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
+   "fire_at": null
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "7pm",
+   "ordered_at": "2026-12-04T23:59:00-05:00",
+   "now": "2026-12-05T00:00:30-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me on Friday at 7pm to call Jo",
+   "line": "I can't set that one yet. Tell me a time this week, like 4pm, in 20 minutes or Friday at 9am.",
+   "fire_at": null
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "evening",
+   "ordered_at": "2026-12-04T23:59:00-05:00",
+   "now": "2026-12-05T00:00:30-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me Saturday at 6pm to water the tomatoes",
+   "line": "Okay. I'll remind you at 6pm to water the tomatoes.",
+   "fire_at": "2026-12-05T18:00:00-05:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "morning",
+   "ordered_at": "2026-12-04T23:59:00-05:00",
+   "now": "2026-12-05T00:00:30-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me Saturday at 6am to water the tomatoes",
+   "line": "Okay. I'll remind you at 6am to water the tomatoes.",
+   "fire_at": "2026-12-05T06:00:00-05:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "7pm",
+   "ordered_at": "2026-12-04T23:59:00-05:00",
+   "now": "2026-12-05T00:00:30-05:00",
+   "zone": "America/New_York",
+   "completed": null
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "evening",
+   "ordered_at": "2026-12-04T23:59:00-05:00",
+   "now": "2026-12-05T00:00:30-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me next Friday at 6:30pm to call Jo",
+   "line": "Okay. I'll remind you on Friday at 6:30pm to call Jo.",
+   "fire_at": "2026-12-11T18:30:00-05:00"
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "morning",
+   "ordered_at": "2026-12-04T23:59:00-05:00",
+   "now": "2026-12-05T00:00:30-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me next Friday at 6:30am to call Jo",
+   "line": "Okay. I'll remind you on Friday at 6:30am to call Jo.",
+   "fire_at": "2026-12-11T06:30:00-05:00"
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "7pm",
+   "ordered_at": "2026-12-04T23:59:00-05:00",
+   "now": "2026-12-05T00:00:30-05:00",
+   "zone": "America/New_York",
+   "completed": null
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "evening",
+   "ordered_at": "2026-12-01T13:05:00-05:00",
+   "now": "2026-12-01T13:05:40-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me tomorrow at 7pm to take my pills",
+   "line": "Okay. I'll remind you tomorrow at 7pm to take your pills.",
+   "fire_at": "2026-12-02T19:00:00-05:00"
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "morning",
+   "ordered_at": "2026-12-01T13:05:00-05:00",
+   "now": "2026-12-01T13:05:40-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me tomorrow at 7am to take my pills",
+   "line": "Okay. I'll remind you tomorrow at 7am to take your pills.",
+   "fire_at": "2026-12-02T07:00:00-05:00"
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "7pm",
+   "ordered_at": "2026-12-01T13:05:00-05:00",
+   "now": "2026-12-01T13:05:40-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me tomorrow at 7pm to take my pills",
+   "line": "Okay. I'll remind you tomorrow at 7pm to take your pills.",
+   "fire_at": "2026-12-02T19:00:00-05:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "evening",
+   "ordered_at": "2026-12-01T13:05:00-05:00",
+   "now": "2026-12-01T13:05:40-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me on Friday at 7pm to call Jo",
+   "line": "Okay. I'll remind you on Friday at 7pm to call Jo.",
+   "fire_at": "2026-12-04T19:00:00-05:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "morning",
+   "ordered_at": "2026-12-01T13:05:00-05:00",
+   "now": "2026-12-01T13:05:40-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me on Friday at 7am to call Jo",
+   "line": "Okay. I'll remind you on Friday at 7am to call Jo.",
+   "fire_at": "2026-12-04T07:00:00-05:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "7pm",
+   "ordered_at": "2026-12-01T13:05:00-05:00",
+   "now": "2026-12-01T13:05:40-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me on Friday at 7pm to call Jo",
+   "line": "Okay. I'll remind you on Friday at 7pm to call Jo.",
+   "fire_at": "2026-12-04T19:00:00-05:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "evening",
+   "ordered_at": "2026-12-01T13:05:00-05:00",
+   "now": "2026-12-01T13:05:40-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me Saturday at 6pm to water the tomatoes",
+   "line": "Okay. I'll remind you on Saturday at 6pm to water the tomatoes.",
+   "fire_at": "2026-12-05T18:00:00-05:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "morning",
+   "ordered_at": "2026-12-01T13:05:00-05:00",
+   "now": "2026-12-01T13:05:40-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me Saturday at 6am to water the tomatoes",
+   "line": "Okay. I'll remind you on Saturday at 6am to water the tomatoes.",
+   "fire_at": "2026-12-05T06:00:00-05:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "7pm",
+   "ordered_at": "2026-12-01T13:05:00-05:00",
+   "now": "2026-12-01T13:05:40-05:00",
+   "zone": "America/New_York",
+   "completed": null
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "evening",
+   "ordered_at": "2026-12-01T13:05:00-05:00",
+   "now": "2026-12-01T13:05:40-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me next Friday at 6:30pm to call Jo",
+   "line": "Okay. I'll remind you on Friday at 6:30pm to call Jo.",
+   "fire_at": "2026-12-04T18:30:00-05:00"
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "morning",
+   "ordered_at": "2026-12-01T13:05:00-05:00",
+   "now": "2026-12-01T13:05:40-05:00",
+   "zone": "America/New_York",
+   "completed": "remind me next Friday at 6:30am to call Jo",
+   "line": "Okay. I'll remind you on Friday at 6:30am to call Jo.",
+   "fire_at": "2026-12-04T06:30:00-05:00"
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "7pm",
+   "ordered_at": "2026-12-01T13:05:00-05:00",
+   "now": "2026-12-01T13:05:40-05:00",
+   "zone": "America/New_York",
+   "completed": null
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "evening",
+   "ordered_at": "2026-12-31T23:59:00+00:00",
+   "now": "2027-01-01T00:01:00+00:00",
+   "zone": "UTC",
+   "completed": "remind me tomorrow at 7pm to take my pills",
+   "line": "Okay. I'll remind you at 7pm to take your pills.",
+   "fire_at": "2027-01-01T19:00:00+00:00"
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "morning",
+   "ordered_at": "2026-12-31T23:59:00+00:00",
+   "now": "2027-01-01T00:01:00+00:00",
+   "zone": "UTC",
+   "completed": "remind me tomorrow at 7am to take my pills",
+   "line": "Okay. I'll remind you at 7am to take your pills.",
+   "fire_at": "2027-01-01T07:00:00+00:00"
+  },
+  {
+   "order": "remind me tomorrow at 7 to take my pills",
+   "said": "7pm",
+   "ordered_at": "2026-12-31T23:59:00+00:00",
+   "now": "2027-01-01T00:01:00+00:00",
+   "zone": "UTC",
+   "completed": "remind me tomorrow at 7pm to take my pills",
+   "line": "Okay. I'll remind you at 7pm to take your pills.",
+   "fire_at": "2027-01-01T19:00:00+00:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "evening",
+   "ordered_at": "2026-12-31T23:59:00+00:00",
+   "now": "2027-01-01T00:01:00+00:00",
+   "zone": "UTC",
+   "completed": "remind me on Friday at 7pm to call Jo",
+   "line": "Okay. I'll remind you at 7pm to call Jo.",
+   "fire_at": "2027-01-01T19:00:00+00:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "morning",
+   "ordered_at": "2026-12-31T23:59:00+00:00",
+   "now": "2027-01-01T00:01:00+00:00",
+   "zone": "UTC",
+   "completed": "remind me on Friday at 7am to call Jo",
+   "line": "Okay. I'll remind you at 7am to call Jo.",
+   "fire_at": "2027-01-01T07:00:00+00:00"
+  },
+  {
+   "order": "remind me on Friday at 7 to call Jo",
+   "said": "7pm",
+   "ordered_at": "2026-12-31T23:59:00+00:00",
+   "now": "2027-01-01T00:01:00+00:00",
+   "zone": "UTC",
+   "completed": "remind me on Friday at 7pm to call Jo",
+   "line": "Okay. I'll remind you at 7pm to call Jo.",
+   "fire_at": "2027-01-01T19:00:00+00:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "evening",
+   "ordered_at": "2026-12-31T23:59:00+00:00",
+   "now": "2027-01-01T00:01:00+00:00",
+   "zone": "UTC",
+   "completed": "remind me Saturday at 6pm to water the tomatoes",
+   "line": "Okay. I'll remind you tomorrow at 6pm to water the tomatoes.",
+   "fire_at": "2027-01-02T18:00:00+00:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "morning",
+   "ordered_at": "2026-12-31T23:59:00+00:00",
+   "now": "2027-01-01T00:01:00+00:00",
+   "zone": "UTC",
+   "completed": "remind me Saturday at 6am to water the tomatoes",
+   "line": "Okay. I'll remind you tomorrow at 6am to water the tomatoes.",
+   "fire_at": "2027-01-02T06:00:00+00:00"
+  },
+  {
+   "order": "remind me Saturday at 6 to water the tomatoes",
+   "said": "7pm",
+   "ordered_at": "2026-12-31T23:59:00+00:00",
+   "now": "2027-01-01T00:01:00+00:00",
+   "zone": "UTC",
+   "completed": null
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "evening",
+   "ordered_at": "2026-12-31T23:59:00+00:00",
+   "now": "2027-01-01T00:01:00+00:00",
+   "zone": "UTC",
+   "completed": "remind me next Friday at 6:30pm to call Jo",
+   "line": "Okay. I'll remind you at 6:30pm to call Jo.",
+   "fire_at": "2027-01-01T18:30:00+00:00"
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "morning",
+   "ordered_at": "2026-12-31T23:59:00+00:00",
+   "now": "2027-01-01T00:01:00+00:00",
+   "zone": "UTC",
+   "completed": "remind me next Friday at 6:30am to call Jo",
+   "line": "Okay. I'll remind you at 6:30am to call Jo.",
+   "fire_at": "2027-01-01T06:30:00+00:00"
+  },
+  {
+   "order": "remind me next Friday at 6:30 to call Jo",
+   "said": "7pm",
+   "ordered_at": "2026-12-31T23:59:00+00:00",
+   "now": "2027-01-01T00:01:00+00:00",
+   "zone": "UTC",
+   "completed": null
+  }
+ ],
  "ask_back_taken": [
   {
    "text": "don't ask me about the interview",

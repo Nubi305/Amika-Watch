@@ -227,7 +227,7 @@ import Testing
                          "guard waited != nil || read != nil else { return nil }",
                          "guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); after.forget(); return nil }",
                          "if let waited { return care == nil ? waited : nil }",
-                         "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
+                         "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current, dayFrom: slot.dayFrom), ledger: ledger,",
                          "calendar: calendar, bridge: care, id: id, among: among)",
                          "guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",
                          "if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }",
@@ -245,7 +245,7 @@ import Testing
         for call in ["slot.began()", "after.began()", "after.reply(to: text, clock: clock)",
                      "after.after(reply, booked: booked, cancelled: cancelled, now: now)", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))", "TurnAnswerer.decide(",
                      "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway)",
-                     "Hands.reply(to: said, intent: intent", "among: among)",
+                     "Hands.reply(to: said, intent: intent", "dayFrom: slot.dayFrom", "among: among)",
                      "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }",
                      "PhoneTurnRoute.of(answerer, handsLine: handsLine"] {
             #expect(mirror.contains(call), "\(call)")
