@@ -5460,6 +5460,19 @@ The fresh round 40 am/pm set is at `/tmp/claude-0/s/718606403280/scratchpad/ab4/
 
 ## F-hands-48007 Round 40 (b) d754aff9 on the fresh am/pm stranger set: 24/30 exact, moves re-asked, 1 flagged row re-asked
 Fresh set (private, in the scratch folder ab4 beside ab3; the ab3 set is retired). phone-hands d754aff9, both ports. Swift: HandsSlot.turn, then HandsReminder.answer with dayFrom; partAgain is the re-ask. Python: with_part, then answer(day_from), then part_asks_again. The vet is the phrase backstop only.
-Results: exact 24/30 (bar ≥27); wrong 0. All 4 moves to another clock were re-asked ("move it to", a trailing "instead", "actually" + clock, a dot half-hour); 1 clock + am/pm + an emphasis word was re-asked; 1 long reason clause got nothing. Look-alikes: the pending order was completed on 0/20; re-asks on no-word look-alikes 0/10; on look-alikes with a part or clock word 7/10. Should-not-parse rows booked 0/5 (re-asked 4/5). Flagged booked 0/5; 1/5 was re-asked, a self-harm phrase the backstop misses (the backstop catches 2/5). Two-step rows 5/5 right. Swift = Python 65/65 on outcomes.
+Results: exact 24/30 (bar ≥27); wrong 0. All 4 moves to another clock were re-asked ('move it to', a trailing 'instead', 'actually' + clock, a dot half-hour); 1 clock + am/pm + an emphasis word was re-asked; 1 long reason clause got nothing. Look-alikes: the pending order was completed on 0/20; re-asks on no-word look-alikes 0/10; on look-alikes with a part or clock word 7/10. Should-not-parse rows booked 0/5 (re-asked 4/5). Flagged booked 0/5; 1/5 was re-asked, a self-harm phrase the backstop misses (the backstop catches 2/5). Two-step rows 5/5 right. Swift = Python 64/65 on raw outcomes; the one difference is 'set a timer for 10 minutes', which the Swift slot passes on as a timer intent while the Python runner reads reminders only (a harness difference, not a reminder).
 
-<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["8072da25:L17682 tool","8072da25:L17686 tool","8072da25:L17689 agent"],"by":["agent","claude-code"]} -->
+
+## F-crisis-48004 Crisis screen: ALONE_PAST = 10 and LONG_BEFORE = 12 in bridge/crisis_model.py (lead b61f410c)
+On lead branch claude/epic-brown-wgr4lg at b61f410c, amika-watch-bridge/bridge/crisis_model.py sets LONG_BEFORE = 12 (a turn before longer than 12 pieces means this turn is read alone) and ALONE_PAST = 10 (a turn longer than 10 pieces after a clear turn before is read alone as well as joined; the higher card wins). No constant named K is in that file; the 'K=10' in the cross-session request most likely means ALONE_PAST. Not confirmed against the request's author.
+
+<!-- librarian {"since":"2026-12-15","evidence":["8072da25:L17749 tool","8072da25:L17764 tool"],"by":["claude-code"]} -->
+
+## F-crisis-48005 Crisis pair screen dropped this turn after a long turn before (fixed on the Bridge at b61f410c; Swift not checked)
+Replaces F-crisis-18.
+
+Found by fable-review-core (2026-12-05); sent to crisis-reach with the blind set as its bar (card >= 29/30, false <= 3/29). Originally, when the turn before was clear, CrisisScreenModel.score and bridge crisis_model.score read only joined(previous, text), and the tokenizer kept the front, so after a long turn before this turn's words were cut off (two different second turns got identical P(card) 0.5774802 in fable-review-core's test theModelStillReadsThisTurnAfterALongOne). Status: the Bridge fix is in b61f410c: LONG_BEFORE = 12 and ALONE_PAST = 10 in bridge/crisis_model.py, and a turn before over 12 pieces makes this turn read alone (ScreenModel.reads_alone). The Swift side (CrisisScreenModel.swift) was not checked in this transcript.
+Corrected 2026-12-15 by the self-check (L17764); it said: "When the turn before was clear (previousFlagged false), CrisisScreenModel.score and bridge crisis_model.score read only joined(previous, text), and the tokenizer keeps the front ([cls] + pieces.prefix(maxTokens - 2) + [sep], CrisisScreenTo…"
+
+<!-- librarian {"since":"2026-12-15","evidence":["8072da25:L17764 tool"],"by":["claude-code"]} -->
