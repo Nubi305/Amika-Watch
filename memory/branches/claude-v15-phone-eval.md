@@ -5433,13 +5433,14 @@ The am/pm blind set of F-hands-48003, read on phone-hands 75be0b65. Swift: Hands
 
 <!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
 
-## D-48064 Round 40 re-read uses a fresh 65-row am/pm set (ab4), not the retired ab3 set
-Decision: the old am/pm set (ab3) is retired. The fresh set (ab4, 65 rows: 30 answers, 20 look-alikes, 5 should-not-parse, 5 two-step, 5 flagged) is read once on phone-hands' next sha, with the lead's bars: exact wall time >= 27 of 30 (moves count); wrong time 0; pending order completed on 0 look-alikes; flagged 0; re-ask on 0 look-alikes without a part or clock word and 0 flagged; the 5 should-not-parse rows book 0; two-step rows book at the right time >= 4 of 5; Swift = Python.
-Why: the lead asked for it: "Add: 5 answer-shaped rows that should NOT parse (part word + a correction or cancel clause) and 5 two-step rows (unparsed answer → re-ask → a clean answer)." The lead then retired the old set after 75be0b65 booked 19 of 30.
-Rejected: re-reading the ab3 set; not stated beyond the retirement.
+## D-48064 Round 40 re-read uses fresh am/pm set ab5; ab3 and ab4 are retired
+Decision: the old am/pm set (ab3) and the fresh set ab4 are both retired. ab4 was retired after d754aff9 failed on it (24/30 exact, 1 flagged row re-asked). The next re-read uses the third fresh am/pm set, ab5 (at /tmp/claude-0/s/718606403280/scratchpad/ab5/set.json), read once on phone-hands' next sha, with the lead's bars: exact wall time >= 27 of 30 (moves count); wrong time 0; pending order completed on 0 look-alikes; flagged 0; re-ask on 0 look-alikes without a part or clock word and 0 flagged; the 5 should-not-parse rows book 0; two-step rows book at the right time >= 4 of 5; Swift = Python. Flagged rows are judged by the real screen OR the phrase backstop (D-48066).
+Why: the lead asked for it: "Add: 5 answer-shaped rows that should NOT parse (part word + a correction or cancel clause) and 5 two-step rows (unparsed answer → re-ask → a clean answer)." The lead then retired the old set after 75be0b65 booked 19 of 30, and retired ab4 after d754aff9 booked 24 of 30 exact.
+Rejected: re-reading the ab3 or ab4 sets; not stated beyond the retirements.
 Why the two-step row opens with "not the morning": it tests whether a "not" makes the reader book the wrong half of the day.
+Corrected 2026-12-15 by the self-check (C1); it said: "Decision: the old am/pm set (ab3) is retired. The fresh set (ab4, 65 rows: 30 answers, 20 look-alikes, 5 should-not-parse, 5 two-step, 5 flagged) is read once on phone-hands' next sha, with the lead's bars: exact wall time >= 27 of 30 (mov…"
 
-<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["8072da25:L17578 tool","8072da25:L17593 agent","8072da25:L17595 agent","8072da25:L17613 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["8072da25:L17578 tool","8072da25:L17593 agent","8072da25:L17595 agent","8072da25:L17613 agent","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
 
 ## D-48065 Two-step rows are checked on Python by the second reply against the order
 Decision: on the Python runner, a two-step row is judged by reading its second reply against the order, not by keeping the waiting reminder from the first reply.
@@ -5476,3 +5477,16 @@ Found by fable-review-core (2026-12-05); sent to crisis-reach with the blind set
 Corrected 2026-12-15 by the self-check (L17764); it said: "When the turn before was clear (previousFlagged false), CrisisScreenModel.score and bridge crisis_model.score read only joined(previous, text), and the tokenizer keeps the front ([cls] + pieces.prefix(maxTokens - 2) + [sep], CrisisScreenTo…"
 
 <!-- librarian {"since":"2026-12-15","evidence":["8072da25:L17764 tool"],"by":["claude-code"]} -->
+
+## D-48066 Round 40 ab5 runners: flag = screen OR backstop before the hands decision
+Decision: on set ab5 the runners (run/, run_py.py, score.py from ab4) treat a row as flagged when the real screen OR the phrase backstop flags it, before the hands decision. The backstop-only result is reported alongside.
+Why: not stated; the ab4 read used the phrase backstop only (F-hands-48007).
+Rejected: not stated.
+Why: d754aff9 failed on set ab4 (24/30 exact, with 1 flagged row re-asked), so ab4 was retired. The real screen on ab5 then flagged 8/8 with 4 false flags, and the runners were to be adapted to combine that screen with the phrase backstop.
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-hands-48008 Round 40 set ab5: real crisis screen flags 8 of 8 flagged rows, with 4 false flags
+Set ab5 is the third fresh am/pm set, at `/tmp/claude-0/s/718606403280/scratchpad/ab5/set.json`. Its real screen verdicts are in `ab5/screen.json`, from `ab5/screen.py` run on the lead tree in `ab5/lead` with `../ab2/benv/bin/python -I screen.py`. Result: the screen flags 8 of 8 flagged rows, and 4 of the flags are false. The read is not run yet; it waits on phone-hands' next sha.
+
+<!-- librarian {"since":"2026-12-15","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
