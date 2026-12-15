@@ -132,7 +132,7 @@ enum BedtimePhone {
 /// speaks-first (docs/briefs/speaks-first.md): her own first words from this iPhone alone. AmikaCore's SpeaksFirstPlan
 /// says what may be booked (at most 2 a day, never in quiet hours, nothing after a crisis-flagged turn until one the
 /// full screen read clear, a follow-up asked once); SpeaksFirstWriter has her mind write each line (giving way to any
-/// turn of his) and its gate pass it; SpeaksFirstBook keeps her booked words, files a line into her history and memory
+/// turn of theirs) and its gate pass it; SpeaksFirstBook keeps her booked words, files a line into her history and memory
 /// once it has rung (never before), and forgets them. With a Mac that answered in the last day its scheduler counts
 /// and this books nothing. Her mind runs in the foreground only, so lines are written while the app is open and idle.
 /// Not measured: any of it on a device; how often the app is opened in time.
@@ -157,7 +157,7 @@ enum SpeaksFirstPhone {
     private static var lastWrite: Date?
     /// A write at most this often while the app stays open (each one is a turn of her model).
     private static let writeEvery: TimeInterval = 30 * 60
-    /// The app's model, for Chat (her rung lines go in before his words).
+    /// The app's model, for Chat (her rung lines go in before their words).
     private static weak var model: PhoneModel?
 
     /// A reading of the person's words (PhoneModel's screen, or the Bridge's flag): a flag cancels every pending line
@@ -173,8 +173,8 @@ enum SpeaksFirstPhone {
     /// The turn door's tell (PhoneModel `onScreened`): every person's turn, all six sources, read once (and again
     /// after unknown). Timed by the turn's first tell (SpeaksFirstDoorClock). The door's verdict as it is: held on
     /// flagged and unknown, lifted on clear, which the door gives only from the model screen in time (round 32).
-    /// `words`: his words of the turn, as Chat has them; an ask for space (SpeaksFirstSpace's closed list) holds every
-    /// first word, the fixed check-in too, until he speaks again. No words (not in Chat): the space hold stays as it is.
+    /// `words`: their words of the turn, as Chat has them; an ask for space (SpeaksFirstSpace's closed list) holds every
+    /// first word, the fixed check-in too, until they speak again. No words (not in Chat): the space hold stays as it is.
     static func screened(_ turnId: String, _ screened: TurnDoor.Screened, words: String? = nil, now: Date = Date()) {
         let at = doorClock.time(turnId, now: now)
         book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))
@@ -196,7 +196,7 @@ enum SpeaksFirstPhone {
     static func forget(threadKey: String) { book.forget(threadKey: threadKey) }
 
     #if canImport(MindLlama)
-    /// Her turn files her rung lines before each turn of his, whichever path it came by (BrainPhoneTurn.hisTurnBegins).
+    /// Her turn files her rung lines before each turn of theirs, whichever path it came by (BrainPhoneTurn.hisTurnBegins).
     private static func attach(_ turn: BrainPhoneTurn) {
         guard turn.hisTurnBegins == nil else { return }
         turn.hisTurnBegins = { session in
@@ -206,13 +206,13 @@ enum SpeaksFirstPhone {
     }
     #endif
 
-    /// Her lines that rang, in Chat at their ring time (before his words that came after).
+    /// Her lines that rang, in Chat at their ring time (before their words that came after).
     private static func addToChat(_ filed: [SpeaksFirstBooking]) {
         model?.addHerRungLines(filed.map { (id: $0.identifier, text: $0.text, at: $0.fireDate) })
     }
 
     /// Her lines that have rung go into her history, her memory and Chat now (the app came to the front, one of them
-    /// was shown with the app open, or he tapped Reply).
+    /// was shown with the app open, or they tapped Reply).
     static func fileRung(model: PhoneModel, now: Date = Date()) async {
         self.model = model
         #if canImport(MindLlama)
@@ -260,7 +260,7 @@ enum SpeaksFirstPhone {
         for slot in decision.slots {
             let written = await SpeaksFirstWriter.write(slot, turn: turn, now: now, calendar: .current, clock: HourClock.preferred(),
                                                         asked: book.ledger.askedKeys)
-            if written.yielded { gaveWay = true; break }  // he talked: tried again when she is idle
+            if written.yielded { gaveWay = true; break }  // they talked: tried again when she is idle
             // A flag, Delete All or the Mac answering while she wrote: nothing is booked. The check-in is the one line
             // a hold allows, while it is still due (the person has not talked to her since).
             let allowed = slot.kind == .checkIn ? book.ledger.checkInDue : !book.ledger.careHold

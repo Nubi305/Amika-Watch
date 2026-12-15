@@ -5,7 +5,7 @@ import Testing
 // speaks-first, round 3 (the lead's ruling): the code decides what she opens with and the form; no model text in a
 // first word. Made-up words only.
 
-@Suite("speaks-first round 3: his own frames")
+@Suite("speaks-first round 3: their own frames")
 struct SpeaksFirstFrameTests {
     @Test func hisOwnPositiveFramesGiveTheThing() {
         let cases: [(String, String)] = [
@@ -40,7 +40,7 @@ struct SpeaksFirstFrameTests {
             "I have a Zoom call at 3",                    // a capitalised word inside the thing
             "I have a lot on this week",                  // no topic word
             "I have a funeral on Friday",                 // grief: never opened by code
-            "The thing I told you about is tomorrow",     // not his frame
+            "The thing I told you about is tomorrow",     // not their frame
             "I went to the dentist yesterday",            // not a frame of something ahead
             "I'm having a hard time and want to end it all",  // distress
             "Mira has an exam tomorrow",                  // someone else
@@ -57,7 +57,7 @@ struct SpeaksFirstFrameTests {
 
 @Suite("speaks-first round 3: the forms read right for any day")
 struct SpeaksFirstFormTests {
-    /// A made-up list of 20 things of mixed tone, as he would say them.
+    /// A made-up list of 20 things of mixed tone, as they would say them.
     static let events: [(said: String, thing: String)] = [
         ("I have an exam on Tuesday", "exam"), ("I'm having surgery on Tuesday", "surgery"),
         ("My court date is on Tuesday", "court date"), ("I have a first date on Tuesday", "first date"),
@@ -82,7 +82,7 @@ struct SpeaksFirstFormTests {
                         lines.append(line)
                         #expect(line.contains("your \(event.thing)"))
                         #expect(line.count <= SpeaksFirstPlan.maxCharacters)
-                        // tone-neutral: no wish of luck or fun, no feeling put on him
+                        // tone-neutral: no wish of luck or fun, no feeling put on them
                         #expect(!line.lowercased().contains("luck") && !line.lowercased().contains("fun") && !line.contains("!"))
                         let thread = SpeaksFirstThread(key: "k", text: event.said)
                         let day = relation == .onTheDay ? "2026-12-08" : relation == .dayAfter ? "2026-12-07" : nil
@@ -176,7 +176,7 @@ struct SpeaksFirstPickTests {
         // a later turn about something else, not its first: not told
         #expect(pick(.morning, at: morning, [thing], heard: [SpeaksFirstHeard(text: "Made pasta tonight", at: onTheDay),
                                                               SpeaksFirstHeard(text: "it was good", at: onTheDay + 60)]) != nil)
-        // moved or called off, any time after he said it
+        // moved or called off, any time after they said it
         let moved = SpeaksFirstHeard(text: "The interview got moved to Friday", at: before)
         #expect(pick(.morning, at: morning, [thing], heard: [moved]) == nil)
         let today = source("I have an exam on Tuesday", on: "2026-12-08")
@@ -201,7 +201,7 @@ struct SpeaksFirstPickTests {
     }
 }
 
-@Suite("speaks-first round 3: his ask for space")
+@Suite("speaks-first round 3: their ask for space")
 struct SpeaksFirstSpaceRound3Tests {
     @Test func theNewFamiliesAndTheirTraps() {
         let asks = [
@@ -241,10 +241,10 @@ struct SpeaksFirstSpaceRound3Tests {
         // words after the ask in the same conversation lift nothing
         #expect(SpeaksFirstSpace.inForce(heard: [ask, SpeaksFirstHeard(text: "thanks", at: t + 60),
                                                  SpeaksFirstHeard(text: "I mean it", at: t + 120)], facts: []))
-        // a later conversation of his lifts it, unless it is itself an ask
+        // a later conversation of theirs lifts it, unless it is itself an ask
         #expect(!SpeaksFirstSpace.inForce(heard: [ask, SpeaksFirstHeard(text: "morning!", at: t + 3600)], facts: []))
         #expect(SpeaksFirstSpace.inForce(heard: [ask, SpeaksFirstHeard(text: "I still need some space", at: t + 7200)], facts: []))
-        // an ask in an earlier turn, not his last, still holds
+        // an ask in an earlier turn, not their last, still holds
         #expect(SpeaksFirstSpace.inForce(heard: [SpeaksFirstHeard(text: "I need some space", at: t),
                                                  SpeaksFirstHeard(text: "bye", at: t + 30)], facts: []))
         // a held fact holds the same way, and lifts the same way
@@ -259,7 +259,7 @@ struct SpeaksFirstSpaceRound3Tests {
         ledger.turnEnded(.clear, at: t, asksSpace: true)
         ledger.turnEnded(.clear, at: t.addingTimeInterval(60), asksSpace: false)        // "thanks"
         #expect(ledger.spaceAskedAt == t)
-        ledger.turnEnded(.clear, at: t.addingTimeInterval(3600), asksSpace: false)      // a conversation of his
+        ledger.turnEnded(.clear, at: t.addingTimeInterval(3600), asksSpace: false)      // a conversation of theirs
         #expect(ledger.spaceAskedAt == nil)
     }
 
@@ -314,7 +314,7 @@ struct SpeaksFirstRound3WriterTests {
         let model = SpeaksFirstWriterTests.SaysModel(#"[casual_smile]"Made-up words of hers.""#)
         let (turn, store) = try SpeaksFirstWriterTests().turn(model, clock: clock, opener: false)
         _ = try store.learnFrom("I have a job interview on Tuesday.", at: clock.now)
-        // his telling on its day, with "it": memory's own rule leaves the thread open; speaks-first reads it as told
+        // their telling on its day, with "it": memory's own rule leaves the thread open; speaks-first reads it as told
         let told = at(2026, 12, 8, 19, 0).timeIntervalSince1970
         try store.addTurn(turnId: "t2", userText: "It went great, I got it!", replyText: "", replyRaw: "", kind: "talk", at: told)
         _ = try store.learnFrom("It went great, I got it!", at: told)

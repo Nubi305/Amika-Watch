@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import AmikaCore
 
-// speaks-first, round 5 (the lead): his later words settle a thing (talk turns and the "said" rows of his own words),
+// speaks-first, round 5 (the lead): their later words settle a thing (talk turns and the "said" rows of their own words),
 // and a thing is named only when it is whole, by a closed test; a part is named by its day. Made-up words only; every
 // clock here is a fixed made-up instant.
 
@@ -20,11 +20,11 @@ struct SpeaksFirstLaterWordsTests {
 
     @Test func aWishGoesWhenAnyLaterWordNamingItCallsItOff() {
         #expect(pick(.morning, at: morningOf)?.line.contains("job interview") == true)
-        // Not his first word after it, and before its day: a called-off form with a word of the thing.
+        // Not their first word after it, and before its day: a called-off form with a word of the thing.
         let heard = [SpeaksFirstHeard(text: "Had a long day at work", at: at(2026, 12, 6, 9, 0).timeIntervalSince1970),
                      SpeaksFirstHeard(text: "the interview, they cancelled it", at: at(2026, 12, 6, 12, 0).timeIntervalSince1970)]
         #expect(pick(.morning, at: morningOf, heard: heard) == nil)
-        // A called-off form with no word of it, not his first later word, does not take the wish… (up to its day it does)
+        // A called-off form with no word of it, not their first later word, does not take the wish… (up to its day it does)
         let other = [SpeaksFirstHeard(text: "Had a long day at work", at: at(2026, 12, 6, 9, 0).timeIntervalSince1970),
                      SpeaksFirstHeard(text: "the gym class got cancelled, annoying", at: at(2026, 12, 6, 12, 0).timeIntervalSince1970)]
         #expect(pick(.morning, at: morningOf, heard: other) != nil)
@@ -48,7 +48,7 @@ struct SpeaksFirstLaterWordsTests {
         // A "said" row before the day with a called-off form naming it: the wish goes.
         let off = [SpeaksFirstHeard(text: "interview's been postponed", at: at(2026, 12, 6, 10, 0).timeIntervalSince1970, key: "f3", said: true)]
         #expect(pick(.morning, at: morningOf, notes: off) == nil)
-        // A learned row, or the source's own key, is not his later word.
+        // A learned row, or the source's own key, is not their later word.
         let learned = [SpeaksFirstHeard(text: "interview done", at: at(2026, 12, 7, 15, 0).timeIntervalSince1970, key: "f4", said: false)]
         #expect(pick(.morning, at: morningAfter, notes: learned) != nil)
         let own = [SpeaksFirstHeard(text: "interview done", at: at(2026, 12, 7, 15, 0).timeIntervalSince1970, key: "k", said: true)]

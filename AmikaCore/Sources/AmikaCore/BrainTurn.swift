@@ -145,8 +145,8 @@ public final class BrainSession {
         storyWords = BrainStoryCare.storyWords(persona)
     }
 
-    /// speaks-first: her line written ahead, filed once it has rung (never before he could see it): her history
-    /// gets it now, directly before his next words, and her memory keeps it at `at` (its ring time, the store's clock).
+    /// speaks-first: her line written ahead, filed once it has rung (never before they could see it): her history
+    /// gets it now, directly before their next words, and her memory keeps it at `at` (its ring time, the store's clock).
     public func file(_ kept: BrainKeptTurn, at: Double? = nil) {
         guard !history.contains(where: { $0.turnId == kept.turnId }) else { return }
         history.append(kept)

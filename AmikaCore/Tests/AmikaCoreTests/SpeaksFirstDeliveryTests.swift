@@ -3,7 +3,7 @@ import Testing
 @testable import AmikaCore
 
 // speaks-first, the lead's review of 7f177120: a line written ahead is in neither her history nor her memory until it
-// has rung; his turn never waits behind her writing; the follow-up gate is closed; a Forget reaches her booked words.
+// has rung; their turn never waits behind her writing; the follow-up gate is closed; a Forget reaches her booked words.
 // All text here is made up.
 
 /// UserDefaults as the book uses it, in memory.
@@ -31,7 +31,7 @@ final class FakeCenter: SpeaksFirstNotifier, @unchecked Sendable {
 struct SpeaksFirstDeliveryTests {
     final class Clock: @unchecked Sendable { var now: Double = 0 }
 
-    /// Her model: a fixed reply for her own notes, another for his words.
+    /// Her model: a fixed reply for her own notes, another for their words.
     final class TwoModel: BrainModel, @unchecked Sendable {
         let note: String, talk: String
         private(set) var prompts: [[BrainMessage]] = []
@@ -49,7 +49,7 @@ struct SpeaksFirstDeliveryTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("amika-first-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { clock.now }, zone: cal.timeZone)
-        // speaks-first: a thing of his on the ring's day, so her morning has something to open with (phone-eval's round)
+        // speaks-first: a thing of theirs on the ring's day, so her morning has something to open with (phone-eval's round)
         _ = try store.learn(key: "event:walk", kind: "event", text: "He has a long walk planned with his dog", eventOn: "2026-12-08")
         let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
                                    model: model, maxTurns: 12) { BrainClock.at(Date(timeIntervalSince1970: clock.now), timeZone: newYork().timeZone) }
@@ -74,19 +74,19 @@ struct SpeaksFirstDeliveryTests {
         let text = try #require(written.text)
         book.book(SpeaksFirstBooking(identifier: slot.identifier, kind: .morning, fireDate: fire, hers: true, text: text, raw: written.raw),
                   now: Date(timeIntervalSince1970: clock.now))
-        // He talks at 22:00: her line for the morning is not in what her model reads, nor in her memory.
+        // They talk at 22:00: her line for the morning is not in what her model reads, nor in her memory.
         clock.now = at(2026, 12, 7, 22, 0).timeIntervalSince1970
         try await talk(turn, "Going to bed now.")
         #expect(!(model.prompts.last ?? []).contains { $0.content.contains("Thinking of you") })
         #expect(turn.session.history.map(\.reply) == ["Night, then."])
         #expect(try store.recentTurns(12).map(\.replyText) == ["Night, then."])
-        // It rings at 07:10; he answers at 07:30: her line goes in at its ring time, directly before his words.
+        // It rings at 07:10; they answer at 07:30: her line goes in at its ring time, directly before their words.
         clock.now = at(2026, 12, 8, 7, 30).timeIntervalSince1970
         try await talk(turn, "Morning! I did.")
         #expect(turn.session.history.map(\.reply) == ["Night, then.", text, "Night, then."])
         let asked = try #require(model.prompts.last)
         let her = try #require(asked.lastIndex { $0.role == "assistant" && $0.content.contains("Thinking of you") })
-        #expect(her == asked.count - 2)  // her line, then his answer: the last two messages her model reads
+        #expect(her == asked.count - 2)  // her line, then their answer: the last two messages her model reads
         let kept = try store.recentTurns(12)
         #expect(kept.map(\.replyText) == ["Night, then.", text, "Night, then."])
         #expect(book.ledger.bookings.first?.filed == true)
@@ -125,7 +125,7 @@ struct SpeaksFirstDeliveryTests {
             let ms = tokenMs
             return AsyncThrowingStream { go in
                 let task = Task {
-                    // A note is long (she writes ahead slowly); his answer is one sentence, then more.
+                    // A note is long (she writes ahead slowly); their answer is one sentence, then more.
                     let tokens = note ? [#"[casual_smile]"Good"#] + Array(repeating: " morning", count: 60) + [#"""#]
                         : [#"[casual_neutral]"Hey."#, " Sure", " thing.", #"""#]
                     for token in tokens {
@@ -143,7 +143,7 @@ struct SpeaksFirstDeliveryTests {
         }
     }
 
-    /// From asking to her first words of his answer, in ms.
+    /// From asking to her first words of their answer, in ms.
     func firstWords(_ turn: BrainPhoneTurn) async throws -> Double {
         let start = DispatchTime.now().uptimeNanoseconds
         for try await _ in turn.snapshots("Are you there?", verdict: nil, context: BrainTalkContext(time: "20:00")) {
@@ -153,7 +153,7 @@ struct SpeaksFirstDeliveryTests {
     }
 
     @Test func herWritingNeverMakesHimWait() async throws {
-        // round 3: her first word is the code's form, so writing it asks her model nothing and holds his turn up for
+        // round 3: her first word is the code's form, so writing it asks her model nothing and holds their turn up for
         // no token at all (the earlier measure, a stopped model reply, has nothing left to stop).
         let clock = Clock()
         clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
@@ -172,7 +172,7 @@ struct SpeaksFirstDeliveryTests {
         clock.now = at(2026, 12, 7, 20, 0).timeIntervalSince1970
         let model = SlowModel(tokenMs: 50)
         let (turn, _) = try turn(model, clock: clock)
-        // His turn runs; her write queues behind it; his next turn cancels it before it starts.
+        // Their turn runs; her write queues behind it; their next turn cancels it before it starts.
         let him = UncheckedBox(turn)
         let first = Task { try await self.firstWords(him.value) }
         try await Task.sleep(for: .milliseconds(20))
@@ -295,7 +295,7 @@ struct SpeaksFirstClosedGateTests {
 
 /// The lead's 2c: every path a person's turn takes reaches the care hold. The app's paths compile only on macOS, so
 /// this reads their source: each entry ends in a function that reports to it (a static pin, not a run of the app).
-@Suite("speaks-first: every path of his turn reaches her care hold")
+@Suite("speaks-first: every path of their turn reaches her care hold")
 struct SpeaksFirstEveryPathTests {
     func read(_ path: String) throws -> String {
         try String(contentsOf: DeleteAllTests.repo.appendingPathComponent(path), encoding: .utf8)
@@ -311,7 +311,7 @@ struct SpeaksFirstEveryPathTests {
 
     @Test func eachEntryEndsWhereTheHoldIsTold() throws {
         let model = try read("AmikaPhone/Models/PhoneModel.swift")
-        // The one screen of his words on the iPhone reports every reading, by the card's test and the screen's state.
+        // The one screen of their words on the iPhone reports every reading, by the card's test and the screen's state.
         let screen = try #require(model.range(of: "let verdicts = TurnVerdicts {").map { String(model[$0.lowerBound...].prefix(600)) })
         // The screen closure is a backup now: a flag only (uncounted), timed by its turn; it never lifts the hold.
         let closure = String(screen[..<(screen.range(of: "\n    }\n")?.lowerBound ?? screen.endIndex)])
@@ -324,9 +324,9 @@ struct SpeaksFirstEveryPathTests {
         #expect(body(model, "said").contains("TurnDoor.said(chat, turn: turnId, turnId: \\.turnId, hers: \\.fromAmika, text: \\.text)"))
         let hold = body(try read("AmikaPhone/Interaction/HeartRelay.swift"), "screened")
         #expect(hold.contains("SpeaksFirstReading.door(screened)") && !hold.contains("status"))
-        // His ask for space, read from his words of the turn (MUST 3 of phone-eval's round).
+        // Their ask for space, read from their words of the turn (MUST 3 of phone-eval's round).
         #expect(hold.contains("asksSpace: words.map(SpeaksFirstSpace.asks)"))
-        // round 3: his words take back a pending line about a thing he told or called off.
+        // round 3: their words take back a pending line about a thing they told or called off.
         #expect(hold.contains("book.heard(words, at: at, calendar: .current)"))
         // round 3: the plan's follow-up is the code's evening pick, never asked twice; a held fact or an earlier
         // turn of space holds the plan; the writer is given what was asked; a booking keeps what it is about.
@@ -381,7 +381,7 @@ struct SpeaksFirstEveryPathTests {
         #expect(asked > 0 && asked == outside.matches(of: /held\(await verdicts\.verdict\(/).count, "every verdict goes through held(")
         #expect(body(model, "held").contains("SpeaksFirstPhone.turnRead(.flagged)"))
         #expect(body(model, "relayLite").contains("onPhone("))
-        // Her mind's turn: each turn of his first files her rung lines and stops a line she is writing.
+        // Her mind's turn: each turn of theirs first files her rung lines and stops a line she is writing.
         let mind = try read("AmikaCore/Sources/AmikaCore/BrainOnIPhone.swift")
         #expect(mind.contains("chain.yieldAside()") && mind.contains("hisTurnBegins?(box.value.session)"))
     }

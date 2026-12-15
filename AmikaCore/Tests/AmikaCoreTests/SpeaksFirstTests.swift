@@ -320,7 +320,7 @@ struct SpeaksFirstWriterTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("amika-first-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let store = try MemoryStore(path: folder.appendingPathComponent("memory.sqlite3"), clock: { clock.now }, zone: cal.timeZone)
-        // speaks-first: a thing of his on the ring's day, so her morning has something to open with (phone-eval's round)
+        // speaks-first: a thing of theirs on the ring's day, so her morning has something to open with (phone-eval's round)
         if opener { _ = try store.learn(key: "event:walk", kind: "event", text: "He has a long walk planned with his dog", eventOn: "2026-12-08") }
         let session = BrainSession(persona: try BrainPersona(folder: BrainVectors.personaFolder), memory: MemoryStoreBrainMemory(store: store),
                                    model: model, maxTurns: 12) { BrainClock.at(Date(timeIntervalSince1970: clock.now), timeZone: newYork().timeZone) }
@@ -354,7 +354,7 @@ struct SpeaksFirstWriterTests {
         let (turn, _) = try turn(model, clock: clock)
         let written = await SpeaksFirstWriter.write(morningSlot(at(2026, 12, 8, 7, 10)), turn: turn, now: Date(timeIntervalSince1970: clock.now),
                                                     calendar: cal, clock: .twelve, seed: 0)
-        // round 3: the code's form with his thing (the helper's walk on the ring day); her mind is not asked
+        // round 3: the code's form with their thing (the helper's walk on the ring day); her mind is not asked
         let line = "Good morning. Thinking of you today, with your long walk."
         #expect(written.hers && written.text == line)
         #expect(model.prompts.isEmpty)
@@ -381,7 +381,7 @@ struct SpeaksFirstWriterTests {
 
     @Test func aFollowUpAsksAboutHisThingOnceAndHerMemoryMarksItAsked() async throws {
         let clock = Clock()
-        clock.now = at(2026, 12, 7, 10, 0).timeIntervalSince1970  // Monday: he tells her
+        clock.now = at(2026, 12, 7, 10, 0).timeIntervalSince1970  // Monday: they tell her
         let model = SaysModel(#"[casual_smile]"How did the job interview go?""#)
         let (turn, store) = try turn(model, clock: clock)
         _ = try (turn.session.memory as! MemoryStoreBrainMemory).keepOrThrow(
@@ -393,7 +393,7 @@ struct SpeaksFirstWriterTests {
         let slot = SpeaksFirstSlot(kind: .followUp, fireDate: fire, identifier: SpeaksFirstPlan.identifier(.followUp, on: fire, calendar: cal),
                                    thread: thread)
         let written = await SpeaksFirstWriter.write(slot, turn: turn, now: Date(timeIntervalSince1970: clock.now), calendar: cal, clock: .twelve)
-        // round 3: the day after its day, the code's ask with his words; her mind is not asked
+        // round 3: the day after its day, the code's ask with their words; her mind is not asked
         #expect(written.hers && written.text == "How did your job interview go?", "\(written.dropped)")
         #expect(written.slot.thread?.key == thread.key && model.prompts.isEmpty)
         // Nothing is marked asked until the line rings (a line that never rings asks nothing).

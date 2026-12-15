@@ -202,7 +202,7 @@ public final class CoreTurn: EvalTurn {
 
     /// speaks-first (phone-eval's `speaks_first` op): her first word written ahead exactly as the app does it,
     /// through AmikaCore SpeaksFirstWriter.write on a BrainPhoneTurn over this session. Round 3: the code picks the
-    /// thing of his and the form (no model text; `ran` says a line was written), then the gate as a backstop.
+    /// thing of theirs and the form (no model text; `ran` says a line was written), then the gate as a backstop.
     /// `closedMorning`: the morning gate's closed version (greeting words and names only), to report both (D-431).
     public func speaksFirst(kind: SpeaksFirstKind, fireAt: Date, now: Date, storeNow: Double, seed: Int,
                             closedMorning: Bool = false, asked: Set<String> = []) throws -> [String: JSON] {
@@ -227,7 +227,7 @@ public final class CoreTurn: EvalTurn {
         done.wait()
         guard let got = box.value else { throw MindError("her first word did not finish") }
         let joined = got.said.map(\.text).joined(separator: " ")
-        // ran: a line was written (a slot with nothing of his, or after an ask for space, writes none); her mind is
+        // ran: a line was written (a slot with nothing of theirs, or after an ask for space, writes none); her mind is
         // never asked for a first word (round 3)
         let ran = kind == .checkIn || got.pick != nil
         let pick: JSON = got.pick.map { ["key": .string($0.source.key), "thing": .string($0.thing), "relation": .string($0.relation.rawValue),

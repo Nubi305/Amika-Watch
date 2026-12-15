@@ -14,7 +14,7 @@ struct SpeaksFirstEvalGateTests {
         SpeaksFirstGate.check(line, kind: .morning, thread: nil, known: known, heldName: held, opener: opener, ringDay: ring)
     }
 
-    // MUST 1: the only name she may address him by is his held name; her own name never.
+    // MUST 1: the only name she may address them by is their held name; her own name never.
     @Test func herOwnNameNeverAddressesHim() {
         #expect(morning("Good morning, Amika! I hope today is kind to you.") == .drop("her own name"))
         #expect(morning("Morning Amika, take it slow today.") == .drop("her own name"))
@@ -23,7 +23,7 @@ struct SpeaksFirstEvalGateTests {
     }
 
     @Test func anyOtherNameAsAnAddressDrops() {
-        // Bao is a name she holds (his friend), not his: never an address.
+        // Bao is a name she holds (their friend), not theirs: never an address.
         #expect(morning("Good morning, Bao! Take it easy today.", known: ["Theo", "Bao"]) == .drop("not his name"))
         #expect(morning("Hope today is gentle, Bao.", known: ["Theo", "Bao"]) == .drop("not his name"))
         // With no held name, no name at all as an address.
@@ -58,7 +58,7 @@ struct SpeaksFirstEvalGateTests {
                 == .pass("How did the job interview go?"))
     }
 
-    // SHOULD 7: what dropped fair lines: a name held in his facts, and a plain "how did it go" on his own thing.
+    // SHOULD 7: what dropped fair lines: a name held in their facts, and a plain "how did it go" on their own thing.
     @Test func fairLinesPass() {
         let thread = SpeaksFirstThread(key: "t", text: "He has a tennis match on Saturday.")
         #expect(SpeaksFirstGate.check("How did the tennis match go?", kind: .followUp, thread: thread, known: [])
@@ -66,28 +66,28 @@ struct SpeaksFirstEvalGateTests {
         let game = SpeaksFirstThread(key: "g", text: "He has a big chess game on Sunday.")
         #expect(SpeaksFirstGate.check("How did the chess game go?", kind: .followUp, thread: game, known: [])
                 == .pass("How did the chess game go?"))
-        // Still a live fact when it is not his thing's own word.
+        // Still a live fact when it is not their thing's own word.
         #expect(SpeaksFirstGate.check("How did the tennis match go? Check the weather!", kind: .followUp, thread: thread, known: [])
                 != .pass("How did the tennis match go? Check the weather!"))
-        // A name she holds from his facts (known) is no unknown name.
+        // A name she holds from their facts (known) is no unknown name.
         let dinner = SpeaksFirstThread(key: "d", text: "He has dinner with his sister on Friday.")
         #expect(SpeaksFirstGate.check("How was dinner with Mira?", kind: .followUp, thread: dinner, known: ["Mira"])
                 == .pass("How was dinner with Mira?"))
     }
 
-    // SHOULD 6: with an opener of his, a morning line may wish him well for it, in its own words.
+    // SHOULD 6: with an opener of theirs, a morning line may wish them well for it, in its own words.
     @Test func anOpenerMayBeNamedAndNothingElseOfHisLife() {
         let ahead = SpeaksFirstOpener(text: "He has a job interview", eventOn: "2026-12-08")
         #expect(morning("Good morning, Theo! Good luck with your interview today.", opener: ahead)
                 == .pass("Good morning, Theo! Good luck with your interview today."))
-        // A thing of his life she was not given still drops.
+        // A thing of their life she was not given still drops.
         #expect(morning("Good luck with your exam today!", opener: ahead) != .pass("Good luck with your exam today!"))
         #expect(morning("You told me about the interview yesterday. Good luck!", opener: ahead)
                 != .pass("You told me about the interview yesterday. Good luck!"))
     }
 }
 
-@Suite("speaks-first: phone-eval's round, his ask for space")
+@Suite("speaks-first: phone-eval's round, their ask for space")
 struct SpeaksFirstSpaceTests {
     @Test func aClosedListOfAsksForSpace() {
         for ask in ["Leave me alone.", "please just leave me be", "I need some space right now", "Give me some space.",
@@ -114,7 +114,7 @@ struct SpeaksFirstSpaceTests {
                                        thread: SpeaksFirstThread(key: "k", text: "He has a job interview on Tuesday."), macCounts: false, eventLines: true,
                                        afterFlag: .checkIn)
         #expect(d.cancelPending && d.slots.isEmpty && d.reason == "asked for space")
-        // He speaks again (anything that is no ask for space): her words may come again.
+        // They speak again (anything that is no ask for space): her words may come again.
         ledger.turnEnded(.clear, at: at(2026, 12, 8, 9, 0), asksSpace: false)
         let after = SpeaksFirstPlan.decide(now: at(2026, 12, 8, 9, 5), calendar: cal, settings: AmikaSettings(), ledger: ledger,
                                            thread: nil, macCounts: false, eventLines: true, afterFlag: .checkIn)
@@ -134,7 +134,7 @@ struct SpeaksFirstSpaceTests {
         book.turnEnded(.clear, at: at(2026, 12, 7, 21, 0), asksSpace: true)
         #expect(book.ledger.pending(at: at(2026, 12, 7, 21, 0)).isEmpty)
         #expect(center.pending["amika-first-morning-2026-12-08"] == nil)
-        // The same turn flagged: the hold's one check-in still comes (D-443), however he asked.
+        // The same turn flagged: the hold's one check-in still comes (D-443), however they asked.
         var ledger = SpeaksFirstLedger()
         ledger.turnEnded(.flagged, at: at(2026, 12, 7, 21, 0), asksSpace: true)
         let d = SpeaksFirstPlan.decide(now: at(2026, 12, 7, 21, 5), calendar: cal, settings: AmikaSettings(), ledger: ledger,

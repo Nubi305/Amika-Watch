@@ -44,7 +44,7 @@ public struct SpeaksFirstBooking: Codable, Sendable, Equatable {
     public var raw: String
     /// It has rung and is in her history and memory (SpeaksFirstBook.fileRung).
     public var filed: Bool
-    /// The thing of his it is about (his words as her memory holds them) and its day: a turn of his that tells it or
+    /// The thing of theirs it is about (their words as her memory holds them) and its day: a turn of theirs that tells it or
     /// calls it off before it rings takes it back (round 3). Optional, so an older ledger still reads.
     public var about: String?
     public var aboutOn: String?
@@ -194,7 +194,7 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
         return going
     }
 
-    /// His words told the thing a pending line of hers is about, or called it off: that line goes. Returns its ids.
+    /// Their words told the thing a pending line of hers is about, or called it off: that line goes. Returns its ids.
     @discardableResult
     public mutating func heard(_ words: String, at date: Date, calendar: Calendar) -> [String] {
         let going = pending(at: date).filter { b in
@@ -300,7 +300,7 @@ public struct SpeaksFirstLedger: Codable, Sendable, Equatable {
 }
 
 /// A thing she holds that may be followed up (her memory's due thread, read through MemoryStore's public API).
-/// A thing of his a morning line may open with (phone-eval's round, SHOULD 6): a day of his her memory holds that the
+/// A thing of theirs a morning line may open with (phone-eval's round, SHOULD 6): a day of theirs her memory holds that the
 /// ring falls on or comes the day before (`eventOn`, YYYY-MM-DD), or her memory's due thread (no day).
 public struct SpeaksFirstOpener: Sendable, Equatable {
     public var text: String
@@ -423,7 +423,7 @@ public enum SpeaksFirstPlan {
     public static let followUpAt = ClockTime(hour: 18, minute: 10)
     /// How far ahead the plan books (iOS may not give the app time again before then; not measured).
     public static let horizon: TimeInterval = 36 * 3600
-    /// Round 4: a dated thing of his within this many days books its own mornings (calendar triggers can sit days
+    /// Round 4: a dated thing of theirs within this many days books its own mornings (calendar triggers can sit days
     /// ahead): the morning of its day and the morning after.
     public static let eventDays = 7
     /// At most this many of her lines pending at any time, soonest first: iOS keeps 64 pending requests per app, and
@@ -533,7 +533,7 @@ public enum SpeaksFirstPlan {
         }
         // Her mornings: the next one, and (round 4) by each dated thing's own day within `eventDays`: the morning of its
         // day and the morning after, booked days ahead; the daily cap and quiet hours still decide each day. The line
-        // itself is picked when it is written, for its own ring day (none when nothing of his fits that day).
+        // itself is picked when it is written, for its own ring day (none when nothing of theirs fits that day).
         var mornings: [Date] = []
         if settings.momentMorning {
             if let date = nextMorning(after: now, calendar: calendar, settings: settings) { mornings.append(date) }
@@ -663,14 +663,14 @@ public enum SpeaksFirstNotes {
         }
     }
 
-    /// No name held for him: she uses none (phone-eval's round, MUST 1; the gate drops a name as an address too).
+    /// No name held for them: she uses none (phone-eval's round, MUST 1; the gate drops a name as an address too).
     public static let noName = "You do not know his name: call him by no name."
-    /// His held name: the only name she may call him by. Never her own.
+    /// Their held name: the only name she may call them by. Never her own.
     public static func onlyName(_ name: String) -> String {
         "If you call him by a name, use only his: \(name). Never call him Amika: that is your name."
     }
 
-    /// The morning's note with the thing of his it may open with (SpeaksFirstOpener): a day of his that the ring falls
+    /// The morning's note with the thing of theirs it may open with (SpeaksFirstOpener): a day of theirs that the ring falls
     /// on or comes before.
     public static func morning(opener: SpeaksFirstOpener) -> String {
         let when = opener.eventOn.map { " It is on \($0)." } ?? ""
@@ -680,7 +680,7 @@ public enum SpeaksFirstNotes {
             + "about his messages. Say nothing else about his life or your past talks."
     }
 
-    /// The note her turn is given: the kind's own, the opener for a morning, and his name (or that she has none).
+    /// The note her turn is given: the kind's own, the opener for a morning, and their name (or that she has none).
     public static func note(_ kind: SpeaksFirstKind, heldName: String?, opener: SpeaksFirstOpener?) -> String {
         if kind == .checkIn { return checkIn }
         let base = kind == .morning ? opener.map { morning(opener: $0) } ?? morning : followUp
@@ -725,7 +725,7 @@ public enum SpeaksFirstGate {
     /// Words that reach into memory or the past.
     static let memory = re(#"\b(?:you (?:told|said|mentioned|shared)|you were (?:saying|telling)|remember|last time|yesterday|last night|the other day|earlier|before|how did|how was|how'?s the|how is the|did you (?:get|finish|manage|make|go)|your (?:interview|exam|test|trip|appointment|meeting|date|game|party|presentation))\b"#)
 
-    /// Her own name: never in a line of hers to him (phone-eval's round, MUST 1: she called him by it).
+    /// Her own name: never in a line of hers to them (phone-eval's round, MUST 1: she called them by it).
     public static let herName = "amika"
     static let ownName = re(#"\bamika\b"#)
     /// A name in the place of an address: after a greeting at a sentence's start, or after a comma at its end.
@@ -733,7 +733,7 @@ public enum SpeaksFirstGate {
     static let tailAddress = re(#",\s*([A-Z][\w'’]*)\s*[.!?]*$"#)
     /// Words of address that are no one's name.
     static let notNames: Set<String> = ["i", "you", "there", "friend", "sunshine", "sleepyhead", "love"]
-    /// A wish for something ahead (MUST 2): it needs a thing of his on or after the ring's day.
+    /// A wish for something ahead (MUST 2): it needs a thing of theirs on or after the ring's day.
     static let wish = re(#"\b(?:good luck|best of luck|break a leg|fingers crossed|you'?ve got this|you got this|knock (?:'em|them) dead|all the best|rooting for you|hope (?:it|the \w+|your \w+) goes well)\b"#)
     static let today = re(#"\b(?:today|this morning)\b"#)
     static let tomorrow = re(#"\btomorrow\b"#)
@@ -767,7 +767,7 @@ public enum SpeaksFirstGate {
         return nil
     }
 
-    /// Words too plain to name the thing he told her ("How was your day?" names nothing).
+    /// Words too plain to name the thing they told her ("How was your day?" names nothing).
     static let plainWords = BrainWords.stems("go went going gone have had day days good get got today tomorrow week weekend time thing things well big new start started")
 
     /// The line cleaned: her tags gone, whitespace in one line.
@@ -810,7 +810,7 @@ public enum SpeaksFirstGate {
     /// The gate. `thread`: what a follow-up asks about (her memory's thread); `known`: the names she was given
     /// (BrainRecallCare.knownNames of her persona and the thread). `closedMorning`: the morning line's closed version
     /// (every content word a greeting word or a known name), for phone-eval to compare; off, the open lists apply.
-    /// `heldName`: his name as she holds it (nil: none; then no name may address him). `opener`: the thing of his a
+    /// `heldName`: their name as she holds it (nil: none; then no name may address them). `opener`: the thing of theirs a
     /// morning may open with; `ringDay`: the day the line rings (YYYY-MM-DD), what is before it is past.
     public static func check(_ line: String, kind: SpeaksFirstKind, thread: SpeaksFirstThread?, known: Set<String>,
                              closedMorning: Bool = false, heldName: String? = nil, opener: SpeaksFirstOpener? = nil,
@@ -860,7 +860,7 @@ public enum SpeaksFirstGate {
         switch kind {
         case .morning:
             if let opener {
-                // The opener's own thing may be named ("your interview"); any other thing of his may not. The past
+                // The opener's own thing may be named ("your interview"); any other thing of theirs may not. The past
                 // only for a thing whose day is behind the ring, or an undated one (round 3: "How did your exam go?").
                 let own = BrainWords.stems(opener.text)
                 let behind = opener.eventOn.map { on in ringDay.map { on < $0 } ?? false } ?? true
@@ -881,10 +881,10 @@ public enum SpeaksFirstGate {
         case .followUp:
             guard let thread else { return .drop("no thread") }
             guard text.contains("?") else { return .drop("no question") }
-            // It names the thing he told her: one of its content words (stemmed) is in her line.
+            // It names the thing they told her: one of its content words (stemmed) is in her line.
             let theirs = BrainWords.stems(thread.text)
             let his = theirs.subtracting(MemoryRules.saidWords).subtracting(plainWords)
-            // Round 5: her closed no-thing forms ("How did today go?", "How did Saturday go?") name his thing by its
+            // Round 5: her closed no-thing forms ("How did today go?", "How did Saturday go?") name their thing by its
             // day: they pass as whole lines, nothing added.
             if SpeaksFirstOpening.noThingLine(text) { break }
             if said.isDisjoint(with: his) { return .drop("not his thing") }
@@ -945,14 +945,14 @@ public enum SpeaksFirstWriter {
 
     static let yieldedReason = "his turn came"
 
-    /// His talk turns as her memory holds them (newest 400), oldest first.
+    /// Their talk turns as her memory holds them (newest 400), oldest first.
     public static func heard(_ store: MemoryStore) -> [SpeaksFirstHeard] {
         ((try? store.recentTurns(400)) ?? []).filter { $0.kind == "talk" && !$0.userText.isEmpty }
             .map { SpeaksFirstHeard(text: $0.userText, at: $0.at) }
     }
 
-    /// The things of his with a day (facts and threads not settled, one per key), and her memory's due undated thread
-    /// on `ringDay` (none when he has been low lately: memory's own rule, read by the peek).
+    /// The things of theirs with a day (facts and threads not settled, one per key), and her memory's due undated thread
+    /// on `ringDay` (none when they have been low lately: memory's own rule, read by the peek).
     public static func sources(_ store: MemoryStore, ringDay: String) -> (dated: [SpeaksFirstSource], open: SpeaksFirstSource?) {
         let threads = (try? store.threads()) ?? []
         let settled = Set(threads.filter { $0.state == "settled" }.map(\.key))
@@ -963,7 +963,7 @@ public enum SpeaksFirstWriter {
             .map { SpeaksFirstSource(key: $0.key, text: $0.text, eventOn: $0.eventOn, at: $0.at, learned: $0.kind == "learned") }
         // Round 4: memory's dueThread gives one thread, a dated one first, so an undated thread never came while any
         // dated one was due. Her memory's own rule (MemoryRules.threadDue) is read for the undated ones directly: the
-        // oldest open undated thread due on the ring day (1–2 days after he said it). None when he said words of
+        // oldest open undated thread due on the ring day (1–2 days after they said it). None when they said words of
         // distress in the last day (memory's rule, as its peek reads it).
         var open: SpeaksFirstSource?
         if let day = MemoryDay.fromISO(ringDay), !lowLately(store) {
@@ -974,7 +974,7 @@ public enum SpeaksFirstWriter {
         return (dated, open)
     }
 
-    /// Words of distress in his talk turns of the last day (MemoryStore's own rule: then no thread is raised).
+    /// Words of distress in their talk turns of the last day (MemoryStore's own rule: then no thread is raised).
     static func lowLately(_ store: MemoryStore) -> Bool {
         let now = store.clock()
         return ((try? store.recentTurns(200)) ?? []).contains { $0.kind == "talk" && $0.at >= now - 86400 && MemoryRules.distress.test($0.userText) }
@@ -985,8 +985,8 @@ public enum SpeaksFirstWriter {
         ((try? store.facts()) ?? []).map { SpeaksFirstHeard(text: $0.text, at: $0.at, key: $0.key, said: $0.kind == "said") }
     }
 
-    /// Round 4: the days within `SpeaksFirstPlan.eventDays` from `now` that hold a dated thing of his the code can
-    /// open (a frame of his, not told, not called off): the plan books its on-the-day morning and the next morning.
+    /// Round 4: the days within `SpeaksFirstPlan.eventDays` from `now` that hold a dated thing of theirs the code can
+    /// open (a frame of theirs, not told, not called off): the plan books its on-the-day morning and the next morning.
     public static func eventDays(_ store: MemoryStore, now: Date, calendar: Calendar) -> [String] {
         let today = SpeaksFirstOpening.iso(now.timeIntervalSince1970, calendar)
         guard let first = MemoryDay.fromISO(today) else { return [] }
@@ -1025,9 +1025,9 @@ public enum SpeaksFirstWriter {
         return SpeaksFirstSpace.inForce(heard: heard(store), facts: facts)
     }
 
-    /// Her first word for `slot` (round 3): no model text. The code picks one thing of his and the relation, the line
+    /// Her first word for `slot` (round 3): no model text. The code picks one thing of theirs and the relation, the line
     /// is a fixed form with its words; the gate stays as a backstop (every form passes it by test). Run on her turn
-    /// chain as a line that gives way: a turn of his that begins meanwhile comes first and nothing is booked. The
+    /// chain as a line that gives way: a turn of theirs that begins meanwhile comes first and nothing is booked. The
     /// line is in neither her history nor her memory until it rings (SpeaksFirstBook.fileRung). `asked`: things
     /// already asked or booked to be asked (the ledger's askedKeys); `seed`: which form (by default the ring day's).
     nonisolated(nonsending)
@@ -1045,7 +1045,7 @@ public enum SpeaksFirstWriter {
         await turn.chain.thenAside {
             await MemoryRules.forgettingAgainIfEmptied(since: asked0) { () async -> Void in
                 guard !box.value.memoryClosed else { return }
-                if Task.isCancelled { out.set(yielded); return }  // he came while it waited its place
+                if Task.isCancelled { out.set(yielded); return }  // they came while it waited its place
                 let session = box.value.session
                 guard let store = (session.memory as? MemoryStoreBrainMemory)?.store else {
                     out.set(SpeaksFirstWritten(slot: slot, text: nil, hers: false, dropped: "no memory")); return
@@ -1217,7 +1217,7 @@ public final class SpeaksFirstBook: @unchecked Sendable {
         return ids
     }
 
-    /// His words in a turn: a pending line about a thing they told or called off goes, request and words.
+    /// Their words in a turn: a pending line about a thing they told or called off goes, request and words.
     public func heard(_ words: String, at date: Date, calendar: Calendar) {
         notifier.removePending(update { $0.heard(words, at: date, calendar: calendar) })
     }
@@ -1266,7 +1266,7 @@ public final class SpeaksFirstBook: @unchecked Sendable {
     public func fileRung(now: Date, turn: BrainPhoneTurn) async -> [SpeaksFirstBooking] {
         let box = UncheckedBox(turn)
         let out = FiledBox()
-        // As his turns: a Delete All that comes while this waits or runs forgets what it filed (MemoryRules.turnEpoch).
+        // As their turns: a Delete All that comes while this waits or runs forgets what it filed (MemoryRules.turnEpoch).
         let asked = MemoryRules.turnEpoch ?? MemoryRules.forgets
         await turn.chain.then { [self] in
             await MemoryRules.forgettingAgainIfEmptied(since: asked) { () async -> Void in

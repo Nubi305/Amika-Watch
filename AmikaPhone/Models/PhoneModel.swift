@@ -81,7 +81,7 @@ final class PhoneModel {
     /// the turn id, where it came from and TurnDoor.Screened (`unknown` when the screen did not finish, never "clear"
     /// without one that ran); after `unknown` only, a second when the screen really ends, flagged or clear
     /// (TurnDoor.Reports: at most two, nothing after flagged or clear).
-    /// His words of a turn, as Chat has them (speaks-first reads an ask for space from them); nil if not in Chat.
+    /// Their words of a turn, as Chat has them (speaks-first reads an ask for space from them); nil if not in Chat.
     func said(_ turnId: String) -> String? {
         TurnDoor.said(chat, turn: turnId, turnId: \.turnId, hers: \.fromAmika, text: \.text)
     }
@@ -797,7 +797,7 @@ final class PhoneModel {
         } else if userText?.isEmpty == false, verdicts.timing(id) != nil {
             await Self.recordScreenTiming(id, verdicts)  // screened earlier on this path (liteText): its time is the one
         }
-        // speaks-first: with the card switched off nothing above screened his words: a phrase flag still holds her first words.
+        // speaks-first: with the card switched off nothing above screened their words: a phrase flag still holds her first words.
         if !settings.crisisCard, CrisisBackstop.care(forUserText: userText, cardEnabled: true)?.showsCard == true {
             SpeaksFirstPhone.turnRead(.flagged)
         }

@@ -236,7 +236,7 @@ struct SpeaksFirstEventDayTests {
         _ = try store.learnFrom("I have a job interview on Thursday.", at: clock.now)
         let now = Date(timeIntervalSince1970: clock.now)
         #expect(SpeaksFirstWriter.eventDays(store, now: now, calendar: cal) == ["2026-12-10"])
-        // the plan, then the writes: Tuesday's morning has nothing of his; Thursday thinks of him; Friday asks
+        // the plan, then the writes: Tuesday's morning has nothing of theirs; Thursday thinks of them; Friday asks
         let d = SpeaksFirstPlan.decide(now: now, calendar: cal, settings: AmikaSettings(), ledger: SpeaksFirstLedger(), thread: nil,
                                        macCounts: false, eventLines: true, eventDays: SpeaksFirstWriter.eventDays(store, now: now, calendar: cal))
         let all = await SpeaksFirstWriter.writeAll(d.slots, turn: turn, now: now, calendar: cal, clock: .twelve, seed: 0)
@@ -251,7 +251,7 @@ struct SpeaksFirstEventDayTests {
 struct SpeaksFirstOpenTests {
     let cal = newYork()
 
-    /// An undated thread of his (memory's ongoing kind: a court case), said the day before the ring, while a dated thread is also due: memory's dueThread
+    /// An undated thread of theirs (memory's ongoing kind: a court case), said the day before the ring, while a dated thread is also due: memory's dueThread
     /// gives the dated one, so `open` never came before round 4.
     @Test func anUndatedThreadBesideADatedOneIsOpen() async throws {
         let clock = SpeaksFirstWriterTests.Clock()
@@ -289,7 +289,7 @@ struct SpeaksFirstOpenTests {
 }
 
 /// Round 4, item 7: the shapes phone-eval's table shows her memory really holds (classes only; these rows are made
-/// up): his words cut and lowercased, often with no subject; "my X is on D" is rare.
+/// up): their words cut and lowercased, often with no subject; "my X is on D" is rare.
 @Suite("speaks-first round 4: the rows her memory really holds")
 struct SpeaksFirstRowShapeTests {
     @Test func theShapesOpen() {

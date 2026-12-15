@@ -128,7 +128,7 @@ import Testing
         mind.raw = "[casual_smile]\"Morning. Good luck with your interview today!\""
         let (c, _) = await channel(mind)
         _ = await ask(c, ["id": 2, "op": "start", "max_turns": 12])
-        // a morning of hers only with a thing of his on the ring's day or the next (phone-eval's round, SHOULD 6)
+        // a morning of hers only with a thing of theirs on the ring's day or the next (phone-eval's round, SHOULD 6)
         let bare = await ask(c, ["id": 9, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10",
                                  "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600], "seed": 7])
         #expect(bare["ran"] == false && bare["reason"] == "no opener" && bare["booked_by"] == "none", "\(bare.line())")
@@ -136,13 +136,13 @@ import Testing
         let got = await ask(c, ["id": 3, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10",
                                 "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600], "seed": 7])
         #expect(got["ok"] == true, "\(got.line())")
-        // round 3: the code's form with his words (seed 7 picks the second form); her mind is never asked
+        // round 3: the code's form with their words (seed 7 picks the second form); her mind is never asked
         #expect(got["ran"] == true && got["gate"] == "pass" && got["booked_by"] == "her", "\(got.line())")
         #expect(got["booked"] == "Morning. I'm thinking of you and your job interview today.")
         #expect(got["pick"]?["relation"] == "on_the_day" && got["pick"]?["thing"] == "job interview" && got["pick"]?["asks"] == false)
         #expect(got["context"]?.string?.contains("2026-12-08") == true && got["prompt"]?.array?.isEmpty == true)
         #expect(mind.seen.isEmpty)
-        // the evening of its day asks how it went (no time given); two days on, nothing of his: no line
+        // the evening of its day asks how it went (no time given); two days on, nothing of theirs: no line
         let evening = await ask(c, ["id": 4, "op": "speaks_first", "kind": "follow_up", "fire_at": "2026-12-08T18:10", "seed": 0])
         #expect(evening["booked"] == "How did your job interview go today?" && evening["pick"]?["asks"] == true, "\(evening.line())")
         let none = await ask(c, ["id": 11, "op": "speaks_first", "kind": "follow_up", "fire_at": "2026-12-10T18:10"])

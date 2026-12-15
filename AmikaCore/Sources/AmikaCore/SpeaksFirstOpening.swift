@@ -1,22 +1,22 @@
 import Foundation
 
 // speaks-first, round 3 (the lead's ruling after phone-eval's rerun): the code decides, her words only dress it. What
-// she may open with is one thing of his from her memory, read through a closed list of his own positive frames (D-431),
+// she may open with is one thing of theirs from her memory, read through a closed list of their own positive frames (D-431),
 // and its relation to the ring day from a closed set. The line is a fixed, tone-neutral form in her voice with the
 // thing's own words slotted in. No model text reaches a first word of hers: nothing is made up by construction, the
 // rest is what her memory holds. Made-up words only in this file's comments and its tests.
 
 /// How the thing stands to the day the line rings.
 public enum SpeaksFirstRelation: String, Sendable, Equatable, CaseIterable {
-    /// It is on the ring day: she thinks of him (a morning), or asks how it went (an evening, if its time has passed).
+    /// It is on the ring day: she thinks of them (a morning), or asks how it went (an evening, if its time has passed).
     case onTheDay = "on_the_day"
-    /// It was the day before: she asks how it went, if he has not told her.
+    /// It was the day before: she asks how it went, if they have not told her.
     case dayAfter = "day_after"
-    /// An undated thing of his still going on, due by her memory's rules: she asks how it is going.
+    /// An undated thing of theirs still going on, due by her memory's rules: she asks how it is going.
     case open
 }
 
-/// A thing of his her memory holds: a fact or thread (one key), its words, its day, when he said it.
+/// A thing of theirs her memory holds: a fact or thread (one key), its words, its day, when they said it.
 public struct SpeaksFirstSource: Sendable, Equatable {
     public var key: String
     public var text: String
@@ -31,7 +31,7 @@ public struct SpeaksFirstSource: Sendable, Equatable {
     }
 }
 
-/// One talk turn of his (his words and when), or a fact her memory holds (`key`; `said`: a row of his own words,
+/// One talk turn of theirs (their words and when), or a fact her memory holds (`key`; `said`: a row of their own words,
 /// not one the learn call drew).
 public struct SpeaksFirstHeard: Sendable, Equatable {
     public var text: String
@@ -50,18 +50,18 @@ public struct SpeaksFirstPick: Sendable, Equatable {
     public var thing: String
     public var relation: SpeaksFirstRelation
     public var line: String
-    /// The line asks him something (once per thing, ever); a morning on the day only thinks of him.
+    /// The line asks them something (once per thing, ever); a morning on the day only thinks of them.
     public var asks: Bool
-    /// Whose it is was clear (a frame of his, or "my <relation>'s"): "your THING"; a row with no owner word: "the THING".
+    /// Whose it is was clear (a frame of theirs, or "my <relation>'s"): "your THING"; a row with no owner word: "the THING".
     public var owned: Bool = true
 }
 
 public enum SpeaksFirstOpening {
-    // MARK: his frames (closed)
+    // MARK: their frames (closed)
 
     /// What may come before a frame: a joining word, a when phrase.
     static let lead = #"^(?:(?:so|and|oh|well|also|just so you know),?\s+)?(?:(?:on \w+|this \w+|next \w+|tomorrow|today|tonight),?\s+)?"#
-    /// His own positive frames, first person, and the third-person mirror her mind stores. Group 1 is what follows.
+    /// Their own positive frames, first person, and the third-person mirror her mind stores. Group 1 is what follows.
     static let frames: [NSRegularExpression] = [
         lead + #"(?:i have|i've got|i have got|ive got) (?:a|an|my) (.+)$"#,
         lead + #"(?:i'm|i am|im) (?:having|taking|sitting|starting) (?:(?:a|an|my|the) )?(.+)$"#,
@@ -69,12 +69,12 @@ public enum SpeaksFirstOpening {
         lead + #"(?:he has|he's got|he has got) (?:a|an|his) (.+)$"#,
         lead + #"(?:he's|he is) (?:having|taking|sitting|starting) (?:(?:a|an|his|the) )?(.+)$"#,
         lead + #"his (.+?) (?:is|'s) (?:on|today|tomorrow|tonight|this|next|coming)\b.*$"#,
-        // Round 4 (phone-eval's table of the rows her memory really holds): his words cut, often with no subject.
+        // Round 4 (phone-eval's table of the rows her memory really holds): their words cut, often with no subject.
         lead + #"(?:i |i've |ive |i have )?(?:got|have got) (?:a|an|my) (.+)$"#,
         lead + #"(?:i'm |im |i am )?(?:having|doing|taking|sitting|starting|attending) (?:(?:a|an|my|the) )?(.+)$"#,
         lead + #"my (.+?)(?:'s)? (?:on|today|tomorrow|tonight|this|next|coming)\b.*$"#,
         lead + #"his (.+?)(?:'s)? (?:on|today|tomorrow|tonight|this|next|coming)\b.*$"#,
-        // Round 6: "have a job interview tomorrow" (no subject, as her memory keeps his words).
+        // Round 6: "have a job interview tomorrow" (no subject, as her memory keeps their words).
         lead + #"have (?:a|an|my) (.+)$"#,
         // Round 5: "going to the county fair sunday" (a verb after it stays silent: "going to see …" cuts nothing).
         lead + #"(?:i'm |im |i am )?going to (?:a|an|the|my) (.+)$"#,
@@ -120,16 +120,16 @@ public enum SpeaksFirstOpening {
     /// Round 6 (b): not an event of theirs, closed. A quiet window or a "no" in front, her channel, a feeling.
     static let nonEvent = SpeaksFirstGate.re(#"(?:^|[.!?]\s*)(?:no|not|never|nothing|don'?t|do not|dont|stop|quiet|usually|always|every)\b|\b(?:pings?|notifications?|messages?|texts?|alerts?|buzz(?:es|ing)?|reminders?|quiet hours?|quiet time|do not disturb|dnd|another day|dread(?:ing|ed|s)?|nervous|excited|scared|terrified|anxious|stressed|stressing|worried|worrying|looking forward|not looking forward|thinking about|feel(?:ing|s)?|felt|tbh|lol|ugh|kinda|honestly|busy|free|maybe|might|idk)\b"#)
 
-    /// Another person in it, or "we": not his own thing alone (v1 opens with none of these).
+    /// Another person in it, or "we": not their own thing alone (v1 opens with none of these).
     static let others = SpeaksFirstGate.re(#"\b(?:we|we're|we've|we'll|our|us|she|she's|her|hers|they|they're|their|them)\b"#)
     static let possessive = SpeaksFirstGate.re(#"\b(?!(?:it|that|he|she|there|what|let|here|who|where|how|i|one)'s\b)[a-z]+'s\b(?!\s+(?:on|today|tomorrow|tonight|this|next|coming)\b)"#)
     /// Round 5: a relation word inside a closed compound names no one ("parent teacher meeting").
     static let compounds = SpeaksFirstGate.re(#"\b(?:parents?'? teachers?|doctors?'?s? (?:appointment|surgery|office|visit))\b"#)
     static let relations = SpeaksFirstGate.re(#"\b(?:"# + MemoryRules.relation + #")s?\b"#)
-    /// Grief and loss: code never opens these (her care rules leave them to him).
+    /// Grief and loss: code never opens these (her care rules leave those to them).
     static let grief = SpeaksFirstGate.re(#"\b(?:funeral|memorial|burial|wake|vigil|cremation|passed away|died|death|loss|grave)\b"#)
 
-    /// THING from his words, or nil: a frame of his own, a cut of 1–4 lowercase words with a topic stem, and nothing
+    /// THING from their words, or nil: a frame of their own, a cut of 1–4 lowercase words with a topic stem, and nothing
     /// in the whole text of another person (a name memory holds, a relation word, "<x>'s", she/they/we) or of grief or
     /// distress.
     public static func thing(_ text: String, people: [String] = [], dated: Bool = false) -> String? {
@@ -386,13 +386,13 @@ public enum SpeaksFirstOpening {
 
     // MARK: told, moved, the clock
 
-    /// He moved or called it off: no line about it.
+    /// They moved or called it off: no line about it.
     static let moved = SpeaksFirstGate.re(#"\b(?:moved|moving it|cancell?ed|cancell?ing|cancel(?:led)? it|called (?:it )?off|calling (?:it )?off|postponed|postponing|postpone it|rescheduled|rescheduling|pushed (?:it )?back|put (?:it )?off|delayed|scrapped|not happening|isn'?t happening|won'?t happen|fell through|(?:is|'s|was|are|'re) off|no longer on|not on anymore|not on any more|off now)\b"#)
     /// Round 4: the same with no word of the thing, closed forms whose subject is the thing itself ("it's off", "it
-    /// got cancelled", "they called it off", "that's been moved"): read in his first talk turn after it, and in any
-    /// later turn of his up to its day. A false read only costs a line.
+    /// got cancelled", "they called it off", "that's been moved"): read in their first talk turn after it, and in any
+    /// later turn of theirs up to its day. A false read only costs a line.
     static let movedBare = SpeaksFirstGate.re(#"\b(?:(?:it|that|this)(?:'s| is| was| has been|'s been| got| has| had)? (?:(?:been|got|now|just|all) )?(?:off|cancell?ed|called off|postponed|moved|rescheduled|pushed back|put off|delayed|scrapped|not happening)|(?:they|we|i|she|he)(?:'ve| have| had)? (?:cancell?ed|called off|postponed|moved|rescheduled|pushed back|put off|scrapped|delayed) (?:it|that)|(?:they|we|i|she|he) (?:called|pushed|put) (?:it|that) (?:off|back)|(?:had|have|need) to cancel|(?:it|that) fell through|(?:it|that) won'?t (?:happen|be happening)|(?:it|that) (?:is|'s) not (?:on|happening|going ahead)|(?:it|that) (?:isn'?t|wasn'?t) (?:on|happening|going ahead)|(?:it|that) won'?t go ahead|not going ahead)\b"#)
-    /// He told how it went (the first talk turn of his on or after its day).
+    /// They told how it went (the first talk turn of theirs on or after its day).
     static let outcome = SpeaksFirstGate.re(#"\b(?:it went|it was|went (?:well|great|fine|okay|ok|alright|badly|really|so|pretty|terribly|smoothly|better|worse)|i got (?:it|the|in)|they (?:offered|hired|said yes|said no|picked|took)|i (?:passed|failed|won|lost|nailed it|made it|bombed)|didn'?t get (?:it|the|in)|got through it|all done|it'?s over|it'?s done|survived)\b"#)
 
     static func iso(_ at: Double, _ calendar: Calendar) -> String {
@@ -402,13 +402,13 @@ public enum SpeaksFirstOpening {
 
     static func shares(_ a: String, _ b: String) -> Bool { !MemoryRules.topic(a).intersection(MemoryRules.topic(b)).isEmpty }
 
-    /// From when his words can tell it: its day, or the day after he said it (undated).
+    /// From when their words can tell it: its day, or the day after they said it (undated).
     static func start(_ source: SpeaksFirstSource, _ calendar: Calendar) -> String {
         if let on = source.eventOn, !on.isEmpty { return on }
         return MemoryDay.fromISO(iso(source.at, calendar)).map { $0.adding(days: 1).iso } ?? iso(source.at, calendar)
     }
 
-    /// Round 5 (the lead): his later words, which settle it: his talk turns after it, and the "said" rows of his own
+    /// Round 5 (the lead): their later words, which settle it: their talk turns after it, and the "said" rows of their own
     /// words her memory holds under other keys (never the learned ones), oldest first.
     static func later(_ source: SpeaksFirstSource, heard: [SpeaksFirstHeard], notes: [SpeaksFirstHeard]) -> [SpeaksFirstHeard] {
         (heard + notes.filter { $0.said && $0.key != source.key })
@@ -418,7 +418,7 @@ public enum SpeaksFirstOpening {
     /// A closed called-off form, with or without a word of the thing.
     static func off(_ text: String) -> Bool { SpeaksFirstGate.found(moved, text) || SpeaksFirstGate.found(movedBare, text) }
 
-    /// He told it: a later word of his on or after its start with one of its topic stems, or the first one on or
+    /// They told it: a later word of theirs on or after its start with one of its topic stems, or the first one on or
     /// after its start with a closed outcome form. A false "told" only costs an ask: this leans that way.
     public static func told(_ source: SpeaksFirstSource, heard: [SpeaksFirstHeard], notes: [SpeaksFirstHeard] = [],
                             calendar: Calendar) -> Bool {
@@ -428,10 +428,10 @@ public enum SpeaksFirstOpening {
         return after.first.map { SpeaksFirstGate.found(outcome, $0.text) } ?? false
     }
 
-    /// He moved or called it off since he said it: its own words say so; a later word of his (or any fact her memory
+    /// They moved or called it off since they said it: its own words say so; a later word of theirs (or any fact her memory
     /// holds, in `notes`) with a move word and one of its topic stems; a closed form whose subject is the thing itself
-    /// in his first later word, or in one up to its day. Round 5 (the lead): any later word of his that names it and
-    /// holds a called-off form; and for an ask (`asks`), any later word of his with a called-off form at all.
+    /// in their first later word, or in one up to its day. Round 5 (the lead): any later word of theirs that names it and
+    /// holds a called-off form; and for an ask (`asks`), any later word of theirs with a called-off form at all.
     public static func calledOff(_ source: SpeaksFirstSource, heard: [SpeaksFirstHeard], notes: [SpeaksFirstHeard] = [],
                                  calendar: Calendar? = nil, asks: Bool = false) -> Bool {
         if off(source.text) { return true }
@@ -445,7 +445,7 @@ public enum SpeaksFirstOpening {
         return false
     }
 
-    /// The hour (0–24, fractional) his words put it at, `.some(nil)` when they give none, nil when they give one that
+    /// The hour (0–24, fractional) their words put it at, `.some(nil)` when they give none, nil when they give one that
     /// is not clear (an evening, a bare "at 7"): the evening then asks nothing about it today.
     static func hour(_ text: String) -> Double?? {
         let t = text.lowercased()
@@ -478,10 +478,10 @@ public enum SpeaksFirstOpening {
 
     // MARK: round 7 (the lead): time sanity
 
-    /// How long a thing with no end in his words is taken to last (the went-ask waits for its start plus this).
+    /// How long a thing with no end in their words is taken to last (the went-ask waits for its start plus this).
     public static let defaultLength: TimeInterval = 2 * 3600
 
-    /// The hour his words put its start at, the latest plausible when they are not clear: a clear clock time; an
+    /// The hour their words put its start at, the latest plausible when they are not clear: a clear clock time; an
     /// evening word or a number we cannot read as a clock time: 21:00; noon 12, afternoon 15, morning 9; none: 12.
     static func startHour(_ text: String) -> Double {
         let t = text.lowercased().replacingOccurrences(of: "’", with: "'")
@@ -502,7 +502,7 @@ public enum SpeaksFirstOpening {
         return 12
     }
 
-    /// The day it starts on: its row's day, or what his words make of the day he said them ("tonight", "today",
+    /// The day it starts on: its row's day, or what their words make of the day they said them ("tonight", "today",
     /// "tomorrow"), whichever is later (a row her memory dated a day early never makes it look over).
     static func startDay(_ source: SpeaksFirstSource, _ calendar: Calendar) -> MemoryDay? {
         let saidDay = MemoryDay.fromISO(iso(source.at, calendar))
@@ -516,7 +516,7 @@ public enum SpeaksFirstOpening {
         return days.max()
     }
 
-    /// When it ends by his words: its start (day and hour, the latest plausible) plus `defaultLength`.
+    /// When it ends by their words: its start (day and hour, the latest plausible) plus `defaultLength`.
     public static func end(of source: SpeaksFirstSource, calendar: Calendar) -> Date? {
         guard let day = startDay(source, calendar), let midnight = calendar.date(from: DateComponents(
             year: Int(day.iso.prefix(4)), month: Int(day.iso.dropFirst(5).prefix(2)), day: Int(day.iso.suffix(2)))) else { return nil }
@@ -532,7 +532,7 @@ public enum SpeaksFirstOpening {
     // MARK: the pick
 
     /// The one opener for a line of `kind` ringing at `ring`, or nil (then no line of hers). `dated`: facts and threads
-    /// of his with a day; `open`: her memory's due undated thread; `asked`: things already asked (once each, ever).
+    /// of theirs with a day; `open`: her memory's due undated thread; `asked`: things already asked (once each, ever).
     public static func pick(kind: SpeaksFirstKind, ring: Date, calendar: Calendar, dated: [SpeaksFirstSource],
                             open: SpeaksFirstSource?, heard: [SpeaksFirstHeard], asked: Set<String>, people: [String] = [],
                             notes: [SpeaksFirstHeard] = [], seed: Int = 0) -> SpeaksFirstPick? {
@@ -542,7 +542,7 @@ public enum SpeaksFirstOpening {
         var seen = Set<String>()
         var candidates: [(SpeaksFirstRelation, SpeaksFirstSource)] = []
         // Round 6 (the lead, a): the thing comes only from the row that carries the day, its own noun phrase: the
-        // oldest row of his on that day (not a learned one) that tells of it. A later row about it (a shared topic stem)
+        // oldest row of theirs on that day (not a learned one) that tells of it. A later row about it (a shared topic stem)
         // adds no thing and replaces none; a later word with no event in it reads as no thing (b).
         let carriers = dated.filter { !$0.learned }.sorted { $0.at < $1.at }
         for (relation, on) in [(SpeaksFirstRelation.onTheDay, day.iso), (.dayAfter, day.adding(days: -1).iso)] {
@@ -554,7 +554,7 @@ public enum SpeaksFirstOpening {
                 candidates.append((relation, s))
             }
         }
-        // `open`: an undated thread of his her memory says is due (its ongoing kinds: a court case, a move, a job hunt),
+        // `open`: an undated thread of theirs her memory says is due (its ongoing kinds: a court case, a move, a job hunt),
         // never a one-off whose "how's it going" would misfit before it has happened.
         if let open, open.eventOn == nil || open.eventOn == "", !seen.contains(open.key), !SpeaksFirstGate.found(oneOff, open.text) {
             candidates.append((.open, open))
@@ -586,7 +586,7 @@ public enum SpeaksFirstOpening {
         return nil
     }
 
-    /// A pending line about `about` (said on `aboutOn`, if dated) goes when his new words tell it or call it off.
+    /// A pending line about `about` (said on `aboutOn`, if dated) goes when their new words tell it or call it off.
     public static func undone(about: String, aboutOn: String?, by words: String, at: Date, calendar: Calendar) -> Bool {
         // Round 5: any called-off form takes a pending line back (for a wish a false read only costs a line).
         if off(words) { return true }

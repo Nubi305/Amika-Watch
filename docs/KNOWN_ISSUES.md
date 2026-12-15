@@ -526,12 +526,12 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   notification say only "Amika has a word for you."; that is unit-tested, but no UI test drives the switch and a
   locked real iPhone showing it: not measured (Compile 49082249937 built the app with it). Since
   round 3 (the lead's ruling after phone-eval's rerun) no model text reaches a first word of hers: the code picks one
-  thing of his and how it stands to the day the line rings, and the line is a fixed, tone-neutral form with his own
+  thing of theirs and how it stands to the day the line rings, and the line is a fixed, tone-neutral form with their own
   words slotted in ("Good morning. Thinking of you today, with your exam." on its day; "How did your exam go?" the day
-  after; "How's your pottery class going?" for an undated thing still going on). The thing comes only from his own
+  after; "How's your pottery class going?" for an undated thing still going on). The thing comes only from their own
   positive frames ("I have a/an/my …", "I'm having/taking/sitting/starting …", "my … is on …", and the third-person
   mirror her memory stores); another person's event or trouble, "we", a name, a capitalised word, grief or distress
-  open nothing (round 4: also the shapes her memory really keeps, his words cut and lowercased: "got my … on …",
+  open nothing (round 4: also the shapes her memory really keeps, their words cut and lowercased: "got my … on …",
   "my … on …", "his … on …", and a dated row with no owner word, "interview on tuesday"; a bare row that starts with
   a capital, may be a name, opens nothing; a "structured" row class phone-eval counted is not read yet), but one
   frame for another's thing does (whose it is comes from the rules or thread row, never from a row the learn call
@@ -561,25 +561,25 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   A dated thing within 7 days books its own mornings, its day and the morning after, days ahead (round 4); an event
   today whose morning has passed gets only the evening. At most 8 of her lines are pending at any time, soonest first
   (iOS keeps 64 pending notifications per app, shared with the person's own reminders). An undated thing (her memory's ongoing kind, like a court
-  case) is asked how it is going 1–2 days after he said it; a one-off (an operation, an exam) never is.
-  With nothing of his, nothing of hers rings that morning. Each thing is asked about once, ever; the
-  evening asks how it went today only when it gave no time or its time was at least 2 h before. A thing he has told
+  case) is asked how it is going 1–2 days after they said it; a one-off (an operation, an exam) never is.
+  With nothing of theirs, nothing of hers rings that morning. Each thing is asked about once, ever; the
+  evening asks how it went today only when it gave no time or its time was at least 2 h before. A thing they have told
   (one of its words on or after its day, or an outcome like "it went great" first after it) or moved or called off
-  (with a word of it, or "it's off", "they cancelled it", "it got moved" in his first turn after it or up to its day,
-  or a fact her memory holds) is not asked, in either slot (round 5: his later words, his talk turns and the "said"
-  rows of his own words under other keys, settle it: a wish goes when any of them names it with a called-off form; an
+  (with a word of it, or "it's off", "they cancelled it", "it got moved" in their first turn after it or up to its day,
+  or a fact her memory holds) is not asked, in either slot (round 5: their later words, their talk turns and the "said"
+  rows of their own words under other keys, settle it: a wish goes when any of them names it with a called-off form; an
   ask goes when any of them names it on or after its day, or holds a called-off form at all, and so does a pending
   line, so a called-off word about something else can cost her a line); a thing her memory holds twice (a thread and a fact) is
-  asked once; and a pending line about it goes when he says so. What can still make a line wrong: her memory's own fact
-  (a mis-dated day, a fact drawn from her reply), another person's event her rules read as his, a name he wrote in lower
-  case inside the thing (a known person's name is dropped in any case; an unknown one is not caught), a move he made in
+  asked once; and a pending line about it goes when they say so. What can still make a line wrong: her memory's own fact
+  (a mis-dated day, a fact drawn from her reply), another person's event her rules read as theirs, a name they wrote in lower
+  case inside the thing (a known person's name is dropped in any case; an unknown one is not caught), a move they made in
   words they do not catch, the phone's time zone changing between writing and ringing. The gate still checks every line as a
   backstop (every form passes it, by test). A line is in neither her history nor her memory until it has rung: it goes
-  in when the app comes to the front after its time, when it rings with the app open, on its Reply, or before his next
-  turn (whichever is first). An ask of his for space (a closed list: "leave me alone", "I need some space", "don't check
+  in when the app comes to the front after its time, when it rings with the app open, on its Reply, or before their next
+  turn (whichever is first). An ask of theirs for space (a closed list: "leave me alone", "I need some space", "don't check
   on me", "I'll reach out when I'm ready", "give me some time"; not "leave it alone", "give me a minute" or "I'll reach
   out to my boss when I'm ready"), in any turn, or a fact her memory holds that says it, holds every first word (but the
-  care check-in below, D-452) until he starts a conversation of his own (a turn with words at least 1 h after the ask that is not an ask itself). The
+  care check-in below, D-452) until they start a conversation of their own (a turn with words at least 1 h after the ask that is not an ask itself). The
   care hold is lifted only by a turn the full crisis screen read clear; a screen that never ends lifts nothing, and on
   a phone whose screen file is missing or bad ("phrases only") the hold never lifts (crisis-reach's call: her lines are
   optional, the screen is not). During the hold her one word is a fixed check-in ("Thinking of you. I'm here whenever
