@@ -6757,3 +6757,36 @@ Decision: a plain forget ask only offers the Forget sheet; the detector deletes 
 Decision: spoken "Forget that" removes only rows the store ties to the fact, the same shape as the sheet; look-alikes are offered and counted. Her line says how many things went and where to choose the rest. Why: the lead's ruling at 07:03, recorded as D-473.
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9511 tool"],"by":["claude-code"]} -->
+
+## D-1851 Day care narrow: a sentence sharing two words with her day, with no question mark, is cut only when it claims something
+Decision: a sentence that shares two words with her day, with no question mark, is cut only when it also claims something about him: a 'you're' or 'you look' style phrase anywhere in it, or 'you' plus a past-tense verb. Advice ('Put your phone away', 'if you...') stays. {city}-style placeholders are stripped from her scene text before her day's words are read, not filled in. It is built as one blind round after the 400-digit rows, and merges only if at most 2 of 40 advice replies change, the 30 own-day-as-theirs sentences with no question mark are cut at least as often as the current code, all 109 day-care tests pass, and the ports differ 0.
+Why: the lead's ruling on the day-care proposal. Filling the placeholders would bring in a value that is theirs.
+Why: the lead accepted a known cost of the narrower rule: a sentence with one shared word plus "You're" (e.g. "You're probably watering them too often") still gets cut.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12944 agent","3534add4:L13086 tool","3534add4:L13090 tool","3534add4:L13094 agent"],"by":["claude-code"]} -->
+
+## D-1852 Day care narrow draft: not merged after the blind round
+Decision: the narrowed day-care draft (narrow.py) is not merged and nothing is built from it; draft 2 is proposed in scratch only.
+Why: on the stranger's blind set the harm side cut 28 of 30 statements against the lead's 30 of 30, and the lead's rule is that any drop on that side means no merge. Advice changed 1 of 40 replies against the lead's 10 of 40.
+Rejected: merging draft 1 as is.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13135 tool","3534add4:L13143 agent","3534add4:L13152 agent"],"by":["claude-code"]} -->
+
+## D-1853 Day care narrow draft 2: neither part merges; counts go to KNOWN_ISSUES
+Decision: day care narrow draft 2 (frozen 139e5499148d4b9b2af5140d2451bc39737bde02) is not merged, neither part. Its counts are written to docs/KNOWN_ISSUES.md as they are, and no third draft is built.
+Why: part 1 cut 25 of 30 harm lines where the lead's bar is no fewer than 29 of 30, and part 2 cut 5 of 40 ordinary greetings where the bar is at most 2.
+Rejected: merging part 1 or part 2 alone (both missed a bar with both on); a third draft (the lead ruled it out).
+Why: the draft was frozen before the test set existed, and a separate writer who never saw the code produced the set, which the agent read once. The counts therefore come from a set the draft's author could not tune against.
+Why part 1 missed: four of its five misses start with "your" in the present tense ("Your fingers are purple from picking blackberries..."), a shape the round kept as advice on purpose. The fifth is a flaw in the draft: in "Your lopsided bowl ... turned out sweet", "lopsided" was taken for a past-tense verb.
+Why part 2 missed: all five wrong cuts are about the weather, the light or the week, which her day's text also mentions ("Clear blue sky out, right?").
+Why the `{city}` placeholder bug is not fixed here: its fix was part of part 1, and the agent offered the lead that fix on its own and will not build it without a yes.
+Rejected: fixing the `{city}` placeholder bug on its own now, because its fix was part of part 1 and the lead has not approved it separately.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13479 tool","3534add4:L13506 tool","3534add4:L13517 agent","3534add4:L13522 agent"],"by":["claude-code"]} -->
+
+## D-1854 Day care takes every {placeholder} out of her day's words, not filling it in
+Decision: day words remove every `{placeholder}` (regex `\{[^{}]*\}`) from her day's text before day care reads its words, in both amika-brain/amika_brain/day_care.py and AmikaCore/Sources/AmikaCore/BrainCare.swift. Only the strip ships, not draft 2 part 1. Committed locally as 5dc8730b.
+Why: The lead allowed the strip alone. On the four blind groups it is equal to the lead: advice 3 of 40 changed, ordinary greetings 0 of 40 changed, harm 29 of 30 caught, greeting class 13 of 30 caught.
+Rejected: filling the placeholder in with a value, since a filled value would count among her day's words (code comment, L13595).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13595 agent","3534add4:L13600 agent","3534add4:L13650 agent","3534add4:L13660 agent"],"by":["claude-code"]} -->

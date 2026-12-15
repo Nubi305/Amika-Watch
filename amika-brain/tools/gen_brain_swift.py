@@ -236,7 +236,7 @@ def block() -> str:
     let("canonAsks", "[" + ", ".join(f"({literal(k)}, {pat(p)})" for k, p in canon_care.ASKS.items()) + "]",
         "[(String, PyRe)]")
     # day_care.py
-    for name in ("_SENTENCE", "_HERS", "_HIS", "_ASIDE", "_ABOUT_HIM", "_ASKS_HIM", "_OFFER", "_WORD", "_READY", "_BREWING"):
+    for name in ("_SENTENCE", "_HERS", "_HIS", "_ASIDE", "_ABOUT_HIM", "_ASKS_HIM", "_OFFER", "_WORD", "_READY", "_BREWING", "_PLACEHOLDER"):
         let("day" + _camel(name), pat(getattr(day_care, name)))
     let("dayDrinks", words(day_care._DRINKS))
     let("dayFiller", words(day_care._FILLER))

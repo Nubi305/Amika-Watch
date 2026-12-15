@@ -184,3 +184,8 @@ Merging the lead's b438e069 into claude/v15-phone-memory gave: `CONFLICT (modify
 Merging the lead's fdfd29cb into claude/v15-phone-turn gave `CONFLICT (modify/delete): memory/branches/claude-v15-phone-turn.md deleted in fdfd29cb and modified in HEAD`. Resolved by keeping this branch's version (git add, then commit as 1bd8d78a with `[skip ci]`). No source file conflicted, including BrainTurn.swift and PhoneModel.swift.
 
 <!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20874 tool","722d2df1:L20878 agent","722d2df1:L20879 tool"],"by":["claude-code"]} -->
+
+## F-merge-1800 Merging the lead's 90dcb22e: the notes file was deleted upstream and modified locally
+git merge FETCH_HEAD of the lead's 90dcb22e first failed with 'Your local changes to the following files would be overwritten by merge: memory/.records.jsonl'; committing the notes first let the merge start. It then stopped with CONFLICT (modify/delete): memory/branches/claude-v15-his-life.md deleted in 90dcb22e and modified in HEAD; the local version was kept (git add then git commit --no-edit, merge 670f91dc).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13200 tool","3534add4:L13204 tool","3534add4:L13209 tool"],"by":["claude-code"]} -->

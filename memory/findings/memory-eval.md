@@ -48,3 +48,8 @@ After the round 53 recall change, `python3 tools/memory_vectors.py --check` prin
 Stranger set 5 (sha256 e4325de9c564995dac45ed5ff0c9e5787ceab56abfbb19e9364f0e942a5111d9) was written blind and read 0 unlisted and 0 heading-1 wrong after 64-1. But stores 9 and 11 were read at L7892 to diagnose two wrong rows before the fix was made, so it no longer counts as a blind measure. Measure only fresh, sha-frozen sets; set 6 is the clean one.
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7866 agent","4bb13d23:L7877 tool","4bb13d23:L7892 agent","4bb13d23:L7951 agent"],"by":["claude-code"]} -->
+
+## F-memory-eval-1801 memory_vectors --check goes out of date after a day-care edit
+After the day-care placeholder change, `python3 tools/memory_vectors.py --check` printed `memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors`. Running `python3 tools/memory_vectors.py` regenerated AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/evals.json; one `stems` call changed (the other scenarios matched). A second `--check` then said the same as a fresh recording.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13619 tool","3534add4:L13623 agent","3534add4:L13633 agent","3534add4:L13640 tool"],"by":["claude-code"]} -->

@@ -22,6 +22,20 @@ struct RecallLongRunTests {
         #expect(BrainRecallCare.numbers("0.0005k") == [[0]])  // Python's round: a half to the even neighbour
     }
 
+    /// 400 digits right before "k" or "grand" (true-word's audit): never a Double, never read; the ",000k" left after
+    /// the long run is read as it stands, a 0, as in Python.
+    @Test func fourHundredDigitsBeforeKOrGrandReadNothing() {
+        let d = String(repeating: "7", count: 400)
+        for text in ["it was \(d)k", "it was \(d) k", "about \(d) grand", "$\(d)k", "\(d).5k", "0.\(d)k", "5.\(d)k",
+                     "\(d).\(d)k", "it was \(d) units"] {
+            #expect(BrainRecallCare.numbers(text).isEmpty, "\(text.prefix(12))")
+            #expect(BrainRecallCare.numbers(text, alone: true).isEmpty, "\(text.prefix(12))")
+        }
+        #expect(BrainRecallCare.numbers("\(d),000k", alone: true) == [[0]])
+        let ones = "it cost " + String(repeating: "1,", count: 130) + "000k"
+        #expect(BrainRecallCare.numbers(ones, alone: true) == Array(repeating: Set([1]), count: 129) + [[1000]])
+    }
+
     @Test func aLongRunInARowHerSentenceAndHisLineGoesThroughEveryCheck() {
         let d = String(repeating: "3", count: 40)
         let said = ["My meter reading is \(d).", "The bill was 58.20."]

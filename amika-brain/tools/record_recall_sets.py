@@ -194,6 +194,10 @@ def _long_runs() -> list[str]:
         out += [f"it was {d} units", f"the code is {commas}", f"it was {d}.5 units", f"pi is 3.{d}",
                 f"{commas}.25 total", f"about {d}k", f"maybe {d} grand", f"{d[:12]}.{d[12:]}k",
                 f"- My meter reading is {d}.\n- The bill was 58.20.", f"You said {d}, I think."]
+    # 400 digits right before "k" or "grand" (true-word's audit: a float of it would be inf), and the ",000k" remnant
+    d = "7" * 400
+    out += [f"it was {d}k", f"it was {d} k", f"about {d} grand", f"${d}k", f"{d}.5k", f"0.{d}k", f"5.{d}k", f"{d},000k",
+            f"{d}.{d}k", f"it was {d} units", f"it cost {'1,' * 130}000k", f"- My balance is {d}k.\n- The fee was 12.50."]
     return out + [" ".join(["hundred"] * 12), "nine hundred " * 6 + "thousand", "a hundred thousand million billion"]
 
 

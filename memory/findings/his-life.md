@@ -378,3 +378,8 @@ The lead's core reviewer measured the baseline on daef3245: 68 of 900 inputs tra
 On the installable build a6356f0a (IPA run 49056610660), BrainCare.swift multiplies a number written before k or grand by 1000 and rounds it to Int. A 17-plus-digit number, or a 16-digit number above about 9.2 quadrillion, right before k or grand traps the app. Read in the code at a6356f0a, not run; real iPhone not measured. The lead reports the newer build also traps later turns while the text stays in the window or memory (F-his-life-18), not measured on a6356f0a. Ordinary numbers, phone numbers and card-length numbers without k are not affected on that build.
 
 <!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7395 tool","5e21f526:L7404 tool","5e21f526:L7408 agent","5e21f526:L7414 agent","5e21f526:L7390 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1850 A 400-digit run before k or grand reads nothing on both ports
+Python: _numbers on 400 sevens before 'k', ' k', 'grand', '$...k', '...5k' and '0....k' returns [] in both modes with no OverflowError, because k_digits blanks a run over 15 digits before any float is made. A 400-digit run followed by ',000k' leaves a short remnant that reads as 0. Swift matches on the 266 number rows (differ 0), so no code change was needed (2026-12-13).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12872 tool","3534add4:L12876 tool","3534add4:L12880 agent","3534add4:L13038 tool"],"by":["claude-code"]} -->

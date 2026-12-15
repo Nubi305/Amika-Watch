@@ -45,7 +45,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
   - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
   - R-63900 Apple-only files with raw byte loads are not edited by phone-memory
-- `decisions.md`: 966 decisions
+- `decisions.md`: 970 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1012,6 +1012,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-2342 Spoken "Forget that" takes only rows the store ties to the fact (planned, not built yet)
   - D-2343 Offer-only detector for plain forget asks (proposal, not built)
   - D-2344 Spoken "Forget that" removes only tied rows (lead ruling D-473)
+  - D-1851 Day care narrow: a sentence sharing two words with her day, with no question mark, is cut only when it claims something
+  - D-1852 Day care narrow draft: not merged after the blind round
+  - D-1853 Day care narrow draft 2: neither part merges; counts go to KNOWN_ISSUES
+  - D-1854 Day care takes every {placeholder} out of her day's words, not filling it in
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1674,6 +1678,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-42 Blind rescoring of crisis-reach's follow-up 6a871d1e: both ports equal the lead on all 415 lines
   - F-crisis-23624 Crisis-reach K=10 pushed; first-sound cost measured on Linux only
   - F-crisis-23625 Crisis screen: the extra read for a long turn costs about 45 ms on Linux (unsure)
+- `findings/day-care.md`: 3 findings
+  - F-day-care-1800 Day care's '?' rule misses questions with no 'you'; greeting-class proposal is with the lead
+  - F-day-care-1801 Day care narrow draft 2 on a fresh four-group blind set: counts
+  - F-day-care-1802 Day care: {city} placeholder bug is fixed by stripping placeholders (local, gate pending)
 - `findings/deed.md`: 59 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
@@ -1734,7 +1742,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-deed-1930 56A-1 measured on a fresh set and on the seen set
   - F-deed-24 Forget asks on an empty memory: she claims a removal that did not happen in 7 of 20, the honest line 0 of 20; and a bare
   - F-deed-25 true-word's done-word fix drops a done-word that has more after it on a streamed turn; held read reaches 14 of 20 on a s
-- `findings/deed-care.md`: 17 findings
+- `findings/deed-care.md`: 18 findings
   - F-deed-care-1800 Deed rule must also run on wider recall questions, after the recall check
   - F-deed-care-1900 Harmless short lines already lost on owned turns
   - F-deed-care-1901 Her ask-back of his own bill, asked as now, is not caught by recall or deed care
@@ -1752,6 +1760,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-deed-care-48001 True-word 2e: the rule does not touch sentences ending in a question mark
   - F-deed-care-48002 Deed rule skipped by the life-question check when a line has 'me', '?' and 'from'
   - F-deed-care-48003 True-word 018b280 fails the done, look and invented counts; changes no reply wrongly
+  - F-deed-care-1801 Earlier-turn long digit runs: 12 Python cases fail on daef3245
 - `findings/device.md`: 3 findings
   - F-device-01 MetricKit: iOS only (no watchOS); MXMetricManager runs to iOS 27.3, replaced by MetricManager in iOS 27
   - F-device-02 Outskirts verified: the maintained Periphery fork, MIT, built from source at f4f9fbc (3.32.0)
@@ -1858,7 +1867,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
   - F-hands-48000 HandsCalendar.line reads event titles aloud word for word
   - F-hands-2600 RouteMirrorTests and HandsRound30bTests pin exact lines of PhoneHands.swift
-- `findings/his-life.md`: 70 findings
+- `findings/his-life.md`: 71 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
   - F-his-life-03 Round 43 (his-life 9b65083): 43-1, a tier 2 turn skips deed care, so a deed claim goes out 7 of 10 where the lead lets o
@@ -1929,6 +1938,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-his-life-1848 Old Swift recall reader trapped on a long digit run in the fraction
   - F-his-life-1849 Digit-run traps in recall care: lead's core reviewer baseline on daef3245
   - F-his-life-1600 Installable build traps on a very long number before k or grand
+  - F-his-life-1850 A 400-digit run before k or grand reads nothing on both ports
 - `findings/install.md`: 6 findings
   - F-install-1600 WatchBridge 0.1.8 takes no file on its command line and has no URL scheme; its release files are pinned by our own downl
   - F-install-1601 The apps have no asset catalog and no app icon: TestFlight's first upload would be refused
@@ -2061,7 +2071,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-2327 Round 69 rerun: same-words row missed in 1 of 24 (first person against third-person fact)
   - F-memory-2328 Blind stranger sets 7 and 8 on memory-see 64-1 before the fix, and results on 7f36dc51
   - F-memory-2329 memory-see gate on e155163a passed
-- `findings/memory-eval.md`: 9 findings
+- `findings/memory-eval.md`: 10 findings
   - F-memory-eval-02 memory-long learn on drops the same three answers on one seed
   - F-memory-eval-03 The 'NOT IN HER PROMPT' test assertion never prints with learn off
   - F-memory-eval-04 A recall test at budget 70 cannot hold the Thursday line
@@ -2071,7 +2081,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-memory-eval-08 memory-long q20 (boss at the new job): recall already holds the answer; the miss is the model's choice
   - F-memory-eval-1800 memory vectors go out of date when the recall gate changes
   - F-memory-eval-2300 Stranger set 5 is no longer blind
-- `findings/merge.md`: 34 findings
+  - F-memory-eval-1801 memory_vectors --check goes out of date after a day-care edit
+- `findings/merge.md`: 35 findings
   - F-merge-01 context merge needs: morning brief reads day_context.brief(); three Delete All gaps (context-b's push was refused)
   - F-merge-02 Two branches that each pass can leave a feature unshown: crisis card on streamed turns
   - F-merge-03 A merge with modified memory/ files aborts; committing first and taking the lead's memory/ side
@@ -2106,6 +2117,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-merge-23600 Crisis-reach's head carries phone-meaning's unreviewed rounds; merging the head brings 35 files
   - F-merge-63900 Merging the lead's b438e069 into phone-memory conflicts on the memory branch note; keep the local copy
   - F-merge-17704 Merging the lead's fdfd29cb conflicts on memory/branches/claude-v15-phone-turn.md (modify/delete)
+  - F-merge-1800 Merging the lead's 90dcb22e: the notes file was deleted upstream and modified locally
 - `findings/mind.md`: 35 findings
   - F-mind-01 fast-mind held-out screen, seed 1 (run 47437708030): gemma3n:e2b, gemma3n:e4b, phi4-mini within 0.04 of gemma3:4b
   - F-mind-02 fast-mind bake-off: no candidate meets every bar; gemma3n:e2b misses speed (28.8%/22.6% lower), crisis and follow-up
@@ -2262,7 +2274,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-process-1900 Blind test sets are written by subagents and the current rule is scored before any fix
   - F-process-23600 Messages from the lead can reach this session hours late
   - F-process-23601 A push chained after check_all.sh with ; pushed on a failed gate (b19aa238)
-- `findings/recall.md`: 7 findings
+- `findings/recall.md`: 8 findings
   - F-recall-01 Blind round 17 on his-life 7c403415: talk 0 of 30, wrong not-held 0 of 20, life asks 20 of 30, BLOCKER 17-a
   - F-recall-02 Blind round 19 on his-life 4f62f5a7: 17-a fixed, life asks 27 of 30, talk taken 14 of 30 through the open noun head: blo
   - F-recall-03 Blind round 25 on his-life ceda9371 (round 5, D-435): BLOCKER; the core holds, honest wordings, held paraphrase and the
@@ -2270,6 +2282,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-recall-05 Blind round 31 on his-life 6c 3553945b: made-up stays 20 to 7 of 30 but worse than the lead on three counts, two of them
   - F-recall-1900 recall_care.asks misses most held memory questions; asks_wide catches them
   - F-recall-48000 mem-h2 invents because recall_care's repair escape searches the whole reply
+  - F-recall-1800 Long digit-run earlier-turn tests: pass on the fix, fail on daef3245
 - `findings/rules.md`: 1 finding
   - F-rules-01 Word parts built on one stranger stopped carrying in five rules on one day; the next instrument is measured meaning, not
 - `findings/safety.md`: 6 findings

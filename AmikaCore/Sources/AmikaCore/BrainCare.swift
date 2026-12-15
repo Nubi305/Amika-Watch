@@ -1227,7 +1227,8 @@ public enum BrainCanonCare {
 public enum BrainDayCare {
     /// The words of her day and her scene for `now`.
     public static func dayWords(_ persona: BrainPersona, _ now: BrainClock) -> Set<String> {
-        let text = persona.slotTexts(now).joined(separator: " ")
+        // a placeholder in her scenes ("{city}", "{user_name}") is never a word of her day: left out, not filled in
+        let text = BrainRules.dayPlaceholder.sub(persona.slotTexts(now).joined(separator: " "), " ")
         var short = Set<String>()
         for word in PyRe("[a-zA-Z]+").findall(text) {
             let w = word.pyLower
