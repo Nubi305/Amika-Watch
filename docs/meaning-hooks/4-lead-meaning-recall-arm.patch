@@ -1,0 +1,141 @@
+diff --git a/.github/scripts/test_intel_mac_workflow.py b/.github/scripts/test_intel_mac_workflow.py
+index ad7a139e..77ca39e7 100644
+--- a/.github/scripts/test_intel_mac_workflow.py
++++ b/.github/scripts/test_intel_mac_workflow.py
+@@ -30,16 +30,16 @@ def test_one_intel_runner_free_models_and_no_torch():
+     # The main job; the first-word measurement (first_word: true), the crisis-guard measurement (crisis: true), her
+     # tone alone (her_tone: true) and the barge-in check alone (barge_in: true), each a job of its own that runs only
+     # when asked; first_word, her_tone and barge_in each skip the main job.
+-    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "crisis-screen", "crisis-screen-arm", "her-tone", "barge-in", "voice-gaps",
++    assert list(jobs) == ["intel-mac", "first-word", "crisis-guard", "crisis-screen", "crisis-screen-arm", "meaning-recall-arm", "her-tone", "barge-in", "voice-gaps",
+                           "fast-mind-plan", "fast-mind", "draft", "pause-set", "listen-ahead"]
+     # every job on the Intel runner but the fast-mind plan, which only reads its input, and the pause set (Linux)
+     # (and the phone's crisis screen, on the arm64 runner: a proxy for the iPhone's CPU)
+     assert all(job["runs-on"] == "macos-15-intel" for name, job in jobs.items()
+-               if name not in ("fast-mind-plan", "pause-set", "crisis-screen-arm"))
++               if name not in ("fast-mind-plan", "pause-set", "crisis-screen-arm", "meaning-recall-arm"))
+     assert jobs["fast-mind-plan"]["runs-on"].startswith("ubuntu") and "steps" in jobs["fast-mind-plan"]
+     assert jobs["crisis-guard"]["if"] == "inputs.crisis"
+     # nightly (no inputs) the main job runs and none of first-word, her-tone or barge-in does
+-    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen && !inputs.crisis_screen_arm }}"
++    assert jobs["intel-mac"]["if"] == "${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen && !inputs.crisis_screen_arm && !inputs.meaning_recall_arm }}"
+     assert jobs["first-word"]["if"] == "inputs.first_word"
+     assert jobs["her-tone"]["if"] == "inputs.her_tone"
+     assert "ollama" not in str(jobs["her-tone"]).lower()  # Kokoro alone
+@@ -216,6 +216,27 @@ def test_amika_brains_tests_leave_out_only_the_one_that_needs_the_bridge_and_it_
+     assert "--deselect" not in line and "-k " not in line
+ 
+ 
++def test_the_meaning_recall_job_measures_alone_on_arm64_in_release_with_both_files_and_prints_its_lines():
++    job = load()["jobs"]["meaning-recall-arm"]
++    assert job["if"] == "inputs.meaning_recall_arm" and job["runs-on"] == "macos-15"
++    assert load()["on"]["workflow_dispatch"]["inputs"]["meaning_recall_arm"]["default"] is False
++    text = str(job)
++    # Both real files made here, each checked: the screen's export against Swift's pin, the factors as the app's
++    assert "tools/export_crisis_screen.py" in text and "-k real_export" in text
++    assert ".github/scripts/build_meaning_factors.sh" in text
++    assert "CRISIS_SCREEN_FILE=" in text and "MEANING_FACTORS_FILE=" in text
++    # Release (the suite is off in debug), its lines printed by the step itself, not behind swift_test_watch.sh
++    assert "swift test -c release -Xswiftc -enable-testing --filter MeaningRecallTiming" in text
++    assert "swift_test_watch" not in text
++    assert 'grep -E "^MEANING_RECALL_"' in text and "not measured on Apple hardware" in text
++    assert "ollama" not in text.lower() and "secrets." not in text and "${{ inputs" not in text
++
++
++def test_meaning_recall_is_never_in_cis_gate():
++    ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
++    assert "MeaningRecallTiming" not in ci and "meaning_recall_arm" not in ci
++
++
+ def test_the_nightly_job_has_room_for_every_step_it_runs():
+     # Three nightly runs in a row were cancelled at 120 minutes before the memory step and the numbers were written.
+     assert load()["jobs"]["intel-mac"]["timeout-minutes"] >= 180
+diff --git a/.github/workflows/intel-mac.yml b/.github/workflows/intel-mac.yml
+index 02265864..99bc448f 100644
+--- a/.github/workflows/intel-mac.yml
++++ b/.github/workflows/intel-mac.yml
+@@ -59,6 +59,10 @@ on:
+         description: "Only the phone's crisis screen on the arm64 macOS runner (docs/CRISIS.md \"On the iPhone\"): the export's SHA-256, parity with the Bridge's screen, a turn's time (a proxy), about 20 min"
+         type: boolean
+         default: false
++      meaning_recall_arm:
++        description: "Only recall by meaning's costs on the arm64 macOS runner (docs/MEANING.md, the wiring): the ask's read, proposals, fill and memory, release, both real files (a proxy, a measurement), about 25 min"
++        type: boolean
++        default: false
+ 
+ concurrency:
+   group: intel-mac-${{ github.ref }}
+@@ -66,7 +70,7 @@ concurrency:
+ 
+ jobs:
+   intel-mac:
+-    if: ${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen && !inputs.crisis_screen_arm }}
++    if: ${{ !inputs.first_word && !inputs.her_tone && !inputs.barge_in && !inputs.voice_gaps && !inputs.fast_mind && !inputs.draft && !inputs.listen_ahead && !inputs.crisis_screen && !inputs.crisis_screen_arm && !inputs.meaning_recall_arm }}
+     runs-on: macos-15-intel
+     # The nightly run hit 120 three times (47285520640, 47394787733, 47552362990: the slot checks alone took 44 min and the
+     # memory step was cut); the steps below are timed on their own. A public repo's hosted runner costs nothing.
+@@ -557,6 +561,64 @@ jobs:
+           path: ${{ runner.temp }}/crisis-screen-arm.log
+           if-no-files-found: warn
+ 
++  # meaning-recall-arm: recall by meaning's costs (docs/MEANING.md, the wiring; phone-meaning) on GitHub's arm64 macOS
++  # runner, a proxy for the iPhone's CPU, never the phone's own number. Both real files are made here, never committed:
++  # the phone's crisis screen as crisis-screen-arm makes it (its SHA-256 checked), and the meaning factors as the app's
++  # (.github/scripts/build_meaning_factors.sh, checked against MeaningEncoder's pin). Then AmikaCore's
++  # MeaningRecallTimingTests in release prints MEANING_RECALL_TIME (the ask read alone: p50, p95, max over 50 asks
++  # against the turn's 60 ms wait; proposals over 2,000 facts; fill per fact) and MEANING_RECALL_MEMORY. A measurement:
++  # only when asked (meaning_recall_arm: true), alone, never in ci.yml's gate. The lines are printed by the step itself.
++  meaning-recall-arm:
++    if: inputs.meaning_recall_arm
++    runs-on: macos-15
++    timeout-minutes: 40
++    steps:
++      - uses: actions/checkout@v4
++      - name: This machine
++        run: |
++          sw_vers
++          sysctl -n machdep.cpu.brand_string hw.physicalcpu hw.logicalcpu hw.memsize
++          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
++          [ -n "$XCODE" ] && sudo xcode-select -s "$XCODE"
++          swift --version
++      - uses: actions/setup-python@v5
++        with:
++          python-version: "3.12"
++      - name: The phone's crisis screen file, made here (the pinned base files; its SHA-256 checked)
++        working-directory: amika-watch-bridge
++        run: |
++          python -m venv "$RUNNER_TEMP/venv"
++          "$RUNNER_TEMP/venv/bin/python" -m pip install -q -r requirements.txt -r requirements-dev.txt
++          "$RUNNER_TEMP/venv/bin/python" tools/get_crisis_screen_model.py --dir "$RUNNER_TEMP/models"
++          BASE=$(ls -d "$RUNNER_TEMP"/models/crisis-screen/*)
++          "$RUNNER_TEMP/venv/bin/python" tools/export_crisis_screen.py --base "$BASE" "$RUNNER_TEMP/crisis-screen.bin"
++          CRISIS_SCREEN_DIR="$BASE" "$RUNNER_TEMP/venv/bin/python" -m pytest -q tests/test_crisis_screen_tools.py -k real_export
++      - name: The meaning factors, made as the app's (checked against MeaningEncoder's pin)
++        run: .github/scripts/build_meaning_factors.sh "$RUNNER_TEMP/phone"
++      - name: Recall by meaning's costs (release, both real files; the MEANING_RECALL lines printed here)
++        timeout-minutes: 30
++        run: |
++          cd AmikaCore
++          export CRISIS_SCREEN_FILE="$RUNNER_TEMP/crisis-screen.bin"
++          export MEANING_FACTORS_FILE=$(ls "$RUNNER_TEMP"/phone/meaning/*.bin)
++          # bash -e: the status is kept, so the lines are printed when the run fails too
++          status=0
++          swift test -c release -Xswiftc -enable-testing --filter MeaningRecallTiming > "$RUNNER_TEMP/meaning-recall-arm.log" 2>&1 || status=$?
++          grep -E "error:|✘" "$RUNNER_TEMP/meaning-recall-arm.log" | head -40 || true
++          LINES=$(grep -E "^MEANING_RECALL_" "$RUNNER_TEMP/meaning-recall-arm.log" || true)
++          [ -n "$LINES" ] || LINES="MEANING_RECALL_TIME not measured on Apple hardware: the suite printed no line (exit $status)"
++          echo "$LINES"
++          { echo "### Recall by meaning on arm64 macOS (run $GITHUB_RUN_ID; a proxy for the iPhone's CPU)";
++            echo "$LINES" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
++          exit $status
++      - name: Keep the log (an artifact)
++        if: always()
++        uses: actions/upload-artifact@v4
++        with:
++          name: meaning-recall-arm
++          path: ${{ runner.temp }}/meaning-recall-arm.log
++          if-no-files-found: warn
++
+   # her-tone: does Kokoro sound different per tone, and does any tone cost her first sound (docs/VOICE.md, "Her tone")?
+   # The same 10 made-up sentences in each tone through the ONNX Kokoro (amika-brain/tools/tone_measure.py): speech rate,
+   # F0 (librosa's pyin, or YIN in numpy if librosa has no build here), energy; synthesis time and RTF against her stock
