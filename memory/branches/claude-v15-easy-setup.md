@@ -308,16 +308,17 @@ Unsure (self-check): The note's title and body say a chained sleep is blocked be
 
 <!-- librarian {"since":"2026-12-12","evidence":["f1ed87bd:L5822 tool"],"missed":["2026-12-12 known_failure","2026-12-12 known_failure"],"by":["claude-code"]} -->
 
-## D-1524 Easy-setup largest-size audit tests: OK re-placed after each audit pass, 1200 s budget
-Decision: in AmikaPhoneUITests/EasySetupUITests.swift, every audit pass is followed by a restore; the notice's OK is placed again and must be in reach before the tap; the audit tests have a 1200 s budget checked between steps, and a failure lists each step's time. All four auditNewScreens tests share this path.
+## D-1524 Easy-setup largest-size audit tests: OK re-placed after each audit pass, 900 s budget
+Decision: in AmikaPhoneUITests/EasySetupUITests.swift, every audit pass is followed by a restore; the notice's OK is placed again and must be in reach before the tap; the audit tests have a 900 s budget (600 s for each split largest-size part), checked between steps, and a failure lists each step's time. All four auditNewScreens tests share this path.
 Why: nightly 49032989540 failed after the audit's second pass moved OK under the tab bar; the slow retry ran every step 3 to 5 times slower, and passing runs took 963 s and 745 s.
 Rejected: executionTimeAllowance, because CI runs with test timeouts off.
 Why: the test side is at fault, not the app. Before the audit, a scroll of -52 pt brought OK to y 270, well inside the visible area. The audit's own scroll is what left OK under the tab bar, so the notice never stays stuck.
 Why the placement check runs again right before the tap: if OK isn't in view and tappable, the test fails at once and prints the frames, instead of waiting twice for 10 seconds.
 Why the fix covers all four tests: the light, dark and two largest-size tests run through one shared function, and no other test in the file taps right after an audit without first checking the control can be tapped.
 Why a pin test was added: a new AmikaCore test checks that this shape stays in place, and it passes.
+Corrected 2026-12-15 by the self-check (L10033, L10092); it said: "Decision: in AmikaPhoneUITests/EasySetupUITests.swift, every audit pass is followed by a restore; the no…
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8113 agent","f1ed87bd:L8114 agent","f1ed87bd:L8135 agent","f1ed87bd:L8160 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-15","evidence":["f1ed87bd:L8113 agent","f1ed87bd:L8114 agent","f1ed87bd:L8135 agent","f1ed87bd:L8160 agent","f1ed87bd:L10033 tool","f1ed87bd:L10092 agent"],"by":["claude-code"]} -->
 
 ## D-1525 Easy-setup audit fix probe names two largest-size tests, not three
 Decision: the compile probe for the audit fix names testNewScreensPassTheAuditLargestLight and testNewScreensPassTheAuditLargestDark only. The default-size twins are not in the probe; the lead can ask for a second Compile for one.
@@ -394,7 +395,9 @@ Rejected: an ignore rule or a wider tolerance (the lead's terms: 'No ignore rule
 Why the 2 s rest is safe to try: if a late 25 to 32 pt shift gets through, the rule is to go back to 6 s for that placement, not widen a tolerance.
 Why the wait is shortened to 2 s: the log line for a moving watched element never appeared in the green run, so the app stood still the whole time. The 6 s stillness demand was after every scroll the test made, and a placement made 3 to 7 scrolls; for the notice, that waiting was 44 s of its 58 s.
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8547 agent","f1ed87bd:L8579 tool","f1ed87bd:L8631 agent","f1ed87bd:L8695 agent"],"by":["claude-code"]} -->
+**Superseded 2026-12-15:** Task #5 (largest-size audit tests under 300 s each) replaces the two-part split with a 500 s target; the new decision ad
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-15","evidence":["f1ed87bd:L8547 agent","f1ed87bd:L8579 tool","f1ed87bd:L8631 agent","f1ed87bd:L8695 agent"],"by":["claude-code"]} -->
 
 ## F-ci-1512 Largest-Light easy-setup audit split: both parts pass on Compile 49065149830; placements still over 20 s
 Compile 49065149830 on 791e2b3e is green (apple and core-mac). testNewScreensPassTheAuditLargestLightNotice passed in 385 s and testNewScreensPassTheAuditLargestLightSetup in 497 s (target 500 s; the split test was 863 s before). Four placements were over the 20 s target: notice 35.7 s, closing the notice in the setup part 38.8 s, first setup card part 22.9 s, second setup card part 33.3 s. No element needed the old one-by-one search, and no 2 s wait let a late shift through. Cause: the page must move 120 to 960 pt, but each drag moves at most 300 pt and costs about 2.6 s, plus 2 s rest and reads. The first wait after a page appears adds 6 s. Shorter reads (0.2 s each) are no longer the cost.
@@ -420,10 +423,11 @@ testHomesSetupCardIsShortAtTheLargestSize (AmikaPhoneUITests/EasySetupUITests.sw
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9074 agent","f1ed87bd:L9079 agent"],"by":["claude-code"]} -->
 
 ## D-1532 Home's Show all sheet Mac section is audited at accessibility XXXL in the open
-Decision: the two new tests in AmikaPhoneUITests/EasySetupUITests.swift audit Home's Show all sheet's Mac section from 'Mac (optional)' to Add my Mac at the largest text size, with no firstGroupOnly and no ignore. They print MEASURE lines for each part's frame and the section's height, in Light and Dark, with a 600 s budget each.
+Decision: the two new tests in AmikaPhoneUITests/EasySetupUITests.swift audit Home's Show all sheet's Mac section from 'Mac (optional)' to Add my Mac at the largest text size, with no firstGroupOnly. Round 2 allows one exception, by geometry only: a contrast failure crossing the sheet's navigation bar's lower edge is set aside as AUDIT-IGNORED with its ratio and frame. They print MEASURE lines for each part's frame and the section's height, in Light and Dark, with a 600 s budget each.
 Why: the lead's Task #4 ruling (D-1531). The existing XXXL test never audited the sheet or measured the Mac section (F-setup-1504).
+Corrected 2026-12-15 by the self-check (L10124); it said: "Decision: the two new tests in AmikaPhoneUITests/EasySetupUITests.swift audit Home's Show all sheet's Mac section from 'Mac (optional)' to Add my Mac at the largest text size, with no firstGroupOnly and no ignore. They print MEASURE lines …"
 
-<!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9160 agent","f1ed87bd:L9175 agent","f1ed87bd:L9193 agent","f1ed87bd:L9210 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-15","evidence":["f1ed87bd:L9160 agent","f1ed87bd:L9175 agent","f1ed87bd:L9193 agent","f1ed87bd:L9210 tool","f1ed87bd:L10124 tool"],"by":["claude-code"]} -->
 
 ## D-1533 Task #4 Show all Mac-section audit stays on the ce1639ba base until the lead's Watch fix
 Decision: Task #4 (9908e87a, pushed with [skip ci]) is built on ce1639ba. The lead's newer head fdfd29cb is not merged, and no Compile is requested until the lead sends the fix sha for the Watch device build failure; then the fix is merged, the gate run, and one Compile requested with the probe.
@@ -473,3 +477,10 @@ At the largest text size, a title passing under Show all's top bar while scrolli
 Nightly run 49441321361 on lead 90dcb22e: apple (rest) job 152191380707 was cancelled at 115 min. testNewScreensPassTheAuditLargestLightNotice failed at 628.462 s (budget 600): home-notice-again placement took 109.8 s (drag 9.9 s, snapshot 0.5 s, still 49.2 s). Its retry failed at 60.276 s with `Failed to terminate com.yourname.amikawatch`, and testNewScreensPassTheAuditLargestLightSetup then failed at 1322.283 s, its tap placement alone 213.4 s. Passing run 49065149830 finished the Light notice test in 385 s. Per-element frame reads cost about 150 s per placement, so placements now read one snapshot.
 
 <!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L9827 tool","f1ed87bd:L9831 tool","f1ed87bd:L9855 tool","f1ed87bd:L9860 agent","f1ed87bd:L9866 tool","f1ed87bd:L9876 tool","f1ed87bd:L9886 tool"],"by":["claude-code"]} -->
+
+## D-1537 Easy-setup largest-size audits: three parts, 300 s target, budget at every screen, teardown ends the app
+Decision: AmikaPhoneUITests/EasySetupUITests.swift runs the largest-size audits as three parts: testNewScreensPassTheAuditLargestLightFirstRun, testNewScreensPassTheAuditLargestLightNotice and testNewScreensPassTheAuditLargestLightSetup. Placement reads the window, tab bar, span and zone from one snapshot. The budget is 600 s to fail and a 300 s target, checked at every screen, including tapped-through ones. tearDown ends the app the test launched and prints its time.
+Why: nightly 49441321361 showed the largest-size Light audits over the 600 s budget, and a "Failed to terminate" cascaded into the next test, which then took 1322 s. Per-element frame queries cost seconds each on the runner.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10092 agent","f1ed87bd:L10106 agent","f1ed87bd:L10133 tool","f1ed87bd:L10153 agent"],"by":["claude-code"]} -->
