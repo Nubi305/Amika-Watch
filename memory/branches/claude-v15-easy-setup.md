@@ -552,8 +552,24 @@ Why: the lead's message: LargestLightSetup took 527 s, over the 480 s bar, and S
 <!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10564 tool","f1ed87bd:L10651 agent","f1ed87bd:L10652 tool"],"by":["claude-code"]} -->
 
 ## D-1544 Easy-setup placement: one drag per round, rest wait skipped when unchanged, evidence frames from one snapshot
-Decision: placement makes one combined drag per round to centre the group and clear the edges; the rest wait is skipped while the frame tree matches the last rest read, and any drag resets it; the shared evidence walk reads frames from one snapshot (evidenceFramesOnMain in AmikaPhoneUITests/AuditRules.swift).
+Decision: placement makes one combined drag per round to centre the group and clear the edges; the rest wait is skipped while the frame tree matches the last rest read, and any drag resets it; the shared evidence walk reads frames from one snapshot (evidenceFramesOnMain in AmikaPhoneUITests/AuditRules.swift), with the old one-element-at-a-time read kept as a fallback.
 Why: the evidence walk cost 4 to 24 s per audit pass, about 107 s in the Setup test, against the lead's 480 s bar (agent's measurement, L10665).
-Not approved: the lead did not approve the change to the shared AuditRules.swift file; the agent flagged it for the lead to accept or revert.
+Approved: the lead approved the shared AuditRules.swift change (L10771); it is in commit 9124e8e8, not pushed.
+Why the shared evidence change is in its own commit: the lead asked that the commit message name `AuditRules` as shared, and the commit does so.
+Why the old per-element read stays as a fallback: a new UI test reads both ways on one screen in the same run and checks that they match.
+Why the lead's bar is 480 s per test with 300 s as the target to report against: the lead set both when approving the changes, and kept Setup as one test.
+Why nothing is pushed yet: the full gate is running on the two commits on a clean build; push waits until the gate passes and no run is in progress on the branch.
+Why a second probe runs the Light Setup test on its own: it runs only after the two Show all tests pass, and whether each test finishes under 480 s is not measured until the lead's Compile.
 
-<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10665 agent","f1ed87bd:L10641 tool","f1ed87bd:L10617 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["f1ed87bd:L10665 agent","f1ed87bd:L10641 tool","f1ed87bd:L10617 agent","f1ed87bd:L10771 agent","f1ed87bd:L10733 agent","f1ed87bd:L10775 agent"],"by":["claude-code"]} -->
+
+## D-1545 Easy-setup rest wait: two equal snapshots end it
+Decision: the rest wait ends when two successive snapshot reads 0.5 s apart show the same frames for the watched elements and the tab bar; the 600 s ceiling stays; the old fixed quiet (2 s after a drag, 6 s on a first wait) is removed.
+Why: the lead's ruling after Compile 49632014130, where each wait took 14 to 28 s and no frame changed during the waits in the earlier run (doc comment in EasySetupUITests.swift, L10734).
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10733 agent","f1ed87bd:L10771 agent"],"by":["claude-code"]} -->
+
+## F-testing-1500 swiftc -parse checks UI test Swift files on Linux
+`/opt/swift/usr/bin/swiftc -parse AmikaPhoneUITests/AuditRules.swift` runs on this Linux PC and prints OK when the file parses. It does not compile the UI test target; AmikaPhoneUITests compiles and runs only on the macOS CI runner (Compile probes and ci.yml).
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10696 agent","f1ed87bd:L10707 agent"],"by":["claude-code"]} -->
