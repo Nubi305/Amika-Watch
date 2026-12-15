@@ -80,11 +80,16 @@ public struct VoiceActivity: Sendable, Equatable {
         return Reading(level: level, speechEnded: false, pauseGuessed: guessed)
     }
 
-    /// The loudest sample of little-endian 16-bit PCM.
+    /// The loudest sample of little-endian 16-bit PCM. Each sample is read unaligned: a Data slice keeps its parent's
+    /// storage, so one that starts at an odd byte has its samples at odd addresses, where binding the bytes as Int16
+    /// was undefined behaviour. An odd last byte (half a sample) is left out, never read past.
     public static func peak(ofPCM16 data: Data) -> Int32 {
         var peak: Int32 = 0
         data.withUnsafeBytes { raw in
-            for sample in raw.bindMemory(to: Int16.self) { peak = max(peak, abs(Int32(Int16(littleEndian: sample)))) }
+            for i in 0..<raw.count / 2 {
+                let sample = Int16(littleEndian: raw.loadUnaligned(fromByteOffset: i * 2, as: Int16.self))
+                peak = max(peak, abs(Int32(sample)))
+            }
         }
         return peak
     }

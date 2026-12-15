@@ -78,7 +78,12 @@ set 5's 33 of 40 (by class: plain 7/10, indirect 4/10, no "my" 2/10, odd shape 0
 question, 18 are questions neither rule takes; all 13 listed came through recall's `asks`). The bars it was built to
 (false 1 of 60, crisis 0) held there too. So how many own-life questions list depends on how they are worded, and set 5's
 figure is the kinder one: precision first (D-422), a question not listed is one they did not get back here. Not tuned on
-the reviewer's set.
+the reviewer's set. On her own week (phone-eval over run 49079825570 on the lead's daef3245, 240 turns, python and Swift, two
+seeds; `lists` at 870f038f; counts only, the lines stayed with phone-eval): 16 of 16 honest unknowns listed (all on the
+week's 4 trap asks, each her whole reply recall's fallback line) and 0 of 224 other turns (tell 0/52, ask 0/52, greet
+0/36, note 0/28, her 0/28, chat 0/28); `isHonestLine` alone kept every other turn out. Not exercised there: a flagged
+turn (the week runs no screen) and her not-knowing in her own words off the closed lines (the week has none). So the
+judge stays as it is.
 
 Known limit: a question about someone else's life ("What's my friend Jodie's husband called?") can list, because the
 life rules read "my friend" as theirs. That is the class of all the wrong listings in both sets. This round does not
@@ -193,3 +198,10 @@ Anything on a device; a reminder's actions on a locked iPhone; the mirrored Watc
 screens on a real iPhone and Watch (the app code is parsed here, not compiled: the one Compile is asked of the lead);
 Dynamic Type at AX5, VoiceOver and Reduce Motion on the list. The old-build side of the Watch decode is shown
 by this build's decoder default (any type it does not list is `.unknown`), not by running an older build.
+
+What the simulator runs: on the iPhone, `AmikaPhoneUITests/NeedsYouUITests` (the list with one item of each kind and
+the audit, the Home row absent at 0, Approve / Deny / an expired card), green in Compile 49066701559. On the Watch,
+`AmikaWatchUITests/NeedsYouWatchUITests` (Home's row, one item of each kind with its wrist answers, Done, the approval
+card opened again from the list): it runs in ci.yml's apple-watch job, which runs every Watch UI test on the lead's
+runs, and not as a Compile probe, which takes iPhone test names only (`compile_probe.py`); a Compile builds it with the
+Watch's tests but does not run it. Not measured until the lead's next apple-watch run.

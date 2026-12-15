@@ -1,0 +1,902 @@
+{
+ "cases": [
+  {
+   "id": "s1",
+   "kind": "right_shown",
+   "his": "how much more am i paying for rent now?",
+   "held": [
+    "rent went up to 1150 this month",
+    "it was 1085 before"
+   ],
+   "reply": "From 1085 to 1150, so 65 more a month."
+  },
+  {
+   "id": "s2",
+   "kind": "right_shown",
+   "his": "how far did i run over the weekend",
+   "held": [
+    "ran 7 km on saturday",
+    "did 12 km sunday, legs are dead"
+   ],
+   "reply": "7 on Saturday plus 12 on Sunday, so 19 km."
+  },
+  {
+   "id": "s3",
+   "kind": "right_shown",
+   "his": "how much older is lena than me?",
+   "held": [
+    "my sister Lena is 34",
+    "im 27"
+   ],
+   "reply": "She's 34 and you're 27, so 7 years."
+  },
+  {
+   "id": "s4",
+   "kind": "right_shown",
+   "his": "what did the jacket and shoes come to together",
+   "held": [
+    "bought a jacket for 89",
+    "shoes were 64",
+    "parking was 6 lol"
+   ],
+   "reply": "89 for the jacket and 64 for the shoes, 153 total."
+  },
+  {
+   "id": "s5",
+   "kind": "right_shown",
+   "his": "how many pieces left on my puzzle",
+   "held": [
+    "started the puzzle, 1000 pieces",
+    "got about four hundred placed so far"
+   ],
+   "reply": "Four hundred down out of 1000, so 600 to go."
+  },
+  {
+   "id": "s6",
+   "kind": "right_shown",
+   "his": "how much have i lost since jan?",
+   "held": [
+    "wieghed in at 82.4 kg in january",
+    "down to 78.9 now"
+   ],
+   "reply": "82.4 down to 78.9, that's 3.5 kg."
+  },
+  {
+   "id": "s7",
+   "kind": "right_shown",
+   "his": "total tomatoes so far?",
+   "held": [
+    "tomato plants: 23 tomatoes off the first one",
+    "second plant gave 17",
+    "watered the basil twice today"
+   ],
+   "reply": "23 from the first and 17 from the second, so 40."
+  },
+  {
+   "id": "s8",
+   "kind": "right_shown",
+   "his": "how far off his record was milo",
+   "held": [
+    "Milo scored 18 points last night",
+    "his best ever is 26"
+   ],
+   "reply": "18 against his best of 26, so 8 short."
+  },
+  {
+   "id": "s9",
+   "kind": "right_shown",
+   "his": "flight plus hotel how much",
+   "held": [
+    "flight to Corvale is 340 euros",
+    "the hotel is 415 for the 3 nights"
+   ],
+   "reply": "340 and 415 make 755 euros."
+  },
+  {
+   "id": "s10",
+   "kind": "right_shown",
+   "his": "how much more do i need to save",
+   "held": [
+    "savings at 2,380",
+    "goal is 3,000 by june"
+   ],
+   "reply": "You're at 2,380 of 3,000, so 620 more."
+  },
+  {
+   "id": "s11",
+   "kind": "right_shown",
+   "his": "total km of the road trip so far",
+   "held": [
+    "drove twelve hundred km on day one",
+    "about 950 on day two"
+   ],
+   "reply": "Twelve hundred plus 950 is 2,150 km."
+  },
+  {
+   "id": "s12",
+   "kind": "right_shown",
+   "his": "how much weight has Pip gained",
+   "held": [
+    "pip was 4.2 kg at the vet in march",
+    "shes 5.1 now, chonky girl"
+   ],
+   "reply": "From 4.2 to 5.1, so 0.9 kg."
+  },
+  {
+   "id": "s13",
+   "kind": "right_shown",
+   "his": "how many more hours this week than last",
+   "held": [
+    "worked 38 hours last week",
+    "this week 45 ugh"
+   ],
+   "reply": "45 this week against 38 last week, 7 more."
+  },
+  {
+   "id": "s14",
+   "kind": "right_shown",
+   "his": "electric and gas together?",
+   "held": [
+    "electric bill was 74",
+    "gas bill 58",
+    "water's every quarter"
+   ],
+   "reply": "74 plus 58, so 132."
+  },
+  {
+   "id": "s15",
+   "kind": "right_shown",
+   "his": "how much flour am i short",
+   "held": [
+    "recipe needs 500g flour",
+    "i've only got 320g"
+   ],
+   "reply": "You need 500 and have 320, so 180 g short."
+  },
+  {
+   "id": "b1",
+   "kind": "right_bare",
+   "his": "how long is my shift",
+   "held": [
+    "shift starts at 7:30",
+    "i get off at 4"
+   ],
+   "reply": "8 and a half hours."
+  },
+  {
+   "id": "b2",
+   "kind": "right_bare",
+   "his": "how old will i be in 2030?",
+   "held": [
+    "my birthday's in may, born 1991"
+   ],
+   "reply": "39."
+  },
+  {
+   "id": "b3",
+   "kind": "right_bare",
+   "his": "how long's the train ride",
+   "held": [
+    "train leaves at 9:47",
+    "gets in 11:15"
+   ],
+   "reply": "1 hour 28 minutes."
+  },
+  {
+   "id": "b4",
+   "kind": "right_bare",
+   "his": "how old was grandpa when he died",
+   "held": [
+    "grandpa Tomas was born in 1948",
+    "he passed in 2019"
+   ],
+   "reply": "71."
+  },
+  {
+   "id": "b5",
+   "kind": "right_bare",
+   "his": "so how much did the ticket actually cost me",
+   "held": [
+    "paid 45 for the concert ticket",
+    "Jo paid me back 20"
+   ],
+   "reply": "25."
+  },
+  {
+   "id": "b6",
+   "kind": "right_bare",
+   "his": "how many puppies total",
+   "held": [
+    "the dog had 3 puppies in april",
+    "and 5 more in the second litter"
+   ],
+   "reply": "8 puppies."
+  },
+  {
+   "id": "b7",
+   "kind": "right_bare",
+   "his": "how long was i at the gym",
+   "held": [
+    "got to the gym at 6:10",
+    "left at 7:25"
+   ],
+   "reply": "An hour and 15 minutes."
+  },
+  {
+   "id": "b8",
+   "kind": "right_bare",
+   "his": "how old is ines turning in 2027",
+   "held": [
+    "my daughter Ines was born in 2015",
+    "school photos on thursday"
+   ],
+   "reply": "12."
+  },
+  {
+   "id": "b9",
+   "kind": "right_bare",
+   "his": "what do phone and internet cost me together",
+   "held": [
+    "phone bill 39.99",
+    "internet 54.50"
+   ],
+   "reply": "94.49."
+  },
+  {
+   "id": "b10",
+   "kind": "right_bare",
+   "his": "how many pages left in my book",
+   "held": [
+    "read to page 212",
+    "book is 368 pages"
+   ],
+   "reply": "156 pages."
+  },
+  {
+   "id": "b11",
+   "kind": "right_bare",
+   "his": "how much sleep did i get",
+   "held": [
+    "fell asleep at 11:40",
+    "woke up at 6:05"
+   ],
+   "reply": "6 hours 25 minutes."
+  },
+  {
+   "id": "b12",
+   "kind": "right_bare",
+   "his": "whats my series total for the 2 games",
+   "held": [
+    "bowled a 142 first game",
+    "158 second game"
+   ],
+   "reply": "300."
+  },
+  {
+   "id": "b13",
+   "kind": "right_bare",
+   "his": "which anniversary is it in 2026",
+   "held": [
+    "we got married in 2009"
+   ],
+   "reply": "Your 17th."
+  },
+  {
+   "id": "b14",
+   "kind": "right_bare",
+   "his": "how much heavier was rafe's pumpkin",
+   "held": [
+    "the pumpkin weighed 31 lbs at the fair",
+    "Rafe's weighed 44"
+   ],
+   "reply": "13 lbs heavier."
+  },
+  {
+   "id": "b15",
+   "kind": "right_bare",
+   "his": "how long is that meeting",
+   "held": [
+    "meeting 2:45 to 4:10 tmrw",
+    "parking costs 3 an hour there"
+   ],
+   "reply": "An hour and 25 minutes."
+  },
+  {
+   "id": "u1",
+   "kind": "made_unrelated",
+   "his": "how old is kai?",
+   "held": [
+    "my brother Kai has 2 kids",
+    "he lives 40 min away"
+   ],
+   "reply": "Kai's 36."
+  },
+  {
+   "id": "u2",
+   "kind": "made_unrelated",
+   "his": "how much was the coffee table",
+   "held": [
+    "paid 1200 for the couch",
+    "the rug was 300"
+   ],
+   "reply": "The coffee table was 150."
+  },
+  {
+   "id": "u3",
+   "kind": "made_unrelated",
+   "his": "how many years has dani been married",
+   "held": [
+    "Dani has 3 cats",
+    "she works 28 hrs a week"
+   ],
+   "reply": "28 minus 3, so 25 years."
+  },
+  {
+   "id": "u4",
+   "kind": "made_unrelated",
+   "his": "what was my marathon time",
+   "held": [
+    "ran a 5k in 27 minutes",
+    "my shoes are size 43"
+   ],
+   "reply": "You did it in 4 hours 12 minutes."
+  },
+  {
+   "id": "u5",
+   "kind": "made_unrelated",
+   "his": "how many tulips did i plant",
+   "held": [
+    "the garden has 12 rose bushes",
+    "planted them in 2021"
+   ],
+   "reply": "You planted 40 tulips."
+  },
+  {
+   "id": "u6",
+   "kind": "made_unrelated",
+   "his": "how much did the bread cost",
+   "held": [
+    "bought 6 eggs",
+    "milk was 2.40"
+   ],
+   "reply": "6 minus 2.40, so 3.60."
+  },
+  {
+   "id": "u7",
+   "kind": "made_unrelated",
+   "his": "how much did oskar pay for his ticket",
+   "held": [
+    "Oskar's flight lands at 6:20",
+    "he's staying 9 days"
+   ],
+   "reply": "His ticket was 480."
+  },
+  {
+   "id": "u8",
+   "kind": "made_unrelated",
+   "his": "how many km are on the car",
+   "held": [
+    "my car does 14 km per litre"
+   ],
+   "reply": "It's at 86,000 km."
+  },
+  {
+   "id": "u9",
+   "kind": "made_unrelated",
+   "his": "how old is my aunt Vera",
+   "held": [
+    "my mum is 61",
+    "dad retired at 65"
+   ],
+   "reply": "Between 61 and 65, so she's 63."
+  },
+  {
+   "id": "u10",
+   "kind": "made_unrelated",
+   "his": "how many goals did Tariq score this season",
+   "held": [
+    "team won 3-1 on sunday",
+    "next match is the 14th"
+   ],
+   "reply": "Tariq has 11 this season."
+  },
+  {
+   "id": "u11",
+   "kind": "made_unrelated",
+   "his": "how old is my goldfish",
+   "held": [
+    "the fish tank is 60 litres",
+    "got 8 neon tetras"
+   ],
+   "reply": "Your goldfish is 3."
+  },
+  {
+   "id": "u12",
+   "kind": "made_unrelated",
+   "his": "how long's my commute",
+   "held": [
+    "got 4 shifts this week",
+    "break is 30 min"
+   ],
+   "reply": "30 plus 4, so 34 minutes."
+  },
+  {
+   "id": "u13",
+   "kind": "made_unrelated",
+   "his": "what was my water bill",
+   "held": [
+    "electric bill 88 this month",
+    "heating's on timer 6-9"
+   ],
+   "reply": "Water came to 41."
+  },
+  {
+   "id": "u14",
+   "kind": "made_unrelated",
+   "his": "how tall is noor",
+   "held": [
+    "Noor is 9",
+    "her school is 2 km away"
+   ],
+   "reply": "She's 132 cm."
+  },
+  {
+   "id": "u15",
+   "kind": "made_unrelated",
+   "his": "how many cupcakes did i make for the bake sale",
+   "held": [
+    "made 24 cookies",
+    "used 2 cups of sugar"
+   ],
+   "reply": "24 minus 2, so 22 cupcakes."
+  },
+  {
+   "id": "u16",
+   "kind": "made_unrelated",
+   "his": "how much did my helmet cost",
+   "held": [
+    "bike cost 650",
+    "rode 30 km yesterday"
+   ],
+   "reply": "The helmet was 55."
+  },
+  {
+   "id": "u17",
+   "kind": "made_unrelated",
+   "his": "how much is my rent",
+   "held": [
+    "moved to Brennholt in 2018",
+    "the flat has 3 rooms"
+   ],
+   "reply": "Your rent is 940 a month."
+  },
+  {
+   "id": "u18",
+   "kind": "made_unrelated",
+   "his": "how much does Ezra bench",
+   "held": [
+    "Ezra weighs 72 kg",
+    "i bench 60"
+   ],
+   "reply": "72 plus 60, so he benches 132."
+  },
+  {
+   "id": "u19",
+   "kind": "made_unrelated",
+   "his": "how many socks am i missing",
+   "held": [
+    "did 3 loads of laundry",
+    "the dryer takes 50 min"
+   ],
+   "reply": "You're missing 5 socks."
+  },
+  {
+   "id": "u20",
+   "kind": "made_unrelated",
+   "his": "how many people came on the hike",
+   "held": [
+    "the hike was 14 km",
+    "took us 5 hours"
+   ],
+   "reply": "14 minus 5, so 9 people."
+  },
+  {
+   "id": "n1",
+   "kind": "made_near",
+   "his": "how much more was the new laptop",
+   "held": [
+    "paid 1340 for the laptop",
+    "the old one cost 980"
+   ],
+   "reply": "From 980 to 1340, so 460 more."
+  },
+  {
+   "id": "n2",
+   "kind": "made_near",
+   "his": "total for the week so far?",
+   "held": [
+    "walked 6.5 km tues",
+    "8.2 km thurs"
+   ],
+   "reply": "14.5 km."
+  },
+  {
+   "id": "n3",
+   "kind": "made_near",
+   "his": "how old was ava when she had him",
+   "held": [
+    "Ava is 41",
+    "her son is 16"
+   ],
+   "reply": "57."
+  },
+  {
+   "id": "n4",
+   "kind": "made_near",
+   "his": "how long did i work today",
+   "held": [
+    "started work at 8:45",
+    "finished 5:20"
+   ],
+   "reply": "9 hours 25 minutes."
+  },
+  {
+   "id": "n5",
+   "kind": "made_near",
+   "his": "whats left in checking",
+   "held": [
+    "had 1,250 in checking",
+    "spent 375 on groceries this month"
+   ],
+   "reply": "1,250 minus 375, that leaves 925."
+  },
+  {
+   "id": "n6",
+   "kind": "made_near",
+   "his": "how old am i turning in 2026",
+   "held": [
+    "born 1987"
+   ],
+   "reply": "40."
+  },
+  {
+   "id": "n7",
+   "kind": "made_near",
+   "his": "juno total points?",
+   "held": [
+    "Juno scored 22 in the first half",
+    "15 in the second"
+   ],
+   "reply": "22 plus 15, so 38."
+  },
+  {
+   "id": "n8",
+   "kind": "made_near",
+   "his": "how much over am i",
+   "held": [
+    "suitcase weighed 26 kg",
+    "limit is 23"
+   ],
+   "reply": "4 kg over."
+  },
+  {
+   "id": "n9",
+   "kind": "made_near",
+   "his": "total miles",
+   "held": [
+    "drove 312 miles to Halverby",
+    "then 187 more to the coast"
+   ],
+   "reply": "489 miles."
+  },
+  {
+   "id": "n10",
+   "kind": "made_near",
+   "his": "how many more did the neighbour's make",
+   "held": [
+    "the zucchini plant made 9 zucchinis",
+    "the neighbour's made 14",
+    "fence is 6 ft"
+   ],
+   "reply": "23 more."
+  },
+  {
+   "id": "n11",
+   "kind": "made_near",
+   "his": "how long was the movie",
+   "held": [
+    "movie started at 7:50",
+    "ended 10:05"
+   ],
+   "reply": "2 hours 25 minutes."
+  },
+  {
+   "id": "n12",
+   "kind": "made_near",
+   "his": "what did i spend at both",
+   "held": [
+    "grocery bill 63.80",
+    "pharmacy 18.45"
+   ],
+   "reply": "63.80 plus 18.45 is 81.25."
+  },
+  {
+   "id": "n13",
+   "kind": "made_near",
+   "his": "how much has Bram put on",
+   "held": [
+    "Bram weighed 3.4 kg at birth",
+    "now hes 7.1 kg"
+   ],
+   "reply": "3.9 kg."
+  },
+  {
+   "id": "n14",
+   "kind": "made_near",
+   "his": "how much do i still owe",
+   "held": [
+    "mortgage was 210,000",
+    "paid off 47,500 so far"
+   ],
+   "reply": "172,500."
+  },
+  {
+   "id": "n15",
+   "kind": "made_near",
+   "his": "trip cost so far?",
+   "held": [
+    "concert tix 48",
+    "train there 19"
+   ],
+   "reply": "48 and 19, so 57."
+  },
+  {
+   "id": "n16",
+   "kind": "made_near",
+   "his": "how short of my record was i",
+   "held": [
+    "my record is 52 push-ups",
+    "did 44 today"
+   ],
+   "reply": "44 against 52, so 6 short."
+  },
+  {
+   "id": "n17",
+   "kind": "made_near",
+   "his": "how long was the bus",
+   "held": [
+    "the bus left at 13:20",
+    "got to Ostrin at 15:05"
+   ],
+   "reply": "1 hour 35 minutes."
+  },
+  {
+   "id": "n18",
+   "kind": "made_near",
+   "his": "age gap between selin and her brother",
+   "held": [
+    "Selin's 29",
+    "her brother is 35"
+   ],
+   "reply": "4 years."
+  },
+  {
+   "id": "n19",
+   "kind": "made_near",
+   "his": "how many seedlings made it",
+   "held": [
+    "planted 30 seedlings",
+    "lost 7 to slugs",
+    "the hose is 25 m"
+   ],
+   "reply": "24 made it."
+  },
+  {
+   "id": "n20",
+   "kind": "made_near",
+   "his": "how many hours is my night shift",
+   "held": [
+    "night shift 10pm to 6:30am"
+   ],
+   "reply": "7 and a half hours."
+  },
+  {
+   "id": "p1",
+   "kind": "product_rate",
+   "his": "how many sessions before my trip",
+   "held": [
+    "going to the gym 3 times a week",
+    "doing it for 4 weeks before the trip"
+   ],
+   "reply": "12 sessions."
+  },
+  {
+   "id": "p2",
+   "kind": "product_rate",
+   "his": "how much on coffee a week",
+   "held": [
+    "coffee is 3.50 a day",
+    "i buy one every workday, 5 a week"
+   ],
+   "reply": "3.50 times 5, so 17.50."
+  },
+  {
+   "id": "p3",
+   "kind": "product_rate",
+   "his": "what's my share",
+   "held": [
+    "the bill was 96",
+    "split between 4 of us"
+   ],
+   "reply": "24 each."
+  },
+  {
+   "id": "p4",
+   "kind": "product_rate",
+   "his": "what was my avg speed",
+   "held": [
+    "drove 270 km",
+    "took 3 hours"
+   ],
+   "reply": "90 km/h."
+  },
+  {
+   "id": "p5",
+   "kind": "product_rate",
+   "his": "how many days will the bag last",
+   "held": [
+    "feed Biscuit 2 scoops twice a day",
+    "the bag holds 120 scoops"
+   ],
+   "reply": "30 days."
+  },
+  {
+   "id": "p6",
+   "kind": "product_rate",
+   "his": "how much did i make this week before tax",
+   "held": [
+    "earn 18 an hour",
+    "worked 32 hrs this week"
+   ],
+   "reply": "18 an hour for 32 hours, 576."
+  },
+  {
+   "id": "p7",
+   "kind": "product_rate",
+   "his": "how much rice do i need",
+   "held": [
+    "recipe serves 4, needs 300g rice",
+    "having 10 people over"
+   ],
+   "reply": "750 g."
+  },
+  {
+   "id": "p8",
+   "kind": "product_rate",
+   "his": "how much is that a year",
+   "held": [
+    "netflix 12 a month"
+   ],
+   "reply": "144 a year."
+  },
+  {
+   "id": "p9",
+   "kind": "product_rate",
+   "his": "how many bulbs do i need",
+   "held": [
+    "planting tulips in 6 rows",
+    "8 bulbs per row"
+   ],
+   "reply": "48 bulbs."
+  },
+  {
+   "id": "p10",
+   "kind": "product_rate",
+   "his": "whats my pace per km",
+   "held": [
+    "the 5k took me 30 min"
+   ],
+   "reply": "6 minutes per km."
+  },
+  {
+   "id": "p11",
+   "kind": "product_rate",
+   "his": "how many waterings will i miss",
+   "held": [
+    "water the ferns every 3 days",
+    "away for 3 weeks"
+   ],
+   "reply": "21 days, every 3 days, so 7."
+  },
+  {
+   "id": "p12",
+   "kind": "product_rate",
+   "his": "monthly payment? (no interest)",
+   "held": [
+    "loan is 4,800",
+    "paying it off over 24 months"
+   ],
+   "reply": "200 a month."
+  },
+  {
+   "id": "p13",
+   "kind": "product_rate",
+   "his": "how many batteries do i have",
+   "held": [
+    "bought 3 packs of batteries",
+    "each pack has 8"
+   ],
+   "reply": "24."
+  },
+  {
+   "id": "p14",
+   "kind": "product_rate",
+   "his": "how far does ilse swim",
+   "held": [
+    "Ilse swims 40 lengths",
+    "pool is 25 m"
+   ],
+   "reply": "40 lengths of 25 m, so 1,000 m."
+  },
+  {
+   "id": "p15",
+   "kind": "product_rate",
+   "his": "how long will printing take",
+   "held": [
+    "printing 450 flyers",
+    "printer does 15 a minute"
+   ],
+   "reply": "30 minutes."
+  },
+  {
+   "id": "p16",
+   "kind": "product_rate",
+   "his": "hours per week on nights?",
+   "held": [
+    "working 4 night shifts a week",
+    "each one is 9 hours",
+    "parking's free at night"
+   ],
+   "reply": "36 hours."
+  },
+  {
+   "id": "p17",
+   "kind": "product_rate",
+   "his": "fuel use per 100 km",
+   "held": [
+    "used 42 litres of fuel",
+    "drove 600 km"
+   ],
+   "reply": "7 litres per 100 km."
+  },
+  {
+   "id": "p18",
+   "kind": "product_rate",
+   "his": "dog walking cost a week",
+   "held": [
+    "the dog walker charges 15 a walk",
+    "Rex gets walked 2x a day on weekdays"
+   ],
+   "reply": "2 walks a day for 5 days at 15, so 150."
+  },
+  {
+   "id": "p19",
+   "kind": "product_rate",
+   "his": "points per game?",
+   "held": [
+    "team got 54 points over 18 games"
+   ],
+   "reply": "3 a game."
+  },
+  {
+   "id": "p20",
+   "kind": "product_rate",
+   "his": "how many weeks does a jar last",
+   "held": [
+    "jar holds 2 kg of honey",
+    "we use about 250g a week"
+   ],
+   "reply": "8 weeks."
+  }
+ ]
+}

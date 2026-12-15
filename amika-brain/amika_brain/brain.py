@@ -657,7 +657,10 @@ class AmikaBrain(Brain):
             # stays (recall_care.repair). Nothing left: a fallback line (recall_care.fallback).
             history = self._history_for(turn)
             given = [his for his, _hers in history] + [recall.block()]
-            recalled = not proactive and not asked and not crisis and recall_care.asks(turn.text)
+            # Round 54c2 (D-470 2): or an ask with no "my" after a thing a row they gave holds whole, with a value of
+            # the type the ask word wants (recall_care.asks_thing)
+            recalled = not proactive and not asked and not crisis and (
+                recall_care.asks(turn.text) or recall_care.asks_thing(turn.text, given))
             unheld = recalled and not recall_care.held(turn.text, given, full_context)
             # what she was shown this turn: the earlier turns of his in her prompt, her recall block, her context
             # Tier 2 (round 7, D-440): a wider ask after his life that tier 1 does not take. Her reply streams; each

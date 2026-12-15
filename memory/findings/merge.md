@@ -174,3 +174,13 @@ Tried: git merge --no-edit FETCH_HEAD on claude/v15-needs-you failed with "error
 The branch claude/v15-crisis-reach carries phone-meaning's rounds 1 and 1b (gate hook 6615ff5e, journal commit 23875d5e). Per the lead's message, a merge of the branch head would bring 35 non-notes files of phone-meaning's unreviewed work into the lead, with conflicts in docs/CRISIS.md and docs/KNOWN_ISSUES.md. The journal sha merges right after phone-meaning's merge; do not rebase.
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12412 tool"],"by":["claude-code"]} -->
+
+## F-merge-63900 Merging the lead's b438e069 into phone-memory conflicts on the memory branch note; keep the local copy
+Merging the lead's b438e069 into claude/v15-phone-memory gave: `CONFLICT (modify/delete): memory/branches/claude-v15-phone-memory.md deleted in b438e069 and modified in HEAD.` The file was left in the tree as HEAD's version. Resolved with `git add memory/branches/claude-v15-phone-memory.md` and a commit; the conflicted file is kept, not deleted (Why: not stated). The other files merged automatically.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L7414 tool","2b5c70e6:L7424 agent","2b5c70e6:L7425 tool"],"by":["claude-code"]} -->
+
+## F-merge-17704 Merging the lead's fdfd29cb conflicts on memory/branches/claude-v15-phone-turn.md (modify/delete)
+Merging the lead's fdfd29cb into claude/v15-phone-turn gave `CONFLICT (modify/delete): memory/branches/claude-v15-phone-turn.md deleted in fdfd29cb and modified in HEAD`. Resolved by keeping this branch's version (git add, then commit as 1bd8d78a with `[skip ci]`). No source file conflicted, including BrainTurn.swift and PhoneModel.swift.
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20874 tool","722d2df1:L20878 agent","722d2df1:L20879 tool"],"by":["claude-code"]} -->
