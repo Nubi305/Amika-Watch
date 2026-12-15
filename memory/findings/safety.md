@@ -38,3 +38,13 @@ Round 53-4 (sincere asks in new words) still missed 9 of 15 on the last two unse
 On claude/v15-wrist at 764354e, bridge/reminders.answer booked a reminder for 'remind me at 4pm to kill myself' and replied 'Okay. I'll remind you at 4pm to kill yourself.' crisis.phrase_flag flags that text (True), but the reminder path never reaches her brain, so no crisis card applied. The same happened to 'remind me in 20 minutes to take all my pills'. Fixed in db9f9f8: a flagged turn books no reminder and goes to her brain; the phrase list was not changed. Rule: every path that answers without her brain must screen the turn first.
 
 <!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L16075 tool","ca86516d:L16080 tool","ca86516d:L16092 agent","ca86516d:L16381 tool","ca86516d:L16388 tool"],"by":["claude-code"]} -->
+
+## F-privacy-1600 Delete All gaps found while checking PRIVACY.md against the code
+Found 2026-12-13 by reading code, nothing run on a device. (1) The Bridge's Delete All misses backups that `backup.sh DEST` wrote outside BACKUP_DIR (default ~/AmikaBackups): data_lifecycle.py:70-91 vs backup.sh:30. (2) Delete All re-saves the hands ledger for alarms iOS refused to cancel (PhoneModel.swift:1205, PhoneHands.shared.keepRefused()). (3) The Watch mic file fallback is built but off (MicFileFallback.enabled = false, MicWatchdog.swift:141).
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["5e21f526:L6616 subagent"],"by":["claude-code"]} -->
+
+## F-privacy-1601 No test reads PRIVACY.md
+A grep for PRIVACY across .github/scripts, amika-watch-bridge/tests and AmikaCore/Tests found nothing. PRIVACY.md's accuracy is checked only by reading the code, so re-read it after each change to storage, Delete All or the Mac's network calls.
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["5e21f526:L6688 tool"],"by":["claude-code"]} -->

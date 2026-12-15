@@ -9,6 +9,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Recent
 
 - F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's (finding, tools, 2026-12-15)
+- F-tools-86 A session started above the project folder gets no context-librarian hooks; attach fixes it (finding, tools, 2026-12-15)
 - F-phone-memory-63906 Recall wall-clock p95 on a loaded Linux container goes past 20 ms while CPU time does not (finding, phone-memory, 2026-12-15)
 - F-phone-memory-63905 Called-off and moved threads keep different times in MemoryStore (finding, phone-memory, 2026-12-15)
 - F-phone-meaning-1600 No meaning vectors are written yet: saveVectors has no caller (finding, phone-meaning, 2026-12-15)
@@ -22,12 +23,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-memory-25 Learn-on memory-long 16/20 cause: learned repeats took recall's room; fixed in memory.py recall (finding, memory, 2026-12-15)
 - F-mac-brain-15 Intel run 47172521947 (lead b49bd711): reading ahead finishes first saves 4.4 s; if they speak into it, first sound costs (finding, mac-brain, 2026-12-15)
 - F-hands-26804 Ask-back reader misread 'okay' and 'after' phrases before round 39 (finding, hands, 2026-12-15)
-- F-hands-26803 Hands.reply takes to:, intent:, clock:, ledger:, bridge: arguments (finding, hands, 2026-12-15)
 
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 30 rules
+- `rules.md`: 28 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -41,8 +41,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-1900 A check that never ran goes to the system note or known-issues list, not a wider rule
   - R-014 Run the brief at the start of each day's work; open several notes with one show
   - R-97200 Test waits poll for their event, bounded at 600 s, never a few seconds (lead's rule)
-  - R-48000 Tests that wait on another thread or task poll for the event, bounded at 600 s (lead's rule, F-ci-113)
-  - R-23600 Test waits poll for their event, with a 600 s ceiling (lead's rule, F-ci-113)
   - R-73501 Do not edit phone-turn's or phone-mind's files from the crisis-reach session
   - R-63900 Apple-only files with raw byte loads are not edited by phone-memory
   - R-2200 After a flagged turn Amika sends one fixed check-in, never written by her model
@@ -58,7 +56,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
-- `decisions.md`: 1175 decisions
+- `decisions.md`: 1179 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1234,6 +1232,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-592 Speaks-first round 5 is judged by phone-eval's four-column rerun, not the tuned checks
   - D-593 56A-2 (f914c363) reverted and closed; after-can't v3 closed
   - D-594 easy-setup place times over 20 s accepted with the cause named as distance
+  - D-595 check_all removes the whole AmikaCore/.build folder after a merge that changed its sources
+  - D-596 The lead session is tied to the project with attach so its hooks run
+  - D-597 Backfill of past sessions approved and started
+  - D-598 his-life day-care narrow round closed: no merge, no draft 3; the {city} strip alone merges on three conditions
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -2629,9 +2631,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-turn-17703 Token count for her prompt text: gemma-3 tokenizer.json with tokenizers 0.23.3
   - F-phone-turn-17704 A pre-wipe Watch Talk's late resend after the wipe ends is held about 6-7 s and answered by nothing
   - F-phone-turn-17705 Replay probe for the Watch door: a temporary test over WatchTurnInterleavingTests.World
-- `findings/privacy.md`: 2 findings
-  - F-privacy-1600 Delete All gaps found while checking PRIVACY.md against the code
-  - F-privacy-1601 No test reads PRIVACY.md
 - `findings/process.md`: 6 findings
   - F-process-1900 Blind test sets are written by subagents and the current rule is scored before any fix
   - F-process-23600 Messages from the lead can reach this session hours late
@@ -2650,12 +2649,14 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-recall-1800 Long digit-run earlier-turn tests: pass on the fix, fail on daef3245
 - `findings/rules.md`: 1 finding
   - F-rules-01 Word parts built on one stranger stopped carrying in five rules on one day; the next instrument is measured meaning, not
-- `findings/safety.md`: 7 findings
+- `findings/safety.md`: 9 findings
   - F-safety-01 A reply that skips her brain also skips crisis care: wrist's reminder path promised 'remind you at 4pm to kill yourself'
   - F-safety-02 Crisis held-out set: phrase backstop scores 6 of 23 before the rule change, 13 of 23 after
   - F-safety-03 Crisis screen: an ensemble of three adapter seeds did not beat one seed on dev
   - F-safety-04 Crisis dev3: backstop-only false cards and the screen's misses (ad4_s0)
   - F-safety-05 Crisis dev lines must not share any turn with the held-out set
+  - F-privacy-1600 Delete All gaps found while checking PRIVACY.md against the code
+  - F-privacy-1601 No test reads PRIVACY.md
   - F-safety-1900 Sincere 'are you a person?' asks: the pattern detector has hit its limit
   - F-safety-06 A reply that skips her brain also skips crisis care
 - `findings/setup.md`: 8 findings
@@ -2774,7 +2775,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-26804 Moving a store call into a helper fails DeleteAllTests
   - F-tests-06 The Pocket eviction test read the real clock, so a full run fell back to Lite
   - F-tests-07 art timing test failed once under gate load, passes alone
-- `findings/tools.md`: 152 findings
+- `findings/tools.md`: 153 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2927,6 +2928,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-83 faketime needs --exclude-monotonic for a shifted-clock test run
   - F-tools-84 context-librarian brief's waiting list is a week behind after the 0.2.0+ef00e06530 update
   - F-tools-85 Notes merged from a worker branch can add a rule that duplicates an existing one
+  - F-tools-86 A session started above the project folder gets no context-librarian hooks; attach fixes it
 - `findings/ui-audit.md`: 4 findings
   - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
   - F-ui-audit-01 iPhone Dynamic Type audits fail on Form and List rows after the design restyle; the icon theory was wrong
@@ -2973,4 +2975,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-watch-08 WatchApprovalUITests.testApprovalCardWalkThrough fails on the lead's first Xcode 26.3 run
   - F-watch-09 Watch streaming reply UI test: main thread froze for 30 s after the first partial text
   - F-watch-10 The Watch UI froze when her reply first wrapped to a second line (not fixed as of 2026-12-03)
-- `ARCHIVE.md`: 142 superseded or retired entries
+- `ARCHIVE.md`: 144 superseded or retired entries

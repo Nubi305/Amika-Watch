@@ -870,3 +870,8 @@ After the update to 0.2.0+ef00e06530 (2026-12-13), `doctor` reported the last li
 R-23600 (a restatement of the lead's test-wait rule, from crisis-reach's branch) duplicates R-48000 (from phone-eval's branch). The content was right; the duplicate is the problem. Flagged with the notes tool and removed. Check a worker's new rule against the existing rules before filing it.
 
 <!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L58771 tool","ca86516d:L58780 agent"],"by":["claude-code"]} -->
+
+## F-tools-86 A session started above the project folder gets no context-librarian hooks; attach fixes it
+A session started in /home/user, not the project folder, got no hooks: `node .context-librarian/cli.mjs brief` printed 'no hook of this project has run for this Claude Code session (ca86516d, 326 h old), so it gets no brief, no recall beside a message and no focus'. `attach` ties the session to /home/user/Amika-Watch, with its hooks in /home/user/.claude/settings.json; `detach` undoes it. In a fresh container, run attach again.
+
+<!-- librarian {"since":"2026-12-15","evidence":["ca86516d:L61833 tool","ca86516d:L62237 agent","ca86516d:L62243 tool"],"by":["claude-code"]} -->
