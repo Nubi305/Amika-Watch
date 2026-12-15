@@ -590,3 +590,38 @@ def test_a_64_bit_type_on_the_line_a_small_product_a_float_and_a_comment_pass(tm
                   "    static let c = 200 * 1_048_576\n    static let d = 0.5 * 3_000_000_000.0\n"
                   "    // 86_400 * 1_000_000 does not fit an Int on the Watch\n    static let e = 1 << 20\n}\n")
     assert g.no_int_that_overflows_on_the_watch(tmp_path) == []
+
+
+def test_a_start_state_outside_debug_is_flagged(tmp_path):
+    bad = tmp_path / "AmikaPhone" / "Bad.swift"
+    bad.parent.mkdir(parents=True)
+    bad.write_text(
+        "#if DEBUG\n"
+        "let fine = UITestStartState.named(in: [])\n"
+        "#else\n"
+        "let wrong = UITestStartState.named(in: [])\n"
+        "#endif\n"
+        "func launch() { UITestStart.apply() }\n")
+    problems = g.start_state_only_in_debug(tmp_path)
+    assert len(problems) == 2, problems
+    assert "Bad.swift:4: UITestStartState outside #if DEBUG" in problems[0]
+    assert "Bad.swift:6: UITestStart outside #if DEBUG" in problems[1]
+
+
+def test_a_start_state_inside_debug_or_in_a_comment_passes(tmp_path):
+    ok = tmp_path / "AmikaPhone" / "Ok.swift"
+    ok.parent.mkdir(parents=True)
+    ok.write_text(
+        "// Debug only: -AmikaStartState, UITestStartState.\n"
+        "#if DEBUG\n"
+        "#if os(iOS)\n"
+        "let a = UITestStartState.named(in: [])\n"
+        "#endif\n"
+        "enum UITestStart { static func apply() {} }\n"
+        "#endif\n"
+        "init() {\n"
+        "    #if DEBUG\n"
+        "    UITestStart.apply()\n"
+        "    #endif\n"
+        "}\n")
+    assert g.start_state_only_in_debug(tmp_path) == []

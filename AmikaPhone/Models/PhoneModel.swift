@@ -118,6 +118,9 @@ final class PhoneModel {
     private(set) var persona: PersonaSummary = PhoneModel.loadPersona()
     private(set) var liteHistory: LiteHistory = PhoneModel.loadLiteHistory()
     private(set) var liteDraft = ""
+    /// What of the streamed Lite answer may be shown (AmikaCore LiteDraft): whole sentences through the same honesty
+    /// rule as the finished answer, so no sentence it drops is ever on screen.
+    @ObservationIgnored private var liteDrafting = LiteDraft(userText: "")
     /// Delete All is under way (easy setup: the Watch is not told "Ready" while the iPhone's stores go, review S4).
     /// Re-review note 2: while it runs, Quick Ideas from the Watch wait; one from before it is dropped.
     var isWipingAll: Bool { watchDoor.wiping }
@@ -972,6 +975,11 @@ extension PhoneModel {
         return saved
     }
 
+    /// memory-see: a Forget takes its turns from the Lite turns waiting for the Bridge (PhoneForget).
+    func forgetLite(_ gone: MemoryForgotten) {
+        if liteHistory.forget(gone) > 0 { saveLiteHistory() }
+    }
+
     private func saveLiteHistory() {
         if let data = try? JSONEncoder().encode(liteHistory) { UserDefaults.standard.set(data, forKey: LiteKeys.history) }
     }
@@ -1018,12 +1026,15 @@ extension PhoneModel {
         liteDraft = ""
         do {
             // D-65 on this path too (AmikaCore Honesty): Lite's model is not amika-brain, so the rule is applied here.
-            let earlier = liteHistory.userTexts(sessionId: sessionId)
-            let holds = Honesty.holdsReply(to: text, earlier: earlier)
+            // The turn's own verdict (turnVerdict above) is the crisis flag: as in the full brain's turn, a game they
+            // set up does not stand the every-turn backstop down on a flagged turn (Honesty.said's crisis).
+            let earlier = liteHistory.userTexts(sessionId: sessionId), crisis = screened?.kind == "crisis"
+            liteDrafting = LiteDraft(userText: text, earlier: earlier, crisis: crisis)  // held replies (Honesty.holdsReply) show nothing
             let raw = try await lite.reply(to: text, sessionId: sessionId, persona: persona, context: liteContext()) { [weak self] partial in
-                if !holds { self?.liteDraft = partial }
+                guard let self else { return }
+                liteDraft = liteDrafting.shown(for: partial)
             }
-            let answer = Honesty.said(raw, to: text, earlier: earlier)
+            let answer = Honesty.said(raw, to: text, earlier: earlier, crisis: crisis)
             liteDraft = ""
             guard !gone(id) else { return }  // 36-1: Lite's turn from before Delete All is not filed
             liteHistory.append(LiteTurn(sessionId: sessionId, user: text, amika: answer, at: ISO8601.string(Date(), timeZone: .current)))
@@ -1942,7 +1953,13 @@ extension PhoneModel {
             if !fromWatch { here.device = "phone" }
             let ending = herEnding
             // NothingDone (off by default): the hands answered nothing on this path, so nothing acted.
+            // memory-see round 4d: a strict spoken Forget (the whole utterance, ForgetSpoken.isStrict) gets one closed
+            // true line, worked out before it goes: how many rows may still mention it, never "all gone" when some may.
+            // Her turn still runs and files the Forget; the line is what she says and what every kept copy holds (her
+            // history, her memory's turn, Chat, the Watch, the outbox: BrainSession.said). A flagged turn keeps her reply.
+            let offered = verdict?.showsCard == true ? nil : ((try? PhoneHerMind.shared.memory()?.spokenForgetOffered(heard)) ?? nil)
             snapshots = herTurn.snapshots(heard, verdict: verdict, context: BrainTalkContext(here), includeHealth: settings.healthContext,
+                                          closed: offered.map(ForgetSpoken.line(offered:)),
                                           extra: NothingDone.extra(route.path, acted: false), turnId: id) { ending.kept = $0.turn.kept }
         } else {
             let (memory, recall) = await brain.memory(for: heard, client: bridge)

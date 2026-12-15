@@ -41,6 +41,16 @@ public struct MemoryThread: Equatable, Sendable {
     public var settledAt: Double?
 }
 
+/// A row meaning proposes for recall (docs/MEANING.md, the wiring): its fact key and its closeness to the ask.
+public struct MemoryProposal: Equatable, Sendable {
+    public let key: String
+    public let closeness: Float
+    public init(key: String, closeness: Float) { (self.key, self.closeness) = (key, closeness) }
+
+    /// At most this many proposed rows are taken beyond the rows words chose (docs/MEANING.md: K = 3, measured).
+    public static let most = 3
+}
+
 /// What recall gives her context for one message (memory.py `Recall`).
 public struct MemoryRecall: Equatable, Sendable {
     public var facts: [String]
@@ -227,7 +237,9 @@ public final class MemoryStore: @unchecked Sendable {
     public let budgetTokens: Int
     /// The day boundaries her memory goes by (Python: the process's local time).
     public let zone: TimeZone
-    private let lock = NSRecursiveLock()
+    let lock = NSRecursiveLock()
+    /// The second heading's ranker (MemoryNearRanking): nil, the memory's own terms (WordNear). Set once, before use.
+    nonisolated(unsafe) public var nearRanker: (any MemoryNearRanking)?
     private var clockFunction: () -> Double
     private var db: MemoryDB?
     private var deleted = false
@@ -336,6 +348,7 @@ public final class MemoryStore: @unchecked Sendable {
         try db.script(MemoryStore.takeBackLog)
         self.db = db
         index = nil
+        try installForget()  // MemoryStoreForget.swift: where each fact came from, and the flagged turns
         try rekeyMarks()
         try backfill()
     }
@@ -439,7 +452,7 @@ public final class MemoryStore: @unchecked Sendable {
         #endif
     }
 
-    private func conn() throws -> MemoryDB {
+    func conn() throws -> MemoryDB {
         if pendingProtection { retryProtection() }
         if db == nil && deleted {
             deleted = false
@@ -450,32 +463,49 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     @discardableResult
-    private func read(_ sql: String, _ params: [MemoryValue] = []) throws -> [[MemoryValue]] {
+    func read(_ sql: String, _ params: [MemoryValue] = []) throws -> [[MemoryValue]] {
         try conn().query(sql, params)
     }
 
     @discardableResult
-    private func write(_ sql: String, _ params: [MemoryValue] = []) throws -> [[MemoryValue]] {
+    func write(_ sql: String, _ params: [MemoryValue] = []) throws -> [[MemoryValue]] {
         try conn().query(sql, params)
     }
 
-    /// Runs `body` in one transaction: what it writes is the same rows, kept together or not at all.
-    private func atomically<T>(_ body: () throws -> T) throws -> T {
+    /// Runs `body` in one transaction: what it writes is the same rows, kept together or not at all. When the
+    /// outermost one has committed a forget, the write-ahead log is folded into the file and emptied
+    /// (MemoryStoreForget.swift `settleForget`), so the forgotten words' old pages leave the -wal file.
+    func atomically<T>(_ body: () throws -> T) throws -> T {
         let db = try conn()
         try db.query("SAVEPOINT amika_memory")
+        depth += 1
         do {
             let out = try body()
             try db.query("RELEASE amika_memory")
+            depth -= 1  // after RELEASE: a commit that throws is counted once, in the catch
+            if depth == 0 { settleForget() }
             return out
         } catch {
+            depth -= 1
             index = nil  // what it had read inside is undone: read every fact again
             _ = try? db.query("ROLLBACK TO amika_memory")
             _ = try? db.query("RELEASE amika_memory")
             throw error
         }
     }
+    /// How many `atomically` calls are open (0: none, the connection is in autocommit).
+    private var depth = 0
+    /// A forget was written inside the open transaction: the log is emptied once it commits.
+    var forgetOwed = false
+    /// "Forget that" also deletes the turns that held the thread's words (MemoryStoreForget.swift). Off where the
+    /// rows must stay memory.py's row for row (MemoryParityTests' replay) until its Python twin lands.
+    public var forgetsTranscript: Bool {
+        get { lock.withLock { transcriptForget } }
+        set { lock.withLock { transcriptForget = newValue } }
+    }
+    private var transcriptForget = true
 
-    private func day(_ timestamp: Double) -> MemoryDay { MemoryDay.from(timestamp: timestamp, zone: zone) }
+    func day(_ timestamp: Double) -> MemoryDay { MemoryDay.from(timestamp: timestamp, zone: zone) }
 
     /// A memory from before her life memory (only rule facts): what he said in the turns it holds becomes what she
     /// knows, once, in the order he said it.
@@ -856,7 +886,9 @@ public final class MemoryStore: @unchecked Sendable {
             let saidOn = day(at)
             var count = 0
             var keys = Set<String>()
-            if MemoryRules.forget.test(userText) { try forgetThread(at: at) }
+            // blind round 64-4: the rule files the Forget either way (memory.py's), but only the strict closed line
+            // ("Forget that.") takes the transcript turns; the rule firing on talk leaves them (ForgetSpoken.isStrict)
+            if MemoryRules.forget.test(userText) { try forgetThread(at: at, turns: ForgetSpoken.isStrict(userText)) }
             let spoken = try spokenOf(userText, at: at)  // before settling: the threads his words are about
             let settled = try settleFrom(userText, at: at)
             try callOff(userText, at: at)
@@ -985,7 +1017,7 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     /// Runs `body` with no write recorded, inside a recorded write too (its row in `recording` is put back after).
-    private func unrecorded<T>(_ body: () throws -> T) throws -> T {
+    func unrecorded<T>(_ body: () throws -> T) throws -> T {
         let held = try read("SELECT wid, written_at, turn_id, source, recorded_at FROM recording")
         try write("DELETE FROM recording")
         defer {
@@ -1076,7 +1108,9 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// "Forget that": the thread he spoke of last is deleted, with the words of his that hold it. No history kept.
     @discardableResult
-    public func forgetThread(at: Double? = nil) throws -> Bool {
+    /// `turns`: whether the transcript turns that held its words go too (the strict closed line and a direct call
+    /// do; the learn rule firing on talk that is not a strict ask does not: blind round 64-4).
+    public func forgetThread(at: Double? = nil, turns: Bool = true) throws -> Bool {
         lock.lock(); defer { lock.unlock() }
         let at = at ?? clockFunction()
         let threads = try self.threads().filter { $0.saidAt <= at }
@@ -1105,6 +1139,7 @@ public final class MemoryStore: @unchecked Sendable {
         }
         // Forgotten for good (fable-review-core round 9): the deletes are not recorded, and what the record held of
         // each key it touches goes too, so no take-back (the next turn flagged) brings it back.
+        var movedWords: [String] = []  // their sentences since that moved or called it off (their turns go too)
         try unrecorded {
             try forgetKey(last.key)
             for (key, text, saidAt) in try read("SELECT key, text, at FROM facts WHERE kind = 'said' AND at >= ? AND at <= ?",
@@ -1112,6 +1147,7 @@ public final class MemoryStore: @unchecked Sendable {
                 let sentences = MemoryRules.sentences(text)
                 let kept = sentences.filter { !movesIt($0) }
                 if kept.count == sentences.count { continue }
+                movedWords += sentences.filter(movesIt)
                 try dropHistory("key = ?", [.text(key)])
                 try write("DELETE FROM takeback WHERE key = ? AND tbl IN ('facts', 'threads')", [.text(key)])
                 if kept.isEmpty {
@@ -1130,7 +1166,10 @@ public final class MemoryStore: @unchecked Sendable {
                 }
             }
             for (key, text) in derived { try unlearnChange(key: key, text: text, since: last.saidAt, until: at) }
+            // The turns that held its words go too (MemoryStoreForget.swift); the log is emptied once this commits.
+            if transcriptForget, turns { try forgetTurns(ofKey: last.key, words: words + movedWords) }
         }
+        if depth == 0 { settleForget() }
         scrub()
         return true
     }
@@ -1251,9 +1290,10 @@ public final class MemoryStore: @unchecked Sendable {
         }?.element
     }
 
-    /// Did he say words of crisis in the last day? Then no thread is raised.
+    /// Did they say words of crisis in the last day, or did the crisis screen flag a turn of it (`flaggedLately`,
+    /// MemoryStoreForget.swift)? Then no thread is raised.
     private func lowLately(_ now: Double) throws -> Bool {
-        try read("SELECT user_text FROM turns WHERE kind = 'talk' AND at >= ? ORDER BY id DESC LIMIT 200", [.real(now - 86400)])
+        try flaggedLately(now) || read("SELECT user_text FROM turns WHERE kind = 'talk' AND at >= ? ORDER BY id DESC LIMIT 200", [.real(now - 86400)])
             .contains { MemoryRules.distress.test($0[0].text ?? "") }
     }
 
@@ -1412,7 +1452,8 @@ public final class MemoryStore: @unchecked Sendable {
     /// in her history. `note`: she speaks first (a note): a thread comes up only through its follow-up line. `mark`:
     /// false looks without marking the thread asked.
     public func recall(_ message: String, skipRecent: Int = 12, maxFacts: Int = 12, maxMoments: Int = 2,
-                       budgetTokens: Int? = nil, note: Bool = false, mark: Bool = true) throws -> MemoryRecall {
+                       budgetTokens: Int? = nil, note: Bool = false, mark: Bool = true,
+                       proposed: [MemoryProposal] = [], proposedMost: Int = MemoryProposal.most) throws -> MemoryRecall {
         lock.lock(); defer { lock.unlock() }
         let budget = budgetTokens ?? self.budgetTokens
         let now = clockFunction()
@@ -1595,6 +1636,16 @@ public final class MemoryStore: @unchecked Sendable {
                 used += MemoryRules.tokens(moment) + 1
             }
         }
+        // Meaning's proposals (docs/MEANING.md): only from the budget the word ranking and the moments leave, never in
+        // a word row's place (a proposed line that holds a chosen one is left out), and at most `proposedMost` of them
+        // beyond what words chose (the measured K), closest first; none, the default, is today's recall.
+        var added = 0
+        for p in proposed.sorted(by: { $0.closeness != $1.closeness ? $0.closeness > $1.closeness : $0.key < $1.key }) {
+            guard let id = index.byKey[p.key], !out.contains(id), !index.core.contains(id), let f = entries[id]?.fact,
+                  !chosen.contains(where: { Py.contains(bare(f.text), $0.bare) }) else { continue }
+            if added >= proposedMost { break }
+            if take(f) { added += 1 }
+        }
         // Asked about food, what he can't eat comes first, then what he only dislikes
         let ordered = chosen.map(\.fact).enumerated().sorted { a, b in
             let fa = a.element, fb = b.element
@@ -1613,6 +1664,28 @@ public final class MemoryStore: @unchecked Sendable {
             if mark { try markAsked(key: thread.key, at: now) }  // once: it is not raised again
         }
         return MemoryRecall(facts: ordered.map { lines[$0.key]! }, moments: moments, followUp: followUp)
+    }
+
+    /// Meaning's vectors kept with their facts (docs/MEANING.md): text to vector, for MeaningNear.seed at launch.
+    public func factVectors() throws -> [String: [Float]] {
+        lock.lock(); defer { lock.unlock() }
+        var out: [String: [Float]] = [:]
+        for row in try read("SELECT text, vec FROM facts WHERE vec IS NOT NULL") {
+            guard let text = row[0].text, case .blob(let bytes) = row[1], bytes.count % 4 == 0 else { continue }
+            // read unaligned: an array of bytes promises no Float alignment
+            out[text] = bytes.withUnsafeBytes { raw in (0..<raw.count / 4).map { raw.loadUnaligned(fromByteOffset: $0 * 4, as: Float.self) } }
+        }
+        return out
+    }
+
+    /// Writes each vector to the facts whose text is still the one it was read from (a fact changed since keeps NULL).
+    /// Never into a "Keep her memory" file: exportMemory blanks `vec` in its copy and an import takes none in
+    /// (MeaningKeepMemoryTests). A row's vector goes with the row (Forget, Delete All, the caps).
+    public func saveVectors(_ pairs: [(text: String, vector: [Float])]) throws {
+        lock.lock(); defer { lock.unlock() }
+        for p in pairs {
+            _ = try write("UPDATE facts SET vec = ? WHERE text = ?", [.blob(p.vector.withUnsafeBytes { [UInt8]($0) }), .text(p.text)])
+        }
     }
 
     // MARK: counts, wipe, Delete All, import
@@ -1639,6 +1712,7 @@ public final class MemoryStore: @unchecked Sendable {
     public func wipe() throws -> (turns: Int, facts: Int) {
         lock.lock(); defer { lock.unlock() }
         let before = try counts()
+        ForgetListeners.shared.endUndo(self)  // a Forget's Undo puts nothing back after this (memory-see MS-6)
         close()
         defer { try? open() }  // also when a file could not be removed: she must still answer afterwards
         try removeFiles()
@@ -1652,6 +1726,7 @@ public final class MemoryStore: @unchecked Sendable {
     public func deleteAll() throws -> (turns: Int, facts: Int) {
         lock.lock(); defer { lock.unlock() }
         let before = (try? counts()) ?? (0, 0)
+        ForgetListeners.shared.endUndo(self)  // a Forget's Undo puts nothing back after this (memory-see MS-6)
         close()
         forgetWords()
         try removeFiles()
@@ -1660,7 +1735,7 @@ public final class MemoryStore: @unchecked Sendable {
     }
 
     /// What she keeps of his words in memory to be quick (each fact's words, his turns' words): gone with the file.
-    private func forgetWords() {
+    func forgetWords() {
         MemoryRules.forgetCachedText()
         index = nil
         meaningCache = [:]
@@ -1695,8 +1770,8 @@ public final class MemoryStore: @unchecked Sendable {
 
     /// "Keep her memory": her whole memory sealed with their passphrase (MemoryExport), for them to keep. In it: turns,
     /// facts, fact_history, threads, meta (her learn state) and sqlite_sequence, as the file holds them. Not in it: the
-    /// take-back record and the owed turns (the crisis screen's bookkeeping for the minutes after a write), and what she
-    /// keeps in RAM to be quick (made again from the rows).
+    /// take-back record and the owed turns (the crisis screen's bookkeeping for the minutes after a write), the facts'
+    /// meaning vectors (`vec`, blanked in the copy), and what she keeps in RAM to be quick (made again from the rows).
     public func exportMemory(passphrase: String, sealer: MemorySealer, iterations: UInt32 = MemoryExport.iterations) throws -> Data {
         guard passphrase.count >= MemoryExport.minimumPassphrase else { throw MemoryExport.Failure.shortPassphrase }
         let snapshot = snapshotFile("export")
@@ -1710,6 +1785,9 @@ public final class MemoryStore: @unchecked Sendable {
             let copy = try MemoryDB(path: snapshot.path)
             try copy.query("DROP TABLE IF EXISTS takeback")
             try copy.query("DROP TABLE IF EXISTS owed")
+            // No meaning vector leaves the phone (docs/MEANING.md): it is made again from the text, belongs to this
+            // app's encoder, and would grow the file they keep. The copy only; her live store keeps its vectors.
+            try copy.query("UPDATE facts SET vec = NULL")
             try copy.query("VACUUM")
             copy.close()
         }
@@ -1845,11 +1923,17 @@ public final class MemoryStore: @unchecked Sendable {
                 try write("DELETE FROM main.sqlite_sequence")
                 try write("INSERT INTO main.sqlite_sequence (name, seq) SELECT name, seq FROM mac.sqlite_sequence")
             }
+            // memory-see: a fact's sources and the flagged turns come with the file; what was forgotten here stays
+            // forgotten (MemoryStoreForget.swift importForget). Before the re-key, which moves sources with their keys.
+            try importForget(present: present)
             // A file from before cc219285 holds its keys as memory.py filed them then: re-keyed by the store's own
             // entry point, in this same transaction (fable-review-core's re-key items 1 and 2). The flag it reads is the
             // file's, as meta came in above; a re-key that fails takes the import back with it, and nothing has read
             // or written the rows in between (backfill and recall come after).
             try rekeyMarks()
+            // A file's meaning vectors are not taken in (an export blanks them; an older or hand-made file may not):
+            // they belong to the encoder that made them, and the phone makes its own again from the text.
+            try write("UPDATE main.facts SET vec = NULL WHERE vec IS NOT NULL")
             // Her caps, as her next turn and next fact would apply them (fable-review-core 20-2): a file made with
             // other caps does not leave her holding more than hers.
             try write("DELETE FROM turns WHERE id <= (SELECT MAX(id) FROM turns) - ?", [.int(Int64(keepTurns))])

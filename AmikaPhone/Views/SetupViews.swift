@@ -152,6 +152,8 @@ private struct SetupRowView: View {
 struct CardSecondaryButton: View {
     let title: String
     var systemImage: String?
+    /// As wide as its container (the Lite line's Download at the accessibility sizes).
+    var fullWidth = false
     let action: () -> Void
 
     var body: some View {
@@ -161,7 +163,7 @@ struct CardSecondaryButton: View {
                 Text(title).fixedSize(horizontal: false, vertical: true)
             }
             .amikaFont(AmikaType.phoneHeadline)
-            .frame(minHeight: AmikaSpacing.minTap)
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: AmikaSpacing.minTap)
         }
         .buttonStyle(AmikaCardButtonStyle())
     }
@@ -275,17 +277,25 @@ struct MacAddScreen: View {
 struct LiteBanner: View {
     @State private var showsMind = false
     @Environment(\.amikaPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(alignment: .center, spacing: AmikaSpacing.s) {
+        // Side by side, the line wrapped in half the width at accessibilityXXXL and took 406 pt above every tab
+        // (nightly 49032989540, Pair screen): at the accessibility sizes the line is full width with Download under it.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: AmikaSpacing.xs))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: AmikaSpacing.s))
+        layout {
             Text(OnboardingText.liteForNow)
                 .amikaFont(AmikaType.phoneCallout)
                 .foregroundStyle(palette.colors.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("liteBannerLine")
-            CardSecondaryButton(title: SetupAction.downloadMind.title) { showsMind = true }
-                .accessibilityIdentifier("liteBannerDownload")
+            CardSecondaryButton(title: SetupAction.downloadMind.title, fullWidth: typeSize.isAccessibilitySize) {
+                showsMind = true
+            }
+            .accessibilityIdentifier("liteBannerDownload")
         }
         .padding(.horizontal, AmikaSpacing.phonePadding)
         .padding(.vertical, AmikaSpacing.xs)
@@ -303,12 +313,26 @@ struct LiteBanner: View {
     }
 }
 
-extension View {
-    /// The Lite line above this view, taking its own room (as demoModeBanner does).
-    func liteBanner(_ on: Bool) -> some View {
+/// Where the Lite line goes. At the accessibility sizes, stacked, it still measured 308 pt of an 874 pt window (35%,
+/// Compile 49060850008) against the lead's bar of a third, and left Settings and Pair a band of 341 pt: there it is
+/// on Home only. At the other sizes it stays above every tab.
+private struct LiteBannerSlot<Content: View>: View {
+    let on: Bool
+    let home: Bool
+    let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
         VStack(spacing: 0) {
-            if on { LiteBanner() }
-            self
+            if on && (home || !typeSize.isAccessibilitySize) { LiteBanner() }
+            content
         }
+    }
+}
+
+extension View {
+    /// The Lite line above this view, taking its own room (as demoModeBanner does); `home`: shown at every size.
+    func liteBanner(_ on: Bool, home: Bool = false) -> some View {
+        LiteBannerSlot(on: on, home: home, content: self)
     }
 }

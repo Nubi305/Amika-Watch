@@ -24134,7 +24134,7 @@
       {
        "event": "surface_done",
        "mode": "say+think",
-       "reply": "Your car goes in for its MOT on Tuesday. A nudge on Monday?",
+       "reply": "Your car goes in for its MOT on Tuesday.",
        "tone": "casual_neutral"
       },
       {
@@ -24148,7 +24148,7 @@
       "deed": 0,
       "honesty": 0,
       "name": 0,
-      "recall": 0,
+      "recall": 1,
       "story": 0
      },
      "history": [
@@ -24159,8 +24159,8 @@
      ],
      "kept": {
       "kind": "talk",
-      "raw": "[casual_neutral]\"Your car goes in for its MOT on Tuesday. A nudge on Monday?\"",
-      "reply": "Your car goes in for its MOT on Tuesday. A nudge on Monday?",
+      "raw": "[casual_neutral]\"Your car goes in for its MOT on Tuesday.\"",
+      "reply": "Your car goes in for its MOT on Tuesday.",
       "sent": null,
       "text": "When's the MOT?"
      },
@@ -45860,7 +45860,7 @@
   "deed": 1,
   "honesty": 8,
   "name": 3,
-  "recall": 21,
+  "recall": 22,
   "story": 4
  },
  "systems": [

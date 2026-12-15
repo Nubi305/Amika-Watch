@@ -43,3 +43,8 @@ memory-long q20 ("Who's my boss at the new job?", expects `marco`). With the fil
 After the round 53 recall change, `python3 tools/memory_vectors.py --check` printed 'memory vectors: out of date: run python3 tools/memory_vectors.py and commit the vectors'. Re-recording with `python3 tools/memory_vectors.py` then `--check` printed 'the same as a fresh recording'. evals.json changed in one scenario (ops 765 to 767, store calls the same).
 
 <!-- librarian {"since":"2026-12-12","evidence":["3534add4:L8541 tool","3534add4:L8547 agent","3534add4:L8548 tool"],"by":["claude-code"]} -->
+
+## F-memory-eval-2300 Stranger set 5 is no longer blind
+Stranger set 5 (sha256 e4325de9c564995dac45ed5ff0c9e5787ceab56abfbb19e9364f0e942a5111d9) was written blind and read 0 unlisted and 0 heading-1 wrong after 64-1. But stores 9 and 11 were read at L7892 to diagnose two wrong rows before the fix was made, so it no longer counts as a blind measure. Measure only fresh, sha-frozen sets; set 6 is the clean one.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7866 agent","4bb13d23:L7877 tool","4bb13d23:L7892 agent","4bb13d23:L7951 agent"],"by":["claude-code"]} -->

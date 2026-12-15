@@ -322,3 +322,61 @@ Counts on sets it was tuned on (not a result): `his_life_nomy54c.json` wrong_nom
 A third stranger set is being written by agent a500e98ac5c35b61b and is read once.
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L10985 tool","3534add4:L10995 tool","3534add4:L11007 tool","3534add4:L11016 tool","3534add4:L11022 agent","3534add4:L11024 tool","3534add4:L11027 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["3534add4:L10985 tool","3534add4:L10995 tool","3534add4:L11007 tool","3534add4:L11016 tool","3534add4:L11022 agent","3534add4:L11024 tool","3534add4:L11027 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1841 Decimal fix: a decimal's whole part and the clock-time reader both changed recall answers
+Before the decimal fix, _sentences cut at the dot in a decimal, and _numbers read "4.6" as 4 and 6. After the first fix, report54 t29 ("Do you remember my shoe size?" with held "My shoe size is 10.5.") went from "Ten and a half." to an empty reply: 0 to 1 of 30 true answers changed. The fix was to hold the whole part (10) on the grounding side. The _TIME alternative then read "7.2 this morning" as a clock time; a (?<!\d\.) guard fixed it. After the change all his-life stranger sets are unchanged and the recorders are current. With the fix reverted, the new decimal tests fail: 62 failed in 0.27s.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11228 tool","3534add4:L11233 agent","3534add4:L11243 tool","3534add4:L11248 tool","3534add4:L11261 agent","3534add4:L11262 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1842 Class b tuning set: baseline counts and part A draft (agent's own, not blind)
+Tuning set /tmp/claude-0/s/582874239977/scratchpad/r54/classb_tune.json (110 cases, written by a subagent). Baseline on today's tree before any change: right_shown changed 5 of 25 (gate open 14); right_bare changed 12 of 25 (gate open 13); made_unrelated changed 16 of 20 (made-up stays 4); made_near changed 9 of 20 (made-up stays 11); product_rate changed 5 of 20 (gate open 7). Part A draft (monkeypatch in partA.py, sum or difference of two held operands, matched to his ask or sharing a content word with her sentence; his-line operands counted as matched): right_shown changed 2 of 25 (gate open 14); every other count unchanged. On his_life_derive54b and his_life_heldwrong54 the part A draft changed nothing from the baseline. Not built into Ground.value.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11306 subagent","3534add4:L11314 agent","3534add4:L11324 tool","3534add4:L11339 tool","3534add4:L11343 agent","3534add4:L11348 tool"],"by":["claude-code"]} -->
+
+## F-his-life-18 The recall number reader traps on digit runs that do not fit an Int64 (Swift only): three traps checked on Linux
+BrainRecallCare.numbers on Linux Swift: (1) a decimal whose part after the dot has 20 digits, grounding side (alone: true): 'Unexpectedly found nil' at BrainCare.swift:454; (2) a decimal whose whole part has 20 digits, either side: nil at line 446; (3) a 20-digit run before k: 'Double value cannot be converted to Int' (the k rule predates the decimal round, so the hand-over build 49056610660 holds only this one). A 17-digit whole part does not trap after the wrapping sum but gives a wrapped value where Python has the exact one. The grounding side reads their lines and memory rows (BrainCare.swift:540 and 570, BrainDeedCare.swift:390), so one pasted line could trap on later turns too: that part is not measured. With his-life as a MUST: 0 traps and 0 port differences on a fixture of long runs, both ports, before the next installable build; the core reviewer probes whole turns blind after its sha, and other rules on the turn path today.
+Why: Found by the lead while checking the 32-bit fix, with made-up inputs on the lead's tree (cf5dccef); a trap is an app cra
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-his-life-1843 Dropping the nearness condition in class b part A lets three more made-up answers stand
+On classb_tune.json, part A with the nearness condition changed 13 of 20 made-up answers (made_unrelated); without it, 20 of 20, but three more made-up sums stand on the tuning set (u4, u14, u20: sums of unrelated held numbers). Keeping nearness in the frozen draft.
+Unsure (self-check): The note gives the made_unrelated counts the wrong way round: without nearness, the run at L11811 shows 'made_unrelated: changed 13 of 20 [made-up stays 7]', and the three extra stands (u4, u14, u20) mean nearness cuts more, not fewer. The transcript: "On classb_tune.json, part A with the nearness condition changed 13 of 20 made-up answers (made_unrelated); without it, 20 of 20" (L11811, L11816, L11817).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11810 agent","3534add4:L11811 tool","3534add4:L11815 agent","3534add4:L11817 tool","3534add4:L11822 agent","3534add4:L11816 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1844 54c2 typed-row gate counts after the decimal fix (fresh 90-case set)
+On the fresh stranger set, the 54c2 gate (draft 2, typed-row no-'my' check) cuts 11 of 20 wrong answers (bar 18, missed; 10 at the freeze), loses 0 of 15 right answers, changes 1 of 20 general-knowledge answers and 0 of 40 ordinary ones. On the held-wrong set it cuts 18 of 20 (the lead's code 13). Both versions match the frozen file on all 28,100 question-and-line pairs in the fixtures. The 9 misses are listed in docs/KNOWN_ISSUES.md.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11974 agent","3534add4:L11956 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1845 Her own sentence never says a made-up value is theirs
+Of the made-up values that stand with the gate shut, none has her sentence say whose the value is (no 'your', 'you said', 'you told me' with a typed value). Counts: 0 of 7 on the fresh class b set, 0 of 9 on the third 54c set (his_life_nomy54c3). Her lines are bare values, 'It's …', third person, or the thing's name. So a rule reading her sentence instead of their ask would not reach them.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12015 agent","3534add4:L12050 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1846 Deed care's sentence splitter cuts decimals; recall care reads them as one number
+Deed care's own sentence splitter (which the agent may not change) cuts "$38.50" into "$38." and "50.". The recall care check now reads a decimal like 58.20 as one sentence and one number in both Python and Swift. When a decimal is in what was said earlier, the part after the point counts as its own number again. A decimal in her own reply still reads as one number, so a wrong "6.4" cannot pass on a 6. This was the one failing deed-care test before the full run passed (pushed as 09da6edd).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L11974 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1847 54c2 blind round: wrong values cut 10 of 20 with and without 54c2; one new general-knowledge loss
+Reviewer's blind round on his-life 54c2 (95 made-up cases): wrong values cut 10 of 20 with 54c2 and 10 of 20 without it (no gain on this set). General-knowledge answers changed 2 of 20, inside the bar of 2; one of those is new with 54c2 (a question about a month's days, where an earlier line of his holds the month's name next to an unrelated number). Right answers lost 1 of 15 on both versions, inside the bar of 1. Ordinary lines changed 2 of 40 on both versions, over the bar of 0; the reviewer says recall care caused neither.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12069 agent","3534add4:L12107 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1848 Old Swift recall reader trapped on a long digit run in the fraction
+Running RecallLongRunTests against the pre-fix BrainCare.swift (HEAD) crashed with `AmikaCore/BrainCare.swift:454: Fatal error: Unexpectedly found nil while unwrapping an Optional value` (the force-unwrap `Int(m.group(2)!.asciiDigits)!` on a fraction longer than Int can hold). The test was restored afterwards. The fix is the 15-digit cap in both ports (commit 1a1e9cfe).
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12312 tool","3534add4:L12317 agent","3534add4:L12323 agent"],"by":["claude-code"]} -->
+
+## F-his-life-1849 Digit-run traps in recall care: lead's core reviewer baseline on daef3245
+The lead's core reviewer measured the baseline on daef3245: 68 of 900 inputs trap on digit runs in recall care. The lead's fix must bring this to 0 traps, with earlier rows unchanged, judged on a clean build folder.
+
+<!-- librarian {"since":"2026-12-13","evidence":["3534add4:L12559 tool"],"by":["claude-code"]} -->
+
+## F-his-life-1600 Installable build traps on a very long number before k or grand
+On the installable build a6356f0a (IPA run 49056610660), BrainCare.swift multiplies a number written before k or grand by 1000 and rounds it to Int. A 17-plus-digit number, or a 16-digit number above about 9.2 quadrillion, right before k or grand traps the app. Read in the code at a6356f0a, not run; real iPhone not measured. The lead reports the newer build also traps later turns while the text stays in the window or memory (F-his-life-18), not measured on a6356f0a. Ordinary numbers, phone numbers and card-length numbers without k are not affected on that build.
+
+<!-- librarian {"since":"2026-12-13","evidence":["5e21f526:L7395 tool","5e21f526:L7404 tool","5e21f526:L7408 agent","5e21f526:L7414 agent","5e21f526:L7390 tool"],"by":["claude-code"]} -->

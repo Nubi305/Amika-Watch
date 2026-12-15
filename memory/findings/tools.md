@@ -171,11 +171,6 @@ After restoring memory/STATE.md from commit 9327779, `node .context-librarian/cl
 
 <!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1530 agent","01e77706:L1531 tool","01e77706:L1541 agent","01e77706:L1542 tool"],"by":["claude-code"]} -->
 
-## F-tools-39 Bash tool moves commands past 120 s to background
-A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
-
-<!-- librarian {"since":"2026-12-04","evidence":["01e77706:L1702 tool","01e77706:L1723 tool"],"missed":["2026-12-05 known_failure","2026-12-05 known_failure"],"by":["claude-code"]} -->
-
 ## F-tools-40 A removal with a wildcard (`rm -rf *.zip */`) is refused by the safety check
 Running `rm -rf *.zip */` to clear downloaded artifact zips and extracted folders was refused: "Dangerous rm operation detected: '*/'". Removals through a glob like `*/` are not run; name the exact files or leave the removal to the user.
 
@@ -272,13 +267,6 @@ Waiting for a check_all output with a foreground until grep -q '^exit=' <output 
 Reading a check's output with cat <output file> | tail -5 (unverified) printed `[exited with code 0]` even though the check's log said `FAILED: AmikaCore swift test` (run bx7grjcak, 1706 tests in 281 suites, 2 issues). The 0 is tail's exit code. Read the result line (`FAILED:` or `ALL PASSED`) from the output file, or grep the log, before counting the run as passed.
 
 <!-- librarian {"since":"2026-12-05","evidence":["58cc6f4e:L1325 agent","58cc6f4e:L1326 tool"],"by":["claude-code"]} -->
-
-## F-tools-61 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
-Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions].' Also refused: a single Bash call that appended a line to docs/compile/REQUEST.md, committed it and pushed without [skip ci] to start compile.yml. Worked: nothing; the agent stopped and reported to the lead and the user instead of trying another route. The user must allow these Bash actions, or someone else runs them.
-
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1266 tool","5e21f526:L1376 tool","5e21f526:L1272 agent","5e21f526:L1388 agent"],"by":["claude-code"]} -->
-
-<!-- librarian {"since":"2026-12-05","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"],"by":["claude-code"]} -->
 
 ## F-tools-2100 Notes tool stopped filing notes over its weekly budget
 The context-librarian notes tool stopped filing new notes on 2026-12-06 because its weekly spending budget was exceeded; it asks to run context-librarian doctor. Do not change the tool from this project (R-005); record its mistakes with its flag command.
@@ -506,6 +494,65 @@ After the merge of the lead's 3da3deaa into claude/v15-phone-eval, decisions.md 
 <!-- librarian {"since":"2026-12-13","evidence":["8072da25:L14038 agent","8072da25:L14041 agent","8072da25:L14042 tool","8072da25:L14048 agent","8072da25:L14053 tool"],"by":["claude-code"]} -->
 
 ## F-tools-2403 A chained sleep longer than the Bash limit is blocked
+## F-tools-2600 check_all's AmikaCore step keeps only the last three lines of a failing swift test
+When AmikaCore's swift test aborts, the gate log keeps only the last three lines (Exited with unexpected signal code 6 and FAILED: AmikaCore swift test), so the crashing test is not named. Find it by running the full swift test with its output saved to a file and reading the backtrace (the crash was in HandsLedger.add, via RouteMirrorTests).
+Unsure (self-check): The note says the crash was in HandsLedger.add via RouteMirrorTests, but that was a first reading; the backtrace shown (L611) has UploadFormatTests and ReviewFindingsInTheLab frames, and the later clean rebuild passing points to a stale incremental build (L663), which the transcript never proves was The transcript: "The crash is mine: `HandsLedger.add` (my new fired-keeping code), hit from `RouteMirrorTests`." (L614, L663).
+
+<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L564 agent","1417de36:L566 tool","1417de36:L570 agent","1417de36:L610 agent","1417de36:L616 tool","1417de36:L614 agent","1417de36:L663 agent"],"by":["claude-code"]} -->
+
+## F-tools-2601 screens_from_log.py decodes the screenshots in a job log
+python3 .github/scripts/screens_from_log.py <log> <outdir> (unverified) writes the screenshots found in a job log (5 for Compile 49053342535). Called with no arguments it raises IndexError; it needs both the log and the output directory.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1417de36:L2130 agent","1417de36:L2131 tool"],"by":["claude-code"]} -->
+
+## F-tools-2500 Meaning vectors: recovered bge-small finds 75/80 same-fact rows on a stranger's set (words 40/80)
+phone-meaning round 1 (2026-12-12). On `amika-watch-bridge/tests/data/meaning_set2.json` (blind writer, 40 groups, 1,050 unrelated rows, never tuned on), same-fact rows in the nearest 8 / 12 of 80: words 40/43, base bge-small mean-pooled 75/77, the screen file as it is (adapter merged) 53/56, recovered (screen file + meaning factors) 75/77. Factors file `meaning-factors-3ad3fbaa-fp16.bin`: 2,669,440 bytes, sha256 `377cdf72e25745b5…` (pinned in `MeaningEncoder.swift`). Swift against Python on the real files: lowest cosine 0.99999976 on 222 made-up texts. Swift on Linux, release, one thread: 51 ms a row, 2,000 rows in 103.7 s; the encoder adds 5.5 MB. Floor table: `docs/MEANING.md`. iPhone: not measured.
+Why: The judge's numbers for phone-meaning; the lead picks the floor from docs/MEANING.md.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-tools-2501 Meaning set 3 (stranger's, no-shared-word class): recovered 68/80 in the nearest 8, the same as base
+`amika-watch-bridge/tests/data/meaning_set3.json` was written blind by a subagent on 2026-12-12. It has 40 groups: 12 `no_shared_word` and 4 for each other class, plus 1,050 unrelated rows, 759 of them diary lines built from templates. Nothing was tuned on it.
+
+`tools/meaning_probe.py --set tests/data/meaning_set3.json --classes-12 --floors` gives, in the nearest 8 / nearest 12:
+- words: 39 / 41
+- base: 68 / 72
+- merged: 45 / 48
+- recovered: 68 / 72
+
+For `no_shared_word` (24 rows), words find 0 and recovered finds 15. Recovered finds 53 of the 56 rows in the other classes.
+
+That is below the 72/80 bar on this set. On set 2 (the judge's set) recovered is 75. Set 3 is reported, never tuned on.
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-tools-2502 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript shows sh…
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L1553 agent","119471bb:L1626 agent","119471bb:L2411 agent","119471bb:L2416 agent"],"by":["claude-code"]} -->
+
+## F-tools-2503 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2402.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent","119471bb:L3094 agent","119471bb:L3095 tool"],"by":["claude-code"]} -->
+
+## F-tools-2504 A chained sleep longer than the Bash limit is blocked
 Replaces F-tools-1605.
 
 Replaces F-tools-17701.
@@ -518,3 +565,163 @@ Unsure (self-check): The note says any sleep chained with other commands is bloc
 Unsure (self-check): The note says any sleep chained with other commands is blocked, but a chained loop with sle…
 
 <!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4052 agent","8bf8fdb8:L4053 tool"],"by":["claude-code"]} -->
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2411 agent","119471bb:L2416 agent","119471bb:L3094 agent","119471bb:L3095 tool"],"by":["claude-code"]} -->
+
+## F-tools-2505 Monitor timeout_ms is capped at 3600000
+A Monitor call with timeout_ms 7200000 was refused: "timeout_ms must be ≤ 3600000" (InputValidationError). Worked: a Bash call with timeout 7200000 and run_in_background true, which ran and reported its output file.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2741 tool","119471bb:L2743 agent","119471bb:L2744 tool"],"by":["claude-code"]} -->
+
+## F-tools-2506 column is not installed on this Linux PC
+`column` is not installed on this Linux PC: `/bin/bash: line 1: column: command not found`. Format sorted timing tables with awk instead.
+
+<!-- librarian {"since":"2026-12-13","evidence":["119471bb:L2982 tool","119471bb:L2985 agent"],"by":["claude-code"]} -->
+
+## F-tools-23600 Pause a background training job while a check runs
+Pause the training process with `kill -STOP` so the check has the CPU, and resume with `kill -CONT` (found with pgrep -f on train_crisis_screen.py, piped to xargs).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4838 agent","169e526f:L5200 agent"],"by":["claude-code"]} -->
+
+## F-tools-23601 A machine restart stops background training
+The sandbox machine restarted (uptime 57 minutes at L5413) and the training run c2 was gone (ps showed no train_crisis_screen process). The scratchpad files survived that restart and the run was restarted from scratch. Scratchpad files do not always survive: after a later container restart the real phone crisis file in the scratchpad was gone (L10469) and had to be rebuilt with the export tool (see the phone finding on phone-meaning's files).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L5409 agent","169e526f:L5413 agent","169e526f:L10469 agent"],"by":["claude-code"]} -->
+
+## F-tools-23602 check_all.sh runs past the Bash tool's 600 s timeout; it moves to the background
+Replaces F-tools-31.
+
+Running .github/scripts/check_all.sh > <log> 2>&1; echo EXIT $? (unverified) in the foreground hit the 600000 ms Bash timeout; the tool moved it to background task blysg3acv and said not to start a second copy. Read its output file with Read, or wait for the notice, rather than starting another run. Also: a foreground run wrapped as `timeout 590` or `timeout 595` ended with exit 124 and was cut off (L9141, L9363). A run started in the background with nohup and polled from its log in a loop under 600 s finished (L9366, L9368).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9141 agent","169e526f:L9143 tool","169e526f:L9363 agent","169e526f:L9364 tool","169e526f:L9366 agent","169e526f:L9368 agent"],"by":["claude-code"]} -->
+
+## F-tools-23603 context-librarian cli save has no --type flag; use the save_note tool
+node .context-librarian/cli.mjs save --type finding ... (unverified) failed with unknown flag --type for save; see \ (unverified)node .context-librarian/cli.mjs save --help\``. What worked: the context-librarian save_note tool with kind, topic, title and body.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10215 tool","169e526f:L10225 tool"],"by":["claude-code"]} -->
+
+## F-tools-1914 Python heredoc string replace fails silently on a mismatch
+A Python heredoc that replaced a regex line in amika_brain/honesty.py failed with `AssertionError: so`, because the old text did not match. Writing the edit as a script file (tune.py) and running it worked.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L13920 agent","1636f301:L13921 tool","1636f301:L13929 agent"],"by":["claude-code"]} -->
+
+## F-tools-1915 Re-dumping honesty.json with indent=1 rewrote the whole file; indent=2 keeps the diff to the changed rows
+Tried: json.dump(d, ..., indent=1) after changing the backstop 'said' values in AmikaCore/Tests/AmikaCoreTests/Fixtures/honesty.json. Result: git diff --stat showed '2147 insertions(+), 2147 deletions(-)' because the original formatting differs. Worked: json.dumps(d, ensure_ascii=False, indent=2) plus a trailing newline gave '19 insertions(+), 19 deletions(-)'.
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14110 tool","1636f301:L14121 tool","1636f301:L14126 tool"],"by":["claude-code"]} -->
+
+## F-tools-1916 Bash heredoc edits to amika-brain files can be denied by the auto-mode check
+Replaces F-tools-33.
+
+Running a Python heredoc through Bash to edit amika_brain/hardware.py, amika_brain/config.py and amika_brain/onnx_voice.py was refused: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." No file was changed. The user must allow Bash edits, or the edit must be made another way.
+
+&lt;!-- librarian {"since":"2026-12-04","evidence":["fc50b39d:L1024 tool"],"by":["claude-code"]} -->
+Unsure (self-check): The note says the user must allow Bash edits to amika-brain files, but later Bash heredoc edits to amika_brain/deed_care.py ran and changed the file, so the refusal was specific to hardware.py, config.py and onnx_voice.py rather than a rule for all Bash edits. The transcript: "cat > /tmp/claude-0/s/628008581067/scratchpad/r56t/shapes.py <<'PYEOF'
+p='amika_brain/deed_care.py'" (L14454, L14600).
+Unsure (self-check): The note says the user must allow Bash edits to amika-brain files, but Bash heredoc Python edits to amika_brain/honesty.py and amika_brain/deed_care.py ran and changed those files, so the refusal does not show a rule covering all such edits. The transcript: "p='amika_brain/honesty.py'; s=open(p).read()" (L14947, L14958, L15211).
+
+<!-- librarian {"since":"2026-12-13","evidence":["1636f301:L14454 agent","1636f301:L14600 agent","1636f301:L14947 agent","1636f301:L14958 tool","1636f301:L15211 agent"],"by":["claude-code"]} -->
+
+## F-tools-63900 The auto-mode classifier refuses memory.py edits even after the user approved them
+A Bash Python heredoc editing amika-brain/amika_brain/memory.py was denied: 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Undermining Oversight].' The user's 'Yes to all' (D-88727) was relayed through the lead and did not satisfy it. Work on the file is held until the user allows edits to it in this session's permission settings or approves the prompt. The agent stopped and reported rather than trying another route.
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L1218 tool","2b5c70e6:L1228 agent","2b5c70e6:L1503 agent"],"by":["claude-code"]} -->
+
+## F-tools-63901 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other…
+
+<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5505 agent","2b5c70e6:L5564 agent","2b5c70e6:L5783 agent","2b5c70e6:L6466 agent"],"by":["claude-code"]} -->
+
+## F-tools-97205 Bash tool moves commands past 120 s to background
+Replaces F-tools-39.
+
+Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8583 tool"],"by":["claude-code"]} -->
+
+## F-tools-17707 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but…
+
+<!-- librarian {"since":"2026-12-13","evidence":["722d2df1:L20949 agent","722d2df1:L20950 tool"],"by":["claude-code"]} -->
+
+## F-tools-23604 check_all.sh hides a failing Swift suite's name
+check_all.sh's Swift step keeps output in a mktemp file and removes it after tail -3, so a failing suite's name is lost. The lead is adding a print of the last 40 lines and the crashed thread on failure.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12861 agent","169e526f:L12905 tool"],"by":["claude-code"]} -->
+
+## F-tools-2000 Apple support pages cannot be fetched from this container; WebSearch with an allowed domain works
+A web-fetch agent asked to read support.apple.com/en-us/105093 and support.apple.com/en-us/guide/watch/apda1bf1a95b/watchos could not read either page: the container's allowed network domains do not include them. WebSearch with allowed_domains set to support.apple.com returned results with quoted Apple wording, which is what the device script used. Say in any doc that the page was not opened.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2554 subagent","3258b9fc:L2542 tool","3258b9fc:L2598 tool","3258b9fc:L3010 tool"],"by":["claude-code"]} -->
+
+## F-tools-2001 git merge refuses while memory/.records.jsonl has local changes
+Running git merge with a modified memory/.records.jsonl stopped with: error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl. Please commit your changes or stash them before you merge. Fix that worked: commit memory/ first (git add memory && git commit), then merge.
+
+<!-- librarian {"since":"2026-12-12","evidence":["3258b9fc:L2671 tool","3258b9fc:L2673 agent"],"by":["claude-code"]} -->
+
+## F-tools-2300 Lead branch fetch: origin/claude/epic-brown-wgr4lg is not in the local refs until fetched
+check_all's output showed: fatal: bad revision 'origin/claude/epic-brown-wgr4lg'. Worked: git fetch -q origin claude/epic-brown-wgr4lg, then git merge --no-edit FETCH_HEAD. The merge was refused until memory/.records.jsonl was committed, because it was modified.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L1081 tool","4bb13d23:L1109 agent","4bb13d23:L1113 tool","4bb13d23:L1115 agent"],"by":["claude-code"]} -->
+
+## F-tools-2301 git merge is refused while memory/.records.jsonl is modified; commit memory/ first
+Running `git merge --no-edit 0803f6c3` on claude/v15-memory-see failed with 'error: Your local changes to the following files would be overwritten by merge: memory/.records.jsonl' (and 'Aborting'), because the notes file was modified. What worked: commit memory/ first (git add memory/, then commit with [skip ci]); the merge then completed with no conflicts.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L3921 tool","4bb13d23:L3925 tool","4bb13d23:L3928 agent","4bb13d23:L3929 tool"],"by":["claude-code"]} -->
+
+## F-tools-2302 Subagent result file: the assistant text is not where the code looked; walking the JSON finds the stores
+Reading a helper's output file (tasks/<id>.output) by taking the last assistant text that starts with '[' gave `TypeError: the JSON object must be str, bytes or bytearray, not NoneType`: no text matched. Walking every JSON string in the file for one that starts with `[{"id":1` recovered the 20 stores (print(len(found)) (unverified) gave 20). Use that method for helper outputs of this shape.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4001 agent","4bb13d23:L4002 tool","4bb13d23:L4007 agent","4bb13d23:L4008 tool"],"by":["claude-code"]} -->
+
+## F-tools-2303 A Bash call that chains sleep 60 with other commands is refused
+Refused: 'Blocked: sleep 60 followed by: cat ... ps aux ...'. Use a background until-loop (run_in_background: true) or Read the output file, as F-tools-42 says.
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L4775 tool"],"missed":["2026-12-13 known_failure"],"by":["claude-code"]} -->
+
+## F-tools-2304 Agent launched with the placeholder prompt $(cat) got that literal text, not the file
+Tried: an Agent call with prompt "$(cat)" meant to read the writer prompt from a file. The subagent received the literal placeholder, so it had nothing to write. Worked: TaskStop on the subagent (a8ab51daff7c2a860), then the prompt text was read from /tmp/claude-0/s/401074821031/scratchpad/stranger_prompt.txt and passed as the Agent call's own prompt text (agent a13f82859e4949b23).
+
+<!-- librarian {"since":"2026-12-12","evidence":["4bb13d23:L5842 agent","4bb13d23:L5846 agent","4bb13d23:L5852 tool","4bb13d23:L5863 agent"],"by":["claude-code"]} -->
+
+## F-tools-2305 context-librarian checkpoint needs a summary string
+Calling `mcp__context-librarian__checkpoint` with no arguments failed with: Input validation error: Invalid arguments for tool checkpoint: summary: Invalid input: expected string, received undefined. Calling it again with a `summary` string (and next_steps) worked.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7430 tool","4bb13d23:L7432 agent"],"by":["claude-code"]} -->
+
+## F-tools-2306 The auto-mode classifier refused a workflow dispatch and a compile-request push from this session
+Replaces F-tools-61.
+
+Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions].' A later single Bash call that appended a line to docs/compile/REQUEST.md, committed it and pushed without [skip ci] ran fine (pushed fbf6e0e2) and started compile.yml as Compile 49053438121.
+Corrected 2026-12-13 by the self-check (L7460, L7461); it said: "Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dispatches -f ref=claude/v15-phone-ship` returned 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7460 agent","4bb13d23:L7461 tool"],"by":["claude-code"]} -->
+
+## F-tools-2309 git stash and git checkout of older commits to compare test results were refused by the auto-mode classifier
+Tried: a Bash command that ran git stash, then swift test on older commits (95cbac8d, 05e41f4c) after git checkout -q <sha> -- Sources, to see whether a test failed before the edits. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." The agent's reading: it would overwrite uncommitted work. Worked instead: debug in place on the working tree, with no checkout of other commits.
+
+<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9138 tool","4bb13d23:L9141 agent"],"by":["claude-code"]} -->

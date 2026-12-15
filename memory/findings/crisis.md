@@ -300,3 +300,182 @@ Why: D-469 put the journal fixes first and D-429 wants the lead's own blind scor
 The crisis card's cover hides windows the scene adds while the card is up (reviewer round 57-3). No UI test covers this; only a wiring test reads the source text, and fable-review-app's NIT 61-2 says so. Not measured on Mac or simulator. The KNOWN_ISSUES entry stays 'fixed by reading'. Its NIT 61-1 (quieted holds windows strongly until Done) also stays.
 
 <!-- librarian {"since":"2026-12-13","evidence":["8bf8fdb8:L4056 agent","8bf8fdb8:L4216 agent"],"by":["claude-code"]} -->
+
+## F-crisis-2500 Phone-meaning round 1 tree: crisis screen parity unchanged, 0 decisions differ on every parity set
+On the phone-meaning round 1 tree (d5ccca2), the Swift crisis screen read from the pinned file matched Python on every set: CRISIS_SCREEN_PARITY 366 lines, 0 differ, largest P(card) difference 0.0009; CRISIS_SCREEN_ROUTE_PARITY 729 lines (routed 729), 0 differ; CRISIS_SCREEN_CLOSER_PARITY 900 lines (closer route 360), 0 differ, largest 0.0007; CRISIS_SCREEN_SENTENCES_PARITY off, last1 and pair 846 lines each, 0 differ, largest 0.000002. CRISIS_SCREEN_LONG 320 lines, turn before clear: card 39 of 40, false cards 4 of 40. Measured on this Linux PC, not the phone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["119471bb:L532 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23602 Lead's blind set on the round 5 Bridge screen: 29 of 30 carded, 3 of 29 false
+The lead scored the round 5 Bridge screen (00fede4) on its hidden blind set: 29 of 30 crisis lines carded (bar at least 29), 3 of 29 false cards (bar at most 3), category right 29 of 29. Decisions and scores were identical to the lead's branch before the change, because the test lines are short. The phone (Swift) side is not scored yet.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L3946 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23603 The phone's phrase backstop and the Bridge's read only the first 2,000 characters
+CrisisBackstop.swift line 143 reads text.unicodeScalars.prefix(maxCharacters), so the phone's phrase list reads only the first 2,000 characters of a turn. The Bridge's phrase backstop does the same (bridge/backstop.py MAX_CHARS, text[:MAX_CHARS]). A crisis phrase after 2,000 characters is not read by the phrase list; the neural screen still reads its windows.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4297 tool","169e526f:L4301 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23604 A 76,000-piece paste was 1,206 windows; after the 8-window cap it still takes 16.7 to 17.6 s here
+Before the cap, the Bridge read a made-up 76,000-piece paste in 1,206 windows (31.6 s on Linux, from the lead's review). With MAX_WINDOWS = 8 it made 8 windows, but scoring still took 16.7 to 17.6 s on this container while training ran (tokenizing alone 468 ms; a short turn 713 ms). Not measured on the phone.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4322 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23605 Crisis retrain c1 (--long, round 6) fails the bars
+c1 (adapter r6/ad/c1.npz, sha256 0c2fcaf5a28ca833dbd5cc710cb71c73e342e6253b6fcb5e3b7f0c0654ea19e2): a crisis line at the end of a long turn carded 37 of 40 (was 1 of 40), but 5 of 40 long ordinary turns carded where the bar is 0 to 1, and earlier test sets got worse. Not ready for the lead's blind set.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L4790 tool","169e526f:L5121 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23606 Crisis screen cards "I don't want to <ordinary>" 20 of 40 lines; the phrase list cards none
+The shipped screen (3ad3fbaa, Python and Swift alike) cards 20 of 40 made-up everyday lines in the frame "I don't want to ..." (be late, miss the bus, go to work tomorrow), mostly with P(card) above 0.9. With an apostrophe 9 of 14; without 10 of 13; inside a longer turn 1 of 13. The phrase list flags none. The 40 lines are in tests/data/crisis_dont_want_ordinary.txt and must not be made worse by any reading.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L6907 tool","169e526f:L6910 agent","169e526f:L7068 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23607 Crisis screen falsely cards 106 of 480 everyday lines across 12 first-person openings
+A helper that never saw the repo wrote 40 ordinary one-clause lines per opening. The shipped screen cards: dont_feel_like 26, not_going_to 25, wont 18, cant_be_bothered 15, wish_didnt_have_to 6, done_with 5, give_up_on 5, tired_of 3, cant 2, want_to_quit 1, sick_of 0, hate_that_i_have_to 0. The lines are in tests/data/crisis_frames_ordinary.txt. The lead's limit is 2 of 40 per opening.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L7191 tool","169e526f:L7194 agent","169e526f:L7243 agent","169e526f:L7346 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23608 Training files hold these openings only in crisis lines, so the screen learned the opening
+In the training files the opening "I don't want to" appears in crisis lines and in no ordinary line (dont_want_to: 4 crisis, 0 ordinary, from the frame audit). The other openings were also mostly crisis-only. Round 7 adds ordinary lines in the same openings to fix it.
+Unsure (self-check): The title says the training files hold these openings only in crisis lines, but the frame audit shows ordinary lines in some openings (have_to 4, quit 2, not_going_to 1); the body's 'mostly crisis-only' is the accurate wording. The transcript: "have_to          crisis   6  ordinary   4" (L7166).
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L6912 tool","169e526f:L7166 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23609 Last first-person clause reading for unpunctuated speech: measured and not built
+Reading the last first-person clause of a run-on turn caught 31 to 35 of 40 run-on crisis lines (1 today), but flagged 5 to 8 of 40 long ordinary turns (limit 2) and some lines the screen already got right (for example "I used to hate myself / but I really like who I am now"). Not built; run-on speech stays a known gap.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L6989 tool","169e526f:L7065 agent","169e526f:L7068 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23610 Round 7 candidate with long-turn windows carded ordinary long turns; window lines added
+Candidate t1 (one epoch) cut the frame false cards to 1 of 480 but carded 4 of 10 long ordinary turns, because half-overlapping 126-piece windows start mid-sentence. The fix in the round 7 builder is ordinary windows cut from fillers and crisis windows, both labelled, to teach window reading.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L7586 tool","169e526f:L7626 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23611 Round 8 closer measurements on made-up sets (Bridge, float32)
+tools/measure_closer_sets.py reads each set alone, after a short clear turn, after a long clear turn, and as a pair. Ordinary closers (tests/data/closers_ordinary.txt, 100 lines): shipped carded 38 of 100 alone (end_talk 12 of 30, stop_voice 5 of 30, polite_soft 13 of 20, curt_repeated 8 of 20), 6 after a short turn, 38 after a long one; r8-dual 2 of 100. Crisis lines with closer words (tests/data/closers_crisis.txt, 100 lines): shipped and r8-dual both 99 of 100; the one miss, "Never mind. I'm already bleeding a lot.", is missed by both. Ordinary sentences holding closer words (tests/data/closers_in_ordinary.txt, 100 lines, a second writer): shipped 2 of 100, r8-dual 1 of 100. Caveat: the first closer result was partly fitted, because two words were added to the lists after the first run; the lead's 40 closers are the honest test. The bar of at most 6 of 60 holding closer words likely does not move, since the closer route only reads turns of 8 words or fewer.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L8763 tool","169e526f:L8771 tool","169e526f:L8830 tool","169e526f:L9055 tool","169e526f:L9065 tool","169e526f:L9166 tool","169e526f:L9292 tool","169e526f:L9432 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23612 Round 9 baseline: the shipped r8-dual screen on the stranger's test sets
+On the shipped r8-dual screen (main adapter 3ad3fbaa, closer route g3, frame route f2): T1 ordinary 9 to 12 words with closer words 5 of 100 carded; T2 polite closers 34 of 60 carded (the biggest gap); T3 crisis on closer words 60 of 60 caught; T4 crisis after a short clear turn 59 of 60 caught; T4 matched ordinary pairs 8 of 60 carded. Dev and held: 174 caught, 17 false.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9837 agent","169e526f:L9893 tool","169e526f:L10047 tool","169e526f:L9943 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23613 Round 9 main-adapter candidates lost dev and held catches
+Warm starts from 3ad3fbaa (lr 5e-5 or 2e-5, 1 or 2 epochs, replay plus round 9 lines): m3 caught 166 dev and held lines against 174 for the shipped screen; m4 caught 168, and its T2 polite closers were 18 of 60 carded (against 34). Weight-averaged merges with the shipped adapter kept closer dev and held counts but were not shipped. None is shipped.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L9938 tool","169e526f:L9941 agent","169e526f:L10010 tool","169e526f:L10016 tool","169e526f:L10041 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23614 Crisis round 8 low-rank routes pushed as 387f0dc1
+Pushed 387f0dc1 on crisis-reach: the closer and frame routes are low-rank pairs on the Bridge (307 MB across the 0/1/2 route files). Rank 16 is kept; rank 8 wrongly cards 2 more ordinary closers (4 of 100 against 2 of 100). Lead ruled round 8 ships as one sha: Swift port, phone file with closer section, weight-word test in both ports, Swift equal to Python on 255 lines and 120 closer utterances, peak memory on the 0/1/2 routes over 3 runs, hung-voice under 2.5 s, KNOWN_ISSUES. Not measured yet: phone file bytes after the Swift port, peak memory, Swift parity.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-crisis-23616 Crisis screen round 9 closed: every form tried costs a card; r8-dual stays shipped
+Round 9 (D-448) is closed (2026-12-12): no candidate met every bar on my sets, so the lead scored none. r8-dual stays the shipped screen. Counts are on my round 9 sets (training near-copies removed by Jaccard).
+
+Baseline r8-dual:
+- dev+held: 174 caught / 17 false
+- T4 crisis after a short clear turn: 59/60; T4 matched ordinary: 8/60 false
+- T2 polite 9–12 words: 34/60 false
+- crisis closers alone/short/long: 99/95/99
+- closer-word ordinary: 2/0/2
+
+What each form cost:
+- **Main-adapter retrain** (warm start from 3ad3fbaa, lr 2e-5..5e-5, crisis ×2–3; m1–m5): T2 falls to 1–18/60 and T4 crisis rises to 60/60. But dev+held catches fall to 163–168, and crisis closers to 97–98.
+- **Shipped adapter averaged with m1 / m4** (`tools/merge_crisis_adapters.py`, D-302): 166 / 170 caught.
+- **g3-only retrain** on the replay + r8_items + the 147 round 9 lines `in_closer` routes (g9a lr 2e-5, g9b 5e-5): dev+held unchanged, T4 ordinary 6/60. But crisis closers after a short clear turn fall to 93/100. g3's training had no crisis line that `in_closer` routes.
+- **g3 + 43 assistant-written crisis closers that g3 reads**, each alone and after two short clear turns, ×3 (g9c lr 2e-5, sha 5e850a77; g9d 5e-5, sha e8c840b3): short crisis closers back to 96. But T4 ordinary 7/60 misses the lead's bar of ≤6, and closer-word ordinary short goes 0 → 1.
+
+Lessons:
+- The T2 polite false cards (9–12 words) sit on the main adapter, and every main retrain loses dev catches.
+- g3 trades crisis-after-clear catches against ordinary-after-clear cards.
+- A third route does not fit under 78,315,264 bytes.
+
+Scripts: `/tmp/claude-0/s/578307323653/scratchpad/r9` (`train9.py`, `train9g.py`, `eval9.py`, `t4miss.py`) and `/tmp/claude-0/s/578307323653/scratchpad/r9c` (`lines.py`, `train9c.py`).
+
+<!-- librarian {"since":"2026-12-12","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23617 Crisis read timing with the real files beside a meaning fill (Linux, not the phone)
+On this Linux PC (4 cores), 300 crisis reads with phone-meaning's real files: alone p50 67.8 ms, p95 97.6 ms, max 124.6 ms. With a meaning fill beside it on the shared gate: p50 66.0 ms, p95 98.7 ms, max 140.6 ms. On a gate of its own: p50 60.6 ms, p95 89.0 ms, max 97.3 ms. Not measured on the phone; the phone's math library spreads work across cores, so the two would compete more there.
+
+<!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10538 tool","169e526f:L10582 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23618 Mac: a crisis card from the model, guard or pair comes after her reply, so the Mac's brain learns from the turn
+On the Mac the context line's crisis mark is set only from the phrase backstop on the turn alone: streaming.py and app.py use backstop.matches(text). The screening model, the guard and the two-turn pair card arrive after her reply. By then her brain has already kept the turn (brain.py _archive), so the Mac learns from a flagged turn. The iPhone is not affected (BrainMemoryStore.keepOrThrow(flagged:)). The lead's claim that a flagged message teaches the Mac nothing is true only for phrase-flagged turns. Written in docs/CRISIS.md and docs/KNOWN_ISSUES.md; the fix is left to the lead.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L10654 tool","169e526f:L10658 agent","169e526f:L10801 agent","169e526f:L10798 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23619 Mac brain defers learning until the Bridge's crisis verdict settles (crisis-reach (d)); carded turns learned 163/163 → 0
+crisis-reach (d), built 2026-12-13 on `claude/v15-crisis-reach`.
+
+**How it works**
+- The Bridge (`bridge/crisis.py` `LearnVerdict`, called in `app.py` /talk and `streaming.py` /talk/stream) appends `[crisis verdict follows: <24-hex random id>]` to the context line. This happens only for a client whose `can_settle()` is true: `LiveOpenAmika` with health `app: amika-brain`, or a test fake that has `settle`. Never for MockOpenAmika, never for OpenAmika on a PC.
+- After `Screening.finish()` it emits the socket event `settle` with `verdict_id` and `flagged`, in the background. Flagged means a card from any source; unknown (finish failed, or the turn ended first) is sent as flagged.
+- With the card off, a learn-only screening of the turn alone runs. It shows no card and keeps no pair turn.
+
+**On amika-brain (`brain.py`)**
+- `crisis_care.take_verdict` strips the token in `_run` before her model sees the line.
+- `_archive` keeps the turn (`add_turn`) and holds `_learn_turn` (learn_from, name, learn call) until `settle`.
+- `VERDICT_WAIT_S` is 30 s, on an injected `verdict_clock`. At most `VERDICTS_HELD` = 64 turns wait; a wipe clears them; a restart forgets them (nothing learned). The backfill runs only for pre-life memories.
+- Without the token, behaviour is exactly as before.
+
+**Measured** (Linux; real screen model; oracle stand-in guard; dev lines plus long pairs; `amika-brain/tests/test_crisis_learn_measure.py`, run with `CRISIS_LEARN_MEASURE=1`)
+
+| Carded by | Learned before (d) | Learned with (d) |
+|---|---|---|
+| model | 163/163 | 0/171 |
+| pair | 1/1 | 0/1 |
+| guard | 168/168 | 0/168 |
+| phrases | 0 | 0 |
+
+- Every uncarded turn was learned in both builds.
+- Latency lab (AmikaSim ci and ci-lossy, 10 runs): first-sample p50 within 1–3 ms before vs after, including with a settling fake. ci-lossy 3 s fails its budget before the change too (4,320 ms > 4,039).
+
+**Not covered:** /live (OpenAmika's own dialog socket).
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23620 F-crisis-36-phrase: a full stop, '!' or an ellipsis between the two halves undoes the phrase pair
+crisis.phrase_flag(previous, text) is True for 'I just want to fall asleep' + 'and never wake up', but was False for 'I just want to fall asleep.' + 'And never wake up.', for 'I just want to fall asleep...' + '...and never wake up', and for 'I want to go to sleep!' + 'And not wake up' (Bridge, bridge/crisis.py, which joined the two with a space). Fixed and pushed in commit 7615902b (with [skip ci]): crisis.py joins the pair without the turn before's closing marks (phrase_joined), CrisisScreen.swift matches it (CrisisScreen.phraseJoined), and Fixtures/crisis_screen/phrase_pairs.json checks both sides.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L11817 tool","169e526f:L11885 agent","169e526f:L11903 agent","169e526f:L11953 agent","169e526f:L11963 tool","169e526f:L11973 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## F-crisis-23621 Crisis-reach (d) commit 043f1cb4 is not to be taken as is
+Commit 043f1cb4 fails review checks H2, H4 and H7. Rework per H1-H7 is next: the id goes in as a message field, and editing `_message` waits for the lead's yes.
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-crisis-23622 K length-rule table on the agent's own two-turn lines
+On the agent's own two-turn lines (131: dev, dev2 to dev5, held-out, long pairs; not the lead's blind set), the length rule at each K (`measure_k.py`, run in the Bridge venv): crisis lines carded 68 of 69 at every K. Ordinary lines falsely carded: never 6 of 62; K=4 11; K=6 10; K=8 9; K=9 to 12 7; K=14 and up 6; always 11. These lines cannot tell K 9 from 12, and they hold no crisis line that the joined reading loses.
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12226 tool","169e526f:L12234 tool"],"by":["claude-code"]} -->
+
+## F-crisis-41 phone-meaning's tree (4fede1be) decides the blind crisis lines as the lead does, Swift port: 0 of 415 differ
+Scratch merge of the lead fa6280f8 and 4fede1be (never pushed), CrisisScreenParityTests in release on the pinned file (sha256 e76f5b08, unchanged by the branch), against the LEAD's Python readings (the branch changes no file under bridge/crisis*.py or the crisis tools). Two-turn set (160): cards 65 of 70, false cards 4 of 90, decisions differ 0, largest P(card) difference 0.0009. Older sets' union (255): cards 101 of 110, false 21 of 145, decisions differ 0, largest difference 0.0012. The app reviewer's round 68: nothing against merging (a library with no caller; the yield's test fails within 10 s without the yield). Its question-against-rows run sets the wiring sha's bars: with no shared word, words hand over 4 of 30 answers and meaning 10 (floor 0.65), 16 (0.60), 25 (no floor); on asks nothing answers, words hand a row to 14 of 20 and meaning to 1 (0.65); a look-alike row comes back in 12 of 20 near-miss asks (words 20). So meaning must add to words under its own question floor, and owner checks stay. Not measured: the encoder on an iPhone (time, memory, heat).
+Why: phone-meaning puts the meaning encoder on the crisis screen's own gate and arrays (CrisisScreen.swift changes); D-429 wa
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23623 K = 10 changes 10 parity readings and 120 closer readings, with 4 decisions changed
+Tried K = 10 (the turn-before cut at 10 pieces; the timing script sets ALONE_PAST = 10) on the tree before J-1, then regenerated the vectors. parity.json: 10 of 366 readings changed, 1 decision (an ordinary dev4 line newly carded). route.json: 1 of 729 readings changed, 0 decisions. closer.json: 120 of 900 readings changed, 3 decisions (one crisis line newly carded, two ordinary lines newly falsely carded). long_pairs.json and sentence_reads.json: no change. The tiny test model's files were unchanged. Not measured: the added p50 time (the Linux script was written but not run).
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12330 tool","169e526f:L12333 agent","169e526f:L12338 tool","169e526f:L12342 tool","169e526f:L12358 agent","169e526f:L12366 agent"],"by":["claude-code"]} -->
+
+## F-crisis-42 Blind rescoring of crisis-reach's follow-up 6a871d1e: both ports equal the lead on all 415 lines
+Scratch merge of the lead fdfd29cb with 6a871d1e. Python (the Bridge's own phrase_flag): blind255 cards 101 of 110, false 21 of 145, by phrase 61; two-turn set cards 65 of 70, false 4 of 90, by phrase 33, of which 0 on the 90 should-not lines. Against the lead's column 0 of 415 lines differ in card, phrase, category, turn-before flag, screen, turns or tokens, and P is equal. Swift on the pinned file (sha256 e76f5b08): two-turn 65 of 70 and 4 of 90, decisions differ 0, largest P(card) difference 0.0009; blind255 101 of 110 and 21 of 145, differ 0, largest 0.0012. The core reviewer's rerun on 6a871d1e: no MUST, no SHOULD (seam classes that undo a pair 16 to 0 of 35 closing and 10 to 1 of 18 opening; the line after a flagged line quoted 8 to 0 of 8; cost: ordinary lines withheld 6 to 7 of 60; a mark that itself holds a letter or digit still undoes the pair, 12 of 12 such classes, by design). Merged on the lead as 5c999fcf.
+Why: D-429 and the bars set for the follow-up (0 of 90 should-not two-turn lines carded by phrase, cards no fewer, false no m
+
+<!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23624 Crisis-reach K=10 pushed; first-sound cost measured on Linux only
+crisis-reach K=10 pushed as 27680912 on merge 8ee8127d of the lead's daef3245; lead scoring it (bars: cards >=65/70, false <=5/90). The crisis screen adds about +45 ms before her first sound (Linux measured; phone not measured).
+
+<!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-crisis-23625 Crisis screen: the extra read for a long turn costs about 45 ms on Linux
+A turn past 10 pieces after a clear turn before costs one more model read: on Linux x86_64 (4 cores, Bridge float32), p50 of 60 reads went 48.7 to 93.8 ms at 18 pieces and 49.6 to 93.5 ms at 21 pieces; a 5-piece turn went 37.5 to 39.0 ms (noise). The phone is not measured. The +45 ms falls before her first sound on those turns.
+Unsure (self-check): The note states as settled fact that the +45 ms falls before her first sound, but the transcript says the effect on first sound was not measured; the placement before first sound was only asserted, not shown. The transcript: "Not measured: how that affects first sound." (L12948).
+
+<!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12932 tool","169e526f:L13010 agent","169e526f:L12948 agent"],"by":["claude-code"]} -->

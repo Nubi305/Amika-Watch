@@ -142,7 +142,10 @@ def test_lite_amika_applies_the_rule_where_its_reply_is_made():
     """The app's code is not compiled here: this only holds the hook in place (PhoneModel.liteText, wired by the seams
     session: one place, so the rule never runs twice on a Lite reply)."""
     swift = (ROOT / "AmikaPhone" / "Models" / "PhoneModel.swift").read_text(encoding="utf-8")
-    assert "Honesty.said(raw, to: text, earlier: earlier)" in swift and "if !holds { self?.liteDraft = partial }" in swift
+    # phone-turn's Lite follow-up: the turn's crisis verdict goes in, and the draft is LiteDraft's (whole sentences
+    # through the same said(), nothing while a reply is held).
+    assert "Honesty.said(raw, to: text, earlier: earlier, crisis: crisis)" in swift
+    assert "liteDraft = liteDrafting.shown(for: partial)" in swift and 'crisis = screened?.kind == "crisis"' in swift
     lite = (ROOT / "AmikaPhone" / "Services" / "LiteAmika.swift").read_text(encoding="utf-8")
     assert "Honesty." not in lite
 

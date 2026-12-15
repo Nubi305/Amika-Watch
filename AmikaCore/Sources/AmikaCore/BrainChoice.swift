@@ -576,6 +576,15 @@ public struct PhoneMemoryCache: Codable, Sendable, Equatable {
         core = []
         savedAt = nil
     }
+
+    /// memory-see: a Forget takes the facts it reaches from this copy too. Returns true when it changed.
+    @discardableResult
+    public mutating func forget(where drop: (String) -> Bool) -> Bool {
+        let kept = core.filter { !drop($0) }
+        guard kept.count != core.count else { return false }
+        core = kept
+        return true
+    }
 }
 
 /// What she has in mind for one message on the iPhone.
