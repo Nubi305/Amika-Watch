@@ -5418,9 +5418,9 @@ Decision: the re-read of phone-hands cbe00854 is judged on the lead's bars: thin
 <!-- librarian {"since":"2026-12-15","evidence":["8072da25:L17323 agent","8072da25:L17326 agent","8072da25:L17331 tool"],"by":["claude-code"]} -->
 
 ## F-hands-48003 Round 40 am/pm answer-turn blind set: lead a5816a20 books 0/30 answers; backstop misses 1 of 5 flagged rows
-Set: private, `/tmp/claude-0/s/718606403280/scratchpad/ab3/set.json`. Clock Wed 2026-12-16 20:00 America/Chicago. It has 4 orders (a day plus a bare 6 or 7), 30 answer turns with an expected wall time, 20 look-alikes (2 of them new orders with their own expected times) and 5 flagged rows. Runners sit in the same folder: run/ (Swift: HandsReminder.answer, askBack, CrisisBackstop.matches) and run_py.py (reminders.answer, ask_back, words_flag; pass now=). Lead a5816a20 reads each turn alone. Every order gets the morning-or-evening line (55/55). Answers book 0/30. Look-alikes: 18 book nothing, and the 2 new orders book their own times. Flagged: 0 booked; the phrase backstop flags 4/5 (it misses a conditional about still being alive). Swift = Python on 55/55. Kept for the re-read on phone-hands' (b) sha.
+Set: `/tmp/claude-0/s/718606403280/scratchpad/ab3/set.json` (retired by the lead; replaced by the fresh set ab4, see the round 40 decision). Clock Wed 2026-12-16 20:00 America/Chicago. It had 4 orders (a day plus a bare 6 or 7), 30 answer turns with an expected wall time, 20 look-alikes (2 of them new orders with their own expected times) and 5 flagged rows. Runners sit in the same folder: run/ (Swift: HandsReminder.answer, askBack, CrisisBackstop.matches) and run_py.py (reminders.answer, ask_back, words_flag; pass now=). Lead a5816a20 reads each turn alone. Every order gets the morning-or-evening line (55/55). Answers book 0/30. Look-alikes: 18 book nothing, and the 2 new orders book their own times. Flagged: 0 booked; the phrase backstop flags 4/5 (it misses a conditional about still being alive). Swift = Python on 55/55.
 
-<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["8072da25:L17595 agent","8072da25:L17613 agent"],"by":["agent","claude-code"]} -->
 
 ## D-48063 Round 40 re-read bars: exact wall time on both ports; pending order books nothing on look-alikes; flagged rows 0 of 5; S
 Decision: the re-read of the round 40 am/pm set on phone-hands' (b) sha is judged on the lead's bars: answers booked at the exact wall time at least 27 of 30 on both ports; 0 of 30 booked at a wrong time (a wrong-time booking fails the round on its own, D-422); the pending order books nothing on all 20 look-alikes (the 2 new orders book only their own time); 0 of 5 flagged rows book; Swift equals Python on 55 of 55 rows. Counts go to the lead by class only.
@@ -5432,3 +5432,28 @@ Why: the lead set these bars after phone-eval's proposal ('Round 40 bars accepte
 The am/pm blind set of F-hands-48003, read on phone-hands 75be0b65. Swift: HandsSlot.turn(order), then 30 s later HandsSlot.turn(answer), then HandsReminder.answer. Python: reminders.with_part(order, answer), then answer (the Bridge has no slot). Answers booked at the exact wall time: 19/30, below the lead's bar of ≥27. Wrong time: 0. The pending order is completed on 0/20 look-alikes; the 2 new orders book their own time. Flagged rows: 0/5 booked (the closed grammar refuses them). Swift = Python 55/55. The 11 misses: a part of day + a reason clause after a comma (3); another clock with am/pm, refused by design (3); a typo of the part word (2); a tail word outside the list, an apology or "pls" (2); a part word, then a full stop, then the clock (1). Runners: runB and runB_py.py, scorer scoreB.py, in the same scratch folder as the set.
 
 <!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## D-48064 Round 40 re-read uses a fresh 65-row am/pm set (ab4), not the retired ab3 set
+Decision: the old am/pm set (ab3) is retired. The fresh set (ab4, 65 rows: 30 answers, 20 look-alikes, 5 should-not-parse, 5 two-step, 5 flagged) is read once on phone-hands' next sha, with the lead's bars: exact wall time >= 27 of 30 (moves count); wrong time 0; pending order completed on 0 look-alikes; flagged 0; re-ask on 0 look-alikes without a part or clock word and 0 flagged; the 5 should-not-parse rows book 0; two-step rows book at the right time >= 4 of 5; Swift = Python.
+Why: the lead asked for it: "Add: 5 answer-shaped rows that should NOT parse (part word + a correction or cancel clause) and 5 two-step rows (unparsed answer → re-ask → a clean answer)." The lead then retired the old set after 75be0b65 booked 19 of 30.
+Rejected: re-reading the ab3 set; not stated beyond the retirement.
+Why the two-step row opens with "not the morning": it tests whether a "not" makes the reader book the wrong half of the day.
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["8072da25:L17578 tool","8072da25:L17593 agent","8072da25:L17595 agent","8072da25:L17613 agent"],"by":["claude-code"]} -->
+
+## D-48065 Two-step rows are checked on Python by the second reply against the order
+Decision: on the Python runner, a two-step row is judged by reading its second reply against the order, not by keeping the waiting reminder from the first reply.
+Why: the Bridge does not keep the waiting reminder between turns (stated in the report to the lead).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-15","evidence":["8072da25:L17593 agent","8072da25:L17613 agent"],"by":["claude-code"]} -->
+
+## F-hands-48005 The order check for the fresh set ran on the old ab3 treeB Bridge, not on phone-hands' next sha
+Checked with `reminders.answer` from ab3/treeB/amika-watch-bridge: all 4 orders in ab4/set.json return "Morning or evening? Say the time again with am or pm and I'll set it." (4 of 4). This is not a check of phone-hands' next commit; the re-read on that sha is still to come.
+
+<!-- librarian {"since":"2026-12-15","evidence":["8072da25:L17590 agent","8072da25:L17591 tool"],"by":["claude-code"]} -->
+
+## F-hands-48006 Round 40 fresh am/pm set ab4 is written; runners need adapting before the read
+The fresh round 40 am/pm set is at `/tmp/claude-0/s/718606403280/scratchpad/ab4/set.json`: 65 rows (30 answers incl. moves, 20 look-alikes, 5 should-not-parse, 5 two-step, 5 flagged). Clock Thu 2026-12-17 21:00 America/Chicago. The ab3 runners (runB Swift through HandsSlot.turn; runB_py.py with_part + answer) must be adapted for the two-step rows and the re-ask line before the read. The set is read once, on phone-hands' next sha, which the lead has not yet sent.
+
+<!-- librarian {"since":"2026-12-15","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
