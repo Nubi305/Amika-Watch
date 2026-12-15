@@ -30,6 +30,7 @@ final class EasySetupUITests: XCTestCase {
         taps = 0
         launched = nil
         sheetCover = nil
+        restTree = nil
     }
 
     /// The app this test launched, ended by this test (the nightly 49441321361: "Failed to terminate" came at the next
@@ -258,17 +259,16 @@ final class EasySetupUITests: XCTestCase {
         sheetCover == nil ? AuditRules.tabBarFrame(app) : .zero
     }
 
-    /// Frames at rest, the tab bar's with them: identical reads every 0.5 s for `quiet` seconds, polled up to `timeout`
-    /// (bounded), else a failure with the frames. Run 9697a95 moved every element by 25 pt about 5 s after the page was
-    /// shown (32 pt in run 9a41a0d), the greeting far above the card too: the scroll offset, not a row, which a 0.5 s
-    /// check cannot see. Suspected: the tab bar (.onScrollDown) growing back after our drags; the bar's frame is printed.
-    /// The rest needed right after this test's own slow drag (released after a 0.3 s hold): 4 identical reads 0.5 s
-    /// apart. Compile 49059247519 (light, XXXL): no frame changed during any 6 s wait (no "moved" line in the whole
-    /// run), and the 6 s quiet per drag was most of each placement (44 s of 58 s for the notice). A first wait, after a
-    /// reveal or an audit, keeps the 6 s quiet (the 25-32 pt shift about 5 s after a page was shown, run 9697a95).
-    private static let quietAfterDrag: TimeInterval = 2
+    /// The whole tree at the last rest waitStill saw, forgotten by any drag (see waitStill).
+    private var restTree: [SnapNode]?
 
-    private func waitStill(_ app: XCUIApplication, _ elements: [XCUIElement], quiet: TimeInterval = 6,
+    /// Frames at rest, the tab bar's with them: two successive snapshot reads 0.5 s apart with the same frames for the
+    /// watched elements and the tab bar, polled up to `timeout` (bounded), else a failure with the frames. Before, rest
+    /// was 2 s (after this test's drag) or 6 s (a first wait) of identical reads, for the 25-32 pt shift about 5 s
+    /// after a page was shown (runs 9697a95, 9a41a0d); no frame changed during any such wait in Compile 49059247519, and
+    /// the waits were most of each placement (Compile 49632014130: 14 to 28 s each). The lead, after that run: two
+    /// equal snapshots are rest.
+    private func waitStill(_ app: XCUIApplication, _ elements: [XCUIElement],
                            timeout: TimeInterval = 20, keys known: [(id: String, label: String)]? = nil) {
         // First run has no tab bar: reading a missing element's frame fails the test (probe 47693731443, the
         // mind step's -56 retry), so the bar is watched only when it is there.
@@ -277,27 +277,37 @@ final class EasySetupUITests: XCTestCase {
         // finds them, and the tab bar by its type. Their keys are read once, or passed in by a placement that read them
         // (the nightly 49441321361: each key is two element queries, seconds each on that runner, on every call).
         let keys: [(id: String, label: String)] = known ?? elements.map { ($0.identifier, $0.label) }
-        func read() -> [CGRect] {
-            let tree: [SnapNode] = snapshotNodes(app)
+        func watched(_ tree: [SnapNode]) -> [CGRect] {
             let found: [CGRect] = keys.map { key in
                 tree.first { key.id.isEmpty ? $0.label == key.label : $0.identifier == key.id }?.frame ?? .zero
             }
             return found + [tree.first { $0.type == XCUIElement.ElementType.tabBar.rawValue }?.frame ?? .zero]
         }
-        var last = read()
-        var stillSince = Date()
+        var tree: [SnapNode] = snapshotNodes(app)
+        // The lead, after Compile 49632014130 (each placement 20-60 s, most of it rest waits): when the whole tree is
+        // the one last seen at rest (every element's type, label, id and frame), nothing has moved since, and the wait
+        // is not repeated. Any drag forgets it, and a new screen is a different tree.
+        if let rest = restTree, rest == tree {
+            print("AUDIT-EASYSETUP-PLACE at rest: the same tree as the last rest, \(tree.count) elements")
+            return
+        }
+        var last = watched(tree)
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             _ = XCTWaiter().wait(for: [XCTestExpectation(description: "a frame read 0.5 s on")], timeout: 0.5)
-            let now = read()
+            tree = snapshotNodes(app)
+            let now = watched(tree)
+            // The lead, after Compile 49632014130: two successive snapshots with the same frames for the group (and
+            // the tab bar) are rest; the wait polls for that, bounded by `timeout`.
             if now != last {
                 print("AUDIT-EASYSETUP-PLACE moved: \(last) -> \(now)")
                 last = now
-                stillSince = Date()
-            } else if Date().timeIntervalSince(stillSince) >= quiet {
+            } else {
+                restTree = tree
                 return
             }
         }
+        restTree = nil
         XCTFail("still moving after \(Int(timeout)) s: \(last)")
     }
 
@@ -307,6 +317,7 @@ final class EasySetupUITests: XCTestCase {
     /// `window`: the window's frame when the caller has just read it (one query fewer each).
     private func drag(_ app: XCUIApplication, by shift: CGFloat, window known: CGRect? = nil) {
         guard abs(shift) >= 0.5 else { return }
+        restTree = nil
         let slop: CGFloat = shift > 0 ? 10 : -10
         let step: CGFloat = max(-300, min(300, shift + slop))
         let window: CGRect = known ?? app.windows.firstMatch.frame
@@ -325,93 +336,56 @@ final class EasySetupUITests: XCTestCase {
     /// moved wholly inside the zone or wholly off screen; the one just below, wholly inside the zone or wholly under
     /// the tab bar; the smaller move that keeps the group in the zone is taken. Every element is still audited
     /// wherever it is wholly on screen and above the tab bar (the lead, after run 47647807041). Not an ignore.
-    /// Returns whether the page ended at rest (false only when its last move was not followed by a wait).
-    /// `still`: the caller has just waited for rest, so the first round reads at once.
-    @discardableResult
-    private func clearTheEdges(_ app: XCUIApplication, _ span: Span, _ name: String, still: Bool = false) -> Bool {
-        for round in 0..<4 {
-            if round > 0 {
-                timed("still") { waitStill(app, [span.first], quiet: Self.quietAfterDrag, keys: [span.firstKey]) }
-            } else if !still {
-                timed("still") { waitStill(app, [span.first], keys: [span.firstKey]) }
+    /// The extra move (> 0: the content down) that clears the zone's edges once the content has moved by `offset`,
+    /// worked out on one snapshot's frames (`now.texts`, Compile 49050320424: a frame query per element cost about
+    /// 150 s per placement); 0 when no edge needs it or no candidate keeps the group in the zone. The lead, after
+    /// Compile 49632014130: the centring and the edges' move are one drag per round, not a drag and a wait each.
+    private func edgeShift(_ now: Read, offset: CGFloat, _ name: String) -> CGFloat {
+        let zone = now.zone
+        let window: CGRect = now.window
+        let floor: CGFloat = now.floor
+        let groupTop: CGFloat = now.top + offset
+        let groupEnd: CGFloat = now.end + offset
+        var cut: CGRect?    // the lowest one across the screen's top edge, above the group
+        var band: CGRect?   // the union of those below the group, between the zone's bottom and the floor
+        for frame in now.texts {
+            let f: CGRect = frame.offsetBy(dx: 0, dy: offset)
+            let above: Bool = f.maxY <= groupTop + 0.5 && f.minY < window.minY && f.maxY > window.minY
+            if above, f.maxY > (cut?.maxY ?? -CGFloat.infinity) { cut = f }
+            let afterGroup: Bool = f.minY >= groupEnd - 0.5
+            let inBand: Bool = f.maxY > zone.bottom && f.minY < floor
+            let notUnderBar: Bool = f.maxY <= floor + 1  // handle ignores what reaches past floor + 1 (D-25)
+            if afterGroup, inBand, notUnderBar {
+                if let u = band { band = u.union(f) } else { band = f }
             }
-            // The window, the tab bar and the group's two ends from one snapshot (the nightly 49441321361).
-            let now = readSpan(app, span)
-            let zone = now.zone
-            let window: CGRect = now.window
-            let floor: CGFloat = now.floor
-            let groupTop: CGFloat = now.top
-            let groupEnd: CGFloat = now.end
-            // One snapshot of the tree, not a frame query per element: Compile 49050320424 (light, XXXL, the notice up)
-            // spent about 150 s per placement here, where each element's frame was its own query.
-            let frames: [CGRect] = timed("snapshot") { textAndButtonFrames(app) }
-            var cut: CGRect?    // the lowest one across the screen's top edge, above the group
-            var band: CGRect?   // the union of those below the group, between the zone's bottom and the tab bar
-            for f in frames {
-                let above: Bool = f.maxY <= groupTop + 0.5 && f.minY < window.minY && f.maxY > window.minY
-                if above, f.maxY > (cut?.maxY ?? -CGFloat.infinity) { cut = f }
-                let afterGroup: Bool = f.minY >= groupEnd - 0.5
-                let inBand: Bool = f.maxY > zone.bottom && f.minY < floor
-                let notUnderBar: Bool = f.maxY <= floor + 1  // handle ignores what reaches past floor + 1 (D-25)
-                if afterGroup, inBand, notUnderBar {
-                    if let u = band { band = u.union(f) } else { band = f }
-                }
-            }
-            // Candidate moves (> 0: the content down), each kept only when the group stays in the zone.
-            var shifts: [CGFloat] = []
-            let what: String
-            if let f = cut {
-                what = "the element at \(f) cut by the top edge, moved wholly into the zone / off screen"
-                let into: CGFloat = zone.top - f.minY
-                let off: CGFloat = window.minY - f.maxY - 2
-                shifts = [into, off]
-            } else if let f = band {
-                what = "the texts at \(f) in the band above the tab bar, moved wholly into the zone / under the bar"
-                let into: CGFloat = zone.bottom - f.maxY - 2
-                let under: CGFloat = floor - f.minY + 2
-                shifts = [into, under]
-            } else {
-                return true
-            }
-            var best: CGFloat?
-            for shift in shifts {
-                let top: CGFloat = groupTop + shift
-                let bottom: CGFloat = groupEnd + shift
-                let keeps: Bool = top >= zone.top && bottom <= zone.bottom
-                if keeps, abs(shift) < abs(best ?? CGFloat.infinity) { best = shift }
-            }
-            guard let shift = best else {
-                print("AUDIT-EASYSETUP-PLACE [\(name)] \(what): neither keeps the group \(groupTop)...\(groupEnd) in the zone")
-                return true
-            }
-            print("AUDIT-EASYSETUP-PLACE [\(name)] \(what): shift \(shift)")
-            timed("drag") { drag(app, by: shift, window: window) }
         }
-        return false
-    }
-
-    /// Every text's and button's frame (height > 0) from one snapshot of the app. snapshot() is main-actor isolated
-    /// and its result not Sendable (CI run 47259536886, DynamicTypeUITests): only frames come out.
-    private func textAndButtonFrames(_ app: XCUIApplication) -> [CGRect] {
-        MainActor.assumeIsolated { Self.textAndButtonFramesOnMain(app) }
-    }
-
-    @MainActor
-    private static func textAndButtonFramesOnMain(_ app: XCUIApplication) -> [CGRect] {
-        guard let root = try? app.snapshot() else { return [] }
-        var frames: [CGRect] = []
-        var stack = [root]
-        while let node = stack.popLast() {
-            if node.elementType == .staticText || node.elementType == .button, node.frame.height > 0 {
-                frames.append(node.frame)
-            }
-            stack.append(contentsOf: node.children)
+        // Candidate moves, each kept only when the group stays in the zone.
+        var shifts: [CGFloat] = []
+        let what: String
+        if let f = cut {
+            what = "the element at \(f) cut by the top edge, moved wholly into the zone / off screen"
+            shifts = [zone.top - f.minY, window.minY - f.maxY - 2]
+        } else if let f = band {
+            what = "the texts at \(f) in the band above the floor, moved wholly into the zone / under it"
+            shifts = [zone.bottom - f.maxY - 2, floor - f.minY + 2]
+        } else {
+            return 0
         }
-        return frames
+        var best: CGFloat?
+        for shift in shifts {
+            let keeps: Bool = groupTop + shift >= zone.top && groupEnd + shift <= zone.bottom
+            if keeps, abs(shift) < abs(best ?? CGFloat.infinity) { best = shift }
+        }
+        guard let shift = best else {
+            print("AUDIT-EASYSETUP-PLACE [\(name)] \(what): neither keeps the group \(groupTop)...\(groupEnd) in the zone")
+            return 0
+        }
+        print("AUDIT-EASYSETUP-PLACE [\(name)] \(what): shift \(shift)")
+        return shift
     }
 
     /// One element of a snapshot, as plain values (snapshot() is main-actor isolated and not Sendable), in tree order.
-    private struct SnapNode: Sendable {
+    private struct SnapNode: Sendable, Equatable {
         let type: UInt
         let label: String
         let identifier: String
@@ -491,6 +465,7 @@ final class EasySetupUITests: XCTestCase {
         let window: CGRect
         let tabBar: CGRect
         let floor: CGFloat  // what the bottom band sits above: the tab bar's top, or the sheet's floor
+        let texts: [CGRect]  // every text's and button's frame (height > 0), from the same snapshot
         let top: CGFloat
         let end: CGFloat
         let zone: (top: CGFloat, bottom: CGFloat)
@@ -513,7 +488,9 @@ final class EasySetupUITests: XCTestCase {
         let last: CGRect = frame(span.lastKey, span.types.last, span.last)
         let floor = zoneFloor(window: window, tabBar: bar)
         let zone = (top: window.minY + Self.topSafe + AuditRules.bottomEdgeBand, bottom: floor.bottom)
-        return Read(window: window, tabBar: bar, floor: floor.floor, top: first.minY,
+        let kinds: Set<UInt> = [XCUIElement.ElementType.staticText.rawValue, XCUIElement.ElementType.button.rawValue]
+        let texts: [CGRect] = nodes.filter { kinds.contains($0.type) && $0.frame.height > 0 }.map { $0.frame }
+        return Read(window: window, tabBar: bar, floor: floor.floor, texts: texts, top: first.minY,
                     end: span.upToLastsTop ? last.minY : last.maxY, zone: zone)
     }
 
@@ -528,28 +505,23 @@ final class EasySetupUITests: XCTestCase {
         let span = makeSpan(first, last, upToLastsTop: upToLastsTop)
         let keys = [span.firstKey, span.lastKey]
         var dragged = false  // whether this placement has moved the page yet
-        for round in 0..<3 {
-            var still = false
-            for _ in 0..<6 {
-                timed("still") { waitStill(app, [first, last], quiet: dragged ? Self.quietAfterDrag : 6, keys: keys) }
-                still = true
-                let now = readSpan(app, span)
-                if now.top >= now.zone.top, now.end <= now.zone.bottom { break }
-                let shift = (now.zone.top + now.zone.bottom) / 2 - (now.top + now.end) / 2  // > 0 moves the content down
-                timed("drag") { drag(app, by: shift, window: now.window) }
-                still = false
-                dragged = true
-            }
-            // A wait only after a move: each waitStill is 6 s of rest at least, and three per placement were the floor.
-            if !still { timed("still") { waitStill(app, [first, last], quiet: Self.quietAfterDrag, keys: keys) } }
-            if !clearTheEdges(app, span, name, still: true) {
-                timed("still") { waitStill(app, [first, last], quiet: Self.quietAfterDrag, keys: keys) }
-            }
-            dragged = true  // the edges' round may have moved it; any later wait follows a drag
+        // Each round: rest, one snapshot, then the centring and the edges' move as one drag (the lead, after Compile
+        // 49632014130). A drag can land as a fling (probe 47737368071: a -15 pt move took the page about 150 pt), so
+        // every round reads again; at most six.
+        for round in 0..<6 {
+            timed("still") { waitStill(app, [first, last], keys: keys) }
             let now = readSpan(app, span)
-            if now.top >= now.zone.top, now.end <= now.zone.bottom { break }
-            print("AUDIT-EASYSETUP-PLACE [\(name)] round \(round + 1): \(now.top)...\(now.end) left the zone after the edges' move: placed again")
+            let inZone: Bool = now.top >= now.zone.top && now.end <= now.zone.bottom
+            let centre: CGFloat = inZone ? 0 : (now.zone.top + now.zone.bottom) / 2 - (now.top + now.end) / 2
+            let shift: CGFloat = centre + edgeShift(now, offset: centre, name)
+            if abs(shift) < 0.5 { break }
+            if round > 0 {
+                print("AUDIT-EASYSETUP-PLACE [\(name)] round \(round + 1): \(now.top)...\(now.end), moved by \(shift)")
+            }
+            timed("drag") { drag(app, by: shift, window: now.window) }
+            dragged = true
         }
+        if dragged { timed("still") { waitStill(app, [first, last], keys: keys) } }
         let now = readSpan(app, span)
         let parts: String = placeTiming.keys.sorted().map { String(format: "%@ %.1f s", $0, placeTiming[$0] ?? 0) }.joined(separator: ", ")
         print(String(format: "AUDIT-EASYSETUP-TIMING [%@] place %.1f s (target 20): ", name, Date().timeIntervalSince(started)) + parts)

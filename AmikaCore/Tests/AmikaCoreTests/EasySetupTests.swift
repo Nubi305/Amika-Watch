@@ -623,7 +623,9 @@ struct EasySetupSourceTests {
         // ended by the test that launched it.
         #expect(ui.contains("try withinBudget(\"\\(tag)-\\(screen)-reached\")\n            guard audits(screen) else { return }"))
         #expect(ui.contains("override func tearDown()") && ui.contains("app.terminate()") && ui.contains("launched = app"))
-        #expect(ui.contains("private static let quietAfterDrag: TimeInterval = 2"))
+        // The lead, after Compile 49632014130: two successive snapshots with the same frames for the group are rest.
+        #expect(!ui.contains("quietAfterDrag") && !ui.contains("stillSince"))
+        #expect(ui.contains("            } else {\n                restTree = tree\n                return\n            }"))
         // The lead's (a) and (b): waitStill and auditInGroups read frames from one snapshot, no per-element scan.
         for (start, stop) in [("    private func waitStill(", "    /// One slow drag"),
                               ("    private func auditInGroups(", "        var skipped: [[String]] = []")] {
@@ -634,10 +636,24 @@ struct EasySetupSourceTests {
             #expect(!body.contains("allElementsBoundByIndex"), "\(start) reads no element one by one")
         }
         // Compile 49050320424: a frame query per element cost about 150 s per placement; one snapshot instead.
-        let edges = try #require(ui.range(of: "    private func clearTheEdges("))
+        let edges = try #require(ui.range(of: "    private func edgeShift("))
         let edgesBody = String(ui[edges.lowerBound...].prefix(2400))
-        #expect(edgesBody.contains("textAndButtonFrames(app)") && !edgesBody.contains("allElementsBoundByIndex"),
-                "clearTheEdges reads frames from one snapshot")
+        #expect(edgesBody.contains("for frame in now.texts") && !edgesBody.contains("allElementsBoundByIndex"),
+                "the edges' move is worked out on one snapshot's frames")
+        // The lead, after Compile 49632014130 (each test at most 480 s): one drag per round for the centring and the
+        // edges together, no wait repeated while the tree is the one last seen at rest, and the evidence's frames
+        // from one snapshot.
+        let place = try #require(ui.range(of: "    private func place("))
+        let placeBody = String(ui[place.lowerBound...].prefix(2600))
+        #expect(placeBody.contains("let shift: CGFloat = centre + edgeShift(now, offset: centre, name)"))
+        #expect(placeBody.contains("for round in 0..<6 {") && !placeBody.contains("clearTheEdges"))
+        #expect(ui.contains("if let rest = restTree, rest == tree {") && ui.contains("        restTree = nil\n        let slop"),
+                "the rest wait is skipped only for the same tree, and any drag forgets it")
+        let rules = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaPhoneUITests/AuditRules.swift"), encoding: .utf8)
+        #expect(rules.contains("flag.framesAtEvidence = evidenceFramesFromSnapshot(app) ?? evidenceFramesFromQueries(app)"),
+                "evidence reads one snapshot first, the queries as the fallback")
+        let pin = try String(contentsOf: DeleteAllTests.repo.appendingPathComponent("AmikaPhoneUITests/AuditRulesEvidenceUITests.swift"), encoding: .utf8)
+        #expect(pin.contains("XCTAssertEqual(snapped, queried,"), "the two forms held equal on one screen in one run")
     }
 
     /// Review S1 (D-290): Delete All during her mind's download, files kept, stopped nothing; S3: its failure stayed.
