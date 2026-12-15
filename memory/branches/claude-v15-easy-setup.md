@@ -508,3 +508,39 @@ Why: the lead's ruling (b) after Compile 49596890056: the Mac section ended at y
 Rejected: moving the zone bottom to 840 on the agent's own judgement, because it would change the audit's pass criteria without the lead's ruling.
 
 <!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10322 tool","f1ed87bd:L10359 agent","f1ed87bd:L10392 agent","f1ed87bd:L10408 agent"],"by":["claude-code"]} -->
+
+## D-1540 While Show all's sheet covers the tab bar, the audit zone ends at the sheet's own floor (window…
+Decision: while Show all's sheet covers the tab bar, the audit zone ends at the sheet's own floor (window bottom minus 34, no band), implemented as AuditZone.bottom in AmikaCore. If a bar is found at the sheet's bottom edge, the old band applies again. Every other screen keeps the limit of 708.
+Why: the Mac section ends at y 804, so it did not fit the old zone limit of 708. Compile 49632014130 confirmed it: the section runs 412 to 804 and fits the zone ending at 840, and Show all Dark passed in 586 s.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10412 agent","f1ed87bd:L10433 agent","f1ed87bd:L10539 agent","f1ed87bd:L10557"],"by":["claude-code"]} -->
+
+## D-1541 While the Show all sheet is up, the contrast audit treats the screen as having no tab bar
+Decision: while the Show all sheet is up, the contrast audit treats the screen as having no tab bar.
+Why: without this, contrast failures on elements over the covered tab bar would be set aside, which loosens an audit rule. The agent added this beyond the lead's ruling and offered to revert it; the lead accepted it ("accepted, including the tab bar handle at .zero while the sheet is up").
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10433 agent","f1ed87bd:L10471 tool"],"by":["claude-code"]} -->
+
+## D-1542 Do not push to claude/v15-easy-setup (head 65cf99b6, code 78d20a17) until the lead has rules on…
+Decision: do not push to claude/v15-easy-setup (head 65cf99b6, code 78d20a17) until the lead has rules on Setup's 527 s time.
+Why: the lead's message: "Keep the branch still." and later "The branch stays still until you say." (sent by the agent after Compile 49632014130).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10495 agent","f1ed87bd:L10539 agent"],"by":["claude-code"]} -->
+
+## F-ci-1515 From the lead's message: GitHub's macOS runners are scarce; when five are queued, a job that gets…
+From the lead's message: GitHub's macOS runners are scarce; when five are queued, a job that gets no runner in 15 min is cancelled. A cancel is not a test failure; the lead re-runs the job.
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10493 tool"],"by":["claude-code"]} -->
+
+## F-ui-audit-1501 Compile 49632014130 on ebdfce67 (code 78d20a17): the apple job failed only at the Probe step,…
+Compile 49632014130 on ebdfce67 (code 78d20a17): the apple job failed only at the Probe step, which hit its 35-minute limit. Four tests passed: LightFirstRun in 189 s, LightNotice in 248 s, LightSetup in 527 s, Show all Dark in 586 s. Show all Light was cut off and is not measured. xcodebuild ran the tests in name order, not in the probe line's order, so Show all Light ran last. core-mac was cancelled. No test failed.
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10517 tool","f1ed87bd:L10525 tool","f1ed87bd:L10534 tool"],"by":["claude-code"]} -->
+
+## F-ui-audit-1502 In Compile 49632014130, LightSetup took 527 s, over its 300 s target
+In Compile 49632014130, LightSetup took 527 s, over its 300 s target. AuditRules.evidence() reads every element one by one before each audit pass, 4 to 24 s per pass (about 107 s in total), while the audit calls took 0.7 to 4 s. Tapping through to Home took 115 s. Each placement on screen took 20 to 35 s (home-notice-tap 21.7 s, home-setup-1 20.2 s against a target of 20 s; waits for stillness were about 14 s of each). The agent's options to the lead: (1) snapshot evidence, estimated about 420 s, not measured; (2) split Setup, which needs a change to the Settings-skip rule; (3) leave the taps as they are.
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10534 tool","f1ed87bd:L10525 tool","f1ed87bd:L10558 agent"],"by":["claude-code"]} -->
