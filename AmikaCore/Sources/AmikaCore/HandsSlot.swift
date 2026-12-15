@@ -3,13 +3,15 @@ import Foundation
 // D-422, round 3: a bare order ("set a timer", "set an alarm", "remind me") is a clear order with nothing yet to book.
 // It still reaches her hands, which ask for what is missing ("Tell me how long, like 10 minutes."), and the one-turn
 // slot lets a duration or a time on the next turn, within 2 minutes, book it. The slot holds the kind asked for and
-// when, never their words; anything else they say, Delete All (PhoneHands.wipe), or a turn the crisis screening flags
+// when, never their words (round 40: after "Morning or evening?" it also holds the pending order, in memory, for that one
+// turn); anything else they say, Delete All (PhoneHands.wipe), or a turn the crisis screening flags
 // empties it. The turn that books goes through the same vet as any other (Hands.reply).
 
 /// What the hands asked for on the last turn: the kind and when. No words of theirs.
 public struct HandsAsked: Sendable, Equatable {
     /// A bare order's missing time, or (round 6) which of their alarms, timers or reminders to cancel.
-    public enum Kind: String, Sendable, Equatable { case timer, alarm, reminder, cancelTimer, cancelAlarm, cancelReminder }
+    /// `part` (round 40): she asked "Morning or evening?" about a reminder's bare 6 or 7 o'clock (round 39).
+    public enum Kind: String, Sendable, Equatable { case timer, alarm, reminder, cancelTimer, cancelAlarm, cancelReminder, part }
     public let kind: Kind
     /// When she first asked: a re-ask does not move it (round 22), so the slot never outlives 2 minutes from there.
     public let at: Date
@@ -20,6 +22,9 @@ public struct HandsAsked: Sendable, Equatable {
     /// Round 26: their answer picked nothing and went to her mind; the question waits one more turn (inside the same 2
     /// minutes), and on that turn only a whole selection or "never mind" acts. Kept once only.
     public var kept = false
+    /// Round 40 (`part` only): the order she asked about, for one turn and 2 minutes, in memory only; their answer
+    /// completes it (HandsReminder.withPart) and nothing is booked until then.
+    public var order: String?
     /// How long the slot waits for their answer.
     public static let lasts: TimeInterval = 120
 }
@@ -76,17 +81,30 @@ public struct HandsSlot: Sendable, Equatable {
             }
             return intent.map { ($0, said, nil) }
         }
+        // Round 40: their answer to "Morning or evening?": only a whole time of day or am/pm completes the order.
+        if let waiting, waiting.kind == .part, let pending = waiting.order,
+           let order = HandsReminder.withPart(order: pending, said: said), Hands.intent(order) == .reminder {
+            return (.reminder, order, nil)
+        }
         if let waiting, let order = Self.answer(said, to: waiting.kind), let intent = Hands.intent(order) {
             return (intent, order, nil)
         }
-        if let intent = Hands.intent(said) { return (intent, said, nil) }
+        if let intent = Hands.intent(said) {
+            // Round 40: a reminder she will answer "Morning or evening?": its order waits for their next turn.
+            if intent == .reminder, HandsReminder.asksPart(said, now: now) {
+                var question = HandsAsked(kind: .part, at: now)
+                question.order = said
+                asked = question
+            }
+            return (intent, said, nil)
+        }
         guard let kind = Self.bareOrder(said) else { return nil }
         asked = HandsAsked(kind: kind, at: now)
         switch kind {
         case .timer: return (.timer, said, nil)
         case .alarm: return (.alarm, said, nil)
         case .reminder: return (.reminder, said, nil)
-        case .cancelTimer, .cancelAlarm, .cancelReminder: return nil
+        case .cancelTimer, .cancelAlarm, .cancelReminder, .part: return nil
         }
     }
 
@@ -94,7 +112,7 @@ public struct HandsSlot: Sendable, Equatable {
         switch kind {
         case .timer, .cancelTimer: .timer
         case .alarm, .cancelAlarm: .alarm
-        case .reminder, .cancelReminder: .reminder
+        case .reminder, .cancelReminder, .part: .reminder
         }
     }
 
@@ -103,7 +121,7 @@ public struct HandsSlot: Sendable, Equatable {
         case .cancelTimer: return .cancelTimer
         case .cancelAlarm: return .cancelAlarm
         case .cancelReminder: return .cancelReminders
-        case .timer, .alarm, .reminder: return nil
+        case .timer, .alarm, .reminder, .part: return nil
         }
     }
 
@@ -156,8 +174,9 @@ public struct HandsSlot: Sendable, Equatable {
 
     /// Round 29 (talk-flow): her question waits for their next words ("Which one should I cancel?", or "For how long?").
     /// Called after the turn began and before PhoneHands.line reads it.
+    /// Round 40: not for "Morning or evening?": a whole "cancel" or "never mind" then is her mind's, and the slot empties.
     public func awaitsAnswer(now: Date) -> Bool {
-        guard let asked else { return false }
+        guard let asked, asked.kind != .part else { return false }
         return now.timeIntervalSince(asked.at) <= HandsAsked.lasts && now >= asked.at && begun <= 1
     }
 
@@ -209,7 +228,7 @@ public struct HandsSlot: Sendable, Equatable {
             // The answer to the slot, so a spelled-out hour is a clock time: "seven", "at eight".
             let order = "set an alarm for \(flat)"
             return onlyTime.matches(flat) && HandsReminder.hasTime(HandsReminder.clockWords(order)) ? order : nil
-        case .cancelTimer, .cancelAlarm, .cancelReminder: return nil  // read whole by HandsCancelParse.answer (D-434)
+        case .cancelTimer, .cancelAlarm, .cancelReminder, .part: return nil  // read whole by HandsCancelParse.answer (D-434)
         case .reminder:
             // Books only with a time (rule 1): "at 5 to call the bank", "in 20 minutes"; not "about tonight, it was so bad".
             let order = "remind me \(flat)"

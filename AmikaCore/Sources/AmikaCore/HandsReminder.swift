@@ -162,7 +162,7 @@ public enum HandsReminder {
     static let timeAfter = HandsPattern(patterns[11])
     static let timeBefore = HandsPattern(patterns[12])
 
-    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil && partOfDay.regex != nil && unreadable.regex != nil && timeThenDayPart.regex != nil && dayPartThenTime.regex != nil && twelveAtNight.regex != nil && askBackPatternsCompile }
+    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil && partOfDay.regex != nil && unreadable.regex != nil && timeThenDayPart.regex != nil && dayPartThenTime.regex != nil && twelveAtNight.regex != nil && askBackPatternsCompile && partPatternsCompile }
 
     /// Who does the verb (D-421) and something to book (D-422, round 4): "remind me" asks for a reminder only in an
     /// order to her (Hands.orderClause: it may follow fillers, not a subject, not a negation), and only with a time AND

@@ -27,7 +27,7 @@ final class PhoneHands {
 
     private let calendar = EventKitCalendarSource()
     private(set) var ledger: HandsLedger
-    /// What the hands asked for on the last turn, for two minutes (HandsSlot, D-422): never his words.
+    /// What the hands asked for on the last turn, for two minutes (HandsSlot, D-422): never their words, but for round 40's pending order.
     private(set) var slot = HandsSlot()
     /// Round 29: what the hands did last, for the 10 s undo, or the confirm she asked before a cancel of more than one.
     private(set) var after = HandsAfter()

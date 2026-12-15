@@ -419,6 +419,54 @@ _UNCLEAR = datetime(1970, 1, 1, tzinfo=dt_timezone.utc)
 _PART_SAID = re.compile(r"\b(?:morning|afternoon|evening|night|tonight)\b", re.I)
 
 
+# Round 40: his next turn after "Morning or evening?", read whole (closed grammar, D-434): only a time of day, an
+# am/pm, or the same clock with one. `with_part` gives the order completed with it; None for anything else.
+_PART_OPEN = r"(?:(?:oh|um|uh|ah|well|so|ok|okay|yeah|yes|sorry|right|make it|i mean|i said)\b[\s,.!]*)*"
+_PART_TAIL = r"(?:[\s,.!]*(?:please|thanks|thank you|i mean|then|yes|yeah|ok|okay)\b)*[\s,.!?]*"
+_PART_DAY = r"(?:(?:the\s+)?(?:morning|evening|night|afternoon)(?:\s+one)?)"
+_PART_IN = r"(?:in\s+the\s+(?:morning|evening|afternoon)|at\s+night|tonight)"
+_PART_AMPM = r"(?:a\.?m\.?|p\.?m\.?)"
+_PART_CLOCK = r"(?:at\s+)?(?:\d{1,2}|six|seven)(?:[:.][0-5]\d|\s+thirty)?"
+_PART_CLOCK_SAID = re.compile(r"(?<![\w:.])(\d{1,2}|six|seven)(?:[:.]([0-5]\d)|\s+(thirty))?(?![\d:.])", re.I)
+_PART_ANSWER = re.compile(
+    r"^[\s,.!]*" + _PART_OPEN + r"(?:" + _PART_AMPM + r"|" + _PART_DAY + r"|" + _PART_IN
+    + r"|" + _PART_CLOCK + r"\s*(?:" + _PART_AMPM + r"|(?:o'?clock\s+)?" + _PART_IN + r")"
+    + r"|(?:" + _PART_DAY + r"|" + _PART_IN + r")[\s,]+" + _PART_CLOCK + r")" + _PART_TAIL + r"$", re.I)
+_PART_AM = re.compile(r"(?<![a-z])(?:a\.?m\b\.?|morning)", re.I)
+_PART_PM = re.compile(r"(?<![a-z])(?:p\.?m\b\.?|evening|night|afternoon|tonight)", re.I)
+_PART_HOUR = {"six": 6, "seven": 7}
+
+
+def with_part(order: str, said: str) -> Optional[str]:
+    """Round 40: the order she asked "Morning or evening?" about, completed with his answer: its bare 6 or 7 o'clock
+    given the am or pm he said. None when his turn is not wholly that answer, says both, or names another clock."""
+    said = (said or "").replace("’", "'")
+    m = _PART_ANSWER.match(said)
+    if not m:
+        return None
+    am, pm = bool(_PART_AM.search(said)), bool(_PART_PM.search(said))
+    if am == pm:
+        return None
+    cw = clock_words(order)
+    for found in _AT.finditer(cw):
+        suffix = (found.group(3) or "").lower()
+        if suffix and "clock" not in suffix:
+            continue
+        hour, minute = int(found.group(1)), int(found.group(2) or 0)
+        if hour not in (6, 7):
+            continue
+        said_clock = _PART_CLOCK_SAID.search(said)
+        if said_clock:
+            said_hour = _PART_HOUR.get(said_clock.group(1).lower()) or int(said_clock.group(1))
+            said_minute = 30 if said_clock.group(3) else int(said_clock.group(2) or minute)
+            if said_hour != hour or said_minute != minute:
+                return None
+        clock = f"{found.group(1)}" + (f":{found.group(2)}" if found.group(2) else "")
+        at = cw[found.start():found.end()].split()[0]
+        return cw[:found.start()] + f"{at} {clock}{'am' if am else 'pm'}" + cw[found.end():]
+    return None
+
+
 def _day_hour(hour: int, suffix: str, day_offset: Optional[int], evening: bool, said: str) -> Optional[str]:
     """Round 39, the day rule (reminders and ask-backs, not alarms): with a day said and a bare clock with no am/pm and
     no part of the day, 1-5 and 12 are pm (12 is noon), 8-11 am, 6-7 "?" (she asks); otherwise the suffix as said."""

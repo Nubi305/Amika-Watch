@@ -252,6 +252,20 @@ def ask_back_vector(text: str, now: str, zone: str | None) -> dict:
     return out
 
 
+# Round 40: the answer to "Morning or evening?" completes the order (with_part), every first turn with every answer.
+PART_SET = json.loads((OUT.parent / "hands_part_tune.json").read_text(encoding="utf-8"))
+PART_ORDERS = sorted({r["first"] for r in PART_SET["answers"] + PART_SET["look_alikes"]}) + [
+    "remind me tomorrow at 7 o'clock to call Jo",
+    "remind me on Friday at seven to call Jo",
+    "remind me tomorrow at 6 05 to water the tomatoes",
+    "remind me at 7 to call Sam",
+]
+PART_SAID = sorted({r["answer"] for r in PART_SET["answers"] + PART_SET["look_alikes"]}) + [
+    "8pm", "8 pm", "7:30pm", "6 30 pm", "7pm and 8pm", "am or pm", "not the morning", "the 7pm one", "evening, 8",
+    "six in the morning", "seven thirty pm", "at 7 pm", "6:05 pm", "Evening!", "tonight", "in the afternoon", "",
+]
+
+
 def calendar_vector(now: str, start: str, end: str | None, all_day: bool) -> dict:
     moment = datetime.fromisoformat(now)
     event = StoredEvent("x", datetime.fromisoformat(start), datetime.fromisoformat(end) if end else None, "", all_day)
@@ -271,6 +285,7 @@ def vectors() -> dict:
         "calendar": [calendar_vector(*c) for c in CALENDAR],
         "ask_back_cannot": reminders.ASK_BACK_CANNOT,
         "ask_backs": [ask_back_vector(t, now, zone) for now, zone in CLOCKS for t in ASK_BACKS],
+        "parts": [{"order": o, "said": t, "completed": reminders.with_part(o, t)} for o in PART_ORDERS for t in PART_SAID],
         "ask_back_taken": [{"text": t, "taken": (g := reminders.ask_back_taken_back(t)) is not None,
                             "thing": g.thing if g else None} for t in ASK_TAKEN],
     }

@@ -130,12 +130,19 @@ struct HandsSlotTests {
         #expect(booked(reply(third.turn("at 4pm to end it all", now: t0.addingTimeInterval(5)), at: t0.addingTimeInterval(5))).isEmpty)
     }
 
-    /// The slot holds the kind asked for and when: no words of theirs.
+    /// The slot holds the kind asked for and when: no words of theirs. Round 40's one exception: `order`, set only after
+    /// "Morning or evening?" (the order she asked about, the lead's ruling), for one turn and 2 minutes, in memory only.
     @Test func theSlotHoldsNoWords() {
         var slot = HandsSlot()
         _ = slot.turn("Could you set a timer for me please", now: t0)
         let asked = Mirror(reflecting: slot.asked as Any).children.first.map { Mirror(reflecting: $0.value) }
-        #expect(asked?.children.map(\.label) == ["kind", "at", "among", "askedAgain", "kept"])  // among: booking ids she listed (round 18-a), never their words; askedAgain: round 22; kept: round 26
+        #expect(asked?.children.map(\.label) == ["kind", "at", "among", "askedAgain", "kept", "order"])  // among: booking ids she listed (round 18-a), never their words; askedAgain: round 22; kept: round 26; order: round 40, `part` only
+        #expect(slot.asked?.order == nil)
+        var part = HandsSlot()
+        _ = part.turn("remind me tomorrow at 7 to take my pills", now: t0)
+        #expect(part.asked?.kind == .part && part.asked?.order != nil)
+        part.forget()  // a flagged turn, the Mac's turn, Delete All (PhoneHands.wipe)
+        #expect(part.asked == nil)
         #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun", "answered", "notPicked"])  // begun: a count of turns; answered: the question their last turn answered (round 22); notPicked: a kind (round 24-c)
     }
 }

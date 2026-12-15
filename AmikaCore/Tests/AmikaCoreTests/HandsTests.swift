@@ -103,6 +103,12 @@ struct HandsParityTests {
         var ask_back_cannot: String
         var ask_backs: [AskBack]
         var ask_back_taken: [AskTaken]
+        var parts: [Part]
+    }
+    struct Part: Decodable {
+        var order: String
+        var said: String
+        var completed: String?
     }
 
     static func vectors() throws -> Vectors {
@@ -179,6 +185,20 @@ struct HandsParityTests {
             let got = HandsReminder.askBackTakenBack(t.text)
             #expect((got != nil) == t.taken && got?.thing == t.thing, "\(t.text)")
         }
+    }
+
+    /// Round 40: every answer to "Morning or evening?" completes the order exactly as reminders.with_part does.
+    @Test func everyPartVectorMatchesThePython() throws {
+        let v = try Self.vectors()
+        #expect(v.parts.count >= 400)
+        #expect(v.parts.contains { $0.completed != nil } && v.parts.contains { $0.completed == nil })
+        var matched = 0
+        for p in v.parts {
+            let got = HandsReminder.withPart(order: p.order, said: p.said)
+            #expect(got == p.completed, "\(p.order) / \(p.said)")
+            if got == p.completed { matched += 1 }
+        }
+        #expect(matched == v.parts.count, "parity \(matched) of \(v.parts.count)")
     }
 
     @Test func whatHeAskedForAndTheBackstopMatchThePython() throws {
