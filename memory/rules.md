@@ -142,3 +142,13 @@ Amika runs on the user's iPhone and Apple Watch first, and no Mac is required. H
 The on-device (iPhone) brain must meet the same bars as the Mac: held-out score within 0.04 of `gemma3:4b`, the week, follow-up, memory-long and crisis bars, and her first sound measured on an iPhone-class device or simulator. Anything only the user's real phone can show is reported as "not measured". Crisis-reach's screen (`bge-small` + LoRA) also runs on-device, with no regression from the Mac's screening. Quotes: "Same bars as the Mac: held-out score within 0.04 of gemma3:4b, the week/follow-up/memory-long/crisis bars, and her first sound measured on an iPhone-class device or simulator." (L24047); "crisis-reach's screen (bge-small + LoRA) should run on-device too. No regression from the Mac's screening." (L24047).
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L24047 person"],"by":["claude-code"]} -->
+
+## R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
+Once Amika is complete, installing her on the user's phone must be very easy: "make it very easy for to install once everything is complete" (L36196). The install should connect to the phone, finish setup, and connect easily to the Apple Watch: "I want to easily install this in my phone so it connects it, gets it completed, and easy connection to my Apple Watch" (L36196). Connecting the Mac is optional: "maybe my Mac as well" (L36196). Requires: a simple install and pairing flow for iPhone and Apple Watch, with the Mac added only if the user wants it.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L36196 person"],"by":["claude-code"]} -->
+
+## R-024 Tests never depend on the real date or hour
+Lead's rule, as relayed to the workers on 2026-12-06 (L36786, L36917): nothing a test records or asserts may depend on the real date or hour; a clock is an input and tests pass fixed times. Recorded fixtures must pin their clock. Also: do not push on a check_all run with TZ changed.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L36786 agent","ca86516d:L36917 agent"],"by":["claude-code"]} -->

@@ -18,3 +18,8 @@ After the design restyle, LookUITests.testAccessibilityAuditOnEveryScreen, Desig
 The apple job had 40 passed and 6 failed, all on Home. Causes found: (1) an empty 40×4 accessibility node from the connection-banner slot when no banner shows; (2) 'Contrast failed' on the 'Watch not connected' and '2 need you' chips above the tab bar, although the app's own measurement put them at 5.8 to 5.9:1 against the 4.5:1 minimum; (3) the message field clipping at the largest text size ('Text clipped' on homeInput). phone-amika fixed these in merge 850715c8; the next deciding run has not yet confirmed them.
 
 <!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L21164 tool","ca86516d:L21174 tool","ca86516d:L21241 agent","ca86516d:L21247 agent"],"by":["claude-code"]} -->
+
+## F-ui-audit-03 Easy-setup dark audit: named elements move during the audit, so the audit reads a shifted frame
+On the easy-setup probe (run 47615100315 on 9697a95) testNewScreensPassTheAuditDark and testNewScreensPassTheAuditLargestLight failed; Light and LargestDark passed. In dark-home-setup every named element moved +25 pt between the evidence read (06:12:03) and the audit (06:12:08 onward), and 'Watch not connected' changed its own frame and size. Earlier probe 47610355484 (9a41a0d) failed the four testNewScreensPassTheAudit* tests on contrast, with the 'Her mind is ready' notice lines at 17.62:1 and 7.97:1 under the top edge. Not yet fixed; easy-setup was asked to say what moves and why.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L39275 tool","ca86516d:L39299 agent","ca86516d:L38934 tool"],"by":["claude-code"]} -->

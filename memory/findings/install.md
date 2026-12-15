@@ -41,3 +41,8 @@ Why: phone-ship's report at 4cc27523, merged at e7f221ee; what the user must kno
 The first `node /home/user/context-librarian/.context-librarian/cli.mjs init` in Amika-Watch was denied by the Claude Code auto mode classifier ('Destructive or Unwanted Actions'). The agent asked the user through AskUserQuestion, and the user chose 'Yes, run init (Recommended)'. The same command then ran with exit 0. init writes .context-librarian.json, a copy of cli.mjs, AGENTS.md, skills, and the hooks in .claude/settings.json and .mcp.json that run the CLI at session start, on each prompt, and at compaction.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L51 tool","ca86516d:L75 agent","ca86516d:L83 person","ca86516d:L90 agent","ca86516d:L94 tool"],"by":["claude-code"]} -->
+
+## F-install-09 A workflow artifact from GitHub's run page needs a GitHub login, even on a public repo
+Downloading a build from GitHub's run page needs a GitHub login even on a public repo. So the Mac install line cannot fetch the app without a login unless the app is published as a public download (D-418's public step, off until AMIKA_PUBLISH_IPA=1 is set).
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L36534 agent"],"by":["claude-code"]} -->

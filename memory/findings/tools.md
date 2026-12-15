@@ -670,9 +670,10 @@ Corrected 2026-12-13 by the self-check (L7460, L7461); it said: "Refused: `gh ap
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L7460 agent","4bb13d23:L7461 tool"],"by":["claude-code"]} -->
 
 ## F-tools-2309 git stash and git checkout of older commits to compare test results were refused by the auto-mode classifier
-Tried: a Bash command that ran git stash, then swift test on older commits (95cbac8d, 05e41f4c) after git checkout -q <sha> -- Sources, to see whether a test failed before the edits. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." The agent's reading: it would overwrite uncommitted work. Worked instead: debug in place on the working tree, with no checkout of other commits.
+Tried: a Bash command that ran git stash, then swift test on older commits (95cbac8d, 05e41f4c) after git checkout -q <sha> -- Sources, to see whether a test failed before the edits. Error: "Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Destructive or Unwanted Actions]." The agent's reading: it would overwrite uncommitted work. Later, git -C .. checkout -q 99335f9a -- AmikaCore/Sources ran without refusal to time older code, and the tree was restored with git checkout HEAD afterwards, so the refusal is not a blanket block on checking out older Sources. Debugging in place on the working tree also works.
+Corrected 2026-12-06 by the self-check (L37015, L37062); it said: "Tried: a Bash command that ran git stash, then swift test on older commits (95cbac8d, 05e41f4c) after git checkout -q <sha> -- Sources, to see whether a test failed before the edits. Error: "Permission for this action was denied by the Cla…"
 
-<!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9138 tool","4bb13d23:L9141 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-06","evidence":["4bb13d23:L9138 tool","4bb13d23:L9141 agent","ca86516d:L37015 agent","ca86516d:L37062 agent"],"by":["claude-code"]} -->
 
 ## F-tools-2200 check_all.sh run overlapping edits fails on files half-written at the time
 A background `bash .github/scripts/check_all.sh` run (task b50719r1z) was started, and edits were made to AmikaCore and testkit while it ran. Its swift test step compiled half-changed tests and its evals pytest step failed on test_every_entry_point_puts_the_eval_in_utc_first. Rerunning test_utc.py alone passed 6 of 6 and test_brains passed 15, so the failure was from the overlap. Run check_all on a tree nobody edits.
@@ -834,3 +835,18 @@ Unsure (self-check): The note states a fixed 600 s foreground maximum, but the t
 Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-hands gave `CONFLICT (add/add): Merge conflict in memory/REPORT.md`. Resolved by taking the lead's copy (git checkout --theirs), since the notes tool regenerates REPORT.md. Merge commit 89c0c0ad.
 
 <!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10492 tool","812182fb:L10497 agent","812182fb:L10502 tool"],"by":["claude-code"]} -->
+
+## F-tools-79 context-librarian stopped filing notes after its $15 weekly budget was passed
+`context-librarian doctor` reported a cost warning: $17.79 in the last 7 days over 1350 calls, against a $15 weekly budget. Filing stopped after 14:26 UTC on 2026-12-05. The tool's settings are not changed by the agent (R-005); the user decides whether to raise the budget.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L32066 tool","ca86516d:L32069 agent","ca86516d:L32705 agent"],"by":["claude-code"]} -->
+
+## F-tools-80 The notes tool's sync --allow-deletions applied deletions it had been holding, archiving D-188..D-191
+Running `node .context-librarian/cli.mjs sync --allow-deletions` after removing a duplicate note also applied deletions held for decisions.md and STATE.md, archiving D-188..D-191 (D-188 is the no-third-party-crash-SDK rule). Fix: git checkout HEAD -- memory/decisions.md memory/STATE.md, remove the four entries from memory/ARCHIVE.md, then `sync` again; all four are active again. How to apply: read what sync would remove before using --allow-deletions.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L33503 agent","ca86516d:L33504 tool","ca86516d:L33508 agent","ca86516d:L33528 agent","ca86516d:L33529 tool"],"by":["claude-code"]} -->
+
+## F-tools-81 git rev-parse --short takes one revision; two revisions fail
+`git rev-parse --short HEAD origin/claude/epic-brown-wgr4lg` failed with exit 128 and "fatal: Needed a single revision". Use git log --oneline -1 on each ref instead.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L40506 agent","ca86516d:L40512 tool"],"by":["claude-code"]} -->

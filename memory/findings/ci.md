@@ -1462,10 +1462,10 @@ Compile run 47531554516 on the lead at 3da3dea ran the probe the request named: 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L30612 tool","ca86516d:L30618 agent","ca86516d:L30622 tool","ca86516d:L30631 tool","ca86516d:L30654 agent"],"by":["claude-code"]} -->
 
 ## F-ci-175 A macOS job that gets no runner within 15 minutes is cancelled
-On 2026-12-15 three macos-15 jobs were cancelled at exactly 15:00 after queueing with no runner assigned (runner_name empty, no step run, no log kept): Compile 49604326462 apple (17:35:45-17:50:47), Intel Mac 49614659586 meaning-recall-arm (18:25:29-18:40:31) and Compile 49615202404 core-mac (18:28:06-18:43:08). At 18:25-18:43 five macos-15 jobs were queued at once (two Compiles of two jobs each plus the arm job); the jobs that got runners ran normally. No session cancelled them (memory-see and phone-meaning both checked). How to apply: keep at most three macOS jobs queued at once; a run cancelled this way is re-run, not read as a failure.
+On 2026-12-15 three macos-15 jobs were cancelled at exactly 15:00 after queueing with no runner assigned (runner_name empty, no step run, no log kept): Compile 49604326462 apple (17:35:45-17:50:47), Intel Mac 49614659586 meaning-recall-arm (18:25:29-18:40:31) and Compile 49615202404 core-mac (18:28:06-18:43:08). At 18:25-18:43 five macos-15 jobs were queued at once (two Compiles of two jobs each plus the arm job); the jobs that got runners ran normally. No session cancelled them (memory-see and phone-meaning both checked). Later the same evening it happened with only three jobs queued (Intel Mac 49622254534 meaning-recall-arm, 19:02:26-19:17:28) and with two (Compile 49615202404 attempt 2: apple cancelled at 15:00, core-mac got a runner after 10 min), while this repo had no other run in progress, so the limit is outside the repo (GitHub's macOS capacity or the account's concurrency, not measured). How to apply: queue one macOS job at a time and dispatch the next only when it has a runner; a run cancelled this way is re-run, not read as a failure.
 Why: Three cancels today looked like someone else's action; all three were jobs that never got a runner
 
-<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":[],"by":["agent","person"]} -->
 
 ## F-ci-26800 A push without [skip ci] queues the full CI runs
 Pushing the merge commit 1a5f0354 to claude/v15-phone-hands without [skip ci] queued Compile, CI and Swift coverage (macOS) plus Character and amika-brain (Linux). The macOS runs were cancelled within a minute with gh api -X POST repos/nubi305/amika-watch/actions/runs/$id/cancel (runs 47626949716, 47626949778, 47626949718), before any started. Character 47626949708 and amika-brain 47626949790 stayed queued.
@@ -1481,3 +1481,18 @@ Compile 47710801478 on 24a96f94 failed in the apple job: AmikaPhone/Views/HandsU
 CI run 47720153647 on c3a758c2 failed only in the phone-memory job: MemoryStoreTests 'recall and filing with 10,000 facts and 5,000 turns: p95 at most 20 ms each (release build)' failed after 33.835 seconds. Not yet checked whether it repeats or is load-sensitive.
 
 <!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10081 tool"],"by":["claude-code"]} -->
+
+## F-ci-176 Scheduled lead run 47537418155 (e359511e): the iPhone rest shard hit its 115-minute limit and both iPhone shards failed
+Run 47537418155 (schedule, e359511e) was red: the dynamic shard failed DynamicTypeUITests testKeyTextsAtAccessibilityXXXL; the rest shard timed out at 115 minutes, with MindDownloadUITests, PhoneLabUITests audit, SettingsGroupsUITests dark mode, OnboardingUITests contrast and DeleteAllUITests testABusyAmikaOffersDeleteAnywayWithAWarning failing. The lead routed each to its owner (phone-amika, phone-hands). Probe runs 47545200417 and 47550242118 failed on the same large-text checks.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L32219 tool","ca86516d:L32222 tool","ca86516d:L32576 tool","ca86516d:L32590 agent"],"by":["claude-code"]} -->
+
+## F-ci-177 Dispatching watchbridge-pin.yml on a worker branch returns 404; dispatching it on the lead branch works
+Dispatching `watchbridge-pin.yml` on `claude/v15-phone-ship` failed with `gh: Not Found (HTTP 404)`. The same dispatch on `claude/epic-brown-wgr4lg` returned rc=0 and ran. Dispatch from the lead branch, after merging the worker's workflow.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L37189 tool","ca86516d:L37483 agent"],"by":["claude-code"]} -->
+
+## F-ci-178 The Compile probe's log filter drops MEASURE lines unless they are passed through
+The probe step in .github/workflows/compile.yml passed only lines matching error:, Test Case, TEST, xcodebuild: error and AUDIT, so a printed MEASURE line never reached the log. Fixed in 257d16a9 by adding MEASURE to that filter. Print measurements as MEASURE lines so they reach the log.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L40001 agent","ca86516d:L40005 agent","ca86516d:L40006 tool"],"by":["claude-code"]} -->

@@ -18,3 +18,8 @@ The Mac brain's kept history is not exactly the history that was sent, so the mo
 Measured on GitHub's Intel test machine (not the user's Mac), 2026-12-03. Time to first sound was 65-79 s. Shrinking the image changed nothing, because the vision model reads every image at the same cost (image tokens fixed). The lead's target: a sound within 2 s and a first real sentence within 20 s on the runner. The 120 s and 135 s timeouts stay only as a safety net.
 
 <!-- librarian {"since":"2026-12-03","evidence":["ca86516d:L15263 agent","ca86516d:L15268 agent"],"by":["claude-code"]} -->
+
+## F-brain-04 Gemma 4 did not fail; our engine fed it the Gemma 3 chat format, so replies ended before any words
+Found by mind-next: the engine's conversation format was Gemma 3's, so Gemma 4 ended its replies before saying anything. mind-next wrote the correct formats for Gemma 4 and Qwen 3.5 and checked them against the model files. It now scores gemma3:4b, Gemma 4 in two sizes and Qwen 3.5 on the test sets, and switches her mind only if one clearly beats gemma3:4b. Results pending.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L32069 agent"],"by":["claude-code"]} -->

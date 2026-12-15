@@ -43,3 +43,8 @@ In AmikaCore/Sources/AmikaCore/MemoryStore.swift a later message that calls off 
 On a 4-core Linux container, release build, 10,000 facts and 5,000 turns, 7 passes each: quiet wall p95 9.8 to 15.0 ms, CPU 9.7 to 13.8 ms; with 4 busy loops wall 17.7 to 23.0 ms, CPU 9.9 to 12.8 ms; with 8 busy loops wall 25.0 to 32.1 ms, CPU 10.8 to 12.9 ms. Measured with a temporary probe (not committed). Wall-clock timing fails the 20 ms bar on a busy runner; CPU time does not move with load.
 
 <!-- librarian {"since":"2026-12-15","evidence":["2b5c70e6:L7732 tool","2b5c70e6:L7742 tool","2b5c70e6:L7770 agent"],"by":["claude-code"]} -->
+
+## F-phone-memory-01 A prompt change to stop other people's facts being filed as the user's did not work; a rule-based filter does better on
+A prompt change meant to stop other people's facts being filed as the user's gave 11 per seed against a bar of 3, so it stays out. A rule-based filter, replayed on recorded runs, gets 1-2 per seed. It has not yet been run live.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L36534 agent","ca86516d:L36865 agent"],"by":["claude-code"]} -->

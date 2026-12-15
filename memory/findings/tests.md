@@ -295,3 +295,8 @@ An amika-brain test failed on every branch from midnight UTC because it used the
 Moving the reminder store call in Shared/ReminderBooking.swift into a request() helper made everyStoringCallInTheAppsIsAListedStore() fail: Expectation failed: (known.subtracting(found).sorted() → ["Shared/ReminderBooking.swift .add(UNNotificationRequest"]) == []. Keep the call in the form the test lists by name; putting it back that way passed (26 tests in 5 suites).
 
 <!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7460 tool","812182fb:L7471 agent","812182fb:L7472 tool"],"by":["claude-code"]} -->
+
+## F-tests-06 The Pocket eviction test read the real clock, so a full run fell back to Lite
+PocketReload.prepare has a 20 s loadBudget measured on the clock it is given. In a full Swift run under load, PocketMindGovernorTests' eviction test passed 20 s on the real clock and fell back to Lite. Fixed by giving the test a clock that stands still (136f0f03, pushed). The five Pocket tests pass alone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L34559 agent","ca86516d:L34564 agent","ca86516d:L34569 tool","ca86516d:L34959 tool"],"by":["claude-code"]} -->

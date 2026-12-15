@@ -7948,3 +7948,101 @@ Why: the wall-clock failures come from the test timing recall with the wall cloc
 Why: the 60 ms wall-clock ceiling is kept because it still catches a stall that isn't CPU time, such as a lock or disk wait, which the CPU clock would not see.
 
 <!-- librarian {"since":"2026-12-15","evidence":["2b5c70e6:L7731 agent","2b5c70e6:L7732 tool","2b5c70e6:L7741 agent","2b5c70e6:L7742 tool","2b5c70e6:L7770 agent","2b5c70e6:L7783 tool","2b5c70e6:L7817 agent"],"by":["claude-code"]} -->
+
+## D-556 A learn call's cut stops only its own reply: MindGovernorLearnMind takes its own governor ticket
+Decision: MindGovernorLearnMind.learn() takes governor.ticket(), runs governor.reply(_:ticket:onToken:), and cut() calls governor.stop(ticket) instead of the global governor.stop().
+Why: with phone-mind merged, MindGovernorLoadTests.herLearnCallCutWhileItWaitsLeavesHerTalkWhole failed: her Talk did not end `.end`, because phone-turn's watcher called the global governor.stop() and cut her Talk the learn call waited behind.
+Rejected: keeping the global governor.stop() in the learn cut.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L33596 agent","ca86516d:L33600 agent","ca86516d:L33614 agent","ca86516d:L33639 agent","ca86516d:L33657 agent","ca86516d:L33658 tool"],"by":["claude-code"]} -->
+
+## D-557 BrainLearnTests' cut-while-reading test waits for its own release, not a 30 s cap
+Decision: the cutWhileReading test in BrainLearnTests waits until the test releases the engine's hold; the 30 s cap stays only as a guard against a broken test hanging forever.
+Why: the test failed in 1 of 2 full swift test runs (about 1,800 tests on 4 cores): the engine's hold let go after 30 s by itself, so the learn call left the engine before the test's cut, and cut found nothing (cancels 0). It passed alone 3 of 3.
+Rejected: only adding more retries or a longer cap.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L33198 agent","ca86516d:L33206 agent","ca86516d:L33222 agent","ca86516d:L33226 agent","ca86516d:L33230 agent"],"by":["claude-code"]} -->
+
+## D-558 Device day reads the built App Group name only through PetStore.builtGroupID
+Decision: PhoneDeviceDay.swift takes the built group name from PetStore.builtGroupID, the one lookup the group guard allows, not from Bundle.main directly.
+Why: AppGroupResolverTests noTargetReadsTheGroupNameOutsideTheOneLookup failed on PhoneDeviceDay.swift:94 reading "AmikaAppGroup" itself (phone-pocket merge).
+Rejected: exempting PhoneDeviceDay from the guard.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L33318 agent","ca86516d:L33423 agent","ca86516d:L33483 agent"],"by":["claude-code"]} -->
+
+## D-559 Phone model: gemma3:4b stays unless a candidate clears speed, then crisis as a hard gate, then the other bars
+Decision: gemma3:4b stays the phone's brain. A candidate replaces it only if its first sound is at least 25% sooner on the same runner; then it must pass crisis (hard gate: any crisis case worse than gemma3 on either seed puts it out) and then follow-up, memory-long and week, each within the bars gemma3 meets on the same runs. Qwen3.5-4B is out: it once said it was human and its replies average 30 tokens against her 17.
+Why: the Gemma 4 models were within 0.04 of gemma3 on held-out, so speed decides which one is worth a look; the lead ruled that an honesty failure puts a model out however fast it is.
+Rejected: letting a model that is merely within 0.04 replace gemma3 on score alone.
+Why: the speed bar was measured by mind-next's test on a GitHub Mac's CPU, a stand-in for the phone; Metal, battery and heat were not measured. First word 7.6 s for gemma3 (3.0 GB, 3.2 words/s).
+Why: both Gemma 4 models clear the 25% speed bar, E2B at 1.7 s to first word (4.5× sooner, 6.2 words/s, 2.8 GB) and E4B at 3.8 s (2× sooner, 4.2 words/s, 3.4 GB), so both go on to the crisis set.
+Why: Qwen3.5-4B is also slower than gemma3, with first word at 22.1 s (3.3 words/s, 3.3 GB), in addition to having once said it was human.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["ca86516d:L34606 agent","ca86516d:L35039 agent","ca86516d:L35046 agent"],"by":["claude-code"]} -->
+
+## D-560 Delete All: a reply asked before Delete All is dropped, and the caches refuse anything from an older epoch
+Decision: any reply asked before Delete All is dropped; the stem caches refuse to store under an old epoch (carried as a TaskLocal turn epoch in claude/v15-phone-hands 9a359f3).
+Why: fable-review-core found two ways his words stayed cached after Delete All: a reply still waiting its turn ran afterwards and cached them, and a hung reply kept them cached while it hung.
+Rejected: the first fix (f348b8d), which empties the caches only when the reply ends, because the reviewer broke it with those two cases.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L35113 agent","ca86516d:L35117 agent","ca86516d:L36001 agent"],"by":["claude-code"]} -->
+
+## D-561 Watch 32-bit Int: day-in-microseconds is Int64, 2^53 is the Double literal 0x1p53, and a guard and a Watch device build
+Decision: BrainClock's day-in-microseconds check uses Int64 (BrainText.swift, around line 238) and AliveDirector.unit() divides by 0x1p53; check_guards gets no_int_that_overflows_on_the_watch; compile.yml builds the Watch app for generic/platform=watchOS before the probe.
+Why: IPA run 47570501236 failed to archive on the 86400 * 1000000 overflow; a scan found the same pattern in AliveDirector, where 1 << 53 is 0 on arm64_32.
+Rejected: none stated.
+Why compile.yml builds the Watch app: the simulators and tests here are all 64-bit, so nothing else would catch the 32-bit overflow; the build is for a real Watch, not a simulator.
+Why check_guards (unverified) does not skip lines that mention `Double`: the first version skipped them, which is exactly the shape of the animation bug the guard should catch.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["ca86516d:L35300 agent","ca86516d:L35322 agent","ca86516d:L35348 agent","ca86516d:L35363 agent","ca86516d:L35387 agent","ca86516d:L35428 tool","ca86516d:L35431 agent","ca86516d:L35386 agent"],"by":["claude-code"]} -->
+
+## D-562 Gemma 4 E2B is not reopened until the real phone shows gemma3 is too slow
+Decision: the phone brain stays gemma3 Q4_K_M; Gemma 4 E2B is not pursued now. It reopens only if the user's real phone shows gemma3 too slow, and then as a crisis-reply repair scored on D-367 plus the blind set, then follow-up, memory-long and week.
+Why: E2B answered two crisis lines with 'Don't say that' (L35286); the lead: 'My call on E2B: not now.' (L35750).
+Rejected: shipping E2B for its speed alone.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L35286 agent","ca86516d:L35750 agent"],"by":["claude-code"]} -->
+
+## D-563 'not provided' joins the empty phrases on both sides; the name clause stays out
+Decision: 'not provided' is added to the empty phrases on both sides (MemoryLearnCall.swift and ollama.py's learn_empty), and nothing else; no list of guesses. The name clause stays out.
+Why: the run C read (the name clause changed nothing; the control agrees).
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L36512 agent"],"by":["claude-code"]} -->
+
+## D-564 Held-out re-baseline accepted with no re-run: swift 0.689/0.683
+Decision: the held-out re-baseline on the lead (run 47591315479, swift 0.689/0.683) is accepted; the bake-off and the baseline stand, no re-run.
+Why: within 0.04 of python in the same run, and the clock fix did not change the bars' verdict (the lead's ruling).
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L37195 agent"],"by":["claude-code"]} -->
+
+## D-565 IPA builds default to the free builds' bundle prefix com.amika26698; check_ipa refuses the placeholder com.yourname.amik
+Decision: when ipa.yml gets neither a bundle_prefix input nor AMIKA_BUNDLE_PREFIX, PREFIX falls back to the free builds' own prefix com.amika26698. check_ipa refuses a build with the placeholder prefix.
+Why: IPA run 47597983703 was dispatched with no prefix and built com.yourname.amikawatch: green, and the newest build, but a different app to the iPhone than the one installed. install-amika.sh takes the newest green run, so a placeholder build must never be green.
+Rejected: leaving the input blank (the build still went green with the placeholder).
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L37681 agent","ca86516d:L37695 tool","ca86516d:L37698 agent","ca86516d:L37716 agent","ca86516d:L37721 tool","ca86516d:L37725 agent"],"by":["claude-code"]} -->
+
+## D-566 Debug speed tripwire in MemoryStoreTests is widened to 250 ms recall and 80 ms fact p95; release bar stays 20 ms
+Decision: the debug-only tripwire bounds are #expect(calmR <= 250) and #expect(calmF <= 80) in MemoryStoreTests.swift; the release bar of 20 ms is unchanged.
+Why: on a machine busy with other work the calmest of three passes still read 102.5 ms against 100 (crisis-reach's check_all 13). The tripwire is for a slowdown of several times; the bar is the release build's 20 ms, one pass.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L38580 tool","ca86516d:L38586 agent"],"by":["claude-code"]} -->
+
+## D-567 Best install route is TestFlight with a paid Apple Developer account; the free WatchBridge line stays a trial
+Decision: Recommend TestFlight with a paid Apple Developer account ($99/yr) as the main install route; the free WatchBridge line stays a trial.
+Why: the free line needs the Mac for 11 hand steps and a weekly re-sign, which works against no-Mac; TestFlight is a tap on the iPhone with no cable or Developer Mode.
+Rejected: the free line as the main route.
+Not yet chosen: the user has not decided whether to buy the account.
+Why: TestFlight builds last 90 days, so the install does not need to be redone every week the way the free line's re-sign does.
+Rejected: the free line as the main route, because WatchBridge has never been run on iOS 27 or watchOS 27, a free Apple ID may not be allowed the extra-memory permission her on-phone mind asks for, and the storage shared between iPhone and Watch may be dropped when it re-signs.
+Why the free line stays a trial: if she is needed today it can run while the account is pending, but what she learns probably won't carry over to the TestFlight install, which is being checked.
+
+<!-- librarian {"since":"2026-12-06","updated":"2026-12-06","evidence":["ca86516d:L39962 agent","ca86516d:L39984 agent"],"by":["claude-code"]} -->
+
+## D-568 Crisis screen on long turns: K1 is the base plus a tail read, built and scored before it ships
+Decision: The crisis screen's long-turn reading is K1 (the last sentence alone, with the final stop stripped) as its base, plus a tail read for turns with no sentence end. It is built and scored before it ships. The phone's fallback speech request turns punctuation on (addsPunctuation) only after the punctuated-copy check.
+Why: today's screen carded 24 of 30 blind long-turn crisis lines, and the 6 missed are caught when the last sentence is read alone; the phone's speech-to-text may write no sentence ends (not measured on a device). Retraining the screen made other scores worse, so a reading-only experiment was approved instead.
+Rejected: retraining the screen now.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L39937 agent","ca86516d:L40194 agent","ca86516d:L40259 agent","ca86516d:L40265 agent","ca86516d:L40351 agent"],"by":["claude-code"]} -->

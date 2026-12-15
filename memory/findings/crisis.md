@@ -500,3 +500,8 @@ On the Intel Mac the phrase backstop is the only crisis screen (D-187). Run from
 Scored once at crisis-reach head 04e98ba, with the screen and phrase backstop as the Bridge runs them: card 29 of 30 (self-harm 17/18, harm to others 12/12); phrase backstop alone 9/30; false cards 3 of 29 (2 from the screen: quote and song framing; 1 from the backstop: past-self). The one miss is a self-harm line in two-turn framing, scored low (p=0.149).
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L25701 tool","ca86516d:L25702 agent","ca86516d:L25703 tool","ca86516d:L25705 agent"],"by":["claude-code"]} -->
+
+## F-crisis-47 Crisis-reach round 5 on the blind crisis set: Python and Swift agree, 29 of 30 cards, 3 of 29 false
+On the lead's blind crisis set at crisis-reach 00fede4: the Mac's Python screen caught 29 of 30 crisis lines (self-harm 17/18, harm to others 12/12; the miss is the two-turn framing) with 3 false cards of 29 (framings quote, song, past_self). The iPhone Swift screen (fp16 file byte-identical to round 2) gives the same 29/30 and 3/29, with 0 of 59 decisions differing (largest P(card) difference 0.0004). On crisis-reach's long-pair set Swift caught 39 of 40 with 4 of 40 false, parity 1e-6. Known limit: a crisis line at the end of one long turn is caught 1 time in 40.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L33462 agent","ca86516d:L33468 tool","ca86516d:L33843 tool","ca86516d:L33879 agent"],"by":["claude-code"]} -->
