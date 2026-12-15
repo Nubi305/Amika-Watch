@@ -355,12 +355,13 @@ Why: the check is cheap when nothing has moved: it costs one quick check, rather
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8306 agent","f1ed87bd:L8312 agent","f1ed87bd:L8327 agent","f1ed87bd:L8332 agent","f1ed87bd:L8311 agent"],"by":["claude-code"]} -->
 
 ## D-1527 Easy-setup's compile probe names testNewScreensPassTheAuditLargestLight alone
-Decision: the probe line in docs/compile/REQUEST.md names testNewScreensPassTheAuditLargestLight only; Dark has already passed on the placeIfMoved code.
+Decision: the probe line in docs/compile/REQUEST.md was changed to name the three Light largest-size tests (FirstRun, Notice, Setup) instead of testNewScreensPassTheAuditLargestLight alone; the Dark three are left for a second probe. Dark had already passed on the placeIfMoved code (787 s).
 Why: Compile 49050320424 hit the probe step's 35-minute limit while the two largest-size tests ran together; Dark took 787 s.
 Rejected: keeping the two-test probe from D-1525 (D-1525).
-Why: Dark already passed on the placeIfMoved code (787 s), so only LargestLight still needs a run, and LargestLight alone fits the 31-minute stop.
+Why: the three-part split (commit df36c04a, pushed as 440f0f9e) gives each test its own step, and all six tests would likely not fit the 31-minute probe limit.
+Corrected 2026-12-15 by the self-check (L10199); it said: "Decision: the probe line in docs/compile/REQUEST.md names testNewScreensPassTheAuditLargestLight only; Dark has already passed on the placeIfMoved code. Why: Compile 49050320424 hit the probe step's 35-minute limit while the two largest-si…"
 
-<!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["f1ed87bd:L8322 agent","f1ed87bd:L8323 agent","f1ed87bd:L8332 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-15","evidence":["f1ed87bd:L8322 agent","f1ed87bd:L8323 agent","f1ed87bd:L8332 agent","f1ed87bd:L10199 agent"],"by":["claude-code"]} -->
 
 ## F-ci-1511 Compile 49050320424 on 4dc869a8 cancelled: the probe step timed out at 35 minutes; the Dark largest-size audi
 Compile 49050320424 on 4dc869a8 (claude/v15-easy-setup): build steps and core-mac succeeded. The probe step ran testNewScreensPassTheAuditLargestDark and then testNewScreensPassTheAuditLargestLight. Dark passed in 787.124 s. Light was cut off when the probe step hit its 35-minute limit: "The action 'Probe (the iPhone UI tests the request's last line names, if any)' has timed out after 35 minutes." The run ended cancelled; the job's 60-minute limit then ran out too. Placement calls that re-read every text's frame and wait for rest cost 25 s or more each, and over 2 minutes on the slow runner, even when nothing had moved. Not a proof of the fix. CI simulator only; a real phone: not measured.
@@ -484,3 +485,17 @@ Why: nightly 49441321361 showed the largest-size Light audits over the 600 s bud
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10092 agent","f1ed87bd:L10106 agent","f1ed87bd:L10133 tool","f1ed87bd:L10153 agent"],"by":["claude-code"]} -->
+
+## D-1538 Show all Mac-section zone left unchanged pending the lead's ruling on its bottom edge
+Decision: Task #4's zone is not changed by the agent. The lead rules whether the zone's bottom stays at the tab bar (708) or uses the sheet's own bottom edge (about 840). The agent recommends the sheet's edge, and only if the same run confirms the tab bar is hittable while the sheet is up; otherwise the test fails.
+Why: changing where the zone ends changes what the audit is judged by, so the agent asked the lead to rule rather than decide it.
+Rejected: moving the zone bottom to 840 on the agent's own judgement, because it would change the audit's pass criteria without the lead's ruling.
+Why: The Show all test from Task #4 failed in Compile `49596890056` (light 231 s, dark 271 s). The Mac section measures 392 pt, which fits in the 563 pt audit zone, but the sheet won't scroll it any higher: it ends at y 804 while the zone ends at 708. The zone's bottom edge comes from Home's tab bar, which sits behind the large sheet, so the audit and MEASURE lines never ran.
+Unsure (self-check): The note says the sheet's edge is used only if the run confirms the tab bar is hittable while the sheet is up, but the transcript says the sheet's edge is chosen if the tab bar is covered, and the test fails if the bar is hittable while the sheet is up, so the condition is reversed. The transcript: "fails if the bar is hittable while the sheet is up" (L10285).
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["f1ed87bd:L10285 agent","f1ed87bd:L10303 agent"],"by":["claude-code"]} -->
+
+## F-ci-1514 Compile 49596890056 on 02c78ec3: Show all XXXL Mac-section tests failed at the measure placement, zone ends at the tab b
+Compile 49596890056 on claude/v15-easy-setup at 02c78ec3 (code df36c04a not in it): core-mac success; apple failed at the Probe step. testShowAllsMacSectionPassesTheAuditAtTheLargestSizeLight failed in 231.104 s and ...Dark in 271.055 s. Both failed at EasySetupUITests.swift:456: 'XCTAssertTrue failed - <theme>-xxxl-show-all-mac-measure: 412.0...803.9999999999999 not in 145.0...708.0'. The tab bar frame is (0.0, 791.0, 402.0, 83.0); the sheet's Mac section ends at y 804 while the zone ends at 708, so the section cannot be placed in the zone. Light placement took 126.7 s (drag 40.7 s, snapshot 0.3 s, still 72.5 s). The audit and the MEASURE lines never ran. Not measured: the same test on df36c04a.
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10267 tool","f1ed87bd:L10276 tool"],"by":["claude-code"]} -->
