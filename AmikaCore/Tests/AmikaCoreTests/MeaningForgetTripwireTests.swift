@@ -16,7 +16,9 @@ struct MeaningForgetTripwireTests {
         for (n, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
             let code = String(MeaningOneGateTests.code(line))
             let entry = code.range(of: #"PhoneMeaning\.(proposer|afterTurn|atLaunch)\("#, options: .regularExpression) != nil
-            let seed = code.range(of: #"\.seed\(\s*[a-z\[]"#, options: .regularExpression) != nil
+            // a ranker's seed is an instance's (`near.seed(…)`); a type's static seed (memory-see's
+            // `MemoryScreenSeed.seed(store, …)`, made-up facts for the UI tests) makes no vector
+            let seed = code.range(of: #"(^|[^A-Za-z0-9_])[a-z_][A-Za-z0-9_]*\??\.seed\(\s*[a-z\[]"#, options: .regularExpression) != nil
             if entry || seed { hits.append(n + 1) }
         }
         return hits + MeaningFillTripwireTests.makesVectors(text).filter { !hits.contains($0) }
@@ -85,6 +87,8 @@ struct MeaningForgetTripwireTests {
         #expect(Self.startsMeaning("turn = BrainOnIPhone.turn(store: s, proposer: PhoneMeaning.proposer(store: s)) {") == [1])
         #expect(Self.startsMeaning("if let store { PhoneMeaning.afterTurn(store: store) }") == [1])
         #expect(Self.startsMeaning("near.seed(kept)") == [1])
+        #expect(Self.startsMeaning("self.near?.seed([text: v])") == [1])
+        #expect(Self.startsMeaning("try? MemoryScreenSeed.seed(store, now: Date().timeIntervalSince1970)").isEmpty)
         #expect(Self.startsMeaning("// PhoneMeaning.atLaunch(store: store) later").isEmpty)  // a comment
         #expect(Self.startsMeaning("PhoneMeaning.forgetAll()\nlet seedling = Seed()").isEmpty)
         let with = """
