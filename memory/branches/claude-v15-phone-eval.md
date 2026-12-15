@@ -5403,4 +5403,11 @@ Why: The lead's instruction: 'Do not show it to phone-hands or speaks-first.' Th
 ## F-hands-48001 Ask-back reader 41d2e304 on a stranger's set: asks 39/40, look-alikes 0/40, parity 96/96; thing exactness and take-back
 Set: private, `scratchpad/ab2/set.json` (40 asks, 40 look-alikes, 8 take-backs, 8 take-back look-alikes). Clock: Tue 2026-12-15 10:00 America/Chicago, no bare clocks. Runners: Swift `ab2/run` (HandsReminder.askBack/askBackTakenBack); Python `ab2/run_py.py` (bridge.reminders.ask_back/ask_back_taken_back). Pass `now=` to `ask_back`: without it Python reads "in N hours" from the wall clock. Results: asks read 39/40; day, clock and flags exact 39/39; thing exact 37/39 (a trailing "okay" is dropped; a trailing "after my X on <day>" stays in the thing). Not read: an after-phrase first with a day. Look-alikes read 0/40. Take-backs read 8/8; their thing keeps a leading "about". Take-back look-alikes read 2/8 ("don't ask me" + a question-word clause; "don't ask me, ask <someone>"). Swift = Python 96/96.
 
+**Superseded 2026-12-15:** The fix sha cbe00854 resolves all five failing shapes found on 41d2e304.; replaced by F-hands-48002
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## F-hands-48002 Ask-back reader cbe00854 passes the stranger set on both ports: asks 40/40, thing 40/40, look-alikes 0/40, take-back loo
+Re-read of the same private set (`scratchpad/ab2/set.json`) on phone-hands cbe00854, with the clock and runners as in F-hands-48001. Asks read 40/40, day/clock/flags 40/40, thing exact 40/40. Look-alikes read 0/40. Take-backs read 8/8 (a leading "about" is still kept). Take-back look-alikes read 0/8. Swift = Python 96/96. Exactly 5 rows changed against 41d2e304, the same on both ports: the five shapes (a)-(e) of F-hands-48001, all now right. The am/pm rule for bare clocks is not exercised (the set has none). The first read's outputs are kept as base_py.jsonl and base_sw.jsonl in scratchpad/ab2.
+
 <!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
