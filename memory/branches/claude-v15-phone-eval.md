@@ -5416,3 +5416,8 @@ Re-read of the same private set (`scratchpad/ab2/set.json`) on phone-hands cbe00
 Decision: the re-read of phone-hands cbe00854 is judged on the lead's bars: thing string-equal at least 38 of 39, take-back look-alikes at least 7 of 8, and every other class no worse than 41d2e304. Why: the lead set these bars in its message for the re-read (they are not the D-48061 bars). Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-15","evidence":["8072da25:L17323 agent","8072da25:L17326 agent","8072da25:L17331 tool"],"by":["claude-code"]} -->
+
+## F-hands-48003 Round 40 am/pm answer-turn blind set: lead a5816a20 books 0/30 answers; backstop misses 1 of 5 flagged rows
+Set: private, `/tmp/claude-0/s/718606403280/scratchpad/ab3/set.json`. Clock Wed 2026-12-16 20:00 America/Chicago. It has 4 orders (a day plus a bare 6 or 7), 30 answer turns with an expected wall time, 20 look-alikes (2 of them new orders with their own expected times) and 5 flagged rows. Runners sit in the same folder: run/ (Swift: HandsReminder.answer, askBack, CrisisBackstop.matches) and run_py.py (reminders.answer, ask_back, words_flag; pass now=). Lead a5816a20 reads each turn alone. Every order gets the morning-or-evening line (55/55). Answers book 0/30. Look-alikes: 18 book nothing, and the 2 new orders book their own times. Flagged: 0 booked; the phrase backstop flags 4/5 (it misses a conditional about still being alive). Swift = Python on 55/55. Kept for the re-read on phone-hands' (b) sha.
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
