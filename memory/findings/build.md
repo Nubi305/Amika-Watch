@@ -1176,3 +1176,13 @@ AmikaPhone (the iPhone app) is not compiled on this Linux PC; only the AmikaCore
 The apple job failed with: PhoneModel.swift:726:9: error: cannot find 'brain' in scope. undoHands in AmikaPhone/Models/PhoneModel.swift called brain.file(...), but 'brain' is a local in another function. Fix: PhoneBrain.shared.file(...). Fixed in 82c504af; Compile 47734033552 on a675cfca passed apple.
 
 <!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10148 tool","812182fb:L10132 agent","812182fb:L10216 tool","812182fb:L10442 agent"],"by":["claude-code"]} -->
+
+## F-build-128 Names list under swift test on a Mac
+Under `swift test` on a Mac, givenNamesURL() looked only in Bundle.main and the module's own bundle, so givenNames was empty and MemoryRound18, MemoryRound19, Round15Words and MemoryParity failed on core-mac (Compile 47717517358 on 0dd4a522). SwiftPM leaves AmikaCore_AmikaCore.bundle beside the test bundle, not inside it. Fixed in 426af8fb: givenNamesURL also looks beside the bundle. Compile 47723152077 on 886ddee8 was green on both jobs.
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L47919 tool","ca86516d:L47923 tool","ca86516d:L47952 agent","ca86516d:L48383 tool"],"by":["claude-code"]} -->
+
+## F-build-129 Door signature change broke ways-in's tests
+After round 32, TurnDoor.Screened.of takes modelRead:, and ways-in's IntentDoorTests still called it with screen and backstop only, so the Swift test target did not compile. Fixed in 72c4641d and then ad163311 (ways-in's own version): the tests name modelRead. swift test --filter "IntentDoor|AmikaLink" ran 24 tests in 3 suites, exit 0.
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L48491 tool","ca86516d:L48494 tool","ca86516d:L48498 agent","ca86516d:L48504 tool","ca86516d:L48507 agent"],"by":["claude-code"]} -->

@@ -58,7 +58,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
-- `decisions.md`: 1162 decisions
+- `decisions.md`: 1167 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1221,6 +1221,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-579 Crisis round 7 held off the lead until the Bridge load-time fix
   - D-580 Deed rule round 2f-min: blind-round merge condition is no innocent reply cut
   - D-581 Story turns get the deed rule in a separate fix; 2f-min merges first
+  - D-582 ways-in taken as files, not a merge
+  - D-583 True-word 2g-A rejected; narrower fix ordered
+  - D-584 Crisis round 8 dual route ships as one sha
+  - D-585 His-life 6f08b780 merges at the 6d level; tier 2 not done
+  - D-586 LAB check 16 numbering after the watch-real and ways-in merge
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1276,7 +1281,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-brain-02 Her kept history does not match what was sent, so every Talk re-reads the conversation (estimate, not measured)
   - F-brain-03 On GitHub's Intel runner, 'Amika, look' took 65-79 s to first sound with gemma3:4b; shrinking the photo did not help
   - F-brain-04 Gemma 4 did not fail; our engine fed it the Gemma 3 chat format, so replies ended before any words
-- `findings/build.md`: 226 findings
+- `findings/build.md`: 228 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1503,6 +1508,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-26801 Linux swift test after a slot change: signal 11 in RouteMirror from a stale module
   - F-build-26802 AmikaPhone does not compile in the Linux container
   - F-build-26803 Compile 47726355181 apple job failed on 'brain' scope in PhoneModel.swift
+  - F-build-128 Names list under swift test on a Mac
+  - F-build-129 Door signature change broke ways-in's tests
 - `findings/character.md`: 94 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1598,7 +1605,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
   - F-character-81 She dodges complaints in her persona, on both the Mac and the phone
-- `findings/ci.md`: 283 findings
+- `findings/ci.md`: 285 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1882,6 +1889,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-181 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout, not an assertion
   - F-ci-182 easy-setup Compile 47652931773 on b3eb5fb7: red at build-for-testing, not at a test
   - F-ci-183 Bridge hung-voice test is load-sensitive after crisis round 7
+  - F-ci-184 Cold simulator fails the first KeepMemory launch
+  - F-ci-185 Notices test pinned the crisis screen's file name
 - `findings/crisis.md`: 84 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)

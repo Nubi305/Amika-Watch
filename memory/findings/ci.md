@@ -1521,3 +1521,13 @@ Compile 47652931773 on b3eb5fb7 failed at build-for-testing: EasySetupUITests.sw
 Test test_hung_voice_server_still_lets_the_text_out_before_the_timeout (amika-watch-bridge/tests/test_openamika_live.py) has a 2.5 s limit. Before the crisis round 7 merge it took 2.2-2.4 s; with f9ebe5e3 it took 5-6 s alone and in the full gate it failed once. The suite passed on the next gate run (3691 passed) without a code change, so the failure is timing. Re-run alone three times before judging.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L46963 agent","ca86516d:L46971 tool","ca86516d:L46977 tool","ca86516d:L47151 agent"],"by":["claude-code"]} -->
+
+## F-ci-184 Cold simulator fails the first KeepMemory launch
+The first launch on a cold simulator failed with 'Failed to get launch progress' or 'Failed to launch … Timed out' in KeepMemoryUITests (Compiles 47717517358, 47716673331, 47713549396); the other tests passed. Fix on the lead (886ddee8): compile.yml boots the simulator and waits for it before the probe, and KeepMemory's launch retry also takes the second cold-launch text. Read a red probe as an infra failure only after this fix is in.
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L47947 tool","ca86516d:L48016 tool","ca86516d:L48025 tool","ca86516d:L48160 agent"],"by":["claude-code"]} -->
+
+## F-ci-185 Notices test pinned the crisis screen's file name
+test_notices_coverage.py asserted the exact name crisis-screen-5c38ec7c-3ad3fbaa-fp16, which round 7's routed file (crisis-screen-5c38ec7c-3ad3fbaa-701c62ec-fp16) changed; test_what_it_looks_for_in_this_repo failed in gate full48. Fixed in f2bd43ef: the test looks for the family name crisis-screen-5c38ec7c- so the next round's file name does not break it.
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L48611 tool","ca86516d:L48624 tool","ca86516d:L48625 agent","ca86516d:L48669 agent"],"by":["claude-code"]} -->

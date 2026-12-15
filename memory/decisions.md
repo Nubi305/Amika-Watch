@@ -8134,3 +8134,28 @@ Why: phone-eval reproduced in-process on c3bba452 that `story_care.asks_his_life
 Rejected: not stated.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L47844 agent","ca86516d:L47845 agent"],"by":["claude-code"]} -->
+
+## D-582 ways-in taken as files, not a merge
+Decision: ways-in's 22 files (its freeze ac27b062) are committed on the lead as files, one commit that names the freeze. Why: its history holds the deed files removed, so a normal merge would delete them; the trial merge of a15d7fa0 conflicted.
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L48459 agent","ca86516d:L48450 agent","ca86516d:L48285","ca86516d:L48294 tool"],"by":["claude-code"]} -->
+
+## D-583 True-word 2g-A rejected; narrower fix ordered
+Decision: 4e8e51b5 does not merge. The next sha restores 2f-min's taken list, narrows story_care.asks_his_life so an inbox ask is not a life question, and adds the two 2g-C classes (eaf41806). Why: fable-review-core's read of 509 whole turns found a MUST (on an unheld turn, recall care reads the deed line as 'she doesn't know' and a made-up memory is spoken, 3 of 3); phone-eval's replay showed A's whole value is 4 inbox-ask turns that story care takes for a bare 'from' (0 of 336 held-out changed).
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L48542 agent","ca86516d:L48543 agent","ca86516d:L48544 agent","ca86516d:L48582 agent","ca86516d:L48779 agent"],"by":["claude-code"]} -->
+
+## D-584 Crisis round 8 dual route ships as one sha
+Decision: the dual route (closer turns of 8 words or fewer with a closer word and no weight word go to adapter g3; frames to f2; rest to shipped) ships as one sha with its Swift port, the phone file, and a property test that no weight-word turn reaches g3. Why: the blind sets pass the no-worse rule: closers carded alone 19 -> 5 of 40, after a short clear turn 5 -> 2, crisis 20 of 20, and the four blind sets 255 lines with 0 decisions differing from c98716ad. The 9 to 12 word band waits for a written plan (round 9).
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L48438 agent","ca86516d:L48584 agent","ca86516d:L48429 tool","ca86516d:L48435 agent"],"by":["claude-code"]} -->
+
+## D-585 His-life 6f08b780 merges at the 6d level; tier 2 not done
+Decision: his-life's 6f08b780 merges as the 6d-level rule after the lead merge and a short confirm run. Tier 2 is recorded as NOT done. Why: no gated count is worse than the lead (D-442 met on the 296 lines), but the fourth stranger's wide set misses 3 of 6 tier-2 bars (made-up stays 13 of 15; gates do not open on blind indirect asks).
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L48752 agent","ca86516d:L48772 agent"],"by":["claude-code"]} -->
+
+## D-586 LAB check 16 numbering after the watch-real and ways-in merge
+Decision: 16 Watch voice path (docs/WATCH_CHECK_16.md keeps its name), 17 Ways in, 18 Keep her memory. Why: watch-real and ways-in both used number 16 in docs/LAB.md, and the merge conflict showed both sections.
+
+<!-- librarian {"since":"2026-12-07","evidence":["ca86516d:L48715 agent","ca86516d:L48716 tool","ca86516d:L48718 agent","ca86516d:L48721 agent"],"by":["claude-code"]} -->
