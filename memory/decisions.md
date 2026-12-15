@@ -8071,7 +8071,7 @@ Rejected: a fourth list of exception words.
 ## D-572 Made-up memory rule: closed-class gate, then a closed word allow-list
 Once their message matches a closed class, a sentence of hers stays only if every content word comes from their message, from what she actually holds, or from a small honest vocabulary. An invented fact has to bring a new word, name or number, so it is dropped however it is phrased. Reason: the 'never a made-up memory' rule failed its blind test and is not merged (a denial followed by an invented memory was replaced 6 of 30 times, against 30 of 30 on the worker's own set). This is the third rule that passed its author's lines and failed a stranger's wording, so the approach changed for all three. The lead's existing memory rule is unchanged and missed 0 of 12 on the recall check. The cost: on those turns she can lose a warm sentence that carries a new word; her 'I don't have that one' and her question back must survive.
 
-<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42937 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-06","updated":"2026-12-15","evidence":["ca86516d:L42937 agent"],"by":["claude-code","person"]} -->
 
 ## D-573 Test code that blocks runs inside OffPool.run; awaited work starts with OffPool.start, never on a global queue
 Decision: a test body that blocks (semaphore, sleep, work another thread does) runs inside `OffPool.run { ... }`; awaited work starts with `OffPool.start { ... }`; `lint_test_waits.py` fails on `DispatchQueue.global(` in test code (a deliberate use is marked `// wait-lint: queue`).
@@ -8127,3 +8127,10 @@ Why: as measured on her real mind, true-word's rule cuts her false "done" claims
 Rejected: the extra context note, because it added nothing to the measured results and cost 1.5–2 s of first sound, so it stays off.
 
 <!-- librarian {"since":"2026-12-06","updated":"2026-12-06","evidence":["ca86516d:L47388 agent"],"by":["claude-code"]} -->
+
+## D-581 Story turns get the deed rule in a separate fix; 2f-min merges first
+Decision: 2f-min merges after the blind re-run if it never cuts an innocent reply. Round 2g's first item is phone-eval's fix (a): deed care on story turns, built as its own sha, with every `taken` reason pinned and a whole-brain test in both ports. Then the four cells are re-run.
+Why: phone-eval reproduced in-process on c3bba452 that `story_care.asks_his_life` takes the turn before the deed rule runs (F-deed-05), so the rule never reaches those replies.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L47844 agent","ca86516d:L47845 agent"],"by":["claude-code"]} -->

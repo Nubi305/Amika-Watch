@@ -58,7 +58,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
-- `decisions.md`: 1161 decisions
+- `decisions.md`: 1162 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1220,6 +1220,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-578 A worker's branch is never merged whole when it carries another branch's unmerged work; its commits are picked onto the
   - D-579 Crisis round 7 held off the lead until the Bridge load-time fix
   - D-580 Deed rule round 2f-min: blind-round merge condition is no innocent reply cut
+  - D-581 Story turns get the deed rule in a separate fix; 2f-min merges first
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
