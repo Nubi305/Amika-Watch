@@ -468,3 +468,8 @@ Why the commit stays local for now: the project rule is that tests pass before a
 At the largest text size, a title passing under Show all's top bar while scrolling is blurred by the system bar for that moment. Measured on the part under the bar: 3.27:1 light, 4.92:1 dark. Recorded as a known issue (docs/KNOWN_ISSUES.md). Related: F-tests-1504.
 
 <!-- librarian {"since":"2026-12-13","evidence":["f1ed87bd:L9618 tool","f1ed87bd:L9707 agent"],"by":["claude-code"]} -->
+
+## F-ui-audit-1500 Nightly 49441321361: largest-size Light audits over the 600 s budget, and a failed terminate cascades
+Nightly run 49441321361 on lead 90dcb22e: apple (rest) job 152191380707 was cancelled at 115 min. testNewScreensPassTheAuditLargestLightNotice failed at 628.462 s (budget 600): home-notice-again placement took 109.8 s (drag 9.9 s, snapshot 0.5 s, still 49.2 s). Its retry failed at 60.276 s with `Failed to terminate com.yourname.amikawatch`, and testNewScreensPassTheAuditLargestLightSetup then failed at 1322.283 s, its tap placement alone 213.4 s. Passing run 49065149830 finished the Light notice test in 385 s. Per-element frame reads cost about 150 s per placement, so placements now read one snapshot.
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L9827 tool","f1ed87bd:L9831 tool","f1ed87bd:L9855 tool","f1ed87bd:L9860 agent","f1ed87bd:L9866 tool","f1ed87bd:L9876 tool","f1ed87bd:L9886 tool"],"by":["claude-code"]} -->
