@@ -27,3 +27,17 @@ Decision: the loudest-sample read in VoiceCapture reads 16-bit values unaligned 
 In AmikaCore/Sources/AmikaCore/MemoryStore.swift a later message that calls off a thread writes its time to `replaced_at` on the fact_history row and to `settled_at` on the thread, which is marked settled. A move changes the history row's time but not the thread's; the threads table has no column for when a thread was moved. The said-row written by the same message carries the same `at` as the changed rows; the only link between them is that equal time, not a key or id. Answered to the lead for memory-see's D-473 question.
 
 <!-- librarian {"since":"2026-12-15","evidence":["2b5c70e6:L7627 tool","2b5c70e6:L7636 tool","2b5c70e6:L7639 agent","2b5c70e6:L7645 agent"],"by":["claude-code"]} -->
+
+## D-63929 Memory speed bar is CPU time (20 ms, best of 3), wall p95 printed and failing past 60 ms
+Decision: the memory speed test (10,000 facts and 5,000 turns, release build) asserts recall and filing CPU p95 at most 20 ms, best of 3 passes, on the thread CPU clock (CLOCK_THREAD_CPUTIME_ID on Glibc and Darwin). Wall p95 is printed beside it, and the test fails only when wall p95 passes 60 ms (best of 3). A new test checks that the CPU clock moves with work. The debug tripwire is unchanged.
+Why: scheduled run 49441321361 failed at wall p95 23.93 ms on a sha that read 15.30 ms two days earlier. Under 4 and 8 busy processes, wall p95 was 17.7 to 32.1 ms while CPU p95 stayed 9.7 to 13.8 ms. More passes did not help under constant load (best of 7 wall was still 25 ms with 8 busy processes). The lead approved it as written (L7783).
+Rejected: keeping the wall-clock 20 ms bar and adding passes.
+Why: the wall-clock failures come from the test timing recall with the wall clock, not from the memory code getting slower. Under load, CPU time stayed at 9.9 to 12.8 ms (4 busy processes) and 10.8 to 12.9 ms (8 busy processes), close to the quiet 9.7 to 13.8 ms, and a real slowdown in the code would still show up in CPU time.
+Why: the 60 ms wall-clock ceiling is kept because it still catches a stall that isn't CPU time, such as a lock or disk wait, which the CPU clock would not see.
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["2b5c70e6:L7731 agent","2b5c70e6:L7732 tool","2b5c70e6:L7741 agent","2b5c70e6:L7742 tool","2b5c70e6:L7770 agent","2b5c70e6:L7783 tool","2b5c70e6:L7817 agent"],"by":["claude-code"]} -->
+
+## F-phone-memory-63906 Recall wall-clock p95 on a loaded Linux container goes past 20 ms while CPU time does not
+On a 4-core Linux container, release build, 10,000 facts and 5,000 turns, 7 passes each: quiet wall p95 9.8 to 15.0 ms, CPU 9.7 to 13.8 ms; with 4 busy loops wall 17.7 to 23.0 ms, CPU 9.9 to 12.8 ms; with 8 busy loops wall 25.0 to 32.1 ms, CPU 10.8 to 12.9 ms. Measured with a temporary probe (not committed). Wall-clock timing fails the 20 ms bar on a busy runner; CPU time does not move with load.
+
+<!-- librarian {"since":"2026-12-15","evidence":["2b5c70e6:L7732 tool","2b5c70e6:L7742 tool","2b5c70e6:L7770 agent"],"by":["claude-code"]} -->
