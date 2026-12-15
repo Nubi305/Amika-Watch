@@ -81,8 +81,8 @@ signing in step 8 is expected to add it: **not confirmed** ([TESTFLIGHT_RULES.md
    for `ITSAppUsesNonExemptEncryption = NO` in the app, and later uploads stop asking.
 10. **Add yourself as a tester.** TestFlight > Internal Testing > **+**: a group name, then add yourself (you are an
     App Store Connect user already). Up to 100 internal testers.
-11. **Install on the iPhone.** The build is a 183.6 MB .ipa (IPA run 49056610660 on a6356f0a, the hand-over
-    build; about 212 MB unpacked, Watch app about 35 MB); what TestFlight downloads and what iPhone Storage shows:
+11. **Install on the iPhone.** The build is a 188.3 MB .ipa (IPA run 49594627242 on 2130e1a1, the hand-over
+    build; about 217 MB unpacked, Watch app about 38 MB); what TestFlight downloads and what iPhone Storage shows:
     not measured. Delete the free Amika (press and hold its icon > Remove App > Delete App). Install
     **TestFlight** from the App Store, open the invitation (e-mail, or TestFlight itself), and tap **Install**.
     The Watch app comes with it: on the Watch, or in the iPhone's Watch app > Available Apps > Install.
