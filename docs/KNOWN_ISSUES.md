@@ -394,6 +394,20 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   described and "all" selections were not changed: no closed form was found for the misses without the reviewer's
   lines. (33-10) a cold "undo that" with nothing done in the last 10 s, but something done within 600 s, gets the
   too-late line; this is as meant.
+- Hands round 38 (ask-back, read only; speaks-first books it): HandsReminder.askBack / reminders.ask_back read an
+  order to ask him later from five order words, with a time at either end of what follows or before it. Round 39
+  (phone-eval's classes): "okay" at the end of his thing stays in it (only ", okay?" is trimmed); an after-phrase
+  before the day or clock is the when, first ("ask me after my appointment on Friday how it went") or last ("ask me how
+  the interview went after my appointment on Friday"); a take-back is read only as "don't ask me" with nothing, a when,
+  "about ..." or "how ..." after it ("don't ask me why ...", "don't ask me, ask Sam" are talk). Not read:
+  "after <something>" with no day or clock ("ask me after my appointment"), and a time said only in an earlier
+  clause that is not only a time ("my interview is tomorrow, ask me how it went"). The Bridge reads ask-backs but
+  nothing on it answers or books them (its /talk is unchanged).
+- Hands round 39 (a bare clock with a day, reminders and ask-backs, iPhone and Bridge): with a day (tomorrow, next or
+  on a weekday) and no am/pm, no part of the day and no 24-hour time, 1-5 is pm, 8-11 am, 12 noon, and 6 or 7 gets
+  "Morning or evening?" with nothing booked. That question opens no slot: he says the whole order again with am or
+  pm. Alarms keep the old reading (the earlier hour on that day: "alarm for Friday at 3" is 3am). With no day, the
+  next such hour, as before. Not measured on what people mean beyond the made-up set.
 - **"that's all" on the answer turn (round 29, measured for talk-flow):** it used to cancel every one she listed (read
   as "all"); it, "that's it" and a bare "cancel" now cancel nothing.
 - **Plain orders the hands never read (as classes, round 26):** these go to her mind, on any turn and on the answer

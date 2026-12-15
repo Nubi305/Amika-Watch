@@ -600,14 +600,6 @@ A Bash Python heredoc editing amika-brain/amika_brain/memory.py was denied: 'Per
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L1218 tool","2b5c70e6:L1228 agent","2b5c70e6:L1503 agent"],"by":["claude-code"]} -->
 
-## F-tools-97205 Bash tool moves commands past 120 s to background
-Replaces F-tools-39.
-
-Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
-Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
-
-<!-- librarian {"since":"2026-12-13","evidence":["01e77706:L8583 tool"],"by":["claude-code"]} -->
-
 ## F-tools-17707 A chained sleep longer than the Bash limit is blocked
 Replaces F-tools-2403.
 
@@ -810,3 +802,35 @@ Apple's developer documentation can be read with curl from https://developer.app
 Blocked for the research helpers: docs.github.com, browser.geekbench.com, firebase.google.com, docs.pytorch.org, dev.to, arxiv.org, moonshine-voice.readthedocs.io, repos.ecosyste.ms. Use other sources for those topics.
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L24264 subagent","ca86516d:L24297 subagent","ca86516d:L24316 subagent"],"by":["claude-code"]} -->
+
+## F-tools-26800 A foreground until-wait with a 600000 ms timeout is moved to the background again
+Foreground until grep -q ... ; do sleep 15; done (unverified) waits with timeout 600000 were moved to the background: 'Command did not complete within its 600s timeout and was moved to the background'. Use a background wait (run_in_background) and read its output file, as F-tools-50 says.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L995 tool","812182fb:L1097 tool","812182fb:L1319 tool","812182fb:L1328 tool"],"by":["claude-code"]} -->
+
+## F-tools-26802 context-librarian notes stopped filing: over its weekly budget
+The notes tool stopped saving notes because it is over its weekly budget, so project notes fell behind the work from about L1866. Run context-librarian doctor to see why.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L1866 agent","812182fb:L2294 agent"],"by":["claude-code"]} -->
+
+## F-tools-26803 Python heredoc with nested escaped strings fails with SyntaxError
+A python3 heredoc (python3 - <<'EOF') that held nested escaped triple-quoted strings failed with 'SyntaxError: invalid syntax'. Writing the script to a file in the scratchpad with the Write tool and running it with python3 worked.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L3723 tool","812182fb:L3730 agent","812182fb:L3732 agent"],"by":["claude-code"]} -->
+
+## F-tools-26804 Bash tool moves commands past 120 s to background
+Replaces F-tools-97205.
+
+Replaces F-tools-39.
+
+Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
+Unsure (self-check): The note says the Bash tool moves foreground commands to the background at a fixed 600 s maximum, and quotes a 600 s notice for a HomeBisect run; the transcript shows a 120 s limit on a call with no timeout (L9758) and a 600 s limit only on a call that set a 600000 ms timeout (L9789), and no HomeBis The transcript: "Command did not complete within its 120s timeout and was moved to the background" (L9758, L9789).
+Unsure (self-check): The note states a fixed 600 s foreground maximum, but the transcript shows a Bash call with no timeout moved to the background after the 120 s limit (L11265),…
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9758 tool","812182fb:L9789 tool","812182fb:L11265 tool"],"by":["claude-code"]} -->
+
+## F-tools-26805 memory/REPORT.md add/add merge conflict on the lead's merge
+Merging origin/claude/epic-brown-wgr4lg into claude/v15-phone-hands gave `CONFLICT (add/add): Merge conflict in memory/REPORT.md`. Resolved by taking the lead's copy (git checkout --theirs), since the notes tool regenerates REPORT.md. Merge commit 89c0c0ad.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10492 tool","812182fb:L10497 agent","812182fb:L10502 tool"],"by":["claude-code"]} -->

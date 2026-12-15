@@ -7649,3 +7649,277 @@ Why: test_context_vectors_are_current runs tools/record_context.py, which import
 Rejected: installing the Bridge's requirements into the tests job (the socketio pins conflict).
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L30209 tool","ca86516d:L30222 tool","ca86516d:L30236 agent"],"by":["claude-code"]} -->
+
+## D-26803 Delete All wipes the iPhone first; the Mac is asked after, only if paired; waiting words live in backup-excluded files
+Decision: DeleteAll.run runs the iPhone's wipe first, under a background task, then asks the Bridge only when a Mac is paired (DeleteAll.macPaired: saved amika.bridgeURL plus a non-empty key). Her waiting turns (outbox), Chat's cache, the hands ledger and his cached facts are kept in files out of backups (PhonePrivateFiles, PrivateFile) instead of UserDefaults. Diagnostics from before Delete All are not saved again.
+Why: lead's review fable-app items 12, 14 and 16: a suspended app kept her memory, Chat and the outbox; UserDefaults is backed up; a no-Mac user got a false line.
+Rejected: not stated.
+Not measured: iOS applying the class or the backup exclusion; the MetricKit timestamp format on a real payload; the background task holding on a device.
+Why the iPhone wipe runs under a background task: so leaving the app does not stop it before the Watch is told and the wipe finishes.
+Why waiting turns expire after 7 days with no Mac: on top of the existing cap of 50, so they do not sit indefinitely when no Mac can take them.
+Why a turn that started before Delete All can still land in Chat: keeping it out of Chat needs one line in `answerOnIPhone`, which phone-turn owns, so it stays until they add it once the change is on the lead's branch.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L871 agent","812182fb:L880 agent","812182fb:L955 agent","812182fb:L1027 agent"],"by":["claude-code"]} -->
+
+## D-26804 Her over-long prompt is retried with less history (BrainFittingModel wrapper)
+Decision: AmikaCore/Sources/AmikaCore/BrainFittingModel.swift wraps her BrainModel. When the model throws MindError.tooLong before her first word, the prompt is asked again with the oldest half of the history window left out, down to none. Her prefix and his message are never cut; a started reply is never restarted; other errors pass through. PhoneHerMind builds her model through it.
+Why: phone-mind handed the fix to phone-hands: MindError.tooLong was thrown and handled nowhere, so the turn failed with no words and went to the Mac or Lite path (lead review item 13).
+Rejected: editing phone-mind's Mind.swift or MindGovernor.swift; phone-hands kept out of them as phone-mind asked.
+Later: phone-mind's engine now drops the oldest exchanges itself before reporting tooLong, so the wrapper runs only when that cannot fit the prompt.
+Not measured: how often a real conversation on his iPhone reaches the 4096-token limit.
+Why the retry wrapper sits on her turn path: phone-mind pointed the fix at her turn (`BrainSession` / `BrainMindModel`), where the history window and memory block are built.
+Why Delete All needs no new call for her model: the existing Delete All line now also clears her mind, so that line stays where it is.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L1038 agent","812182fb:L1063 agent","812182fb:L1065 agent","812182fb:L1258 agent"],"by":["claude-code"]} -->
+
+## D-26805 Alarm notifications show 'Alarm' on the lock screen; reminder notifications keep his words
+Decision: an alarm's notification body is 'Alarm' (his label is not shown on the locked phone); a timer shows only her own line; reminder notifications keep the words of the reminder.
+Why: the agent's reason: a notification that says only 'Reminder' is useless for a reminder, while an alarm's label is his words. The lead can overrule the reminder part.
+Rejected: hiding reminder words too.
+Why reminder notifications keep the reminder's words: reminders booked through the Mac already show their words, and a notification that only says "Reminder" would be useless.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L1027 agent","812182fb:L975 agent"],"by":["claude-code"]} -->
+
+## D-26806 Hands.intent: who does the verb (talk is not a request)
+Decision: a clause counts as a hands request only when it opens as an order to her or a question put to her; talk about his own life, heart, or a meeting he is in does not. A calendar list question can carry at most one word outside a fixed calendar and time word list.
+Why: the Fable app review round 8 found the hands took 4 of its 18 made-up talk lines as requests, so her hands would answer a calendar or alarm question while he tells her something heavy. After the change the reviewer's talk lines taken are 0 of 18 (commit 80fa7d5, merged by the lead at f8990618).
+Rejected: not stated.
+Why: before the change the hands took 17 of the 40 talk lines in my own set and lost no more than 2 of my 40 requests, so the fix cost little request coverage.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L2466 agent","812182fb:L2478 agent","812182fb:L2512 agent","812182fb:L2564 agent","812182fb:L2584 agent","812182fb:L2652 agent"],"by":["claude-code"]} -->
+
+## D-26807 One held-out JSON read by Swift and pytest; the Bridge's reminder rule changed too
+Decision: all talk and request sets live in AmikaCore/Tests/AmikaCoreTests/Fixtures/hands_talk_sets.json, read by HandsTalkTests (Swift) and amika-watch-bridge/tests/test_hands_talk.py (pytest). bridge/reminders.py asks_for_reminder and HandsReminder.asks use the same who-does-the-verb rule, since the reminder rule is the Bridge's only hands word rule.
+Why: the lead asked for one set judged in both languages so the phone and the Mac give the same answer; the Mac's "I wish someone would remind me why I keep trying" was read as a reminder.
+Rejected: timers, alarms and calendar reads on the Bridge were left alone, because the Bridge's only hands word rule is the reminder.
+Why: a 1400-vector reminder parity check in HandsTests confirms that the Swift and Python reminder rules agree; all 78 tests passed.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L2737 agent","812182fb:L2752 agent","812182fb:L2767 agent","812182fb:L2805 agent","812182fb:L2804 agent"],"by":["claude-code"]} -->
+
+## D-26808 Round 3 booking guard is proposed to the lead, not built, until the lead says go
+Decision: the round 3 guard (something to book: a timer needs a duration, an alarm a time or day, a reminder 'to' or 'about' straight after the order) is priced in a throwaway probe and proposed to the lead; it is built only after the lead's go.
+Why: the round 3 task asked for costs first; the probe showed no variant met the talk limit (set 3 talk at most 1 of 30) with only the first guard, and the rest needs the lead's ruling.
+Rejected: building the guard straight away (not done, per the task text).
+Why: the current rule still takes 2 of the reviewer's 4 new talk lines ("Wake me up when this year is over" and "Remind me that it gets better"), and the Mac's reminder rule takes 1 of the 3 lines that use "remind".
+Why: a guard that books only when the sentence holds something to book would stop 16 to 17 of the 20 talk lines the hands take now in set 3, but cancels ("Turn off the alarm in my chest") and calendar reads ("Do I have anything to live for this weekend") are outside the guard, so the talk limit is still missed.
+Rejected: Guard B (Guard A plus a time required on every reminder), because it takes 3 of the 30 set 3 talk lines against a limit of 1 and still loses 10 of the 20 requests against a limit of 3.
+Rejected: Guard C on its own, because it takes 5 of the 30 set 3 talk lines (4 after fixing a prototype bug that dropped "don't"), still above the limit of 1; the proposal to the lead is C with B's time rule.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L2864 agent","812182fb:L2894 agent","812182fb:L2906 agent","812182fb:L2920 tool","812182fb:L2921 agent"],"by":["claude-code"]} -->
+
+## D-26809 Hands round 3: a bare order reaches her hands, and a one-turn slot books the next turn's time or duration
+Decision: 'set a timer', 'set an alarm', 'remind me' and 'wake me up' with nothing to book go to the phone's hands, which ask how long or when. A slot holds only the kind asked for and when it was asked, never his words. The next turn, within 2 minutes, books only if it is just a duration or a time; anything else empties the slot, as do Delete All and a flagged turn. BrainChoice keeps these bare orders off the Mac (Hands.intent or HandsSlot.bareOrder).
+Why: MacNeed.of read 'set an alarm' as Mac tools (probe output: 'an alarm = Optional(AmikaCore.MacNeed.tools)'), so a bare alarm order went to the Mac instead of her hands.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L3163 agent","812182fb:L3165 tool","812182fb:L3168 agent","812182fb:L3177 agent"],"by":["claude-code"]} -->
+
+## D-26810 Hands round 4: a reminder books only with a time and something to book
+Decision: a reminder books only when it has a time and what follows 'remind me' is to, about or that plus words, or when the time stands alone ('remind me at 6'). 'Remind me to call mom' with no time is not booked and goes to her mind; 'remind me tomorrow why I married him' is not booked. Swift HandsReminder.asks and bridge/reminders.py read it the same way; 70 reminder vectors moved.
+Why: fable-review-app's fresh blind set on 8eb0ee3 took 5 of 30 talk lines as reminders, all with no time; the lead's round 4 order asked for a time, or to/about/that plus words, or nothing.
+Why: the fresh blind set failed on four of the five lines because "remind me to…" and "remind me about…" book even with no time (e.g. "Remind me to be kind to myself", "Remind me about the good times, tell me a story"). Read against the rule, the proposed version would take none of the five blind lines (checked by reading, not by running).
+Why: "Remind me tomorrow why I married him" was booking because a time right after "remind me" booked even when "why…" followed, which was a gap in the earlier rule.
+Why: the rule loses no requests on the three earlier test sets, because all 13 reminder requests there have a time.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L3332 agent","812182fb:L3339 agent","812182fb:L3373 agent","812182fb:L3428 agent"],"by":["claude-code"]} -->
+
+## D-26811 Hands round 4: the one-turn slot waits one turn, whichever path takes the turn
+Decision: PhoneHands.turnBegins() is called once at each turn's entry (Watch audio, Watch text and the phone's own turn), before any path is chosen. The slot counts turns, so its one turn is used up even when the Mac's path answers. The slot's answer books a reminder only with a time.
+Why: a turn the Mac's path takes never reaches PhoneHands.line (code comment: the slot waits one turn only), so without the call a pending bare-order slot could still book after a Mac-handled turn.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L3465 agent","812182fb:L3611 agent","812182fb:L3697 agent"],"by":["claude-code"]} -->
+
+## D-26812 Spelled-out numbers: one to fifty-nine in durations and clock times; larger numbers stay digits
+Decision: durations and clock times read one to fifty-nine written as words in Swift and Python ('twenty-five minutes', 'forty five seconds', 'six thirty', 'nine oh five', 'a quarter to seven', 'half past five'), and a duration may come after the thing ('a timer for the rice, eleven minutes'). Numbers above fifty-nine as words and 'a quarter of an hour' are not built.
+Why: the lead's two shapes asked for spelled numbers; the lead keeps the left-out shapes out because dictation writes larger numbers as digits (as the agent relayed the lead's ruling).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L3757 agent","812182fb:L3830 agent","812182fb:L3899 agent"],"by":["claude-code"]} -->
+
+## D-26813 A repeating alarm gets the can't-repeat line and books nothing; a repeating timer is talk
+Decision: any alarm order with a repeat word (every, each, daily, on weekdays, every morning) gets the repeating-alarm line and books nothing; a timer order with a repeat word is left as talk for her mind. Why: the probe showed repeating alarm orders booked as one-offs, which implies they repeat when they do not (L4298, L4301). Rejected: making repeating alarm orders talk, because the test that expected the can't-set line for 'set an alarm every day at 7' failed when they were made talk (L4303). The first version routed them to the existing can't-set line (L4306, L4311); in round 6 that was replaced by its own line, HandsTimer.cannotRepeat, "I can't set a repeating alarm yet. I can set one for a single time, like tomorrow at 6am." (L4581, L4667).
+Corrected 2026-12-13 by the self-check (L4581, L4667); it said: "Decision: any alarm order with a repeat word (every, each, daily, on weekdays, every morning) gets the repeating-alarm line and books nothing; a timer order with a repeat word is left as talk for her mind. Why: the probe showed repeating a…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L4298 tool","812182fb:L4301 agent","812182fb:L4303 tool","812182fb:L4306 agent","812182fb:L4311 agent","812182fb:L4587 tool","812182fb:L4581 agent","812182fb:L4667 agent"],"by":["claude-code"]} -->
+
+## D-26814 A wake-up with no am or pm is the next morning; a plain alarm with no am or pm is the next time that hour comes
+Decision: 'At six thirty wake me up' asked in the afternoon books 6:30am the next day; a plain alarm with no am or pm (for example 'an alarm at 4 to take the bread out') stays the next time that hour comes. Her line always says the day and am or pm. Why: the lead's round 6 item was 'wake-up = morning' (L4420); the agent kept the next-occurrence rule for plain alarms because 'an alarm at 4' usually means the afternoon (L4671).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L4420 agent","812182fb:L4671 agent"],"by":["claude-code"]} -->
+
+## D-26815 After 'Which one should I cancel?', his answer can only cancel what she listed
+Decision: an answer to 'Which one should I cancel?' (day, time, name, ordinal, both, all, or a full cancel order of the same kind) resolves only among the bookings she named in that question; 'both' cancels only when exactly two were listed, otherwise she asks again and cancels nothing. Her line names each booking cancelled. Why: the reviewer's blind round 18 on d98f02a5 found that 'both' and 'all' cancelled every alarm or timer he had (agent reproduced 4 of 4 on d98f02a5, L4704; the fix was logged as a data-loss blocker, L4727). Rejected: not stated beyond the fix.
+Why full cancel orders are held to the listed bookings too: the property test found that after 'Which one?', a full order like 'cancel all my alarms' skipped the answer reader and cancelled everything, so that path was closed in the slot.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L4704 tool","812182fb:L4727 agent","812182fb:L4827 agent","812182fb:L4828 agent","812182fb:L4886 agent"],"by":["claude-code"]} -->
+
+## D-26816 The lock screen shows only her duration line for a timer, never the name he gave it
+Decision: the lock-screen text for a timer is her own duration line ('Your 10 minutes timer is done.') only; a name he gave the timer is his words and stays off the lock screen. Why: the privacy test aTimerShowsHerOwnLineOnly failed when a name said after the duration reached the lock screen (L5229); the leak came from round 6, where a named timer's line already passed the check (L5234).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L5226 tool","812182fb:L5229 agent","812182fb:L5234 agent","812182fb:L5236 tool"],"by":["claude-code"]} -->
+
+## D-26817 A verbless order counts only when it is the whole turn
+Decision: an order with no verb ('a twenty minute bread timer', 'an alarm for 6:30 for yoga') is an order only when it is the whole turn, apart from fillers, 'please', or its own duration or time in the next clause. Why: the fresh made-up round 18 set took 2 of 30 talk lines as orders ('Twenty minute bread timer, that's the secret to good loaves.' and 'An alarm for 6:30 for yoga sounds lovely but I won't go.', L5252); after the change it took 0 of 30 (L5275).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L5252 tool","812182fb:L5256 agent","812182fb:L5274 agent","812182fb:L5275 tool"],"by":["claude-code"]} -->
+
+## D-26818 every, each, daily and for end a spelled clock time
+Decision: a spelled-out clock hour ends where 'every', 'each', 'daily' or 'for' follows it, so 'at six every morning' reads as 6 in Swift (HandsReminder.swift) and in the Bridge (reminders.py, _TIME_ENDS). Why: the probe showed 'wake me at six every morning' gave no time (hasTime false, L5171); the agent then added the words to the time-end list in both places and the shared vectors stayed the same (L5198).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L5171 tool","812182fb:L5193 agent","812182fb:L5198 agent"],"by":["claude-code"]} -->
+
+## D-26819 The merge with the lead's 1f010530 takes the lead's RouteMirror files
+Decision: in merge ece934b6 of the lead's 1f010530 into claude/v15-phone-hands, the lead's version of AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift and its test was taken, not the agent's. Why: the lead made the same RouteMirror fix in its batch 7 merge, and phone-turn confirmed the lead's version (L5059); the conflict was in the same lines (L5088, L5092).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L5059 agent","812182fb:L5088 tool","812182fb:L5091 agent","812182fb:L5092 agent"],"by":["claude-code"]} -->
+
+## D-26820 a cancel acts only on a whole utterance in a closed grammar
+Decision: a cancel of an alarm, timer or reminder acts only when the whole utterance parses as one cancel order (outside the which-one question) or one answer to "Which one should I cancel?" (on the answer turn), with nothing left over (Sources/AmikaCore/HandsCancelParse.swift). Names match by their words, never by substring. A question, a negation or reported speech starts no cancel. Anything else cancels nothing.
+Why: the lead's round 22 blocker: "a cancel acts only when the whole utterance parses in a closed grammar". Round 22 result: 3398 residue lines cancelled nothing; 28 of 30 valid selections cancelled.
+Rejected: keep/except/not word lists to extend (the agent's earlier approach); the grammar takes no word it does not list.
+Why names match word for word: without that, "gymnastics" or "gym class" would cancel the "gym" alarm.
+Why a cancel said as a question is never acted on: the grammar treats a question as no order. The polite order "Can you cancel my Friday alarm?" still works because it is read as an order.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L5342 agent","812182fb:L5741 agent","812182fb:L5748 agent"],"by":["claude-code"]} -->
+
+## D-26821 Round 26: the which-one question waits one more turn after a pick-nothing answer
+Decision: when his answer to "Which one should I cancel?" picks nothing and the turn goes to her mind, the question stays for one more turn, inside the same 120 s from her first question. On that turn only a whole selection or "never mind" acts; anything else goes to her mind with no re-ask. The slot records notPicked and HandsLine.notPickedNote gives her context a note for the turn.
+Why: the lead's round 26 list, item 1; the lead approved the plan ("Plan approved", L6308).
+Rejected: a question that ends at the first pick-nothing answer (the earlier behaviour).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L6265 tool","812182fb:L6268 agent","812182fb:L6308 tool","812182fb:L6426 agent"],"by":["claude-code"]} -->
+
+## D-26822 Round 26 item 3: which-one only for a whole cancel order the grammar reads
+Decision: a which-one question is asked only when a whole cancel order parses in the closed grammar (G1). A cancel-mention that does not parse goes to her mind, with no list and no question.
+Why: the lead's round 26 blind review found a which-one answer given to lines that were not orders (6 of 40 non-orders got which-one, bar 2). The measurement: 120 cancel-mention lines; 12 act today and still act; 8 move from which-one to her mind; 0 orders that act today are lost.
+Rejected: keeping which-one for every cancel-mention (the cause of the 6 of 40).
+Why the plan went to the lead before building: the lead listed seven follow-ups for one more commit, and two of them need new grammar parts.
+Why the order lines are measured before building: the rule that only a whole cancel order gets "which one?" has a cost, since an order the grammar does not read goes to her mind instead of getting "which one?". The agent measures that loss on the order lines from earlier rounds and reports any loss to the lead before building.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L6275 agent","812182fb:L6331 agent","812182fb:L6458 agent","812182fb:L6279 agent"],"by":["claude-code"]} -->
+
+## D-26823 Round 26: an unpicked answer keeps the which-one question one more turn
+Decision: after a which-one question, an answer that picks nothing goes to her mind and the question waits one more turn (inside 120 s of the first); only a whole selection or 'never mind' acts on that turn. Why: blind round 26 on 2429d63a (fable-review-app), per the commit made at L6949.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L6949 agent","812182fb:L7107 tool"],"by":["claude-code"]} -->
+
+## D-26824 Round 28: 'a'/'an' and 'one of my' cancels are read as 'my'
+Decision: 'a' or 'an' before the noun, and 'one of my <kind>s', are read as 'my'. With several matches she asks which; with one she cancels it; a name is never taken from them. Why: the lead's round 28 classes (article cancels, 'one of my Xs') and bars at L7100; measured 20 of 20 asked, 0 as a name, 39 of 40 picks right.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7100 agent","812182fb:L7136 agent","812182fb:L7181 tool","812182fb:L7314 tool"],"by":["claude-code"]} -->
+
+## D-26825 Round 28: name rules
+Decision: a leading the, a or an is not part of a name; a name too long to keep whole is not kept (she never says a cut name); a weekday right before 'alarm' names it only when another weekday after 'for' or 'on' is its day. Why: the lead's round 28 bars (wrong or cut names 0 of 20) and the lead's weekday-name item.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7100 agent","812182fb:L7171 agent","812182fb:L7414 agent"],"by":["claude-code"]} -->
+
+## D-26826 Round 28: alarms and reminders are said done only on the system's answer
+Decision: an alarm or timer is said cancelled only when the system cancelled it; if iOS refuses, it stays in her list and she says it may still go off. A reminder is booked only on iOS's own answer, awaited up to 10 s; if the answer is late or missing, the reminder is withdrawn and she says nothing is set. Why: the lead's code read of the phone's hands (AlarmKit cancel error and the 1 s booking check, L7343).
+Why: the iPhone-side fixes can't be compiled in this container. Only tests that read the app's source check them here; they first compile in CI's macOS build, and neither has been run on a phone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7343 agent","812182fb:L7372 agent","812182fb:L7388 agent","812182fb:L7439 agent"],"by":["claude-code"]} -->
+
+## D-26827 Round 28: 'never mind' during an open question is the hands'
+Decision: while her which-one question is open (120 s, one kept turn), or after a booking or cancel the hands made in the last turn, a whole-utterance 'cancel', 'never mind', 'none', 'neither', 'forget it' or 'leave it' is the hands' and gets 'Okay, I cancelled nothing.'. Otherwise talk-flow's stop rule handles it. Order: crisis verdict, PhoneHands.line, StopPhrase, her mind. Why: the lead's ruling, relayed to talk-flow.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7547 agent","812182fb:L7571 agent"],"by":["claude-code"]} -->
+
+## D-26828 Round 28: Undo within 10 s and confirm before a multi-item cancel
+Decision: a cancel that takes more than one booking asks first; the last hands act can be undone within 10 s ('undo that' or a button on her reply). Why: the lead's addition to round 28 (task #28); the core is drafted but not wired or tested.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7577 agent","812182fb:L7609 agent"],"by":["claude-code"]} -->
+
+## D-26829 Calendar titles in quotation marks in her history, filed per turn
+Decision: a calendar read keeps its titles in quotation marks in her history (HandsReply.historyLine); the spoken line has none. PhoneHands keeps the line per turn (HandsHistory: last 3 kept, read once, cleared by wipe) and phone-turn wires the filing in AmikaPhone/Models/PhoneModel.swift. Why: phone-turn asked for it; PhoneModel.swift is phone-turn's file, and AmikaPhone does not build on Linux.
+Why the turn's id is an optional input to the hands: existing callers don't change.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L6900 agent","812182fb:L6921 agent","812182fb:L7041 agent","812182fb:L7069 agent"],"by":["claude-code"]} -->
+
+## D-26830 Round 29: 'that's all' on the answer turn cancels nothing
+Decision: on the answer turn, 'that's all', 'that's it' and a bare 'cancel' cancel nothing; the hands leave them to her mind (talk-flow's StopPhrase runs after PhoneHands.line).
+Why: 'that's all' used to cancel every timer she had listed, because it was read as 'all'. Measured through RouteMirror on a made-up set and reported to talk-flow.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7787 tool","812182fb:L7808 tool","812182fb:L7814 agent"],"by":["claude-code"]} -->
+
+## D-26831 Round 30: two-number times read as hour and minutes; unreadable minutes ask
+Decision: a time said as two numbers with a space, such as '3 45' or '6 05', is read as hour:minutes in AmikaCore HandsReminder.swift and in bridge/reminders.py. When the minutes cannot be read (such as '10 9'), she asks and books nothing, never the hour alone.
+Why: the lead's blind round bug 29-a: '3 45' was booked on the hour, and her line said 'Okay. Alarm set for 3pm.'
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8088 agent","812182fb:L8108 tool","812182fb:L8142 agent","812182fb:L8154 agent","812182fb:L8166 tool"],"by":["claude-code"]} -->
+
+## D-26832 Round 30: a superlative over alarms on different days picks only when the readings agree
+Decision: 'the earliest one' or 'the latest' over alarms on different days picks one only when the by-hour and by-day readings give the same alarm; otherwise she asks again ('could mean by the hour or by the day').
+Why: the two readings gave different alarms on a made-up set, so the pick could be wrong. The code comment states the same reason.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8401 agent","812182fb:L8405 agent","812182fb:L8532 agent","812182fb:L8533 tool"],"by":["claude-code"]} -->
+
+## D-26833 Round 30: Undo after 10 s changes nothing and she says it is too late
+Decision: 'undo that' more than 10 s after the act changes nothing, and she says it is too late. The Undo button shows that line for the same window.
+Why: the lead's Undo bars for round 30 (the reason is not quoted in the transcript).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8566 agent","812182fb:L8575 agent","812182fb:L8577 tool"],"by":["claude-code"]} -->
+
+## D-26834 Round 30: Undo button placed in phone-turn's ChatView, under the lead's one-edit allowance
+Decision: the Undo button is AmikaPhone/Views/HandsUndoButton.swift, shown beside her last reply line in ChatView (AmikaPhone/Views/PhoneViews.swift) and calling PhoneModel.undoHands(). The Delete All keepRefused() call waits for phone-turn to wire it.
+Why: the lead allowed one bounded UI edit for the Undo button (L8768). The exact lines were sent to phone-turn first (L8760-L8768).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8760 agent","812182fb:L8768 agent","812182fb:L8770 agent","812182fb:L8775 agent"],"by":["claude-code"]} -->
+
+## D-26835 No push of rounds 29 and 30 until the lead says 80d8af19 is merged
+Decision: f280fd06 (round 29) and 855b7db6 (round 30) stay local. Phone-hands pushes only after the lead says 80d8af19 is merged and the gate passes on the final sha.
+Why: the lead's hold, as restated by the agent: 'No push until you say 80d8af19 is merged' (L8066); the agent also wrote 'The lead is holding pushes until 80d8af19 is merged' (L8768).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L8059 agent","812182fb:L8066 agent","812182fb:L8768 agent"],"by":["claude-code"]} -->
+
+## D-26836 Round 30b (33-6): a pick of more than one after 'Which one' is confirmed first
+Decision: after 'Which one should I cancel?', a pick of two or more (or 'both' or 'all') is confirmed by naming each and asking; only his yes cancels them, through HandsTimer.cancelled and HandsAfter's confirmed yes.
+Why: the lead's blind round 30 (33-6) found picks of two or all were cancelled on the turn that picked them, 6 of 6 in the blind round.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9419 agent","812182fb:L9431 agent"],"by":["claude-code"]} -->
+
+## D-26837 Round 30b (33-7): Delete All keeps the ledger of refused cancels and shows her line
+Decision: wipeThisPhone() returns PhoneHands.wipe()'s line with no stored property in the PhoneModel extension; keepRefused() saves the ledger again after PhonePrivateFiles.deleteAll(); deleteAllMyData adds the line to its outcome.
+Why: the lead's blind round 30 (33-7): the file sweep removed the ledger wipe() had saved, so after a relaunch the list was empty while the refused alarm could still ring. phone-turn agreed in writing to this shape.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9511 agent","812182fb:L9528 agent","812182fb:L9557 agent"],"by":["claude-code"]} -->
+
+## D-26838 '12 on a day's night' asks back on the iPhone; the Bridge still books the start of that day
+Decision: on the iPhone, a time like '12 on friday night' or 'friday night at 12:40' asks back: 'Did you mean midnight going into Saturday, or noon on Friday?' and sets nothing. It never books the start of that day. The Bridge is unchanged and still books the start of Friday; this is recorded in docs/KNOWN_ISSUES.md.
+Why: the reviewer's ask (item 37-C) was a closed form ('12' or '12:mm' with a day and 'night'); the Bridge has no ask-back for times.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10252 agent","812182fb:L10380 agent","812182fb:L10377 agent"],"by":["claude-code"]} -->
+
+## D-26839 'night' is a time word, as 'evening' already is
+Decision: 'night' is added to the time-word list in both AmikaCore/Sources/AmikaCore/HandsReminder.swift and amika-watch-bridge/bridge/reminders.py, so 'remind me at 11 on friday night to text Priya' books Friday 23:00.
+Why: before this change that sentence booked nothing on both iPhone and Bridge, while the same sentence with 'evening' booked; 'night' was missing from the list.
+Rejected: not stated.
+Why: the fix is made in the same commit because adding "night" to both `timeWord` lists is a small fix in the same closed list.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10319 tool","812182fb:L10324 tool","812182fb:L10327 agent","812182fb:L10336 agent"],"by":["claude-code"]} -->
+
+## D-26840 Ask-back reader is a separate function, not part of the reminder answer
+Decision: the ask-back reader is a new function (reminders.ask_back in the Bridge; HandsReminder askBack in AmikaCore, file HandsAskBack.swift). reminders.answer() and every reminder row are unchanged, and 'ask me ...' sentences return nothing from the reminder reader. Pushed as 41d2e304 on claude/v15-phone-hands (code 3f9e270c). Nothing answers or books an ask-back yet; speaks-first is the first to call it. Known limits (KNOWN_ISSUES): 'ask me after my appointment' with no day or time is not read. A clock with a day and no am/pm follows the round 39 rule: 1 to 5 is pm ('at 5 tomorrow' books 17:00), 8 to 11 is am, 12 is noon, and 6 or 7 asks morning or evening; alarms keep the old reading. Rejected: not stated. Why: several points of the lead's contract did not fit as written, so the agent sent them to the lead before building; nothing back from the lead changed the separate-function plan.
+Corrected 2026-12-15 by the self-check (L11127, L11083); it said: "Decision: the ask-back reader is a new function (reminders.ask_back in the Bridge; HandsReminder askBack in AmikaCore, file HandsAskBack.swift). reminders.answer() and every reminder row are unchanged, and 'ask me ...' sentences return not…"
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10526 agent","812182fb:L10708 agent","812182fb:L10525 agent","812182fb:L10748 agent","812182fb:L10752 agent","812182fb:L11127 tool","812182fb:L11083 tool"],"by":["claude-code"]} -->
+
+## D-26841 Round 39 reminder rule: a bare 6 or 7 with a day and no am/pm asks back; 1 to 5 is pm, 8 to 11 is am, 12 is noon
+Decision: when a reminder or ask-back has a day and a bare hour with no am/pm and no part of the day: 1 to 5 reads as pm, 8 to 11 as am, 12 as noon, and 6 or 7 is not guessed: she asks 'Morning or evening? Say the time again with am or pm and I'll set it.' and books nothing. A part of the day (e.g. 'tomorrow evening at 7') wins, and a stated am/pm wins. The rule applies to the reminder and ask-back paths only; alarms (HandsTimer.swift:133, which reads HandsReminder.when) stay unchanged, so 'wake me at 6 tomorrow' stays 6am.
+Why: the lead's ruling for round 39: a test per class (1 to 5 pm, 6 to 7 asks, 8 to 11 am, 12 noon, part-of-day wins, am/pm stated wins). The agent kept alarms out of the rule because they read the same parser and 'wake me at 6 tomorrow' has to stay 6am.
+Rejected: the proposal in F-phone-hands-26802 that 1 to 7 is pm and 8 to 11 is am; the lead's ruling sends 6 and 7 to a question instead.
+The edits waited until check_all50 finished; it passed (3192 Swift tests, 3752 Bridge tests) before the Bridge change was made.
+Corrected 2026-12-15 by the self-check (L10925, L10941); it said: "Decision: when a reminder or ask-back has a day and a bare hour with no am/pm and no part of the day: 1 to 5 reads as pm, 8 to 11 as am, 12 as noon, and 6 or 7 is not guessed: she asks 'Morning or evening? Say the time again with am or pm …"
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L10848 tool","812182fb:L10864 agent","812182fb:L10941 agent","812182fb:L10950 agent","812182fb:L10951 tool","812182fb:L10925 tool"],"by":["claude-code"]} -->
+
+## D-26842 Round 39 (a)-(e) ask-back fixes and the am/pm rule ship in one sha
+Decision: Round 39 (a)-(e) ask-back reader fixes and the am/pm rule go in one sha with one Compile. Every read row must be string-equal to phone-eval's expected value, take-back look-alikes must read 0, and every existing reminder, alarm and vector row stays unchanged except the am/pm list the lead gave. phone-eval then re-reads the same set once; until then the reader is not merged into the lead.
+Why: the lead's message: "Put (a)–(e) and the am/pm rule in ONE sha (one Compile) ... Then phone-eval re-reads the same set once. Until then I do not merge the reader into the lead".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11170 tool","812182fb:L11180 agent"],"by":["claude-code"]} -->

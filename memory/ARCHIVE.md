@@ -1265,3 +1265,20 @@ Unsure (self-check): The note says any sleep chained with other…
 **Superseded 2026-12-15:** replaced by F-tools-2204 (from branch claude/v15-speaks-first)
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-15","evidence":["2b5c70e6:L5505 agent","2b5c70e6:L5564 agent","2b5c70e6:L5783 agent","2b5c70e6:L6466 agent"],"by":["claude-code"]} -->
+
+## F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
+bridge/reminders.py: now + timedelta on a ZoneInfo datetime is wall-clock arithmetic, so 'remind me in 20 minutes' at 01:50 EDT on 2026-11-01 books 02:10 EST (80 real minutes). The iPhone port (HandsReminder) uses real time; the parity vectors (Fixtures/hands_vectors.json, 462 reminder vectors) leave clock-change nights out, and HandsTests.inMinutesIsRealTimeAcrossTheClockChange pins the iPhone's behaviour. Also: a weekday is ignored ('remind me next Friday at 7 to X' books today 7pm); kept in the port for parity, refused for alarms (HandsTimer.otherDay). Not fixed in the Bridge: reminders.py is the lead's to change.
+
+**Superseded 2026-12-15:** replaced by F-phone-hands-26804 (from branch claude/v15-phone-hands)
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## F-tools-97205 Bash tool moves commands past 120 s to background
+Replaces F-tools-39.
+
+Bash tool moves foreground commands to the background at its foreground maximum (600 s, per the tool's notice): a Bash call running `swift test --filter HomeBisect` in AmikaCore was moved to the background with the notice "Command was moved to the background (ID: bkx74gizo) after running for 600s, the maximum for a foreground command", and the tool said to read the output file rather than start a second copy. The output then showed 'Test run with 3 tests in 1 suite passed'. Read the output file with Read, or wait for the notice.
+Corrected 2026-12-13 by the self-check (L8583); it said: "A Bash call running `swift test --filter HomeBisect` in AmikaCore did not finish within the 120 s limit: the tool said "Command did not complete within its 120s timeout and was moved to the background (ID: b2soo8x6l)" and to read the outpu…"
+
+**Superseded 2026-12-15:** replaced by F-tools-26804 (from branch claude/v15-phone-hands)
+
+<!-- librarian {"since":"2026-12-13","updated":"2026-12-15","evidence":["01e77706:L8583 tool"],"by":["claude-code"]} -->

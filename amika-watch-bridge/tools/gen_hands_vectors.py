@@ -43,6 +43,13 @@ CLOCKS = [
 
 # tests/test_reminders.py's sentences first, then more of the same kind (made up).
 REMINDERS = [
+    # Round 39: a bare clock with a day: 1-5 pm, 6-7 she asks, 8-11 am, 12 noon; a part of the day or am/pm wins.
+    "remind me tomorrow at 3 to call the dentist",
+    "remind me on Friday at 7 to feed the cat",
+    "remind me tomorrow at 9 to take my pills",
+    "remind me tomorrow at 12 to eat lunch",
+    "remind me tomorrow evening at 6 to call Jo",
+    "remind me tomorrow at 6pm to call Jo",
     "Remind me at 4pm to stretch",
     "remind me to stretch at 4",
     "Remind me in 20 minutes to call my mom",
@@ -198,9 +205,50 @@ def reminder_vector(text: str, now: str, zone: str | None) -> dict:
         return out
     out["line"] = got.text
     if got.reminder is None:
-        out["kind"] = "cannot"
+        out["kind"] = "ask" if got.text == reminders.MORNING_OR_EVENING else "cannot"
         return out
     out.update(kind="set", at=got.reminder.at, day=got.reminder.day, fire_at=got.reminder.fire_at, what=got.reminder.text)
+    return out
+
+
+# Round 38: orders to ask him later, the made-up set's lines and a few more edges, on every clock.
+ASK_SET = json.loads((OUT.parent / "hands_ask_back_set.json").read_text(encoding="utf-8"))
+ASK_BACKS = ([r["said"] for r in ASK_SET["asks"]] + ASK_SET["look_alikes"] + ASK_SET["cannot"] + [
+    "ask me at nine thirty tonight how the show was",
+    "check on me at 7 a.m. tomorrow",
+    "ask me at 5 and at 6 how it went",
+    "check in with me today",
+    "check on me in the morning",
+    "ask me after 5 how the interview went",
+    "follow up with me on Friday at 2 about the car",
+    "ask me in half an hour if the bread is done",
+    "Can you check in with me tomorrow? I'm nervous about the scan.",
+    "I've had a rough week. Check in with me on Saturday morning",
+    "ask me tomorrow how I did today",
+    "check on me at 2:30am",
+    # Round 39: a bare clock with a day.
+    "ask me tomorrow at 7 how the run went",
+    "check on me on Friday at 4",
+    "ask me tomorrow at 10 how the call went",
+    "check in with me tomorrow morning at 6",
+])
+ASK_R39 = json.loads((OUT.parent / "hands_ask_back_round39.json").read_text(encoding="utf-8"))
+ASK_BACKS += [r["said"] for r in ASK_R39["asks"]] + [r["said"] for r in ASK_R39["talk"]]
+ASK_TAKEN = ([r["said"] for r in ASK_SET["taken_back"]] + ASK_SET["taken_back_look_alikes"]
+             + [r["said"] for r in ASK_R39["talk"]] + [r["said"] for r in ASK_R39["taken_back"]])
+
+
+def ask_back_vector(text: str, now: str, zone: str | None) -> dict:
+    got = reminders.ask_back(text, now, zone)
+    out: dict = {"text": text, "now": now, "zone": zone}
+    if got is None:
+        out["kind"] = "none"
+        return out
+    out["line"] = got.text
+    if got.ask_back is None:
+        out["kind"] = "ask" if got.text == reminders.MORNING_OR_EVENING else "cannot"
+        return out
+    out.update(kind="set", **got.ask_back.model_dump())
     return out
 
 
@@ -216,10 +264,15 @@ def vectors() -> dict:
              "bridge/calendar_context.py. Do not edit: run the tool.",
         "cannot_set": reminders.CANNOT_SET,
         "default_text": reminders.DEFAULT_TEXT,
+        "morning_or_evening": reminders.MORNING_OR_EVENING,
         "reminders": [reminder_vector(t, now, zone) for now, zone in CLOCKS for t in REMINDERS],
         "words": [{"text": t, "asked_for": reminders.asked_for(t), "words_flag": reminders.words_flag(t),
                    "asks": reminders.asks_for_reminder(t)} for t in WORDS],
         "calendar": [calendar_vector(*c) for c in CALENDAR],
+        "ask_back_cannot": reminders.ASK_BACK_CANNOT,
+        "ask_backs": [ask_back_vector(t, now, zone) for now, zone in CLOCKS for t in ASK_BACKS],
+        "ask_back_taken": [{"text": t, "taken": (g := reminders.ask_back_taken_back(t)) is not None,
+                            "thing": g.thing if g else None} for t in ASK_TAKEN],
     }
 
 
@@ -237,7 +290,8 @@ def main() -> int:
         return 0
     OUT.write_text(text, encoding="utf-8")
     data = json.loads(text)
-    print(f"wrote {len(data['reminders'])} reminder, {len(data['words'])} word and {len(data['calendar'])} calendar vectors"
+    print(f"wrote {len(data['reminders'])} reminder, {len(data['words'])} word, {len(data['calendar'])} calendar and"
+          f" {len(data['ask_backs'])} ask-back vectors"
           f" to {OUT.name}")
     return 0
 

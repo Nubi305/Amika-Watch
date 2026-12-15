@@ -1466,3 +1466,18 @@ On 2026-12-15 three macos-15 jobs were cancelled at exactly 15:00 after queueing
 Why: Three cancels today looked like someone else's action; all three were jobs that never got a runner
 
 <!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## F-ci-26800 A push without [skip ci] queues the full CI runs
+Pushing the merge commit 1a5f0354 to claude/v15-phone-hands without [skip ci] queued Compile, CI and Swift coverage (macOS) plus Character and amika-brain (Linux). The macOS runs were cancelled within a minute with gh api -X POST repos/nubi305/amika-watch/actions/runs/$id/cancel (runs 47626949716, 47626949778, 47626949718), before any started. Character 47626949708 and amika-brain 47626949790 stayed queued.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L3881 tool","812182fb:L3888 tool","812182fb:L3891 agent","812182fb:L3896 tool"],"by":["claude-code"]} -->
+
+## F-ci-26801 Compile 47710801478 red: HandsUndoButton.swift needs import AmikaCore
+Compile 47710801478 on 24a96f94 failed in the apple job: AmikaPhone/Views/HandsUndoButton.swift could not find 'AmikaSpacing' in scope (AmikaCore's type). Fix: add import AmikaCore (3121ab52). Compile 47714978373 on that fix is green; core-mac passed in both.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L9139 tool","812182fb:L9147 agent","812182fb:L9763 tool"],"by":["claude-code"]} -->
+
+## F-ci-26802 MemoryStoreTests release-build p95 timing failed once in CI run 47720153647
+CI run 47720153647 on c3a758c2 failed only in the phone-memory job: MemoryStoreTests 'recall and filing with 10,000 facts and 5,000 turns: p95 at most 20 ms each (release build)' failed after 33.835 seconds. Not yet checked whether it repeats or is load-sensitive.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10081 tool"],"by":["claude-code"]} -->

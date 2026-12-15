@@ -1,0 +1,31 @@
+{
+  "_": "Round 39 (a)-(e), phone-eval's failing classes on the ask-back reader. Made up (not phone-eval's set). Read by HandsAskBackTests.swift and amika-watch-bridge/tests/test_ask_back.py. Clock: Tue 2026-12-01 13:05 New York.",
+  "asks": [
+    {"class": "a", "said": "ask me tomorrow if the test went okay", "thing": "if the test went okay", "day": "2026-12-02", "at": null, "tonight": false, "after": false, "part": null},
+    {"class": "a", "said": "Check in with me on Friday to see if the drive went ok", "thing": "to see if the drive went ok", "day": "2026-12-04", "at": null, "tonight": false, "after": false, "part": null},
+    {"class": "a", "said": "ask me tonight whether the kids are okay?", "thing": "whether the kids are okay", "day": "2026-12-01", "at": null, "tonight": true, "after": false, "part": null},
+    {"class": "a", "said": "ask me tomorrow how the test went, okay?", "thing": "how the test went", "day": "2026-12-02", "at": null, "tonight": false, "after": false, "part": null},
+    {"class": "b", "said": "ask me how the interview went after my appointment on Friday", "thing": "how the interview went", "day": "2026-12-04", "at": null, "tonight": false, "after": true, "part": null},
+    {"class": "b", "said": "check on me about the knee after physio tomorrow", "thing": "about the knee", "day": "2026-12-02", "at": null, "tonight": false, "after": true, "part": null},
+    {"class": "b", "said": "follow up with me on the quote after the site visit on Thursday", "thing": "on the quote", "day": "2026-12-03", "at": null, "tonight": false, "after": true, "part": null},
+    {"class": "e", "said": "ask me after my appointment on Friday how it went", "thing": "how it went", "day": "2026-12-04", "at": null, "tonight": false, "after": true, "part": null},
+    {"class": "e", "said": "check in with me after the dentist tomorrow about my tooth", "thing": "about my tooth", "day": "2026-12-02", "at": null, "tonight": false, "after": true, "part": null},
+    {"class": "e", "said": "Ask me after band practice on Saturday if I remembered the amp", "thing": "if I remembered the amp", "day": "2026-12-05", "at": null, "tonight": false, "after": true, "part": null}
+  ],
+  "talk": [
+    {"class": "c", "said": "Don't ask me why the printer hates me"},
+    {"class": "c", "said": "don't ask me what the capital of Peru is"},
+    {"class": "c", "said": "do not ask me who ate the last cookie"},
+    {"class": "c", "said": "Don't ask me where my keys went"},
+    {"class": "d", "said": "Don't ask me, ask your mom"},
+    {"class": "d", "said": "don't ask me, ask Sam about the tickets"},
+    {"class": "d", "said": "no need to ask me, check with Priya"}
+  ],
+  "taken_back": [
+    {"said": "don't ask me about the interview", "thing": "about the interview"},
+    {"said": "do not ask me how the scan went", "thing": "how the scan went"},
+    {"said": "no need to ask me about the car", "thing": "about the car"},
+    {"said": "never mind the check-in", "thing": null},
+    {"said": "don't check in with me tomorrow", "thing": null}
+  ]
+}

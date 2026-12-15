@@ -10,19 +10,19 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's (finding, tools, 2026-12-15)
 - F-phone-meaning-1600 No meaning vectors are written yet: saveVectors has no caller (finding, phone-meaning, 2026-12-15)
+- F-phone-hands-26804 reminders.py adds 'in N minutes' on real time and parses weekdays; 'next Friday at 7' asks, not today's 7pm (finding, phone-hands, 2026-12-15)
+- F-phone-hands-26803 Round 39 vector regeneration: 28 reminder rows changed, 84 added (finding, phone-hands, 2026-12-15)
+- F-phone-hands-26802 A reminder time with no am/pm: the next matching clock time; with a day it had no rule and 12 booked midnight (before ro (finding, phone-hands, 2026-12-15)
 - F-phone-2600 LockScreenWords exists only on origin/claude/v15-speaks-first (finding, phone, 2026-12-15)
 - F-phone-1600 Keep her memory export carries the facts vec column (finding, phone, 2026-12-15)
 - F-memory-1600 The phone's memory store writes no vectors (finding, memory, 2026-12-15)
 - F-memory-26 trust-care recall repair: unheld memories repaired 10 of 12, held memories wrongly repaired 2 of 12 after round 2; bar n (finding, memory, 2026-12-15)
 - F-memory-25 Learn-on memory-long 16/20 cause: learned repeats took recall's room; fixed in memory.py recall (finding, memory, 2026-12-15)
 - F-mac-brain-15 Intel run 47172521947 (lead b49bd711): reading ahead finishes first saves 4.4 s; if they speak into it, first sound costs (finding, mac-brain, 2026-12-15)
+- F-hands-26804 Ask-back reader misread 'okay' and 'after' phrases before round 39 (finding, hands, 2026-12-15)
+- F-hands-26803 Hands.reply takes to:, intent:, clock:, ledger:, bridge: arguments (finding, hands, 2026-12-15)
 - F-crisis-44 trust-care crisis replies after the merge (free models, not on the user's Mac) (finding, crisis, 2026-12-15)
 - F-crisis-43 Crisis K=10 (27680912) on every blind set, Python port, pair mode (finding, crisis, 2026-12-15)
-- F-ci-175 A macOS job that gets no runner within 15 minutes is cancelled (finding, ci, 2026-12-15)
-- F-ci-152 Scheduled CI 49441321361 on 90dcb22e red: runner noise in phone-memory's speed test, easy-setup's audits past 600 s (finding, ci, 2026-12-15)
-- F-ci-151 IPA 49594627242 on 2130e1a1: 188.3 MB of 200; the user's install build (finding, ci, 2026-12-15)
-- F-build-1607 IPA size on the lead's run for 2130e1a1 (artifact 16907719211): 188.3 MB (finding, build, 2026-12-15)
-- D-2239 Lead's ruling on asked follow-ups wiring (decision, 2026-12-15)
 
 ## Every entry
 
@@ -55,7 +55,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-2201 Comments and docs refer to the person as they/them
   - R-021 Phone-first Amika; Mac becomes an optional bigger brain
   - R-022 On-device Amika meets the Mac bars; crisis screen has no regression
-- `decisions.md`: 1092 decisions
+- `decisions.md`: 1132 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1148,6 +1148,46 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-553 A worker's notes are renumbered to the lead's free ids when merged
   - D-554 The lead does not apply an edit that a worker's permission check refused; the user decides
   - D-555 amika-brain.yml's tests job deselects the Bridge-dependent context-vector test; with-the-bridge runs it
+  - D-26803 Delete All wipes the iPhone first; the Mac is asked after, only if paired; waiting words live in backup-excluded files
+  - D-26804 Her over-long prompt is retried with less history (BrainFittingModel wrapper)
+  - D-26805 Alarm notifications show 'Alarm' on the lock screen; reminder notifications keep his words
+  - D-26806 Hands.intent: who does the verb (talk is not a request)
+  - D-26807 One held-out JSON read by Swift and pytest; the Bridge's reminder rule changed too
+  - D-26808 Round 3 booking guard is proposed to the lead, not built, until the lead says go
+  - D-26809 Hands round 3: a bare order reaches her hands, and a one-turn slot books the next turn's time or duration
+  - D-26810 Hands round 4: a reminder books only with a time and something to book
+  - D-26811 Hands round 4: the one-turn slot waits one turn, whichever path takes the turn
+  - D-26812 Spelled-out numbers: one to fifty-nine in durations and clock times; larger numbers stay digits
+  - D-26813 A repeating alarm gets the can't-repeat line and books nothing; a repeating timer is talk
+  - D-26814 A wake-up with no am or pm is the next morning; a plain alarm with no am or pm is the next time that hour comes
+  - D-26815 After 'Which one should I cancel?', his answer can only cancel what she listed
+  - D-26816 The lock screen shows only her duration line for a timer, never the name he gave it
+  - D-26817 A verbless order counts only when it is the whole turn
+  - D-26818 every, each, daily and for end a spelled clock time
+  - D-26819 The merge with the lead's 1f010530 takes the lead's RouteMirror files
+  - D-26820 a cancel acts only on a whole utterance in a closed grammar
+  - D-26821 Round 26: the which-one question waits one more turn after a pick-nothing answer
+  - D-26822 Round 26 item 3: which-one only for a whole cancel order the grammar reads
+  - D-26823 Round 26: an unpicked answer keeps the which-one question one more turn
+  - D-26824 Round 28: 'a'/'an' and 'one of my' cancels are read as 'my'
+  - D-26825 Round 28: name rules
+  - D-26826 Round 28: alarms and reminders are said done only on the system's answer
+  - D-26827 Round 28: 'never mind' during an open question is the hands'
+  - D-26828 Round 28: Undo within 10 s and confirm before a multi-item cancel
+  - D-26829 Calendar titles in quotation marks in her history, filed per turn
+  - D-26830 Round 29: 'that's all' on the answer turn cancels nothing
+  - D-26831 Round 30: two-number times read as hour and minutes; unreadable minutes ask
+  - D-26832 Round 30: a superlative over alarms on different days picks only when the readings agree
+  - D-26833 Round 30: Undo after 10 s changes nothing and she says it is too late
+  - D-26834 Round 30: Undo button placed in phone-turn's ChatView, under the lead's one-edit allowance
+  - D-26835 No push of rounds 29 and 30 until the lead says 80d8af19 is merged
+  - D-26836 Round 30b (33-6): a pick of more than one after 'Which one' is confirmed first
+  - D-26837 Round 30b (33-7): Delete All keeps the ledger of refused cancels and shows her line
+  - D-26838 '12 on a day's night' asks back on the iPhone; the Bridge still books the start of that day
+  - D-26839 'night' is a time word, as 'evening' already is
+  - D-26840 Ask-back reader is a separate function, not part of the reminder answer
+  - D-26841 Round 39 reminder rule: a bare 6 or 7 with a day and no am/pm asks back; 1 to 5 is pm, 8 to 11 is am, 12 is noon
+  - D-26842 Round 39 (a)-(e) ask-back fixes and the am/pm rule ship in one sha
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1202,7 +1242,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-brain-01 Intel runner: a persona-first learn call slows her first word after it
   - F-brain-02 Her kept history does not match what was sent, so every Talk re-reads the conversation (estimate, not measured)
   - F-brain-03 On GitHub's Intel runner, 'Amika, look' took 65-79 s to first sound with gemma3:4b; shrinking the photo did not help
-- `findings/build.md`: 222 findings
+- `findings/build.md`: 226 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1425,6 +1465,10 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-125 An AmikaCore struct's implicit memberwise init is internal: the app can't build it (deciding run 47510274805)
   - F-build-126 macOS jobs must select Xcode 26; the default Swift 6.1 fails the iPhone proxy
   - F-build-127 Installing amika-brain's and the Bridge's requirements into one venv fails on socketio pins
+  - F-build-26800 A Swift build error leaves swift test --skip-build running the old binary; a long expression fails to type-check
+  - F-build-26801 Linux swift test after a slot change: signal 11 in RouteMirror from a stale module
+  - F-build-26802 AmikaPhone does not compile in the Linux container
+  - F-build-26803 Compile 47726355181 apple job failed on 'brain' scope in PhoneModel.swift
 - `findings/character.md`: 94 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -1520,7 +1564,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
   - F-character-81 She dodges complaints in her persona, on both the Mac and the phone
-- `findings/ci.md`: 272 findings
+- `findings/ci.md`: 275 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1793,6 +1837,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-173 Run 47485494026 (0cc07275): DynamicType failed both iterations and the dynamic shard hit 115 min
   - F-ci-174 Probe 47531554516 on 3da3dea timed out at 35 minutes; DT XXXL -902 again; Crisis and Pairing green
   - F-ci-175 A macOS job that gets no runner within 15 minutes is cancelled
+  - F-ci-26800 A push without [skip ci] queues the full CI runs
+  - F-ci-26801 Compile 47710801478 red: HandsUndoButton.swift needs import AmikaCore
+  - F-ci-26802 MemoryStoreTests release-build p95 timing failed once in CI run 47720153647
 - `findings/crisis.md`: 80 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
@@ -2050,7 +2097,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-general-2000 test_latency_lab.py pins exact strings of WatchViewModel.swift
   - F-general-2001 WatchReplyFenceTests gate test lists every connectivity.send line in PhoneServices
   - F-general-2300 memory-see set #4: word matching's limit on Forget/Fix
-- `findings/hands.md`: 14 findings
+- `findings/hands.md`: 19 findings
   - F-hands-01 Blind round 12 on hands round 3 (8eb0ee3): talk taken 9 of 30, bar not met; round 4 is approved
   - F-hands-02 Blind round 14 on the hands (round 4 + spelled-out numbers, c3ed22e2): talk taken 0 of 30, the bar is met
   - F-hands-03 Hands blind round 15 on phone-hands 2004f69f: talk taken 0 of 30, bar met; no wrong time booked
@@ -2065,6 +2112,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-hands-17700 A punctuation probe moved no hands or MacNeed result on 668 lines
   - F-hands-48000 HandsCalendar.line reads event titles aloud word for word
   - F-hands-2600 RouteMirrorTests and HandsRound30bTests pin exact lines of PhoneHands.swift
+  - F-hands-26800 Fresh blind set on 8eb0ee3 (round 3): 5 of 30 talk lines read as reminders
+  - F-hands-26801 Repeating alarms were booked as one-off alarms before round 6
+  - F-hands-26802 ask_back read 'at 10 9' as 10pm with the thing '9 how it went'
+  - F-hands-26803 Hands.reply takes to:, intent:, clock:, ledger:, bridge: arguments
+  - F-hands-26804 Ask-back reader misread 'okay' and 'after' phrases before round 39
 - `findings/his-life.md`: 71 findings
   - F-his-life-01 his-life 6d on round 31's 296 lines: one gated count worse, a year in words with and
   - F-his-life-02 Round 37-B (his-life 6f08b780): D-442 met on 296 lines; tier 2's gates do not open on blind indirect asks
@@ -2465,9 +2517,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-40 llama.cpp's official b13004 XCFramework has no iOS simulator slice
   - F-phone-41 Gemma3's restored prefix differs slightly from one-pass prefill
   - F-phone-42 The llama.xcframework adds about 14 MB uncompressed to the iPhone download
-- `findings/phone-hands.md`: 2 findings
-  - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
+- `findings/phone-hands.md`: 6 findings
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
+  - F-phone-hands-26800 hands_vectors.json regenerates byte-identical after the Bridge rule change
+  - F-phone-hands-26801 Apple's AlarmManager.cancel(id:) page does not give the error for an unknown id
+  - F-phone-hands-26802 A reminder time with no am/pm: the next matching clock time; with a day it had no rule and 12 booked midnight (before ro
+  - F-phone-hands-26803 Round 39 vector regeneration: 28 reminder rows changed, 84 added
+  - F-phone-hands-26804 reminders.py adds 'in N minutes' on real time and parses weekdays; 'next Friday at 7' asks, not today's 7pm
 - `findings/phone-meaning.md`: 10 findings
   - F-phone-meaning-2500 Fill on her turns: gated fill keeps first sound near alone; ungated fill is 25.757 s
   - F-phone-meaning-2501 Nudge table at the floor 0.523 (phone-meaning round 2)
@@ -2573,12 +2629,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-talk-06 talk-flow round 3 (85a5282c): the blind set did not move, 32 of 40 stops taken; list rounds end here
   - F-talk-2100 Phantom text could not be measured on the macOS runner
   - F-talk-2101 Stop 'in time' check failed on a loaded macOS runner
-- `findings/testing.md`: 4 findings
+- `findings/testing.md`: 7 findings
   - F-testing-48000 Deed-rule replays skip the brain's order of checks, so they miss life-question skips
   - F-testing-01 Moments log test read the clock and timing fields and failed on a chance match
   - F-testing-02 Art tests run in their own venv with pinned packages
   - F-testing-2200 AmikaCore swift test: one check_all run crashed in MindGovernorLoadTests (unsure)
-- `findings/tests.md`: 52 findings
+  - F-testing-26800 Source-text tests fail when the PhoneHands source lines they quote change
+  - F-testing-26801 DeleteAllDuringLearnTests failed once under the full parallel run
+  - F-testing-26802 DeleteAllDuringLearnTests can fail under a loaded parallel run
+- `findings/tests.md`: 57 findings
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
   - F-tests-2100 Full AmikaCore suite under load: a 2 s verdict bound missed
   - F-tests-2101 A new Watch reply needs its tally raised in WatchReplyFenceTests
@@ -2631,7 +2690,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-03 Bridge tests and contract fixture regeneration in amika-watch-bridge
   - F-tests-04 Delete All timing test fails only under machine load
   - F-tests-05 The Pocket adapter reload test failed under load on the real clock; it runs on a fake clock now
-- `findings/tools.md`: 141 findings
+  - F-tests-26800 DeleteAllUITests alert field: flake fixed by a 20 s wait; probe green (unsure)
+  - F-tests-26801 amika-brain 'Are you an AI?' tests failed on lead eedb04b9 and passed after the clock fix
+  - F-tests-26802 Bridge crisis-screen timing test failed once under full check_all load
+  - F-tests-26803 amika-brain test used the real clock and failed on every branch after midnight UTC
+  - F-tests-26804 Moving a store call into a helper fails DeleteAllTests
+- `findings/tools.md`: 145 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2737,7 +2801,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-1915 Re-dumping honesty.json with indent=1 rewrote the whole file; indent=2 keeps the diff to the changed rows
   - F-tools-1916 Bash heredoc edits to amika-brain files can be denied by the auto-mode check (unsure)
   - F-tools-63900 The auto-mode classifier refuses memory.py edits even after the user approved them
-  - F-tools-97205 Bash tool moves commands past 120 s to background
   - F-tools-17707 A chained sleep longer than the Bash limit is blocked (unsure)
   - F-tools-23604 check_all.sh hides a failing Swift suite's name
   - F-tools-2000 Apple support pages cannot be fetched from this container; WebSearch with an allowed domain works
@@ -2773,6 +2836,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's
   - F-tools-77 developer.apple.com documentation JSON can be read with curl
   - F-tools-78 Research helpers in this environment cannot reach several hosts
+  - F-tools-26800 A foreground until-wait with a 600000 ms timeout is moved to the background again
+  - F-tools-26802 context-librarian notes stopped filing: over its weekly budget
+  - F-tools-26803 Python heredoc with nested escaped strings fails with SyntaxError
+  - F-tools-26804 Bash tool moves commands past 120 s to background (unsure)
+  - F-tools-26805 memory/REPORT.md add/add merge conflict on the lead's merge
 - `findings/ui-audit.md`: 3 findings
   - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
   - F-ui-audit-01 iPhone Dynamic Type audits fail on Form and List rows after the design restyle; the icon theory was wrong
@@ -2818,4 +2886,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-watch-08 WatchApprovalUITests.testApprovalCardWalkThrough fails on the lead's first Xcode 26.3 run
   - F-watch-09 Watch streaming reply UI test: main thread froze for 30 s after the first partial text
   - F-watch-10 The Watch UI froze when her reply first wrapped to a second line (not fixed as of 2026-12-03)
-- `ARCHIVE.md`: 140 superseded or retired entries
+- `ARCHIVE.md`: 142 superseded or retired entries

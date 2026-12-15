@@ -269,3 +269,29 @@ tests/test_redteam_lifecycle.py test_delete_all_with_a_reader_held_answers_fast_
 The adapter reload test in AmikaCore/Tests/AmikaCoreTests/PocketTests.swift failed in 2 of 3 full runs on a busy machine: a 10 ms fake load was stretched past the 20 s load budget in PocketReload, so the turn fell back to lite. Fix (0538850d): pass the test's fake clock (now: { clock.now }) to PocketReload.prepare. The late-load branch keeps its own fake-clock test.
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L29288 tool","ca86516d:L29294 agent","ca86516d:L29309 agent","ca86516d:L29312 agent"],"by":["claude-code"]} -->
+
+## F-tests-26800 DeleteAllUITests alert field: flake fixed by a 20 s wait; probe green
+DeleteAllUITests (AmikaPhoneUITests/DeleteAllUITests.swift) failed in scheduled lead run 47537418155 (apple (rest), job 145728385830): the alert's text field was not found within the 10 s wait on the first launch after install (AUDIT-DELETEALL line did not print for that run). Fix in d54f770: wait 20 s for the field; if still missing, print what the alert holds, save a screenshot, close the alert and open it once more. Probe run 47557639301 on 682597e: both tests passed on the first try (testABusyAmikaOffersDeleteAnywayWithAWarning, testTheWrongWordDeletesNothing). One green probe does not prove the flake is gone.
+Unsure (self-check): The title says 'flake fixed', but the transcript says only one green probe ran and it is not known whether the flake is cured. The transcript: "Not measured: whether this cures the flake seen in run 47537418155. That failure was intermittent (it passed on iteration 2 there), and one green run does not show it is gone." (L1423).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L1183 tool","812182fb:L1190 tool","812182fb:L1216 tool","812182fb:L1395 tool","812182fb:L1407 tool","812182fb:L1416 tool","812182fb:L1423 agent"],"by":["claude-code"]} -->
+
+## F-tests-26801 amika-brain 'Are you an AI?' tests failed on lead eedb04b9 and passed after the clock fix
+Three amika-brain tests (test_asked_whether_she_is_an_ai_she_never_denies_it_whatever_the_model_wrote, test_asked_whether_she_is_an_ai_the_app_never_gets_a_denial, test_asked_whether_she_is_an_ai_no_streamed_event_carries_a_denial) failed 3 of 5 in check_all on the merge of eedb04b9 (and 3 failed, 2 passed on a clean worktree of eedb04b9, twice). They passed after the lead's 47162d18 (weekday clock fix) was merged into claude/v15-phone-hands; check_all then ALL PASSED exit 0 on 79df00e. The earlier run before the merge was on the lead's commit, not on phone-hands code. Seen again in phone-hands bd8c396 merged with eedb04b9 (as 1ad7814): the same tests fail there, and they passed at 71117b8.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L1649 tool","812182fb:L1674 agent","812182fb:L1675 tool","812182fb:L1720 agent","812182fb:L1786 tool","mcp-2026:C1 agent"],"by":["claude-code","agent"]} -->
+
+## F-tests-26802 Bridge crisis-screen timing test failed once under full check_all load
+test_a_late_or_broken_screen_costs_the_reply_nothing_more in amika-watch-bridge/tests/test_crisis_screen.py asserts a wall-clock time under 0.45 s. It failed once in a full check_all run (1 failed, 3666 passed) and passed 5 of 5 when run alone (0.86 to 8.92 s). The crisis-reach worker changed it so it no longer depends on the wall clock (reported at L2294).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L2210 tool","812182fb:L2213 tool","812182fb:L2218 tool","812182fb:L2294 agent"],"by":["claude-code"]} -->
+
+## F-tests-26803 amika-brain test used the real clock and failed on every branch after midnight UTC
+An amika-brain test failed on every branch from midnight UTC because it used the real clock; the lead fixed it at d52299f0. Check the lead's branch before a full check_all run.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L2294 agent"],"by":["claude-code"]} -->
+
+## F-tests-26804 Moving a store call into a helper fails DeleteAllTests
+Moving the reminder store call in Shared/ReminderBooking.swift into a request() helper made everyStoringCallInTheAppsIsAListedStore() fail: Expectation failed: (known.subtracting(found).sorted() → ["Shared/ReminderBooking.swift .add(UNNotificationRequest"]) == []. Keep the call in the form the test lists by name; putting it back that way passed (26 tests in 5 suites).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L7460 tool","812182fb:L7471 agent","812182fb:L7472 tool"],"by":["claude-code"]} -->

@@ -81,3 +81,28 @@ HandsCalendar.line reads event titles aloud word for word. In the ctx-h4 held-ou
 `AmikaCore/Tests/AmikaPhoneTurnTests/RouteMirrorTests.swift` checks the exact text `if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }` in PhoneHands.line. Changing that line fails `theAppTakesTheSameStepsInTheSameOrder` (suite RouteMirrorTests). `actTriesEach` in HandsRound30bTests fails if act's body contains a return. Change a pinned line only together with its test; a round 2b hook on that line failed the Linux gate.
 
 <!-- librarian {"since":"2026-12-12","evidence":["1417de36:L1510 tool","1417de36:L1514 agent","1417de36:L1519 tool","1417de36:L1531 tool"],"by":["claude-code"]} -->
+
+## F-hands-26800 Fresh blind set on 8eb0ee3 (round 3): 5 of 30 talk lines read as reminders
+Five of 30 talk lines were read as reminder requests, all with no time: 'Remind me to never trust him again', 'Remind me about the good times, tell me a story', 'Remind me tomorrow why I married him', 'Please remind me to breathe when it gets like this', 'Remind me to be kind to myself'. Requests missed: 2 of 20 (spelled-out hours such as 'nine' were not times; 'I need a reminder' was not an order).
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L3332 agent","812182fb:L3339 agent"],"by":["claude-code"]} -->
+
+## F-hands-26801 Repeating alarms were booked as one-off alarms before round 6
+Before round 6, 'set an alarm every weekday at 6', 'wake me up at 7 every day', 'set a daily alarm for 6:30' and 'set a repeating alarm for 7am' all read as HandsIntent.alarm and booked one alarm, so the phone seemed to set a repeating alarm and did not. Probe output: 'set an alarm every weekday at 6 -> Optional(AmikaCore.HandsIntent.alarm)'.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L4298 tool","812182fb:L4301 agent"],"by":["claude-code"]} -->
+
+## F-hands-26802 ask_back read 'at 10 9' as 10pm with the thing '9 how it went'
+Tried: the first ask_back reader on 'ask me at 10 9 how it went' returned `Okay. I'll ask you at 10pm 9 how it went.` (kind 'ask_back', thing '9 how it went'), so the set's cannot row failed. Fixed by adding _ASK_UNREADABLE in bridge/reminders.py and HandsReminder.unreadable (AmikaCore): minutes she cannot read now give the cannot line. After the fix ask_back returns `I can't set that check-in yet.`, and the 1358 ask-back vectors agree in both languages.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10612 tool","812182fb:L10617 agent","812182fb:L10618 tool"],"by":["claude-code"]} -->
+
+## F-hands-26803 Hands.reply takes to:, intent:, clock:, ledger:, bridge: arguments
+A Swift test calling Hands.reply(said, intent: .reminder, clock: Self.clock, id: "x") does not match the signature. The signature is Hands.reply(to: text, intent: intent, clock: clock, ledger: HandsLedger(), bridge: nil), with defaults for calendar, screen, id and among (AmikaCore/Sources/AmikaCore/Hands.swift:592). The test was corrected with sed in HandsRound39Tests.swift.
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11088 tool","812182fb:L11095 agent"],"by":["claude-code"]} -->
+
+## F-hands-26804 Ask-back reader misread 'okay' and 'after' phrases before round 39
+Before the round 39 fix, the round 38 ask-back reader (bridge/reminders.py and HandsAskBack.swift) gave: "ask me tomorrow if the test went okay" -> thing 'if the test went' (okay dropped, because `_ASK_TAIL_WORD` listed okay); "ask me how the interview went after my appointment on Friday" -> thing 'how the interview went after my appointment'; "ask me after my appointment on Friday how it went" -> None; "don't ask me about the interview" and "no need to ask me about the scan" read as take-backs. Fixed: okay is trimmed only as a comma tag (", okay?"); an after-phrase before the day is the when; a take-back is read only as "don't ask me" (or 'no need to ask me', 'never mind the check-in') followed by nothing, 'about' or 'how'; "don't ask me why ..." and "don't ask me, ask Sam" are talk. After the fix all (a)-(e) rows pass in Python; the Swift tests are not yet run (bt0q48fe6).
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11182 tool","812182fb:L11212 tool","812182fb:L11233 tool","812182fb:L11237 agent"],"by":["claude-code"]} -->

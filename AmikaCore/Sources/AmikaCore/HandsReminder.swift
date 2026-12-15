@@ -6,13 +6,19 @@ import Foundation
 // Both read "in 20 minutes" as 20 real minutes (also the night the clocks change) and "on Friday at 7" as Friday.
 
 /// What she says to a reminder request, and the reminder when she could read a time (bridge/reminders.py ReminderAnswer).
+/// Round 38: `kind` .askBack for an order to ask him later (HandsReminder.askBack), with `askBack` when its time could
+/// be read; every reminder answer is .reminder, as before.
 public struct HandsReminderAnswer: Sendable, Equatable {
     public var text: String
     public var reminder: TalkReminder?
+    public var kind: HandsAnswerKind
+    public var askBack: HandsAskBack?
 
-    public init(text: String, reminder: TalkReminder? = nil) {
+    public init(text: String, reminder: TalkReminder? = nil, kind: HandsAnswerKind = .reminder, askBack: HandsAskBack? = nil) {
         self.text = text
         self.reminder = reminder
+        self.kind = kind
+        self.askBack = askBack
     }
 }
 
@@ -106,6 +112,11 @@ public enum HandsReminder {
     public static let maxAhead: TimeInterval = 8 * 24 * 3600
     static let days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
     public static let maxText = 120
+    /// Round 39: a bare 6 or 7 with a day, no am/pm and no part of the day. She asks and books nothing.
+    public static let morningOrEvening = "Morning or evening? Say the time again with am or pm and I'll set it."
+    /// reminders.py `_UNCLEAR`: `when` with the day rule returns this when she must ask morning or evening.
+    static let unclearMoment = Date(timeIntervalSince1970: 0)
+    static let partSaid = HandsPattern(#"\b(?:morning|afternoon|evening|night|tonight)\b"#)
 
     static let numberWords: [String: Double] = [
         "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
@@ -151,7 +162,7 @@ public enum HandsReminder {
     static let timeAfter = HandsPattern(patterns[11])
     static let timeBefore = HandsPattern(patterns[12])
 
-    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil && partOfDay.regex != nil && unreadable.regex != nil && timeThenDayPart.regex != nil && dayPartThenTime.regex != nil && twelveAtNight.regex != nil }
+    static var allPatternsCompile: Bool { (patterns + bookPatterns).allSatisfy(HandsPattern.compiles) && joinWord.regex != nil && tail.regex != nil && partOfDay.regex != nil && unreadable.regex != nil && timeThenDayPart.regex != nil && dayPartThenTime.regex != nil && twelveAtNight.regex != nil && askBackPatternsCompile }
 
     /// Who does the verb (D-421) and something to book (D-422, round 4): "remind me" asks for a reminder only in an
     /// order to her (Hands.orderClause: it may follow fillers, not a subject, not a negation), and only with a time AND
@@ -405,8 +416,21 @@ public enum HandsReminder {
         return ahead == 0 && prefix.lowercased() == "next" ? 7 : ahead
     }
 
-    /// reminders.py `_when`: the time asked for and the text with the time words taken out.
-    static func when(_ text: String, _ clock: HandsClock) -> (Date?, String) {
+    /// reminders.py `_day_hour` (round 39, reminders and ask-backs, not alarms): with a day said and a bare clock with
+    /// no am/pm and no part of the day, 1-5 and 12 are pm (12 is noon), 8-11 am, 6-7 "?" (she asks); otherwise the
+    /// suffix as said.
+    static func dayHour(_ hour: Int, suffix: String, dayOffset: Int?, evening: Bool, said: String) -> String {
+        if !suffix.isEmpty || dayOffset == nil || evening || partSaid.matches(said) { return suffix }
+        if (6...7).contains(hour) { return "?" }
+        if (1...5).contains(hour) || hour == 12 { return "pm" }
+        if (8...11).contains(hour) { return "am" }
+        return suffix
+    }
+
+    /// reminders.py `_when`: the time asked for and the text with the time words taken out. `dayRule`: round 39's
+    /// reading of a bare clock with a day (`dayHour`); `unclearMoment` when she must ask.
+    static func when(_ text: String, _ clock: HandsClock, dayRule: Bool = false) -> (Date?, String) {
+        let said = text
         var text = text
         let day = tomorrow.matches(text) ? nil : dayWords(text)
         if let day { text = cut(text, day.range) }
@@ -428,6 +452,10 @@ public enum HandsReminder {
             var suffix = found.group(3) ?? ""
             if suffix.lowercased().contains("clock") { suffix = "" }
             guard let hour = found.group(1).flatMap({ Int($0) }) else { return (nil, rest) }
+            if dayRule {
+                suffix = dayHour(hour, suffix: suffix, dayOffset: dayOffset, evening: evening, said: said)
+                if suffix == "?" { return (unclearMoment, cut(rest, found.range)) }
+            }
             let minute = found.group(2).flatMap { Int($0) } ?? 0
             let moment = Self.clock(hour: hour, minute: minute, suffix: suffix, on: clock, dayOffset: dayOffset, evening: evening)
             return (moment, cut(rest, found.range))
@@ -438,11 +466,11 @@ public enum HandsReminder {
     /// reminders.py `_when_slotted` (round 26): the time comes from the time slot only, before what he wants to be
     /// reminded of or at its very end ("to call mom at 5"). A time word inside what ("about the noon meeting") stays in
     /// it and is never the time. Two times in the slot, or none there: no time (she asks).
-    static func whenSlotted(_ text: String, _ clock: HandsClock) -> (Date?, String) {
+    static func whenSlotted(_ text: String, _ clock: HandsClock, dayRule: Bool = false) -> (Date?, String) {
         let ns = text as NSString
         let from = intent.search(text).map { $0.range.location + $0.range.length } ?? 0
         guard let regex = joinWord.regex,
-              let j = regex.firstMatch(in: text, range: NSRange(location: from, length: ns.length - from)) else { return when(text, clock) }
+              let j = regex.firstMatch(in: text, range: NSRange(location: from, length: ns.length - from)) else { return when(text, clock, dayRule: dayRule) }
         let head = ns.substring(to: j.range.location)
         let joined = ns.substring(with: j.range)
         let what = " " + ns.substring(from: j.range.location + j.range.length)
@@ -465,7 +493,7 @@ public enum HandsReminder {
                 whatText = w.substring(to: r.location)
             }
         }
-        let (moment, slotRest) = when(head + " " + tailText, clock)
+        let (moment, slotRest) = when(head + " " + tailText, clock, dayRule: dayRule)
         let rest = slotRest + " " + joined + whatText
         if moment != nil, [at, bare, named, inPhrase].contains(where: { $0.matches(slotRest) }) { return (nil, rest) }
         return (moment, rest)
@@ -501,7 +529,8 @@ public enum HandsReminder {
     /// and is within the next 48 hours. `id` names the notification (a new UUID per request).
     public static func answer(_ text: String, clock: HandsClock, id: String = UUID().uuidString) -> HandsReminderAnswer? {
         guard asks(text) else { return nil }
-        let (moment, rest) = whenSlotted(clockWords(text), clock)
+        let (moment, rest) = whenSlotted(clockWords(text), clock, dayRule: true)
+        if moment == unclearMoment { return HandsReminderAnswer(text: morningOrEvening) }
         guard let moment, moment > clock.now, moment.timeIntervalSince(clock.now) <= maxAhead else {
             return HandsReminderAnswer(text: cannotSet)
         }

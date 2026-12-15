@@ -1156,3 +1156,23 @@ phone-mind's proxy run failed before measuring anything because the job did not 
 Running pip install -q -r amika-brain/requirements.txt -r amika-watch-bridge/requirements.txt in a clean Python 3.12 venv fails with: "Cannot install python-socketio==5.17.0 and python-socketio==5.18.1 because these package versions have conflicting dependencies." Use the Bridge's pins for the packages a test imports (pydantic 2.14.4, pydantic_core 2.50.5) or keep the Bridge-dependent test in the with-the-bridge job.
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L30222 tool"],"by":["claude-code"]} -->
+
+## F-build-26800 A Swift build error leaves swift test --skip-build running the old binary; a long expression fails to type-check
+Two failures seen in AmikaCore/: (1) an expression in a test or a source file fails with 'the compiler is unable to type-check this expression in reasonable time' (HandsRound5Tests.swift:144 at L4377; again in Hands.swift at L5257); splitting it into separate statements fixed it. (2) After a failed 'swift build --build-tests' (for example 'cannot call value of non-function type' in HandsSlotTests.swift, L4746), 'swift test --skip-build' still ran the old binary and printed stale results (L4752, L5257, L5265). Check that the build prints no error before reading test results.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L4377 tool","812182fb:L4746 tool","812182fb:L4752 agent","812182fb:L5257 tool","812182fb:L5265 agent","812182fb:L5266 agent"],"by":["claude-code"]} -->
+
+## F-build-26801 Linux swift test after a slot change: signal 11 in RouteMirror from a stale module
+Running swift test --skip-build after changing HandsSlot crashed: "Thread 6 crashed" in RouteMirror calling the slot, "Exited with unexpected signal code 11". Cause: a stale module compiled against the old HandsSlot layout in AmikaCore/.build/debug. What worked: delete AmikaCore/.build/debug/*.build except AmikaCore.build, then swift build --build-tests; the rerun passed 353 tests in 87 suites.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L5669 agent","812182fb:L5677 agent","812182fb:L5678 agent","812182fb:L5683 tool"],"by":["claude-code"]} -->
+
+## F-build-26802 AmikaPhone does not compile in the Linux container
+AmikaPhone (the iPhone app) is not compiled on this Linux PC; only the AmikaCore Swift package builds here. Changes to AmikaPhone are checked here by source-step tests that read the file text, and compiled only by CI's macOS build. Nothing about them is measured on a phone.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L6900 agent","812182fb:L7388 agent","812182fb:L7443 agent"],"by":["claude-code"]} -->
+
+## F-build-26803 Compile 47726355181 apple job failed on 'brain' scope in PhoneModel.swift
+The apple job failed with: PhoneModel.swift:726:9: error: cannot find 'brain' in scope. undoHands in AmikaPhone/Models/PhoneModel.swift called brain.file(...), but 'brain' is a local in another function. Fix: PhoneBrain.shared.file(...). Fixed in 82c504af; Compile 47734033552 on a675cfca passed apple.
+
+<!-- librarian {"since":"2026-12-13","evidence":["812182fb:L10148 tool","812182fb:L10132 agent","812182fb:L10216 tool","812182fb:L10442 agent"],"by":["claude-code"]} -->
