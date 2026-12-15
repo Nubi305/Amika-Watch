@@ -336,14 +336,26 @@ enum AuditRules {
         let continues = test.continueAfterFailure
         test.continueAfterFailure = true
         defer { test.continueAfterFailure = continues }
+        // Where the time goes, per step (the lead, after the nightly 49441321361: Home's steps at the largest size cost
+        // 100 to 200 s each): printed only, nothing judged on it.
+        var clock = Date()
+        var times: [String] = []
+        func lap(_ part: String) {
+            times.append("\(part) \(String(format: "%.1f", Date().timeIntervalSince(clock)))")
+            clock = Date()
+        }
+        defer { print("AUDIT-STEADY-TIME \(prefix) [\(screen)] s: \(times.joined(separator: ", "))") }
         settle(app)
+        lap("settle")
         test.add(evidence(app, name ?? "\(prefix)-\(screen)".lowercased()))
+        lap("evidence")
         var outcome = Outcome(steadiness: .still, attempts: 0, failures: [])
         var everMoved = false
         var thrown: Error?
         for attempt in 1...3 {
             outcome.attempts = attempt
             let before = frames(app)
+            lap("frames\(attempt)")
             flag.screen = nil  // measure the screen where this attempt finds it
             flag.deferred = []
             flag.deferring = true
@@ -360,8 +372,10 @@ enum AuditRules {
                 thrown = error
             }
             flag.deferring = false
+            lap("audit\(attempt)")
             let failures = flag.deferred
             let after = frames(app)
+            lap("frames-after\(attempt)")
             let move = movement(from: before, to: after)
             print("AUDIT-STEADY \(prefix) [\(screen)] attempt \(attempt): \(failures.count) failure(s); " + (move.moved
                 ? "moved, median dy=\(Int(move.dy.rounded())) over \(move.count) labels" : "held still over \(move.count) labels"))
@@ -374,12 +388,14 @@ enum AuditRules {
             outcome.steadiness = .moving
             if failures.isEmpty || attempt == 3 { break }  // nothing to re-judge, or no attempt left
             scrollBack(app, by: move.dy, to: before)
+            lap("scroll-back\(attempt)")
         }
         print("AUDIT-STEADY \(prefix) [\(screen)] \(outcome.steadiness.rawValue) after \(outcome.attempts) attempt(s), \(outcome.failures.count) failure(s)")
         if failNow {
             for failure in outcome.failures { XCTFail("\(failure) (content \(outcome.steadiness.rawValue))") }
         }
         if let shot = describeElementless(app, prefix: prefix, screen: screen) { test.add(shot) }
+        lap("elementless")
         if let thrown { throw thrown }
         if failNow, !outcome.failures.isEmpty { throw Failed(screen: screen, outcome: outcome) }
         return outcome

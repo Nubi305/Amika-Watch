@@ -28,12 +28,32 @@ final class EasySetupUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         taps = 0
+        launched = nil
+    }
+
+    /// The app this test launched, ended by this test (the nightly 49441321361: "Failed to terminate" came at the next
+    /// test's launch, after a test that ran out of budget, and that next test then took 1322 s). Ending it here puts a
+    /// slow or failed terminate on the test that left the app running, with its time printed. A process that will not
+    /// end can't be killed from inside the test; the next test's launch then fails by name rather than hanging.
+    private var launched: XCUIApplication?
+
+    override func tearDown() {
+        if let app = launched {
+            launched = nil
+            let started = Date()
+            let state: UInt = app.state.rawValue
+            if app.state != .notRunning { app.terminate() }
+            let ended: Bool = app.wait(for: .notRunning, timeout: 60)
+            print("AUDIT-EASYSETUP-TIME [teardown] state \(state), terminated \(ended) after \(String(format: "%.1f", Date().timeIntervalSince(started))) s")
+        }
+        super.tearDown()
     }
 
     private func launch(_ arguments: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AmikaUITest", "-AmikaResetOnboarding", "-AmikaSeedMindDownload", "fakehost"] + arguments
         app.launch()
+        launched = app
         return app
     }
 
@@ -83,6 +103,8 @@ final class EasySetupUITests: XCTestCase {
             // notice's contrast pass at both largest sizes, 0 failures each time, 24 then 22 labels). So each retry
             // first lets the screen settle, and each -56 lists what was on screen and how long the audit ran.
             var attempt: Int = 0
+            let passStarted = Date()
+            var measuredSeconds: Double = 0
             while true {
                 let started = Date()
                 let suffix: String = attempt == 0 ? "" : "-retry\(attempt)"
@@ -96,7 +118,9 @@ final class EasySetupUITests: XCTestCase {
                             && pass == "contrast" && measuredOn56 != nil {
                     let seconds: Int = Int(Date().timeIntervalSince(started).rounded())
                     print("AUDIT-EASYSETUP-RETRY [\(screen)-\(pass)] -56 after \(seconds) s: measured instead")
+                    let measureStarted = Date()
                     measureInstead(app, screen, measuredOn56!.elements(), why: measuredOn56!.why)
+                    measuredSeconds = Date().timeIntervalSince(measureStarted)
                     break
                 } catch let error as NSError where error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56 && attempt < 2 {
                     attempt += 1
@@ -107,7 +131,11 @@ final class EasySetupUITests: XCTestCase {
                     waitStill(app, [])
                 }
             }
+            let auditSeconds: Double = Date().timeIntervalSince(passStarted) - measuredSeconds
+            let restoreStarted = Date()
             restore?()
+            print("AUDIT-EASYSETUP-STEP [\(screen)-\(pass)] s: audit \(String(format: "%.1f", auditSeconds)) (\(attempt) retries), "
+                  + "pixel measure \(String(format: "%.1f", measuredSeconds)), restore \(String(format: "%.1f", Date().timeIntervalSince(restoreStarted)))")
             try withinBudget("\(screen)-\(pass)")
         }
     }
@@ -221,13 +249,14 @@ final class EasySetupUITests: XCTestCase {
     private static let quietAfterDrag: TimeInterval = 2
 
     private func waitStill(_ app: XCUIApplication, _ elements: [XCUIElement], quiet: TimeInterval = 6,
-                           timeout: TimeInterval = 20) {
+                           timeout: TimeInterval = 20, keys known: [(id: String, label: String)]? = nil) {
         // First run has no tab bar: reading a missing element's frame fails the test (probe 47693731443, the
         // mind step's -56 retry), so the bar is watched only when it is there.
         // Each read is one snapshot of the tree (the lead, after Compile 49059247519), not a frame query per watched
         // element: the elements are found in it by identifier, else by label, the first in tree order as firstMatch
-        // finds them, and the tab bar by its type. Their keys are read once.
-        let keys: [(id: String, label: String)] = elements.map { ($0.identifier, $0.label) }
+        // finds them, and the tab bar by its type. Their keys are read once, or passed in by a placement that read them
+        // (the nightly 49441321361: each key is two element queries, seconds each on that runner, on every call).
+        let keys: [(id: String, label: String)] = known ?? elements.map { ($0.identifier, $0.label) }
         func read() -> [CGRect] {
             let tree: [SnapNode] = snapshotNodes(app)
             let found: [CGRect] = keys.map { key in
@@ -255,12 +284,14 @@ final class EasySetupUITests: XCTestCase {
     /// One slow drag held before release (so it doesn't fling), moving the content by `shift` (> 0: down), at most 300.
     /// The first ~10 pt of a drag go to the scroll view's touch slop: run 47668832631 asked 107.3 pt and moved 97.3,
     /// and drags of 4.7 and 10 pt moved nothing. So the drag is longer than `shift` by that slop.
-    private func drag(_ app: XCUIApplication, by shift: CGFloat) {
+    /// `window`: the window's frame when the caller has just read it (one query fewer each).
+    private func drag(_ app: XCUIApplication, by shift: CGFloat, window known: CGRect? = nil) {
         guard abs(shift) >= 0.5 else { return }
         let slop: CGFloat = shift > 0 ? 10 : -10
         let step: CGFloat = max(-300, min(300, shift + slop))
-        let x: CGFloat = app.windows.firstMatch.frame.maxX - 12
-        let y0: CGFloat = app.windows.firstMatch.frame.midY - step / 2
+        let window: CGRect = known ?? app.windows.firstMatch.frame
+        let x: CGFloat = window.maxX - 12
+        let y0: CGFloat = window.midY - step / 2
         let origin = app.coordinate(withNormalizedOffset: .zero)
         origin.withOffset(CGVector(dx: x, dy: y0)).press(
             forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: x, dy: y0 + step)),
@@ -277,20 +308,20 @@ final class EasySetupUITests: XCTestCase {
     /// Returns whether the page ended at rest (false only when its last move was not followed by a wait).
     /// `still`: the caller has just waited for rest, so the first round reads at once.
     @discardableResult
-    private func clearTheEdges(_ app: XCUIApplication, _ first: XCUIElement, end: () -> CGFloat, _ name: String,
-                               still: Bool = false) -> Bool {
+    private func clearTheEdges(_ app: XCUIApplication, _ span: Span, _ name: String, still: Bool = false) -> Bool {
         for round in 0..<4 {
             if round > 0 {
-                timed("still") { waitStill(app, [first], quiet: Self.quietAfterDrag) }
+                timed("still") { waitStill(app, [span.first], quiet: Self.quietAfterDrag, keys: [span.firstKey]) }
             } else if !still {
-                timed("still") { waitStill(app, [first]) }
+                timed("still") { waitStill(app, [span.first], keys: [span.firstKey]) }
             }
-            let zone = clearZone(app)
-            let window: CGRect = app.windows.firstMatch.frame
-            let bar: CGRect = AuditRules.tabBarFrame(app)
-            let floor: CGFloat = bar.isEmpty ? window.maxY : bar.minY
-            let groupTop: CGFloat = first.frame.minY
-            let groupEnd: CGFloat = end()
+            // The window, the tab bar and the group's two ends from one snapshot (the nightly 49441321361).
+            let now = readSpan(app, span)
+            let zone = now.zone
+            let window: CGRect = now.window
+            let floor: CGFloat = now.tabBar.isEmpty ? window.maxY : now.tabBar.minY
+            let groupTop: CGFloat = now.top
+            let groupEnd: CGFloat = now.end
             // One snapshot of the tree, not a frame query per element: Compile 49050320424 (light, XXXL, the notice up)
             // spent about 150 s per placement here, where each element's frame was its own query.
             let frames: [CGRect] = timed("snapshot") { textAndButtonFrames(app) }
@@ -334,7 +365,7 @@ final class EasySetupUITests: XCTestCase {
                 return true
             }
             print("AUDIT-EASYSETUP-PLACE [\(name)] \(what): shift \(shift)")
-            timed("drag") { drag(app, by: shift) }
+            timed("drag") { drag(app, by: shift, window: window) }
         }
         return false
     }
@@ -413,64 +444,115 @@ final class EasySetupUITests: XCTestCase {
         return result
     }
 
+    /// What a placement watches: its two elements and their keys, read once per placement (identifier, label and
+    /// type: three queries each), and whether the span ends at the last one's top.
+    private struct Span {
+        let first: XCUIElement
+        let last: XCUIElement
+        let firstKey: (id: String, label: String)
+        let lastKey: (id: String, label: String)
+        let types: (first: UInt, last: UInt)
+        let upToLastsTop: Bool
+    }
+
+    private func makeSpan(_ first: XCUIElement, _ last: XCUIElement, upToLastsTop: Bool) -> Span {
+        timed("query") {
+            Span(first: first, last: last, firstKey: (first.identifier, first.label), lastKey: (last.identifier, last.label),
+                 types: (first.elementType.rawValue, last.elementType.rawValue), upToLastsTop: upToLastsTop)
+        }
+    }
+
+    /// One read of what a placement needs, from one snapshot: the window, the tab bar, the span's top and end, and the
+    /// clear zone (as clearZone works it out). The nightly 49441321361 (light, XXXL): a placement took 110 s with 10 s of
+    /// drags, 0.5 s of snapshots and 49 s of rest; the rest was frame queries, seconds each on that runner, and a
+    /// clearZone was three of them. An element is taken from the snapshot only where its identifier (else its label)
+    /// and its type match one node alone; otherwise its own frame query, timed as "query".
+    private struct Read {
+        let window: CGRect
+        let tabBar: CGRect
+        let top: CGFloat
+        let end: CGFloat
+        let zone: (top: CGFloat, bottom: CGFloat)
+    }
+
+    private func readSpan(_ app: XCUIApplication, _ span: Span) -> Read {
+        let nodes: [SnapNode] = timed("snapshot") { snapshotNodes(app) }
+        let windowType: UInt = XCUIElement.ElementType.window.rawValue
+        let barType: UInt = XCUIElement.ElementType.tabBar.rawValue
+        let window: CGRect = nodes.first { $0.type == windowType }?.frame ?? timed("query") { app.windows.firstMatch.frame }
+        let bar: CGRect = nodes.first { $0.type == barType }?.frame ?? .zero
+        func frame(_ key: (id: String, label: String), _ type: UInt, _ element: XCUIElement) -> CGRect {
+            let matches: [SnapNode] = nodes.filter { node in
+                node.type == type && (key.id.isEmpty ? node.label == key.label : node.identifier == key.id)
+            }
+            if matches.count == 1, !(key.id.isEmpty && key.label.isEmpty) { return matches[0].frame }
+            return timed("query") { element.frame }
+        }
+        let first: CGRect = frame(span.firstKey, span.types.first, span.first)
+        let last: CGRect = frame(span.lastKey, span.types.last, span.last)
+        let floor: CGFloat = bar.isEmpty ? window.maxY : bar.minY
+        let zone = (top: window.minY + Self.topSafe + AuditRules.bottomEdgeBand, bottom: floor - AuditRules.bottomEdgeBand)
+        return Read(window: window, tabBar: bar, top: first.minY, end: span.upToLastsTop ? last.minY : last.maxY, zone: zone)
+    }
+
     /// Scrolls by the exact difference (a slow drag held before release, so it doesn't fling) until `first`'s top and
     /// `last`'s bottom lie in the clear zone, centring the span; then waits for rest and asserts it, printing the numbers.
     private func place(_ app: XCUIApplication, _ first: XCUIElement, _ last: XCUIElement, _ name: String,
                        upToLastsTop: Bool = false) {
-        func end() -> CGFloat { upToLastsTop ? last.frame.minY : last.frame.maxY }
-        func inZone() -> Bool {
-            let zone = clearZone(app)
-            return first.frame.minY >= zone.top && end() <= zone.bottom
-        }
         // Up to three rounds: a short drag of the edges' move can land as a fling (probe 47737368071, light: a -15 pt
         // move took the page about 150 pt and the group out of the zone), so the span is centred again after it.
         let started = Date()
         placeTiming = [:]
+        let span = makeSpan(first, last, upToLastsTop: upToLastsTop)
+        let keys = [span.firstKey, span.lastKey]
         var dragged = false  // whether this placement has moved the page yet
         for round in 0..<3 {
             var still = false
             for _ in 0..<6 {
-                timed("still") { waitStill(app, [first, last], quiet: dragged ? Self.quietAfterDrag : 6) }
+                timed("still") { waitStill(app, [first, last], quiet: dragged ? Self.quietAfterDrag : 6, keys: keys) }
                 still = true
-                let zone = clearZone(app)
-                let top = first.frame.minY, bottom = end()
-                if top >= zone.top, bottom <= zone.bottom { break }
-                let shift = (zone.top + zone.bottom) / 2 - (top + bottom) / 2  // > 0 moves the content down
-                timed("drag") { drag(app, by: shift) }
+                let now = readSpan(app, span)
+                if now.top >= now.zone.top, now.end <= now.zone.bottom { break }
+                let shift = (now.zone.top + now.zone.bottom) / 2 - (now.top + now.end) / 2  // > 0 moves the content down
+                timed("drag") { drag(app, by: shift, window: now.window) }
                 still = false
                 dragged = true
             }
             // A wait only after a move: each waitStill is 6 s of rest at least, and three per placement were the floor.
-            if !still { timed("still") { waitStill(app, [first, last], quiet: Self.quietAfterDrag) } }
-            if !clearTheEdges(app, first, end: end, name, still: true) {
-                timed("still") { waitStill(app, [first, last], quiet: Self.quietAfterDrag) }
+            if !still { timed("still") { waitStill(app, [first, last], quiet: Self.quietAfterDrag, keys: keys) } }
+            if !clearTheEdges(app, span, name, still: true) {
+                timed("still") { waitStill(app, [first, last], quiet: Self.quietAfterDrag, keys: keys) }
             }
             dragged = true  // the edges' round may have moved it; any later wait follows a drag
-            if inZone() { break }
-            print("AUDIT-EASYSETUP-PLACE [\(name)] round \(round + 1): \(first.frame.minY)...\(end()) left the zone after the edges' move: placed again")
+            let now = readSpan(app, span)
+            if now.top >= now.zone.top, now.end <= now.zone.bottom { break }
+            print("AUDIT-EASYSETUP-PLACE [\(name)] round \(round + 1): \(now.top)...\(now.end) left the zone after the edges' move: placed again")
         }
+        let now = readSpan(app, span)
         let parts: String = placeTiming.keys.sorted().map { String(format: "%@ %.1f s", $0, placeTiming[$0] ?? 0) }.joined(separator: ", ")
         print(String(format: "AUDIT-EASYSETUP-TIMING [%@] place %.1f s (target 20): ", name, Date().timeIntervalSince(started)) + parts)
-        let zone = clearZone(app)
-        print("AUDIT-EASYSETUP-PLACE [\(name)] span \(first.frame.minY)...\(end()) in zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
-        XCTAssertTrue(first.frame.minY >= zone.top && end() <= zone.bottom,
-                      "\(name): \(first.frame.minY)...\(end()) not in \(zone.top)...\(zone.bottom)")
+        print("AUDIT-EASYSETUP-PLACE [\(name)] span \(now.top)...\(now.end) in zone \(now.zone.top)...\(now.zone.bottom), tab bar \(now.tabBar)")
+        XCTAssertTrue(now.top >= now.zone.top && now.end <= now.zone.bottom,
+                      "\(name): \(now.top)...\(now.end) not in \(now.zone.top)...\(now.zone.bottom)")
     }
 
     /// place() again only when the element has left the clear zone: a full place() reads every text's frame and waits
     /// for rest three times, 25 s at best and 2.5 min on a slow runner even when nothing moved (Compile 49050320424,
-    /// light: the restores pushed the two largest audits past the probe's 31-minute stop). At rest, one frame read when it held.
+    /// light: the restores pushed the two largest audits past the probe's 31-minute stop). At rest, one snapshot read.
     private func placeIfMoved(_ app: XCUIApplication, _ element: XCUIElement, _ name: String) {
         let started = Date()
-        waitStill(app, [element])  // a page still scrolling after the audit is not read as placed
-        let zone = clearZone(app)
-        let f: CGRect = element.frame
-        if f.minY >= zone.top, f.maxY <= zone.bottom {
-            print(String(format: "AUDIT-EASYSETUP-TIMING [%@] restore %.1f s (target 20): still placed", name, Date().timeIntervalSince(started)))
-            print("AUDIT-EASYSETUP-PLACE [\(name)] still placed: \(f.minY)...\(f.maxY) in zone \(zone.top)...\(zone.bottom)")
+        placeTiming = [:]
+        let span = makeSpan(element, element, upToLastsTop: false)
+        // A page still scrolling after the audit is not read as placed.
+        timed("still") { waitStill(app, [element], keys: [span.firstKey]) }
+        let now = readSpan(app, span)
+        if now.top >= now.zone.top, now.end <= now.zone.bottom {
+            let parts: String = placeTiming.keys.sorted().map { String(format: "%@ %.1f s", $0, placeTiming[$0] ?? 0) }.joined(separator: ", ")
+            print(String(format: "AUDIT-EASYSETUP-TIMING [%@] restore %.1f s (target 20): still placed, ", name, Date().timeIntervalSince(started)) + parts)
+            print("AUDIT-EASYSETUP-PLACE [\(name)] still placed: \(now.top)...\(now.end) in zone \(now.zone.top)...\(now.zone.bottom)")
             return
         }
-        print("AUDIT-EASYSETUP-PLACE [\(name)] moved to \(f.minY)...\(f.maxY), out of zone \(zone.top)...\(zone.bottom): placed again")
+        print("AUDIT-EASYSETUP-PLACE [\(name)] moved to \(now.top)...\(now.end), out of zone \(now.zone.top)...\(now.zone.bottom): placed again")
         place(app, element, element, name)
     }
 
@@ -1040,20 +1122,24 @@ final class EasySetupUITests: XCTestCase {
 
     func testNewScreensPassTheAuditLight() throws { try auditNewScreens(scheme: "light", largest: false) }
     func testNewScreensPassTheAuditDark() throws { try auditNewScreens(scheme: "dark", largest: false) }
-    // The largest size in two parts (the lead, after Compile 49059247519: 863 s for the whole Light test against a
-    // 900 s budget): first run's screens, Home and her mind's ready notice; then Home's Setup card and Settings > Setup,
-    // reached by the same taps with first run not audited and the notice closed as a person would.
+    // The largest size in three parts (the lead, after Compile 49059247519: 863 s for the whole Light test against a
+    // 900 s budget, then after the nightly 49441321361: the notice part 627 s, target 300 s each): first run's screens;
+    // Home and her mind's ready notice; then Home's Setup card and Settings > Setup. Each later part is reached by the
+    // same taps with the earlier screens not audited and the notice closed as a person would. The Setup part stays
+    // whole: Settings > Setup's second group is skipped at this size only while Home audits it in the same run.
+    func testNewScreensPassTheAuditLargestLightFirstRun() throws { try auditNewScreens(scheme: "light", largest: true, part: .firstRun) }
+    func testNewScreensPassTheAuditLargestDarkFirstRun() throws { try auditNewScreens(scheme: "dark", largest: true, part: .firstRun) }
     func testNewScreensPassTheAuditLargestLightNotice() throws { try auditNewScreens(scheme: "light", largest: true, part: .notice) }
     func testNewScreensPassTheAuditLargestLightSetup() throws { try auditNewScreens(scheme: "light", largest: true, part: .setup) }
     func testNewScreensPassTheAuditLargestDarkNotice() throws { try auditNewScreens(scheme: "dark", largest: true, part: .notice) }
     func testNewScreensPassTheAuditLargestDarkSetup() throws { try auditNewScreens(scheme: "dark", largest: true, part: .setup) }
 
-    private enum AuditPart { case all, notice, setup }
+    private enum AuditPart { case all, firstRun, notice, setup }
 
     private func auditNewScreens(scheme: String, largest: Bool, part: AuditPart = .all) throws {
         budgetStarted = Date()
         budgetSteps = []
-        budget = part == .all ? (Self.auditBudget, 600) : (600, 500)
+        budget = part == .all ? (Self.auditBudget, 600) : (600, 300)
         executionTimeAllowance = budget.fail + 60  // used only where a run enables test timeouts
         var arguments = ["-AmikaScheme", scheme]
         if largest {
@@ -1066,11 +1152,26 @@ final class EasySetupUITests: XCTestCase {
         let app = launch(arguments)
         let tag = "\(scheme)\(largest ? "-xxxl" : "")" + (part == .all ? "" : "-\(part)")
         try withinBudget("\(tag)-launched")
+        // Which part audits a screen; the others only tap through it.
+        func audits(_ screen: String) -> Bool {
+            switch part {
+            case .all: return true
+            case .firstRun: return !screen.hasPrefix("home") && !screen.hasPrefix("settings")
+            case .notice: return screen == "home"
+            case .setup: return screen.hasPrefix("settings")
+            }
+        }
         func check(_ screen: String) throws {
-            // First run and Home's top belong to the notice part; the setup part only taps through them.
-            if part == .setup, !screen.hasPrefix("settings") { return }
+            // The budget at every screen, audited or tapped through (the nightly 49441321361: a slow simulator spent
+            // 16 min tapping through to the Setup part with no step checked).
+            try withinBudget("\(tag)-\(screen)-reached")
+            guard audits(screen) else { return }
+            let started = Date()
             app.swipeDown(); app.swipeDown()  // each screen audited from its top
+            let swiped = Date()
             shot(app, "\(tag)-\(screen)")
+            print("AUDIT-EASYSETUP-STEP [\(tag)-\(screen)] s: swipes \(String(format: "%.1f", swiped.timeIntervalSince(started))), "
+                  + "shot \(String(format: "%.1f", Date().timeIntervalSince(swiped)))")
             try audit(app, "\(tag)-\(screen)")
         }
 
@@ -1103,6 +1204,10 @@ final class EasySetupUITests: XCTestCase {
         waitForTitle(app, "Pick your defaults")
         tap(app, "onboardingFinish")
         XCTAssertTrue(app.tabBars.buttons["Amika"].waitForExistence(timeout: 10))
+        if part == .firstRun {
+            try withinBudget("\(tag)-done")
+            return
+        }
 
         // Home from its top, as the Home suites audit it (run 42fa11c: with the card only just revealed, texts in the
         // scroll edge bands, 'Not added.' at y 765 above the bar and 'Talk' at y 74, were sampled against the fade
@@ -1125,7 +1230,7 @@ final class EasySetupUITests: XCTestCase {
                  app.buttons.matching(identifier: "mindReadyNoticeHome").firstMatch]
             }
             // The setup part closes the notice as a person would (placed, OK in reach, tapped) and does not audit it.
-            if part != .setup {
+            if part == .all || part == .notice {
                 place(app, notice, notice, "\(tag)-home-notice")
                 shot(app, "\(tag)-home-notice")
                 // At the largest size Apple's contrast audit did not complete on this notice (-56, 7 of 7 tries over probes
@@ -1149,12 +1254,15 @@ final class EasySetupUITests: XCTestCase {
             // Placed again right before the tap, and OK must be in the zone and hittable, or the test fails here with
             // the frames (the nightly 49032989540 tapped OK at y 796, under the tab bar at 791: hittable false).
             placeIfMoved(app, notice, "\(tag)-home-notice-tap")
+            // Each read once (every element query cost seconds on the nightly 49441321361's runner).
             let zone = clearZone(app)
             let okFrame: CGRect = ok.frame
-            let reachable: Bool = ok.exists && ok.isHittable && okFrame.minY >= zone.top && okFrame.maxY <= zone.bottom
-            print("AUDIT-EASYSETUP-PLACE [\(tag)-home-notice] OK: type \(ok.elementType.rawValue) '\(ok.label)' at \(okFrame), hittable \(ok.isHittable), zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
+            let okHittable: Bool = ok.exists && ok.isHittable
+            let tabBar: CGRect = AuditRules.tabBarFrame(app)
+            let reachable: Bool = okHittable && okFrame.minY >= zone.top && okFrame.maxY <= zone.bottom
+            print("AUDIT-EASYSETUP-PLACE [\(tag)-home-notice] OK: type \(ok.elementType.rawValue) '\(ok.label)' at \(okFrame), hittable \(okHittable), zone \(zone.top)...\(zone.bottom), tab bar \(tabBar)")
             guard reachable else {
-                XCTFail("OK on her mind's ready notice is not in reach before the tap: \(okFrame), notice \(notice.frame), zone \(zone.top)...\(zone.bottom), tab bar \(AuditRules.tabBarFrame(app))")
+                XCTFail("OK on her mind's ready notice is not in reach before the tap: \(okFrame), notice \(notice.frame), zone \(zone.top)...\(zone.bottom), tab bar \(tabBar)")
                 return
             }
             ok.tap()

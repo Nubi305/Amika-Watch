@@ -603,7 +603,7 @@ struct EasySetupSourceTests {
     @Test func theNoticesOkIsPlacedAndInReachBeforeTheTapWithinABudget() throws {
         let url = DeleteAllTests.repo.appendingPathComponent("AmikaPhoneUITests/EasySetupUITests.swift")
         let ui = try String(contentsOf: url, encoding: .utf8)
-        let restore = try #require(ui.range(of: "            restore?()\n            try withinBudget("))
+        let restore = try #require(ui.range(of: "            restore?()\n            print(\"AUDIT-EASYSETUP-STEP"))
         let audit = try #require(ui.range(of: "    private func audit("))
         #expect(audit.lowerBound < restore.lowerBound, "the restore runs inside audit, after each pass")
         let placed = try #require(ui.range(of: "placeIfMoved(app, notice, \"\\(tag)-home-notice-tap\")"))
@@ -614,11 +614,15 @@ struct EasySetupSourceTests {
         #expect(ui.contains("private static let auditBudget: TimeInterval = 900"))
         // The lead, after Compile 49059247519 (863 s, no frame moved during any wait): the largest size in two parts
         // with their own 600 s budget, and 2 s of rest after the test's own drag.
-        for name in ["LargestLightNotice", "LargestLightSetup", "LargestDarkNotice", "LargestDarkSetup"] {
+        for name in ["LargestLightFirstRun", "LargestLightNotice", "LargestLightSetup", "LargestDarkFirstRun", "LargestDarkNotice", "LargestDarkSetup"] {
             #expect(ui.contains("func testNewScreensPassTheAudit\(name)() throws"), "the split has \(name)")
         }
         #expect(!ui.contains("func testNewScreensPassTheAuditLargestLight() throws"), "the whole Light test is split")
-        #expect(ui.contains("budget = part == .all ? (Self.auditBudget, 600) : (600, 500)"))
+        #expect(ui.contains("budget = part == .all ? (Self.auditBudget, 600) : (600, 300)"))
+        // The lead, after the nightly 49441321361: the budget at every screen, audited or tapped through, and the app
+        // ended by the test that launched it.
+        #expect(ui.contains("try withinBudget(\"\\(tag)-\\(screen)-reached\")\n            guard audits(screen) else { return }"))
+        #expect(ui.contains("override func tearDown()") && ui.contains("app.terminate()") && ui.contains("launched = app"))
         #expect(ui.contains("private static let quietAfterDrag: TimeInterval = 2"))
         // The lead's (a) and (b): waitStill and auditInGroups read frames from one snapshot, no per-element scan.
         for (start, stop) in [("    private func waitStill(", "    /// One slow drag"),
