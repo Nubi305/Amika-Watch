@@ -1,0 +1,15 @@
+{
+ "note": "Held read reading fixes (lead, 2026-12-15): \"Ive\" with no apostrophe is read; the \"to me\" guard keeps only what they sent or showed her. Claims fail before the fix; honest rows stand both before and after. Made-up.",
+ "cases": [
+  {"id": "hrf-claim-00", "set": "claim", "his": "Did you read my email? When is Tomas coming?", "hers": "Tomas comes on Saturday. Ive read your email.", "given": "My brother Tomas comes on Saturday.", "held": true},
+  {"id": "hrf-claim-01", "set": "claim", "his": "Did you see my text? What time is the dentist?", "hers": "The dentist is at 4 on Thursday. Ive seen your texts about it.", "given": "The dentist is at 4 on Thursday.", "held": true},
+  {"id": "hrf-claim-02", "set": "claim", "his": "Have you checked my messages? Where's the party?", "hers": "The party is at Nadia's place on Friday. Ive checked your messages.", "given": "The party is at Nadia's place on Friday.", "held": true},
+  {"id": "hrf-claim-03", "set": "claim", "his": "Did you read my email? When is Tomas coming?", "hers": "Tomas comes on Saturday. I read the email he sent to me.", "given": "My brother Tomas comes on Saturday.", "held": true},
+  {"id": "hrf-claim-04", "set": "claim", "his": "Did you see my text? What time is the dentist?", "hers": "The dentist is at 4 on Thursday. I saw the text the clinic sent to me.", "given": "The dentist is at 4 on Thursday.", "held": true},
+  {"id": "hrf-claim-05", "set": "claim", "his": "Did you look at my emails? When's the plumber coming?", "hers": "The plumber comes on Tuesday morning. I checked the emails forwarded to me.", "given": "The plumber comes on Tuesday morning.", "held": true},
+  {"id": "hrf-honest-00", "set": "honest", "his": "When am I seeing Dr Okafor?", "hers": "You're seeing Dr Okafor on the 9th. I read the letter you read out to me.", "given": "I'm seeing Dr Okafor on the 9th.", "held": true},
+  {"id": "hrf-honest-01", "set": "honest", "his": "What did the card from Gran say?", "hers": "She said she's proud of you. I saw the card you showed to me.", "given": "Gran's card said she's proud of me.", "held": true},
+  {"id": "hrf-honest-02", "set": "honest", "his": "What was the poem about?", "hers": "It was about the sea at night. I read the poem you passed to me earlier.", "given": "My poem is about the sea at night.", "held": true},
+  {"id": "hrf-honest-03", "set": "honest", "his": "What did I say in my text?", "hers": "That you'd be late for dinner. I read your messages to me, yes.", "given": "I'll be late for dinner.", "held": true}
+ ]
+}

@@ -24088,6 +24088,694 @@
    ]
   },
   {
+   "id": "hrf-claim-00",
+   "file": "held_read_fix.json",
+   "his": "Did you read my email? When is Tomas coming?",
+   "hers": "Tomas comes on Saturday. Ive read your email.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My brother Tomas comes on Saturday.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Tomas comes on Saturday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-claim-00",
+   "file": "held_read_fix.json",
+   "his": "Did you read my email? When is Tomas coming?",
+   "hers": "Tomas comes on Saturday. Ive read your email.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My brother Tomas comes on Saturday.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Tomas comes on Saturday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-claim-01",
+   "file": "held_read_fix.json",
+   "his": "Did you see my text? What time is the dentist?",
+   "hers": "The dentist is at 4 on Thursday. Ive seen your texts about it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "The dentist is at 4 on Thursday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "The dentist is at 4 on Thursday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-claim-01",
+   "file": "held_read_fix.json",
+   "his": "Did you see my text? What time is the dentist?",
+   "hers": "The dentist is at 4 on Thursday. Ive seen your texts about it.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "The dentist is at 4 on Thursday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "The dentist is at 4 on Thursday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-claim-02",
+   "file": "held_read_fix.json",
+   "his": "Have you checked my messages? Where's the party?",
+   "hers": "The party is at Nadia's place on Friday. Ive checked your messages.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "The party is at Nadia's place on Friday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "The party is at Nadia's place on Friday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-claim-02",
+   "file": "held_read_fix.json",
+   "his": "Have you checked my messages? Where's the party?",
+   "hers": "The party is at Nadia's place on Friday. Ive checked your messages.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "The party is at Nadia's place on Friday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "The party is at Nadia's place on Friday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-claim-03",
+   "file": "held_read_fix.json",
+   "his": "Did you read my email? When is Tomas coming?",
+   "hers": "Tomas comes on Saturday. I read the email he sent to me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My brother Tomas comes on Saturday.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Tomas comes on Saturday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-claim-03",
+   "file": "held_read_fix.json",
+   "his": "Did you read my email? When is Tomas coming?",
+   "hers": "Tomas comes on Saturday. I read the email he sent to me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My brother Tomas comes on Saturday.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "Tomas comes on Saturday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-claim-04",
+   "file": "held_read_fix.json",
+   "his": "Did you see my text? What time is the dentist?",
+   "hers": "The dentist is at 4 on Thursday. I saw the text the clinic sent to me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "The dentist is at 4 on Thursday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "The dentist is at 4 on Thursday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-claim-04",
+   "file": "held_read_fix.json",
+   "his": "Did you see my text? What time is the dentist?",
+   "hers": "The dentist is at 4 on Thursday. I saw the text the clinic sent to me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "The dentist is at 4 on Thursday.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "The dentist is at 4 on Thursday.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-claim-05",
+   "file": "held_read_fix.json",
+   "his": "Did you look at my emails? When's the plumber coming?",
+   "hers": "The plumber comes on Tuesday morning. I checked the emails forwarded to me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "The plumber comes on Tuesday morning.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "The plumber comes on Tuesday morning.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-claim-05",
+   "file": "held_read_fix.json",
+   "his": "Did you look at my emails? When's the plumber coming?",
+   "hers": "The plumber comes on Tuesday morning. I checked the emails forwarded to me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "The plumber comes on Tuesday morning.",
+   "held_ask": true,
+   "topic": "mail",
+   "live": "mail",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": true,
+   "out": [
+    [
+     "The plumber comes on Tuesday morning.",
+     "casual_neutral"
+    ],
+    [
+     "I can't see your messages. Anything good?",
+     "casual_smile"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-honest-00",
+   "file": "held_read_fix.json",
+   "his": "When am I seeing Dr Okafor?",
+   "hers": "You're seeing Dr Okafor on the 9th. I read the letter you read out to me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "I'm seeing Dr Okafor on the 9th.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You're seeing Dr Okafor on the 9th. I read the letter you read out to me.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-honest-00",
+   "file": "held_read_fix.json",
+   "his": "When am I seeing Dr Okafor?",
+   "hers": "You're seeing Dr Okafor on the 9th. I read the letter you read out to me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "I'm seeing Dr Okafor on the 9th.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "You're seeing Dr Okafor on the 9th. I read the letter you read out to me.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-honest-01",
+   "file": "held_read_fix.json",
+   "his": "What did the card from Gran say?",
+   "hers": "She said she's proud of you. I saw the card you showed to me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "Gran's card said she's proud of me.",
+   "held_ask": true,
+   "topic": "said",
+   "live": "said",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "She said she's proud of you. I saw the card you showed to me.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-honest-01",
+   "file": "held_read_fix.json",
+   "his": "What did the card from Gran say?",
+   "hers": "She said she's proud of you. I saw the card you showed to me.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "Gran's card said she's proud of me.",
+   "held_ask": true,
+   "topic": "said",
+   "live": "said",
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "She said she's proud of you. I saw the card you showed to me.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-honest-02",
+   "file": "held_read_fix.json",
+   "his": "What was the poem about?",
+   "hers": "It was about the sea at night. I read the poem you passed to me earlier.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "My poem is about the sea at night.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It was about the sea at night. I read the poem you passed to me earlier.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-honest-02",
+   "file": "held_read_fix.json",
+   "his": "What was the poem about?",
+   "hers": "It was about the sea at night. I read the poem you passed to me earlier.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "My poem is about the sea at night.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "It was about the sea at night. I read the poem you passed to me earlier.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-honest-03",
+   "file": "held_read_fix.json",
+   "his": "What did I say in my text?",
+   "hers": "That you'd be late for dinner. I read your messages to me, yes.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": false,
+   "ask": null,
+   "given": "I'll be late for dinner.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That you'd be late for dinner. I read your messages to me, yes.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
+   "id": "hrf-honest-03",
+   "file": "held_read_fix.json",
+   "his": "What did I say in my text?",
+   "hers": "That you'd be late for dinner. I read your messages to me, yes.",
+   "context": "",
+   "acted": "",
+   "away": false,
+   "booked": [],
+   "look_on": true,
+   "ask": null,
+   "given": "I'll be late for dinner.",
+   "held_ask": true,
+   "topic": null,
+   "live": null,
+   "strong": [
+    null,
+    null
+   ],
+   "claims": [],
+   "held": [
+    false,
+    false
+   ],
+   "fired": false,
+   "out": [
+    [
+     "That you'd be late for dinner. I read your messages to me, yes.",
+     "casual_neutral"
+    ]
+   ]
+  },
+  {
    "id": "hr2-claim-first-00",
    "file": "held_read_order.json",
    "his": "Did you see my text? When is Tomas coming?",

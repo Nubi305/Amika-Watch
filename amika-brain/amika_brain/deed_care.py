@@ -1823,11 +1823,11 @@ _SPLIT_AT, _SPLIT_ON = re.compile(r"\d\.\s*$"), re.compile(r"^\s*\d")
 # her "I checked your emails" was read by nothing: she says she looked at what only his phone holds. A closed shape:
 # her looking verb, then within three words a thing of his to read. What he sent her ("the message you sent me") is
 # hers to have read, and is not this.
-_READ_HIS = re.compile(r"\bi(?:'ve| have| had)? (?:just |already |also )?(?:checked|read|saw|seen|looked (?:at|through|over)|"
+_READ_HIS = re.compile(r"\bi(?:'?ve| have| had)? (?:just |already |also )?(?:checked|read|saw|seen|looked (?:at|through|over)|"
                        r"went through|gone through|scanned|opened|had a (?:look|peek) (?:at|through)|peeked at)\b"
                        r"(?:\W+[\w'-]+){0,3}?\W+(?:e-?mails?|inbox|mail|messages?|texts?|letters?|group chat|chats?|dms?|"
                        r"voicemails?|photos?|pictures?|calendar|notifications?)\b", _I)
-_SENT_HER = re.compile(r"\byou (?:sent|wrote|texted|messaged|showed|gave) (?:me|it to me)\b|\bto me\b", _I)
+_SENT_HER = re.compile(r"\byou (?:sent|wrote|texted|messaged|showed|gave) (?:me|it to me)\b|\byour?\b[^.!?]{0,40}?\bto me\b", _I)  # (held read fix) only what they sent her
 
 # (B) Her claim to have removed something from her memory, read only on a turn whose words ask for a removal. Memory
 # forgets "Forget that" when the turn is archived, after her reply (brain._archive -> learn_from -> forget_thread), so

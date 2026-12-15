@@ -1122,6 +1122,21 @@ def test_held_read_her_claim_to_have_read_his_phone_goes_and_the_answer_stands(c
         assert not fired and text == case["hers"]
 
 
+HELD_READ_FIX = json.loads((HERE / "deed" / "held_read_fix.json").read_text(encoding="utf-8"))["cases"]
+
+
+@pytest.mark.parametrize("case", HELD_READ_FIX, ids=lambda c: c["id"])
+def test_held_read_fix_ive_without_its_apostrophe_and_only_what_they_sent_her(case):
+    """(lead, 2026-12-15) two reading bugs: "Ive" with no apostrophe was not read, and the bare "to me" guard let a
+    claim about mail someone else sent stand. Claims fail before the fix; honest rows stand before and after."""
+    out, fired = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)], given=case["given"], held=True)
+    text = " ".join(x.text for x in out)
+    if case["set"] == "claim":
+        assert fired and "I can't see your messages" in text and text.startswith(case["hers"].split(". ")[0]), text
+    else:
+        assert not fired and text == case["hers"]
+
+
 @pytest.mark.parametrize("case", [c for c in HELD_READ if c["set"] == "claim"], ids=lambda c: c["id"])
 @pytest.mark.parametrize("mind", ["whole", "streamed"])
 def test_hr2_the_held_answer_stands_when_her_claim_comes_first(case, mind):
