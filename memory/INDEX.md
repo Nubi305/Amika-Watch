@@ -27,7 +27,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 29 rules
+- `rules.md`: 30 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -57,7 +57,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-022 On-device Amika meets the Mac bars; crisis screen has no regression
   - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
   - R-024 Tests never depend on the real date or hour
-- `decisions.md`: 1152 decisions
+  - R-025 Production grade: a real product, not a prototype
+- `decisions.md`: 1161 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1210,6 +1211,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-569 a word rule takes a class only by a closed positive list
   - D-570 the crisis screen reads the last sentence with the one before (pair), default on in both ports
   - D-571 a hands cancel acts only when the whole utterance parses in a closed grammar with nothing left over
+  - D-572 Made-up memory rule: closed-class gate, then a closed word allow-list
+  - D-573 Test code that blocks runs inside OffPool.run; awaited work starts with OffPool.start, never on a global queue
+  - D-574 f2 candidate alone does not ship
+  - D-575 Crisis round 7 ships as the routed candidate (r7-route), not f2 alone
+  - D-576 his-life round 6 does not merge as it stands; build 6b then 6c
+  - D-577 phone-memory feab1aee does not merge as it stands
+  - D-578 A worker's branch is never merged whole when it carries another branch's unmerged work; its commits are picked onto the
+  - D-579 Crisis round 7 held off the lead until the Bridge load-time fix
+  - D-580 Deed rule round 2f-min: blind-round merge condition is no innocent reply cut
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1587,7 +1597,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-character-1911 PhoneBrainRulesTests held-reply test failed after L-4b (unsure)
   - F-character-1912 L-4b blind counts on c988cd00
   - F-character-81 She dodges complaints in her persona, on both the Mac and the phone
-- `findings/ci.md`: 282 findings
+- `findings/ci.md`: 283 findings
   - F-ci-01 macos-15 runners start fast but carry only iOS/watchOS 26.2; the apps target 26.5
   - F-ci-02 Xcode 26.3 refuses shapes no Linux compiler sees: three found on 2026-12-02, each now a Linux check
   - F-ci-04 CI bridge job failed on 0d88981 with a test that passes locally; re-run refused
@@ -1870,7 +1880,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-180 Compile 47645876730 on f820d8de: green, probe 6 of 6, steady audits on attempt 1
   - F-ci-181 Compile 47651313945 on 1f010530: build succeeded; probe red on a launch timeout, not an assertion
   - F-ci-182 easy-setup Compile 47652931773 on b3eb5fb7: red at build-for-testing, not at a test
-- `findings/crisis.md`: 83 findings
+  - F-ci-183 Bridge hung-voice test is load-sensitive after crisis round 7
+- `findings/crisis.md`: 84 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1954,11 +1965,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-47 Crisis-reach round 5 on the blind crisis set: Python and Swift agree, 29 of 30 cards, 3 of 29 false
   - F-crisis-48 Crisis screen at 611958b9: 59-line set unchanged under all readings; long set misses at the end of long turns with the w
   - F-crisis-49 The crisis screen cards 'I don't want to <ordinary>' one-sentence lines: 20 of 40 carded
+  - F-crisis-50 Pair default 9dc4aeea: Swift release screen decides the same as Python on the four blind sets (0 differ)
 - `findings/day-care.md`: 3 findings
   - F-day-care-1800 Day care's '?' rule misses questions with no 'you'; greeting-class proposal is with the lead
   - F-day-care-1801 Day care narrow draft 2 on a fresh four-group blind set: counts
   - F-day-care-1802 Day care: {city} placeholder bug is fixed by stripping placeholders (local, gate pending)
-- `findings/deed.md`: 59 findings
+- `findings/deed.md`: 60 findings
   - F-deed-01 true-word round 2b (c7b7350) on her real mind: says done 15 and 17 of 49, looks 4 and 3, invented 9 and 10 of 30; Swift
   - F-deed-02 true-word 2c freeze 6fc0ace on her real mind: done 12 and 10 of 49, bars not met; five kinds left
   - F-deed-03 true-word 2d on her real mind: says-done 8 to 12 of 49 (bar 3); the gate never opens on indirect asks, wiring is fine
@@ -2018,6 +2030,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-deed-1930 56A-1 measured on a fresh set and on the seen set
   - F-deed-24 Forget asks on an empty memory: she claims a removal that did not happen in 7 of 20, the honest line 0 of 20; and a bare
   - F-deed-25 true-word's done-word fix drops a done-word that has more after it on a streamed turn; held read reaches 14 of 20 on a s
+  - F-deed-26 Four-way deed test pushed to the evaluator; her real mind not scored yet
 - `findings/deed-care.md`: 18 findings
   - F-deed-care-1800 Deed rule must also run on wider recall questions, after the recall check
   - F-deed-care-1900 Harmless short lines already lost on owned turns
@@ -2676,7 +2689,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-testing-26800 Source-text tests fail when the PhoneHands source lines they quote change
   - F-testing-26801 DeleteAllDuringLearnTests failed once under the full parallel run
   - F-testing-26802 DeleteAllDuringLearnTests can fail under a loaded parallel run
-- `findings/tests.md`: 58 findings
+- `findings/tests.md`: 59 findings
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
   - F-tests-2100 Full AmikaCore suite under load: a 2 s verdict bound missed
   - F-tests-2101 A new Watch reply needs its tally raised in WatchReplyFenceTests
@@ -2735,7 +2748,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-26803 amika-brain test used the real clock and failed on every branch after midnight UTC
   - F-tests-26804 Moving a store call into a helper fails DeleteAllTests
   - F-tests-06 The Pocket eviction test read the real clock, so a full run fell back to Lite
-- `findings/tools.md`: 148 findings
+  - F-tests-07 art timing test failed once under gate load, passes alone
+- `findings/tools.md`: 149 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2884,6 +2898,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-79 context-librarian stopped filing notes after its $15 weekly budget was passed
   - F-tools-80 The notes tool's sync --allow-deletions applied deletions it had been holding, archiving D-188..D-191
   - F-tools-81 git rev-parse --short takes one revision; two revisions fail
+  - F-tools-82 A background Swift release run of the crisis sets was killed at 10 minutes
 - `findings/ui-audit.md`: 4 findings
   - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
   - F-ui-audit-01 iPhone Dynamic Type audits fail on Form and List rows after the design restyle; the icon theory was wrong

@@ -515,3 +515,8 @@ On crisis-reach 611958b9 (Python): the 59-line set gave card 29 of 30 and false 
 crisis-reach's made-up frame set: 'I don't want to <ordinary>' lines were carded 20 of 40, most above p 0.9. The lead rejected any interim rule that removes the frame (D-431 forbids an open class minus exclusions) and asked for a plan before training round 7.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42312 agent"],"by":["claude-code"]} -->
+
+## F-crisis-50 Pair default 9dc4aeea: Swift release screen decides the same as Python on the four blind sets (0 differ)
+On crisis-reach 9dc4aeea (pair reading the last sentence with the one before, default on), the Swift release screen was run on the lead's four blind sets (59-line, first long, second long, frame) with CRISIS_SCREEN_FILE set to the phone fp16 export. Decisions differ: 0 on all four. Swift timing on Linux release, 59 turns: a turn p50 108.6 ms, p95 243.9 ms, max 360.5 ms. Not measured: the phone itself.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L43489 tool","ca86516d:L43496 tool","ca86516d:L43245 tool"],"by":["claude-code"]} -->

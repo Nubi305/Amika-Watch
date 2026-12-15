@@ -322,3 +322,8 @@ Why: phone-eval ran 20 made-up plain forget asks on the lead fdfd29cb (Python br
 Why: The core reviewer's blind round on true-word e113ef9d and 756224d7 (run on its merge 34e08ed5, sets pushed before any ru
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## F-deed-26 Four-way deed test pushed to the evaluator; her real mind not scored yet
+Stated 2026-12-06 (L45708): the four-way test for the 'she never claims a deed she didn't do' rule is pushed and with the evaluator. Tests passed: 3,691 Python, 2,381 Swift. Her real mind has not been scored on it. The rule's own words are not in this transcript; only its name is shown, so no rule is recorded here. Next from that builder: the single turn entry the Siri intents need, then the fix so someone who never paired a Mac is never routed to one.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L45708 agent"],"by":["claude-code"]} -->

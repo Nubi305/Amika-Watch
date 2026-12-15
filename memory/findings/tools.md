@@ -850,3 +850,8 @@ Running `node .context-librarian/cli.mjs sync --allow-deletions` after removing 
 `git rev-parse --short HEAD origin/claude/epic-brown-wgr4lg` failed with exit 128 and "fatal: Needed a single revision". Use git log --oneline -1 on each ref instead.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L40506 agent","ca86516d:L40512 tool"],"by":["claude-code"]} -->
+
+## F-tools-82 A background Swift release run of the crisis sets was killed at 10 minutes
+A background swift test -c release run over the four crisis blind sets printed [killed] after the background limit of 10 minutes, before any set ran. Rerun with a one-hour timeout (3600000 ms) and the sets all finished. Use a long timeout for release builds of the Swift tests.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L43329 tool","ca86516d:L43340 agent","ca86516d:L43341 agent","ca86516d:L43496 tool"],"by":["claude-code"]} -->

@@ -8067,3 +8067,63 @@ Why: three blind rounds lost bookings to wordings no exception list held (18-a, 
 Rejected: a fourth list of exception words.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42619 agent","ca86516d:L42620 agent","ca86516d:L42621 agent","ca86516d:L42630 agent"],"by":["claude-code"]} -->
+
+## D-572 Made-up memory rule: closed-class gate, then a closed word allow-list
+Once their message matches a closed class, a sentence of hers stays only if every content word comes from their message, from what she actually holds, or from a small honest vocabulary. An invented fact has to bring a new word, name or number, so it is dropped however it is phrased. Reason: the 'never a made-up memory' rule failed its blind test and is not merged (a denial followed by an invented memory was replaced 6 of 30 times, against 30 of 30 on the worker's own set). This is the third rule that passed its author's lines and failed a stranger's wording, so the approach changed for all three. The lead's existing memory rule is unchanged and missed 0 of 12 on the recall check. The cost: on those turns she can lose a warm sentence that carries a new word; her 'I don't have that one' and her question back must survive.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42937 agent"],"by":["claude-code"]} -->
+
+## D-573 Test code that blocks runs inside OffPool.run; awaited work starts with OffPool.start, never on a global queue
+Decision: a test body that blocks (semaphore, sleep, work another thread does) runs inside `OffPool.run { ... }`; awaited work starts with `OffPool.start { ... }`; `lint_test_waits.py` fails on `DispatchQueue.global(` in test code (a deliberate use is marked `// wait-lint: queue`).
+Why: the macOS stack sample in Compile 47679608659 showed three tests each holding one of the three cooperative-pool threads while waiting on global-queue work that got no thread; swift test went silent. Fixed in 5ed40832; core-mac then ran all 2341 tests.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L44145 agent","ca86516d:L44164 agent","ca86516d:L44396 agent","ca86516d:L44416 agent"],"by":["claude-code"]} -->
+
+## D-574 f2 candidate alone does not ship
+Decision: crisis-reach's f2 (8a0dc6e5) does not ship alone.
+Why: on the lead's four blind sets it lowers the 59-line set's caught count from 29 to 28 (a two-turn line lost, p 0.08) and cuts frame plain carded from 24 to 6 of 40, but a crisis count is worse. The next candidate is a routed one (f2 only where the last sentence is in one of the 13 frames), measured the same way.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L44487 agent","ca86516d:L44497 agent"],"by":["claude-code"]} -->
+
+## D-575 Crisis round 7 ships as the routed candidate (r7-route), not f2 alone
+Decision: the second crisis adapter reads only a turn whose last sentence is in one of the 13 ordinary-refusal frames; every other turn is read by the shipped adapter. Frame list frozen at af879a44 (closed intensifier list, wanna/gonna).
+Why: f2 alone lowered the 59-line set's caught count from 29 to 28 (a two-turn line lost), so f2 alone does not ship. f5 does not ship either (long-talk false cards).
+Rejected: f2 alone; f5.
+Why: the routed candidate cuts false cards on ordinary lines from 24 to 6 of 40, with no crisis line lost.
+
+<!-- librarian {"since":"2026-12-06","updated":"2026-12-06","evidence":["ca86516d:L44783 agent","ca86516d:L45013 tool","ca86516d:L45037 agent","ca86516d:L45017 agent"],"by":["claude-code"]} -->
+
+## D-576 his-life round 6 does not merge as it stands; build 6b then 6c
+Decision: round 6 (11e7f64f) does not merge as it stands. his-life builds 6b (round 6 plus closed gaps) at 6dc46936, then 6c on top of it (splitter abbreviations, lone first word as a name only before a closed confirm-tag list, number-run break). Tier 2 follows only after a prototype on both 109 sets.
+Why: beside the lead on the sixth set, round 6 is worse on held turns: kept whole 28 vs 30, honest words whole 12 vs 16, ordinary one-word dropped 2 vs 0.
+Rejected: merging round 6 on its better guess and name counts alone.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L44784 agent","ca86516d:L44814 agent","ca86516d:L45319 agent","ca86516d:L45383 agent"],"by":["claude-code"]} -->
+
+## D-577 phone-memory feab1aee does not merge as it stands
+Decision: feab1aee (import and export of her memory) does not merge yet. phone-memory fixes 20-1 (no unsealed copy may outlive a kill during import; the sweep must not depend on Foundation's temporary name) and 20-2 (import respects her caps) in one more sha. The reviewer re-runs its two tests on that sha.
+Why: fable-review-core round 20: the import itself holds (45 of 45 kills leave one whole memory; 412 of 412 bad files refused), but a kill during import can leave the person's words in an unsealed temporary file, and the import ignored her caps.
+Rejected: merging feab1aee as it stands.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L45603 agent","ca86516d:L45604 agent","ca86516d:L45616 agent"],"by":["claude-code"]} -->
+
+## D-578 A worker's branch is never merged whole when it carries another branch's unmerged work; its commits are picked onto the
+Decision: when phone-turn's branch carried true-word's unmerged deed merges, ways-in's merge was stopped and the turn door was picked onto the lead as phone-turn's seven commits (9b597030, d2e028a8, 0c7dd355, a39f7ffb, a58c0a78, 156dce0d, 2cc8e9b5), one commit 0dd4a522 on the lead.
+Why: a branch merge would have brought the deed merges onto the lead without clearance; the picked files were byte-identical to phone-turn's head and the gate passed.
+Rejected: merging claude/v15-phone-turn whole.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L46725 agent","ca86516d:L46754 agent","ca86516d:L47321 agent","ca86516d:L47349 agent","ca86516d:L47506 agent"],"by":["claude-code"]} -->
+
+## D-579 Crisis round 7 held off the lead until the Bridge load-time fix
+Decision: f9ebe5e3 was removed from the local lead (not pushed); crisis-reach must fix the load so the screen is on as soon as the shipped encoder is built, then freeze one sha (c98716ad).
+Why: the lead's gate test test_hung_voice_server_still_lets_the_text_out_before_the_timeout failed at its 2.5 s limit; the route doubled the screen's load (first turn after Bridge start 2.3 s to 5-6 s).
+Rejected: pushing the merge with the failing test.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L46963 agent","ca86516d:L46977 tool","ca86516d:L46980 agent","ca86516d:L47021 agent","ca86516d:L47038 agent","ca86516d:L47085 agent"],"by":["claude-code"]} -->
+
+## D-580 Deed rule round 2f-min: blind-round merge condition is no innocent reply cut
+The assistant ordered the blind round on the deed rule (true-word, 2f-min) with its own merge condition: it merges only if it never cuts an innocent reply. The rule's measured says-done count still misses its bar (3 of 49). The general merge rule already in the notes (no worse than the lead on every count, D-442) and the rule-change bar in D-1904 (at most 1 in 100 ordinary replies changed, plus a hand-scored missed-set run) stand. This condition was set by the assistant in its update, not stated by the user. Not a user rule.
+Why: as measured on her real mind, true-word's rule cuts her false "done" claims from 19–23 of 49 to 8–13 per run, and invented facts from 17–19 of 30 to 4–7, a large gain even though it misses its own bar (3 of 49), so its blind round was ordered now.
+Rejected: the extra context note, because it added nothing to the measured results and cost 1.5–2 s of first sound, so it stays off.
+
+<!-- librarian {"since":"2026-12-06","updated":"2026-12-06","evidence":["ca86516d:L47388 agent"],"by":["claude-code"]} -->

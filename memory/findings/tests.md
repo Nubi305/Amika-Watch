@@ -300,3 +300,8 @@ Moving the reminder store call in Shared/ReminderBooking.swift into a request() 
 PocketReload.prepare has a 20 s loadBudget measured on the clock it is given. In a full Swift run under load, PocketMindGovernorTests' eviction test passed 20 s on the real clock and fell back to Lite. Fixed by giving the test a clock that stands still (136f0f03, pushed). The five Pocket tests pass alone.
 
 <!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L34559 agent","ca86516d:L34564 agent","ca86516d:L34569 tool","ca86516d:L34959 tool"],"by":["claude-code"]} -->
+
+## F-tests-07 art timing test failed once under gate load, passes alone
+`art/test_layers_pose.py::test_pose_timing_leaves_out_the_preview_renders` failed once in gate full36 with `AssertionError: {False: 0.047, True: 0.059}` (`assert 0.059 < (0.047 * 1.25)`). Run alone three times on the same tree it passed (1 passed in 28.12s, 26.95s, 33.61s). Treat a single failure of this wall-clock comparison under load as flaky until it repeats alone.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L44216 tool","ca86516d:L44264 tool"],"by":["claude-code"]} -->

@@ -1516,3 +1516,8 @@ Compile 47651313945 on 1f010530 (batch 7) built. Six probe tests passed. DeleteA
 Compile 47652931773 on b3eb5fb7 failed at build-for-testing: EasySetupUITests.swift:145:17 'the compiler is unable to type-check this expression in reasonable time' and :156:31 'cannot convert value of type Float16 to expected argument type CGFloat'. The app itself built. Linux does not compile the UI tests, so this only shows on macOS.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L42555 tool","ca86516d:L42569 agent"],"by":["claude-code"]} -->
+
+## F-ci-183 Bridge hung-voice test is load-sensitive after crisis round 7
+Test test_hung_voice_server_still_lets_the_text_out_before_the_timeout (amika-watch-bridge/tests/test_openamika_live.py) has a 2.5 s limit. Before the crisis round 7 merge it took 2.2-2.4 s; with f9ebe5e3 it took 5-6 s alone and in the full gate it failed once. The suite passed on the next gate run (3691 passed) without a code change, so the failure is timing. Re-run alone three times before judging.
+
+<!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L46963 agent","ca86516d:L46971 tool","ca86516d:L46977 tool","ca86516d:L47151 agent"],"by":["claude-code"]} -->

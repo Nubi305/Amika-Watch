@@ -152,3 +152,8 @@ Once Amika is complete, installing her on the user's phone must be very easy: "m
 Lead's rule, as relayed to the workers on 2026-12-06 (L36786, L36917): nothing a test records or asserts may depend on the real date or hour; a clock is an input and tests pass fixed times. Recorded fixtures must pin their clock. Also: do not push on a check_all run with TZ changed.
 
 <!-- librarian {"since":"2026-12-06","evidence":["ca86516d:L36786 agent","ca86516d:L36917 agent"],"by":["claude-code"]} -->
+
+## R-025 Production grade: a real product, not a prototype
+Amika must be built as a production-grade, real project and real product. The user asked: "this has to be production grade a real project a real product don't hold back" (L44859). Work to that quality bar on every change, and do not ship a demo-level build.
+
+<!-- librarian {"since":"2026-12-06","evidence":[],"by":["claude-code"]} -->
