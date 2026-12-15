@@ -493,9 +493,18 @@ Rejected: moving the zone bottom to 840 on the agent's own judgement, because it
 Why: The Show all test from Task #4 failed in Compile `49596890056` (light 231 s, dark 271 s). The Mac section measures 392 pt, which fits in the 563 pt audit zone, but the sheet won't scroll it any higher: it ends at y 804 while the zone ends at 708. The zone's bottom edge comes from Home's tab bar, which sits behind the large sheet, so the audit and MEASURE lines never ran.
 Unsure (self-check): The note says the sheet's edge is used only if the run confirms the tab bar is hittable while the sheet is up, but the transcript says the sheet's edge is chosen if the tab bar is covered, and the test fails if the bar is hittable while the sheet is up, so the condition is reversed. The transcript: "fails if the bar is hittable while the sheet is up" (L10285).
 
+**Superseded 2026-12-15:** The lead ruled (b) after Compile 49596890056: the sheet's own floor while it covers the tab bar. The new decision is the
+
 <!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["f1ed87bd:L10285 agent","f1ed87bd:L10303 agent"],"by":["claude-code"]} -->
 
 ## F-ci-1514 Compile 49596890056 on 02c78ec3: Show all XXXL Mac-section tests failed at the measure placement, zone ends at the tab b
 Compile 49596890056 on claude/v15-easy-setup at 02c78ec3 (code df36c04a not in it): core-mac success; apple failed at the Probe step. testShowAllsMacSectionPassesTheAuditAtTheLargestSizeLight failed in 231.104 s and ...Dark in 271.055 s. Both failed at EasySetupUITests.swift:456: 'XCTAssertTrue failed - <theme>-xxxl-show-all-mac-measure: 412.0...803.9999999999999 not in 145.0...708.0'. The tab bar frame is (0.0, 791.0, 402.0, 83.0); the sheet's Mac section ends at y 804 while the zone ends at 708, so the section cannot be placed in the zone. Light placement took 126.7 s (drag 40.7 s, snapshot 0.3 s, still 72.5 s). The audit and the MEASURE lines never ran. Not measured: the same test on df36c04a.
 
 <!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10267 tool","f1ed87bd:L10276 tool"],"by":["claude-code"]} -->
+
+## D-1539 Show all at the largest size: the sheet's own floor while it covers the tab bar (lead's ruling b)
+Decision: inside Show all, while the large sheet covers Home's tab bar, the clear zone ends at the sheet's own floor (the window's bottom less the 34 pt home indicator, no band). Otherwise the zone stays at the tab bar's top less the band (791 − 83). The Show all test first checks that the tab bar is not hittable under the sheet and that no bar sits at the sheet's bottom edge; if a bar is found there, its band applies again. While the sheet is up, the audit treats the screen as having no tab bar (added by the agent beyond the lead's ask), so contrast failures over the covered bar are not set aside. Code: AmikaCore/Sources/AmikaCore/AuditZone.swift, commit 78d20a17.
+Why: the lead's ruling (b) after Compile 49596890056: the Mac section ended at y 804 and could not scroll higher, while the zone ended at 708 (Home's tab bar behind the sheet).
+Rejected: moving the zone bottom to 840 on the agent's own judgement, because it would change the audit's pass criteria without the lead's ruling.
+
+<!-- librarian {"since":"2026-12-15","evidence":["f1ed87bd:L10322 tool","f1ed87bd:L10359 agent","f1ed87bd:L10392 agent","f1ed87bd:L10408 agent"],"by":["claude-code"]} -->
