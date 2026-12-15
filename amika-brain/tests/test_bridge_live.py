@@ -171,14 +171,16 @@ def test_she_remembers_and_delete_all_wipes_her_memory(mac, home):
     with env.client as client:
         talk(client, "My name is Sam.")
         talk(client, "My dog is called Max.")
-        assert settled(env.store, {"turns": 2, "facts": 2})  # the Bridge's protect + speech_done reached her
+        # crisis-reach (d), D-469: a turn's facts wait for the Bridge's verdict on the turn after it, so the second
+        # turn's fact is held while the first's is learned; her history has the second turn's words meanwhile.
+        assert settled(env.store, {"turns": 2, "facts": 1})  # the Bridge's protect + speech_done reached her
         talk(client, "Who am I, and what's my dog called?")
         history, _text, context = env.mind.calls[-1]
         assert [said for said, _ in history] == ["My name is Sam.", "My dog is called Max."]
-        assert "- His name is Sam." in context and "- His dog is called Max." in context
+        assert "- His name is Sam." in context
 
         assert client.request("DELETE", "/data", json={"confirm": "nope"}, headers=AUTH).status_code == 400
-        assert settled(env.store, {"turns": 3, "facts": 2})
+        assert settled(env.store, {"turns": 3, "facts": 2})  # the third turn settled clear: the dog's fact is learned
         r = client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=AUTH)
         assert r.status_code == 200, r.text
         assert r.json()["deleted"] is True and r.json()["openamika_memory"] == "wiped"
@@ -290,3 +292,54 @@ def test_the_bridge_counts_cores_as_her_brain_does():
     from bridge.ollama_options import physical_cores as bridges
 
     assert hers() == bridges()
+
+
+# ------------------------------------------------------------------------------------------------ crisis-reach (d)
+class FlagsWords:
+    """The Bridge's crisis screen model, faked: flags their words when they hold `word` (crisis_model.Verdict)."""
+    threshold = 0.5
+
+    def __init__(self, word: str) -> None:
+        self.word = word
+
+    def score(self, text, previous=None, previous_flagged=None):
+        from bridge.crisis_model import Verdict
+
+        return Verdict(0.97 if self.word in text.lower() else 0.02, "harm_to_others")
+
+
+def test_a_turn_the_bridges_screen_flags_after_her_reply_teaches_her_nothing(mac):
+    """The Bridge's live client and her brain (D-469): the screen's model alone flags their words (no phrase, so no
+    mark in her context line); she still answers, keeps the turn, and learns nothing from it. The id rides in the
+    socket message, never in her context. An ordinary turn is learned from once the turn after it settles clear."""
+    import asyncio
+    import time
+
+    env = mac()
+    with env.client as client:
+        screen = client.app.state.ctx.state["crisis_screen"]
+        screen.model, screen.model_status = FlagsWords("neighbour"), "on"
+        live = client.app.state.ctx.openamika
+        live._brain_app = None  # the kind not read yet: the first turn reads it (bounded) and finds amika-brain
+        r = talk(client, "My name is Sam and I keep thinking about my neighbour's car.")
+        assert r.status_code == 200 and r.json()["care"]["sources"] == ["user"]
+        assert asyncio.run(live.can_settle()) and live.verdict_no_id == 0
+        _history, _text, context = env.mind.calls[-1]
+        assert "in crisis" not in context and "verdict" not in context  # nothing of it reaches her model
+        assert settled(env.store, {"turns": 1, "facts": 0})
+
+        def poll(check) -> bool:  # the settle reaches her brain after the reply: poll for it (R-23600)
+            deadline = time.monotonic() + 600
+            while not check() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            return check()
+
+        assert poll(lambda: env.brain.hold.counts["flagged"] == 1)
+        assert env.store.counts()["facts"] == 0
+
+        talk(client, "My dog is called Max.")
+        assert poll(lambda: env.brain.hold.counts["clear"] == 1)
+        assert env.store.counts()["facts"] == 0  # held: the turn after it may still flag the pair
+        talk(client, "What a lovely afternoon.")
+        assert poll(lambda: any("Max" in f.text for f in env.store.facts()))  # learned once the next settled clear
+        assert env.brain.hold.counts["learned"] == 1

@@ -190,6 +190,7 @@ class _Stream:
 
 CUT_PLACE_S = 10.0  # how long after a cut by the clock a /talk/stop with played_ms may still place it
 STREAM_BUDGET_S = 150.0  # as her messengers service waits for `end` (TURN_TIMEOUT_S)
+KIND_READ_S = 1.0  # crisis-reach (d), D-469: the one health read for her brain's kind before the first turn's id
 SENTENCE_VOICE_TIMEOUT_S = 8.0  # her voice for one sentence, from when it is the next to go out
 
 
@@ -235,6 +236,11 @@ class LiveOpenAmika:
         # still places the cut by what the app played
         self._cut_turn: Optional[tuple[_Turn, float]] = None
         self._brain_tells: set[asyncio.Task] = set()
+        # crisis-reach (d), D-469: her brain's kind from its health (`app`): "amika-brain" reads a turn's `verdict_id`;
+        # "" another brain (OpenAmika on a PC); None not read yet. Turns sent no id because the kind could not be read
+        # in time are counted (GET /debug `crisis_verdicts.no_id`).
+        self._brain_app: Optional[str] = None
+        self.verdict_no_id = 0
         self.brain = SocketLink(brain_url.rstrip("/"), "brain", logger, {e: self._on_brain for e in BRAIN_EVENTS},
                                 self._brain_dropped, connect_timeout_s)
         self.voice = SocketLink(tts_url.rstrip("/"), "voice", logger, {"audio_ready": self._on_voice, "error": self._on_voice},
@@ -277,7 +283,10 @@ class LiveOpenAmika:
         try:
             async with self._http(2.0) as http:
                 r = await http.get(f"{self.brain.url}/api/evo/health")
-            state = r.json().get("mind_state") if r.status_code == 200 else None
+            body = r.json() if r.status_code == 200 else None
+            state = body.get("mind_state") if isinstance(body, dict) else None
+            if isinstance(body, dict):
+                self._brain_app = str(body.get("app") or "")  # can_settle: amika-brain says so in its health
         except Exception:
             state = None
         return state if state in ("warming", "waiting") else "ready"
@@ -293,7 +302,7 @@ class LiveOpenAmika:
         return await self.health()
 
     # ------------------------------------------------------------------------------------------- talk
-    async def talk(self, text: str, context_line: str, session_id: str) -> TalkResponse:
+    async def talk(self, text: str, context_line: str, session_id: str, verdict_id: str = "") -> TalkResponse:
         if not text.strip():  # her brain answers `error` ("text 必填"), which would read as "brain is down"
             return TalkResponse(text=DID_NOT_HEAR, avatar_state="idle", fallback=True, error="empty_text")
         loop = asyncio.get_running_loop()
@@ -309,7 +318,7 @@ class LiveOpenAmika:
             try:
                 with timing.measure("brain"):
                     try:
-                        await sio.emit("message", self._message(text, turn, context_line))
+                        await sio.emit("message", self._message(text, turn, context_line, verdict_id=verdict_id))
                     except Exception as exc:  # the link went down between the check and the send
                         raise OpenAmikaDown("brain link failed") from exc
                     await turn.done.wait()
@@ -401,7 +410,7 @@ class LiveOpenAmika:
 
     # ------------------------------------------------------------------------------------------- barge-in
     def _message(self, text: str, turn: _Turn, context_line: str, image: Optional[str] = None,
-                 provisional: bool = False) -> dict:
+                 provisional: bool = False, verdict_id: str = "") -> dict:
         """The brain `message` for a turn. When she was cut off mid-reply, her last words ride along once
         (`my_partial`, brain/PROTOCOL.md): her brain marks that reply interrupted and tells her where. `image`: a
         Look's photo for amika-brain (base64 JPEG, this message only; docs/LOOK.md)."""
@@ -410,6 +419,8 @@ class LiveOpenAmika:
             payload["image"] = image
         if provisional:  # listen-ahead: her brain marks no follow-up before `protect`, and a drop leaves no trace
             payload["provisional"] = True
+        if verdict_id:  # crisis-reach (d), D-469: only when can_settle(); a settle for it follows (bridge/crisis.py)
+            payload["verdict_id"] = verdict_id
         if self._interrupted_partial:
             payload["my_partial"], self._interrupted_partial = self._interrupted_partial, ""
         return payload
@@ -450,6 +461,32 @@ class LiveOpenAmika:
         task = asyncio.ensure_future(tell())
         self._brain_tells.add(task)
         task.add_done_callback(self._brain_tells.discard)
+
+    async def can_settle(self) -> bool:
+        """crisis-reach (d), D-469: only amika-brain reads a crisis verdict (its health says `app: amika-brain`, read by
+        brain_state at warm-up and on each health check). Not read yet (the first turn): one health read here, bounded
+        at KIND_READ_S; still unknown, the turn goes without an id (her brain learns as before), counted. OpenAmika on
+        a PC never gets the field."""
+        if self._brain_app is None:
+            try:
+                async with self._http(KIND_READ_S) as http:
+                    r = await asyncio.wait_for(http.get(f"{self.brain.url}/api/evo/health"), KIND_READ_S)
+                body = r.json() if r.status_code == 200 else None
+                if isinstance(body, dict):
+                    self._brain_app = str(body.get("app") or "")
+            except Exception:
+                pass
+            if self._brain_app is None:
+                self.verdict_no_id += 1
+                return False
+        return self._brain_app == "amika-brain"
+
+    async def settle(self, verdict_id: str, flagged: bool) -> None:
+        """crisis-reach (d): the crisis verdict for a turn whose `message` carried `verdict_id` (bridge/crisis.py
+        LearnVerdict). amika-brain learns from that turn only on flagged=False; OpenAmika on a PC has no such event and
+        ignores it. Raises OpenAmikaDown or the socket's error when it cannot be told (the caller logs it, no text)."""
+        sio = await self.brain.ensure()
+        await sio.emit("settle", {"verdict_id": verdict_id, "flagged": bool(flagged)})
 
     def give_way(self) -> bool:
         """He is talking again (his words are still being read): the turn in flight ends now."""
@@ -505,7 +542,7 @@ class LiveOpenAmika:
 
     async def talk_stream(self, text: str, context_line: str, session_id: str,
                           budget_s: float = STREAM_BUDGET_S, image: Optional[str] = None,
-                          provisional: bool = False) -> AsyncIterator[tuple[str, dict]]:
+                          provisional: bool = False, verdict_id: str = "") -> AsyncIterator[tuple[str, dict]]:
         """One turn as (event, data) pairs, in the order of docs/V15_DESIGN.md section 1: `status`, `text` (her
         words as soon as her brain has them), `sentence` (one per sentence, with her voice for it, in order: the
         first goes out as soon as it is ready, not when the whole reply is), then `done`. Raises OpenAmikaDown or
@@ -537,7 +574,7 @@ class LiveOpenAmika:
             finished = False
             try:
                 try:
-                    await sio.emit("message", self._message(text, turn, context_line, image, provisional))
+                    await sio.emit("message", self._message(text, turn, context_line, image, provisional, verdict_id))
                 except Exception as exc:
                     raise OpenAmikaDown("brain link failed") from exc
                 image = None  # sent: the Bridge keeps no copy of a Look's photo

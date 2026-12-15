@@ -236,6 +236,7 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
         await asyncio.Event().wait()
     finally:
         warm_stop.set()
+        brain.close_hold()  # crisis-reach (d): held turns whose verdict came clear are learned before the store closes
         for runner in runners:
             await runner.cleanup()
         if genie is not None:

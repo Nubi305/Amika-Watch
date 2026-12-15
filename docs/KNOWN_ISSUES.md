@@ -621,12 +621,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   Delete All or its time drops it later, no tell comes and the cover does not show the card again. Typed words
   refused during Delete All make no tell: their card is Delete All's notice, drawn in Chat's composer only. Not measured on a real iPhone.
 - **Crisis: what a flagged message leaves behind** (read from the code on 2026-12-12; nothing run on a device).
-  She learns nothing from a message the crisis screening flags on the iPhone. On the Mac that holds only when the
-  phrases flag the message on its own: a card from the screen's model, the guard or the pair arrives after her
-  brain has kept the turn (the mark it reads is built before her reply), so the Mac's brain still learns from that
-  message, and it has no take-back (the iPhone has one). The fix in progress: her brain on the Mac holds back all
-  learning from a turn until the screening's final verdict arrives, and learns nothing if it is flagged or never
-  arrives. Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
+  She learns nothing from a message the crisis screening flags, nor from the message just before it when the pair
+  is flagged within 10 minutes: on the iPhone by taking it back, on the Mac through /talk and /talk/stream by
+  holding each message's learning until the next message's verdict (or 10 minutes) (docs/CRISIS.md Privacy; a
+  verdict that does not come within 30 s counts as flagged). Not through /live, which goes to OpenAmika's own dialog
+  socket and not to amika-brain (open). On the Mac a fact reaches her answers one message later than before (her
+  history has the words meanwhile); a crash of her brain forgets what it held (nothing learned from it); the first
+  message after the Bridge starts may wait up to 1 s more when her brain's kind is not known yet. Not run on a real
+  Mac. Its words are kept like any other message's: her memory's transcript, Chat's cache, the turns
   waiting for a Mac, the Bridge's chat history. So she can bring them back in a later answer ("you said ..."), and
   they are in a "Keep her memory" file. Our Story does not quote a line the screening flags when the page is
   written; each line is read alone and with their lines just before and after it (the same conversation, within 10
