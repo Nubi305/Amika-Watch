@@ -1090,3 +1090,8 @@ Ubuntu 24.04 apt has no Swift package, and swift.org was blocked until the cloud
 The cloud proxy returns 403 for download.pytorch.org, so the CPU-only torch wheel cannot be fetched from there. The PyPI torch wheel installs and runs on CPU, but the venv is about 5.6 to 5.7 GB. Check disk space before installing it (the disk was at 82% with 14 GB free on 2026-12-02).
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3838 subagent","ca86516d:L3860 subagent","ca86516d:L3843 agent"],"by":["claude-code"]} -->
+
+## F-build-116 Swift 6 test methods are not on the main actor; calling @MainActor code from them fails to compile
+In this project test methods are not on the main actor (Swift 6, no default actor). Calling a Swift @MainActor function or closure from a test method is a compile error, seen in CI run 46816222279 at TalkUITests:37 and in design commit 9779531 at LookUITests:36 (AuditRules is @MainActor at AuditRules.swift:7). XCUI calls only warn. Found by the design re-review (docs/reviews/v15-design-r2.md).
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6031 subagent","ca86516d:L6036 agent"],"by":["claude-code"]} -->

@@ -7086,3 +7086,60 @@ Why: a trial merge of watch-interaction conflicted in eight files, and of hourly
 Rejected: the lead resolving the conflicts by hand in a separate worktree.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L3157 agent","ca86516d:L3299 agent","ca86516d:L3301 agent","ca86516d:L3356 agent"],"by":["claude-code"]} -->
+
+## D-482 Repo stays public so macOS CI stays free
+Decision: The repository stays public.
+Why: the user said "Ok keep it public for now. Let's go." after the assistant showed that a private repo on the Free plan gets 2,000 minutes a month with macOS minutes counting 10x (about 200 real macOS minutes), too few for app CI that runs dozens of times a day.
+Rejected: a private repo on GitHub's runners (app CI would stop after about four runs a month unless minutes are paid for); a private repo with a self-hosted runner on a Mac (not chosen; the user has no Mac that is on most of the time).
+Why: a full app run takes 40–60 macOS minutes and the sessions trigger dozens a day, so a private repo's Free allowance (about 200 real macOS minutes) would run out within a few hours. Then app CI stops and `main` can't advance, because it only moves to fully green runs (D-019).
+Why: privacy is already handled while the repo is public. Nothing personal goes in (her likeness, the reference photos, your voice files, your team ID, your country), and this is enforced by git-ignore tests and every review.
+Unsure (self-check): The note states as settled fact that the user has no Mac that is on most of the time, but the user never answered that question; they only replied "Ok keep it public for now. Let's go." The transcript: "Do you have a Mac that's on most of the time?" (L4644, L4648).
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L4644 agent","ca86516d:L4648 person"],"by":["claude-code"]} -->
+
+## D-483 Eight reuse decisions accepted as recommended
+Decision: the eight decisions in docs/REUSE.md section 6 are accepted as recommended, recorded as D-31 to D-38 in docs/DECISIONS.md: a local guard model (Granite Guardian) screens each turn and adds a helpline card beside her reply without changing her words; her own voice files stay on the PC; no training on her look yet; Tailscale for access away from home; no Llama Prompt Guard; calendar from the iPhone's own calendar (EventKit); weather from Open-Meteo with a rounded location; Home Assistant only if the user runs it, with every action waiting for a Yes on the Watch.
+Why: the user replied "Yes to all" to the assistant's eight recommendations.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L4580 person","ca86516d:L4583 agent"],"by":["claude-code"]} -->
+
+## D-484 macOS CI jobs run only when a branch touches what they test
+Decision: ci.yml gets a first 'changes' job that compares the branch with the lead. The apple job runs for app, Swift, project and CI changes; install-* jobs run for installer files; wc-pair runs only on the schedule (cron `17 6 * * *`) and manual runs. Any change to ci.yml counts as touching everything. New CI jobs go in their own workflow file so a Bridge-only branch never waits on a Mac. Dry run: the lead branch runs everything, claude/v15-alerts runs apple only, claude/v15-talkloop shows apple and installer because its ci.yml was touched.
+Why: the design audit's decisive accessibility test had waited 82 minutes for a macOS runner and was cancelled before it started, with about 15 sessions pushing to a few macOS runners.
+Why: each push was taking up to three of the few macOS runners, so about 15 sessions pushing at once kept design's accessibility test waiting 82 minutes and cancelled before it started.
+Why the Watch–iPhone link experiment (wc-pair (unverified)) runs only on the schedule: it can't pass on GitHub's simulators anyway, so running it on every push was wasted macOS time.
+Why the lead branch and `main` still run everything: `main` still fast-forwards only to a fully green run.
+Unsure (self-check): The note says the lead branch runs everything in the dry run, but the dry run shows experiments=false for the lead branch and the lead's real run shows wc-pair as skipped; only apple and installer run there. The transcript: "claude/v15-alerts: apple=true installer=fal…
+
+<!-- librarian {"since":"2026-12-02","updated":"2026-12-02","evidence":["ca86516d:L4557 tool","ca86516d:L4563 tool","ca86516d:L4567 agent","ca86516d:L4576 agent","ca86516d:L4655 tool"],"by":["claude-code"]} -->
+
+## D-485 The Look route refuses a cloud or remote Ollama model
+Decision: the vision route refuses an Ollama -cloud model or a remote OLLAMA_BASE_URL, as mail triage already does (bridge/triage_llm.py local_model_problem). Enforced in bridge/config.py with a test named test_the_look_route_refuses_a_cloud_or_remote_vision_model (red before, green after; 128 passed).
+Why: the completeness audit found bridge/vision.py did not check VISION_MODEL or OLLAMA_BASE_URL, and the user's rule is free and local models only.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L4702 agent","ca86516d:L4750 tool"],"by":["claude-code"]} -->
+
+## D-486 D-46: accessibility audits ignore only the 'partially unsupported' Dynamic Type warning
+Decision: the iPhone accessibility audits ignore only "Dynamic Type font sizes are partially unsupported" (printed as AUDIT-IGNORED with its reason). A UI test at the largest accessibility text size checks instead that each screen's key texts are on screen and not clipped. Contrast and real clipping still fail the run. Why: the lead's run 46865233056 (on 0de8b3e) failed on that warning, which Apple forum reports show appearing on default SwiftUI text styles with no clipping and no fix from Apple. Only that warning is ignored; contrast issues under the tab bar are also skipped (D-25). Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L5353 tool","ca86516d:L5360 agent","ca86516d:L5368 tool","ca86516d:L5374 agent","ca86516d:L5375 tool"],"by":["claude-code"]} -->
+
+## D-487 D-47: the Watch uploads speech as 16 kHz 16-bit mono PCM; replies stay 24 kHz
+Decision: the Watch uploads speech at 16 kHz 16-bit mono PCM (was 24 kHz). Her replies stay 24 kHz. No compression for now. The spec's 100 KB per turn is superseded: 15 s of 16 kHz PCM is 480 KB. Why: perf's simulated lab (40 KB/s link, 500 seeds) cut end-of-speech to last byte at the Bridge from p50 4.2 s to 0.53 s for a 15 s turn; OpenAmika converts everything to 16 kHz anyway. Rejected: AAC or Opus compression, which would save only about another 0.2-0.3 s and needs an AAC encoder on the Watch that nobody has confirmed works. All numbers are simulated, not measured on devices.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L5513 agent","ca86516d:L5518 agent","ca86516d:L5522 tool","ca86516d:L5526 agent","ca86516d:L5524 agent"],"by":["claude-code"]} -->
+
+## D-488 D-49: with Health Context off, a stress check-in never reaches the Bridge
+Decision: with Health Context off, a stress check-in never reaches the Bridge. It is a fixed on-Watch message with its own limit of one a day on the Watch, and takes none of the 2 shared proactive slots. With Health Context on, it claims a shared slot as before. Why: heart re-review 4 found the PC could still infer a stress check-in: the nightly purge log and /debug store_counts show the number of moment claims (3 on a stress day, 1 otherwise), and a stress check-in using a shared slot left a skipped bedtime message as a tell. Trade-off: on a bad day up to 3 proactive moments instead of 2. Rejected: keeping stress check-ins on the shared slots with Health Context off.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6014 agent","ca86516d:L6015 agent","ca86516d:L6016 tool","ca86516d:L6026 agent"],"by":["claude-code"]} -->
+
+## D-489 Silero-vad CI job runs only when its own files change (or nightly)
+Decision: the silero-vad job on the lead runs only when its files change in the push (or on schedule), through a vad output of the changes job. Why: listening's merge note said the job had no gate and would take a scarce macOS runner on every branch push. Checked by simulating the changes step: a push that adds the VAD files gives vad=true, a push with no change gives vad=false, and another branch gives vad=true. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L6078 agent","ca86516d:L6086 agent","ca86516d:L6094 agent","ca86516d:L6099 agent","ca86516d:L6100 tool","ca86516d:L6116 agent"],"by":["claude-code"]} -->
+
+## D-490 Delete All keeps the Face ID lock on; the iPhone offers Delete anyway when OpenAmika is busy
+Decision: Delete All keeps the Face ID lock on, since a wipe should never lower security. When OpenAmika is busy, the iPhone offers a Delete anyway option after a warning. The Watch wipe falls back to a delivery that cannot be lost. Why: stated in the agent's summary of the review round. Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L5646 agent","ca86516d:L5928 agent"],"by":["claude-code"]} -->

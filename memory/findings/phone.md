@@ -376,3 +376,8 @@ Replaces F-phone-2600.
 No UI test drives `LockScreenWords.keepOffKey` (`amika.keepWordsOffLockScreen`). Compile 49082249937 on 55d7a548 built the app with it, and the 5 probe tests passed, but none of them exercises the switch. On a locked real iPhone: not measured.
 
 <!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6462 tool","e16b16d4:L6469 agent","e16b16d4:L6513 agent"],"by":["claude-code"]} -->
+
+## F-phone-38 No app code sent settings to the Bridge before the round
+Before 40c1653, no app code called BridgeClient.updateSettings (AmikaCore/Sources/AmikaCore/BridgeClient.swift), so the Bridge never received quiet hours, inboxes or the Health Context opt-in from the iPhone. Fixed by AmikaCore/Sources/AmikaCore/BridgeSettingsSync.swift (one POST per change, tested on Linux) and wiring in AmikaPhone/Models/PhoneModel.swift.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L4702 agent","ca86516d:L4821 agent","ca86516d:L4834 agent","ca86516d:L4846 tool","ca86516d:L4851 agent"],"by":["claude-code"]} -->

@@ -727,3 +727,8 @@ Tried: `save --kind decision --reason TEXT` on 2026-12-02. The reason text was s
 A push to origin printed `fatal: expected 'acknowledgments', received 'packfile'` and `warning: push negotiation failed; proceeding anyway with push`. The push itself succeeded. Verify with `git ls-remote origin` rather than trusting the error line; the retry loop with grep -v on that warning worked.
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L112 tool","ca86516d:L383 agent","ca86516d:L384 tool"],"by":["claude-code"]} -->
+
+## F-tools-64 Librarian save drops --reason
+`save --kind decision --reason TEXT` saved the entry without its Why line three times (D-016, D-018, D-019 as the assistant recorded them). The Why line had to be added by hand in memory/decisions.md, then `sync` run. Flagged with the flag command.
+
+<!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L4587 agent","ca86516d:L4588 agent","ca86516d:L5202 tool","ca86516d:L5207 agent","ca86516d:L5211 tool"],"by":["claude-code"]} -->

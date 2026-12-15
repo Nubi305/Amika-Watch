@@ -49,7 +49,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-015 Amika's look: drawn vector, following the private reference (D-009), alive with movement, expression, lip sync and blinking
   - R-016 Always-on display must be a switch the user controls
   - R-017 Steal ideas from the steal list, do not copy code; respect its do-not list
-- `decisions.md`: 1011 decisions
+- `decisions.md`: 1020 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1061,6 +1061,15 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-479 One piece owns scheduling and notification categories; hourly, heart and story schedule through it
   - D-480 Lab's wc-pair check is an experiment that prints the result as not measured and does not block main
   - D-481 Sessions whose branches were cut from an older lead merge the current lead themselves
+  - D-482 Repo stays public so macOS CI stays free (unsure)
+  - D-483 Eight reuse decisions accepted as recommended
+  - D-484 macOS CI jobs run only when a branch touches what they test (unsure)
+  - D-485 The Look route refuses a cloud or remote Ollama model
+  - D-486 D-46: accessibility audits ignore only the 'partially unsupported' Dynamic Type warning
+  - D-487 D-47: the Watch uploads speech as 16 kHz 16-bit mono PCM; replies stay 24 kHz
+  - D-488 D-49: with Health Context off, a stress check-in never reaches the Bridge
+  - D-489 Silero-vad CI job runs only when its own files change (or nightly)
+  - D-490 Delete All keeps the Face ID lock on; the iPhone offers Delete anyway when OpenAmika is busy
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1110,7 +1119,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-09 Animagine XL 4.0 with ip-adapter-plus-facesdxlvit-h at 1024 px, 28 steps, on CPU: about 4 min for…
   - F-art-10 Sources for the talking-head posing model: mirrors, code and licences checked from this PC
   - F-art-11 Depth-based head warp: torch thread count decides the frame time
-- `findings/build.md`: 209 findings
+- `findings/build.md`: 210 findings
   - F-build-01 Swift is not on this Linux PC; the toolchain was fetched from swift.org
   - F-tests-01 Bridge and amika-brain tests need a venv with the dev requirements
   - F-tests-02 A new contract fixture fails on its first run; it is written, then the test must run again
@@ -1320,6 +1329,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-build-2205 swift test died on a signal during a merged build; a clean rebuild passed (unsure)
   - F-build-114 Swift 6.2.4 toolchain: where it comes from and how it was installed
   - F-build-115 download.pytorch.org is blocked by the proxy; PyPI torch works
+  - F-build-116 Swift 6 test methods are not on the main actor; calling @MainActor code from them fails to compile
 - `findings/character.md`: 93 findings
   - F-character-01 Character tune set: brief beats the baseline on the same run; seed spread is small
   - F-character-02 Character judge against the agent's hand labels: warmth agrees poorly
@@ -2252,7 +2262,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-parity-1800 Swift PyRe has no back-reference replacement and no split
   - F-parity-1900 tools/parity-fuzz does not run on the current recall_care.repair
   - F-parity-1901 Regenerating the Swift parity vectors after rule edits
-- `findings/phone.md`: 56 findings
+- `findings/phone.md`: 57 findings
   - F-phone-01 No iPhone GPU in the background: a Watch-woken app can't run Metal
   - F-phone-02 The character eval drives only the Python brain; a Swift port needs an adapter
   - F-phone-03 CI can't run MLX or Foundation Models; llama.cpp is CPU-only in the simulator
@@ -2309,6 +2319,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-phone-23602 phone-meaning real files on Linux: parity, timing, and how to rebuild them
   - F-phone-2200 LockScreenWords exists only on origin/claude/v15-speaks-first
   - F-phone-2201 The 'Keep her words off the locked screen' switch is checked only by the app building
+  - F-phone-38 No app code sent settings to the Bridge before the round
 - `findings/phone-hands.md`: 2 findings
   - F-phone-hands-01 reminders.py adds 'in N minutes' on the wall clock and reads 'next Friday at 7' as today's 7pm
   - F-phone-hands-02 On the phone with the Mac away, harm to others in a reminder is not flagged until crisis-reach's screen plugs into Hands
@@ -2465,7 +2476,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-2200 Swift pin tests match exact source text of PhoneModel.swift calls; wrapping a call breaks them
   - F-tests-2201 Swift #require over a throwing call inside a closure does not compile
   - F-tests-03 Bridge tests and contract fixture regeneration in amika-watch-bridge
-- `findings/tools.md`: 125 findings
+- `findings/tools.md`: 126 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2591,10 +2602,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-2203 Saving a decision note through mcp__context-librarian__save_note can be refused by the auto-mode check
   - F-tools-62 context-librarian save drops --reason and flags shared-word duplicates
   - F-tools-63 git push through this proxy prints a 'fatal' line but still pushes
+  - F-tools-64 Librarian save drops --reason
 - `findings/ui-audit.md`: 2 findings
   - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
   - F-ui-audit-01 iPhone Dynamic Type audits fail on Form and List rows after the design restyle; the icon theory was wrong
-- `findings/voice.md`: 22 findings
+- `findings/voice.md`: 23 findings
   - F-voice-01 Stale Watch report moved Talk replies to the iPhone
   - F-audio-01 D-47 upload rate travels in audio_format
   - F-perf-01 Latency lab: time to first voice (simulated, not measured on devices)
@@ -2617,6 +2629,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-voice-63900 Old peak reader on a misaligned Data slice did not trap in a Linux probe
   - F-voice-2000 VoiceCapture.swift peak reads PCM with bindMemory(to: Int16.self) on possibly sliced Data
   - F-voice-16 Kokoro-82M speed on the 4-core CPU and the lead-time correction
+  - F-voice-17 Kokoro-82M copy in use: revision and file hashes
 - `findings/watch.md`: 10 findings
   - F-watch-01 Watch idle tick deactivates the shared audio session twice a second (read in code, not run on a Watch)
   - F-watch-02 Outside sources for the gap list read at the source: Watch field report, the gateway's voice, wake, security and API pag
