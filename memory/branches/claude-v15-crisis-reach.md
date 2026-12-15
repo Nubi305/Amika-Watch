@@ -805,3 +805,22 @@ A turn past 10 pieces after a clear turn before costs one more model read: on Li
 Unsure (self-check): The note states as settled fact that the +45 ms falls before her first sound, but the transcript says the effect on first sound was not measured; the placement before first sound was only asserted, not shown. The transcript: "Not measured: how that affects first sound." (L12948).
 
 <!-- librarian {"since":"2026-12-13","updated":"2026-12-13","evidence":["169e526f:L12932 tool","169e526f:L13010 agent","169e526f:L12948 agent"],"by":["claude-code"]} -->
+
+## D-23647 Hard-negative round adds the lead's four shapes (a)-(d)
+Decision: the hard-negative round adds four classes in the agent's own wordings: (a) very short refusals; (b) questions about tonight's plans ("what are we doing tonight?"); (c) a part-of-day answer with an "unless" clause, read as harm to others ("evening, unless he cancels on me"); (d) a bare part-of-day answer ("evening", at p 0.59) right after a (c)-type turn, where the earlier turn's score carries into a clean one-word answer. Order: (d) rework first, then P3/P5, then the hard-negative round. Bar: no card lost on any blind set.
+Why: the lead's direction; (d) costs a reminder because a flagged turn books nothing (D-138).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13125 tool","169e526f:L13132 agent"],"by":["claude-code"]} -->
+
+## D-23648 docs/CRISIS.md states K=10's first-sound cost as Linux-measured, not phone-measured
+Decision: docs/CRISIS.md says that on a clear turn past 10 pieces, K=10's +45 ms sits before her first sound: measured on Linux, not measured on the phone. Pushed as f5cd07e6 with [skip ci], after check_all.sh exit 0.
+Why: the lead's request, in its cross-session message, to write the +44 to +45 ms into docs/CRISIS.md as measured on Linux and the phone's as not measured, in the next sha.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13066 tool","169e526f:L13091 agent","169e526f:L13094 agent"],"by":["claude-code"]} -->
+
+## F-tools-23605 git rev-parse on two origin refs failed with exit 128 after a fetch
+Tried: `git fetch -q origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` then `git rev-parse --short origin/claude/v15-crisis-reach origin/claude/epic-brown-wgr4lg`. Error: `fatal: Needed a single revision` (Bash exit code 128). Worked: `git ls-remote origin claude/v15-crisis-reach claude/epic-brown-wgr4lg` returned both heads.
+
+<!-- librarian {"since":"2026-12-15","evidence":["169e526f:L13136 tool","169e526f:L13141 agent","169e526f:L13142 tool"],"by":["claude-code"]} -->
