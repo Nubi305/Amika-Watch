@@ -1046,3 +1046,37 @@ Corrected 2026-12-13 by the self-check (L8567); it said: "Full AmikaCore `swift 
 Watch device builds (arm64_32, 32-bit Int) fail on a decimal literal over 2,147,483,647 in Watch-compiled Swift. It was in BrainCare.swift and affected trees from ce1639ba on (reported by the lead). check_all now runs lint_int32_literals.py: a literal over that limit needs a 64-bit type on its line.
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L8862 tool"],"by":["claude-code"]} -->
+
+## F-build-2200 PhoneModel.chat has a private setter; the iPhone app cannot append to it from another file
+Compile 47708826977 on f2e7ffc7 failed ("failed step: AmikaPhone with its unit and UI tests (build-for-t") because HeartRelay.swift's addToChat wrote into model.chat, whose setter is private(set). Fixed by PhoneModel.addHerRungLines, which inserts at the ring time, once each. No UI test ran in that build.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L1911 tool","e16b16d4:L1914 agent","e16b16d4:L1918 tool","e16b16d4:L1920 agent"],"by":["claude-code"]} -->
+
+## F-build-2201 Swift 6 test: a static let Date in a @MainActor test suite is main-actor isolated
+Tried: `static let at = Date(timeIntervalSince1970: 1_796_000_000)` in SpeaksFirstLateScreenTests (AmikaCore Tests, @MainActor suite), used from a non-isolated closure. Error: "main actor-isolated static property 'at' cannot be accessed from outside of the actor". Worked: marking the constant nonisolated (`nonisolated static let`), then swift test built and passed 2907 tests in 532 suites.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3916 tool","e16b16d4:L3919 agent"],"by":["claude-code"]} -->
+
+## F-build-2202 AmikaCore full swift test on this Linux PC
+Replaces F-build-03.
+
+Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed at the latest run: 2907 tests in 532 suites, in about 120 seconds (L3920; an earlier run had 1234 tests in 191 suites in 65.006 seconds). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`Exit code 143`, `Terminated`, no result, e.g. `/opt/swift/usr/bin/swift test --package-path AmikaCore`); run it with run_in_background and read its output file. Do not edit a test file while the run builds: it ends with `error: input file '/home/user/Amika-Watch/AmikaCore/Tests/AmikaCoreTests/OwnVoiceLabelTests.swift' was modified during the build`; wait for the run to end, then run it again. A filter with an alternation (`Head turn cap|AliveManifest`) ran only the AliveManifest suite; use the type name instead (`HeadTurnCapTests` ran its 6 tests and passed). The iPhone and Watch app code cannot be compiled here; only swiftc -parse runs on it, so macOS CI is the compile check.
+Corrected 2026-12-12 by the self-check (L3920); it said: "Full AmikaCore `swift test` on this Linux PC (Swift 6.2.4) passed: 1234 tests in 191 suites, in 65.006 seconds (L576). Run it from AmikaCore/ with the scratchpad's Swift toolchain on PATH. A foreground run under `timeout 115` is killed (`E…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3920 tool"],"by":["claude-code"]} -->
+
+## F-build-2203 SpeaksFirst.check: closedMorning must come before opener in the call
+Tried: calling SpeaksFirst.check(...) with opener: before closedMorning: true failed to compile with: error: argument 'closedMorning' must precede argument 'opener'. Worked: moving closedMorning before opener in the argument list (SpeaksFirstRound5Tests.swift).
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L5134 tool","e16b16d4:L5137 agent"],"by":["claude-code"]} -->
+
+## F-build-2204 Full check_all after a big merge can crash the AmikaCore step with a glibc malloc assertion
+After the merge of ce1639ba into claude/v15-speaks-first, check_all's AmikaCore step failed with `Fatal glibc error: malloc.c:4376 (_int_malloc): assertion failed` and check_all printed only `FAILED: AmikaCore swift test`. What worked: `rm -rf AmikaCore/.build` then a full check_all passed (3181 tests in 587 suites, 1 known issue). The stale build was the cause, as F-build-48001 and F-ci-2600 record.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6130 tool","e16b16d4:L6170 agent","e16b16d4:L6202 agent","e16b16d4:L6227 agent"],"by":["claude-code"]} -->
+
+## F-build-2205 swift test died on a signal during a merged build; a clean rebuild passed
+A swift test run on the speaks-first merge (ce1639ba base) ended with a crash on a signal and no failing test: the crashed thread was in libswiftCore (swift_deallocClassInstance) and the last 40 lines held only register dumps. Rebuilding from scratch (rm -rf AmikaCore/.build, then check_all.sh) passed: Swift 3184 tests in 587 suites. Reading: a stale incremental build after a large merge, not proven. Do not just rerun on a signal; send the lead the last 40 lines and the crashed thread's frames.
+Unsure (self-check): The note gives the clean rebuild on the ce1639ba merge as 3184 tests, but the message sent at L6312 reports that clean rebuild as 3181 tests in 587 suites; 3184 is the count from the later daef3245 gate at L6389, so two runs are merged into one figure. The transcript: "the full check_all ALL PASSED: Swift 3181 tests in 587 suites" (L6312, L6389).
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6299 agent","e16b16d4:L6309 agent","e16b16d4:L6312 agent","e16b16d4:L6384 tool","e16b16d4:L6389 tool"],"by":["claude-code"]} -->

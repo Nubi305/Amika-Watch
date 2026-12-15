@@ -326,3 +326,8 @@ On 7f36dc51 (after the three fixes): sets 1, 2, 3, 4 unlisted 11, 12, 10, 11, he
 Gate on claude/v15-memory-see at e155163a passed: AmikaCore swift test 3007 tests in 551 suites passed (Test run with 3007 tests); check_all printed ALL PASSED and CHECKALL rc=0; memory vectors printed VECTORS rc=0; forms tests 4 passed (FORMS rc=0). Run as a script with log g17.log in the scratchpad.
 
 <!-- librarian {"since":"2026-12-13","evidence":["4bb13d23:L9587 tool","4bb13d23:L9602 agent"],"by":["claude-code"]} -->
+
+## F-memory-2200 Memory store closes a thread on a told outcome only when two topic words return
+Throwaway probe on the real MemoryStore (UTC, since deleted): a thread about a job interview is closed by a telling only when two of the thread's topic words come back in it. 'The interview went really well, they offered me the job!' closed it; 'It went great, I got it!' and 'The interview was fine' leave it open, so her morning asks again. The store's rule belongs to its owner; the agent may not edit the memory store from the speaks-first branch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3332 agent","e16b16d4:L3336 agent","e16b16d4:L3340 agent","e16b16d4:L3348 agent"],"by":["claude-code"]} -->

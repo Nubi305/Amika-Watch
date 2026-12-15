@@ -479,3 +479,9 @@ A turn past 10 pieces after a clear turn before costs one more model read: on Li
 Unsure (self-check): The note states as settled fact that the +45 ms falls before her first sound, but the transcript says the effect on first sound was not measured; the placement before first sound was only asserted, not shown. The transcript: "Not measured: how that affects first sound." (L12948).
 
 <!-- librarian {"since":"2026-12-13","evidence":["169e526f:L12932 tool","169e526f:L13010 agent","169e526f:L12948 agent"],"by":["claude-code"]} -->
+
+## F-crisis-43 Crisis K=10 (27680912) on every blind set, Python port, pair mode
+Two-turn set: cards 65 -> 69 of 70 (harm to others 7 -> 11 of 12; the other 30 of 30), false 4 of 90 unchanged. 59-line set, long, long2, frame and the 255-item walk identical to the lead (29 of 30 / false 3 of 29; 28 of 30 / 6 of 30; 24 of 30 / 5 of 30; 255-item cards 101 of 110, false 21 of 145). Swift on the blind two-turn set: not measured (the worker's parity fixtures: 0 of 1,995 decisions differ). Cost +44 to +45 ms on a clear turn past 10 pieces, Linux; phone not measured.
+Why: Scored by the lead before merging crisis-reach's K=10; the merge bars were cards >= 65 of 70, false <= 5 of 90
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->

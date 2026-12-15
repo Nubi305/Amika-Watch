@@ -1309,3 +1309,40 @@ The Compile workflow's grep dropped the TIMING lines from the memory-see sheet t
 Why: the timing lines from Compile 49053438121 were filtered out by the workflow grep.
 
 <!-- librarian {"since":"2026-12-13","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## F-ci-2200 Compile 47698355264 on 7f177120: apple red on one UI test, core-mac green
+Compile 47698355264 on claude/v15-speaks-first 7f177120: core-mac success; apple failed at the Probe step on EasySetupUITests.testTheDefaultPathReachesHomeWithNoMacAndNoSettings (exit code 65), at the onboarding step where "Her mind" did not show. The apps built. No screenshot was kept for the failed test.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L1017 tool","e16b16d4:L1023 agent","e16b16d4:L1034 tool"],"by":["claude-code"]} -->
+
+## F-ci-2201 Compile runs only the UI tests named in the probe line of docs/compile/REQUEST.md
+A Compile run reads the probe named on the last line of docs/compile/REQUEST.md ("probe: AmikaPhoneUITests/Class[/testMethod] ..."). Compile 47711037836 on a36f8427 ran only the probe then in the file (KeepMemoryUITests, 3 passed), so EasySetupUITests did not run and the earlier onboarding failure stayed unexplained. Put the tests you need in the last probe line.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L2030 tool","e16b16d4:L2042 tool","e16b16d4:L2094 agent"],"by":["claude-code"]} -->
+
+## F-ci-2202 testHerFirstEvening skips in a Compile run: it needs the first-evening job's pairing link
+In Compile 47741648011 (ab7ee56f) the probe -only-testing:AmikaPhoneUITests/FirstEveningUITests/testHerFirstEvening started and skipped after about 2 seconds. The test throws `throw XCTSkip("no pairing link at \(Self.linkFile): only the first-evening job runs this")` (FirstEveningUITests.swift:116). So a Compile run cannot exercise her first evening; the first-evening job must run it. Her first evening stays not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3247 tool","e16b16d4:L3250 agent"],"by":["claude-code"]} -->
+
+## F-ci-2203 Compile 47728964385 on 8728ebf0: apple red on two largest-size audits; testHerFirstEvening never started
+Compile 47728964385 (8728ebf0): core-mac success, apple builds succeeded, probe red. EasySetupUITests: 4 passed, 2 failed (testNewScreensPassTheAuditLargestDark and testNewScreensPassTheAuditLargestLight), both on contrast lines for text measured at 6.18:1, 19.51:1 and 21:1 while the screen moved under the audit. The light audit was cut off when the UI test step hit its 31-minute stop, so testHerFirstEvening did not run. The same audit failure appears on 453d68d (probe 47629769364) before the Morning card existed. Whether the Morning card adds movement at the largest size is not measured.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L2716 agent","e16b16d4:L2717 tool","e16b16d4:L2752 agent","e16b16d4:L2754 agent"],"by":["claude-code"]} -->
+
+## F-ci-2204 A merge can leave a stray return in a void Swift function; only the apple job catches it
+After merging the lead base, sendTyped() in AmikaPhone/Models/PhoneModel.swift kept a stray `return true`. Compile 49018520806 on 22b6a048: core-mac success; apple failed at the AmikaPhone build-for-testing step with `error: unexpected non-void return value in void function` (line 1507). The Linux tests passed because they do not compile AmikaPhone. Fixed in 73a8035e by removing the line.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4070 tool","e16b16d4:L4073 agent","e16b16d4:L4094 tool","e16b16d4:L4103 agent"],"by":["claude-code"]} -->
+
+## F-ci-151 IPA 49594627242 on 2130e1a1: 188.3 MB of 200; the user's install build
+IPA run 49594627242 on the lead 2130e1a1 (batch 32): .ipa 188.3 MB (limit 200.0, 11.7 to spare; was 183.6 at 49056610660); iPhone app 171.2 MB compressed / 216.6 MB installed (voice+VAD 83.9/98.5, crisis screen 70.9/77.3, llama.framework 4.2/14.0, rest 12.1/26.8); Watch app 17.1 / 38.0 MB; artifact 16907719211 kept to 2027-01-14. It waited 10 min for a macos-26 runner.
+Why: The user asked on 2026-12-15 to install and test her; this is the build the install line fetches
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
+
+## F-ci-152 Scheduled CI 49441321361 on 90dcb22e red: runner noise in phone-memory's speed test, easy-setup's audits past 600 s
+phone-memory (Linux): recall p95 best of 3 = 23.93 ms vs the 20 ms bar (MemoryStoreTests.swift:418); the SAME sha gave 15.30 ms on 2026-12-13, single passes over 8 runs range 10.2 to 36.8 ms: the shared runner, not the code. apple (rest): EasySetupUITests at the largest size: LightNotice past its 600 s budget at home-notice-other (627 s; Home steps 100 to 200 s each), its retry failed to terminate the app, LightSetup failed 'OK closes her mind's ready notice' after 1322 s, step timed out at 115 min. wc-pair: not measured (0 pings).
+Why: Read with ci_summary and the job logs; routed to phone-memory and easy-setup
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->

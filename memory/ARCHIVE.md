@@ -1224,3 +1224,11 @@ Refused: `gh api -X POST repos/nubi305/amika-watch/actions/workflows/ipa.yml/dis
 **Superseded 2026-12-13:** replaced by F-tools-2306 (from branch claude/v15-memory-see)
 
 <!-- librarian {"since":"2026-12-05","updated":"2026-12-13","evidence":["5e21f526:L1155 agent","5e21f526:L1156 tool","5e21f526:L1205 agent","5e21f526:L1211 tool","5e21f526:L1226 agent","5e21f526:L1228 tool"],"by":["claude-code"]} -->
+
+## F-care-2200 Check-in hold: open questions and the lab log
+Seen at L1783 and L1951 (2026-12-06): the assistant asked crisis-reach to confirm two choices. One: her written-ahead lines turned off counts as the Morning switch, so turning off follow-ups alone does not stop the check-in. Two: a late crisis-screen flag is dated by its own turn, so a later turn of the person's means they talked since and no check-in is booked (crisis-reach confirmed; the hold still starts). The lead asked for the Device day report to count the care hold without words (on now, holds started, turns read flagged/clear/unread, check-ins booked). The crisis screen flags about half of plain goodbyes, so the hold starts more often than it should until crisis-reach fixes that. Not measured beyond that.
+Corrected 2026-12-12 by the self-check (L2207, L2195, L2179); it said: "Seen at L1783 and L1951 (2026-12-06): the assistant asked crisis-reach to confirm two choices. One: her written-ahead lines turned off counts as the Morning switch, so turning off follow-ups alone does not stop the check-in. Two: a late cr…"
+
+**Removed 2026-12-15:** deleted from findings/care.md by hand
+
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-15","evidence":["e16b16d4:L1783 agent","e16b16d4:L1951 agent","e16b16d4:L2207 agent","e16b16d4:L2195 agent","e16b16d4:L2179 agent"],"by":["claude-code"]} -->

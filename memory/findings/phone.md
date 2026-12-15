@@ -322,7 +322,7 @@ phone-eval ad6c0d48 is pushed (check_all exit 0; it merges the lead's 4ec81a40).
 ## F-phone-2600 LockScreenWords exists only on origin/claude/v15-speaks-first
 `LockScreenWords` (the 'Keep her words off the locked screen' setting, key `amika.keepWordsOffLockScreen`, hidden body `Amika has a word for you.`) is defined in AmikaCore/Sources/AmikaCore/SpeaksFirst.swift on origin/claude/v15-speaks-first only. It is not in the branch that holds NeedsYou.swift; NeedsYou reads the same key until that branch merges.
 
-<!-- librarian {"since":"2026-12-12","evidence":["1417de36:L208 tool","1417de36:L215 tool","1417de36:L220 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-12","updated":"2026-12-15","evidence":["1417de36:L208 tool","1417de36:L215 tool","1417de36:L220 agent"],"by":["claude-code"]} -->
 
 ## F-phone-2500 Meaning set 3 (blind, no shared words in 24 rows): recovered matches base in the nearest 8
 Set 3 (amika-watch-bridge/tests/data/meaning_set3.json: 40 groups, 1,050 unrelated rows, 1,170 in all), scored with .venv/bin/python tools/meaning_probe.py --set tests/data/meaning_set3.json: recovered 68 of 80 in the nearest 8 and 72 of 80 in the nearest 12, the same as base (68 and 72). Words (IDF stems) 39 of 80. On the no_shared_word groups: words 0 of 24, base 15 of 24, recovered 15 of 24 in the nearest 8 (17 of 24 in the nearest 12). Not measured on a phone.
@@ -364,3 +364,15 @@ The phone file (amika-watch-bridge/tools/export_crisis_screen.py, fp16) is 77,26
 On this Linux PC, phone-meaning a3b46b60 with its real files: MEANING_PARITY 222 texts, lowest cosine to the Bridge 0.99999976, windows differ 0. MEANING_TIMING one row 56.45 ms (median of 50), 11.8 tokens a row, 2000 rows 123.5 s. Rebuild the crisis file with `python tools/export_crisis_screen.py --base DIR OUT.bin --quant fp16` in amika-watch-bridge/ (venv .venv): it gives 77266688 bytes, sha256 `e76f5b083aa8c807269bc93871b559ee50705b15bd7dcf197bdc56240deae37f`. Rebuild the factors with `python tools/export_meaning_factors.py OUT.bin`: 2669440 bytes, sha256 `377cdf72e25745b52754ca1651b4163bba71b7bc2751a804759effff50674b0f`. Both matched their pins.
 
 <!-- librarian {"since":"2026-12-12","evidence":["169e526f:L10474 tool","169e526f:L10550 tool","169e526f:L10469 agent"],"by":["claude-code"]} -->
+
+## F-phone-2200 LockScreenWords exists only on origin/claude/v15-speaks-first
+Replaces F-phone-2600.
+
+`LockScreenWords` (the 'Keep her words off the locked screen' setting, key `amika.keepWordsOffLockScreen`, hidden body `Amika has a word for you.`) was defined in AmikaCore/Sources/AmikaCore/SpeaksFirst.swift on origin/claude/v15-speaks-first only. Merged 2026-12-13 into the speaks-first branch as 5861e4af (local, not pushed): `keepOffKey` is declared once in AmikaCore/Sources/AmikaCore/LockScreenWords.swift, and SpeaksFirst.swift's `LockScreenWords` became an extension (hiddenBody, body) that joins it. NeedsYou reads the same key.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6046 agent","e16b16d4:L6051 agent","e16b16d4:L6066 agent"],"by":["claude-code"]} -->
+
+## F-phone-2201 The 'Keep her words off the locked screen' switch is checked only by the app building
+No UI test drives `LockScreenWords.keepOffKey` (`amika.keepWordsOffLockScreen`). Compile 49082249937 on 55d7a548 built the app with it, and the 5 probe tests passed, but none of them exercises the switch. On a locked real iPhone: not measured.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6462 tool","e16b16d4:L6469 agent","e16b16d4:L6513 agent"],"by":["claude-code"]} -->

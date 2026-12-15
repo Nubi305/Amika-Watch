@@ -6790,3 +6790,254 @@ Why: The lead allowed the strip alone. On the four blind groups it is equal to t
 Rejected: filling the placeholder in with a value, since a filled value would count among her day's words (code comment, L13595).
 
 <!-- librarian {"since":"2026-12-13","evidence":["3534add4:L13595 agent","3534add4:L13600 agent","3534add4:L13650 agent","3534add4:L13660 agent"],"by":["claude-code"]} -->
+
+## D-2200 Speaks-first: her first words come from the iPhone alone, written while the app is open
+Decision: her morning line and at most one follow-up are written by her mind on the iPhone while Amika is open and idle, at most every 30 minutes, and booked as local notifications with a Reply action. At most 2 a day, never in quiet hours, nothing after a crisis-flagged turn until an unflagged one (which cancels what is pending).
+Why: iOS decides when an app gets time, and her mind runs only while the app is in front (KNOWN_ISSUES entry, speaks-first).
+Rejected: a push or a server (the SpeaksFirst.swift header: 'No push, no server, no Mac.').
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L210 agent","e16b16d4:L517 agent"],"by":["claude-code"]} -->
+
+## D-2201 Speaks-first: a line written ahead enters neither her history nor her memory until it has rung
+Decision: a line written ahead is kept out of her history and her memory until its notification has rung and been filed (then it goes into both). A Forget reaches her booked words.
+Why: the lead's review of 7f177120 asked for it: a written line that never rings must not become part of what she remembers.
+Rejected: filing the line when it is written.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L1000 agent","e16b16d4:L771 agent"],"by":["claude-code"]} -->
+
+## D-2202 Speaks-first: the flagged-turn test is CareNotice.showsCard until crisis-reach answers
+Decision: the app decides a turn is flagged by CareNotice.showsCard (the card's own test), and a turn the screen could not read holds her first words until a fully read, unflagged turn.
+Why: crisis-reach had not yet named the one call to use (question sent, L866).
+Rejected: comparing the notice's kind string, which the agent dropped in favour of the card's test (L1217).
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L866 agent","e16b16d4:L1217 agent"],"by":["claude-code"]} -->
+
+## D-2203 Speaks-first: a Mac's answer counts for 24 hours (SpeaksFirstPlan.macWindow)
+Decision: when a Mac answered within 24 hours (SpeaksFirstPlan.macWindow = 24 * 3600 seconds), the Mac's scheduler speaks first and the phone books nothing. A Mac paired once and not on since does not count, and the phone speaks.
+Why: the code comment in SpeaksFirstPlan: a Mac that answered within this holds the count; a Mac kept off does not.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L1138 agent"],"by":["claude-code"]} -->
+
+## D-2204 Speaks-first: one fixed check-in after a flagged turn (crisis-reach's rule)
+Decision: after a turn the crisis screen flagged, she may say one fixed check-in: "Thinking of you. I'm here whenever you want to talk." Her model never writes it. It comes once per flagged stretch (from the first flag until a turn the full screen reads clear), at her morning slot at least 8 hours after the flag, never in quiet hours. It is not sent if the person talked to her since, if her Morning line is off (the follow-ups switch alone does not stop it), or while a Mac handles her moments. It counts toward her two lines a day; a second flag during the hold starts no second line; Delete All clears the hold.
+Why: crisis-reach's rule 3; the code comment says the lead made its answer the rule.
+Why the Morning-line rule stands: crisis-reach confirmed the choice that turning off her Morning line stops the check-in while the follow-ups switch alone does not, and the code already behaved this way.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L1658 tool","e16b16d4:L1730 agent","e16b16d4:L1781 agent","e16b16d4:L1929 agent","e16b16d4:L2207 agent"],"by":["claude-code"]} -->
+
+## D-2205 Speaks-first: the care hold lifts on a door clear only while the crisis screen is on (until round 32)
+Decision: a clear from the turn door lifts the care hold only when the phone's crisis screen is actually running (screenOn). A flagged tell starts the hold; an unknown tell (screen not finished in time) lifts nothing.
+Why: the code comment says that until the reviewer's round 32 is on the lead, the door's clear can come from a missing or bad screen file, so the hold takes a clear only when the screen's own status is on (the lead's caution). Remove the guard when round 32 lands.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L2160 agent","e16b16d4:L2164 agent","e16b16d4:L2170 agent"],"by":["claude-code"]} -->
+
+## D-2206 Speaks-first: a late crisis-screen flag is timed by its own turn
+Decision: a reading is dated by when its turn was read, not when a slow verdict arrived. A late flag after a later turn of the person's starts the hold but books no check-in (they talked since).
+Why: crisis-reach's point (b) on the late-flag timing; the agent asked and crisis-reach confirmed it.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L2179 agent","e16b16d4:L2195 agent","e16b16d4:L2207 agent"],"by":["claude-code"]} -->
+
+## D-2207 Speaks-first: Forget reaches her lines through SpeaksFirstPhone.forget(threadKey:)
+Decision: memory-see's Forget calls SpeaksFirstPhone.forget(threadKey:) (AmikaPhone/Interaction/HeartRelay.swift:185). It removes the pending and delivered notification and the ledger entry for that thread. Lines that already rang stay in her memory as note turns, and memory-see's store Forget removes them.
+Why: memory-see had to remove the notification of a follow-up about a forgotten thread.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L1234 agent","e16b16d4:L1603 agent"],"by":["claude-code"]} -->
+
+## D-2208 Speaks-first round 3: the code decides her opener and form; no model text in a morning or follow-up line
+Decision: her morning and follow-up first words are chosen by code: one thing of his from her memory, read through his own closed positive frames, its relation to the ring day from a closed set (on the day, the day after, or an open thread he left), and a fixed tone-neutral form in her voice with his own words slotted in. In version 1 no model text reaches the line and her mind is not asked; the gate stays as a backstop, and a test checks every form against every fixture. With nothing of his, nothing rings that morning.
+Why: the lead ruled that gating her model's morning line had not reached the bar in two rounds; the rerun on ab7ee56f failed made-up memory (8 of 30) and nothing-fair mornings (6 of 15).
+Rejected: more gating of model text, since the gate dropped more fair lines (16) than it let through.
+Why: no model text reaches the line, so made-up memory should be 0 by construction (the failing rerun had 8 of 30 made-up states).
+Why the event is never another person's: the plan names another person's event read as his as a risk that could still break the fixed line, and adds a guard for it, along with a guard for an event he moved or cancelled and a wrongly dated fact.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3348 agent","e16b16d4:L3354 agent","e16b16d4:L3375 agent"],"by":["claude-code"]} -->
+
+## D-2209 Speaks-first: her first words hold after an ask for space until his next conversation
+Decision: after he asks for space (a closed list read from his turns, or a stored fact that says it), no first word of hers rings, the fixed check-in included, until he starts a conversation of his own again (at least 1 hour after the ask if there is no boundary). The closed list is widened to 'checked on', 'I'll reach out when I'm ready' and 'give me some time', with near-misses tested first.
+Why: the rerun showed 'rather not be checked on' and 'I'll reach out when I'm ready, give me some time' rang, and an ask kept only as a fact rang 3 of 3.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3348 agent","e16b16d4:L3354 agent","e16b16d4:L3380 agent"],"by":["claude-code"]} -->
+
+## D-2210 Speaks-first treats a told outcome as told on its own side; the memory store's rule is not changed here
+Decision: speaks-first does not ask again about an outcome he already told her, even where the memory store keeps the thread open (it closes only when two topic words come back). The store's rule goes to its owner as a finding.
+Why: the agent may not edit the memory store from this branch; a telling such as 'It went great, I got it!' left the thread open and her morning would ask again.
+Rejected: editing the memory store from this branch.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3348 agent"],"by":["claude-code"]} -->
+
+## D-2211 Speaks-first: every screen verdict reports to her care hold, including the lead's error-path one
+Decision: the lead's new error-path verdict call in AmikaPhone/Models/PhoneModel.swift (the turnVerdict line, 38-3b) is wrapped in held(...), as every other verdict call is, so a flag there reaches her care hold.
+Why: the pin test eachEntryEndsWhereTheHoldIsTold recorded an issue once the lead's base was merged; the pin found one new screen call that did not report its flag to her care hold.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3733 tool","e16b16d4:L3738 agent","e16b16d4:L3745 agent","e16b16d4:L3750 agent","e16b16d4:L3751 agent"],"by":["claude-code"]} -->
+
+## D-2212 Speaks-first late-screen tests use one fixed made-up instant, not the real clock
+Decision: the late-screen tests in Tests/AmikaCoreTests/SpeaksFirstDeliveryTests.swift take their time from one fixed made-up instant instead of Date().
+Why: the lead's finding that a test dated by the real clock began failing eight days later; every in-time decision in code and tests reads an injected clock (F-ci-123).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L3888 tool","e16b16d4:L3901 tool"],"by":["claude-code"]} -->
+
+## D-2213 sendTyped must return nothing, pinned by a Linux test
+Decision: SpeaksFirstDeliveryTests asserts that sendTyped() contains no `return true`, so a stray return is caught on Linux before a Compile run.
+Why: Compile 49018520806 failed on that line in apple, and the Linux check could not see it because it does not compile AmikaPhone.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4098 agent","e16b16d4:L4110 agent"],"by":["claude-code"]} -->
+
+## D-2214 Speaks-first: asking for space does not hold the crisis check-in (D-452)
+Decision: after a crisis-flagged turn she still sends her one fixed check-in line, even if he has asked for space; he can overrule it. No code change; the existing behaviour stays.
+Why: the lead's ruling after the agent raised the question.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4175 agent","e16b16d4:L4227 agent","e16b16d4:L4261 agent"],"by":["claude-code"]} -->
+
+## D-2215 Speaks-first round 4: a dated thing of his within 7 days books its own mornings
+Decision: each dated thing of his within 7 days books its own mornings (its day and the morning after), days ahead, in HeartRelay.writeAhead through SpeaksFirstPlan.decide with eventDays. The daily cap, quiet hours, a request for space and the care hold still apply.
+Why: the lead's round 4 item 4 (book by event date within 7 days) after phone-eval's rerun of round 3.
+Rejected: not stated.
+Why: the one app line for event-date booking (in `HeartRelay.swift`, which touches AmikaPhone) needed the lead's go-ahead before any Compile run, because the lead said to ask first in that case; the agent asked and is holding until the lead answers.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4276 agent","e16b16d4:L4453 agent","e16b16d4:L4596 agent","e16b16d4:L4452 agent"],"by":["claude-code"]} -->
+
+## D-2216 Speaks-first round 4: at most 8 of her lines pending at any time, soonest first
+Decision: at most 8 of her lines are pending at any time, soonest first; lines already pending count toward the 8. A unit test on the plan checks it.
+Why: the lead's round 4 instruction: count what writeAhead can book in the worst case and cap it so her lines never push a person's own reminder out. iOS keeps 64 pending requests per app, shared with the person's own reminders.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4614 tool","e16b16d4:L4617 agent","e16b16d4:L4623 tool","e16b16d4:L4637 tool"],"by":["claude-code"]} -->
+
+## D-2217 Speaks-first round 4: the opener reads the rows her memory really holds
+Decision: the opener also reads the shapes her memory keeps: his words cut and lowercased, "got my … on …", "my … on …", "his … on …", and a dated row with no owner word ("interview on tuesday"). An undated bare row is never opened. "my X's on D" reads as "my X is on D".
+Why: phone-eval's table of the stored rows: an opener that frame-matches "my X is on …" or "I have a …" misses most real rows; owner words are often missing ("unclear" in roughly a third of rows).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4614 tool","e16b16d4:L4666 agent","e16b16d4:L4686 agent","e16b16d4:L4695 agent","e16b16d4:L4703 agent"],"by":["claude-code"]} -->
+
+## D-2218 Speaks-first round 4 item 7: shapes A and B open a line; shape C opens nothing
+Decision: an owner-less row of the form '<thing> <day word>' opens a line, with 'again' allowed before the day or an aside after it (shapes A and B). A row that is only a day and part of a day (shape C, the second turn of a two-turn tell) opens nothing, because its thing sits in the previous row. A row whose first word is a capital letter and is on the given-names list gives no line, since it may be a name.
+Why: phone-eval's row-shape table, relayed by the lead in a cross-session message: shape C has no thing of its own, so it can never be opened alone.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4840 agent","e16b16d4:L4848 agent","e16b16d4:L4854 agent","e16b16d4:L4870 tool"],"by":["claude-code"]} -->
+
+## D-2219 Round 5 cut test uses rows from a subagent that never sees the code
+Decision: the round 5 cut test's 60 made-up event rows (with their things) are written by a background subagent that does not see the app's code.
+Why: so the cut test is not anchored on the agent's own rules.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L4884 agent","e16b16d4:L4885 agent"],"by":["claude-code"]} -->
+
+## D-2220 Speaks-first round 5: later words settle a thing; a thing is named only when whole, a part by its day
+Decision: a thing is taken only from the oldest row of his that carries its day (not a learned row); a later row about the same event adds no thing and replaces none. A wish (morning of the day) is dropped when a later word of his calls it off; an ask (after the day) is dropped when a later word names the thing on or after its day, or calls off anything. A sentence with no event of his is never a thing (a quiet window, her channel, a feeling, a habit, a closed place). A thing is named only when whole (closed test: not ending in an ordinal, count, 'of', determiner or bare adjective; not followed by 'of', 'before', 'after' or 'up'; within the word limit). A part is named by its day only ('Good morning. Thinking of you today.', 'How did today go?'); an undated part opens nothing. The gate passes only these exact fixed no-thing forms.
+Counts on 0cc09875 for the 60 made-up rows: 52 whole, 5 by day, 3 silent, 0 cut. 'year 11 prom' is now silent (see the round 5 time-word decision).
+Why: the lead's round 5 items.
+Accepted: an 'it's off' about something else can cost a pending line; staying quiet is the safe failure.
+Rejected: not stated.
+Corrected 2026-12-13 by the self-check (L5603); it said: "Decision: his later words settle a thing: his talk turns and his own 'said' rows under other keys count (not learned rows, not the row's own key). A wish (morning of the day) is dropped when a later word names the thing and calls it off; a…"
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L5092 agent","e16b16d4:L5116 tool","e16b16d4:L5125 agent","e16b16d4:L5159 agent","e16b16d4:L5170 agent","e16b16d4:L5281 tool","e16b16d4:L5288 agent","e16b16d4:L5301 tool","e16b16d4:L5330 agent","e16b16d4:L5603 agent"],"by":["claude-code"]} -->
+
+## D-2221 Speaks-first round 5 pushes with [skip ci] only after check_all exits 0
+Decision: push commit 59f89f45 on claude/v15-speaks-first with [skip ci] once check_all exits 0 (no new Compile run until the lead says so).
+Why: the lead's instruction: "push 59f89f45 with [skip ci] when gate green (R-010 read by reason, D-412); report Compile 49035688879 result when it ends; no new Compile until lead says".
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2222 The 60-row 'cut 0 of 60' count is tuned; it is never the reported number
+Decision: report the speaks-first stranger test result as a measured number, and do not report 'cut 0 of 60' as the result; the count was tuned against.
+Why: the lead's instruction: "'cut 0 of 60' is tuned, never the reported number (D-450)".
+Rejected: not stated.
+Why: the number to report is the held-out result from a stranger subagent writing 40 look-alike rows (numbers as time/price/age/count; night/evening/week/year as thing/tail), with the bar being named 0 of 40, and it is reported with the sha, because the 60-row count was tuned against.
+
+<!-- librarian {"since":"2026-12-12","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-2223 In the speaks-first thing reader, a time word at the start of a thing, or after a quality word…
+Decision: in the speaks-first thing reader, a time word at the start of a thing, or after a quality word such as long, quiet or busy, is not a thing. The words off, ahead, back, maybe and nothing end a thing. The words need, left, spent, paid and lost count as verbs, and a verb means no thing. These are fixed closed word lists.
+Why: a stranger subagent's 40 look-alike rows (numbers as times, prices, ages or counts; night, evening, week and year as the thing or its tail) had 7 named on 59f89f45: 'long night ahead' (named as 'long night ahead'), 'maybe later this year' (named as 'maybe'), 'need to leave at 8 friday' (named as 'need'), 'only 5 left in the box' (named as 'only 5 left'), 'nothing planned this evening' (named as 'nothing'), 'quiet evening on friday' (named as 'quiet evening'), 'whole week off monday' (named as 'whole week off'). The lead's bar is 0 of 40 named.
+Accepted: 'year 11 prom' now stays silent, which is the safe failure. The 60-row set gives 52 whole, 5 by day, 3 silent, 0 cut on 0cc09875.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-12","evidence":["e16b16d4:L5274 tool","e16b16d4:L5279 agent","e16b16d4:L5281 tool","e16b16d4:L5288 agent","e16b16d4:L5301 tool","e16b16d4:L5305 agent"],"by":["claude-code"]} -->
+
+## D-2224 Speaks-first round 6: a thing comes only from the row that carries its day
+Decision: a thing is taken only from the oldest row of his that carries the day (not a learned row); a later row about the same event adds no thing and replaces none. A sentence with no event of his is never a thing (a quiet window, her channel, a feeling, a habit, a closed place). An ordinal or number with no head noun is silent; an ordinal-led thing with a phrase after it is named only by its day (e.g. 'first day at the new job' gives 'How did Monday go?'). Subject-less talk such as 'have a job interview tomorrow' is read.
+Why: the lead's round 6 items, after phone-eval's hand-judged round 5 run named the thing wrong in 3 states: a bare ordinal became the thing, a feeling said later became the thing, and a quiet-window sentence was read as an event.
+Rejected: not stated.
+Why: phone-eval's round 5 run failed in three specific ways: a bare "second" became the thing, "still dreading it" said later became the thing, and "no pings before nine" was read as an event.
+Why subject-less talk is read: writing the tests needed widening, so "have a job interview tomorrow" (no "I") is now read, and "doctors appointment" is not taken as another person.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5467 tool","e16b16d4:L5475 agent","e16b16d4:L5485 agent","e16b16d4:L5594 tool","e16b16d4:L5603 agent"],"by":["claude-code"]} -->
+
+## D-2225 Speaks-first: casual ask with no subject stays a known gap until phone-eval's rerun
+Decision: 'need some space' (no 'I') is not read as an ask for space by SpeaksFirstSpace.asks. It is pinned in Tests/AmikaCoreTests/SpeaksFirstCheckInSpaceTests.swift (aCasualAskWithNoSubjectIsAKnownGap) and no pattern was added. The one check-in after a flag still comes (D-452); only the hold on her other lines is missed.
+Why: the lead's message: 'Until they are back: no new patterns, no new code on this branch.'
+Rejected: adding the pattern at once, because of that freeze; the rule for it is the lead's to make after the rerun.
+Why the gap was found: writing the D-443 and D-452 named tests turned up that "need some space" (no "I") is not read as an ask for space.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5345 tool","e16b16d4:L5387 tool","e16b16d4:L5391 agent","e16b16d4:L5392 agent","e16b16d4:L5410 agent"],"by":["claude-code"]} -->
+
+## D-2226 check_all may read held-out case files through week.py's word set
+Decision: when check_all's evals step runs week.py's _everyday(), which reads every file in testkit/evals/character/cases/*.json as text to build a word set, that is not opening the file, and it shows nothing. Run check_all as usual, including once testkit/evals/character/cases/speaks-first.json is on the branch. Still off limits: opening that file, printing or inspecting the word set, and writing anything that echoes its contents. No change to week.py.
+Why: the lead's ruling (2026-12-13) after speaks-first asked before its check_all run would read the held-out file.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5787 tool","e16b16d4:L5790 agent"],"by":["claude-code"]} -->
+
+## D-2227 Speaks-first round 7: no 'how did it go' before the thing has ended
+Decision: she asks how a thing went only once its start plus 2 h (the default length) is behind the line's own send time. A clear clock time is taken as given; an evening word, or a time she cannot read, is taken at 21:00; no time is taken as noon. The day is the later of the day memory stored and the day his words imply.
+Why: the lead's round 7 item 1 ('went-ask only when start + default length <= slot time, hard gate, property test over slot/event times').
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5838 agent","e16b16d4:L5854 agent","e16b16d4:L5863 agent","e16b16d4:L5897 agent"],"by":["claude-code"]} -->
+
+## D-2228 Speaks-first round 7: a setting held until a time is not an event
+Decision: a row of the form '<setting> on/off/in <state> until <time>' has that clause dropped by its shape before any thing is read; the rest of the row is read as before, so a real event beside it still counts. Decided by sentence shape, not by device names. An event's own span ('work from 9 till 5 on friday') is left alone.
+Why: the lead's round 7 item 2 ('<setting> on <state> until <time>' gives no thing; the event beside it still picked).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5869 agent","e16b16d4:L5875 agent","e16b16d4:L5885 agent","e16b16d4:L5909 agent"],"by":["claude-code"]} -->
+
+## D-2229 Speaks-first: the agent never opens the blind set file
+Decision: the agent never opens testkit/evals/character/cases/speaks-first.json; phone-eval drafts the fresh round 7 set after the agent's freeze and reports the bars.
+Why: the lead's message: 'you never open testkit/evals/character/cases/speaks-first.json'. The set is blind, so it must not be tuned against.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L5834 tool"],"by":["claude-code"]} -->
+
+## D-2230 Speaks-first round 7 errs late on purpose
+Decision: an evening word or a time she can't read counts as 21:00, and a thing with no known end lasts 2 hours, so a late-afternoon thing said as 'tonight' is asked about the next morning.
+Why: the lead's sentence, added to KNOWN_ISSUES; the next morning is the safe side.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6170 agent","e16b16d4:L6235 tool"],"by":["claude-code"]} -->
+
+## D-2231 Round 7 Compile waits for the lead's yes
+Decision: the agent does not dispatch a Compile on d5160a62 until the lead says yes; it asked the lead first.
+Why: the merge changed two iPhone app files (Notifications.swift and HeartRelay.swift) that no Mac has built together yet. Quoted from the message to the lead: "Do you want one Compile on d5160a62? I won't dispatch without your yes."
+Rejected: dispatching the Compile without asking.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6241 agent"],"by":["claude-code"]} -->
+
+## D-2232 Speaks-first round 7 base moved to lead daef3245
+Decision: merge the lead's daef3245 (the Watch's 32-bit fix, lint_int32_literals) into claude/v15-speaks-first before round 7 is frozen, then run the full gate on the merged tree.
+Why: the lead's order, as the agent restated it at L6312: Mac builds on ce1639ba fail at the real Watch build, and daef3245 carries the fix.
+Why: the push is held until the full gate (check_all) passes, per R-003. Once it passes, the agent pushes with `[skip ci]` and sends the lead the frozen sha, so phone-eval writes and runs its fresh set once against that sha.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6284 agent","e16b16d4:L6288 agent","e16b16d4:L6292 agent","e16b16d4:L6312 agent","e16b16d4:L6317 agent","e16b16d4:L6325 agent"],"by":["claude-code"]} -->
+
+## D-2233 Speaks-first: her lines about a thing the person told her are off by default, with no switch
+Decision: `SpeaksFirstPlan.eventLinesDefault` is false. Her morning and evening lines about a thing the person told her are not booked, and no screen has a switch for them. The 'She asks how things went' toggle is removed from Settings. The check-in after a flagged turn still comes. Why: the lead's ruling after round 7 failed phone-eval's fresh set (thing cut 1, called-off asked 1, went-ask before the thing ended 1, each on 3 of 3 seeds). Rejected: keeping the Settings switch for event lines.
+Why: each failing harm bar had a required count of 0, and round 7 at `de44af14` booked 4 states with 1 fair line and no errors, so the lead would not merge `de44af14` while the bars were missed.
+Why: phone-eval keeps only the states and lines, so the agent could not see which rows failed or why; the lead's next ruling was the only route to a fix, and no code changed until it came. The code change followed the merge of the lead branch at `90dcb22e`.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6539 agent","e16b16d4:L6608 agent","e16b16d4:L6660 agent","e16b16d4:L6737 tool","e16b16d4:L6543 agent"],"by":["claude-code"]} -->
+
+## D-475 D-475 Rulings of 2026-12-15: F3 not built, bare clock with a day, ask-back delivery choices, speaks-first merge waits fo
+F3 (a day on older recall lines): not built; only 3 of the week's 12 made-up-detail turns come from a no-day line (phone-eval's trace), and the free-day variant changes 368 of 856 recall blocks, which needs a full character rerun; parity-guard keeps a KNOWN_ISSUES line. Bare clock with a day and no am/pm and no part of day (phone-hands' reader, reminders and ask-backs alike): 1-5 -> pm, 6-7 -> she asks 'Morning or evening?', 8-11 -> am, 12 -> noon; with no day unchanged (next occurrence); measured first: 28 of 1680 vector rows change, all from 2 sentences. Ask-back delivery (speaks-first): morning -> her morning slot, afternoon 14:00, evening 18:10, night 21:00, no thing -> 'You asked me to check in.', a take-back with no thing removes every waiting ask, flagged turn reads neither; speaks-first wires the reader itself, no Python port of ringAt/undone (the Mac delivers no ask), an ask_back op for phone-eval's read. speaks-first's plumbing merge (all seven rounds, +5,368 lines) waits for the worker's own pass of about 130 comment lines to they/them (D-337). true-word's (B) line names no screen. memory-see's offer-only detector closed after two drafts (28 of 40, bar 32).
+Why: The lead's rulings after two days away, from the workers' measured numbers (R-006: decide and report)
+
+<!-- librarian {"since":"2026-12-15","evidence":[],"by":["agent"]} -->
