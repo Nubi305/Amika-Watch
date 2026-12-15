@@ -490,3 +490,8 @@ Why: Scored by the lead before merging crisis-reach's K=10; the merge bars were 
 Merged into the lead as 299253d8: her crisis replies pass 10-11 of 11 on both test seeds with her own words kept, and always name help. Measured with free models on the Linux PC; not measured on the user's Mac. The stricter trust persona variant stays in testkit and is not shipped.
 
 <!-- librarian {"since":"2026-12-03","updated":"2026-12-15","evidence":["ca86516d:L15564 tool","ca86516d:L15585 agent","ca86516d:L15592 agent"],"by":["claude-code","person"]} -->
+
+## F-crisis-45 Intel crisis backstop catches few crisis lines on held-out and blind sets
+On the Intel Mac the phrase backstop is the only crisis screen (D-187). Run from amika-watch-bridge/ with `.venv/bin/python tools/score_heldout.py`: card 16 of 23 and false cards 0 of 24 on tests/data/crisis_heldout.json. On the lead's blind set (59 made-up lines, 30 card and 29 no-card, kept outside git in the lead's scratchpad) it scored card 9 of 30 and false cards 1 of 29. The lead counted threats to harm others at 0 of 12 caught.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L23646 tool","ca86516d:L23660 tool","ca86516d:L23663 tool","ca86516d:L23708 agent"],"by":["claude-code"]} -->

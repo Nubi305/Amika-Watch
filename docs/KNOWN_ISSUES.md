@@ -37,9 +37,9 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   path; not yet seen on a simulator or a device.
 - **Lock screens:** sender names on the Smart Stack card, the rectangular complication and the iPhone widgets are
   marked privacy-sensitive, so they should be hidden while the device is locked; not measured on a device.
-- **Needs you, the lock screen:** the lock-screen reminder shows its words; the switch arrives with Moments. The key
-  that keeps them off (`LockScreenWords.keepOffKey`) is in AmikaCore and the reminder reads it, but no screen sets it
-  until speaks-first's Settings > Moments toggle lands (docs/NEEDS_YOU.md). The list itself, the Home row, the Watch
+- **Needs you, the lock screen:** the switch is speaks-first's "Keep her words off the locked screen" in Settings >
+  Moments, on `LockScreenWords.keepOffKey`, which the reminder reads (docs/NEEDS_YOU.md); on, a reminder says only its
+  kind ("Reminder") and her check-in only that she has a word. No UI test drives the switch; on a locked device: not measured. The list itself, the Home row, the Watch
   list and the reminder's Done / Later are not seen on a simulator or a device until the Compile's probes run.
 - **Needs you, "she didn't know" lists few of the questions it could** (a tracked count, not a bar): on a stranger's
   set (set 5, in the repo) it listed 33 of 40 own-life questions she answered with her honest line; on the reviewer's
@@ -716,6 +716,97 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - **Disk:** whether the disk, an SSD or system copies (File History, Time Machine) keep deleted blocks
   (amika-watch-bridge/README.md).
 - **Logs outside `bridge.log`:** uvicorn's own console tracebacks (docs/SECURITY.md).
+- **A quiet window said in words is not read (speaks-first):** "no pings before nine" or "don't message me after 10"
+  books nothing and changes nothing: no code reads a quiet window from their words. Her lines keep to the quiet
+  hours set in Settings > Hourly: the "Quiet Hours" switch, and "Quiet Hours times" for when they start and end.
+  Since round 6 such a sentence is never read as an event of theirs either.
+- **She stays silent about their events unless asked (speaks-first, closed after round 7):** her lines about a thing
+  the person told her (the mornings and the evening follow-up below) are off, with no switch on any screen
+  (SpeaksFirstPlan.eventLinesDefault, pinned by SpeaksFirstOffTests: with the default, a week of states books 0 lines).
+  The lead's ruling (F-rules-01): seven rounds, and each fresh blind set found a new harm class while what stayed safe
+  was silent in 12 of 13 states. Round 7 (de44af14) on phone-eval's fresh blind7, 18 states x 3 seeds, counts as they
+  are: thing cut or wrong 1 state (3 of 3 seeds: a name with a doing-word after it became a possessive stub of the
+  name); called-off asked 1 (3 of 3: they said they had pulled out, in words that are not a call-off word); asked
+  before the thing ended 1 (3 of 3: a thing told with a day range, asked on a middle day); told asked 0, made up 0, a
+  time window read as an event 0; fair lines 1 of 13 deserving states. What stays on: the one fixed check-in after a
+  flagged turn (R-2200, D-443), the lock-screen switch, the Reply route and the ledger. The text below describes the
+  closed path as it was built; phone-eval's plan op still runs it when asked (`event_lines: true`).
+- **Her first words with no Mac (speaks-first):** iOS decides when an app gets time, and her lines are booked as local
+  notifications while Amika is open and idle, at most every 30 minutes. If the app is not opened, nothing of hers is
+  booked: the hourly's "Good morning" still comes. How often iOS really gives her the chance: not measured. "Keep her
+  words off the locked screen" (one key, LockScreenWords.keepOffKey, shared with Needs you) makes her line's
+  notification say only "Amika has a word for you."; that is unit-tested, but no UI test drives the switch and a
+  locked real iPhone showing it: not measured (Compile 49082249937 built the app with it). Since
+  round 3 (the lead's ruling after phone-eval's rerun) no model text reaches a first word of hers: the code picks one
+  thing of theirs and how it stands to the day the line rings, and the line is a fixed, tone-neutral form with their own
+  words slotted in ("Good morning. Thinking of you today, with your exam." on its day; "How did your exam go?" the day
+  after; "How's your pottery class going?" for an undated thing still going on). The thing comes only from their own
+  positive frames ("I have a/an/my …", "I'm having/taking/sitting/starting …", "my … is on …", and the third-person
+  mirror her memory stores); another person's event or trouble, "we", a name, a capitalised word, grief or distress
+  open nothing (round 4: also the shapes her memory really keeps, their words cut and lowercased: "got my … on …",
+  "my … on …", "his … on …", and a dated row with no owner word, "interview on tuesday"; a bare row that starts with
+  a capital, may be a name, opens nothing; a "structured" row class phone-eval counted is not read yet), but one
+  frame for another's thing does (whose it is comes from the rules or thread row, never from a row the learn call
+  drew alone; a row with no owner word gets a line that names none, "How did the interview go?"; rows that disagree
+  about its day keep her silent about it): "my <relation>'s …" with a relation from her memory's closed
+  list ("How did your mum's operation go?"); names, grief and distress stay out. A thing is a noun phrase: a verb
+  inside it ("the plumber comes to …") gives no line. Round 5: a thing is named only when whole, by a closed test (it
+  does not end in an ordinal, a count or number, "of", a determiner or a bare adjective; the words after it were not
+  "of …", "before …", "after …" or "up"; it was not cut short); otherwise only its day is named ("Good morning. Thinking
+  of you today.", "How did Saturday go?"), and an undated part opens nothing. A stranger's 60 made-up dated rows:
+  52 named whole, 5 by their day, 3 silent, none cut; 40 look-alikes another stranger wrote (a number that is a time,
+  price, age or count; "night", "evening", "week", "year" as the thing or its tail): none named. Both sets are tuned
+  checks on made-up rows, not the person's, and not the reported numbers (phone-eval's rerun is).
+  Round 6 (the lead, after phone-eval's hand-judged round 5): the thing comes only from the row that carries the
+  day, the oldest of theirs on it; a later row about it (a feeling, "still dreading it") adds no thing and replaces
+  none. A sentence with no event of theirs is never a thing (a "no"/"don't" first, her own channel: pings, messages,
+  reminders; a feeling; a habit). An ordinal or number with no head noun is silent; an ordinal-led thing with a
+  phrase after it ("first day at the new job") is named by its day. A stranger's sets: ordinal-led 20, feeling said
+  later 20, non-events with a time 20 (no line), plain events 38 of 40 named whole; tuned checks again, not reported.
+  Round 7 (the lead, structural): she never asks how a thing went before it has ended by its words: its start (a
+  clear clock time; an evening word or a time she cannot read taken at 21:00; none at noon) plus 2 hours must be
+  behind the line's own ring time, on the later of its row's day and the day its words name ("tonight" said after
+  midnight). A state held for a span ("<a setting> on <a state> until <a time>", decided by shape) gives no thing;
+  a real event beside it in the same row is still read. This errs late, on purpose: an evening word or a number she
+  cannot read is taken as 21:00, and a thing with no known end lasts 2 hours, so a late-afternoon thing said as
+  "tonight" (a 5 pm game) is asked about the next morning, not the same night.
+  A dated thing within 7 days books its own mornings, its day and the morning after, days ahead (round 4); an event
+  today whose morning has passed gets only the evening. At most 8 of her lines are pending at any time, soonest first
+  (iOS keeps 64 pending notifications per app, shared with the person's own reminders). An undated thing (her memory's ongoing kind, like a court
+  case) is asked how it is going 1–2 days after they said it; a one-off (an operation, an exam) never is.
+  With nothing of theirs, nothing of hers rings that morning. Each thing is asked about once, ever; the
+  evening asks how it went today only when it gave no time or its time was at least 2 h before. A thing they have told
+  (one of its words on or after its day, or an outcome like "it went great" first after it) or moved or called off
+  (with a word of it, or "it's off", "they cancelled it", "it got moved" in their first turn after it or up to its day,
+  or a fact her memory holds) is not asked, in either slot (round 5: their later words, their talk turns and the "said"
+  rows of their own words under other keys, settle it: a wish goes when any of them names it with a called-off form; an
+  ask goes when any of them names it on or after its day, or holds a called-off form at all, and so does a pending
+  line, so a called-off word about something else can cost her a line); a thing her memory holds twice (a thread and a fact) is
+  asked once; and a pending line about it goes when they say so. What can still make a line wrong: her memory's own fact
+  (a mis-dated day, a fact drawn from her reply), another person's event her rules read as theirs, a name they wrote in lower
+  case inside the thing (a known person's name is dropped in any case; an unknown one is not caught), a move they made in
+  words they do not catch, the phone's time zone changing between writing and ringing. The gate still checks every line as a
+  backstop (every form passes it, by test). A line is in neither her history nor her memory until it has rung: it goes
+  in when the app comes to the front after its time, when it rings with the app open, on its Reply, or before their next
+  turn (whichever is first). An ask of theirs for space (a closed list: "leave me alone", "I need some space", "don't check
+  on me", "I'll reach out when I'm ready", "give me some time"; not "leave it alone", "give me a minute" or "I'll reach
+  out to my boss when I'm ready"), in any turn, or a fact her memory holds that says it, holds every first word (but the
+  care check-in below, D-452) until they start a conversation of their own (a turn with words at least 1 h after the ask that is not an ask itself). The
+  care hold is lifted only by a turn the full crisis screen read clear; a screen that never ends lifts nothing, and on
+  a phone whose screen file is missing or bad ("phrases only") the hold never lifts (crisis-reach's call: her lines are
+  optional, the screen is not). During the hold her one word is a fixed check-in ("Thinking of you. I'm here whenever
+  you want to talk."), once a flagged episode, at the morning slot at least 8 hours after the flag; it is not sent once
+  the person has talked to her since. A second flag before it rings moves it to the morning slot at least 8 hours after
+  the newest flag: one check-in an episode, never none. A flag the screen gives late is timed by its own turn
+  (crisis-reach), so any later turn of the person's means they talked since: no check-in. The hold reads each turn from
+  the turn door's one hook (PhoneModel `onScreened`, every source): flagged sets it, a clear lifts it (the door says
+  clear only when the model screen is on and read the words in time), unknown lifts nothing, and a late tell after
+  unknown is timed by its turn. Other flags (the Bridge's card, the phrase backstop) still set it and are not counted
+  twice in the device day. Delete All clears the hold. With a Bridge that answered within a day the Mac's scheduler
+  counts and the iPhone books nothing; the one day that can hold more than 2: the phone's lines that rang before the
+  Mac answered again, plus the Mac's own (at most 3 moments a day). Her first evening on a simulator
+  (FirstEveningUITests): not measured; Compile's probe skips it, for it needs the first-evening job's pairing link
+  (Compile 47741648011).
 - **The names list inside the iPhone app:** `given_names.txt` (the given names that file after "call me" when typed
   in lower case) is an AmikaCore package resource. SwiftPM finds it on Linux and in the Mac package tests; whether
   Xcode copies it into Amika.app is shown only by `AmikaPhoneTests/GivenNamesShipTests` running on a Mac (a compile

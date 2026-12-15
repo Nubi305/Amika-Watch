@@ -600,22 +600,6 @@ A Bash Python heredoc editing amika-brain/amika_brain/memory.py was denied: 'Per
 
 <!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L1218 tool","2b5c70e6:L1228 agent","2b5c70e6:L1503 agent"],"by":["claude-code"]} -->
 
-## F-tools-63901 A chained sleep longer than the Bash limit is blocked
-Replaces F-tools-2403.
-
-Replaces F-tools-1605.
-
-Replaces F-tools-17701.
-
-Replaces F-tools-42.
-
-A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
-Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
-Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
-Unsure (self-check): The note says any sleep chained with other…
-
-<!-- librarian {"since":"2026-12-13","evidence":["2b5c70e6:L5505 agent","2b5c70e6:L5564 agent","2b5c70e6:L5783 agent","2b5c70e6:L6466 agent"],"by":["claude-code"]} -->
-
 ## F-tools-97205 Bash tool moves commands past 120 s to background
 Replaces F-tools-39.
 
@@ -788,3 +772,31 @@ Fix: put the entry back in memory/findings/tools.md and sync again. Stage memory
 In a fresh git worktree (librarian.db missing), `sync` rebuilt the db from the markdown, then treated every entry as a hand edit and wrote task events into memory/.records.jsonl: T-007..T-011 reopened, T-004..T-006 moved to held, about 2,800 changed lines, none of them real changes. Rebuilding the db from the markdown should not log task events or count as edits. Flagged to the librarian.
 
 <!-- librarian {"since":"2026-12-04","evidence":["ca86516d:L22026 agent","ca86516d:L22027 tool","ca86516d:L22063 tool","ca86516d:L22070 agent"],"by":["claude-code"]} -->
+
+## F-tools-76 Bridge scorer needs the Bridge venv: system python3 lacks httpx
+Running python3 tools/score_heldout.py (unverified) from amika-watch-bridge/ fails with `ModuleNotFoundError: No module named 'httpx'` (raised from amika-watch-bridge/bridge/crisis.py). Run `.venv/bin/python tools/score_heldout.py` from amika-watch-bridge/ instead; it prints the card and false-card counts.
+
+<!-- librarian {"since":"2026-12-05","evidence":["ca86516d:L23633 tool","ca86516d:L23643 tool","ca86516d:L23645 agent","ca86516d:L23646 tool"],"by":["claude-code"]} -->
+
+## F-tools-2204 A chained sleep longer than the Bash limit is blocked
+Replaces F-tools-63901.
+
+Replaces F-tools-2403.
+
+Replaces F-tools-1605.
+
+Replaces F-tools-17701.
+
+Replaces F-tools-42.
+
+A chained sleep is blocked by the Bash tool. `sleep 400; tail -5 <task output file>` was refused: "Blocked: sleep 400 followed by: tail -5 ... To wait for a condition, use Monitor with an until-loop ... Do not chain shorter sleeps to work around this block." Also `sleep 30` followed by pgrep -fa ... (unverified) was refused with "Blocked: sleep 30 followed by:", so any sleep chained with other commands is blocked, not only long ones. Instead, wait with a background Bash call running an until-loop (until grep -q "ALL PASSED\|FAILED:" <file>; do sleep 5; done, run_in_background: true), or read the output file with Read.
+Unsure (self-check): The note generalizes from one refused `sleep 30` to 'any sleep chained with other commands is blocked', but the transcript shows short chained sleeps running fine: `sleep 15; gh api ...` (L10700), `&& sleep 8; gh api ...` (L10558) and `sleep 2; cd ...` (L10872) all returned normal results. The transcript: "sleep 15; gh api" (L10700, L10558).
+Unsure (self-check): The note says any sleep chained with other commands is blocked, but the transcript only shows a 240 s chained sleep refused (L14762), while `sleep 20; gh api repos/nubi305/amika-watch/actions/runs/47685836803` ran and returned normal results (L14088). The transcript: "Blocked: sleep 240 followed by: tail -2" (L14762, L14088).
+Unsure (self-check): The note says any sleep chained with other……
+
+<!-- librarian {"since":"2026-12-15","evidence":["e16b16d4:L7275 agent","e16b16d4:L7277 tool"],"by":["claude-code"]} -->
+
+## F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's
+A two-dot `git diff` against origin/claude/epic-brown-wgr4lg listed lines that were not this branch's own, so the first pronoun check was wrong. Diff against the merge base instead (90dcb22e2717b0ced841f2c6adbb9b8d64bfedab for HEAD); that also covers uncommitted edits.
+
+<!-- librarian {"since":"2026-12-15","evidence":["e16b16d4:L7539 agent","e16b16d4:L7540 agent","e16b16d4:L7541 tool"],"by":["claude-code"]} -->

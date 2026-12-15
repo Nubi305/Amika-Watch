@@ -8,6 +8,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's (finding, tools, 2026-12-15)
+- F-tools-2204 A chained sleep longer than the Bash limit is blocked (unsure) (finding, tools, 2026-12-15)
 - F-phone-meaning-1600 No meaning vectors are written yet: saveVectors has no caller (finding, phone-meaning, 2026-12-15)
 - F-phone-2600 LockScreenWords exists only on origin/claude/v15-speaks-first (finding, phone, 2026-12-15)
 - F-phone-1600 Keep her memory export carries the facts vec column (finding, phone, 2026-12-15)
@@ -20,14 +22,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-ci-152 Scheduled CI 49441321361 on 90dcb22e red: runner noise in phone-memory's speed test, easy-setup's audits past 600 s (finding, ci, 2026-12-15)
 - F-ci-151 IPA 49594627242 on 2130e1a1: 188.3 MB of 200; the user's install build (finding, ci, 2026-12-15)
 - F-build-1607 IPA size on the lead's run for 2130e1a1 (artifact 16907719211): 188.3 MB (finding, build, 2026-12-15)
-- D-1619 PRIVACY 'Meaning vectors' row: keep 'none are made yet'; rebuild is worded 'would' (decision, 2026-12-15)
-- D-523 Recall-repair check uses a new held-out set written before any rule change (decision, 2026-12-15)
-- D-488 D-49: with Health Context off, a stress check-in never reaches the Bridge (decision, 2026-12-15)
+- D-2239 Lead's ruling on asked follow-ups wiring (decision, 2026-12-15)
 
 ## Every entry
 
 - `STATE.md`: where we left off, goal, next steps, files changed, recent work, open questions, key context.
-- `rules.md`: 24 rules
+- `rules.md`: 25 rules
   - R-001 Free models only
   - R-002 Claim only what was checked
   - R-003 Every change gets passing tests before push
@@ -52,7 +52,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-018 Apple builds run on GitHub's hosted Macs
   - R-019 Amika must work and feel like a real companion, visible to the user
   - R-020 Check branches before continuing or restarting stopped work
-- `decisions.md`: 1064 decisions
+  - R-2201 Comments and docs refer to the person as they/them
+- `decisions.md`: 1071 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1117,6 +1118,13 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-531 first-word ships the now-tail order and the whole-block read-ahead, but not the thread split
   - D-532 Early voice (several deep_done per turn, sentences voiced as written) not shipped
   - D-533 honest-week follow-up scorer change held for the user (D-243)
+  - D-534 Crisis-reach: the new Intel screen only adds cards; the phrase backstop is never overruled
+  - D-2234 Asked follow-ups: delivery rulings from the lead
+  - D-2235 Speaks-first plan: event lines default off
+  - D-2236 Speaks-first asked follow-ups: delivery is built behind an off-by-default switch
+  - D-2237 Asked follow-ups: take-back rule
+  - D-2238 Asked follow-ups: part-of-day and plain check-in mapping (pending lead review)
+  - D-2239 Lead's ruling on asked follow-ups wiring
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1753,7 +1761,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-ci-170 Lead run 47190752670 (8cc58d15): apple-watch green; apple 17 failed / 40 passed
   - F-ci-171 Lead run 47208824525 (252e920d): apple-watch and bridge green; apple 5 failed / 53 passed
   - F-ci-172 art-proof's log filter drops the MOUTH-TRACE lines, so the trace never reaches the log
-- `findings/crisis.md`: 78 findings
+- `findings/crisis.md`: 79 findings
   - F-crisis-02 Intel runner: the crisis screen adds 0 ms p95 to a turn beside gemma3:4b; +144 MB; sets match Linux (run 47481278539)
   - F-crisis-03 crisis-reach: her crisis replies on the branch vs the lead's, same window (runs 47482485367, 47482543823)
   - F-crisis-04 A leftover training loop can run a second copy and halve the speed
@@ -1832,6 +1840,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-crisis-23625 Crisis screen: the extra read for a long turn costs about 45 ms on Linux (unsure)
   - F-crisis-43 Crisis K=10 (27680912) on every blind set, Python port, pair mode
   - F-crisis-44 trust-care crisis replies after the merge (free models, not on the user's Mac)
+  - F-crisis-45 Intel crisis backstop catches few crisis lines on held-out and blind sets
 - `findings/day-care.md`: 3 findings
   - F-day-care-1800 Day care's '?' rule misses questions with no 'you'; greeting-class proposal is with the lead
   - F-day-care-1801 Day care narrow draft 2 on a fresh four-group blind set: counts
@@ -2523,10 +2532,11 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-talk-06 talk-flow round 3 (85a5282c): the blind set did not move, 32 of 40 stops taken; list rounds end here
   - F-talk-2100 Phantom text could not be measured on the macOS runner
   - F-talk-2101 Stop 'in time' check failed on a loaded macOS runner
-- `findings/testing.md`: 3 findings
+- `findings/testing.md`: 4 findings
   - F-testing-48000 Deed-rule replays skip the brain's order of checks, so they miss life-question skips
   - F-testing-01 Moments log test read the clock and timing fields and failed on a chance match
   - F-testing-02 Art tests run in their own venv with pinned packages
+  - F-testing-2200 AmikaCore swift test: one check_all run crashed in MindGovernorLoadTests (unsure)
 - `findings/tests.md`: 51 findings
   - F-tests-1401 Three honesty tests fail by the clock: day_care.repair drops 'Did you eat yet?' on a Saturday evening
   - F-tests-2100 Full AmikaCore suite under load: a 2 s verdict bound missed
@@ -2579,7 +2589,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tests-2201 Swift #require over a throwing call inside a closure does not compile
   - F-tests-03 Bridge tests and contract fixture regeneration in amika-watch-bridge
   - F-tests-04 Delete All timing test fails only under machine load
-- `findings/tools.md`: 137 findings
+- `findings/tools.md`: 139 findings
   - F-tools-01 A foreground sleep chained with a command is blocked
   - F-git-01 The session stop hook refuses to end a turn with unpushed commits
   - F-tools-04 Sandbox network: api.github.com returns 403 and the Swift Docker image cannot be pulled; git clone of GitHub repos works
@@ -2685,7 +2695,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-1915 Re-dumping honesty.json with indent=1 rewrote the whole file; indent=2 keeps the diff to the changed rows
   - F-tools-1916 Bash heredoc edits to amika-brain files can be denied by the auto-mode check (unsure)
   - F-tools-63900 The auto-mode classifier refuses memory.py edits even after the user approved them
-  - F-tools-63901 A chained sleep longer than the Bash limit is blocked (unsure)
   - F-tools-97205 Bash tool moves commands past 120 s to background
   - F-tools-17707 A chained sleep longer than the Bash limit is blocked (unsure)
   - F-tools-23604 check_all.sh hides a failing Swift suite's name
@@ -2717,6 +2726,9 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-tools-73 A worker branch's notes file can hold two entries under one id after a git union merge
   - F-tools-74 context-librarian sync archives an entry when a merge checkout of memory/ is read as a deletion
   - F-tools-75 A fresh git worktree makes the librarian log every entry as a hand edit
+  - F-tools-76 Bridge scorer needs the Bridge venv: system python3 lacks httpx
+  - F-tools-2204 A chained sleep longer than the Bash limit is blocked (unsure)
+  - F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's
 - `findings/ui-audit.md`: 3 findings
   - F-ui-audit-63900 A full-screen cover over Settings did not stop Settings' texts failing the audit
   - F-ui-audit-01 iPhone Dynamic Type audits fail on Form and List rows after the design restyle; the icon theory was wrong
@@ -2762,4 +2774,4 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-watch-08 WatchApprovalUITests.testApprovalCardWalkThrough fails on the lead's first Xcode 26.3 run
   - F-watch-09 Watch streaming reply UI test: main thread froze for 30 s after the first partial text
   - F-watch-10 The Watch UI froze when her reply first wrapped to a second line (not fixed as of 2026-12-03)
-- `ARCHIVE.md`: 139 superseded or retired entries
+- `ARCHIVE.md`: 140 superseded or retired entries

@@ -123,6 +123,63 @@ import Testing
         #expect(await ask(second, ["id": 2, "op": "counts"])["counts"]?["turns"] == 1)
     }
 
+    @Test func speaksFirstWritesHerMorningThroughTheAppsWriter() async throws {
+        let mind = ScriptMind()
+        mind.raw = "[casual_smile]\"Morning. Good luck with your interview today!\""
+        let (c, _) = await channel(mind)
+        _ = await ask(c, ["id": 2, "op": "start", "max_turns": 12])
+        // a morning of hers only with a thing of theirs on the ring's day or the next (phone-eval's round, SHOULD 6)
+        let bare = await ask(c, ["id": 9, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10",
+                                 "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600], "seed": 7])
+        #expect(bare["ran"] == false && bare["reason"] == "no opener" && bare["booked_by"] == "none", "\(bare.line())")
+        _ = await ask(c, ["id": 10, "op": "learn_from", "text": "I have a job interview on Tuesday.", "at": 1_796_673_600])
+        let got = await ask(c, ["id": 3, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10",
+                                "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600], "seed": 7])
+        #expect(got["ok"] == true, "\(got.line())")
+        // round 3: the code's form with their words (seed 7 picks the second form); her mind is never asked
+        #expect(got["ran"] == true && got["gate"] == "pass" && got["booked_by"] == "her", "\(got.line())")
+        #expect(got["booked"] == "Morning. I'm thinking of you and your job interview today.")
+        #expect(got["pick"]?["relation"] == "on_the_day" && got["pick"]?["thing"] == "job interview" && got["pick"]?["asks"] == false)
+        #expect(got["context"]?.string?.contains("2026-12-08") == true && got["prompt"]?.array?.isEmpty == true)
+        #expect(mind.seen.isEmpty)
+        // the evening of its day asks how it went (no time given); two days on, nothing of theirs: no line
+        let evening = await ask(c, ["id": 4, "op": "speaks_first", "kind": "follow_up", "fire_at": "2026-12-08T18:10", "seed": 0])
+        #expect(evening["booked"] == "How did your job interview go today?" && evening["pick"]?["asks"] == true, "\(evening.line())")
+        let none = await ask(c, ["id": 11, "op": "speaks_first", "kind": "follow_up", "fire_at": "2026-12-10T18:10"])
+        #expect(none["ran"] == false && none["reason"] == "no thread" && none["booked_by"] == "none", "\(none.line())")
+        #expect(await ask(c, ["id": 5, "op": "speaks_first", "kind": "evening", "fire_at": "2026-12-08T18:10"])["ok"] == false)
+        // F-rules-01: as the app has it, her lines about their things are off: the plan books nothing
+        let off = await ask(c, ["id": 14, "op": "speaks_first", "kind": "plan", "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600],
+                                "seed": 0])
+        #expect(off["lines"]?.array?.isEmpty == true && off["reason"] == "event lines off", "\(off.line())")
+        // round 4, the closed path opened (event_lines): kind "plan" books in one call the day's morning (a wish), its
+        // evening (an ask) and the morning after, which asks nothing more (one ask per thing, both slots)
+        let plan = await ask(c, ["id": 12, "op": "speaks_first", "kind": "plan", "clock": ["mind": "2026-12-07T20:00:00", "store": 1_796_673_600],
+                                 "seed": 0, "event_lines": true])
+        let lines = plan["lines"]?.array ?? []
+        try #require(lines.count == 3, "\(plan.line())")
+        #expect(lines.map { $0["kind"]?.string ?? "" } == ["morning", "follow_up", "morning"], "\(plan.line())")
+        #expect(lines.map { $0["booked"]?.string ?? "" } == ["Good morning. Thinking of you today, with your job interview.",
+                                                              "How did your job interview go today?", ""], "\(plan.line())")
+        #expect(lines.last?["fire_at"]?.string?.hasPrefix("2026-12-09") == true)
+        // what was asked before (its key): nothing asks again
+        let key = lines[1]["pick"]?["key"]?.string ?? ""
+        let again = await ask(c, ["id": 13, "op": "speaks_first", "kind": "follow_up", "fire_at": "2026-12-08T18:10", "asked": [.string(key)]])
+        #expect(again["booked_by"] == "none" && again["reason"] == "no thread", "\(again.line())")
+        #expect(mind.seen.isEmpty)
+        // the closed morning gate (D-431) passes the forms as the open one does
+        let open = await ask(c, ["id": 7, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10", "seed": 0])
+        let closed = await ask(c, ["id": 8, "op": "speaks_first", "kind": "morning", "fire_at": "2026-12-08T07:10", "closed_morning": true])
+        #expect(closed["gate"] == "pass" && closed["booked"] == open["booked"], "\(closed.line())")
+        #expect(mind.seen.isEmpty)
+        let afterGates = mind.seen.count
+        // the fixed check-in after a flagged turn: booked as is, her mind not run
+        let fixed = await ask(c, ["id": 6, "op": "speaks_first", "kind": "check_in", "fire_at": "2026-12-08T07:10"])
+        #expect(fixed["ok"] == true && fixed["ran"] == true && fixed["booked_by"] == "check_in", "\(fixed.line())")
+        #expect(fixed["booked"] == .string(SpeaksFirstCheckIn.text))
+        #expect(mind.seen.count == afterGates)
+    }
+
     /// The lead's trace of run 47695050887 (dc2361a): each of the six forms her real mind said, through the eval's own
     /// channel. Where her mind answers, deed care takes the form out before any segment is returned; where the app's
     /// route books (the hands), the line is the hands' own, said because they acted, and her mind is not asked.

@@ -37,7 +37,7 @@ struct PhoneTurnRound8Tests {
             .deletingLastPathComponent().deletingLastPathComponent()
         let model = try String(contentsOf: root.appendingPathComponent("AmikaPhone/Models/PhoneModel.swift"), encoding: .utf8)
         let body = String(model[try #require(model.range(of: "func answerOnIPhone(")).lowerBound...])
-        let verdict = try #require(body.range(of: "let verdict = await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)")).lowerBound
+        let verdict = try #require(body.range(of: "let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))")).lowerBound
         // careFirst is decided in PhoneTurnRoute (the eval's turn makes the same decision), after the verdict.
         let care = try #require(body.range(of: "let route = PhoneTurnRoute.of(answerer, handsLine: handsLine")).lowerBound
         #expect(verdict < care)

@@ -128,6 +128,10 @@ def test_facts():
                                    pocket__screen__late="1")))
     assert g["screen_on_talks"] == "p95 22 ms, max 23 ms, late 1 of 20 (after the 2 s wait)"
     assert ddr.facts(ddr.parse(report()))["screen_on_talks"] == "not measured"
+    assert ddr.facts(ddr.parse(report()))["care_hold"] == "not measured"
+    held = report(first__hold_on="1", first__holds_started="2", first__read__flagged="3", first__read__clear="1",
+                  first__read__unread="4", first__check_ins="1")
+    assert ddr.facts(ddr.parse(held))["care_hold"] == "on now; 2 started; readings flagged 3, clear 1, unread 4; check-ins 1"
 
 
 def test_the_screen_sits_next_to_first_sound():

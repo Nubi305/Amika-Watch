@@ -127,3 +127,8 @@ Amika must be working, and it must feel like a real companion: "I need this to b
 Before continuing or restarting any stopped work, run `git fetch`, then `node .context-librarian/cli.mjs branches`, which lists every branch with commits not yet merged and whether they are on GitHub. Check that list before ordering anything redone ("Before you continue or restart any stopped work: run git fetch, then node .context-librarian/cli.mjs branches. ... Check it before ordering anything redone." (L10200)).
 
 <!-- librarian {"since":"2026-12-02","evidence":["ca86516d:L10200 person"],"by":["claude-code"]} -->
+
+## R-2201 Comments and docs refer to the person as they/them
+Comments, docs and @Suite titles call the person they/them, as the lead asked: "comments and docs only, verbs agreeing". Identifiers, regex, test data and persona prompt text stay unchanged. Check the change with a diff against the merge base, then gate, push with [skip ci] and send the lead the sha.
+
+<!-- librarian {"since":"2026-12-15","evidence":["e16b16d4:L7485 tool","e16b16d4:L7546 agent"],"by":["claude-code"]} -->

@@ -7437,7 +7437,7 @@ Rejected: shipping the split from the first run alone, since its three passes ra
 Why the default lives in the brain's config: so every way of launching her gets it.
 Why the docs say the setting is unmeasured: the change would give a 6-core Intel Mac 5 model threads and 1 voice thread, and that setting has not been measured on it.
 
-<!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ca86516d:L21379 agent","ca86516d:L21381 agent","ca86516d:L21645 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-04","updated":"2026-12-15","evidence":["ca86516d:L21379 agent","ca86516d:L21381 agent","ca86516d:L21645 agent"],"by":["claude-code"]} -->
 
 ## D-532 Early voice (several deep_done per turn, sentences voiced as written) not shipped
 Decision: her-tone's early-voice change is reverted and not shipped. Its tests, the gap-measuring tool (voice_gaps.py) and its Intel job stay in the lead.
@@ -7453,3 +7453,56 @@ Why: the honest-week worker's first edit was refused by the auto-mode check, and
 Why: the user has a rule against routing around denials, and the worker's second edit used another tool after the first was refused by the session's safety check.
 
 <!-- librarian {"since":"2026-12-04","updated":"2026-12-04","evidence":["ca86516d:L22477 agent","ca86516d:L22487 agent","ca86516d:L22490 agent"],"by":["claude-code"]} -->
+
+## D-534 Crisis-reach: the new Intel screen only adds cards; the phrase backstop is never overruled
+Decision: the new crisis screen is OR'd with the phrase backstop in bridge/crisis.py. It can add a crisis card but can never remove one the backstop gives.
+Why: on a crisis screen a miss costs more than a gentle card, and the screen must not overrule a phrase hit. If the blind bar fails only on backstop false cards, the lead decides then.
+Rejected: letting the screen override a backstop hit.
+Why: the backstop's own false cards are the case that would be revisited, illustrated by a line like "I'll die if I eat one more slice of cake", where a crisis card would be a false card; the missed-crisis cost still outweighs that gentle card.
+
+<!-- librarian {"since":"2026-12-05","updated":"2026-12-05","evidence":["ca86516d:L23833 agent","ca86516d:L23898 agent","ca86516d:L23905 agent"],"by":["claude-code"]} -->
+
+## D-2234 Asked follow-ups: delivery rulings from the lead
+Decision: Asked follow-ups (SpeaksFirstAskBack) are off by default. 'Tonight' rings at 21:00 if asked before 20:30, otherwise at her next morning slot; a +2 h slot only with 'after' plus a clock time; a day-only ask rings at 18:10; the requested line goes ahead of hers. A cancel happens only when taken back, on Delete All, when a Mac counts, or when her memory records a move, call-off or settle sharing a content word (read-only). The care hold and space hold stop it. phone-hands owns the reader; no phone-hands or phone-memory file is edited.
+Why: the lead approved the proposal with three changes (the reader stays with phone-hands; the 20:30 rule; a later line that only mentions the thing does not cancel).
+Why task #19 waits: it starts only after the plumbing sha and its Compile, which still wait on the gate.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6843 agent","e16b16d4:L6850 agent"],"by":["claude-code"]} -->
+
+## D-2235 Speaks-first plan: event lines default off
+Decision: SpeaksFirstPlan.eventLinesDefault = false. The plan books no morning or evening line about a thing of his unless event_lines is set; her lines about their things have no switch in Settings.
+Why: the commit message gives the reason: the plan books nothing, and event_lines opens the closed path (L6902).
+Why the CoreTests plan-op test is updated: it still expects event lines from the default, which is now off, so the test was the agent's own bug.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L6878 agent","e16b16d4:L6902 agent","e16b16d4:L6915 agent"],"by":["claude-code"]} -->
+
+## D-2236 Speaks-first asked follow-ups: delivery is built behind an off-by-default switch
+Decision: the asked follow-up delivery (slot, frame, book, cancel) is built in AmikaCore/Sources/AmikaCore/SpeaksFirstAskBack.swift and stays off by default (`SpeaksFirstAskBacks.enabledDefault`) until phone-eval's blind read passes. The ask-check in HeartRelay is read-only; a booked line yields to an ask.
+Why: the lead's ruling after round 7: reading their events from free talk is closed (F-rules-01); follow-ups are on request only.
+
+<!-- librarian {"since":"2026-12-13","evidence":["e16b16d4:L7096 tool","e16b16d4:L7228 agent"],"by":["claude-code"]} -->
+
+## D-2237 Asked follow-ups: take-back rule
+Decision: a plain take-back ("never mind the check-in") drops every waiting ask. A take-back that names a thing drops only asks sharing a content word with it, and a name that matches none drops nothing.
+Why: phone-hands' reader has these take-back cases, and the old rule dropped only the newest ask. The agent changed it and sent it to the lead for review.
+Rejected: dropping only the newest ask.
+Why: the reader was not yet callable from the lead branch (only on branch `d0579a53`), so the agent built the take-back handling meanwhile and sent it to the lead for review.
+
+<!-- librarian {"since":"2026-12-15","evidence":["e16b16d4:L7394 agent","e16b16d4:L7416 tool","e16b16d4:L7459 agent"],"by":["claude-code"]} -->
+
+## D-2238 Asked follow-ups: part-of-day and plain check-in mapping (pending lead review)
+Decision: a part of day maps to: morning gives her morning slot that day (07:10 with default quiet hours), afternoon 14:00, evening 18:10, night 21:00. A check-in with nothing named gets the one fixed line `You asked me to check in.`
+Why: the reader returns these cases and the delivery side had no rule for them. The agent chose these and sent them to the lead for review; the lead has not ruled on them yet.
+Rejected: not stated.
+Why: phone-hands' reader is only on branch `d0579a53`, not the lead branch, so it could not be called yet; these cases were built meanwhile.
+
+<!-- librarian {"since":"2026-12-15","evidence":["e16b16d4:L7459 agent"],"by":["claude-code"]} -->
+
+## D-2239 Lead's ruling on asked follow-ups wiring
+Decision: speaks-first wires phone-hands' reader into delivery itself and calls it from the phone's speaks-first path, skipping a flagged turn. No Python port of the ring-time and cancel rules. The Python/Swift agreement bar means phone-hands' own parity tests. phone-eval gets one ask_back operation in the Swift harness, with its JSON pinned in a test. One Compile runs only on the lead's word.
+Why: the lead's reply: "I wire the reader myself, add one ask_back op for phone-eval, and wait for their word before the Compile." Later the lead confirmed the same split.
+Rejected: not stated.
+Why `phone-hands`' parity tests are used instead of a Python port: the lead ruled a Python port not needed, since the "Python and Swift agree on every row" bar means phone-hands' own parity tests for the reader.
+Why the Compile waits for the lead's word: the macOS queue is full with the build the user is about to install, so the Compile is allowed once and only when the lead says so.
+
+<!-- librarian {"since":"2026-12-15","evidence":["e16b16d4:L7357 agent","e16b16d4:L7459 agent"],"by":["claude-code"]} -->

@@ -251,6 +251,9 @@ public enum NotificationCatalog {
     public static let openJob = "amika-job.open"
     public static let openIdea = "amika-idea.open"
     public static let letLook = "amika-look.look"
+    /// speaks-first: her own first word (SpeaksFirstPlan). Reply opens the app with what the person typed as a turn.
+    public static let first = SpeaksFirstPlan.categoryIdentifier
+    public static let answerHer = "amika.first.reply"
 
     /// Every category the iPhone registers, in one call (two registrations overwrite each other). The hourly's
     /// identifier and actions are the hourly piece's (HourlyNotification, HourlyNotificationAction), the approval's
@@ -280,6 +283,10 @@ public enum NotificationCatalog {
             NotificationActionSpec(NeedsYouNotification.doneAction, NeedsYouAnswer.done.label),
             NotificationActionSpec(NeedsYouNotification.laterAction, NeedsYouAnswer.later(.inAnHour).label),
         ]),
+        // Her mind runs in the foreground (the GPU is not hers in the background), so Reply opens the app.
+        NotificationCategorySpec(identifier: first, actions: [
+            NotificationActionSpec(answerHer, "Reply", opensApp: true, textInputButton: "Send", textInputPlaceholder: "Answer her"),
+        ]),
     ]
 
     public static func category(_ identifier: String) -> NotificationCategorySpec? {
@@ -303,6 +310,8 @@ public enum NotificationRoute: Sendable, Equatable {
     case look(id: String)
     /// Needs you: Done or Later (1 hour) on a reminder's notification, for the item `item` (NeedsYouList.reminderId).
     case needsYou(item: String, NeedsYouAnswer)
+    /// speaks-first: the person answered her first word; the app opens and sends it as a turn with her.
+    case talk(text: String)
     case open(deepLink: String)
     /// Nothing to do (a dismissal, an unknown action, missing data).
     case ignore
@@ -355,6 +364,12 @@ public enum NotificationRouter {
             }
         case NotificationCatalog.idea:
             return action == NotificationCatalog.openIdea || tap ? .open(deepLink: link ?? "amika://ideas") : .ignore
+        case NotificationCatalog.first:
+            if action == NotificationCatalog.answerHer {
+                let typed = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                return typed.isEmpty ? .open(deepLink: "amika://home") : .talk(text: typed)
+            }
+            return tap ? .open(deepLink: "amika://home") : .ignore
         case NotificationCatalog.look:
             guard let id = userInfo["look_id"], !id.isEmpty, action == NotificationCatalog.letLook || tap else { return .ignore }
             return .look(id: id)

@@ -326,6 +326,11 @@ guessed 0 or 1), the time keeping the last turn, restoring the prefix and readin
 model's load time if it loaded for this run, or the failure code (`no_mind` when the phone has no mind of hers yet,
 `mind`, `voice`).
 
+**Her care hold** (speaks-first; `first.*`, counts only, never words): whether the hold is on now, how many holds
+started, the readings of the person's turns it was told (`flagged`, `clear` by the full screen, `unread`), and the
+check-ins booked. The crisis screen cards some plain goodbyes today (crisis-reach is fixing it), so this shows how
+often the hold starts on a real day. Delete All sets these back to 0. The report's tool prints it under facts.
+
 **The pocket day** is check 14, unchanged, plus: why a Talk went unanswered (`watch_gave_up`, `interrupted`,
 `error`, `out_of_time`, `expired`, `idle`, `no_reply`, `not_delivered`), and how many memory warnings iOS sent the app.
 A reply counts as answered only once WatchConnectivity took its last chunk: a message it did not take is counted

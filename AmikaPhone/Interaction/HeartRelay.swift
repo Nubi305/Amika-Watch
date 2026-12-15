@@ -1,5 +1,6 @@
 // Written on Linux (docs/DECISIONS.md D-07); compiled by the macOS CI. Device behaviour is not measured.
 import SwiftUI
+import UIKit
 import UserNotifications
 import WatchConnectivity
 import AmikaCore
@@ -40,11 +41,15 @@ enum HeartRelay {
 /// Settings: one toggle per moment (default on). Synced to the Watch and the Bridge with the rest of the settings.
 struct MomentsSettingsSection: View {
     @Bindable var model: PhoneModel
+    /// speaks-first: the notification of her first word says only that she has a word for the person (phone-local).
+    @AppStorage(LockScreenWords.keepOffKey) private var keepWordsOff = false
 
     var body: some View {
         Section {
             Toggle("Morning greeting", isOn: $model.settings.momentMorning)
                 .accessibilityIdentifier("momentMorningToggle")
+            Toggle("Keep her words off the locked screen", isOn: $keepWordsOff)
+                .accessibilityIdentifier("keepWordsOffLockScreenToggle")
             Toggle("Heart check-in", isOn: $model.settings.momentStress)
                 .accessibilityIdentifier("momentStressToggle")
             Toggle("Bedtime wind-down", isOn: $model.settings.momentBedtime)
@@ -52,7 +57,10 @@ struct MomentsSettingsSection: View {
         } header: {
             Text("Moments")
         } footer: {
-            Text(MomentText.limitFooter).foregroundStyle(.amikaText)
+            VStack(alignment: .leading, spacing: AmikaSpacing.s) {
+                Text(MomentText.limitFooter).foregroundStyle(.amikaText)
+                Text(SpeaksFirstPlan.footer).foregroundStyle(.amikaText)  // speaks-first
+            }
         }
     }
 }
@@ -118,5 +126,209 @@ enum BedtimePhone {
             center.add(UNNotificationRequest(identifier: notice.requestIdentifier, content: content, trigger: trigger))
         }
         if let data = try? JSONEncoder().encode(plan.memory) { UserDefaults.standard.set(data, forKey: memoryKey) }
+    }
+}
+
+/// speaks-first (docs/briefs/speaks-first.md): her own first words from this iPhone alone. AmikaCore's SpeaksFirstPlan
+/// says what may be booked (at most 2 a day, never in quiet hours, nothing after a crisis-flagged turn until one the
+/// full screen read clear, a follow-up asked once); SpeaksFirstWriter has her mind write each line (giving way to any
+/// turn of theirs) and its gate pass it; SpeaksFirstBook keeps her booked words, files a line into her history and memory
+/// once it has rung (never before), and forgets them. With a Mac that answered in the last day its scheduler counts
+/// and this books nothing. Her mind runs in the foreground only, so lines are written while the app is open and idle.
+/// Not measured: any of it on a device; how often the app is opened in time.
+@MainActor
+enum SpeaksFirstPhone {
+    /// The notification center as the book uses it.
+    final class Center: SpeaksFirstNotifier, @unchecked Sendable {
+        func removePending(_ ids: [String]) {
+            guard !ids.isEmpty else { return }
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+        }
+        func removeDelivered(_ ids: [String]) {
+            guard !ids.isEmpty else { return }
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids)
+        }
+    }
+
+    nonisolated static let book = SpeaksFirstBook(defaults: UserDefaults.standard, notifier: Center())
+    /// When the Mac last answered (health or a turn): it counts for SpeaksFirstPlan.macWindow after.
+    private static let macAnsweredKey = "amika.speaksFirst.macAnsweredAt"
+    private static var writing = false
+    private static var lastWrite: Date?
+    /// A write at most this often while the app stays open (each one is a turn of her model).
+    private static let writeEvery: TimeInterval = 30 * 60
+    /// The app's model, for Chat (her rung lines go in before their words).
+    private static weak var model: PhoneModel?
+
+    /// A reading of the person's words (PhoneModel's screen, or the Bridge's flag): a flag cancels every pending line
+    /// of hers at once; a clear reading by the full screen lifts the hold; anything else leaves it.
+    /// A backup flag (the Bridge's card, the phrase backstop, a verdict read outside the door): it sets the hold, and
+    /// is not counted (the door's tell counts the turn).
+    static func turnRead(_ reading: SpeaksFirstReading, at date: Date = Date()) {
+        book.turnEnded(reading, at: date, counted: false)
+    }
+
+    private static var doorClock = SpeaksFirstDoorClock()
+
+    /// The turn door's tell (PhoneModel `onScreened`): every person's turn, all six sources, read once (and again
+    /// after unknown). Timed by the turn's first tell (SpeaksFirstDoorClock). The door's verdict as it is: held on
+    /// flagged and unknown, lifted on clear, which the door gives only from the model screen in time (round 32).
+    /// `words`: their words of the turn, as Chat has them; an ask for space (SpeaksFirstSpace's closed list) holds every
+    /// first word, the fixed check-in too, until they speak again. No words (not in Chat): the space hold stays as it is.
+    static func screened(_ turnId: String, _ screened: TurnDoor.Screened, words: String? = nil, now: Date = Date()) {
+        let at = doorClock.time(turnId, now: now)
+        book.turnEnded(SpeaksFirstReading.door(screened), at: at, asksSpace: words.map(SpeaksFirstSpace.asks))
+        if let words { book.heard(words, at: at, calendar: .current) }  // a line about a thing they told or called off goes
+    }
+
+    /// The Mac answered: its scheduler counts again, and the phone's pending lines go (never two counters).
+    static func macAnswered(now: Date = Date()) {
+        UserDefaults.standard.set(now.timeIntervalSince1970, forKey: macAnsweredKey)
+        book.cancelPending(now: now)
+    }
+
+    static func macCounts(model: PhoneModel, now: Date) -> Bool {
+        let at = UserDefaults.standard.object(forKey: macAnsweredKey) as? Double
+        return SpeaksFirstPlan.macCounts(bridgeSet: !model.apiKey.isEmpty, lastAnswered: at.map { Date(timeIntervalSince1970: $0) }, now: now)
+    }
+
+    /// memory-see's Forget of a thing she holds: every line of hers about it goes (pending, on screen, kept words).
+    static func forget(threadKey: String) { book.forget(threadKey: threadKey) }
+
+    #if canImport(MindLlama)
+    /// Her turn files her rung lines before each turn of theirs, whichever path it came by (BrainPhoneTurn.hisTurnBegins).
+    private static func attach(_ turn: BrainPhoneTurn) {
+        guard turn.hisTurnBegins == nil else { return }
+        turn.hisTurnBegins = { session in
+            let filed = book.fileRung(now: Date(), into: session)
+            if !filed.isEmpty { Task { @MainActor in addToChat(filed) } }
+        }
+    }
+    #endif
+
+    /// Her lines that rang, in Chat at their ring time (before their words that came after).
+    private static func addToChat(_ filed: [SpeaksFirstBooking]) {
+        model?.addHerRungLines(filed.map { (id: $0.identifier, text: $0.text, at: $0.fireDate) })
+    }
+
+    /// Her lines that have rung go into her history, her memory and Chat now (the app came to the front, one of them
+    /// was shown with the app open, or they tapped Reply).
+    static func fileRung(model: PhoneModel, now: Date = Date()) async {
+        self.model = model
+        #if canImport(MindLlama)
+        guard let turn = PhoneHerMind.shared.turn else { return }
+        attach(turn)
+        addToChat(await book.fileRung(now: now, turn: turn))
+        #endif
+    }
+
+    /// The Reply on her notification: her line first (it rang), then the person's words as a turn through the turn
+    /// door (`.reply`: the same steps as Send, and its screen tells her care hold); their draft stays.
+    static func reply(_ text: String, model: PhoneModel) async {
+        await fileRung(model: model)
+        _ = await model.turn(text: text, pcm: nil, source: .reply)
+    }
+
+    /// While the app is in front and she is not talking: what the plan allows, written by her mind and booked.
+    static func writeAhead(model: PhoneModel, now: Date = Date()) async {
+        self.model = model
+        guard !ProcessInfo.processInfo.arguments.contains("-AmikaUITest"), !writing else { return }
+        guard UIApplication.shared.applicationState == .active, !model.streaming.isBusy, !model.phoneTurnActive else { return }
+        if let lastWrite, now.timeIntervalSince(lastWrite) < writeEvery { return }
+        #if canImport(MindLlama)
+        PhoneHerMind.shared.prepareIfReady()
+        guard let turn = PhoneHerMind.shared.turn else { return }  // her mind is not here yet: nothing of hers
+        attach(turn)
+        writing = true
+        defer { writing = false }
+        let store = (turn.session.memory as? MemoryStoreBrainMemory)?.store
+        // An ask her memory has since recorded as moved, called off or settled goes silently (read-only).
+        if let threads = try? store?.threads() { book.checkAsks(threads: threads, now: now) }
+        let decision = SpeaksFirstPlan.decide(now: now, calendar: .current, settings: model.settings, ledger: book.ledger,
+                                              thread: store.flatMap { SpeaksFirstWriter.eveningThread($0, now: now, calendar: .current,
+                                                                                                      asked: book.ledger.askedKeys) },
+                                              macCounts: macCounts(model: model, now: now),  // her lines about their things: off in AmikaCore (F-rules-01)
+                                              afterFlag: .checkIn,  // crisis-reach's rule 3: one fixed check-in an episode
+                                              spaceAsked: store.map(SpeaksFirstWriter.askedForSpace) ?? false,
+                                              // round 4: each dated thing of theirs within 7 days books its own mornings
+                                              eventDays: store.map { SpeaksFirstWriter.eventDays($0, now: now, calendar: .current) } ?? [])
+        if decision.cancelPending { book.cancelPending(now: now, keepingCheckIn: true) }
+        book.cancel(decision.cancel, now: now)  // a line an earlier build booked about their things; yields to an ask
+        book.dropAsks(decision.dropAsks, now: now)
+        guard !decision.slots.isEmpty, await PhoneOnboarding.notificationsAllowed(options: [.alert, .sound]) else { return }
+        var gaveWay = false
+        for slot in decision.slots {
+            let written = await SpeaksFirstWriter.write(slot, turn: turn, now: now, calendar: .current, clock: HourClock.preferred(),
+                                                        asked: book.ledger.askedKeys)
+            if written.yielded { gaveWay = true; break }  // they talked: tried again when she is idle
+            // A flag, Delete All or the Mac answering while she wrote: nothing is booked. The check-in is the one line
+            // a hold allows, while it is still due (the person has not talked to her since).
+            let allowed = slot.kind == .checkIn ? book.ledger.checkInDue : !book.ledger.careHold
+            guard allowed, PhoneHerMind.shared.turn === turn, !macCounts(model: model, now: Date()) else { break }
+            if slot.kind == .followUp, written.text == nil, written.pick != nil, let key = slot.thread?.key,
+               book.update({ $0.dropped(threadKey: key, day: HourlyMute.dayKey(now, calendar: .current)) }) {
+                try? store?.markAsked(key: key)  // dropped on two days: given up
+            }
+            guard let text = written.text else { continue }
+            schedule(written.slot, text: text, raw: written.raw, hers: written.hers, now: now,
+                     about: written.pick?.source.text, aboutOn: written.pick?.source.eventOn)
+        }
+        if !gaveWay { lastWrite = now }
+        #endif
+    }
+
+    private static func schedule(_ slot: SpeaksFirstSlot, text: String, raw: String, hers: Bool, now: Date,
+                                 about: String? = nil, aboutOn: String? = nil) {
+        let content = UNMutableNotificationContent()
+        content.title = "Amika"
+        content.body = LockScreenWords.body(text, keepOff: UserDefaults.standard.bool(forKey: LockScreenWords.keepOffKey))
+        content.categoryIdentifier = SpeaksFirstPlan.categoryIdentifier
+        content.threadIdentifier = SpeaksFirstPlan.threadIdentifier
+        content.sound = .default
+        content.interruptionLevel = .active
+        content.userInfo = ["kind": slot.kind.rawValue]
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: slot.fireDate)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+        book.book(SpeaksFirstBooking(identifier: slot.identifier, kind: slot.kind, fireDate: slot.fireDate, hers: hers,
+                                     threadKey: slot.thread?.key, text: text, raw: raw, about: about, aboutOn: aboutOn), now: now)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: slot.identifier, content: content, trigger: trigger)) { @Sendable _ in }
+    }
+
+    /// Her line for today that has rung, for the Morning view (nil: none yet today).
+    static func todaysLine(now: Date = Date(), calendar: Calendar = .current) -> String? {
+        book.ledger.todaysLine(now: now, calendar: calendar)
+    }
+}
+
+/// speaks-first: the Morning on the iPhone with no Mac (AmikaCore MorningLocal, tested): her line for today when one
+/// rang, else the fixed line with the time, and the next event when the person let her read the calendar (read in a
+/// task, never while the view is drawn). Built on the phone, shown at once. With a Bridge set up the Mac's morning is
+/// the Watch's (MomentsWatch). Sleep: not read on the iPhone here (the Watch reads it). Shown in the morning window,
+/// or once her line has rung today.
+struct MorningHomeCard: View {
+    @Bindable var model: PhoneModel
+    @Environment(\.amikaPalette) private var palette
+    @State private var events: [CalendarEvent] = []
+
+    var body: some View {
+        let now = Date()
+        let herLine = SpeaksFirstPhone.todaysLine(now: now)
+        let morning = MomentPolicy.inMorningWindow(MomentConditions(now: now, calendar: .current, settings: model.settings))
+        if model.apiKey.isEmpty, herLine != nil || morning, !ProcessInfo.processInfo.arguments.contains("-AmikaUITest") {
+            AmikaCard {
+                AmikaSectionHeader(title: "Morning", symbol: "sun.max")
+                Text(MorningLocal.text(now: now, calendar: .current, clock: HourClock.preferred(), settings: model.settings,
+                                       herLine: herLine, sleepMinutes: nil, events: events))
+                    .amikaFont(AmikaType.phoneBody)
+                    .foregroundStyle(palette.colors.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("morningHomeText")
+            }
+            .task {
+                let source = EventKitCalendarSource()
+                let start = Date()
+                events = source.access == .granted ? source.events(from: start, to: start.addingTimeInterval(CalendarContext.horizon)) : []
+            }
+        }
     }
 }

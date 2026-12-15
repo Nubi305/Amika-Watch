@@ -135,10 +135,10 @@ owner parts and phone-meaning's ranker plug in here when they are on the lead.
 One switch for every notification and complication: "Keep her words off the locked screen", key
 `LockScreenWords.keepOffKey` (`amika.keepWordsOffLockScreen`, AmikaCore/Sources/AmikaCore/LockScreenWords.swift).
 The toggle itself is speaks-first's, in Settings > Moments (`MomentsSettingsSection`, AmikaPhone/Interaction/HeartRelay.swift,
-id `keepWordsOffLockScreenToggle`), not yet on the lead; needs-you reads the same key.
+id `keepWordsOffLockScreenToggle`); needs-you reads the same key.
 
 An item's text follows the "Keep her words off the locked screen" setting wherever it reaches a notification. That
-setting is speaks-first's `LockScreenWords` (key `amika.keepWordsOffLockScreen`, not merged here yet); NeedsYou reads
+setting is speaks-first's `LockScreenWords` (key `amika.keepWordsOffLockScreen`); NeedsYou reads
 the same key, and joins `LockScreenWords.key` when that branch is merged.
 
 ## Delete All

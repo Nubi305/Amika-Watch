@@ -42,6 +42,16 @@ final class PhoneModel {
     private(set) var digest: DigestResponse?
     private(set) var digestError: String?
     private(set) var chat: [ChatLine] = [] { didSet { wiring.chatChanged(chat) } }
+
+    /// speaks-first: her lines that have rung go into Chat at their ring time, in order, once each (no turnId: the turn
+    /// door never hands one back as a reply).
+    /// `id`: her booking's identifier as the line's turn (no person's turn: the door never takes it for one).
+    func addHerRungLines(_ lines: [(id: String, text: String, at: Date)]) {
+        for line in lines where !chat.contains(where: { $0.fromAmika && $0.text == line.text && $0.at == line.at }) {
+            let i = chat.firstIndex { $0.at > line.at } ?? chat.endIndex
+            chat.insert(ChatLine(fromAmika: true, text: line.text, at: line.at, turnId: line.id), at: i)
+        }
+    }
     /// phone-wiring: what the screens added in docs/SPEC_STATUS.md 2.6 and 2.10 need (Models/PhoneWiring.swift).
     let wiring = PhoneWiring()
     private(set) var lastLook: (text: String, at: Date)?
@@ -71,6 +81,11 @@ final class PhoneModel {
     /// the turn id, where it came from and TurnDoor.Screened (`unknown` when the screen did not finish, never "clear"
     /// without one that ran); after `unknown` only, a second when the screen really ends, flagged or clear
     /// (TurnDoor.Reports: at most two, nothing after flagged or clear).
+    /// Their words of a turn, as Chat has them (speaks-first reads an ask for space from them); nil if not in Chat.
+    func said(_ turnId: String) -> String? {
+        TurnDoor.said(chat, turn: turnId, turnId: \.turnId, hers: \.fromAmika, text: \.text)
+    }
+
     var onScreened: (@MainActor (_ turnId: String, _ source: TurnDoor.Source, _ screened: TurnDoor.Screened) -> Void)?
 
     /// Ways-in's crisis sheet (reviewer round 42-3, AmikaCore CrisisSheetRule): whether the door still holds turn `id`,
@@ -232,6 +247,7 @@ final class PhoneModel {
             bridgeStatus = "Connected (Bridge \(health.version))"
             openAmikaStatus = health.openamika
             if liteSwitch.recordHealth(reachable: true, openamika: health.openamika, now: nowStamp) { liteCameBack() }
+            SpeaksFirstPhone.macAnswered()  // speaks-first: the Mac's scheduler counts again (its first words, not the phone's)
             await refreshPersona()
             bridgeUp = true
             // Amika's art from the PC: download a changed pack in the background (docs/ALIVE.md).
@@ -779,10 +795,14 @@ final class PhoneModel {
         var verdict: CareNotice?
         if settings.crisisCard, let userText, !userText.isEmpty {
             // A Lite or error reply waits at most TurnVerdicts.replyWait for the screen, then the phrase backstop.
-            verdict = await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait)
+            verdict = held(await verdicts.verdict(id, userText, within: TurnVerdicts.replyWait))
             await Self.recordScreenTiming(id, verdicts)  // the Bridge failed or the Mac is away: the phone screened it
         } else if userText?.isEmpty == false, verdicts.timing(id) != nil {
             await Self.recordScreenTiming(id, verdicts)  // screened earlier on this path (liteText): its time is the one
+        }
+        // speaks-first: with the card switched off nothing above screened their words: a phrase flag still holds her first words.
+        if !settings.crisisCard, CrisisBackstop.care(forUserText: userText, cardEnabled: true)?.showsCard == true {
+            SpeaksFirstPhone.turnRead(.flagged)
         }
         // talk-flow: never paired, never a Mac line, on lines the app made only (a model's words are never swapped)
         let reply = NoMacText.shown(reply, original: original, paired: macPaired)
@@ -826,6 +846,7 @@ final class PhoneModel {
         // A turn from before Delete All: none of its reply is shown, booked, said or sent (review round 13, 13-2).
         guard connectivity.isCurrent(id) else { return }
         chat.append(ChatLine(fromAmika: true, text: reply.text, at: Date(), mode: mode, care: reply.care, turnId: id))
+        if reply.care?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged) }  // speaks-first: the Bridge's flag or one made here
         bookReminder(reply.reminder)  // wrist part 4
         lab.talkMark(id, "reply_sent")
         defer { lab.talkRelayed(id) }
@@ -932,7 +953,16 @@ final class PhoneModel {
     @ObservationIgnored var phoneTurnActive = false
     /// Each turn's one crisis verdict (turnVerdict), by turn id, screened off the main actor: a turn the iPhone's
     /// mind passes on to Lite is not screened twice. The newest few only.
-    let verdicts = TurnVerdicts { text in await CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true).screen(text) }
+    /// speaks-first: her care hold reads each turn from the turn door (`onScreened`, wired at launch). Here only a
+    /// backup: a flag, even one that came after its turn timed out, sets the hold at once, uncounted; a clear lifts
+    /// nothing here (only the door's clear, with the screen on). A screen that never ends reports nothing.
+    let verdicts = TurnVerdicts { text in
+        let began = Date()  // crisis-reach: a reading is timed by its turn, not by when a late verdict came
+        let screen = CrisisScreenChoice.screen(PhoneCrisisScreen.shared, cardEnabled: true)
+        let care = await screen.screen(text)
+        if care?.showsCard == true { await SpeaksFirstPhone.turnRead(.flagged, at: began) }
+        return care
+    }
 }
 
 // MARK: - Lite Amika (docs/LITE.md)
@@ -949,6 +979,7 @@ extension PhoneModel {
         guard case .probeHealthFirst(let timeout) = route else { return route }
         let health = try? await client().withTimeout(timeout).health()
         if liteSwitch.recordHealth(reachable: health != nil, openamika: health?.openamika, now: nowStamp) { liteCameBack() }
+        if health != nil { SpeaksFirstPhone.macAnswered() }  // speaks-first: the Mac counts again
         return liteSwitch.route(now: nowStamp, liteCanRun: canRun)
     }
 
@@ -1441,6 +1472,12 @@ extension PhoneModel {
         }
         // Her line and the crisis card beside it (D-31, D-60): StreamRelay.chatLine decides, tested in AmikaCore.
         if let line = relay.chatLine { chat.append(ChatLine(fromAmika: true, text: line.text, at: Date(), care: line.care, turnId: relay.id)) }
+        // speaks-first: a turn the Bridge's screen (or the phrase backstop on their words) flagged holds her first words
+        // too, whatever the card switch says; a Bridge "clear" lifts nothing.
+        let words = relay.userText ?? (relay.transcript.isEmpty ? nil : relay.transcript)
+        if CrisisBackstop.care(forUserText: words, bridge: relay.care?.notice, screened: relay.screened, cardEnabled: true)?.showsCard == true {
+            SpeaksFirstPhone.turnRead(.flagged)
+        }
         if answered { doorMark(relay.id, .kept) }  // the Mac answered it: a plain turn (anything else is a fallback line)
         if answered, case .useBridgeReply(true) = liteSwitch.record(.answered, now: nowStamp) { liteCameBack() }
     }
@@ -1746,7 +1783,7 @@ extension PhoneModel {
         // 38-3b: the turn's own screen on his typed words (made once per turn by screenFirst, so read at once here), so
         // a flag only the model screen gave shows its card on the error line too, not the phrase backstop's alone.
         var turnVerdict: CareNotice?
-        if let text { turnVerdict = await verdicts.verdict(id, text, within: TurnVerdicts.replyWait) }
+        if let text { turnVerdict = held(await verdicts.verdict(id, text, within: TurnVerdicts.replyWait)) }
         guard !gone(id) else { return }  // 36-1: no fallback, Lite turn or error line for a turn Delete All came during
         // Nothing of hers came: Lite Amika answers when it can, else the line says what is wrong.
         switch liteSwitch.record(outcome, now: nowStamp) {
@@ -1766,6 +1803,10 @@ extension PhoneModel {
     private func errorLine(_ message: String, userText: String?, bridgeCare: CareNotice?, screened: CareNotice?,
                            turnId: String) -> ChatLine {
         let care = CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, screened: screened, cardEnabled: settings.crisisCard)
+        // speaks-first: the Bridge failed and the phone did not screen this turn: a flag here holds her first words too.
+        if CrisisBackstop.care(forUserText: userText, bridge: bridgeCare, screened: screened, cardEnabled: true)?.showsCard == true {
+            SpeaksFirstPhone.turnRead(.flagged)
+        }
         return ChatLine(fromAmika: true, text: NoMacText.shown(message, paired: macPaired), at: Date(), care: care, turnId: turnId)
     }
 
@@ -1891,7 +1932,7 @@ extension PhoneModel {
         // note and the card when the Bridge gave none. With the Mac away it is the only one.
         // Bounded as a reply made here waits (fable-review-app round 5): a screen that stalls gives the phrase
         // backstop's verdict after TurnVerdicts.replyWait, and its own is kept for the turn when it comes.
-        let verdict = await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)
+        let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))
         guard !gone(id) else { brain.untimed(id); return true }  // 36-1: Delete All during the screen books nothing
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
@@ -2065,7 +2106,7 @@ extension PhoneModel {
         }
         // Her reply went out: learn later. A card the Bridge's screen gave counts too (fable-review-core C1), and the
         // turn's verdict is read again (fable-review-app round 6): one that came after the first 2 s is never learned from.
-        let lastVerdict = TurnVerdicts.stronger(verdict, await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))
+        let lastVerdict = TurnVerdicts.stronger(verdict, held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait)))
         await Self.recordScreenTiming(id, verdicts)  // again, for a turn that ended without the reply's care step
         guard !gone(id) else { return true }  // 36-1: no learn call, no line, nothing filed after Delete All
         await herMind.replied(herEnding.kept, verdict: shown?.showsCard == true ? shown : lastVerdict)
@@ -2094,11 +2135,20 @@ extension PhoneModel {
     /// Off the main actor (AmikaCore TurnVerdicts, tested on Linux): until the screen's warm-up has read its model, the
     /// first turn's screen reads it.
     func turnVerdict(_ id: String, _ text: String) async -> CareNotice? {
-        await verdicts.verdict(id, text)
+        held(await verdicts.verdict(id, text))  // speaks-first: the screen itself reports its readings to her care hold
+    }
+
+    /// speaks-first: any verdict with a card holds her first words, whoever made it: the screen's (it reports itself,
+    /// late or not, in `verdicts`), and the phrase backstop's when the screen ran past a reply's wait or the words
+    /// were an older turn's read again. A verdict without one changes nothing here: only the full screen lifts it.
+    private func held(_ care: CareNotice?) -> CareNotice? {
+        if care?.showsCard == true { SpeaksFirstPhone.turnRead(.flagged) }
+        return care
     }
 
     /// After every turn: the turns waiting for her brain go to the Mac, and the Mac is timed when it is due.
     fileprivate func phoneBrainAfterTurn() {
+        Task { await SpeaksFirstPhone.writeAhead(model: self) }  // speaks-first: she is idle again (at most every 30 min)
         let macReachable = liteSwitch.mode != .lite
         Task { [weak self] in
             guard let self else { return }
