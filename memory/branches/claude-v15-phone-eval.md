@@ -5393,3 +5393,9 @@ Traced in the rebuilt prompts (sha matched on all). 3 come from a recalled line 
 gv/tells.json (80 tells, 76 gold), shipped GGUF, parity-guard merged F2 head 024f3c05 (tree gv/treeH, classifyH.py, summaryH.json). Python: not-theirs 63 (bar ≤63), gold 58 (≥58); 004282a3 was 64/58. The one row removed is the negated made-up dislike. Swift: not-theirs 54 (≤54), gold 59 (≥59). Filed rows are identical to 004282a3, so the F2 gate is not exercised on Swift. The learn call's raw answers were identical on all trees in 80/80 tells. 0 errors.
 
 <!-- librarian {"since":"2026-12-13","evidence":[],"by":["agent"]} -->
+
+## D-48061 Ask-back reader is tested on a private stranger's set, with bars and a naming convention fixed before the run
+Decision: The ask-back reader (phone-hands commit 41d2e304, Swift HandsReminder.askBack and Python bridge.reminders.ask_back) is tested on a stranger's set of 40 asks, 40 look-alikes, 8 take-backs and 8 take-back look-alikes. The set stays in phone-eval's scratch folder and is not shown to phone-hands or speaks-first. The run happens only after the lead says Compile 49594956441 is green. Bars: asks read at least 32 of 40; look-alikes read at most 2 of 40; the thing string-equal on every read row, where an 'about X' thing counts as equal whether or not 'about' is kept; day and clock exact; take-backs read and take-back look-alikes not read; Swift equal to Python on every row. Cases KNOWN_ISSUES lists as not read are left out of the asks.
+Why: The lead's instruction: 'Do not show it to phone-hands or speaks-first.' The bars and the 'about' convention were fixed before any run so the result cannot be tuned to the set.
+
+<!-- librarian {"since":"2026-12-15","evidence":["8072da25:L17110 tool","8072da25:L17152 agent","8072da25:L17168 agent","8072da25:L17189 agent","8072da25:L17197 agent"],"by":["claude-code"]} -->
