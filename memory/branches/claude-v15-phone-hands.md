@@ -506,13 +506,29 @@ Why fixtures and test vectors are left alone: every test vector and fixture must
 <!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11517 tool"],"by":["claude-code"]} -->
 
 ## D-26844 Round 40 (b): a reply to 'Morning or evening?' books the pending order
-Decision: after the iPhone or the Bridge asks 'Morning or evening? Say the time again with am or pm and I'll set it.', their next turn books the pending order only when that whole turn is a time of day, an am/pm, or the same clock with one, within 2 minutes; a flagged turn books nothing (D-138); a new order in that turn books its own thing and empties the slot; alarms are untouched. Implemented in AmikaCore HandsPartAnswer.swift and bridge/reminders.py with_part, with the same vectors.
-Why: the lead's go on (b) (L11655) after the round 40 (a) measurement showed 0 of 30 replies booked on both the iPhone and the Bridge (L11616, L11634).
+Decision: after the iPhone or the Bridge asks 'Morning or evening? Say the time again with am or pm and I'll set it.', their next turn books the pending order only when that whole turn is a time of day, an am/pm, or the same clock with one, within 2 minutes; a flagged turn books nothing (D-138) and empties the slot; a new order in that turn books its own thing and empties the slot; alarms are untouched. The pending order is held in memory only (HandsSlot, kind part, with dayFrom taken from the order turn's clock) and is never written to disk. Implemented in AmikaCore HandsPartAnswer.swift and bridge/reminders.py with_part, with the same parity vectors (715 parts rows).
+Why: the lead's go on (b) (L11655) after the round 40 (a) measurement showed 0 of 30 replies booked on both the iPhone and the Bridge (L11616, L11634). The lead's three fixes (L11992): a flagged turn empties the slot; the day is read by the order turn's clock; a test that the pending order never leaves memory.
 Rejected: counting a look-alike as booked when it is a new order in the answer turn (the lead's ruling: that books its own thing, as today).
 
-<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11616 tool","812182fb:L11634 tool","812182fb:L11638 agent","812182fb:L11655 tool","812182fb:L11706 tool","812182fb:L11717 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["812182fb:L11634 tool","812182fb:L11638 agent","812182fb:L11655 tool","812182fb:L11706 tool","812182fb:L11717 tool","812182fb:L11992 tool","812182fb:L12047 agent","812182fb:L12062 agent","812182fb:L12169 agent","812182fb:L11957 agent"],"by":["claude-code"]} -->
 
 ## F-build-26804 Python re rejects a regex that reuses a named group in alternation
 Tried: a combined Python regex in bridge/reminders.py that reused the named groups hour and minute in several alternatives failed with `re.PatternError: redefinition of group name 'hour' as group 4; was group 1 at position 594`. Worked: the clock is matched by one unnamed pattern, and a separate matcher (_PART_CLOCK_SAID) reads the digits.
 
 <!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11683 tool","812182fb:L11692 tool","812182fb:L11696 agent"],"by":["claude-code"]} -->
+
+## D-26845 Round 40 (b): the day words of the pending order are read by the order turn's clock
+Decision: HandsSlot keeps dayFrom, the time the order was said, and the answer's 'tomorrow' or 'on Friday' is read against it (reminders.answer day_from; HandsClock dayFrom on the iPhone). Her reply line still counts days from the answer turn's time.
+Why: the lead's ruling 3 (L11992): an order at 23:59 with 'tomorrow at 7' answered 'evening' at 00:01 must book the day after the order turn's date, not the answer's day.
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11992 tool","812182fb:L12053 agent","812182fb:L12058 tool"],"by":["claude-code"]} -->
+
+## F-tests-26805 Source-reading tests pin the shape of the slot and of PhoneHands' Hands.reply line
+After round 40 (b), two source-reading tests failed: HandsSlotTests theSlotHoldsNoWords (HandsSlotTests.swift:146, the slot's field list now has dayFrom) and RouteMirrorTests theAppTakesTheSameStepsInTheSameOrder (at Tests/AmikaPhoneTurnTests/RouteMirrorTests.swift:237, the exact PhoneHands Hands.reply(to: said, intent: intent ... clock: HandsClock(now: Date(), timeZone: .current) line). Fixed by adding dayFrom to the field list, to the Hands.reply line and to the mirror's call list. Any edit to those lines fails these tests until they are updated too.
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L12135 tool","812182fb:L12142 agent","812182fb:L12147 tool","812182fb:L12164 tool"],"by":["claude-code"]} -->
+
+## F-hands-26805 Pending-reminder slot now holds one turn after 'Morning or evening?' (pending lead ruling)
+Round 40 (b) in phone-hands (pushed to claude/v15-phone-hands as 75be0b65, 2026-12-15): after Amika asks 'Morning or evening?', the answer on the next turn books the pending reminder. The slot now holds the pending reminder for one turn, which loosens an earlier rule that the slot never holds the person's words. The words of that earlier rule are not in this transcript, and no rule in the notes holds it. Clearing the slot or Delete All still empties it. The assistant sent the lead the sha and counts and asked for a ruling on this point; the ruling was pending at the last line. Round 40 (c) waits for the lead to accept this. Not measured yet: phone-eval's stranger set (bar at least 27 of 30) and the Mac build (Compile); the lead runs both.
+
+<!-- librarian {"since":"2026-12-15","evidence":["812182fb:L11969 agent"],"by":["claude-code"]} -->

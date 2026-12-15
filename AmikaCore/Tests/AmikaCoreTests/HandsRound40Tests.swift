@@ -43,7 +43,9 @@ struct HandsRound40Tests {
             slot.forget(keep: care == nil)
             return nil
         }
-        return reply
+        var said = reply
+        said.text = slot.line(reply.text)
+        return said
     }
 
     static func booked(_ reply: HandsReply?) -> HandsBooking? {
@@ -182,6 +184,70 @@ struct HandsRound40Tests {
         #expect(readers.isEmpty, "\(readers)")
         slot.forget()
         #expect(slot.asked == nil)
+    }
+
+    static let cat = "remind me on Saturday at 7 to feed the cat"
+
+    /// The lead's classes on the stranger set, through the slot as the iPhone takes them (rows made up: D-450).
+    @Test func theLeadsClassesBookTheirTime() throws {
+        let rows: [(String, String)] = [
+            ("8pm", "2026-12-05 20:00"), ("7:30pm", "2026-12-05 19:30"), ("quarter past 7 in the evening", "2026-12-05 19:15"),
+            ("half past six in the morning", "2026-12-05 06:30"), ("twenty to eight pm", "2026-12-05 19:40"),
+            ("evening, once I'm off work", "2026-12-05 19:00"), ("morning please, before I leave", "2026-12-05 07:00"),
+            ("evning", "2026-12-05 19:00"), ("mornig", "2026-12-05 07:00"), ("sorry, evening", "2026-12-05 19:00"),
+            ("evening pls", "2026-12-05 19:00"), ("Evening. 7pm.", "2026-12-05 19:00"),
+        ]
+        for (said, want) in rows {
+            var slot = HandsSlot()
+            #expect(Self.take(&slot, Self.cat, at: Self.now)?.text == HandsReminder.morningOrEvening)
+            let reply = Self.take(&slot, said, at: Self.now.addingTimeInterval(30))
+            let b = try #require(Self.booked(reply), "\(said)")
+            #expect(Self.wall(b) == want, "\(said)")
+            #expect(reply?.text.contains("Saturday") == true, "\(said): \(reply?.text ?? "-")")
+        }
+        for said in ["8", "evening, 8", "Evening. 7am.", "evening, but not tomorrow", "light"] {
+            var slot = HandsSlot()
+            _ = Self.take(&slot, Self.cat, at: Self.now)
+            #expect(Self.booked(Self.take(&slot, said, at: Self.now.addingTimeInterval(30))) == nil, "\(said)")
+        }
+    }
+
+    /// The lead's ruling: a part of the day or a clock that does not parse gets ONE fixed re-ask, and the slot one more
+    /// turn; never twice, never on a flagged turn, never on a look-alike with neither.
+    @Test func aTurnThatDoesNotParseIsAskedOnceMore() throws {
+        var slot = HandsSlot()
+        _ = Self.take(&slot, Self.cat, at: Self.now)
+        let again = Self.take(&slot, "evening, but not tomorrow", at: Self.now.addingTimeInterval(20))
+        #expect(again?.text == HandsReminder.partAgain && again?.actions.isEmpty == true)
+        #expect(slot.asked?.kind == .part && slot.asked?.askedAgain == true)
+        let b = try #require(Self.booked(Self.take(&slot, "evening", at: Self.now.addingTimeInterval(40))))
+        #expect(Self.wall(b) == "2026-12-05 19:00")
+
+        var twice = HandsSlot()
+        _ = Self.take(&twice, Self.cat, at: Self.now)
+        #expect(Self.take(&twice, "8", at: Self.now.addingTimeInterval(20))?.text == HandsReminder.partAgain)
+        #expect(Self.take(&twice, "9", at: Self.now.addingTimeInterval(40)) == nil)
+        #expect(twice.asked == nil)
+        #expect(Self.booked(Self.take(&twice, "evening", at: Self.now.addingTimeInterval(60))) == nil)
+
+        let crisis = StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["user"])
+        var flagged = HandsSlot()
+        _ = Self.take(&flagged, Self.cat, at: Self.now)
+        #expect(Self.take(&flagged, "8", at: Self.now.addingTimeInterval(20), care: crisis) == nil)
+        #expect(flagged.asked == nil && !flagged.partAgain)
+        #expect(Self.booked(Self.take(&flagged, "evening", at: Self.now.addingTimeInterval(40))) == nil)
+
+        for said in ["what's the weather like?", "never mind", "thanks", "I have 2 kids", "evening, when I want to die"] {
+            var look = HandsSlot()
+            _ = Self.take(&look, Self.cat, at: Self.now)
+            #expect(Self.take(&look, said, at: Self.now.addingTimeInterval(20))?.text != HandsReminder.partAgain, "\(said)")
+            #expect(look.asked == nil, "\(said)")
+        }
+
+        var order = HandsSlot()
+        _ = Self.take(&order, Self.cat, at: Self.now)
+        let own = try #require(Self.booked(Self.take(&order, "remind me at 8pm to stretch", at: Self.now.addingTimeInterval(20))))
+        #expect(own.text == "stretch" && order.asked == nil)
     }
 
     /// One turn and 2 minutes, as the slot for a bare order.

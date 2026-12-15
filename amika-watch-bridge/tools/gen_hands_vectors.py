@@ -263,6 +263,14 @@ PART_ORDERS = sorted({r["first"] for r in PART_SET["answers"] + PART_SET["look_a
 PART_SAID = sorted({r["answer"] for r in PART_SET["answers"] + PART_SET["look_alikes"]}) + [
     "8pm", "8 pm", "7:30pm", "6 30 pm", "7pm and 8pm", "am or pm", "not the morning", "the 7pm one", "evening, 8",
     "six in the morning", "seven thirty pm", "at 7 pm", "6:05 pm", "Evening!", "tonight", "in the afternoon", "",
+    # Round 40, the lead's classes (made up): a reason clause, another full clock, a typo, an apology or "pls", "part. clock".
+    "evening, once I'm off work", "morning please, before I leave", "evening, after work", "evening, but not tomorrow",
+    "evening, when I get home at 6", "evening, so actually never mind", "evening, because I don't care",
+    "quarter past 7 in the evening", "half past six in the morning", "twenty to eight pm", "6 45 pm", "eight in the evening",
+    "make it 9am", "19pm", "8:30", "8", "eight", "evning", "mornig", "eveninng", "afternon", "light", "nightt",
+    "sorry, evening", "evening pls", "oops, morning", "evening thx", "Evening. 7pm.", "Evening. 7am.", "evening. 7",
+    "morning, 7pm", "um 7", "at 9 maybe", "not the morning", "7:30", "no, evening I said, the other one",
+    "what's the weather like?", "never mind", "thanks", "I have 2 kids", "cancel that",
 ]
 
 
@@ -312,7 +320,9 @@ def vectors() -> dict:
         "calendar": [calendar_vector(*c) for c in CALENDAR],
         "ask_back_cannot": reminders.ASK_BACK_CANNOT,
         "ask_backs": [ask_back_vector(t, now, zone) for now, zone in CLOCKS for t in ASK_BACKS],
-        "parts": [{"order": o, "said": t, "completed": reminders.with_part(o, t)} for o in PART_ORDERS for t in PART_SAID],
+        "part_again": reminders.PART_AGAIN,
+        "parts": [{"order": o, "said": t, "completed": reminders.with_part(o, t), "asks_again": reminders.part_asks_again(t)}
+                  for o in PART_ORDERS for t in PART_SAID],
         "part_days": [part_day_vector(o, t, a, n, z) for a, n, z in PART_DAY_CLOCKS for o in PART_DAY_ORDERS
                       for t in PART_DAY_SAID],
         "ask_back_taken": [{"text": t, "taken": (g := reminders.ask_back_taken_back(t)) is not None,

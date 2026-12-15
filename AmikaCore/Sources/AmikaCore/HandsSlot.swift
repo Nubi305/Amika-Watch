@@ -60,6 +60,9 @@ public struct HandsSlot: Sendable, Equatable {
     /// Round 40: this turn was their answer to "Morning or evening?" and completed the order: when that order was said,
     /// for the reminder's day words (HandsClock.dayFrom). nil on every other turn.
     public private(set) var dayFrom: Date?
+    /// Round 40: this turn carried a part of the day or a clock but did not complete the order: she asks once more
+    /// (HandsReminder.partAgain, through `line`). false on every other turn.
+    public private(set) var partAgain = false
 
     public init() {}
 
@@ -75,6 +78,7 @@ public struct HandsSlot: Sendable, Equatable {
         answered = nil
         notPicked = nil
         dayFrom = nil
+        partAgain = false
         if let waiting, let cancel = Self.cancels(waiting.kind) {
             let intent = Hands.intent(said)
             if !HandsCancelParse.isQuestion(said), intent == nil || intent == cancel {
@@ -88,10 +92,22 @@ public struct HandsSlot: Sendable, Equatable {
             return intent.map { ($0, said, nil) }
         }
         // Round 40: their answer to "Morning or evening?": only a whole time of day or am/pm completes the order.
-        if let waiting, waiting.kind == .part, let pending = waiting.order,
-           let order = HandsReminder.withPart(order: pending, said: said), Hands.intent(order) == .reminder {
-            dayFrom = waiting.at
-            return (.reminder, order, nil)
+        if let waiting, waiting.kind == .part, let pending = waiting.order {
+            if let order = HandsReminder.withPart(order: pending, said: said), Hands.intent(order) == .reminder {
+                dayFrom = waiting.at
+                return (.reminder, order, nil)
+            }
+            // The lead's ruling: a turn with a part of the day or a clock that does not parse gets ONE fixed re-ask
+            // and the slot one more turn (timed from her first question); a new order goes its own way; never twice.
+            // Hands.reply vets it as any turn: a flagged one gets nothing and empties the slot (forget).
+            if !waiting.askedAgain, Hands.intent(said) == nil, HandsReminder.partAsksAgain(said) {
+                var again = waiting
+                again.askedAgain = true
+                asked = again
+                partAgain = true
+                dayFrom = waiting.at
+                return (.reminder, pending, nil)
+            }
         }
         if let waiting, let order = Self.answer(said, to: waiting.kind), let intent = Hands.intent(order) {
             return (intent, order, nil)
@@ -164,11 +180,17 @@ public struct HandsSlot: Sendable, Equatable {
         asked = nil
         answered = nil
         dayFrom = nil
+        partAgain = false
         begun = 0
         if let last {
             notPicked = Self.booked(last.kind)
             if keep { self.keep(last) }
         }
+    }
+
+    /// Her line for this turn: round 40's re-ask in place of the pending order's "Morning or evening?".
+    public func line(_ text: String) -> String {
+        partAgain && text == HandsReminder.morningOrEvening ? HandsReminder.partAgain : text
     }
 
     /// Round 26: keep the question she asked for one more turn, timed from her first question, once only.
@@ -195,6 +217,7 @@ public struct HandsSlot: Sendable, Equatable {
         answered = nil
         notPicked = nil
         dayFrom = nil
+        partAgain = false
         guard asked != nil else { return }
         if begun >= 1 { forget() } else { begun += 1 }
     }

@@ -85,7 +85,8 @@ public struct RouteMirror: Sendable, Equatable {
                                 ledger: ledger, calendar: calendar,
                                 id: "hands-\(Int(t * 1000))", among: among)
                 }
-                if let reply = decided {
+                if var reply = decided {
+                    reply.text = slot.line(reply.text)  // PhoneHands.line: round 40's re-ask
                     var booked: [HandsBooking] = []
                     var cancelled: [HandsBooking] = []
                     for action in reply.actions {

@@ -104,6 +104,7 @@ struct HandsParityTests {
         var ask_backs: [AskBack]
         var ask_back_taken: [AskTaken]
         var parts: [Part]
+        var part_again: String
         var part_days: [PartDay]
     }
     struct PartDay: Decodable {
@@ -120,6 +121,7 @@ struct HandsParityTests {
         var order: String
         var said: String
         var completed: String?
+        var asks_again: Bool
     }
 
     static func vectors() throws -> Vectors {
@@ -202,12 +204,16 @@ struct HandsParityTests {
     @Test func everyPartVectorMatchesThePython() throws {
         let v = try Self.vectors()
         #expect(v.parts.count >= 400)
+        #expect(v.part_again == HandsReminder.partAgain)
+        #expect(v.parts.contains { $0.asks_again } && v.parts.contains { !$0.asks_again })
         #expect(v.parts.contains { $0.completed != nil } && v.parts.contains { $0.completed == nil })
         var matched = 0
         for p in v.parts {
             let got = HandsReminder.withPart(order: p.order, said: p.said)
+            let again = HandsReminder.partAsksAgain(p.said)
             #expect(got == p.completed, "\(p.order) / \(p.said)")
-            if got == p.completed { matched += 1 }
+            #expect(again == p.asks_again, "asks again: \(p.said)")
+            if got == p.completed && again == p.asks_again { matched += 1 }
         }
         #expect(matched == v.parts.count, "parity \(matched) of \(v.parts.count)")
     }

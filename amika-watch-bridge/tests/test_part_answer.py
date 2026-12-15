@@ -42,9 +42,63 @@ def test_a_look_alike_completes_nothing(row):
     assert reminders.with_part(row["first"], row["answer"]) is None
 
 
-@pytest.mark.parametrize("said", ["8pm", "8 pm", "7:30pm", "evening, 8", "7pm and 8pm", "am or pm", "the 7pm one", ""])
-def test_another_clock_or_both_parts_completes_nothing(said):
-    assert reminders.with_part("remind me on Saturday at 7 to feed the cat", said) is None
+CAT = "remind me on Saturday at 7 to feed the cat"
+
+
+@pytest.mark.parametrize("said", ["8", "eight", "evening, 8", "7pm and 8pm", "am or pm", "the 7pm one", "",
+                                  "Evening. 7am.", "morning, 7pm", "19pm", "8:30"])
+def test_a_bare_other_number_or_both_parts_completes_nothing(said):
+    assert reminders.with_part(CAT, said) is None
+
+
+# The lead's classes on the stranger set (the rows here are made up, a tune set only: D-450).
+@pytest.mark.parametrize("said,want", [
+    # B: a full clock with am/pm books that clock on the pending day.
+    ("8pm", "at 8pm"), ("8 pm", "at 8pm"), ("7:30pm", "at 7:30pm"), ("quarter past 7 in the evening", "at 7:15pm"),
+    ("half past six in the morning", "at 6:30am"), ("twenty to eight pm", "at 7:40pm"), ("6 45 pm", "at 6:45pm"),
+    ("eight in the evening", "at 8pm"), ("make it 9am", "at 9am"),
+    # A: a part word and a closed reason clause.
+    ("evening, once I'm off work", "at 7pm"), ("morning please, before I leave", "at 7am"),
+    ("evening, after work", "at 7pm"), ("the morning, because I'm out later", "at 7am"),
+    # C: a typo of a part word.
+    ("evning", "at 7pm"), ("mornig", "at 7am"), ("eveninng", "at 7pm"), ("afternon", "at 7pm"),
+    # D: an apology or an abbreviated please.
+    ("sorry, evening", "at 7pm"), ("evening pls", "at 7pm"), ("oops, morning", "at 7am"), ("evening thx", "at 7pm"),
+    # E: the part, a full stop, the clock.
+    ("Evening. 7pm.", "at 7pm"), ("Morning. 7am", "at 7am"), ("evening. 7", "at 7pm"),
+])
+def test_the_leads_classes_book(said, want):
+    assert reminders.with_part(CAT, said) == f"remind me on Saturday {want} to feed the cat"
+
+
+@pytest.mark.parametrize("said", [
+    "evening, but not tomorrow", "evening, once I've cancelled the other one", "evening, when I get home at 6",
+    "evening, before tomorrow", "evening, so actually never mind", "evening, when I want to die",
+    "evening, because I don't care", "evening, once morning comes", "evening, and also call mum",
+    "light", "eight", "nightt",
+])
+def test_a_clause_that_carries_more_or_a_near_word_completes_nothing(said):
+    assert reminders.with_part(CAT, said) is None
+
+
+@pytest.mark.parametrize("said", ["evening, but not tomorrow", "8", "um 7", "evening, when I get home at 6",
+                                  "at 9 maybe", "not the morning", "7:30", "no, evening I said, the other one"])
+def test_a_turn_with_a_part_or_a_clock_that_does_not_parse_is_asked_again(said):
+    assert reminders.with_part(CAT, said) is None
+    assert reminders.part_asks_again(said)
+
+
+@pytest.mark.parametrize("said", ["what's the weather like?", "never mind", "thanks", "I have 2 kids", "ok",
+                                  "cancel that", "remind me to call mum", "I want to die", "how was your morning?",
+                                  "is it evening there yet", "I feel like nothing matters at night anymore",
+                                  "the evening was so long and I could not sleep at all"])
+def test_a_look_alike_with_no_part_or_clock_is_not_asked_again(said):
+    assert not reminders.part_asks_again(said)
+
+
+def test_the_backstop_is_never_asked_again():
+    assert not reminders.part_asks_again("evening, when I want to die")
+    assert not reminders.part_asks_again("I want to kill myself tonight")
 
 
 def test_no_bare_six_or_seven_completes_nothing():

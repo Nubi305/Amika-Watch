@@ -230,6 +230,7 @@ import Testing
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current, dayFrom: slot.dayFrom), ledger: ledger,",
                          "calendar: calendar, bridge: care, id: id, among: among)",
                          "guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",
+                         "reply.text = slot.line(reply.text)",
                          "if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }",
                          "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }"]
         at = hands.startIndex
@@ -245,7 +246,7 @@ import Testing
         for call in ["slot.began()", "after.began()", "after.reply(to: text, clock: clock)",
                      "after.after(reply, booked: booked, cancelled: cancelled, now: now)", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))", "TurnAnswerer.decide(",
                      "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway)",
-                     "Hands.reply(to: said, intent: intent", "dayFrom: slot.dayFrom", "among: among)",
+                     "Hands.reply(to: said, intent: intent", "dayFrom: slot.dayFrom", "if var reply = decided {", "reply.text = slot.line(reply.text)", "among: among)",
                      "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }",
                      "PhoneTurnRoute.of(answerer, handsLine: handsLine"] {
             #expect(mirror.contains(call), "\(call)")

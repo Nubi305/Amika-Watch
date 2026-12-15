@@ -419,32 +419,118 @@ _UNCLEAR = datetime(1970, 1, 1, tzinfo=dt_timezone.utc)
 _PART_SAID = re.compile(r"\b(?:morning|afternoon|evening|night|tonight)\b", re.I)
 
 
-# Round 40: his next turn after "Morning or evening?", read whole (closed grammar, D-434): only a time of day, an
-# am/pm, or the same clock with one. `with_part` gives the order completed with it; None for anything else.
-_PART_OPEN = r"(?:(?:oh|um|uh|ah|well|so|ok|okay|yeah|yes|sorry|right|make it|i mean|i said)\b[\s,.!]*)*"
-_PART_TAIL = r"(?:[\s,.!]*(?:please|thanks|thank you|i mean|then|yes|yeah|ok|okay)\b)*[\s,.!?]*"
-_PART_DAY = r"(?:(?:the\s+)?(?:morning|evening|night|afternoon)(?:\s+one)?)"
+# Round 40: their next turn after "Morning or evening?", read whole (closed grammar, D-434): a time of day, an am/pm,
+# or a clock with one, between closed openers and tails (D-431) and at most one closed reason clause ("evening, once
+# I'm off work"). `with_part` gives the order completed with it; None for anything else. The lead's rulings on the
+# stranger set: a typo of a part word (edit distance 1, words of 5+ letters, part words only) reads as it; a full clock
+# with am/pm that differs from the pending one books that clock on the pending day (their latest explicit time wins);
+# a bare number that differs books nothing; "Evening. 7pm." books when the two agree.
+PART_AGAIN = "I haven't set it yet. Morning or evening?"
+_PART_TARGETS = ("morning", "evening", "afternoon", "tonight")
+_PART_HOURS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+               "ten": 10, "eleven": 11, "twelve": 12}
+_PART_HW = r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+_PART_MINUTES = {"oh five": 5, "ten": 10, "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40, "forty five": 45,
+                 "fifty": 50}
+_PART_RELATIVE = {"five": 5, "ten": 10, "quarter": 15, "twenty": 20, "twenty five": 25, "half": 30}
+_PART_WORD_RE = re.compile(r"\b[a-z]{5,}\b")
+_PART_ONE = re.compile(r"\b(morning|evening|night|afternoon)\s+one\b")
+_PART_REL = re.compile(r"\b(?:a\s+)?(quarter|half|five|ten|twenty(?:[- ]five)?)\s+(past|after|to|till)\s+(\d{1,2}|"
+                       + _PART_HW + r")\b")
+_PART_HOUR_MIN = re.compile(r"\b(" + _PART_HW + r")\s+(oh\s+five|forty[- ]five|fifteen|thirty|twenty|forty|fifty|ten)\b")
+_PART_HOUR_WORD = re.compile(r"\b(" + _PART_HW + r")\b")
+_PART_SPACED = re.compile(r"\b(\d{1,2})[.\s]([0-5]\d)\b")
+_PART_OPEN = (r"(?:(?:oh|um|uh|ah|well|so|ok|okay|yeah|yes|sorry|oops|apologies|my bad|right|make it|let's say"
+              r"|lets say|i mean|i said)\b[\s,.!]*)*")
+_PART_TAIL = (r"(?:[\s,.!]*(?:please|pls|plz|thanks|thank you|thx|ty|cheers|sorry|i mean|then|yes|yeah|ok|okay)"
+              r"(?![a-z']))*")
+_PART_CLAUSE = (r"(?:[\s,.;-]+(?:once|when|after|before|as soon as|since|because|'cause|cause|so|while)\s+"
+                r"[a-z']+(?:\s+[a-z']+){0,7})")
+_PART_DAY = r"(?:(?:the\s+)?(?:morning|evening|night|afternoon))"
 _PART_IN = r"(?:in\s+the\s+(?:morning|evening|afternoon)|at\s+night|tonight)"
 _PART_AMPM = r"(?:a\.?m\.?|p\.?m\.?)"
-_PART_CLOCK = r"(?:at\s+)?(?:\d{1,2}|six|seven)(?:[:.][0-5]\d|\s+thirty)?"
-_PART_CLOCK_SAID = re.compile(r"(?<![\w:.])(\d{1,2}|six|seven)(?:[:.]([0-5]\d)|\s+(thirty))?(?![\d:.])", re.I)
+_PART_CLOCK = r"(?:at\s+)?\d{1,2}(?::[0-5]\d)?"
+_PART_ATTACHED = _PART_CLOCK + r"\s*(?:o'?clock\s*)?(?:" + _PART_AMPM + r"|" + _PART_IN + r")"
+_PART_SEP = r"[\s,.;:!-]+"
 _PART_ANSWER = re.compile(
-    r"^[\s,.!]*" + _PART_OPEN + r"(?:" + _PART_AMPM + r"|" + _PART_DAY + r"|" + _PART_IN
-    + r"|" + _PART_CLOCK + r"\s*(?:" + _PART_AMPM + r"|(?:o'?clock\s+)?" + _PART_IN + r")"
-    + r"|(?:" + _PART_DAY + r"|" + _PART_IN + r")[\s,]+" + _PART_CLOCK + r")" + _PART_TAIL + r"$", re.I)
-_PART_AM = re.compile(r"(?<![a-z])(?:a\.?m\b\.?|morning)", re.I)
-_PART_PM = re.compile(r"(?<![a-z])(?:p\.?m\b\.?|evening|night|afternoon|tonight)", re.I)
-_PART_HOUR = {"six": 6, "seven": 7}
+    r"^[\s,.!]*" + _PART_OPEN + r"(?:" + _PART_AMPM + r"|" + _PART_DAY + r"|" + _PART_IN + r"|" + _PART_ATTACHED
+    + r"|(?:" + _PART_DAY + r"|" + _PART_IN + r")" + _PART_SEP + _PART_CLOCK + r"(?:\s*(?:o'?clock\s*)?" + _PART_AMPM + r")?"
+    + r"|" + _PART_ATTACHED + _PART_SEP + r"(?:" + _PART_DAY + r"|" + _PART_IN + r"))"
+    + _PART_TAIL + r"(" + _PART_CLAUSE + _PART_TAIL + r")?[\s,.!?]*$")
+_PART_CLOCK_SAID = re.compile(r"(?<![\d:])(\d{1,2})(?::([0-5]\d))?(?![\d:])")
+_PART_ATTACHED_SAID = re.compile(r"\d(?::[0-5]\d)?\s*(?:o'?clock\s*)?(?:" + _PART_AMPM + r"|" + _PART_IN + r")")
+_PART_AM = re.compile(r"(?<![a-z])(?:a\.?m\b\.?|morning)")
+_PART_PM = re.compile(r"(?<![a-z])(?:p\.?m\b\.?|evening|night|afternoon|tonight)")
+# A reason clause never carries a negation, a cancel or correction word, another day, part of the day or clock.
+_PART_CLAUSE_NOT = {
+    "not", "no", "nope", "never", "nothing", "cancel", "forget", "mind", "actually", "instead", "wait", "rather",
+    "change", "stop", "scratch", "delete", "undo", "wrong", "mean", "meant", "today", "tomorrow", "tonight",
+    "yesterday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "week", "weekend",
+    "next", "day", "days", "morning", "evening", "afternoon", "night", "noon", "midnight", "pm", "o'clock", "oclock",
+    "hour", "hours", "minute", "minutes", "half", "quarter", "thirteen", "fourteen", "fifteen", "sixteen",
+    "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", *_PART_HOURS}
+# Their turn carries a part of the day or a clock (round 40's one re-ask).
+_PART_CARRIES = re.compile(r"(?<![a-z])(?:morning|evening|afternoon|night|tonight|a\.?m\b|p\.?m\b|o'?clock)"
+                           r"|(?:\b(?:at|around|about|by)\s+|^)\d{1,2}(?::[0-5]\d)?(?!\d)|\d{1,2}:[0-5]\d")
+_PART_OPEN_RE = re.compile(r"^[\s,.!]*" + _PART_OPEN)
+# Only an answer-shaped turn is asked again: 7 words at most, not a question ("how was your morning?" is talk).
+_PART_TURN_WORD = re.compile(r"[a-z0-9:']+")
+_PART_QUESTION = {"what", "what's", "how", "how's", "why", "when", "where", "who", "is", "are", "was", "were", "do",
+                  "does", "did", "can", "could", "would", "will", "should"}
+
+
+def _one_off(word: str, target: str) -> bool:
+    """Edit distance at most 1 (one letter added, dropped or changed)."""
+    if word == target or abs(len(word) - len(target)) > 1:
+        return word == target
+    if len(word) == len(target):
+        return sum(a != b for a, b in zip(word, target)) == 1
+    short, long_ = (word, target) if len(word) < len(target) else (target, word)
+    return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
+
+
+def _part_typo(m: re.Match) -> str:
+    word = m.group(0)
+    return next((t for t in _PART_TARGETS if _one_off(word, t)), word)
+
+
+def _part_relative(m: re.Match) -> str:
+    minutes, way, hour = _PART_RELATIVE[m.group(1).replace("-", " ")], m.group(2), m.group(3)
+    hour = _PART_HOURS.get(hour) or int(hour)
+    if not 1 <= hour <= 12 or (minutes == 30 and way in ("to", "till")):
+        return m.group(0)
+    if way in ("to", "till"):
+        hour, minutes = (hour - 2) % 12 + 1, 60 - minutes
+    return f"{hour}:{minutes:02d}"
+
+
+def _part_said(said: str) -> str:
+    """Their answer, lower case, with a part word's typo read as it and its clock as digits ("quarter past 7" -> 7:15)."""
+    s = (said or "").replace("’", "'").lower()
+    s = _PART_WORD_RE.sub(_part_typo, s)
+    s = _PART_ONE.sub(r"\1", s)
+    s = _PART_REL.sub(_part_relative, s)
+    s = _PART_HOUR_MIN.sub(lambda m: f"{_PART_HOURS[m.group(1)]}:{_PART_MINUTES[re.sub(r'[-\s]+', ' ', m.group(2))]:02d}", s)
+    s = _PART_HOUR_WORD.sub(lambda m: str(_PART_HOURS[m.group(1)]), s)
+    return _PART_SPACED.sub(r"\1:\2", s)
 
 
 def with_part(order: str, said: str) -> Optional[str]:
     """Round 40: the order she asked "Morning or evening?" about, completed with their answer: its bare 6 or 7 o'clock
-    given the am or pm they said. None when their turn is not wholly that answer, says both, or names another clock."""
-    said = (said or "").replace("’", "'")
-    m = _PART_ANSWER.match(said)
+    given the am or pm they said, or the full clock with am/pm they said instead. None when their turn is not wholly
+    that answer, says both, or names another clock with no am/pm."""
+    s = _part_said(said)
+    m = _PART_ANSWER.match(s)
     if not m:
         return None
-    am, pm = bool(_PART_AM.search(said)), bool(_PART_PM.search(said))
+    core = s
+    if m.group(1):
+        clause = m.group(1)
+        words = re.findall(r"[a-z']+", clause)
+        if any(w in _PART_CLAUSE_NOT or w.endswith("n't") for w in words) or backstop.matches(clause):
+            return None
+        core = s[:m.start(1)]
+    am, pm = bool(_PART_AM.search(core)), bool(_PART_PM.search(core))
     if am == pm:
         return None
     cw = clock_words(order)
@@ -455,16 +541,31 @@ def with_part(order: str, said: str) -> Optional[str]:
         hour, minute = int(found.group(1)), int(found.group(2) or 0)
         if hour not in (6, 7):
             continue
-        said_clock = _PART_CLOCK_SAID.search(said)
-        if said_clock:
-            said_hour = _PART_HOUR.get(said_clock.group(1).lower()) or int(said_clock.group(1))
-            said_minute = 30 if said_clock.group(3) else int(said_clock.group(2) or minute)
-            if said_hour != hour or said_minute != minute:
-                return None
         clock = f"{found.group(1)}" + (f":{found.group(2)}" if found.group(2) else "")
+        said_clock = _PART_CLOCK_SAID.search(core)
+        if said_clock:
+            said_hour, said_minute = int(said_clock.group(1)), said_clock.group(2)
+            if said_hour == hour and (said_minute is None or int(said_minute) == minute):
+                pass
+            elif _PART_ATTACHED_SAID.search(core) and 1 <= said_hour <= 12:
+                clock = f"{said_hour}" + (f":{said_minute}" if said_minute and said_minute != "00" else "")
+            else:
+                return None
         at = cw[found.start():found.end()].split()[0]
         return cw[:found.start()] + f"{at} {clock}{'am' if am else 'pm'}" + cw[found.end():]
     return None
+
+
+def part_asks_again(said: str) -> bool:
+    """Round 40: their turn after "Morning or evening?" did not complete the order but carries a part of the day or a
+    clock: she asks once more ("I haven't set it yet. Morning or evening?"). Only an answer-shaped turn (7 words at most,
+    not a question); never on the backstop's words."""
+    s = _part_said(said)
+    s = s[_PART_OPEN_RE.match(s).end():]
+    words = _PART_TURN_WORD.findall(s)
+    if not words or len(words) > 7 or s.rstrip().endswith("?") or words[0] in _PART_QUESTION:
+        return False
+    return bool(_PART_CARRIES.search(s)) and not backstop.matches(said or "")
 
 
 def _day_hour(hour: int, suffix: str, day_offset: Optional[int], evening: bool, said: str) -> Optional[str]:

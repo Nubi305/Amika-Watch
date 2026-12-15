@@ -74,6 +74,7 @@ final class PhoneHands {
                         calendar: calendar, bridge: care, id: id, among: among)
         }
         guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
+        reply.text = slot.line(reply.text)  // round 40: "I haven't set it yet. Morning or evening?"
         if reply.actions.contains(.askCalendar) {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
             reply = decide() ?? reply

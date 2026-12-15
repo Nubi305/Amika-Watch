@@ -143,6 +143,6 @@ struct HandsSlotTests {
         #expect(part.asked?.kind == .part && part.asked?.order != nil)
         part.forget()  // a flagged turn, the Mac's turn, Delete All (PhoneHands.wipe)
         #expect(part.asked == nil)
-        #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun", "answered", "notPicked", "dayFrom"])  // begun: a count of turns; answered: the question their last turn answered (round 22); notPicked: a kind (round 24-c); dayFrom: a time, round 40's answer turn only
+        #expect(Mirror(reflecting: slot).children.map(\.label) == ["asked", "begun", "answered", "notPicked", "dayFrom", "partAgain"])  // begun: a count of turns; answered: the question their last turn answered (round 22); notPicked: a kind (round 24-c); dayFrom: a time, round 40's answer turn only; partAgain: a flag, its re-ask turn
     }
 }

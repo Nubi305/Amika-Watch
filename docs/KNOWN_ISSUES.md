@@ -411,9 +411,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
 - Hands round 40 (the answer to "Morning or evening?", iPhone): the question now opens the one-turn slot for 2 minutes,
   holding the pending order and when it was said in memory only, never on disk, in the store or a log, for that turn
   (forget, Delete All, a flagged turn or any other turn empties it; past 2 minutes it is never read, and the next turn
-  clears it). A reply in the closed grammar ("evening", "pm", "7 in the morning", "the evening one") books it; a clock
-  that differs from the pending one books nothing; a new order books its own and empties the slot; "never mind" goes
-  to her mind. The day words are read by the order turn's clock (a midnight between the turns keeps the day). The
+  clears it). A reply in the closed grammar ("evening", "pm", "7 in the morning", "the evening one", a typo of a part
+  word, "sorry, evening", "evening pls", "Evening. 7pm.", one closed reason clause such as "evening, once I'm off
+  work") books it; a full clock with am/pm that differs ("8pm", "quarter past 7 in the evening") books that clock on
+  the pending day; a bare number that differs books nothing; a new order books its own and empties the slot; "never
+  mind" goes to her mind. A turn with a part of the day or a clock that does not parse gets one fixed re-ask ("I
+  haven't set it yet. Morning or evening?") inside the same 2 minutes, never twice and never on a flagged turn; only
+  an answer-shaped turn (7 words at most, not a question), so talk with a part word ("the evening news is on") can
+  still get it. The day words are read by the order turn's clock (a midnight between the turns keeps the day). The
   Bridge has no slot: it has reminders.with_part and answer's day_from only, for the parity vectors. Measured on the made-up tune set only (30/30); the stranger
   set is phone-eval's.
 - **"that's all" on the answer turn (round 29, measured for talk-flow):** it used to cancel every one she listed (read
