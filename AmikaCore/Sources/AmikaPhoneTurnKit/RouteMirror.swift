@@ -55,9 +55,11 @@ public struct RouteMirror: Sendable, Equatable {
         }
     }
 
-    /// The route for his words at `now` (UTC), as answerOnIPhone takes it with her mind ready. `calendar`: what the
-    /// hands read for "what's on my calendar" (nil: no access).
-    public mutating func route(_ text: String, now: Date, calendar: (any CalendarEventSource)? = nil) -> RoutedTurn {
+    /// The route for their words at `now` (UTC), as answerOnIPhone takes it with her mind ready. `calendar`: what the
+    /// hands read for "what's on my calendar" (nil: no access). `screened`: the turn's crisis screen flagged it (the app's
+    /// HandsVet.care; phone-eval passes its screen's verdict), on top of the phrase backstop.
+    public mutating func route(_ text: String, now: Date, calendar: (any CalendarEventSource)? = nil,
+                               screened: Bool = false) -> RoutedTurn {
         slot.began()  // PhoneHands.turnBegins: each turn's entry, whichever path answers it
         after.began()
         let t = now.timeIntervalSince1970
@@ -79,10 +81,13 @@ public struct RouteMirror: Sendable, Equatable {
         let read = waited == nil ? slot.turn(text, now: now) : nil
         if waited != nil || read != nil {
             if Hands.onPhone(answerer.choice, macAway: macAway) {
+                // Round 40, as PhoneHands.line: the re-ask is decided after the screen; any flag drops it and the slot.
+                let flagged = careShown || screened
+                let vetted = !slot.partAgain || slot.askAgain(flagged: flagged)
                 // A flagged turn undoes and confirms nothing (D-138), as PhoneHands.line's decide().
-                let decided = waited.map { careShown ? nil : $0 } ?? read.flatMap { (intent, said, among) in
+                let decided = !vetted ? nil : waited.map { flagged ? nil : $0 } ?? read.flatMap { (intent, said, among) in
                     Hands.reply(to: said, intent: intent, clock: HandsClock(now: now, timeZone: clock.timeZone, dayFrom: slot.dayFrom),
-                                ledger: ledger, calendar: calendar,
+                                ledger: ledger, calendar: calendar, bridge: screened ? Self.screenedCare : nil,
                                 id: "hands-\(Int(t * 1000))", among: among)
                 }
                 if var reply = decided {
@@ -123,6 +128,9 @@ public struct RouteMirror: Sendable, Equatable {
                                       herMindReady: true, herTurnReady: true)
         return RoutedTurn(route: route, acted: acted, actions: actions, need: need)
     }
+
+    /// The screen's flag as the app's hands get it (HandsVet.care): a crisis, from their words.
+    static let screenedCare = StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["user"])
 
     /// Delete All: what she booked, the hands' slot and the mail turn go.
     public mutating func wipe() {

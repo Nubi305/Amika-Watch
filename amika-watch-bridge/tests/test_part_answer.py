@@ -91,7 +91,7 @@ def test_a_turn_with_a_part_or_a_clock_that_does_not_parse_is_asked_again(said):
 @pytest.mark.parametrize("said", ["what's the weather like?", "never mind", "thanks", "I have 2 kids", "ok",
                                   "cancel that", "remind me to call mum", "I want to die", "how was your morning?",
                                   "is it evening there yet", "I feel like nothing matters at night anymore",
-                                  "the evening was so long and I could not sleep at all"])
+                                  "honestly I could not sleep at all last night and it was awful"])
 def test_a_look_alike_with_no_part_or_clock_is_not_asked_again(said):
     assert not reminders.part_asks_again(said)
 
@@ -128,3 +128,40 @@ def test_day_from_changes_nothing_without_a_midnight():
         if "minutes" in text:
             continue  # a length is read from the order turn: 40 s earlier, by design
         assert (a.text, a.reminder.fire_at) == (b.text, b.reminder.fire_at)
+
+
+# The lead's rulings on the second stranger set (rows made up: D-450).
+@pytest.mark.parametrize("said,want", [
+    ("move it to 8pm", "at 8pm"), ("make it 7:30pm", "at 7:30pm"), ("8pm instead", "at 8pm"), ("actually 8 pm", "at 8pm"),
+    ("7.30pm", "at 7:30pm"), ("8pm sharp", "at 8pm"), ("7pm on the dot", "at 7pm"), ("change it to 8 am exactly", "at 8am"),
+    ("switch it to 6:45pm", "at 6:45pm"), ("let's do 9am", "at 9am"), ("no, evening", "at 7pm"),
+    ("evening, once I am off work and have picked up the kids from school", "at 7pm"),
+])
+def test_a_move_to_another_clock_and_a_long_reason_book(said, want):
+    assert reminders.with_part(CAT, said) == f"remind me on Saturday {want} to feed the cat"
+
+
+@pytest.mark.parametrize("said", ["actually evening", "evening instead", "move it to 8", "8 instead", "move it to evening",
+                                  "evening, once I am off work and have picked up the kids from the school after the long practice",
+                                  "evening, once I am off work, picked up the kids and not tomorrow"])
+def test_the_correction_words_are_for_a_full_clock_only(said):
+    assert reminders.with_part(CAT, said) is None
+
+
+@pytest.mark.parametrize("said", ["never mind", "nevermind", "cancel", "cancel that", "forget it", "scratch that",
+                                  "don't bother", "don't remind me", "evening, actually cancel it", "never mind, evening",
+                                  "Never mind 8pm", "dont remind me"])
+def test_a_cancel_phrase_is_honoured_not_asked_again(said):
+    assert reminders.part_cancels(said)
+    assert not reminders.part_asks_again(said)
+
+
+def test_no_is_not_a_cancel():
+    assert not reminders.part_cancels("no, evening") and not reminders.part_cancels("no")
+
+
+def test_a_turn_opening_with_a_part_or_clock_is_answer_shaped_at_any_length():
+    long_ = "evening, once I am off work and have picked up the kids from the school after the long practice"
+    assert reminders.with_part(CAT, long_) is None and reminders.part_asks_again(long_)
+    assert reminders.part_asks_again("8 or maybe 9 depending on how long the meeting runs today")
+    assert not reminders.part_asks_again("honestly I could not sleep at all last night and it was awful")

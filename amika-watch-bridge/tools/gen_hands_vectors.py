@@ -271,6 +271,15 @@ PART_SAID = sorted({r["answer"] for r in PART_SET["answers"] + PART_SET["look_al
     "sorry, evening", "evening pls", "oops, morning", "evening thx", "Evening. 7pm.", "Evening. 7am.", "evening. 7",
     "morning, 7pm", "um 7", "at 9 maybe", "not the morning", "7:30", "no, evening I said, the other one",
     "what's the weather like?", "never mind", "thanks", "I have 2 kids", "cancel that",
+    # The lead's second-set rulings (made up): a move wrapped in a correction, a long reason, a cancel phrase.
+    "move it to 8pm", "make it 7:30pm", "8pm instead", "actually 8 pm", "7.30pm", "8pm sharp", "7pm on the dot",
+    "change it to 8 am exactly", "switch it to 6:45pm", "let's do 9am", "no, evening", "actually evening",
+    "evening instead", "move it to 8", "8 instead",
+    "evening, once I am off work and have picked up the kids from school",
+    "evening, once I am off work and have picked up the kids from the school after the long practice",
+    "8 or maybe 9 depending on how long the meeting runs today", "8, whatever, it doesn't matter",
+    "honestly I could not sleep at all last night and it was awful", "nevermind", "forget it", "scratch that",
+    "don't bother", "don't remind me", "evening, actually cancel it", "never mind, evening", "Never mind 8pm",
 ]
 
 
@@ -321,7 +330,8 @@ def vectors() -> dict:
         "ask_back_cannot": reminders.ASK_BACK_CANNOT,
         "ask_backs": [ask_back_vector(t, now, zone) for now, zone in CLOCKS for t in ASK_BACKS],
         "part_again": reminders.PART_AGAIN,
-        "parts": [{"order": o, "said": t, "completed": reminders.with_part(o, t), "asks_again": reminders.part_asks_again(t)}
+        "parts": [{"order": o, "said": t, "completed": reminders.with_part(o, t), "asks_again": reminders.part_asks_again(t),
+                   "cancels": reminders.part_cancels(t)}
                   for o in PART_ORDERS for t in PART_SAID],
         "part_days": [part_day_vector(o, t, a, n, z) for a, n, z in PART_DAY_CLOCKS for o in PART_DAY_ORDERS
                       for t in PART_DAY_SAID],

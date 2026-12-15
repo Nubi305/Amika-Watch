@@ -165,6 +165,25 @@ import Testing
         #expect(got.route.path == .her && !got.acted)
     }
 
+    /// Round 40 (the lead): the re-ask after "Morning or evening?" is decided after the screen. A stub screen flags a turn
+    /// with a clock and no backstop phrase: no re-ask, the slot empties, a later "evening" books nothing.
+    @Test func aScreenFlagDropsTheReAskAndTheSlot() {
+        let order = "remind me on Saturday at 7 to feed the cat"
+        let t = Self.now
+        var flagged = RouteMirror(paired: false)
+        #expect(flagged.route(order, now: t).route.line == HandsReminder.morningOrEvening)
+        let said = "8, whatever, it doesn't matter"
+        #expect(!CrisisBackstop.matches(said))
+        let got = flagged.route(said, now: t.addingTimeInterval(20), screened: true)
+        #expect(got.route.path == .her && got.route.line == nil && !got.acted)
+        #expect(flagged.slot.asked == nil)
+        #expect(!flagged.route("evening", now: t.addingTimeInterval(40)).acted)
+        var calm = RouteMirror(paired: false)
+        _ = calm.route(order, now: t)
+        #expect(calm.route(said, now: t.addingTimeInterval(20)).route.line == HandsReminder.partAgain)
+        #expect(calm.route("evening", now: t.addingTimeInterval(40)).actions == ["book:reminder"])
+    }
+
     @Test func mailCarriesToTheNextTurnAsTheAppsDoes() {
         var mirror = RouteMirror(paired: true)
         #expect(mirror.route("check my email", now: Self.now).need == .mail)
@@ -226,6 +245,8 @@ import Testing
                          "let read = waited == nil ? slot.turn(text, now: Date()) : nil",
                          "guard waited != nil || read != nil else { return nil }",
                          "guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); after.forget(); return nil }",
+                         "let care = HandsVet.care(bridge: bridgeCare, screened: screened)",
+                         "if slot.partAgain, !slot.askAgain(flagged: care != nil || CrisisBackstop.matches(text)) { slot.forget(); after.forget(); return nil }",
                          "if let waited { return care == nil ? waited : nil }",
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current, dayFrom: slot.dayFrom), ledger: ledger,",
                          "calendar: calendar, bridge: care, id: id, among: among)",
@@ -246,7 +267,7 @@ import Testing
         for call in ["slot.began()", "after.began()", "after.reply(to: text, clock: clock)",
                      "after.after(reply, booked: booked, cancelled: cancelled, now: now)", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))", "TurnAnswerer.decide(",
                      "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway)",
-                     "Hands.reply(to: said, intent: intent", "dayFrom: slot.dayFrom", "if var reply = decided {", "reply.text = slot.line(reply.text)", "among: among)",
+                     "Hands.reply(to: said, intent: intent", "dayFrom: slot.dayFrom", "if var reply = decided {", "slot.askAgain(flagged: flagged)", "let flagged = careShown || screened", "reply.text = slot.line(reply.text)", "among: among)",
                      "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }",
                      "PhoneTurnRoute.of(answerer, handsLine: handsLine"] {
             #expect(mirror.contains(call), "\(call)")

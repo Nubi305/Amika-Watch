@@ -415,10 +415,14 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   word, "sorry, evening", "evening pls", "Evening. 7pm.", one closed reason clause such as "evening, once I'm off
   work") books it; a full clock with am/pm that differs ("8pm", "quarter past 7 in the evening") books that clock on
   the pending day; a bare number that differs books nothing; a new order books its own and empties the slot; "never
-  mind" goes to her mind. A turn with a part of the day or a clock that does not parse gets one fixed re-ask ("I
-  haven't set it yet. Morning or evening?") inside the same 2 minutes, never twice and never on a flagged turn; only
-  an answer-shaped turn (7 words at most, not a question), so talk with a part word ("the evening news is on") can
-  still get it. The day words are read by the order turn's clock (a midnight between the turns keeps the day). The
+  mind" goes to her mind. A move to a full clock wrapped in a closed correction ("move it to 8pm", "8pm instead",
+  "actually 8 pm") books that clock; the correction words are for that form only. A closed cancel phrase ("never
+  mind", "cancel", "forget it", "scratch that", "don't bother", "don't remind me") empties the slot, books nothing and
+  gets no re-ask; a bare "no" is not one. A turn with a part of the day or a clock that does not parse gets one fixed
+  re-ask ("I haven't set it yet. Morning or evening?") inside the same 2 minutes, never twice, decided only after the
+  turn's crisis screen and never on a flag (the screen's or the backstop's); only an answer-shaped turn (not a
+  question; 7 words at most unless it opens with a part of the day or a clock), so talk with a part word ("the evening
+  news is on", "the evening was rough and I could not sleep") can still get it. The day words are read by the order turn's clock (a midnight between the turns keeps the day). The
   Bridge has no slot: it has reminders.with_part and answer's day_from only, for the parity vectors. Measured on the made-up tune set only (30/30); the stranger
   set is phone-eval's.
 - **"that's all" on the answer turn (round 29, measured for talk-flow):** it used to cancel every one she listed (read

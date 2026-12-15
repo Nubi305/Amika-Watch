@@ -63,6 +63,8 @@ public struct HandsSlot: Sendable, Equatable {
     /// Round 40: this turn carried a part of the day or a clock but did not complete the order: she asks once more
     /// (HandsReminder.partAgain, through `line`). false on every other turn.
     public private(set) var partAgain = false
+    /// Round 40: the question the re-ask would keep, armed only by `askAgain` once the turn's crisis screen is known.
+    private var pendingAgain: HandsAsked?
 
     public init() {}
 
@@ -79,6 +81,7 @@ public struct HandsSlot: Sendable, Equatable {
         notPicked = nil
         dayFrom = nil
         partAgain = false
+        pendingAgain = nil
         if let waiting, let cancel = Self.cancels(waiting.kind) {
             let intent = Hands.intent(said)
             if !HandsCancelParse.isQuestion(said), intent == nil || intent == cancel {
@@ -97,13 +100,16 @@ public struct HandsSlot: Sendable, Equatable {
                 dayFrom = waiting.at
                 return (.reminder, order, nil)
             }
-            // The lead's ruling: a turn with a part of the day or a clock that does not parse gets ONE fixed re-ask
-            // and the slot one more turn (timed from her first question); a new order goes its own way; never twice.
-            // Hands.reply vets it as any turn: a flagged one gets nothing and empties the slot (forget).
+            // The lead's ruling: a closed cancel phrase is honoured: the slot is already empty, nothing is booked, no
+            // re-ask; their turn goes to her mind. A new order ("cancel my 7am alarm") goes its own way.
+            if Hands.intent(said) == nil, HandsReminder.partCancels(said) { return nil }
+            // A turn with a part of the day or a clock that does not parse gets ONE fixed re-ask and the slot one more
+            // turn (timed from her first question); never twice. Only prepared here: `askAgain`, after the turn's
+            // crisis screen, arms it or drops it (any flag, the screen's or the backstop's).
             if !waiting.askedAgain, Hands.intent(said) == nil, HandsReminder.partAsksAgain(said) {
                 var again = waiting
                 again.askedAgain = true
-                asked = again
+                pendingAgain = again
                 partAgain = true
                 dayFrom = waiting.at
                 return (.reminder, pending, nil)
@@ -181,11 +187,27 @@ public struct HandsSlot: Sendable, Equatable {
         answered = nil
         dayFrom = nil
         partAgain = false
+        pendingAgain = nil
         begun = 0
         if let last {
             notPicked = Self.booked(last.kind)
             if keep { self.keep(last) }
         }
+    }
+
+    /// Round 40: the re-ask's turn, once its crisis screen is known (PhoneHands.line calls this after HandsVet.care, before
+    /// Hands.reply). Not flagged: the question waits one more turn, and true. Flagged by the screen or the backstop: no
+    /// re-ask, the slot empties, and false (the turn goes to her mind).
+    public mutating func askAgain(flagged: Bool) -> Bool {
+        guard partAgain, let again = pendingAgain else { return false }
+        pendingAgain = nil
+        guard !flagged else {
+            forget()
+            return false
+        }
+        asked = again
+        begun = 0
+        return true
     }
 
     /// Her line for this turn: round 40's re-ask in place of the pending order's "Morning or evening?".
@@ -218,6 +240,7 @@ public struct HandsSlot: Sendable, Equatable {
         notPicked = nil
         dayFrom = nil
         partAgain = false
+        pendingAgain = nil
         guard asked != nil else { return }
         if begun >= 1 { forget() } else { begun += 1 }
     }

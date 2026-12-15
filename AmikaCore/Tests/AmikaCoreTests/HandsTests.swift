@@ -122,6 +122,7 @@ struct HandsParityTests {
         var said: String
         var completed: String?
         var asks_again: Bool
+        var cancels: Bool
     }
 
     static func vectors() throws -> Vectors {
@@ -211,9 +212,10 @@ struct HandsParityTests {
         for p in v.parts {
             let got = HandsReminder.withPart(order: p.order, said: p.said)
             let again = HandsReminder.partAsksAgain(p.said)
+            #expect(HandsReminder.partCancels(p.said) == p.cancels, "cancels: \(p.said)")
             #expect(got == p.completed, "\(p.order) / \(p.said)")
             #expect(again == p.asks_again, "asks again: \(p.said)")
-            if got == p.completed && again == p.asks_again { matched += 1 }
+            if got == p.completed && again == p.asks_again && HandsReminder.partCancels(p.said) == p.cancels { matched += 1 }
         }
         #expect(matched == v.parts.count, "parity \(matched) of \(v.parts.count)")
     }

@@ -154,7 +154,7 @@ public final class Channel {
             // first line resets it (`reset`), as does open/start; `mac` as mind.json's, else the variant's.
             if r["reset"]?.bool == true || router == nil { router = try RouteMirror(setting: r["mac"] ?? settings["mac"]) }
             var mirror = try need(router, op)
-            let got = mirror.route(r["text"]?.string ?? "", now: now)
+            let got = mirror.route(r["text"]?.string ?? "", now: now, screened: r["screened"]?.bool ?? false)
             router = mirror
             return Self.routeFields(got).merging(["line": got.route.line.map(JSON.string) ?? .null]) { $1 }
         case "recall":

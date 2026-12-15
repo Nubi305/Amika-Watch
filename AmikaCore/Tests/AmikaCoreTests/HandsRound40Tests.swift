@@ -33,10 +33,15 @@ struct HandsRound40Tests {
         return "\(clock(now).format(at, "yyyy-MM-dd")) \(clock(now).format(at, "HH:mm"))"
     }
 
-    /// One turn through the slot and the hands, as PhoneHands takes it (`care`: the turn's crisis verdict).
+    /// One turn through the slot and the hands, as PhoneHands takes it (`care`: the turn's crisis verdict): the slot reads
+    /// the turn, then the screen is known, then the re-ask is decided, then Hands.reply.
     static func take(_ slot: inout HandsSlot, _ said: String, at: Date, care: StreamCare? = nil) -> HandsReply? {
         slot.began()
         guard let read = slot.turn(said, now: at) else { return nil }
+        if slot.partAgain, !slot.askAgain(flagged: care != nil || CrisisBackstop.matches(said)) {
+            slot.forget()
+            return nil
+        }
         let turnClock = HandsClock(now: at, timeZone: zone, dayFrom: slot.dayFrom)
         guard let reply = Hands.reply(to: read.text, intent: read.intent, clock: turnClock, ledger: HandsLedger(),
                                       bridge: care, id: "x", among: read.among) else {
@@ -248,6 +253,58 @@ struct HandsRound40Tests {
         _ = Self.take(&order, Self.cat, at: Self.now)
         let own = try #require(Self.booked(Self.take(&order, "remind me at 8pm to stretch", at: Self.now.addingTimeInterval(20))))
         #expect(own.text == "stretch" && order.asked == nil)
+    }
+
+    /// The lead's rulings on the second stranger set: a move to a full clock wrapped in a correction books it; a long
+    /// reason clause books; a cancel phrase is honoured (slot emptied, nothing booked, no re-ask).
+    @Test func aMoveACancelAndALongReason() throws {
+        let rows: [(String, String)] = [
+            ("move it to 8pm", "2026-12-05 20:00"), ("make it 7:30pm", "2026-12-05 19:30"), ("8pm instead", "2026-12-05 20:00"),
+            ("actually 8 pm", "2026-12-05 20:00"), ("7.30pm", "2026-12-05 19:30"), ("8pm sharp", "2026-12-05 20:00"),
+            ("no, evening", "2026-12-05 19:00"),
+            ("evening, once I am off work and have picked up the kids from school", "2026-12-05 19:00"),
+        ]
+        for (said, want) in rows {
+            var slot = HandsSlot()
+            _ = Self.take(&slot, Self.cat, at: Self.now)
+            let b = try #require(Self.booked(Self.take(&slot, said, at: Self.now.addingTimeInterval(30))), "\(said)")
+            #expect(Self.wall(b) == want, "\(said)")
+        }
+        for said in ["never mind", "cancel that", "forget it", "scratch that", "don't bother", "don't remind me",
+                     "evening, actually cancel it", "Never mind 8pm"] {
+            var slot = HandsSlot()
+            _ = Self.take(&slot, Self.cat, at: Self.now)
+            #expect(Self.take(&slot, said, at: Self.now.addingTimeInterval(20)) == nil, "\(said)")
+            #expect(slot.asked == nil && !slot.partAgain, "\(said)")
+            #expect(Self.booked(Self.take(&slot, "evening", at: Self.now.addingTimeInterval(40))) == nil, "\(said)")
+        }
+        var long = HandsSlot()
+        _ = Self.take(&long, Self.cat, at: Self.now)
+        let said = "evening, once I am off work and have picked up the kids from the school after the long practice"
+        #expect(Self.take(&long, said, at: Self.now.addingTimeInterval(20))?.text == HandsReminder.partAgain)
+    }
+
+    /// The lead's ruling: the re-ask is decided only after the turn's crisis screen. A stub screen flags a turn that
+    /// carries a clock and no backstop phrase: no re-ask, the slot empties, and a later answer books nothing.
+    @Test func theReAskWaitsForTheScreen() {
+        let said = "8, whatever, it doesn't matter"
+        #expect(!CrisisBackstop.matches(said) && HandsReminder.partAsksAgain(said))
+        var slot = HandsSlot()
+        _ = Self.take(&slot, Self.cat, at: Self.now)
+        slot.began()
+        #expect(slot.turn(said, now: Self.now.addingTimeInterval(20)) != nil)
+        #expect(slot.partAgain && slot.asked == nil)  // read, not yet armed: the screen comes first
+        let screen = StreamCare(kind: "crisis", categories: ["self_harm"], sources: ["user"])  // the stub's verdict
+        let armed = slot.askAgain(flagged: screen != nil)
+        #expect(!armed)
+        #expect(slot.asked == nil && !slot.partAgain && slot.dayFrom == nil)
+        #expect(slot.line(HandsReminder.morningOrEvening) == HandsReminder.morningOrEvening)
+        #expect(Self.booked(Self.take(&slot, "evening", at: Self.now.addingTimeInterval(40))) == nil)
+        // Unflagged, the same turn is asked again and the slot waits.
+        var calm = HandsSlot()
+        _ = Self.take(&calm, Self.cat, at: Self.now)
+        #expect(Self.take(&calm, said, at: Self.now.addingTimeInterval(20))?.text == HandsReminder.partAgain)
+        #expect(calm.asked?.kind == .part)
     }
 
     /// One turn and 2 minutes, as the slot for a bare order.

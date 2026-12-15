@@ -24,13 +24,13 @@ extension HandsReminder {
         + partHW + #")\b"#)
     static let partHourMinutes = HandsPattern(#"\b("# + partHW + #")\s+(oh\s+five|forty[- ]five|fifteen|thirty|twenty|forty|fifty|ten)\b"#)
     static let partHourWord = HandsPattern(#"\b("# + partHW + #")\b"#)
-    static let partSpaced = HandsPattern(#"\b(\d{1,2})[.\s]([0-5]\d)\b"#)
-    static let partOpen = #"(?:(?:oh|um|uh|ah|well|so|ok|okay|yeah|yes|sorry|oops|apologies|my bad|right|make it|let's say"#
+    static let partSpaced = HandsPattern(#"\b(\d{1,2})[.\s]([0-5]\d)(?!\d)"#)
+    static let partOpen = #"(?:(?:oh|um|uh|ah|well|so|ok|okay|yeah|yes|no|sorry|oops|apologies|my bad|right|make it|let's say"#
         + #"|lets say|i mean|i said)\b[\s,.!]*)*"#
     static let partTail = #"(?:[\s,.!]*(?:please|pls|plz|thanks|thank you|thx|ty|cheers|sorry|i mean|then|yes|yeah|ok|okay)"#
         + #"(?![a-z']))*"#
     static let partClause = #"(?:[\s,.;-]+(?:once|when|after|before|as soon as|since|because|'cause|cause|so|while)\s+"#
-        + #"[a-z']+(?:\s+[a-z']+){0,7})"#
+        + #"[a-z']+(?:\s+[a-z']+){0,11})"#
     static let partDay = #"(?:(?:the\s+)?(?:morning|evening|night|afternoon))"#
     static let partIn = #"(?:in\s+the\s+(?:morning|evening|afternoon)|at\s+night|tonight)"#
     static let partAmPm = #"(?:a\.?m\.?|p\.?m\.?)"#
@@ -41,6 +41,13 @@ extension HandsReminder {
         + partAttached + "|(?:" + partDay + "|" + partIn + ")" + partSep + partClock + #"(?:\s*(?:o'?clock\s*)?"# + partAmPm
         + ")?" + "|" + partAttached + partSep + "(?:" + partDay + "|" + partIn + "))"
         + partTail + "(" + partClause + partTail + #")?[\s,.!?]*$"#)
+    /// The lead's ruling on the second stranger set: a move to a full clock with am/pm, wrapped in a correction ("move
+    /// it to 8pm", "8pm instead", "actually 8 pm"): closed openers and tails for that form only (B), nothing left over.
+    static let partBOpen = #"^[\s,.!]*(?:(?:oh|um|uh|ah|well|so|ok|okay|yeah|yes|no|sorry|oops|apologies|my bad|right|i mean|i said|make it"#
+        + #"|move it to|change it to|switch it to|actually|let's say|lets say|let's do|lets do)\b[\s,.!]*)*"#
+    static let partBTail = #"(?:[\s,.!]*(?:please|pls|plz|thanks|thank you|thx|ty|cheers|sorry|i mean|then|yes|yeah|ok|okay|instead|sharp"#
+        + #"|on the dot|exactly)(?![a-z']))*[\s,.!?]*$"#
+    static let partBAnswer = HandsPattern(partBOpen + partAttached + partBTail)
     static let partClockSaid = HandsPattern(#"(?<![\d:])(\d{1,2})(?::([0-5]\d))?(?![\d:])"#)
     static let partAttachedSaid = HandsPattern(#"\d(?::[0-5]\d)?\s*(?:o'?clock\s*)?(?:"# + partAmPm + "|" + partIn + ")")
     static let partAm = HandsPattern(#"(?<![a-z])(?:a\.?m\b\.?|morning)"#)
@@ -60,12 +67,17 @@ extension HandsReminder {
     static let partOpenAt = HandsPattern(#"^[\s,.!]*"# + partOpen)
     /// Only an answer-shaped turn is asked again: 7 words at most, not a question ("how was your morning?" is talk).
     static let partTurnWord = HandsPattern(#"[a-z0-9:']+"#)
+    /// A turn that opens with a part of the day or a clock is answer-shaped at any length.
+    static let partLeads = HandsPattern(#"^(?:the\s+|in\s+the\s+|at\s+)?(?:morning|evening|afternoon|night|tonight|\d)"#)
+    /// A closed cancel phrase: the slot empties, nothing is booked, no re-ask; their turn goes to her mind.
+    static let partCancel = HandsPattern(#"(?<![a-z'])(?:never\s*mind|cancel|forget\s+it|scratch\s+that|don'?t\s+bother"#
+        + #"|don'?t\s+remind\s+me)(?![a-z'])"#)
     static let partQuestion: Set<String> = ["what", "what's", "how", "how's", "why", "when", "where", "who", "is", "are",
                                             "was", "were", "do", "does", "did", "can", "could", "would", "will", "should"]
 
     static var partPatternsCompile: Bool {
         [partTypoWord, partOne, partRelative, partHourMinutes, partHourWord, partSpaced, partAnswer, partClockSaid,
-         partAttachedSaid, partAm, partPm, partClauseWord, partCarries, partOpenAt, partTurnWord].allSatisfy { $0.regex != nil }
+         partAttachedSaid, partAm, partPm, partClauseWord, partCarries, partOpenAt, partTurnWord, partBAnswer, partLeads, partCancel].allSatisfy { $0.regex != nil }
     }
 
     /// Edit distance at most 1 (one letter added, dropped or changed).
@@ -121,10 +133,11 @@ extension HandsReminder {
     public static func withPart(order: String, said: String) -> String? {
         let s = partSaid(said)
         let sn = s as NSString
-        guard let regex0 = partAnswer.regex,
-              let m = regex0.firstMatch(in: s, range: NSRange(location: 0, length: sn.length)) else { return nil }
+        let whole = NSRange(location: 0, length: sn.length)
+        let m = partAnswer.regex?.firstMatch(in: s, range: whole)
+        guard m != nil || partBAnswer.matches(s) else { return nil }
         var core = s
-        if m.range(at: 1).location != NSNotFound {
+        if let m, m.range(at: 1).location != NSNotFound {
             let clause = sn.substring(with: m.range(at: 1))
             let words = partClauseWordsOf(clause)
             if words.contains(where: { partClauseNot.contains($0) || $0.hasSuffix("n't") }) || CrisisBackstop.matches(clause) {
@@ -172,16 +185,25 @@ extension HandsReminder {
         return regex.matches(in: clause, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) }
     }
 
+    /// Round 40: their turn after "Morning or evening?" carries a closed cancel phrase ("never mind", "cancel", "forget
+    /// it", "scratch that", "don't bother", "don't remind me"); a bare "no" is not one ("no, evening" is an answer).
+    public static func partCancels(_ said: String) -> Bool {
+        partCancel.matches(said.replacingOccurrences(of: "\u{2019}", with: "'").lowercased())
+    }
+
     /// Round 40: their turn after "Morning or evening?" did not complete the order but carries a part of the day or a
-    /// clock: she asks once more (`partAgain`). Only an answer-shaped turn (7 words at most, not a question); never on
-    /// the backstop's words.
+    /// clock: she asks once more (`partAgain`). Only an answer-shaped turn (not a question; 7 words at most unless it
+    /// opens with a part of the day or a clock); never on a cancel phrase or the backstop's words. The iPhone decides it
+    /// only after the turn's crisis screen (HandsSlot.askAgain).
     public static func partAsksAgain(_ said: String) -> Bool {
         let s = partSaid(said)
+        if partCancels(said) { return false }
         let open = partOpenAt.search(s).map { $0.range.length } ?? 0
         let rest = (s as NSString).substring(from: open)
         let words = partWordsOf(rest, partTurnWord)
-        guard let first = words.first, words.count <= 7, !rest.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?"),
+        guard let first = words.first, !rest.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("?"),
               !partQuestion.contains(first) else { return false }
+        if words.count > 7 && !partLeads.matches(rest) { return false }
         return partCarries.matches(rest) && !CrisisBackstop.matches(said)
     }
 

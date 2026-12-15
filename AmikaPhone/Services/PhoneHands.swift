@@ -65,6 +65,9 @@ final class PhoneHands {
             bridgeCare = screen?.screened == true ? screen?.care : nil
         }
         let care = HandsVet.care(bridge: bridgeCare, screened: screened)
+        // Round 40: the re-ask is decided only here, after the turn's crisis screen: any flag, the screen's or the
+        // backstop's, suppresses it and empties the slot; the turn goes to her mind.
+        if slot.partAgain, !slot.askAgain(flagged: care != nil || CrisisBackstop.matches(text)) { slot.forget(); after.forget(); return nil }
         let id = UUID().uuidString
         func decide() -> HandsReply? {
             if let waited { return care == nil ? waited : nil }  // flagged: nothing is undone or confirmed (D-138)
