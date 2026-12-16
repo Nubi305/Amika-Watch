@@ -91,3 +91,17 @@ def test_the_mac_target_lists_every_shared_file_its_shared_files_use():
                 continue
             missing.setdefault(word, sorted(homes))
     assert not missing, f"AmikaMac uses Shared types from files project.yml does not list for it: {missing}"
+
+
+def test_the_intel_app_is_kept_as_a_download_after_its_build():
+    """The user's Mac is Intel: the x86_64 Release app is zipped with ditto and kept 30 days, right after its build."""
+    steps = load()["jobs"]["mac"]["steps"]
+    names = [s.get("name") for s in steps]
+    build = names.index("Build AmikaMac Release for x86_64 (the user's Mac is Intel)")
+    upload = names.index("Upload the Intel Mac app")
+    assert upload == build + 1
+    assert "ditto -c -k --keepParent" in steps[build]["run"]
+    step = steps[upload]
+    assert step["uses"].startswith("actions/upload-artifact@")
+    assert step["with"]["name"] == "AmikaMac-x86_64" and step["with"]["path"] == "build/AmikaMac-x86_64.zip"
+    assert step["with"]["if-no-files-found"] == "error" and step["with"]["retention-days"] == 30
