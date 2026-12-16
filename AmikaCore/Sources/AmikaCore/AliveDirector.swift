@@ -28,11 +28,20 @@ public struct AliveConditions: Sendable, Equatable {
     public var reduceMotion: Bool
     public var luminanceReduced: Bool
     public var lowPower: Bool
+    /// The local hour, 0...24, for her time of day (sleepy late at night, a stretch in the morning: BodyLife). The
+    /// players pass the device's; tests pass a made-up one; nil means no time-of-day behaviour.
+    public var hour: Double?
+    /// A care turn (her crisis screen flagged the person's words): she is still and soft. Her body makes no fidget, no
+    /// stretch, no weight shift and no glance at a touch; she breathes and blinks (docs/briefs/alive-body.md).
+    public var care: Bool
 
-    public init(reduceMotion: Bool = false, luminanceReduced: Bool = false, lowPower: Bool = false) {
+    public init(reduceMotion: Bool = false, luminanceReduced: Bool = false, lowPower: Bool = false, hour: Double? = nil,
+                care: Bool = false) {
         self.reduceMotion = reduceMotion
         self.luminanceReduced = luminanceReduced
         self.lowPower = lowPower
+        self.hour = hour
+        self.care = care
     }
 
     public var calm: Bool { reduceMotion || luminanceReduced || lowPower }
@@ -75,6 +84,8 @@ public struct AliveFrame: Sendable, Equatable {
     /// nil once settled.
     public var mouthFrom: AliveMouth?
     public var mouthMix: Double = 1
+    /// Her body this instant (BodyLife; drawn by BodyFigure when the full body shows). At rest in a calm still.
+    public var body: BodyPose = .rest
 }
 
 extension AliveFrame {
@@ -93,6 +104,7 @@ extension AliveFrame {
         old.headRoll = headRoll
         old.headX = headX
         old.headY = headY
+        old.body = body
         if !AliveDirector.eyesClosedFor(fromState) {
             old.eyes = eyes
             old.eyeOpenness = eyeOpenness
@@ -246,6 +258,7 @@ public struct AliveDirector: Sendable, Equatable {
     private let swayPhase: Double
     private var head: HeadMotion
     private var mouthBlend = MouthBlend()
+    private var body: BodyLife
 
     /// The most her head turns, degrees: the art's (AliveManifest.headTurnLimit); the drawn face keeps HeadMotion's.
     public var headTurnLimit: Double {
@@ -257,6 +270,7 @@ public struct AliveDirector: Sendable, Equatable {
         blinks = BlinkSchedule(seed: seed, start: start)
         gaze = GazeSchedule(seed: seed, start: start)
         head = HeadMotion(seed: seed)
+        body = BodyLife(seed: seed, start: start)
         var r = AliveRandom(seed: seed ^ 0x5A5A)
         swayPhase = r.uniform(0...(2 * .pi))
     }
@@ -303,7 +317,7 @@ public struct AliveDirector: Sendable, Equatable {
                           eyeOpenness: eyesClosedFor(state) ? 0 : 1, gazeX: 0, gazeY: state == .thinking ? -0.6 : 0,
                           mouth: talking ? .a : baseMouth(state), mouthOpen: talking ? 0.4 : (baseMouth(state) == .o ? 0.25 : 0),
                           brows: brows(state), blush: PetLook.of(state).blush, scale: 1, swayDegrees: 0, bobY: 0, still: true,
-                          jaw: talking ? 0.4 : (baseMouth(state) == .o ? 0.25 : 0))
+                          jaw: talking ? 0.4 : (baseMouth(state) == .o ? 0.25 : 0), body: BodyPose.still(state))
     }
 
     /// How far the chin drops for a mouth: its openness for the speaking shapes, none for a smile or frown.
@@ -319,6 +333,23 @@ public struct AliveDirector: Sendable, Equatable {
         head.nod(at: t, depth: 1)
     }
 
+    /// A touch on her at (x, y), each -1...1 across her frame (x right, y down): her eyes and head turn to it for a
+    /// moment (BodyLife.attentionTime). It never speaks for her and never starts a turn. Ignored while she is a calm still.
+    public mutating func attend(x: Double, y: Double, at t: TimeInterval) {
+        body.attend(x: x, y: y, at: t)
+    }
+
+    /// Late at night her lids are heavier while she is idle: the most her eyes open (1 = no limit).
+    public static func sleepyLids(hour: Double?, state: PetState) -> Double {
+        guard DayEnergy.isLate(hour: hour), BodyLife.fidgets(in: state) else { return 1 }
+        return 0.72
+    }
+
+    /// The breath's length: 4 s, slower when she is sleepy.
+    public static func breathLength(hour: Double?) -> TimeInterval {
+        breathPeriod / DayEnergy.of(hour: hour).squareRoot()
+    }
+
     /// The frame at time `t` (seconds, any monotonic clock). `speech` is LipSync's mouth for her voice right now, nil
     /// when no audio is playing (a talking state without audio, e.g. the system voice, gets a gentle generated flap).
     public mutating func frame(at t: TimeInterval, state: PetState, speech: MouthShape? = nil,
@@ -331,6 +362,7 @@ public struct AliveDirector: Sendable, Equatable {
         // V15_DESIGN 8: asleep in quiet hours she does not move; Reduce Motion / Always On / Low Power: calm stills.
         if conditions.calm || state == .sleeping {
             head.rest()
+            body.rest(state)
             mouthBlend = MouthBlend()
             var still = Self.still(state)
             if let speech, state == .talking, !conditions.luminanceReduced {
@@ -350,8 +382,8 @@ public struct AliveDirector: Sendable, Equatable {
         frame.fromState = progress < 1 ? previous : nil
         frame.transition = progress
 
-        // Breath: eased rise and fall, 4 s.
-        let breath = (1 - cos(2 * .pi * t / Self.breathPeriod)) / 2
+        // Breath: eased rise and fall, 4 s (slower late at night).
+        let breath = (1 - cos(2 * .pi * t / Self.breathLength(hour: conditions.hour))) / 2
         frame.scale = 1 + Self.breathAmplitude * breath
         frame.bobY = -0.6 * breath
         if state == .waitingForYou || state == .happy {
@@ -371,6 +403,15 @@ public struct AliveDirector: Sendable, Equatable {
             let g = gaze.idle(at: t)
             frame.gazeX = g.x
             frame.gazeY = g.y
+            if !conditions.care, let look = body.lookAroundGaze(at: t) {
+                frame.gazeX = look.x
+                frame.gazeY = look.y
+            }
+        }
+        // A touch draws her eyes to it, whatever she is doing (her head follows her eyes below).
+        if !conditions.care, let touch = body.attentionGaze(at: t) {
+            frame.gazeX = touch.x
+            frame.gazeY = touch.y
         }
 
         // Blinks, never while an emotion holds the eyes closed, and not in the first half of an emotion change.
@@ -383,6 +424,8 @@ public struct AliveDirector: Sendable, Equatable {
                 frame.eyes = .half
             }
         }
+
+        frame.eyeOpenness = min(frame.eyeOpenness, Self.sleepyLids(hour: conditions.hour, state: state))
 
         // Mouth: her voice when it plays; otherwise a soft generated flap while talking, else the emotion's mouth.
         if let speech {
@@ -405,6 +448,11 @@ public struct AliveDirector: Sendable, Equatable {
         frame.headRoll = pose.roll
         frame.headX = pose.x
         frame.headY = pose.y
+        if DayEnergy.isLate(hour: conditions.hour), BodyLife.fidgets(in: state) {   // a sleepy droop
+            frame.headY = min(HeadMotion.yLimit, frame.headY + 0.8)
+        }
+        frame.body = body.pose(at: t, state: state, breath: breath, headX: frame.headX, headRoll: frame.headRoll,
+                               hour: conditions.hour, care: conditions.care)
         return frame
     }
 
@@ -414,6 +462,15 @@ public struct AliveDirector: Sendable, Equatable {
         if conditions.reduceMotion || conditions.lowPower { return speaking ? 1.0 / 15 : nil }
         if state == .sleeping { return nil }
         return speaking || state == .talking ? 1.0 / 30 : 1.0 / 20
+    }
+
+    /// How often her full body redraws (the iPhone and the Mac: 60 fps, so her springs and hands move smoothly). The
+    /// same pauses as the face: still in Always On and asleep, and Reduce Motion or Low Power only redraw her mouth.
+    public static func bodyFrameInterval(state: PetState, speaking: Bool, conditions: AliveConditions) -> TimeInterval? {
+        if conditions.luminanceReduced || conditions.reduceMotion || conditions.lowPower || state == .sleeping {
+            return frameInterval(state: state, speaking: speaking, conditions: conditions)
+        }
+        return 1.0 / 60
     }
 }
 

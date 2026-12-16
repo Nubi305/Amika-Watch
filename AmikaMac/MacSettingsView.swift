@@ -6,6 +6,7 @@ struct MacSettingsView: View {
     @Bindable var model: MacModel
     @Environment(\.amikaPalette) private var palette
     @State private var deleteWord = ""
+    @AppStorage(FullBodySwitch.key) private var fullBody = FullBodySwitch.defaultOn
 
     var body: some View {
         ScrollView {
@@ -19,6 +20,9 @@ struct MacSettingsView: View {
                     Toggle(MacText.launchAtLoginLabel, isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
                         .accessibilityIdentifier("launchAtLoginToggle")
                     if let message = model.loginItemMessage { note(message) }
+                    // docs/briefs/alive-body.md: all of her, standing, in the desk window and the main window.
+                    Toggle(FullBodySwitch.title, isOn: $fullBody)
+                        .accessibilityIdentifier("fullBodySwitch")
                 }
                 AmikaCard {
                     AmikaSectionHeader(title: "Talk hotkey", symbol: "keyboard")

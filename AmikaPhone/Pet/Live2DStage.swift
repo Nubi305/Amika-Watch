@@ -23,6 +23,8 @@ struct HomeAvatar: View {
     let size: CGFloat
     let client: () -> BridgeClient?
     @AppStorage(Live2DSwitch.key) private var live2d = false
+    /// Settings > Appearance > "Show her full body" (docs/briefs/alive-body.md): her whole drawn body, three-quarter.
+    @AppStorage(FullBodySwitch.key) private var fullBody = FullBodySwitch.defaultOn
     @State private var status: Live2DStatus = .loading
 
     /// After a failure (OpenAmika off, no model, a load error) the drawn Amika shows; the model is tried again after
@@ -55,6 +57,11 @@ struct HomeAvatar: View {
                     .accessibilityIdentifier("amikaLive2D")
                     .accessibilityHidden(status != .ready)
             }
+        } else if fullBody {
+            // Her square, as the bust's: the body is as tall as it and centred, so Home's layout is unchanged and her
+            // words, which start below the bust's chin, start far below hers.
+            AliveBodyView(state: state, framing: .threeQuarter, height: size)
+                .frame(width: size, height: size)
         } else {
             AmikaAvatar(state: state, size: size)
         }

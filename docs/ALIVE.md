@@ -53,6 +53,20 @@ does each instant is decided in AmikaCore (pure Swift, tested on Linux); the app
   from now instead of replaying every missed one (a 2-day gap: under 20 ms in a debug build here, was 290 ms).
 - **Frame rate**: 20 fps idle, 30 fps while she speaks, 15 fps in Low Power or Reduce Motion while she speaks, otherwise paused.
 
+## Her full body (step 1 of docs/briefs/alive-body.md)
+
+Behind the switch "Show her full body" (FullBodySwitch, off by default until the person's verdict on the preview,
+docs/previews/alive-body-step1.png). AmikaCore draws her as one vector scene (VectorScene.swift, BodyFigure.swift):
+the bust's face shape for shape on a body with a skeleton (BodySkeleton), two-bone reach for arms and legs (TwoBone)
+and springs for twin tails, sleeves and skirt (BodySpring). AliveDirector's BodyLife puts a BodyPose in every
+AliveFrame: breath, weight shifts, idle fidgets in quiet states, a morning stretch, a sleepy late night (the hour is
+passed in, AliveConditions.hour), leaning in while the person speaks, and `attend(x:y:at:)` for a touch (wired to
+gestures in step 2). `AliveConditions.care` (a flagged turn) keeps her body still and soft: no fidget, stretch,
+weight shift or touch glance, only breath and blinks (the app sets it in step 2). Shared/AliveBodyView.swift draws the scene in a Canvas at 60 fps (bodyFrameInterval); calm
+conditions give the body at rest. Framings: BodyFraming.headAndShoulders (the Watch, step 3), .threeQuarter (iPhone
+Home), .full (the Mac); AliveBodyTests checks her head is inside each one, and her hands where they show. Research:
+docs/research/ALIVE_BODY_2026-12.md.
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which
