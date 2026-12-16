@@ -23,6 +23,7 @@ enum PhoneMemoryFiles {
         try? FileManager.default.removeItem(at: folder())
         try? FileManager.default.removeItem(at: inbox())  // a memory file "Open in Amika" was handed (sealed)
         MemoryRules.forgetCachedText()
+        Task { @MainActor in PhoneSoul.deleteAll() }  // SOUL.md's edits and history too (docs/briefs/soul.md)
     }
 
     /// At launch, before her memory opens: an unsealed copy a killed export or import left beside it (review 15-2).
@@ -127,6 +128,14 @@ final class PhoneHerMind {
     }
 
     /// After the import, or when it failed: her turn, her learner and her memory made again from the rows now there.
+    /// SOUL.md changed (a Save, Undo or Reset): her turn is made again from the new soul at the next prepare; her
+    /// model stays loaded (only her prompt's prefix is read again).
+    func soulChanged() {
+        guard !wiping else { return }
+        turn = nil
+        prepareIfReady()
+    }
+
     func takeBack() {
         lettingGo = false
         prepareIfReady()
@@ -138,7 +147,8 @@ final class PhoneHerMind {
         // 42-1: never while Delete All runs (`wiping`), nor before one the app was killed in has finished: her mind is
         // not made again on the memory being deleted.
         guard turn == nil, !lettingGo, !wiping, !DeleteAll.Unfinished.pending(.standard), let file = MindDownload.shared.file, let sha = MindDownload.shared.mind?.files.first?.sha256 else { return }
-        guard let persona = try? BrainPersona.bundled(.main) else { return Self.log.error("her mind: no persona in the app") }
+        // her character from SOUL.md (PhoneSoul): the bundled persona until the person changes it
+        guard let persona = PhoneSoul.persona() ?? (try? BrainPersona.bundled(.main)) else { return Self.log.error("her mind: no persona in the app") }
         // Before his first unlock since the phone started: her memory is shut. Lite answers; the next turn retries.
         guard let store = memory() else { return Self.log.error("her mind: memory store not opened") }  // never his words or a path
         let mind = mind ?? PhoneMind(model: PhoneMind.Model(path: file.path, sha256: sha))
@@ -263,6 +273,8 @@ final class PhoneHerMind {
         store?.close()
         store = nil
     }
+    func soulChanged() {}  // no mind of hers here: nothing to make again
+
     func takeBack() { lettingGo = false }
     func prepareIfReady() {}
     func heard() async {}

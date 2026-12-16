@@ -1,0 +1,100 @@
+import Foundation
+
+// AGENT.md at the iPhone's hands (docs/briefs/soul.md): a reminder, timer or alarm booking and the calendar read go
+// through AgentPolicy before PhoneHands acts. Off: her true line that it is switched off, nothing booked or read.
+// Ask first: the reply is held and she asks; only the person's next turn, a closed yes within `AgentHeld.ttl`, lets
+// it act. Anything else (another turn, a no, a flagged turn, time passing) acts on nothing. Listing and cancelling
+// what is already booked is never held back: taking something away is always theirs.
+
+public enum AgentHands {
+    public static let askLine = "Want me to do that? Say yes and I will."
+    public static let droppedLine = "Okay, I didn't."
+
+    /// The AGENT.md tool a hands intent uses; nil only for listing and cancelling (taking away is always theirs).
+    /// Exhaustive: a new intent does not compile until it is placed here.
+    public static func tool(_ intent: HandsIntent) -> String? {
+        switch intent {
+        case .reminder: return "reminders"
+        case .timer: return "timers"
+        case .alarm: return "alarms"
+        case .calendar: return "calendar.read"
+        case .calendarAdd: return "calendar.add"  // errands step 1: her read-back is its ask (`gate`)
+        case .listAdd, .listRead: return "lists"
+        case .listReminders, .cancelReminders, .listTimers, .cancelTimer, .listAlarms, .cancelAlarm: return nil
+        case .listRemove, .listClear: return nil  // taking off a list is always theirs, as a cancel is
+        }
+    }
+
+    /// The tool a booking uses, whatever intent made it.
+    public static func tool(_ kind: HandsBooking.Kind) -> String {
+        switch kind {
+        case .reminder: return "reminders"
+        case .timer: return "timers"
+        case .alarm: return "alarms"
+        }
+    }
+
+    /// The tools a reply would use: each booking's, "lists" for each list add and "calendar.add" for each event added
+    /// (whatever intent made them), the calendar read on a calendar turn, the lists read on a list-read turn and
+    /// calendar.add on an add's read-back.
+    public static func tools(_ reply: HandsReply, intent: HandsIntent?) -> [String] {
+        var found: [String] = []
+        for action in reply.actions {
+            if case .book(let booking) = action { found.append(tool(booking.kind)) }
+            if case .listAdd = action { found.append("lists") }
+            if case .addEvent = action { found.append("calendar.add") }
+        }
+        if intent == .calendar { found.append("calendar.read") }
+        if intent == .listRead { found.append("lists") }
+        if intent == .calendarAdd { found.append("calendar.add") }
+        return found
+    }
+
+    /// (what to do now, what to hold for their yes). One tool off: nothing of the reply is done. One ask first: the
+    /// whole reply waits for their yes. A reply that books nothing and reads no calendar passes as it is.
+    /// calendar.add's "ask first" is her read-back: the event is added only on their yes to it (HandsAfter), so it is
+    /// not asked twice; off refuses the read-back and the add alike.
+    public static func gate(_ reply: HandsReply, intent: HandsIntent?, policy: AgentPolicy) -> (now: HandsReply, held: HandsReply?) {
+        let gates = tools(reply, intent: intent).map { tool -> AgentGate in
+            let gate = policy.gate(tool)
+            return tool == "calendar.add" && gate == .ask ? .run : gate
+        }
+        if gates.contains(.refuse) { return (HandsReply(text: AgentPolicy.offReply), nil) }
+        if gates.contains(.ask) { return (HandsReply(text: askLine), reply) }
+        return (reply, nil)
+    }
+
+    /// The gate before anything is read or asked of iOS (the calendar's permission): off or ask first for a
+    /// calendar turn means EventKit is not touched this turn.
+    public static func readsCalendar(_ intent: HandsIntent?, policy: AgentPolicy) -> Bool {
+        intent != .calendar || policy.gate("calendar.read") == .run
+    }
+}
+
+/// One held hands reply waiting for the person's yes.
+public struct AgentHeld: Sendable {
+    public static let ttl: TimeInterval = 120
+    /// What waits: a reply to act on, or a calendar turn's words to read only after their yes (nothing is read before).
+    private var held: (reply: HandsReply?, read: String?, at: Date)?
+
+    public init() {}
+
+    public var waiting: Bool { held != nil }
+
+    public mutating func hold(_ reply: HandsReply, now: Date) { held = (reply, nil, now) }
+
+    /// A calendar read held for "ask first": their words, read again only on their yes.
+    public mutating func holdRead(_ text: String, now: Date) { held = (nil, text, now) }
+
+    /// (was one held, the reply to act on, the calendar words to read) when this turn is a closed yes in time; nil
+    /// otherwise. Every turn ends the hold; a flagged turn acts on nothing.
+    public mutating func answer(_ text: String, now: Date, flagged: Bool = false) -> (had: Bool, reply: HandsReply?, read: String?) {
+        guard let h = held else { return (false, nil, nil) }
+        held = nil
+        let yes = !flagged && Soul.yes.contains(Soul.normalise(text)) && now.timeIntervalSince(h.at) <= Self.ttl
+        return (true, yes ? h.reply : nil, yes ? h.read : nil)
+    }
+
+    /// Delete All, and any turn the hands do not take: nothing held outlives it.
+    public mutating func forget() { held = nil }
+}

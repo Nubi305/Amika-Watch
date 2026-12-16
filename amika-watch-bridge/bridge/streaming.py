@@ -49,7 +49,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import backstop, medical
+from . import agent_gate, backstop, medical
 from .care_hook import care_json
 from .features import AppContext
 from .logging_setup import log_event
@@ -294,12 +294,15 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                           error_kind=type(exc).__name__)
         # Wrist part 4, as on /talk: a reminder only on a turn the screening leaves alone (reminders.vet waits for its
         # verdict first); a flagged turn books nothing and goes to her brain like any other.
-        asked = reminders.answer(text, context.time, context.timezone) if look is None else None
-        vetted = asked is not None
+        # AGENT.md (agent_gate.py): a reminder held for "ask first" is booked by their next turn's closed yes only
+        held, said_no = agent_gate.held_reminder(ctx.state, session_id, text, ctx.now()) if look is None else (None, None)
+        asked = held or said_no or (reminders.answer(text, context.time, context.timezone) if look is None else None)
+        vetted = held is None and said_no is None and asked is not None
         vetted_care = None
         if vetted:
             try:
                 asked, vetted_care = await reminders.vet(asked, text, screening)
+                asked = agent_gate.gate_reminder(ctx.state, session_id, asked, ctx.now())
             except Exception as exc:  # never a reminder on a screening that could not finish
                 asked = None
                 log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,

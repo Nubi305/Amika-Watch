@@ -43,3 +43,24 @@ def test_lists_are_not_counted_or_trimmed_by_the_cap(tmp_path):
     assert len(store.list_facts()) == 10
     assert len(store.facts()) == 4
     store.close()
+
+
+# -- AGENT.md (soul's gate, the lead's placing): "lists" is enforced on the iPhone, whose hands add and read a list.
+# The brain and the Bridge add to no list and read none out (memory.py only keeps them, for the phone's port), so the
+# Mac's Settings does not show the switch (agent_policy.ENFORCED["mac"]).
+
+def test_lists_is_enforced_on_the_phone_and_gated_like_every_tool():
+    import json
+
+    from amika_brain import agent_policy
+
+    fixture = Path(__file__).resolve().parents[2] / "AmikaCore/Tests/AmikaCoreTests/Fixtures/soul/agent_cases.json"
+    enforced = json.loads(fixture.read_text(encoding="utf-8"))["enforced"]
+    assert list(agent_policy.ENFORCED["phone"]) == enforced["phone"] and "lists" in enforced["phone"]
+    assert "lists" not in agent_policy.ENFORCED["mac"]
+    assert agent_policy.DEFAULTS["lists"] == agent_policy.ON
+    off = agent_policy.AgentPolicy({"lists": agent_policy.OFF})
+    ask = agent_policy.AgentPolicy({"lists": agent_policy.ASK})
+    assert off.gate("lists") == "refuse" and not agent_policy.may_run(off.gate("lists"), True)
+    assert ask.gate("lists") == "ask"
+    assert agent_policy.may_run("ask", True) and not agent_policy.may_run("ask", False) and not agent_policy.may_run("ask")
