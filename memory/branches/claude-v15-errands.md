@@ -88,3 +88,26 @@ Gate of errands step 2 (d46a40d) failed in HandsRound29SetTests talkAndNewOrders
 RouteMirrorTests reads AmikaPhone/Services/PhoneHands.swift as text and requires `Hands.reply(to: said, intent: intent` and a call ending `among: among)`. Adding a parameter at the end of Hands.reply's signature fails `theAppTakesTheSameStepsInTheSameOrder()`. Fix: keep the call order in PhoneHands and move the parameter in the signature instead (errands step 2, 7013fca).
 
 <!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L791 tool","4cb2a130:L802 tool","4cb2a130:L806 agent"],"by":["claude-code"]} -->
+
+## D-28905 Errands steps 3-7 rebuilt on the soul merge, one commit per step, each with its own AGENT.md gate
+Decision: rebuild each errands step on top of the soul merge (5e93311) with its own AgentHands gate and tests, rather than pushing the cherry-picks as they were.
+Why: the cherry-picks applied cleanly but each added intent broke the exhaustive switch (`error: switch must be exhaustive`, AgentHands.swift:16:9). Each rebuilt step passed its filtered tests and the full gate (4e5d5f1, gate exit 0, 3468 Swift tests).
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L2096 agent","4cb2a130:L2116 agent","4cb2a130:L2179 agent","4cb2a130:L2265 agent"],"by":["claude-code"]} -->
+
+## D-28906 Lists are gated on the phone only; taking off and clearing stay the person's call
+Decision: the 'lists' tool is enforced on the iPhone (listAdd and listRead). listRemove and listClear return no gate (nil), so they are always the person's, as a cancel is. The Mac does not enforce 'lists' and its Settings does not show it.
+Why: the Mac never adds to or reads a list (memory.py only keeps them for the phone's port), so there is no Mac path to gate.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L1917 tool","4cb2a130:L1938 agent","4cb2a130:L1998 agent","4cb2a130:L2074 agent"],"by":["claude-code"]} -->
+
+## D-28907 calendar.add: her read-back counts as the ask
+Decision: calendar.add's 'ask first' is her read-back. The event is added only on the person's yes to that read-back (HandsAfter), so the gate does not ask a second time. 'Off' refuses both the read-back and the add.
+Why: with the default 'ask first' the gate would ask twice; the read-back already asks, and the gate maps the ask to .run.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L2027 agent","4cb2a130:L2038 agent","4cb2a130:L2048 agent","4cb2a130:L2074 agent"],"by":["claude-code"]} -->
+
+## F-build-28902 Adding an intent case to Hands breaks the AmikaCore build until AgentHands places it
+Adding a new `Hands` intent case without a matching case in AgentHands' switch fails the build with `error: switch must be exhaustive` at AmikaCore/Sources/AmikaCore/AgentHands.swift:16:9 (repeated per build). Every new intent (calendarAdd, listAdd, weather, places, music, facts, compose) needs its AgentHands case, and the enforced-tool list (AgentPolicy.enforcedPhone) must match. Cherry-picking errands steps 3-7 onto the soul merge applied cleanly but would not compile, so each step was rebuilt with its own AgentHands gate.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L2012 tool","4cb2a130:L2027 agent","4cb2a130:L2096 agent"],"by":["claude-code"]} -->
