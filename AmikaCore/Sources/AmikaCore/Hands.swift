@@ -49,6 +49,8 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case calendar
     /// errands step 1: "add dentist Friday at 3" (HandsCalendarAdd): read back, added on their yes.
     case calendarAdd
+    /// errands step 2 (HandsLists): add to, take off, read or clear one of their lists.
+    case listAdd, listRemove, listRead, listClear
 }
 
 public enum Hands {
@@ -114,6 +116,8 @@ public enum Hands {
         // question mark still makes it a question (D-434 rule 4).
         if let whole, !HandsCancelParse.isQuestion(text) { return whole }
         // errands step 1: a whole add order to their calendar (its own closed grammar, HandsCalendarAdd.parts).
+        // errands step 2: a whole list order (HandsLists' closed grammar), before the calendar's add ("add milk to my list").
+        if let list = HandsLists.intent(text) { return list }
         if HandsCalendarAdd.asks(text) { return .calendarAdd }
         let found = read(text)
         // Round 30b (33-4): booking needs the whole utterance to stand: nothing after the order takes it back.
@@ -471,6 +475,10 @@ public struct HandsReply: Sendable, Equatable {
         case askCalendar
         /// errands step 1: add this event to their calendar (their yes to her read-back). Never a delete or a move.
         case addEvent(CalendarDraft)
+        /// errands step 2: their list, changed in her memory store (facts of kind `list`).
+        case listAdd(list: String, items: [String])
+        case listRemove(list: String, items: [String])
+        case listClear(list: String)
     }
 
     public var text: String
@@ -494,6 +502,10 @@ public struct HandsReply: Sendable, Equatable {
     /// errands step 1: she read this event back; their next turn's yes adds it (HandsAfter.proposed). Nothing is
     /// added on this turn.
     public var proposes: CalendarDraft?
+    /// errands step 2: she asked whether to clear this list; their next turn's yes clears it.
+    public var proposesClear: String?
+    /// errands step 2: the list she just read or changed: a whole "clear it" on the next turn means this one.
+    public var listShown: String?
 
     public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
                 listed: [String] = [], history: String? = nil, confirms: [HandsBooking] = [], undoable: Bool = true) {
@@ -600,7 +612,8 @@ extension Hands {
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
-                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil) -> HandsReply? {
+                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
+                             lists: (any HandsListSource)? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
         // those bookings, in the order she listed them; nothing else they have set (round 18-a).
@@ -650,6 +663,8 @@ extension Hands {
             return HandsCalendarAsk.reply(text, source: calendar, clock: clock) ?? HandsCalendar.reply(source: calendar, clock: clock)
         case .calendarAdd:
             return HandsCalendarAdd.reply(text, clock: clock)
+        case .listAdd, .listRemove, .listRead, .listClear:
+            return HandsLists.reply(text, source: lists)
         }
     }
 }

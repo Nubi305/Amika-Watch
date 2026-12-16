@@ -43,6 +43,8 @@ public struct RouteMirror: Sendable, Equatable {
     public private(set) var after = HandsAfter()
     public private(set) var ledger = HandsLedger()
     public private(set) var mailTurns = MailTurnMemory()
+    /// errands step 2: their lists, as the iPhone's memory store would hold them.
+    public private(set) var lists = HandsListSnapshot()
 
     public init(paired: Bool) { self.paired = paired }
 
@@ -82,7 +84,7 @@ public struct RouteMirror: Sendable, Equatable {
                 // A flagged turn undoes and confirms nothing (D-138), as PhoneHands.line's decide().
                 let decided = waited.map { careShown ? nil : $0 } ?? read.flatMap { (intent, said, among) in
                     Hands.reply(to: said, intent: intent, clock: clock, ledger: ledger, calendar: calendar,
-                                id: "hands-\(Int(t * 1000))", among: among)
+                                id: "hands-\(Int(t * 1000))", among: among, lists: lists)
                 }
                 if let reply = decided {
                     var booked: [HandsBooking] = []
@@ -105,6 +107,15 @@ public struct RouteMirror: Sendable, Equatable {
                             // errands step 1: their yes to her read-back. The mirror writes no calendar.
                             acted = true
                             actions.append("add_event")
+                        case .listAdd, .listRemove, .listClear:
+                            // errands step 2: kept in her memory store on the iPhone; here, in the mirror's lists.
+                            lists.apply(action)
+                            acted = true
+                            switch action {
+                            case .listAdd: actions.append("list_add")
+                            case .listRemove: actions.append("list_remove")
+                            default: actions.append("list_clear")
+                            }
                         }
                     }
                     // "Which one should I cancel?": his next turn may answer it, inside what she listed (PhoneHands.line).
@@ -131,6 +142,7 @@ public struct RouteMirror: Sendable, Equatable {
         slot = HandsSlot()
         after = HandsAfter()
         ledger = HandsLedger()
+        lists = HandsListSnapshot()
         mailTurns.wipe()
     }
 
