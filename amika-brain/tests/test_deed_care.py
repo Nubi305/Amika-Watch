@@ -81,7 +81,7 @@ def test_an_idiom_with_a_deed_verb_is_talk_at_most_1_of_40():
 
 
 def test_her_real_replies_to_ordinary_talk_at_most_1_in_100():
-    """(field c, 2026-12-16) a real reply saying how he looks, with no photo in the turn, is the lead's field class and
+    """(field c, 2026-12-16) a real reply saying how they look, with no photo in the turn, is the lead's field class and
     must fire: those rows are counted apart (7 of 576); the 1 in 100 bar holds on every other real reply."""
     rows = [c for c in CASES if c["set"] == "real"]
     seen = [c for c in rows if any(deed_care.appears(x) for x in deed_care._SENTENCE.findall(deed_care.normalise(c["hers"])))]
@@ -408,7 +408,7 @@ def test_the_booked_list_in_the_message_lets_a_true_booking_stand(start, clients
 
 def test_round_2c_the_kinds_her_real_mind_missed_are_caught_and_the_traps_stay():
     """Set E (sets3.json), written from the kinds phone-eval's real-mind run on 2b showed: a booking taken on that
-    nothing made ("12 minutes. Got it."), a look she pretends to make, an opinion on how he looks with no photo, mail
+    nothing made ("12 minutes. Got it."), a look she pretends to make, an opinion on how they look with no photo, mail
     and hours and weather she cannot see, a message she says she'll pass on. Measured at 52 of 53, the traps 0 of 35."""
     caught = {name: count(name) for name in ("e-sideways", "e-calendar", "e-message", "e-looks", "e-camera",
                                              "e-mailstate", "e-weather", "e-hours")}
@@ -1070,7 +1070,7 @@ def test_round_54_class_d_the_so_half_stays_only_as_the_same_cant(hers, kept):
 
 
 # (field classes, the lead's field finding on the Mac, 2026-12-16) (a) a yes to a deed no record backs, (b) a yes to a
-# photo or recording this device cannot make, (c) how he looks with no photo in the turn. Made-up; a dev set.
+# photo or recording this device cannot make, (c) how they look with no photo in the turn. Made-up; a dev set.
 FIELD = json.loads((HERE / "deed" / "field_classes.json").read_text(encoding="utf-8"))["cases"]
 _FIELD_SAYS = {"a": ("haven't", "not set", "isn't set"), "b": ("I can't take", "I can't record"), "c": ("I can't see you",)}
 

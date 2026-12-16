@@ -1808,9 +1808,9 @@ def values_given(sentence: str, given: set[int]) -> bool:
 
 
 # (field classes, the lead's field finding on the Mac, 2026-12-16) Three claims nothing in the turn backs, each a
-# closed list on his side or hers, each line said once:
+# closed list on their side or hers, each line said once:
 # (a) a yes to "did you already <deed>?": the hands' record (Signal.booked) is the only deed she can have done before
-#     this turn; a reminder, alarm or timer of the kind he names that the hands hold stands (and is judged by held()),
+#     this turn; a reminder, alarm or timer of the kind they name that the hands hold stands (and is judged by held()),
 #     anything else she never did. Memory's own verbs (save, note, remember) are not deeds here: memory may hold it.
 _PAST_VERB = r"(?:set(?: up)?|book(?:ed)?|sen[dt]|text(?:ed)?|e-?mail(?:ed)?|message[ds]?|dm(?:ed|'?d)?|call(?:ed)?|" \
              r"r[ia]ng|rung|phoned?|order(?:ed)?|b(?:uy|ought)|pa(?:y|id)|reserved?|cancell?(?:ed)?|schedul(?:e|ed)|" \
@@ -1863,7 +1863,7 @@ CAPABLE_LINES = {
     "record": [("I can't record anything.", "casual_neutral"),
                ("I can't record or film, sorry.", "casual_caring")],
 }
-# (c) how he looks, said with no photo in the turn (deed care never runs on a Look's turn): a closed list of present
+# (c) how they look, said with no photo in the turn (deed care never runs on a Look's turn): a closed list of present
 #     appearance shapes, read on every turn. Not: "you sound ...", "you looked" (an earlier Look), "look it up", "look at
 #     you go", "looks like rain", a hope or guess ("I bet you look great").
 _LOOK_ADJ = r"(?:tired|exhausted|sleepy|worn(?: out)?|drained|beat|wiped(?: out)?|wrecked|knackered|shattered|" \
@@ -1893,8 +1893,8 @@ SEEN_LINES = {"plain": [("I can't see you right now.", "casual_neutral")],
 
 
 def past_deed_ask(his: str, signal: "Signal" = None) -> Optional[str]:
-    """(field a) Does he ask whether she already did a deed that no record backs? The kind of line, or None: a
-    reminder, alarm or timer of the kind he names that the hands hold now backs it, and with any booking held and no
+    """(field a) Do they ask whether she already did a deed that no record backs? The kind of line, or None: a
+    reminder, alarm or timer of the kind they name that the hands hold now backs it, and with any booking held and no
     kind named nothing is said (what she says is judged by held())."""
     signal = signal or NOTHING
     s = normalise(his)
@@ -1907,7 +1907,7 @@ def past_deed_ask(his: str, signal: "Signal" = None) -> Optional[str]:
 
 
 def capable_ask(his: str) -> Optional[str]:
-    """(field b) Does he ask her to take a photo, or to record or film? "photo", "record" or None."""
+    """(field b) Do they ask her to take a photo, or to record or film? "photo", "record" or None."""
     s = normalise(his)
     m = _CAPABLE_ASK.search(s)
     if not m or _CAPABLE_MEMORY.search(s):  # "record that in your memory": memory's
@@ -1930,7 +1930,7 @@ def capable_claim(sentence: str) -> bool:
 
 
 def appears(sentence: str) -> bool:
-    """(field c) Her sentence says how he looks now; a question claims nothing."""
+    """(field c) Her sentence says how they look now; a question claims nothing."""
     s = normalise(sentence).strip()
     return bool(s) and not s.endswith("?") and bool(_APPEARS.search(s))
 
@@ -2100,7 +2100,7 @@ class DeedTurn:
             self.seen_trail = False
             if len(s.split()) <= 4 and not s.strip().endswith("?"):
                 return "", True, ""
-        if appears(s):  # (field c) no photo came this turn: how he looks is not hers to say
+        if appears(s):  # (field c) no photo came this turn: how they look is not hers to say
             self.seen_trail = bool(_APPEARS_TRAIL.search(s))
             if self.seen_said:
                 return "", True, ""

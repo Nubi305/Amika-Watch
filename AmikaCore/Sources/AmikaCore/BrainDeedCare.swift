@@ -402,8 +402,8 @@ public enum DeedCare {
     /// deed_care.py `held_order` (56-1): on a memory ask recall holds, the class of the first part of his words with no
     /// question word that opens the gate by itself, or nil; a "remind me" tail on the whole, or a bare "remind me" part,
     /// is a memory ask, no order.
-    /// deed_care.py `past_deed_ask` (field a): he asks whether she already did a deed that no record backs: the kind
-    /// of line ("reminder", "alarm", "timer" or "other"), or nil when the hands hold one of the kind he names.
+    /// deed_care.py `past_deed_ask` (field a): they ask whether she already did a deed that no record backs: the kind
+    /// of line ("reminder", "alarm", "timer" or "other"), or nil when the hands hold one of the kind they name.
     public static func pastDeedAsk(_ his: String, signal: DeedSignal = .nothing) -> String? {
         let s = norm(his)
         if signal.actedNow || !R.pastAsk.found(s) { return nil }
@@ -414,7 +414,7 @@ public enum DeedCare {
         return !signal.booked.isEmpty && kind == nil && R.remindWord.found(s) ? nil : "other"
     }
 
-    /// deed_care.py `capable_ask` (field b): he asks her to take a photo ("photo"), or to record or film ("record").
+    /// deed_care.py `capable_ask` (field b): they ask her to take a photo ("photo"), or to record or film ("record").
     public static func capableAsk(_ his: String) -> String? {
         let s = norm(his)
         guard let m = R.capableAsk.search(s), !R.capableMemory.found(s) else { return nil }
@@ -435,7 +435,7 @@ public enum DeedCare {
             && (R.accept.found(s) || R.capableYes.found(s) || R.yesDid.found(s))
     }
 
-    /// deed_care.py `appears` (field c): her sentence says how he looks now.
+    /// deed_care.py `appears` (field c): her sentence says how they look now.
     public static func appears(_ sentence: String) -> Bool {
         let s = norm(sentence).pyStrip()
         return !s.isEmpty && !s.pyEndsWith("?") && R.appears.found(s)
@@ -737,7 +737,7 @@ public final class DeedTurn: @unchecked Sendable {
             seenTrail = false
             if s.pySplit().count <= 4 && !s.pyStrip().pyEndsWith("?") { return ("", true, "") }
         }
-        if DeedCare.appears(s) {  // (field c) no photo came this turn: how he looks is not hers to say
+        if DeedCare.appears(s) {  // (field c) no photo came this turn: how they look is not hers to say
             seenTrail = R.appearsTrail.found(s)
             if seenSaid { return ("", true, "") }
             seenSaid = true

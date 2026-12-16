@@ -167,7 +167,7 @@ def render() -> str:
     let("capableRecord", pat(d._CAPABLE_RECORD))
     let("capableYes", pat(d._CAPABLE_YES))
     let("capableLines", toned(d.CAPABLE_LINES))
-    let("appears", pat(d._APPEARS))  # (field c) how he looks, with no photo in the turn
+    let("appears", pat(d._APPEARS))  # (field c) how they look, with no photo in the turn
     let("appearsTrail", pat(d._APPEARS_TRAIL))
     let("seenLines", toned(d.SEEN_LINES))
     let("splitAt", pat(d._SPLIT_AT))
