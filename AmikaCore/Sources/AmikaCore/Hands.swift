@@ -51,6 +51,8 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case calendarAdd
     /// errands step 2 (HandsLists): add to, take off, read or clear one of their lists.
     case listAdd, listRemove, listRead, listClear
+    /// errands step 3 (HandsWeather): the weather where they are, from Open-Meteo on the iPhone.
+    case weather
 }
 
 public enum Hands {
@@ -119,6 +121,7 @@ public enum Hands {
         // errands step 2: a whole list order (HandsLists' closed grammar), before the calendar's add ("add milk to my list").
         if let list = HandsLists.intent(text) { return list }
         if HandsCalendarAdd.asks(text) { return .calendarAdd }
+        if HandsWeather.asks(text) { return .weather }
         let found = read(text)
         // Round 30b (33-4): booking needs the whole utterance to stand: nothing after the order takes it back.
         if found == .timer || found == .alarm || found == .reminder, takenBack.search(MemoryRules.straight(text).lowercased()) != nil { return nil }
@@ -479,6 +482,8 @@ public struct HandsReply: Sendable, Equatable {
         case listAdd(list: String, items: [String])
         case listRemove(list: String, items: [String])
         case listClear(list: String)
+        /// errands step 3: ask Open-Meteo for this; her line comes from its answer (HandsWeather.line).
+        case weather(WeatherAsk)
     }
 
     public var text: String
@@ -665,6 +670,8 @@ extension Hands {
             return HandsCalendarAdd.reply(text, clock: clock)
         case .listAdd, .listRemove, .listRead, .listClear:
             return HandsLists.reply(text, source: lists)
+        case .weather:
+            return HandsWeather.reply(text, clock: clock)
         }
     }
 }

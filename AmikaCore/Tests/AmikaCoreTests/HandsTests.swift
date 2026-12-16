@@ -288,7 +288,8 @@ struct HandsIntentTests {
             ("When is my next meeting", .calendar),
             ("Check my calendar", .calendar),
             ("How are you?", nil),
-            ("What's the weather tomorrow?", nil),
+            ("What's the weather tomorrow?", .weather),  // errands step 3: from Open-Meteo on the iPhone
+            ("The weather tomorrow sounds awful", nil),
         ]
         for (said, want) in cases { #expect(Hands.intent(said) == want, "\(said)") }
     }

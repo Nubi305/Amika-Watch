@@ -136,7 +136,7 @@ final class PhoneHands {
         var cancelledNow: [HandsBooking] = []
         var tried: [(HandsBooking, HandsBookResult)] = []
         var refusedCancels: [HandsBooking] = []
-        var addFailed: String?  // errands step 1: her line when iOS did not save the event (PhoneCalendarWrite.swift)
+        var addFailed: String?  // errands: her own line, when iOS did not save the event or the weather was read
         defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }
         defer { triedLast = tried }  // needs-you: what was tried, read by `noteCouldNot`
         // Round 30b (33-9): every action is tried, a refused one does not stop the rest; her line says which went.
@@ -159,6 +159,9 @@ final class PhoneHands {
             case .listAdd, .listRemove, .listClear:
                 // errands step 2: their list, changed in her memory store (PhoneLists.swift).
                 if !PhoneMemoryLists.apply(action) { addFailed = HandsLists.unavailable }
+            case .weather(let ask):
+                // errands step 3: the weather where they are, from Open-Meteo (PhoneWeather.swift); her line is its answer.
+                addFailed = await PhoneWeather.line(ask)
             }
         }
         return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,

@@ -67,7 +67,7 @@
 	<key>NSAlarmKitUsageDescription</key>
 	<string>When you ask Amika for a timer or an alarm, she sets it on this iPhone so it rings like the Clock app's. Delete All removes the ones she set.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Only if you turn on Weather in Amika's Settings: your location, rounded to about 1 km, goes to your own Bridge, which asks Open-Meteo for the forecast.</string>
+	<string>Only when you ask Amika about the weather, or turn on Weather in her Settings: your location, rounded to about 1 km, is sent to Open-Meteo for the forecast (with Weather on and a Mac paired, through your own Bridge).</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
 	<key>NSFaceIDUsageDescription</key>

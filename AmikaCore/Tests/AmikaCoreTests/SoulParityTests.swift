@@ -253,6 +253,15 @@ struct SoulParityTests {
                 let draft = CalendarDraft(title: "made-up dentist", start: Date(timeIntervalSince1970: 1_800_000_000), end: Date(timeIntervalSince1970: 1_800_003_600))
                 replies = [(HandsReply(text: "Add a made-up dentist tomorrow at 1pm?"), .calendarAdd),
                            (HandsReply(text: "Added.", actions: [.addEvent(draft)]), nil)]
+            case "weather", "places", "music", "facts", "compose":
+                // errands steps 3 to 7: the asked form's reply (HandsErrandsAgentTests has the rest)
+                let sample = ErrandsSamples.text[id] ?? ""
+                if let intent = Hands.intent(sample), let reply = Hands.reply(to: sample, intent: intent, clock: HandsClock(now: Date(timeIntervalSince1970: 1_800_000_000), timeZone: TimeZone(identifier: "UTC")!), ledger: HandsLedger(), screen: PhraseBackstopScreen(), id: "s1") {
+                    replies = [(reply, intent), (reply, nil)]
+                } else {
+                    Issue.record("no reply for \(id)")
+                    replies = []
+                }
             default:
                 Issue.record("a phone tool with no test: \(id)")
                 replies = []
@@ -263,7 +272,7 @@ struct SoulParityTests {
             }
         }
         for tool in AgentPolicy.tools where !AgentPolicy.enforcedPhone.contains(tool.id) {
-            #expect(!["reminders", "timers", "alarms", "calendar.read", "lists", "calendar.add"].contains(tool.id))  // not shown on the phone
+            #expect(!["reminders", "timers", "alarms", "calendar.read", "lists", "calendar.add", "weather"].contains(tool.id))  // not shown on the phone
         }
     }
 

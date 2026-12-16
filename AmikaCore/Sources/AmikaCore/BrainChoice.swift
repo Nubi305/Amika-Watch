@@ -227,7 +227,8 @@ public enum MacNeed: String, Sendable, Equatable, CaseIterable {
         // A bare "set a timer" too: the hands ask how long (HandsSlot, D-422).
         // errands step 1: an event added to their calendar stays the Mac's tools while the Mac is there; the iPhone's
         // hands add it (read back, on their yes) when the Mac is away (Hands.onPhone).
-        if let intent = Hands.intent(text), intent != .calendarAdd { return nil }
+        // errands step 3: the weather too stays the Mac's while it is there (its Bridge asks Open-Meteo).
+        if let intent = Hands.intent(text), intent != .calendarAdd, intent != .weather { return nil }
         if HandsSlot.bareOrder(text) != nil { return nil }
         // Who does the verb (the lead on fable-review-app round 8): a clause asks her when it orders her ("send…",
         // "check…", "forward…"), asks her ("can you", "could you", "please", "I need you to", "will you") or is his own

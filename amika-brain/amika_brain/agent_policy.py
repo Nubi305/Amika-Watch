@@ -50,7 +50,7 @@ DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 # "phone": the iPhone's hands (AmikaCore AgentHands.swift). A tool in neither is kept in AGENT.md and not shown.
 ENFORCED = {
     "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs"),
-    "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add"),
+    "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather"),
 }
 LABELS = {tool: label for tool, _, label in TOOLS}
 

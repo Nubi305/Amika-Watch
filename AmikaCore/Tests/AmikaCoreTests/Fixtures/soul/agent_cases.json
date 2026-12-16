@@ -358,7 +358,8 @@
    "timers",
    "calendar.read",
    "lists",
-   "calendar.add"
+   "calendar.add",
+   "weather"
   ]
  },
  "may_run": [

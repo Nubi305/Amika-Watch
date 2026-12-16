@@ -103,6 +103,9 @@ public struct RouteMirror: Sendable, Equatable {
                             actions += bookings.map { "cancel:\($0.kind.rawValue)" }
                         case .askCalendar:
                             actions.append("ask_calendar")
+                        case .weather:
+                            // errands step 3: a read; the mirror asks no weather service.
+                            actions.append("weather")
                         case .addEvent:
                             // errands step 1: their yes to her read-back. The mirror writes no calendar.
                             acted = true
