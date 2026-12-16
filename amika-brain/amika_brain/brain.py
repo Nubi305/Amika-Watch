@@ -42,7 +42,7 @@ from aiohttp import web
 
 from openamika_protocol.brain import Brain, Turn
 
-from . import (barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, phone_turns,
+from . import (barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, own_name, phone_turns,
                recall_care, story_care)
 from .memory import MemoryStore, stated_name
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
@@ -752,6 +752,10 @@ class AmikaBrain(Brain):
                     if fired:
                         self.name_fired += 1
                         log.info("recall care: a name was added to one he gave; it was left out")
+                    # (F2-a) her own name said to the person as theirs: left out, unless their name is Amika
+                    fresh, fired = own_name.trim(fresh, getattr(self.persona, "user_name", ""), turn.text)
+                    if fired:
+                        log.info("own name: her reply called the person Amika; the name was left out")
                 if recalled and not unheld:
                     fresh, fired, seen = recall_care.trim_held(fresh, ground, seen)  # round 44 (2a): her answer, then claims
                     trimmed = trimmed or fired

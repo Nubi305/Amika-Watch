@@ -349,6 +349,8 @@ public final class BrainSession {
                 let (out, didFire) = BrainRecallCare.trimNames(fresh, known: names, persons: persons)
                 fresh = out
                 if didFire { fired.name += 1 }
+                // (F2-a) her own name said to the person as theirs: left out, unless their name is Amika (own_name.py)
+                fresh = BrainOwnName.trim(fresh, userName: persona.userName, his: text).0
             }
             if let ground, recalled, !unheld {
                 let (out, didFire, count) = BrainRecallCare.trimHeld(fresh, ground: ground, seen: seen)  // round 44 (2a)

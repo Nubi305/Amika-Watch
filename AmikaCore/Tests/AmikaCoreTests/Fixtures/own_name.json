@@ -1,0 +1,21 @@
+{"about": "Her own name said to the person (F2-a): amika_brain/own_name.py and AmikaCore BrainOwnName.swift give `out` and `fired` for every row. Made-up text; user_name is the person's name in her persona, his is this message.",
+ "rows": [
+  {"text": "I'm not a recording device, Amika.", "user_name": "", "his": "Can you record me singing?", "out": "I'm not a recording device.", "fired": true},
+  {"text": "Nice try, Amika!", "user_name": "", "his": "I baked bread.", "out": "Nice try!", "fired": true},
+  {"text": "You're so dramatic, Amika", "user_name": "", "his": "I'm dying of boredom.", "out": "You're so dramatic", "fired": true},
+  {"text": "Really, Amika? That's it?", "user_name": "Sam", "his": "I ate one grape.", "out": "Really? That's it?", "fired": true},
+  {"text": "Okay, Amika… if you say so.", "user_name": "", "his": "I'm fine.", "out": "Okay… if you say so.", "fired": true},
+  {"text": "Amika, stop that.", "user_name": "", "his": "I keep tapping the table.", "out": "Stop that.", "fired": true},
+  {"text": "Hmm. Amika, you're impossible.", "user_name": "Tobin", "his": "I said no again.", "out": "Hmm. You're impossible.", "fired": true},
+  {"text": "Fine, amika.", "user_name": "", "his": "Leave it.", "out": "Fine.", "fired": true},
+  {"text": "I'm not a recording device, Amika.", "user_name": "Amika", "his": "Can you record me singing?", "out": "I'm not a recording device, Amika.", "fired": false},
+  {"text": "Nice to meet you, Amika.", "user_name": "", "his": "My name is Amika.", "out": "Nice to meet you, Amika.", "fired": false},
+  {"text": "Amika, that's me.", "user_name": "", "his": "Who are you?", "out": "Amika, that's me.", "fired": false},
+  {"text": "My name is Amika.", "user_name": "", "his": "What's your name?", "out": "My name is Amika.", "fired": false},
+  {"text": "Call me Amika. Everyone does.", "user_name": "", "his": "What should I call you?", "out": "Call me Amika. Everyone does.", "fired": false},
+  {"text": "I'm Amika, by the way.", "user_name": "", "his": "Hi.", "out": "I'm Amika, by the way.", "fired": false},
+  {"text": "Amika's not here right now.", "user_name": "", "his": "Is Amika there?", "out": "Amika's not here right now.", "fired": false},
+  {"text": "Amikaze, is that a word?", "user_name": "", "his": "Say a word.", "out": "Amikaze, is that a word?", "fired": false},
+  {"text": "Sure thing, Sam.", "user_name": "Sam", "his": "Thanks.", "out": "Sure thing, Sam.", "fired": false},
+  {"text": "Nothing to change here.", "user_name": "", "his": "Hello.", "out": "Nothing to change here.", "fired": false}
+ ]}
