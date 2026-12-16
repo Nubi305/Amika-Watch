@@ -71,3 +71,20 @@ Two build errors came up in AmikaCore when list actions were added:
 Lead's instruction: "Since you can't message me, push each sha with a one-line commit subject saying what it is and the gate exit code. I read your branch." Worker sessions that cannot message the lead put the step and the gate exit code in the commit subject.
 
 <!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L551 tool"],"by":["claude-code"]} -->
+
+## D-28904 A list add counts as a new order in the not-an-answer check
+Decision: in HandsRound29SetTests, 'Add milk to my shopping list' may book a `list_add` action; the check accepts it with `book:` actions.
+Why: the test's own comment allows a new order to book what it says, and a list add is a new order.
+Rejected: removing the phrase from the not-an-answer list (not stated in the transcript; not chosen).
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L813 agent","4cb2a130:L814 agent"],"by":["claude-code"]} -->
+
+## F-errands-28901 A list add is a `list_add` action, so the 'not an answer' check fails once lists are routed
+Gate of errands step 2 (d46a40d) failed in HandsRound29SetTests talkAndNewOrdersAreNotAnswers: `r.actions.allSatisfy { $0.hasPrefix("book:") } → false` for 'Add milk to my shopping list', because that line now books a `list_add` action. Read the failing phrases with grep on the gate log, not by rerunning the whole gate.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L791 tool","4cb2a130:L808 tool","4cb2a130:L813 agent"],"by":["claude-code"]} -->
+
+## F-phone-hands-28900 RouteMirrorTests pins the exact text of PhoneHands' Hands.reply call
+RouteMirrorTests reads AmikaPhone/Services/PhoneHands.swift as text and requires `Hands.reply(to: said, intent: intent` and a call ending `among: among)`. Adding a parameter at the end of Hands.reply's signature fails `theAppTakesTheSameStepsInTheSameOrder()`. Fix: keep the call order in PhoneHands and move the parameter in the signature instead (errands step 2, 7013fca).
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L791 tool","4cb2a130:L802 tool","4cb2a130:L806 agent"],"by":["claude-code"]} -->
