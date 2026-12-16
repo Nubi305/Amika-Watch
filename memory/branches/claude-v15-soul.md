@@ -68,7 +68,7 @@ Swift JSON reading on Linux drops a byte-order mark at the start of a JSON strin
 ## F-general-75401 Soul worker's messages to the lead refused from a cloud session
 send_message from the soul worker's cloud session to the lead session failed with 'non-retryable (elevated_session_untrusted_device)'; messages to the errands session were delivered. The user must pass the message from a trusted device. Same as F-tools-75401.
 
-<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1445 tool","7cf8833f:L1447 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1445 tool","7cf8833f:L1447 tool"],"missed":["2026-12-16 known_failure"],"by":["claude-code"]} -->
 
 ## D-75405 Soul proposal: spoken yes within 120 s; a Save tap has no time window
 Decision: A proposal waits 120 s (PENDING_TTL) for the person's spoken yes. A Save tap on the before/after card is explicit, so it has no time limit.
@@ -109,3 +109,36 @@ A test_soul.py fixture check fails with: "AmikaCore/Tests/AmikaCoreTests/Fixture
 A Delete All test that posted to /api/build_f/wipe with the header and json=WIPE (a dict with the header key) got "E       assert 400 == 200". The form that works is headers=WIPE with json={"confirmation": "WIPE", "wait_s": 12}, as the existing test at test_soul_brain.py:131 does.
 
 <!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1694 tool","7cf8833f:L1701 tool","7cf8833f:L1704 agent"],"by":["claude-code"]} -->
+
+## D-75410 Delete All drops held ask-first actions and resets the soul files on both ports
+Decision: Delete All drops a held ask-first action on both ports: the Bridge's `agent_pending` and `AgentHeld` in `PhoneHands.wipe()`. It also resets SOUL.md and AGENT.md to what ships. The memory wipe runs first.
+Why: the lead's review of 4995658, MUST 1 (commit 012b60b).
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2055 agent","7cf8833f:L2139 agent"],"by":["claude-code"]} -->
+
+## D-75411 Settings tool lists show only the tools each app enforces
+Decision: each app's Settings tool list shows only the tools it enforces in code: 8 on the Mac, 4 on the iPhone. `calendar.add` is shown on neither app.
+Why: the lead's review: a switch shown is a switch obeyed (comment at L1932). `calendar.add` is enforced nowhere (fixture `enforced` block, L2012).
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1932 agent","7cf8833f:L2012 tool","7cf8833f:L2139 agent"],"by":["claude-code"]} -->
+
+## D-75412 Ask first with no turn to ask in works as off
+Decision: an 'ask first' tool with no turn to ask in (hourly digest, look, the Mac's day context, home) works as off.
+Why: not stated in the transcript beyond the review fix 012b60b.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2139 agent","7cf8833f:L2156 agent"],"by":["claude-code"]} -->
+
+## F-build-75401 swiftc -parse checks Swift app files only on this PC
+On this Linux PC, /opt/swift/usr/bin/swiftc -parse <file> (unverified) checks Swift syntax only. The Mac and iPhone apps are not built here; Apple builds run on GitHub's hosted Macs.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1958 tool","7cf8833f:L2156 agent"],"by":["claude-code"]} -->
+
+## F-soul-75400 calendar.add is enforced nowhere
+`calendar.add` is in neither `enforcedMac` nor `enforcedPhone` (the fixture `enforced` block in `agent_cases.json` lists only the Mac's 8 and the phone's 4 tools). It is hidden from both apps' Settings on `claude/v15-soul`.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2012 tool","7cf8833f:L1922 tool"],"by":["claude-code"]} -->
+
+## F-soul-75401 Mac brain sees only the backstop crisis mark for soul edits
+On `claude/v15-soul` the Mac brain sees only the backstop crisis mark, not the Bridge's full crisis verdict. Soul edits are refused on that mark plus the crisis topics in the protected list. This is the lead's review item 10, still partly open; see `docs/briefs/soul-status.md`.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2148 agent","7cf8833f:L2156 agent"],"by":["claude-code"]} -->
