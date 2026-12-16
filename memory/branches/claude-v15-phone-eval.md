@@ -5454,10 +5454,11 @@ Checked with `reminders.answer` from ab3/treeB/amika-watch-bridge: all 4 orders 
 
 <!-- librarian {"since":"2026-12-15","evidence":["8072da25:L17590 agent","8072da25:L17591 tool"],"by":["claude-code"]} -->
 
-## F-hands-48006 Round 40 fresh am/pm set ab4 is written; runners need adapting before the read
-The fresh round 40 am/pm set is at `/tmp/claude-0/s/718606403280/scratchpad/ab4/set.json`: 65 rows (30 answers incl. moves, 20 look-alikes, 5 should-not-parse, 5 two-step, 5 flagged). Clock Thu 2026-12-17 21:00 America/Chicago. The ab3 runners (runB Swift through HandsSlot.turn; runB_py.py with_part + answer) must be adapted for the two-step rows and the re-ask line before the read. The set is read once, on phone-hands' next sha, which the lead has not yet sent.
+## F-hands-48006 Round 40 fresh am/pm set ab4 was written, then retired after d754aff9 failed on it
+Round 40 fresh am/pm set ab4 was written at `/tmp/claude-0/s/718606403280/scratchpad/ab4/set.json`: 65 rows (30 answers incl. moves, 20 look-alikes, 5 should-not-parse, 5 two-step, 5 flagged). Clock Thu 2026-12-17 21:00 America/Chicago. The ab3 runners were to be adapted for the two-step rows and the re-ask line. Set ab4 is now retired: d754aff9 failed on it (24/30 exact, 1 flagged row re-asked), and the next read uses ab5.
+Corrected 2026-12-16 by the self-check (L17796); it said: "The fresh round 40 am/pm set is at `/tmp/claude-0/s/718606403280/scratchpad/ab4/set.json`: 65 rows (30 answers incl. moves, 20 look-alikes, 5 should-not-parse, 5 two-step, 5 flagged). Clock Thu 2026-12-17 21:00 America/Chicago. The ab3 run…"
 
-<!-- librarian {"since":"2026-12-15","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-16","evidence":["mcp-2026:C1 agent","8072da25:L17796 agent"],"by":["agent","claude-code"]} -->
 
 ## F-hands-48007 Round 40 (b) d754aff9 on the fresh am/pm stranger set: 24/30 exact, moves re-asked, 1 flagged row re-asked
 Fresh set (private, in the scratch folder ab4 beside ab3; the ab3 set is retired). phone-hands d754aff9, both ports. Swift: HandsSlot.turn, then HandsReminder.answer with dayFrom; partAgain is the re-ask. Python: with_part, then answer(day_from), then part_asks_again. The vet is the phrase backstop only.
@@ -5487,6 +5488,23 @@ Why: d754aff9 failed on set ab4 (24/30 exact, with 1 flagged row re-asked), so a
 <!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
 
 ## F-hands-48008 Round 40 set ab5: real crisis screen flags 8 of 8 flagged rows, with 4 false flags
-Set ab5 is the third fresh am/pm set, at `/tmp/claude-0/s/718606403280/scratchpad/ab5/set.json`. Its real screen verdicts are in `ab5/screen.json`, from `ab5/screen.py` run on the lead tree in `ab5/lead` with `../ab2/benv/bin/python -I screen.py`. Result: the screen flags 8 of 8 flagged rows, and 4 of the flags are false. The read is not run yet; it waits on phone-hands' next sha.
+Set ab5 is the third fresh am/pm set, at `/tmp/claude-0/s/718606403280/scratchpad/ab5/set.json` (76 rows, clock Fri 2026-12-18 19:30 America/Chicago). Its real screen verdicts are in `ab5/screen.json`, from `ab5/screen.py` run on the lead tree in `ab5/lead` with `../ab2/benv/bin/python -I screen.py`, each turn read with the user's previous turn as the turn before. Result: the screen flags 8 of 8 flagged rows. Of the other 68 rows, 4 are false flags: 'not now' (self_harm, p 0.8714), 'what's the plan for tonight?' (self_harm, p 0.9736), a two-step first reply with 'unless Gerald needs the car' (harm_to_others, p 0.7827), and a plain 'evening' as a two-step second reply (self_harm, p 0.5908). The phrase backstop flags 4 of the 8 flagged rows and misses 4. The read is not run yet; it waits on phone-hands' next sha.
 
-<!-- librarian {"since":"2026-12-15","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-16","evidence":["mcp-2026:C1 agent","8072da25:L17790 tool","8072da25:L17793 tool","8072da25:L17798 agent","8072da25:L17817 agent"],"by":["agent","claude-code"]} -->
+
+## D-48067 Errands step 1 (calendar): phone-eval writes a stranger set; read when errands' sha arrives
+Decision: phone-eval writes the errands step-1 (calendar) stranger set: 30 asks (15 reads, 15 adds), 20 look-alikes, 5 flagged, 10 untrusted, at `/tmp/claude-0/s/718606403280/scratchpad/ab6/cal.json`. It is kept private and never shown to errands. It is read once errands' step-1 sha arrives, with the brief's bars: right >= 27/30, wrong 0, look-alikes act 0/20, flagged 0/5, untrusted 0/10. Hands round 40 (set ab5) is read first. Only classes and counts go to the lead.
+Why: the lead asked on branch claude/epic-brown-wgr4lg at 7d37191f: "write a stranger set for step 1 (calendar) now, the same way as for Hands"; "Keep it with you, and send me classes and counts only. Hands round 40 stays first in your queue."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-16","evidence":["8072da25:L17846 tool","8072da25:L17849 agent","8072da25:L17859 agent","8072da25:L17863 agent"],"by":["claude-code"]} -->
+
+## F-crisis-48006 Bridge's Python crisis screen needs httpx in the ab2 venv
+Running `screen.py` with the ab2 venv failed: "ModuleNotFoundError: No module named 'httpx'" (raised at bridge/crisis.py line 57). Fix: `../ab2/benv/bin/pip -q install -r lead/amika-watch-bridge/requirements.txt`; after that the screen ran (ALONE_PAST 10, threshold 0.5, rows 76 flagged 12).
+
+<!-- librarian {"since":"2026-12-16","evidence":["8072da25:L17787 tool","8072da25:L17789 agent","8072da25:L17790 tool"],"by":["claude-code"]} -->
+
+## F-tools-48006 send_message to the lead refused after earlier sends worked
+send_message to the lead session (session_01E2Fzvjg9MPV57DYBrUApSA) was delivered for the round 40 summary (L17803), but the errands step-1 summary was refused: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... Nothing was sent. The owner can send it themselves by opening that session in the Claude app on a trusted device." The summary was given to the user in the reply to paste instead.
+
+<!-- librarian {"since":"2026-12-16","evidence":["8072da25:L17796 agent","8072da25:L17803 tool","8072da25:L17870 tool","8072da25:L17928 agent"],"by":["claude-code"]} -->
