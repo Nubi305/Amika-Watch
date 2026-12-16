@@ -23,6 +23,7 @@ from typing import Awaitable, Callable
 
 from fastapi.responses import JSONResponse
 
+from . import agent_gate
 from .features import AppContext
 from .logging_setup import log_event
 from .crisis import HELD_FOR_CARE
@@ -234,6 +235,8 @@ def _reply_handler(ctx: AppContext) -> Handler:
     async def handle(payload: dict, approved: bool, text: str) -> str:
         if not approved:
             return "Not sent."
+        if agent_gate.gate(ctx.state, "mail.send") == "refuse":  # AGENT.md: mail.send off, an approval sends nothing
+            raise HandlerError(agent_gate.TOOL_OFF, 403, retry=False)
         thread_id = str(payload.get("thread_id") or "")
         source = str(payload.get("source") or "")
         body = (text or str(payload.get("text") or "")).strip()
@@ -311,6 +314,13 @@ def register(app, ctx: AppContext) -> None:
         approved = body.decision == "approve"
         text = (body.text or "").strip()
         source = "bridge" if approval_id.startswith("br-") else "openamika"
+        if approved and source == "openamika":
+            # AGENT.md: an OpenAmika call or job step whose tool is off is never approved (a denial still goes through)
+            tool = await _agent_tool(ctx, approval_id)
+            if agent_gate.gate(ctx.state, tool) == "refuse":
+                log_event(ctx.logger, "approval refused: tool off", event="approval", source=source,
+                          approval_id=safe_id(approval_id), decision=body.decision, status=403, error_kind=agent_gate.TOOL_OFF)
+                return JSONResponse(ActionResult(ok=False, error=agent_gate.TOOL_OFF).model_dump(), status_code=403)
         if approval_id.startswith("br-"):
             status, result = await service.decide(approval_id, approved, text)
         else:
@@ -318,6 +328,18 @@ def register(app, ctx: AppContext) -> None:
         log_event(ctx.logger, "approval decision", event="approval", source=source, approval_id=safe_id(approval_id),
                   decision=body.decision, status=status, error_kind=result.error or None)
         return JSONResponse(result.model_dump(), status_code=status)
+
+
+async def _agent_tool(ctx: AppContext, approval_id: str) -> str:
+    """The AGENT.md tool an OpenAmika approval belongs to: "home" for Home Assistant's server, else
+    "openamika.jobs" (an approval no longer listed counts as a job's)."""
+    from .home import is_home_assistant
+    try:
+        listed = (await list_approvals(ctx)).approvals
+    except Exception:  # the brain is down: the decision fails later on its own; the gate stays the stricter reading
+        listed = []
+    found = next((a for a in listed if a.id == approval_id), None)
+    return "home" if found is not None and is_home_assistant(found.server or "", {}) else "openamika.jobs"
 
 
 def _outcome(doc: dict) -> ActionResult:

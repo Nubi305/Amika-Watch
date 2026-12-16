@@ -186,6 +186,13 @@ final class DayContextRelay {
 
     private func refreshCalendar(asked: Bool = false) async {
         guard let model, let settings else { return }
+        // AGENT.md (the lead's review 2): calendar.read off, or ask first (no turn here to ask in, as on the Bridge),
+        // reads nothing and asks iOS for nothing; what was shown goes.
+        guard PhoneSoul.policy().gate("calendar.read") == .run else {
+            calendarLine = nil
+            clearWatch()
+            return
+        }
         let started = gate.epoch
         switch CalendarContext.plan(settings: settings, source: calendarSource, now: Date()) {
         case .off:
