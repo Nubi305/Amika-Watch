@@ -107,7 +107,9 @@ brain (it is the user's own).
   0.0.0.0): by design for the LAN; LAN-only routes check the peer. B105 (hard-coded password): names such as
   `token_type`, `"api_key"` field names, not secrets. B101 (assert): type narrowing only, never a security check.
   B110 (try/except/pass): best-effort cleanup. B404/B603 (subprocess) in `bridge/ollama_options.py`: one call,
-  `/usr/sbin/sysctl -n hw.physicalcpu` by absolute path with fixed arguments and no shell, marked `# nosec` there.
+  `/usr/sbin/sysctl -n hw.physicalcpu` by absolute path with fixed arguments and no shell, marked `# nosec` there;
+  and in `bridge/pairing.py`, on a Mac only: `/usr/sbin/ipconfig getifaddr en0` and `en1` (the Wi-Fi/Ethernet
+  addresses for the pairing code), the same way.
   A new finding fails CI.
 - **pip-audit 2.10.1**, `pip-audit -r requirements.txt`: no known vulnerabilities after RT-06.
 

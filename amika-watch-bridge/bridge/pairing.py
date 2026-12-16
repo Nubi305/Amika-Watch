@@ -21,7 +21,7 @@ import io
 import logging
 import secrets
 import socket
-import subprocess
+import subprocess  # nosec B404: one fixed command, below (docs/SECURITY.md)
 import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -84,7 +84,7 @@ MAC_LAN_INTERFACES = ("en0", "en1")
 
 def mac_lan_ipv4s(run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
                   platform: str = sys.platform) -> list[str]:
-    """On a Mac, the Wi-Fi and Ethernet addresses (en0, en1), read with `ipconfig getifaddr`. lan_ipv4's route
+    """On a Mac, the Wi-Fi and Ethernet addresses (en0, en1), read with `/usr/sbin/ipconfig getifaddr`. lan_ipv4's route
     probe follows the default route, which a VPN takes over (a utun address the iPhone cannot reach); these come
     first so the iPhone tries the address it shares a network with. Elsewhere, or on any error: none."""
     if platform != "darwin":
@@ -92,7 +92,8 @@ def mac_lan_ipv4s(run: Callable[..., subprocess.CompletedProcess] = subprocess.r
     found: list[str] = []
     for interface in MAC_LAN_INTERFACES:
         try:
-            result = run(["ipconfig", "getifaddr", interface], capture_output=True, text=True, timeout=2)
+            result = run(["/usr/sbin/ipconfig", "getifaddr", interface],  # nosec B603: fixed arguments, no shell
+                         capture_output=True, text=True, timeout=2)
         except (OSError, subprocess.SubprocessError):
             continue
         address = (result.stdout or "").strip()

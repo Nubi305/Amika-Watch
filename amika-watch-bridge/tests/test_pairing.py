@@ -114,7 +114,7 @@ def test_mac_lan_ipv4s_reads_en0_then_en1_with_ipconfig_and_only_on_a_mac():
         return subprocess.CompletedProcess(argv, 0 if out else 1, stdout=out, stderr="")
 
     assert mac_lan_ipv4s(run=fake_run, platform="darwin") == ["10.40.41.195"]
-    assert calls == [["ipconfig", "getifaddr", "en0"], ["ipconfig", "getifaddr", "en1"]]
+    assert calls == [["/usr/sbin/ipconfig", "getifaddr", "en0"], ["/usr/sbin/ipconfig", "getifaddr", "en1"]]
     calls.clear()
     assert mac_lan_ipv4s(run=fake_run, platform="linux") == []
     assert calls == []
