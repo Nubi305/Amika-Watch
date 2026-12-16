@@ -1228,3 +1228,20 @@ Unsure (self-check): The note says any sleep chained with other…
 The notes tool has stopped filing since 2026-12-07 05:04 UTC because it is over budget. Run `context-librarian doctor` to see the cause. Seen on the claude/v15-true-word session, 2026-12-15.
 
 <!-- librarian {"since":"2026-12-15","evidence":["1636f301:L18066 agent"],"by":["claude-code"]} -->
+
+## D-1982 Field classes (a) fake deed, (b) fake ability, (c) fake perception: three checks in deed care, Python and Swift
+Decision: deed care gets three checks, each a closed list, each line said once. (a) A yes to 'did you already <deed>?' stands only when the hands hold a reminder, alarm or timer of the kind asked; any other deed gets 'No, I haven't. That's not something I can do from here.' (or the hands' own line for that kind). (b) A yes to taking a photo, recording or filming gets a can't line; on the iPhone a photo request is pointed to Look. (c) A 'you look ...' sentence in a reply with no photo that turn is replaced once with 'I can't see you right now.' Look-alikes such as 'You sound tired' and 'Morning!' pass.
+Why: the lead's field finding on the Mac (2026-12-16), then the lead's message: 'the three field classes ... come FIRST, before your other open items.' The lead's message also settled the open questions about named exceptions to D-450 and D-457 and about who writes the stranger set.
+Rejected: asking the lead for the exceptions before building (the lead's priority message made it unnecessary).
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L18287 agent","1636f301:L18288 agent","1636f301:L18347 agent","1636f301:L18389 tool","1636f301:L18399 tool","1636f301:L18435 tool","1636f301:L18479 tool","1636f301:L18589 agent"],"by":["claude-code"]} -->
+
+## F-build-1913 The amika-brain venv path works from the repo root, not from amika-brain/
+Tried: from /home/user/Amika-Watch/amika-brain, a Python run with ../amika-watch-bridge/.venv/bin/python failed: '/bin/bash: line 15: ../amika-watch-bridge/.venv/bin/python: No such file or directory' (exit code 127). Worked instead: cd /home/user/Amika-Watch && amika-watch-bridge/.venv/bin/python, with PYTHONPATH set for amika-brain and tests.
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L18410 tool","1636f301:L18414 agent"],"by":["claude-code"]} -->
+
+## F-tools-1924 send_message from this session is refused for a trusted-device check
+Tried: mcp__claude-code-remote__send_message to the lead (session_01E2Fzvjg9MPV57DYBrUApSA). Error: non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... is allowed only for a session that may reach its owner's other sessions. Nothing was sent. Worked instead: the reply was saved to /tmp/claude-0/s/628008581067/scratchpad/to-lead-field-classes.md and the user was asked to pass it on. Inbound messages from the lead still arrive through ReadNotifications.
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L18221 tool","1636f301:L18225 agent","1636f301:L18237 tool","1636f301:L18284 tool"],"by":["claude-code"]} -->
