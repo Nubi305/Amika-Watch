@@ -1,0 +1,76 @@
+# Brief: alive-body (her full body, and a life that answers the person)
+
+Branch `claude/v15-alive-body`, from the lead. Opus builds. A reviewer reads before the merge (R-013; Fable when its
+quota is back, else Opus). The lead dispatches the Compile.
+
+## Why
+
+The person, 2026-12-16: "Let's also work on her design, her full body design, more interactive features, make her
+feel more alive, more like a real companion. I believe there are repos that kind of do this for games, but we need
+her to be more alive, more real." R-015: a drawn vector character, alive with movement, expression, lip sync and
+blinking. R-019: she must feel like a real companion.
+
+## Privacy first (D-009, no exceptions)
+
+You never ask for, look at, describe or use the private reference, the private art pack or any photo of a real
+person. Work from the vector avatar already in the code (`AmikaAvatar` and its siblings: her face, hair and colours
+as they are today) and from the neutral stand-in (`art/standin.py`). Test images are renders of the vector code only.
+No image, photo or likeness goes into git, CI logs, briefs or messages.
+
+## Research first (one short doc, then build)
+
+`docs/research/ALIVE_BODY_2026-12.md`, at most two pages: what game and VTuber projects do to make a character feel
+alive, and what we take. Look at Open-LLM-VTuber, AIRI (moeru-ai), Amica (semperai), ChatdollKit, Inochi2D, Rive
+state machines, Live2D Cubism's ideas (breath, eye blink, physics pendulums for hair and cloth, motion groups,
+expression blending), VRM expression presets, and Talking Head Anime 3 (already used in `art/pose.py`). Steal ideas,
+not code (R-017); note each licence. Nothing proprietary or paid is bundled (no Live2D SDK, no paid runtime).
+
+## What to build
+
+1. **Her full body, drawn vector.** Extend her vector drawing from the bust to a full body: neck, shoulders, torso,
+   upper and lower arms, hands (a few hand shapes: open, relaxed, wave, point, heart, fist), hips and legs, and an
+   outfit in layers. Same face, hair and colours as today. A small skeleton with bones and simple two-bone reach for
+   the arms; springs for hair, sleeves and skirt so they lag and settle (secondary motion). Framing per screen: the
+   Watch shows head and shoulders, the iPhone three-quarter or full, the Mac desk window full. Her head is never cut
+   off (the person's earlier complaint).
+2. **The life layer** (extend `AliveDirector`, don't fork it): breathing, blinks at varied intervals (sometimes
+   double), small eye movements, weight shifts, idle fidgets, looking around, time of day (sleepy and slower late at
+   night, a stretch in the morning). Attention: she turns toward the person while they speak and looks at a touch
+   point.
+3. **Expression and gesture from what she says.** Map her reply tones (`casual_smile`, `casual_caring`, ...) and a
+   closed list of sentence cues to an expression and a gesture: nod on agreement, head tilt on her question, wave on
+   hello and goodbye, hand to chest when she cares, shrug on "I don't know", a thinking pose while her brain works,
+   a small celebration on their good news. Lip sync keeps using `LipSync` visemes. **No gesture claims a deed**: no
+   thumbs-up or "done" pose unless the hands report a real booking that turn (the deed rules).
+4. **Touch.** iPhone and Mac: tap her head (she smiles or blushes), poke her cheek (she puffs it), long press (she
+   leans in), drag (her eyes follow). Watch: a tap gives a smile and a small wave; the crown tilts her gaze. Haptics on
+   the Watch and iPhone. Touch reactions never speak for her and never start a turn.
+5. **Care turns stay calm.** On a flagged turn (crisis screen), she is still and soft: no playful gesture, no
+   celebration, no touch reaction animation beyond a slow blink.
+6. **Cost and access.** iPhone at 60 fps; on the Watch, still between turns, at most 15 fps while she talks, and
+   Always-On is a still frame behind the person's switch (R-016). Low Power Mode and Reduce Motion give a near-still
+   her (blink and lip sync only). VoiceOver describes her state in a few words. Every existing accessibility audit
+   still passes.
+
+## Steps (stop where marked)
+
+- **Step 1:** research doc, the full body and the life layer on the iPhone and the Mac, behind a Settings switch
+  ("Show her full body", on by default if the lead agrees after the preview). Render **one** preview image of her full
+  body from a snapshot test (vector code only) and push. **Stop and wait**: the lead shows that one image to the person
+  and relays their verdict. No more variants before the verdict.
+- **Step 2:** expressions and gestures from her replies, touch, haptics.
+- **Step 3:** the Watch.
+
+## Bars (each step; D-459 no-worse)
+
+- Snapshot tests for each pose, expression and screen size; her head and hands always inside the frame.
+- Every existing UI test and accessibility audit passes (the lead's Compile; send the sha).
+- Frame time measured in a UI test on the simulator and reported; device numbers "not measured" until measured.
+- Crisis: a flagged turn shows no playful gesture (test). Deeds: no done-pose without a booking (test).
+- Reduce Motion and Low Power: near-still (test). Watch battery cost reported or marked not measured.
+- Gate `bash .github/scripts/check_all.sh` exits 0; [skip ci] on pushes.
+
+## Not in scope
+
+Her voice, her brain, the soul and errands work (other workers), raster art packs and image models. Free and open
+only (R-001). Made-up test data only; they/them for the person in comments and docs (R-2201).
