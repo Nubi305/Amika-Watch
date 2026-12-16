@@ -162,6 +162,9 @@ final class PhoneHands {
             case .weather(let ask):
                 // errands step 3: the weather where they are, from Open-Meteo (PhoneWeather.swift); her line is its answer.
                 addFailed = await PhoneWeather.line(ask)
+            case .places(let ask):
+                // errands step 4: places near them or a travel time, from MapKit (PhonePlaces.swift).
+                addFailed = await PhonePlaces.line(ask)
             }
         }
         return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,

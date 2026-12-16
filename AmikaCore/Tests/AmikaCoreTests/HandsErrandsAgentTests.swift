@@ -12,6 +12,7 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 enum ErrandsSamples {
     /// One asked form per errand tool (SoulParityTests walks these too).
     static let text: [String: String] = [
+        "places": "coffee near me",
         "weather": "what's the weather tomorrow",
     ]
 }
@@ -58,5 +59,8 @@ private func checkTool(_ tool: String, _ text: String) throws {
 struct ErrandsAgentTests {
     @Test func weatherIsGated() throws {
         try checkTool("weather", ErrandsSamples.text["weather"]!)
+    }
+    @Test func placesIsGated() throws {
+        try checkTool("places", ErrandsSamples.text["places"]!)
     }
 }

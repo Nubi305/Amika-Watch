@@ -106,6 +106,9 @@ public struct RouteMirror: Sendable, Equatable {
                         case .weather:
                             // errands step 3: a read; the mirror asks no weather service.
                             actions.append("weather")
+                        case .places:
+                            // errands step 4: a read; the mirror asks no maps.
+                            actions.append("places")
                         case .addEvent:
                             // errands step 1: their yes to her read-back. The mirror writes no calendar.
                             acted = true

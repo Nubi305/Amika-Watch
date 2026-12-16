@@ -53,6 +53,8 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case listAdd, listRemove, listRead, listClear
     /// errands step 3 (HandsWeather): the weather where they are, from Open-Meteo on the iPhone.
     case weather
+    /// errands step 4 (HandsPlaces): places near them, or how long to get somewhere, from MapKit on the iPhone.
+    case places
 }
 
 public enum Hands {
@@ -122,6 +124,7 @@ public enum Hands {
         if let list = HandsLists.intent(text) { return list }
         if HandsCalendarAdd.asks(text) { return .calendarAdd }
         if HandsWeather.asks(text) { return .weather }
+        if HandsPlaces.asks(text) { return .places }
         let found = read(text)
         // Round 30b (33-4): booking needs the whole utterance to stand: nothing after the order takes it back.
         if found == .timer || found == .alarm || found == .reminder, takenBack.search(MemoryRules.straight(text).lowercased()) != nil { return nil }
@@ -484,6 +487,8 @@ public struct HandsReply: Sendable, Equatable {
         case listClear(list: String)
         /// errands step 3: ask Open-Meteo for this; her line comes from its answer (HandsWeather.line).
         case weather(WeatherAsk)
+        /// errands step 4: ask MapKit for this; her line comes from what it finds (HandsPlaces.nearLine, routeLine).
+        case places(PlaceAsk)
     }
 
     public var text: String
@@ -672,6 +677,8 @@ extension Hands {
             return HandsLists.reply(text, source: lists)
         case .weather:
             return HandsWeather.reply(text, clock: clock)
+        case .places:
+            return HandsPlaces.reply(text)
         }
     }
 }

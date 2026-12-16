@@ -359,7 +359,8 @@
    "calendar.read",
    "lists",
    "calendar.add",
-   "weather"
+   "weather",
+   "places"
   ]
  },
  "may_run": [

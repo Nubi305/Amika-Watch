@@ -31,7 +31,7 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   rate, steps and workout.
 - **Not kept:** your voice audio and photos. They stay in memory for the moment they are used and are not written to
   disk by Amika's code. Photos never go to your Photos library.
-- **Location:** read only when you ask her about the weather, or with a Mac paired and Weather on (off by default),
+- **Location:** read only when you ask her about the weather or places near you, or with a Mac paired and Weather on (off by default),
   and only once iOS allows it: one reduced-accuracy fix, rounded to about 1 km. When you ask, the iPhone sends that
   rounded location, and nothing else of yours, straight to Open-Meteo and keeps neither it nor the forecast. With
   Weather on, it goes to the Bridge, which asks Open-Meteo and keeps it in memory only. Otherwise the apps do not read
@@ -170,6 +170,9 @@ line, without content, when a message to the Watch fails. <!-- bridge/logging_se
 - **Open-Meteo**, when you ask her about the weather (the iPhone asks it directly), or with a Mac and Weather on (the
   Bridge asks it): your location rounded to about 1 km goes out and the forecast comes back; no account and no key.
   Weather data by Open-Meteo.com (CC BY 4.0). <!-- AmikaCore/Sources/AmikaCore/HandsWeather.swift; amika-watch-bridge/bridge/weather.py -->
+- **Apple Maps (MapKit)**, only when you ask her for places near you or how long it takes to get somewhere: the words
+  looked for and the area around your reduced-accuracy location go to Apple, as with the Maps app; nothing else of
+  yours. She reads names, distances and times, and never starts navigation. <!-- AmikaPhone/Services/PhonePlaces.swift; AmikaCore/Sources/AmikaCore/HandsPlaces.swift -->
 - **Bark**, only if you list it in `ALERT_CHANNELS`: alerts go to your own bark-server or the public `api.day.app`.
   With `BARK_ENCRYPTION_KEY` the whole alert is encrypted; on the public server without a key it says only "Amika" and
   the kind of alert. <!-- amika-watch-bridge/bridge/alerts.py; docs/BARK.md -->
