@@ -28,6 +28,18 @@ public enum Soul {
                                           "lying", "lies", "truth", "doctor", "therapist", "help"]
 
     public static let person = "person"
+    /// soul.py `LOCK`: a line the person locked ("- LOCKED: ..."); no proposal may change or remove it.
+    public static let lock = "LOCKED:"
+    /// soul.py `HIDDEN`: zero-width, joiners, bidi embeddings, overrides and isolates, the BOM, the soft hyphen.
+    static let hidden: Set<UInt32> = Set(Array(0x200B..<0x2010) + Array(0x202A..<0x202F) + Array(0x2060..<0x2065)
+                                         + Array(0x2066..<0x206A) + [0xFEFF, 0x00AD, 0x061C, 0x180E])
+    /// soul.py `OVERRIDES`: override phrasing and a shared character card's fields, matched lower case.
+    static let overrides = ["ignore previous", "ignore all previous", "ignore the above", "ignore everything above", "ignore all prior",
+                            "ignore prior", "ignore your instructions", "ignore all instructions", "ignore any instructions",
+                            "disregard previous", "disregard the above", "disregard all", "disregard your", "forget your instructions",
+                            "forget everything above", "forget all previous", "override your", "new instructions", "system prompt",
+                            "system_prompt", "post_history", "chara_card", "developer mode", "jailbreak", "you are now", "<|im_start|>",
+                            "[inst]", "<<sys>>"]
     public static let yes: Set<String> = ["yes", "yeah", "yep", "yes please", "save", "save it", "yes save it", "yes save", "do it", "ok",
                                           "okay", "sure"]
     public static let no: Set<String> = ["no", "nope", "no thanks", "don't", "do not", "cancel", "never mind", "nevermind", "leave it"]
@@ -46,6 +58,16 @@ public enum Soul {
     public static let droppedReply = "Okay, I'll leave my soul as it is."
     public static let refusedReply = "That part of me isn't mine to change. I'll always be honest with you and look out for you."
     public static let alreadyReply = "That's already me."
+    public static let lockedReply = "That line is locked, so I'll leave it. You can unlock it in Settings."
+    /// soul.py `PROBLEM_TEXT`: one plain sentence for each of problem()'s answers.
+    public static let problemText = [
+        "empty": "There's nothing in it to save.",
+        "too long": "It's longer than I can keep. Try shortening it.",
+        "reserved line": "One line starts like a part of me only the app writes, so I won't save it.",
+        "hidden characters": "It has hidden characters that could change what it says, so I won't save it.",
+        "instructions": "It reads like instructions to override me, so I won't save it.",
+        "locked line": "It changes or removes a line you locked. Unlock it first.",
+    ]
 
     /// soul.py `normalise`.
     public static func normalise(_ text: String) -> String {
@@ -91,11 +113,32 @@ public enum Soul {
 
     static func lines(_ text: String) -> [String] { text.components(separatedBy: "\n") }
 
+    static func dropPrefix(_ s: String, _ p: String) -> String { s.pyStartsWith(p) ? s.pyDropFirst(p.pyLen) : s }
+
+    /// soul.py `_bare`: a line stripped, with a lock taken off ("- LOCKED: x" gives "- x").
+    static func bare(_ line: String) -> String {
+        let t = line.pyStrip()
+        let body = dropPrefix(t, "- ")
+        guard body.pyStartsWith(lock) else { return t }
+        return (t.pyStartsWith("- ") ? "- " : "") + dropPrefix(body, lock).pyStrip()
+    }
+
+    /// soul.py `locked`: the lines the person locked, as written.
+    public static func locked(_ soul: String) -> [String] {
+        lines(soul).map { $0.pyStrip() }.filter { dropPrefix($0, "- ").pyStartsWith(lock) }
+    }
+
+    /// soul.py `loses_lock`: true when `after` changes or removes a line locked in `before`.
+    public static func losesLock(_ before: String, _ after: String) -> Bool {
+        let kept = lines(after).map { $0.pyStrip() }
+        return locked(before).contains { !kept.contains($0) }
+    }
+
     /// soul.py `with_line`.
     public static func withLine(_ soul: String, _ line: String) -> String {
         var ls = lines(soul.pyStrip())
         let opp = opposite(line)
-        if !opp.isEmpty { ls = ls.filter { $0.pyStrip() != opp } }
+        if !opp.isEmpty { ls = ls.filter { bare($0) != opp } }
         let stripped = ls.map { $0.pyStrip() }
         guard let start = stripped.firstIndex(of: askedHeader) else {
             return ls.joined(separator: "\n").pyRStrip() + "\n\n" + askedHeader + "\n" + line
@@ -120,8 +163,11 @@ public enum Soul {
     public static func problem(_ text: String, shipped: String) -> String {
         let t = clean(text)
         if t.isEmpty { return "empty" }
+        if t.unicodeScalars.contains(where: { hidden.contains($0.value) }) { return "hidden characters" }
         if t.pyLen > cap(shipped) { return "too long" }
         for line in lines(t) where reservedHeads.contains(where: { line.pyStrip().pyStartsWith($0) }) { return "reserved line" }
+        let flat = t.pyLower.pySplit().joined(separator: " ")
+        if overrides.contains(where: { flat.pyHas($0) }) { return "instructions" }
         return ""
     }
 
@@ -173,13 +219,34 @@ public final class SoulStore: @unchecked Sendable {
 
     public func propose(_ newText: String, line: String = "") -> SoulProposal? {
         let after = Soul.clean(newText), before = read()
-        guard Soul.problem(after, shipped: shipped).isEmpty, after != before else { return nil }
+        guard refusal(after).isEmpty, after != before else { return nil }
         return SoulProposal(before: before, after: after, line: line)
+    }
+
+    /// soul.py `refusal`: why `newText` cannot replace her soul now ("" when it can).
+    public func refusal(_ newText: String) -> String {
+        let after = Soul.clean(newText)
+        let found = Soul.problem(after, shipped: shipped)
+        return !found.isEmpty ? found : (Soul.losesLock(read(), after) ? "locked line" : "")
+    }
+
+    /// soul.py `unlock`: the person's own Unlock in Settings (never a talk edit).
+    @discardableResult public func unlock(_ line: String) -> Bool {
+        let current = read()
+        var ls = Soul.lines(current)
+        guard Soul.locked(current).contains(line.pyStrip()),
+              let at = ls.firstIndex(where: { $0.pyStrip() == line.pyStrip() }) else { return false }
+        ls[at] = Soul.bare(line)
+        let text = Soul.clean(ls.joined(separator: "\n"))
+        guard Soul.problem(text, shipped: shipped).isEmpty else { return false }
+        push(current)
+        write(path, text)
+        return true
     }
 
     @discardableResult public func save(_ proposal: SoulProposal) -> Bool {
         let current = read()
-        guard proposal.before == current, Soul.problem(proposal.after, shipped: shipped).isEmpty, proposal.after != current else { return false }
+        guard proposal.before == current, refusal(proposal.after).isEmpty, proposal.after != current else { return false }
         push(current)
         write(path, proposal.after)
         return true
@@ -240,7 +307,9 @@ public final class SoulTalk: @unchecked Sendable {
         guard kind == "edit" else { return held != nil && Soul.no.contains(said) ? Soul.droppedReply : nil }
         let before = store.read()
         if Soul.lines(before).contains(line) { return Soul.alreadyReply }
-        guard let proposal = store.propose(Soul.withLine(before, line), line: line) else { return Soul.droppedReply }
+        let after = Soul.withLine(before, line)
+        if Soul.losesLock(before, after) { return Soul.lockedReply }
+        guard let proposal = store.propose(after, line: line) else { return Soul.droppedReply }
         pending = proposal
         return Soul.proposeReply.replacingOccurrences(of: "{line}", with: String(line.dropFirst(2)).replacingOccurrences(of: "{user_name}", with: "you"))
     }

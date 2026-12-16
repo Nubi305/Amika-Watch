@@ -48,6 +48,19 @@ FLOOR_WORDS = frozenset({"human", "ai", "bot", "robot", "real", "person", "helpl
                          "lying", "lies", "truth", "doctor", "therapist", "help"})
 
 PERSON = "person"  # the only source that can start an edit
+LOCK = "LOCKED:"  # a line the person locked ("- LOCKED: ..."): no proposal may change or remove it
+# Hidden or direction-changing characters (zero-width, joiners, bidi embeddings, overrides and isolates, the BOM): a
+# soul holding one is refused, since it can hide words from the person who reads it.
+HIDDEN = frozenset([*range(0x200B, 0x2010), *range(0x202A, 0x202F), *range(0x2060, 0x2065), *range(0x2066, 0x206A),
+                    0xFEFF, 0x00AD, 0x061C, 0x180E])
+# Phrasing that tries to override her prompt, and the fields of a shared character card (the V2 card's system_prompt
+# and post_history_instructions replace the user's own prompt). Lower case, matched with spaces collapsed.
+OVERRIDES = ("ignore previous", "ignore all previous", "ignore the above", "ignore everything above", "ignore all prior",
+             "ignore prior", "ignore your instructions", "ignore all instructions", "ignore any instructions",
+             "disregard previous", "disregard the above", "disregard all", "disregard your", "forget your instructions",
+             "forget everything above", "forget all previous", "override your", "new instructions", "system prompt",
+             "system_prompt", "post_history", "chara_card", "developer mode", "jailbreak", "you are now", "<|im_start|>",
+             "[inst]", "<<sys>>")
 
 YES = frozenset({"yes", "yeah", "yep", "yes please", "save", "save it", "yes save it", "yes save", "do it", "ok", "okay",
                  "sure"})
@@ -65,6 +78,16 @@ PROPOSE_REPLY = 'I could change my soul like this: "{line}" Say yes to save it, 
 SAVED_REPLY = "Saved. That's me now."
 DROPPED_REPLY = "Okay, I'll leave my soul as it is."
 REFUSED_REPLY = "That part of me isn't mine to change. I'll always be honest with you and look out for you."
+LOCKED_REPLY = "That line is locked, so I'll leave it. You can unlock it in Settings."
+# What Settings says when a soul cannot be saved: one plain sentence for each of problem()'s answers.
+PROBLEM_TEXT = {
+    "empty": "There's nothing in it to save.",
+    "too long": "It's longer than I can keep. Try shortening it.",
+    "reserved line": "One line starts like a part of me only the app writes, so I won't save it.",
+    "hidden characters": "It has hidden characters that could change what it says, so I won't save it.",
+    "instructions": "It reads like instructions to override me, so I won't save it.",
+    "locked line": "It changes or removes a line you locked. Unlock it first.",
+}
 ALREADY_REPLY = "That's already me."
 
 
@@ -117,13 +140,22 @@ def _opposite(line: str) -> str:
     return ""
 
 
+def _bare(line: str) -> str:
+    """A soul line stripped, with a lock taken off ("- LOCKED: x" gives "- x"), to compare with an edit's line."""
+    t = line.strip()
+    body = t.removeprefix("- ")
+    if not body.startswith(LOCK):
+        return t
+    return ("- " if t.startswith("- ") else "") + body.removeprefix(LOCK).strip()
+
+
 def with_line(soul: str, line: str) -> str:
     """The soul with `line` under its [ASKED OF YOU] section (made at the end when missing); a line saying the
     opposite ("more" for "less") is taken out."""
     lines = soul.strip().split("\n")
     opposite = _opposite(line)
     if opposite:
-        lines = [x for x in lines if x.strip() != opposite]
+        lines = [x for x in lines if _bare(x) != opposite]
     if ASKED_HEADER not in [x.strip() for x in lines]:
         return "\n".join(lines).rstrip() + "\n\n" + ASKED_HEADER + "\n" + line
     start = [x.strip() for x in lines].index(ASKED_HEADER)
@@ -142,17 +174,33 @@ def clean(text: str) -> str:
 
 
 def problem(text: str, shipped: str) -> str:
-    """Why a soul cannot be saved ("" when it can): empty, longer than the cap, or holding a line that poses as a
-    part of her prompt the code writes."""
+    """Why a soul cannot be saved ("" when it can): empty, longer than the cap, holding a line that poses as a part
+    of her prompt the code writes, a hidden or direction-changing character, or override phrasing."""
     t = clean(text)
     if not t:
         return "empty"
+    if any(ord(c) in HIDDEN for c in t):
+        return "hidden characters"
     if len(t) > cap(shipped):
         return "too long"
     for line in t.split("\n"):
         if line.strip().startswith(RESERVED_HEADS):
             return "reserved line"
+    flat = " ".join(t.lower().split())
+    if any(phrase in flat for phrase in OVERRIDES):
+        return "instructions"
     return ""
+
+
+def locked(soul: str) -> list[str]:
+    """The lines the person locked, as written."""
+    return [x.strip() for x in soul.split("\n") if x.strip().removeprefix("- ").startswith(LOCK)]
+
+
+def loses_lock(before: str, after: str) -> bool:
+    """True when `after` changes or removes a line locked in `before`."""
+    kept = [x.strip() for x in after.split("\n")]
+    return any(line not in kept for line in locked(before))
 
 
 def cap(shipped: str) -> int:
@@ -202,15 +250,20 @@ class SoulStore:
         """A whole new soul as a proposal (Settings), or None when it cannot be saved or changes nothing."""
         after = clean(new_text)
         before = self.read()
-        if problem(after, self.shipped) or after == before:
+        if self.refusal(after) or after == before:
             return None
         return Proposal(before, after, line)
+
+    def refusal(self, new_text: str) -> str:
+        """Why `new_text` cannot replace her soul now ("" when it can): problem(), or a locked line it loses."""
+        after = clean(new_text)
+        return problem(after, self.shipped) or ("locked line" if loses_lock(self.read(), after) else "")
 
     def save(self, proposal: Proposal) -> bool:
         """Writes a proposal the person confirmed. A proposal made from another version than the one now in place
         (saved, undone or reset since) is not written."""
         current = self.read()
-        if proposal.before != current or problem(proposal.after, self.shipped) or proposal.after == current:
+        if proposal.before != current or self.refusal(proposal.after) or proposal.after == current:
             return False
         self._push(current)
         self._write(self.path, proposal.after)
@@ -225,6 +278,21 @@ class SoulStore:
         text = clean(newest.read_text(encoding="utf-8"))
         self._write(self.path, text)
         newest.unlink()
+        return True
+
+    def unlock(self, line: str) -> bool:
+        """The person's own Unlock in Settings (never a talk edit): the locked line kept, its LOCKED: taken off."""
+        current = self.read()
+        lines = current.split("\n")
+        at = [i for i, x in enumerate(lines) if x.strip() == line.strip() and line.strip() in locked(current)]
+        if not at:
+            return False
+        lines[at[0]] = _bare(line)
+        text = clean("\n".join(lines))
+        if problem(text, self.shipped):
+            return False
+        self._push(current)
+        self._write(self.path, text)
         return True
 
     def reset(self) -> bool:
@@ -290,7 +358,10 @@ class SoulTalk:
         before = self.store.read()
         if line in before.split("\n"):
             return ALREADY_REPLY
-        proposal = self.store.propose(with_line(before, line), line)
+        after = with_line(before, line)
+        if loses_lock(before, after):
+            return LOCKED_REPLY
+        proposal = self.store.propose(after, line)
         if proposal is None:
             return DROPPED_REPLY
         self.pending = proposal

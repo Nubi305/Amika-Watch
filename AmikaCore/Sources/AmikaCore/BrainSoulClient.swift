@@ -18,6 +18,8 @@ public struct BrainSoulState: Codable, Equatable, Sendable {
     public var shipped: Bool
     public var versions: Int
     public var cap: Int
+    /// The lines the person locked: no proposal may change them; only `unlock` frees one.
+    public var locked: [String]
     public var pending: Pending?
 }
 
@@ -36,8 +38,8 @@ public struct BrainAgentState: Codable, Equatable, Sendable {
 public enum BrainSoulError: Error, Equatable, Sendable {
     /// Her brain is not running on this Mac, or did not answer.
     case unreachable
-    /// 422: the proposal is empty, too long, has a reserved line, or equals her soul now.
-    case nothingToSave
+    /// 422: the proposal cannot be saved; the brain's one plain sentence why (Soul.problemText).
+    case refused(String)
     /// 409: no proposal to save, no version to undo, or the soul already is her original.
     case notDone
     case badStatus(Int)
@@ -59,6 +61,7 @@ public struct BrainSoulClient: Sendable {
     public func discard() async throws -> BrainSoulState { try await call("POST", "soul/discard") }
     public func undo() async throws -> BrainSoulState { try await call("POST", "soul/undo") }
     public func reset() async throws -> BrainSoulState { try await call("POST", "soul/reset") }
+    public func unlock(_ line: String) async throws -> BrainSoulState { try await call("POST", "soul/unlock", ["line": line]) }
     public func agent() async throws -> BrainAgentState { try await call("GET", "agent") }
     public func setTool(_ id: String, _ value: String) async throws -> BrainAgentState {
         try await call("POST", "agent", ["id": id, "value": value])
@@ -81,7 +84,9 @@ public struct BrainSoulClient: Sendable {
         switch response.status {
         case 200: return try JSONDecoder().decode(T.self, from: response.body)
         case 409: throw BrainSoulError.notDone
-        case 422: throw BrainSoulError.nothingToSave
+        case 422:
+            let said = (try? JSONSerialization.jsonObject(with: response.body)) as? [String: Any]
+            throw BrainSoulError.refused(said?["message"] as? String ?? "That can't be saved.")
         default: throw BrainSoulError.badStatus(response.status)
         }
     }

@@ -2,12 +2,14 @@
 
 Behind brain.py's `guard` (this Mac's own programs only), like every other route of hers.
 
-    GET  /soul            {"text", "shipped", "versions", "cap", "pending": {"before", "after", "line"} | null}
+    GET  /soul            {"text", "shipped", "versions", "cap", "locked": [line], "pending": {"before", "after", "line"} | null}
+    A refused proposal answers 422 {"ok": false, "error": problem, "message": one plain sentence}.
     POST /soul/propose    {"text"}: a whole new soul as the pending proposal (nothing written)
     POST /soul/save       the pending proposal written (the person's Save tap)
     POST /soul/discard    the pending proposal dropped
     POST /soul/undo       the version before the last save
     POST /soul/reset      her original soul
+    POST /soul/unlock     {"line"}: a line the person locked, unlocked (their own tap; talk never unlocks)
     GET  /agent           {"tools": [{"id", "label", "value", "default"}], "text"}
     POST /agent           {"id", "value"}: one tool on, ask first or off
 """
@@ -18,7 +20,7 @@ from typing import Any, Optional
 from aiohttp import web
 
 from . import agent_policy, canon_care
-from .soul import Proposal, SoulStore, SoulTalk, cap
+from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked
 
 
 def _proposal(p: Optional[Proposal]) -> Optional[dict]:
@@ -41,7 +43,7 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
     def state() -> dict:
         text = store.read()
         return {"ok": True, "text": text, "shipped": text == store.shipped, "versions": len(store.versions()),
-                "cap": cap(store.shipped), "pending": _proposal(brain.soul_talk.pending)}
+                "cap": cap(store.shipped), "locked": locked(text), "pending": _proposal(brain.soul_talk.pending)}
 
     async def get_soul(_request: web.Request) -> web.Response:
         return web.json_response(state())
@@ -54,9 +56,11 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
         text = body.get("text") if isinstance(body, dict) else None
         if not isinstance(text, str):
             return web.json_response({"ok": False, "error": "text required"}, status=400)
+        refusal = store.refusal(text) or ("same" if store.propose(text) is None else "")
+        if refusal:
+            message = PROBLEM_TEXT.get(refusal, "That's already her soul.")
+            return web.json_response({"ok": False, "error": refusal, "message": message}, status=422)
         proposal = store.propose(text)
-        if proposal is None:
-            return web.json_response({"ok": False, "error": "nothing to save"}, status=422)
         brain.soul_talk.pending = proposal
         return web.json_response(state())
 
@@ -83,6 +87,17 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
             return web.json_response({"ok": False, "error": "unknown tool or value"}, status=400)
         return await get_agent(request)
 
+    async def unlock(request: web.Request) -> web.Response:
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        line = body.get("line") if isinstance(body, dict) else None
+        done = isinstance(line, str) and store.unlock(line)
+        if done:
+            changed()
+        return web.json_response({**state(), "ok": bool(done)}, status=200 if done else 409)
+
     def discard() -> bool:
         had, brain.soul_talk.pending = brain.soul_talk.pending is not None, None
         return had
@@ -94,5 +109,6 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
     router.add_post("/soul/discard", action(discard))
     router.add_post("/soul/undo", action(store.undo))
     router.add_post("/soul/reset", action(store.reset))
+    router.add_post("/soul/unlock", unlock)
     router.add_get("/agent", get_agent)
     router.add_post("/agent", set_agent)

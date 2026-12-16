@@ -56,6 +56,7 @@ struct SoulScreen: View {
     @State private var saved = ""
     @State private var versions = 0
     @State private var note = ""
+    @State private var locked: [String] = []
 
     var body: some View {
         Form {
@@ -74,8 +75,23 @@ struct SoulScreen: View {
             } header: {
                 Text("SOUL.md")
             } footer: {
-                Text(note.isEmpty ? "Her character in her own file on this iPhone. Up to \(SoulScreen.cap) characters." : note)
+                Text(note.isEmpty ? "Her character in her own file on this iPhone. Up to \(SoulScreen.cap) characters. Start a line with LOCKED: to keep it from any change." : note)
                     .foregroundStyle(.amikaText)
+            }
+            if !locked.isEmpty {
+                Section {
+                    ForEach(locked, id: \.self) { line in
+                        HStack {
+                            Label(line, systemImage: "lock.fill").lineLimit(3)
+                            Spacer()
+                            Button("Unlock") { act { $0.unlock(line) } }
+                        }
+                    }
+                } header: {
+                    Text("Locked lines")
+                } footer: {
+                    Text("No change she proposes can touch these.").foregroundStyle(.amikaText)
+                }
             }
             Section {
                 Button("Undo last change") { act { $0.undo() } }
@@ -100,13 +116,14 @@ struct SoulScreen: View {
         saved = store.read()
         text = saved
         versions = store.versions().count
+        locked = Soul.locked(saved)
     }
 
     private func propose() {
         guard let store = PhoneSoul.store() else { return }
-        let problem = Soul.problem(text, shipped: store.shipped)
+        let problem = store.refusal(text)
         guard problem.isEmpty, let proposal = store.propose(text) else {
-            note = problem.isEmpty ? "Nothing to change." : "This can't be saved: \(problem)."
+            note = problem.isEmpty ? "Nothing to change." : Soul.problemText[problem] ?? "This can't be saved."
             return
         }
         note = ""

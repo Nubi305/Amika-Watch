@@ -22,7 +22,14 @@ struct MacSoulView: View {
                     .font(.body)
                     .frame(minHeight: 180)
                     .accessibilityIdentifier("soulEditor")
-                note("\(draft.count) of \(soul.cap) characters. \(soul.versions) earlier versions kept.")
+                note("\(draft.count) of \(soul.cap) characters. \(soul.versions) earlier versions kept. Start a line with "LOCKED:" to keep it from any change.")
+                ForEach(soul.locked, id: \.self) { line in
+                    HStack {
+                        Label(line, systemImage: "lock.fill").lineLimit(2)
+                        Spacer()
+                        AmikaButton("Unlock", kind: .secondary, fullWidth: false) { run { try await $0.unlock(line) } }
+                    }
+                }
                 if let pending = soul.pending {
                     proposal(pending)
                 } else {
@@ -112,7 +119,7 @@ struct MacSoulView: View {
 
     private func text(_ error: Error) -> String {
         switch error as? BrainSoulError {
-        case .nothingToSave?: return "Nothing to save: it is empty, too long, the same as now, or has a line she keeps for herself."
+        case .refused(let why)?: return why
         case .notDone?: return "Nothing changed."
         case .unreachable?: return "Her brain is not running on this Mac."
         default: return "Her brain did not answer."
