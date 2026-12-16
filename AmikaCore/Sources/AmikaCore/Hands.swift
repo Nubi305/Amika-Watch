@@ -47,6 +47,8 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case timer, listTimers, cancelTimer
     case alarm, listAlarms, cancelAlarm
     case calendar
+    /// errands step 1: "add dentist Friday at 3" (HandsCalendarAdd): read back, added on their yes.
+    case calendarAdd
 }
 
 public enum Hands {
@@ -111,6 +113,8 @@ public enum Hands {
         // A whole order of the grammar is an order (it holds no negation, report or question opener), but a bare
         // question mark still makes it a question (D-434 rule 4).
         if let whole, !HandsCancelParse.isQuestion(text) { return whole }
+        // errands step 1: a whole add order to their calendar (its own closed grammar, HandsCalendarAdd.parts).
+        if HandsCalendarAdd.asks(text) { return .calendarAdd }
         let found = read(text)
         // Round 30b (33-4): booking needs the whole utterance to stand: nothing after the order takes it back.
         if found == .timer || found == .alarm || found == .reminder, takenBack.search(MemoryRules.straight(text).lowercased()) != nil { return nil }
@@ -465,6 +469,8 @@ public struct HandsReply: Sendable, Equatable {
         case cancel([HandsBooking])
         /// The calendar's permission is not asked yet: ask now (in context), then answer again.
         case askCalendar
+        /// errands step 1: add this event to their calendar (their yes to her read-back). Never a delete or a move.
+        case addEvent(CalendarDraft)
     }
 
     public var text: String
@@ -485,6 +491,9 @@ public struct HandsReply: Sendable, Equatable {
     public var confirms: [HandsBooking]
     /// Round 29: what this reply books or cancels can be undone on the next turn (HandsAfter.did). An undo cannot.
     public var undoable: Bool
+    /// errands step 1: she read this event back; their next turn's yes adds it (HandsAfter.proposed). Nothing is
+    /// added on this turn.
+    public var proposes: CalendarDraft?
 
     public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
                 listed: [String] = [], history: String? = nil, confirms: [HandsBooking] = [], undoable: Bool = true) {
@@ -637,7 +646,10 @@ extension Hands {
         case .cancelAlarm:
             return HandsTimer.cancel(text, kind: .alarm, pending: pending(.alarm), clock: clock, spoken: among)
         case .calendar:
-            return HandsCalendar.reply(source: calendar, clock: clock)
+            // errands step 1: a day, a part of it or an hour named reads that span; else the next 24 hours as before.
+            return HandsCalendarAsk.reply(text, source: calendar, clock: clock) ?? HandsCalendar.reply(source: calendar, clock: clock)
+        case .calendarAdd:
+            return HandsCalendarAdd.reply(text, clock: clock)
         }
     }
 }
