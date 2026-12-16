@@ -8,6 +8,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 ## Recent
 
+- F-field-01 Field test on the person's Intel Mac: fake deed, fake ability, fake perception; first words 4.6-18 s (finding, field, 2026-12-16)
 - F-tools-2205 Two-dot diff against the lead's branch shows lines that are not this branch's (finding, tools, 2026-12-15)
 - F-tools-86 A session started above the project folder gets no context-librarian hooks; attach fixes it (finding, tools, 2026-12-15)
 - F-phone-memory-63906 Recall wall-clock p95 on a loaded Linux container goes past 20 ms while CPU time does not (finding, phone-memory, 2026-12-15)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-memory-26 trust-care recall repair: unheld memories repaired 10 of 12, held memories wrongly repaired 2 of 12 after round 2; bar n (finding, memory, 2026-12-15)
 - F-memory-25 Learn-on memory-long 16/20 cause: learned repeats took recall's room; fixed in memory.py recall (finding, memory, 2026-12-15)
 - F-mac-brain-15 Intel run 47172521947 (lead b49bd711): reading ahead finishes first saves 4.4 s; if they speak into it, first sound costs (finding, mac-brain, 2026-12-15)
-- F-hands-26804 Ask-back reader misread 'okay' and 'after' phrases before round 39 (finding, hands, 2026-12-15)
 
 ## Every entry
 
@@ -2138,6 +2138,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-features-09 Granite Guardian 3.2 3B-a800m does not load in Ollama 0.40.19 because of its built-in chat template
   - F-features-10 Intel run 47261469355 (98565ba): Granite Guardian 3.2 3B-a800m with the plain template answers no turn inside the wait
   - F-features-11 Crisis screen runtime and tokenizer parity, measured on this Linux PC (not the Intel Mac)
+- `findings/field.md`: 1 finding
+  - F-field-01 Field test on the person's Intel Mac: fake deed, fake ability, fake perception; first words 4.6-18 s
 - `findings/general.md`: 30 findings
   - F-general-01 A ViewThatFits in AmikaPhone/Views/PhoneViews.swift (the status chips) left its unchosen copy in…
   - F-general-02 SegmentStream speaks a tag between curly quotes and drops the sentences around it
