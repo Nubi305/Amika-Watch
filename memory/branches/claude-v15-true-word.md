@@ -1244,4 +1244,45 @@ Tried: from /home/user/Amika-Watch/amika-brain, a Python run with ../amika-watch
 ## F-tools-1924 send_message from this session is refused for a trusted-device check
 Tried: mcp__claude-code-remote__send_message to the lead (session_01E2Fzvjg9MPV57DYBrUApSA). Error: non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... is allowed only for a session that may reach its owner's other sessions. Nothing was sent. Worked instead: the reply was saved to /tmp/claude-0/s/628008581067/scratchpad/to-lead-field-classes.md and the user was asked to pass it on. Inbound messages from the lead still arrive through ReadNotifications.
 
-<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L18221 tool","1636f301:L18225 agent","1636f301:L18237 tool","1636f301:L18284 tool"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L18221 tool","1636f301:L18225 agent","1636f301:L18237 tool","1636f301:L18284 tool"],"missed":["2026-12-16 known_failure"],"by":["claude-code"]} -->
+
+## D-1983 Field-class fix re-done by hand on the lead's branch, not cherry-picked
+Decision: rebuild the field-class fix alone on the lead's cf97ecb2 in a worktree (commit 3ee58d21, branch claude/v15-true-word-field), instead of cherry-picking 082aa2d3.
+Why: the cherry-pick of 082aa2d3 conflicted in six files (AmikaCore BrainDeedCare.swift, BrainDeedRules.swift, amika-brain deed_care.py, test_deed_care.py, tools/gen_deed_swift.py, docs/KNOWN_ISSUES.md), and the lead asked for a field-only push with 'field-only: gate exit N' in the subject.
+Rejected: cherry-pick of 082aa2d3 (conflicted in six files).
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L18726 tool","1636f301:L18742 tool","1636f301:L18746 agent","1636f301:L18792 agent"],"by":["claude-code"]} -->
+
+## D-1984 Streaming stand-in lines say 'You sound tired' instead of 'You look pale'
+Decision: in the streaming tests, the stand-in replies 'You look pale' / 'You look kind of pale' / 'You look so pale today' are changed to 'You sound tired' / 'You sound kind of tired' / 'You sound so tired today'.
+Why: the new field-class check changes 'you look ...' lines with no photo, and these stub replies only test streaming, so their content does not matter (the agent's words at L18647).
+Rejected: not stated.
+Why: "sound tired" keeps the stand-in replies as ordinary talk, so the change does not alter what the streaming tests exercise.
+
+<!-- librarian {"since":"2026-12-16","updated":"2026-12-16","evidence":["1636f301:L18647 agent","1636f301:L18648 agent","1636f301:L18649 tool"],"by":["claude-code"]} -->
+
+## D-1985 Precision bar counts the 'you look tired' real replies apart
+Decision: in test_her_real_replies_to_ordinary_talk_at_most_1_in_100, real rows that say how he looks with no photo that turn are counted apart and must fire; the other real replies keep the at-most-1-in-100 bar.
+Why: 8 of 576 real replies were changed; 7 of them were her 'you look tired / exhausted / flushed' lines with no photo, the field fault the lead asked to catch (L18666).
+Rejected: not stated.
+Why: the first full `check_all` run failed on 7 Python tests, six protocol and streaming tests with the "You look pale" stand-ins and this precision-bar test, so the test was changed to count the "you look" replies apart.
+
+<!-- librarian {"since":"2026-12-16","updated":"2026-12-16","evidence":["1636f301:L18640 agent","1636f301:L18666 agent"],"by":["claude-code"]} -->
+
+## D-1986 Phone model run on the 37 missed asks uses the project's own llama.cpp build
+Decision: run the phone's model on the 37 missed sincere asks with tools/mind/build_llama_linux.sh (llama.cpp b13004) and AmikaCore/PhoneEval/.build/release/amika-phone-turn-mind, using the pinned free gemma-3-4b Q4_K_M model.
+Why: the user approved the model run (L18802), and the lead named this as the project's path (L18886).
+Rejected: Ollama, because ollama.com is not allowed on this network; and llama-cpp-python from PyPI, which was refused by the auto-mode check (both as recorded at L18871).
+Why: `tools/mind/build_llama_linux.sh` plus the `amika-phone-turn-mind` binary is the project's own path, and the binary runs her phone brain with the model.
+
+<!-- librarian {"since":"2026-12-16","updated":"2026-12-16","evidence":["1636f301:L18802 person","1636f301:L18871 tool","1636f301:L18886 tool","1636f301:L18906 tool","1636f301:L18889 agent"],"by":["claude-code"]} -->
+
+## F-build-1914 A git worktree has no Bridge venv; check_all exits 2 until it is linked
+check_all.sh in a new git worktree stopped with exit 2 and the message 'The Bridge venv lacks packages. Run: cd amika-watch-bridge && .venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt'. Worked: linking the worktree's amika-watch-bridge/.venv to /home/user/Amika-Watch/amika-watch-bridge/.venv, as the other worktree does. The rerun b1rdfgm5s was started at L18826; its result is not read yet.
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L18816 tool","1636f301:L18822 tool","1636f301:L18825 agent"],"by":["claude-code"]} -->
+
+## F-build-1915 tools/mind/build_llama_linux.sh builds llama.cpp b13004 on this Linux PC
+Running tools/mind/build_llama_linux.sh from the repo root builds llama.cpp b13004 (a105b192467c08611c1a00aec4f322bb947275ee) into AmikaCore/MindLlama/.llama and prints 'llama.cpp b13004 (...) in /home/user/Amika-Watch/AmikaCore/MindLlama/.llama'. It printed 'CMake Warning: OpenMP not found' and still finished. The engine binary AmikaCore/PhoneEval/.build/release/amika-phone-turn-mind is built with swift build -c release --product amika-phone-turn-mind in AmikaCore/PhoneEval.
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L18906 tool","1636f301:L18891 tool","1636f301:L18925 agent"],"by":["claude-code"]} -->
