@@ -175,6 +175,9 @@ line, without content, when a message to the Watch fails. <!-- bridge/logging_se
 - **Apple Maps (MapKit)**, only when you ask her for places near you or how long it takes to get somewhere: the words
   looked for and the area around your reduced-accuracy location go to Apple, as with the Maps app; nothing else of
   yours. She reads names, distances and times, and never starts navigation. <!-- AmikaPhone/Services/PhonePlaces.swift; AmikaCore/Sources/AmikaCore/HandsPlaces.swift -->
+- **Wikipedia**, only when you ask her a quick fact: the words looked up go to Wikipedia's API, with a User-Agent that
+  names only the app; no location, memory or identifier of yours. Its text is read out as Wikipedia's, never acted
+  on. <!-- AmikaPhone/Services/PhoneFacts.swift; AmikaCore/Sources/AmikaCore/HandsFacts.swift -->
 - **Bark**, only if you list it in `ALERT_CHANNELS`: alerts go to your own bark-server or the public `api.day.app`.
   With `BARK_ENCRYPTION_KEY` the whole alert is encrypted; on the public server without a key it says only "Amika" and
   the kind of alert. <!-- amika-watch-bridge/bridge/alerts.py; docs/BARK.md -->

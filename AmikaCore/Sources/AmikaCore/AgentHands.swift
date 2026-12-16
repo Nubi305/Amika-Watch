@@ -22,6 +22,7 @@ public enum AgentHands {
         case .weather: return "weather"  // errands step 3
         case .places: return "places"  // errands step 4
         case .music: return "music"  // errands step 5
+        case .facts: return "facts"  // errands step 6
         case .listAdd, .listRead: return "lists"
         case .listReminders, .cancelReminders, .listTimers, .cancelTimer, .listAlarms, .cancelAlarm: return nil
         case .listRemove, .listClear: return nil  // taking off a list is always theirs, as a cancel is
@@ -46,6 +47,7 @@ public enum AgentHands {
             if case .book(let booking) = action { found.append(tool(booking.kind)) }
             if case .listAdd = action { found.append("lists") }
             if case .addEvent = action { found.append("calendar.add") }
+            if case .facts = action { found.append("facts") }
             if case .music(let order) = action, order != .pause { found.append("music") }  // pausing is always theirs
             if case .places = action { found.append("places") }
             if case .weather = action { found.append("weather") }

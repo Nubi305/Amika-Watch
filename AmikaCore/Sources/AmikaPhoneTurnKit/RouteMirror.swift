@@ -109,6 +109,9 @@ public struct RouteMirror: Sendable, Equatable {
                         case .places:
                             // errands step 4: a read; the mirror asks no maps.
                             actions.append("places")
+                        case .facts:
+                            // errands step 6: a read; the mirror asks no Wikipedia.
+                            actions.append("facts")
                         case .music(let order):
                             // errands step 5: the system player on the iPhone; the mirror plays nothing.
                             acted = true

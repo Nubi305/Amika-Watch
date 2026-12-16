@@ -168,6 +168,9 @@ final class PhoneHands {
             case .music(let order):
                 // errands step 5: the Music app's player, their library (PhoneMusic.swift).
                 addFailed = await PhoneMusic.line(order)
+            case .facts(let ask):
+                // errands step 6: a quick fact from Wikipedia (PhoneFacts.swift), said as "Wikipedia says…".
+                addFailed = await PhoneFacts.line(ask)
             }
         }
         return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,

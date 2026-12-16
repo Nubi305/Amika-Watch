@@ -361,7 +361,8 @@
    "calendar.add",
    "weather",
    "places",
-   "music"
+   "music",
+   "facts"
   ]
  },
  "may_run": [
