@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import re
+import subprocess
 from datetime import timedelta
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -12,7 +13,7 @@ from fastapi.testclient import TestClient
 from bridge.app import create_app
 from bridge.config import ConfigError, load_settings
 from bridge.logging_setup import setup_logging
-from bridge.pairing import PairingService, bridge_urls, build_payload, qr_text, terminal_block
+from bridge.pairing import PairingService, bridge_urls, build_payload, mac_lan_ipv4s, qr_text, terminal_block
 from bridge.storage import Storage
 from conftest import API_KEY, NOW, read_log
 
@@ -87,9 +88,51 @@ def test_build_payload_encodes_ampersands():
 
 
 def test_urls_in_order_lan_then_local_then_tailscale_and_no_duplicates():
-    urls = bridge_urls(8000, "http://pc.ts.net:8000/", lan=lambda: "192.168.1.20", mdns=lambda: "pc.local")
+    urls = bridge_urls(8000, "http://pc.ts.net:8000/", lan=lambda: "192.168.1.20", mdns=lambda: "pc.local",
+                       interfaces=lambda: [])
     assert urls == ["http://192.168.1.20:8000", "http://pc.local:8000", "http://pc.ts.net:8000"]
-    assert bridge_urls(8000, None, lan=lambda: None, mdns=lambda: None) == []
+    assert bridge_urls(8000, None, lan=lambda: None, mdns=lambda: None, interfaces=lambda: []) == []
+
+
+def test_a_mac_on_a_vpn_offers_its_wifi_address_before_the_vpn_address_the_route_probe_finds():
+    # The route probe follows the VPN's default route (a utun address the iPhone cannot reach); the Wi-Fi
+    # address read from en0 comes first, and the VPN address stays as a later try.
+    urls = bridge_urls(8000, None, lan=lambda: "10.5.0.2", mdns=lambda: "mac.local",
+                       interfaces=lambda: ["10.40.41.195"])
+    assert urls == ["http://10.40.41.195:8000", "http://10.5.0.2:8000", "http://mac.local:8000"]
+    # Without a VPN the probe finds the same Wi-Fi address: listed once.
+    urls = bridge_urls(8000, None, lan=lambda: "10.40.41.195", mdns=lambda: None, interfaces=lambda: ["10.40.41.195"])
+    assert urls == ["http://10.40.41.195:8000"]
+
+
+def test_mac_lan_ipv4s_reads_en0_then_en1_with_ipconfig_and_only_on_a_mac():
+    calls = []
+
+    def fake_run(argv, **kwargs):
+        calls.append(argv)
+        out = {"en0": "10.40.41.195\n", "en1": ""}[argv[-1]]
+        return subprocess.CompletedProcess(argv, 0 if out else 1, stdout=out, stderr="")
+
+    assert mac_lan_ipv4s(run=fake_run, platform="darwin") == ["10.40.41.195"]
+    assert calls == [["ipconfig", "getifaddr", "en0"], ["ipconfig", "getifaddr", "en1"]]
+    calls.clear()
+    assert mac_lan_ipv4s(run=fake_run, platform="linux") == []
+    assert calls == []
+
+
+def test_mac_lan_ipv4s_skips_loopback_and_survives_a_missing_or_hung_ipconfig():
+    def loopback(argv, **kwargs):
+        return subprocess.CompletedProcess(argv, 0, stdout="127.0.0.1\n", stderr="")
+
+    def missing(argv, **kwargs):
+        raise FileNotFoundError("ipconfig")
+
+    def hung(argv, **kwargs):
+        raise subprocess.TimeoutExpired(argv, 2)
+
+    assert mac_lan_ipv4s(run=loopback, platform="darwin") == []
+    assert mac_lan_ipv4s(run=missing, platform="darwin") == []
+    assert mac_lan_ipv4s(run=hung, platform="darwin") == []
 
 
 def test_qr_text_renders_for_a_terminal():
@@ -350,7 +393,8 @@ def test_main_pair_explains_a_bridge_bound_to_one_lan_address(monkeypatch, tmp_p
 
 
 def test_the_qr_offers_the_lan_address_first_and_the_tailnet_https_url_after_it():
-    urls = bridge_urls(8000, "https://my-pc.tail1234.ts.net", lan=lambda: "192.168.1.20", mdns=lambda: None)
+    urls = bridge_urls(8000, "https://my-pc.tail1234.ts.net", lan=lambda: "192.168.1.20", mdns=lambda: None,
+                       interfaces=lambda: [])
     assert urls == ["http://192.168.1.20:8000", "https://my-pc.tail1234.ts.net"]
     payload = build_payload("Desk PC", urls, "t" * 32)
     assert "192.168.1.20" in payload and "my-pc.tail1234.ts.net" in payload

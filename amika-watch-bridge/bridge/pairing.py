@@ -21,6 +21,8 @@ import io
 import logging
 import secrets
 import socket
+import subprocess
+import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Callable
@@ -77,6 +79,28 @@ def lan_ipv4() -> str | None:
     return None if address.startswith("127.") or address == "0.0.0.0" else address
 
 
+MAC_LAN_INTERFACES = ("en0", "en1")
+
+
+def mac_lan_ipv4s(run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
+                  platform: str = sys.platform) -> list[str]:
+    """On a Mac, the Wi-Fi and Ethernet addresses (en0, en1), read with `ipconfig getifaddr`. lan_ipv4's route
+    probe follows the default route, which a VPN takes over (a utun address the iPhone cannot reach); these come
+    first so the iPhone tries the address it shares a network with. Elsewhere, or on any error: none."""
+    if platform != "darwin":
+        return []
+    found: list[str] = []
+    for interface in MAC_LAN_INTERFACES:
+        try:
+            result = run(["ipconfig", "getifaddr", interface], capture_output=True, text=True, timeout=2)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        address = (result.stdout or "").strip()
+        if result.returncode == 0 and address and not address.startswith("127.") and address != "0.0.0.0":
+            found.append(address)
+    return found
+
+
 def local_name() -> str | None:
     name = socket.gethostname().strip().rstrip(".")
     if not name or name == "localhost":
@@ -85,9 +109,13 @@ def local_name() -> str | None:
 
 
 def bridge_urls(port: int, tailscale_url: str | None, lan: Callable[[], str | None] = lan_ipv4,
-                mdns: Callable[[], str | None] = local_name) -> list[str]:
-    """In the order the iPhone should try them: LAN IP, then the .local name, then Tailscale (design section 4)."""
+                mdns: Callable[[], str | None] = local_name,
+                interfaces: Callable[[], list[str]] = mac_lan_ipv4s) -> list[str]:
+    """In the order the iPhone should try them: the Mac's Wi-Fi/Ethernet addresses, then the routed LAN IP (which
+    a VPN can turn into its own address), then the .local name, then Tailscale (design section 4)."""
     urls: list[str] = []
+    for address in interfaces():
+        urls.append(f"http://{address}:{port}")
     if address := lan():
         urls.append(f"http://{address}:{port}")
     if name := mdns():

@@ -5,8 +5,8 @@
 #   ./setup-mac.sh --check          only look: print what works and the one next step; changes nothing
 #   ./setup-mac.sh --tier NAME      choose what runs instead of letting the script pick: a, b-hybrid or b-lite
 #   ./setup-mac.sh --keep-awake on  keep the Mac awake while it is on the charger (off unless you ask; "off" undoes it)
-#   ./setup-mac.sh --yes            ask nothing: downloads the language model, but never accepts her voice license
-#                                   for you, never turns keep-awake on and never opens an app
+#   ./setup-mac.sh --yes            ask nothing: downloads the language model and starts a Homebrew Ollama, but never
+#                                   accepts her voice license for you, never turns keep-awake on and never opens an app
 #   ./setup-mac.sh --skip-model     do not download a language model     --skip-voice   do not install her voice
 #   ./setup-mac.sh --art-pack ZIP   give Amika her own look: unpack the private art pack you were given (a .zip) into
 #                                   your Library, owner-only, and point the Bridge at it; never into this folder
@@ -515,6 +515,17 @@ find_ollama() {
     done
     [ -n "$OLLAMA" ]
 }
+# Ollama installed with Homebrew ("brew install ollama") has no app to open: it runs as a Homebrew service, which
+# "brew services start ollama" starts now and at each login. Prints that brew; 1 when Ollama is not Homebrew's or an
+# Ollama app is there (the app is then what to open).
+BREW_PREFIXES=${AMIKA_BREW_PREFIXES:-/opt/homebrew /usr/local}
+brew_ollama() {
+    for app in "/Applications/Ollama.app" "$HOME/Applications/Ollama.app"; do [ ! -d "$app" ] || return 1; done
+    for prefix in $BREW_PREFIXES; do
+        if [ -x "$prefix/bin/brew" ] && [ -d "$prefix/Cellar/ollama" ]; then printf '%s' "$prefix/bin/brew"; return 0; fi
+    done
+    return 1
+}
 # A name without a tag ("gemma3") is listed by Ollama as "gemma3:latest".
 model_pulled() {
     wanted=$MODEL
@@ -591,14 +602,26 @@ if [ "$CHECK" = 0 ]; then
         say "           4. Run  ./setup-mac.sh  again: it continues from here."
     else
         say "ok       Ollama is installed ($OLLAMA)"
+        BREW=""
         if ! http_ok "$OLLAMA_URL/api/version"; then
-            if [ "$INTERACTIVE" = 1 ] && ask "Ollama is not running. Open the Ollama app now?" y; then
+            if BREW=$(brew_ollama); then
+                # Homebrew's Ollama: started as its service (no app to open), also with --yes, as her login items are.
+                if ask "Ollama (installed with Homebrew) is not running. Start it now and at each login (brew services start ollama)?" y y; then
+                    "$BREW" services start ollama >/dev/null 2>&1 \
+                        || say "PROBLEM  'brew services start ollama' did not start Ollama. Run it yourself, then ./setup-mac.sh again."
+                    tries=0
+                    while [ "$tries" -lt "${AMIKA_OLLAMA_WAIT:-15}" ] && ! http_ok "$OLLAMA_URL/api/version"; do sleep 2; tries=$((tries + 1)); done
+                    ! http_ok "$OLLAMA_URL/api/version" || say "ok       Ollama started with brew services; it starts again at each login"
+                fi
+            elif [ "$INTERACTIVE" = 1 ] && ask "Ollama is not running. Open the Ollama app now?" y; then
                 open -a Ollama >/dev/null 2>&1 || true
                 tries=0
-                while [ "$tries" -lt 15 ] && ! http_ok "$OLLAMA_URL/api/version"; do sleep 2; tries=$((tries + 1)); done
+                while [ "$tries" -lt "${AMIKA_OLLAMA_WAIT:-15}" ] && ! http_ok "$OLLAMA_URL/api/version"; do sleep 2; tries=$((tries + 1)); done
             fi
         fi
-        if ! http_ok "$OLLAMA_URL/api/version"; then
+        if ! http_ok "$OLLAMA_URL/api/version" && [ -n "$BREW" ]; then
+            say "waiting  Ollama is not running: run  brew services start ollama  then run ./setup-mac.sh again."
+        elif ! http_ok "$OLLAMA_URL/api/version"; then
             say "waiting  Ollama is not running: open Ollama from Applications, then run ./setup-mac.sh again."
         elif model_pulled; then
             say "ok       the language model $MODEL is already downloaded"

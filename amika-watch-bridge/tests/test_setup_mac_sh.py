@@ -183,7 +183,8 @@ def mac(tmp_path):
     env = {"HOME": str(home), "PATH": f"{bin_dir}{os.pathsep}/usr/bin{os.pathsep}/bin", "FAKE_LOG": str(log),
            "FAKE_STATE": str(state), "FAKE_BIN": str(bin_dir), "AMIKA_UV": str(bin_dir / "fake-uv"),
            "FAKE_REAL_PYTHON": os.path.realpath(sys.executable), "AMIKA_SETUP_WAIT": "0",
-           "AMIKA_BRAIN_RECHECK": "0", "AMIKA_OLLAMA_LOG": str(tmp_path / "ollama-server.log")}
+           "AMIKA_BRAIN_RECHECK": "0", "AMIKA_OLLAMA_LOG": str(tmp_path / "ollama-server.log"),
+           "AMIKA_BREW_PREFIXES": str(tmp_path / "no-homebrew")}
     if os.environ.get("LD_LIBRARY_PATH"):  # some CI Pythons need it to start (the fake setup_core.py links to ours)
         env["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
     return {"home": home, "repo": repo, "bin": bin_dir, "state": state, "log": log, "env": env, "tmp": tmp_path}
@@ -335,6 +336,56 @@ def test_ollama_installed_but_not_running(mac):
     asked = run(mac, typed="y\ny\nno\nn\n")  # open Ollama, the model, her license (no), keep awake
     assert "open -a Ollama" in calls(mac)
     assert line(asked, "Ollama model").split()[2] == "ok"
+
+
+def homebrew_ollama(mac, starts=True):
+    """A Homebrew prefix holding Ollama and a brew whose `services start ollama` starts it (or fails)."""
+    prefix = mac["tmp"] / "homebrew"
+    (prefix / "Cellar" / "ollama" / "0.30.9").mkdir(parents=True)
+    (prefix / "bin").mkdir()
+    brew = prefix / "bin" / "brew"
+    action = 'touch "$FAKE_STATE/up/ollama"' if starts else "exit 1"
+    brew.write_text(f'#!/bin/sh\necho "brew $*" >> "$FAKE_LOG"\n'
+                    f'[ "$1 $2 $3" = "services start ollama" ] || exit 1\n{action}\n')
+    brew.chmod(0o755)
+    return {"AMIKA_BREW_PREFIXES": f"{mac['tmp'] / 'elsewhere'} {prefix}"}
+
+
+def test_a_homebrew_ollama_that_is_not_running_is_started_as_its_service_even_with_yes(mac):
+    # Found on an Intel Mac: Ollama from Homebrew has no app to open, so "open Ollama from Applications" led nowhere.
+    result = run(mac, "--yes", **homebrew_ollama(mac))
+    assert result.returncode == 0, result.stderr
+    assert "brew services start ollama" in calls(mac)
+    assert "ok       Ollama started with brew services; it starts again at each login" in result.stdout
+    assert "Ollama is not running" not in result.stdout
+    assert any(c.startswith("ollama pull") for c in calls(mac))
+    assert not any(c.startswith("open") for c in calls(mac))
+
+
+def test_in_a_terminal_the_homebrew_start_is_asked_first_and_no_means_no(mac):
+    env = homebrew_ollama(mac)
+    declined = run(mac, typed="n\nn\nno\nn\n", **env)
+    assert "Start it now and at each login (brew services start ollama)? [Y/n]" in declined.stdout
+    assert not any(c.startswith("brew") for c in calls(mac))
+    assert "waiting  Ollama is not running: run  brew services start ollama  then run ./setup-mac.sh again." in declined.stdout
+    accepted = run(mac, typed="y\ny\nno\nn\n", **env)
+    assert "brew services start ollama" in calls(mac)
+    assert line(accepted, "Ollama model").split()[2] == "ok"
+
+
+def test_a_homebrew_start_that_fails_says_so_and_what_to_run(mac):
+    result = run(mac, "--yes", AMIKA_OLLAMA_WAIT=0, **homebrew_ollama(mac, starts=False))
+    assert result.returncode == 0, result.stderr
+    assert "PROBLEM  'brew services start ollama' did not start Ollama. Run it yourself, then ./setup-mac.sh again." in result.stdout
+    assert "waiting  Ollama is not running: run  brew services start ollama  then run ./setup-mac.sh again." in result.stdout
+    assert not any(c.startswith("ollama pull") for c in calls(mac))
+
+
+def test_an_ollama_app_is_opened_as_before_even_when_homebrew_also_has_ollama(mac):
+    (mac["home"] / "Applications" / "Ollama.app").mkdir(parents=True)
+    result = run(mac, "--yes", **homebrew_ollama(mac))
+    assert not any(c.startswith("brew") for c in calls(mac))
+    assert "waiting  Ollama is not running: open Ollama from Applications" in result.stdout
 
 
 def test_model_is_pulled_once(mac):
