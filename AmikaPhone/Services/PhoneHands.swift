@@ -60,7 +60,14 @@ final class PhoneHands {
         if agentHeld.waiting {
             let held = agentHeld.answer(text, now: Date(), flagged: HandsVet.care(bridge: nil, screened: screened) != nil)
             if let reply = held.reply {
-                return await done(reply, asked: text, intent: nil, byTheirWords: true, turnId: turnId, id: UUID().uuidString)
+                // the same Delete All guard and couldNot note as every booking below
+                triedLast = []
+                let wipes = PhoneNeedsYou.shared.wipes
+                defer { noteCouldNot(turn: turnId ?? UUID().uuidString, asked: text, byTheirWords: true, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
+                if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }
+                outcomes.record(turnId, HandsOutcome.of(reply, intent: nil))
+                if let turnId { histories.answered(turnId, reply) }
+                return reply.text
             }
             if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
         }
@@ -91,19 +98,12 @@ final class PhoneHands {
         let gated = AgentHands.gate(reply, intent: read?.0, policy: PhoneSoul.policy())
         if let held = gated.held { agentHeld.hold(held, now: Date()) }
         reply = gated.now
-        return await done(reply, asked: text, intent: read?.0, byTheirWords: read != nil, turnId: turnId, id: id)
-    }
-
-    /// What every reply the hands give goes through: the bookings, the couldNot note, the outcome, what waits after it.
-    /// A booking held for "ask first" (AGENT.md) comes here on their yes, with the same Delete All guard.
-    private func done(_ reply: HandsReply, asked text: String, intent: HandsIntent?, byTheirWords: Bool, turnId: String?,
-                      id: String) async -> String {
         // needs-you: a booking iOS did not take lists a couldNot item, with the hands' own line for it (from `act`'s tries).
         triedLast = []
         let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it
-        defer { noteCouldNot(turn: turnId ?? id, asked: text, byTheirWords: byTheirWords, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
+        defer { noteCouldNot(turn: turnId ?? id, asked: text, byTheirWords: read != nil, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
         if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }
-        outcomes.record(turnId, HandsOutcome.of(reply, intent: intent))
+        outcomes.record(turnId, HandsOutcome.of(reply, intent: read?.0))
         // "Which one should I cancel?": his next turn may answer it (round 6).
         if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }
         if let turnId { histories.answered(turnId, reply) }
