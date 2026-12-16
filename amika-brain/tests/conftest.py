@@ -233,7 +233,7 @@ class Client:
         self._thread = threading.Thread(target=self.loop.run_forever, daemon=True, name="amika-brain-test-client")
         self._thread.start()
         self.aio = self.run(_build(lambda: socketio.AsyncClient(reconnection=False)))
-        for name in ("begin", "surface_done", "deep_done", "error", "end"):
+        for name in ("begin", "surface_done", "deep_done", "error", "end", "soul_proposal"):
             self.aio.on(name, self._keep(name))
         self.run(self.aio.connect(url, transports=["websocket"], wait_timeout=5))
         self.sio = _Calls(self)

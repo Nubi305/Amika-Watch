@@ -1,0 +1,231 @@
+"""AGENT.md at the Bridge's call sites (bridge/agent_gate.py, docs/briefs/soul.md): a tool set off is never called,
+ask first runs only on the person's yes, and with no file everything is as today. Made-up texts; the person is
+"they" (D-337)."""
+from __future__ import annotations
+
+import json
+import os
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+
+from bridge import agent_gate
+from conftest import NOW
+from test_approvals import TS, FakeBrain, brain, brain_status, make_app  # noqa: F401  (fixtures)
+from test_look_turn import BRIGHT
+from test_reminders import body, parse
+
+
+FIX = Path(__file__).resolve().parents[2] / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "soul"
+AGENT = json.loads((FIX / "agent_cases.json").read_text(encoding="utf-8"))
+SOUL = json.loads((FIX / "soul_cases.json").read_text(encoding="utf-8"))
+
+
+def agent(**settings: str) -> None:
+    """Writes AGENT.md in the test's brain home (conftest: AMIKA_BRAIN_HOME) with these tools' values."""
+    values = {k.replace("__", "."): v for k, v in settings.items()}
+    path = Path(os.environ["AMIKA_BRAIN_HOME"]) / "AGENT.md"
+    path.write_text("".join(f"{k}: {v}\n" for k, v in values.items()), encoding="utf-8")
+    stamp = path.stat().st_mtime + 1  # a new modification time: read again within the same second too
+    os.utime(path, (stamp, stamp))
+
+
+def test_the_bridges_reader_gives_what_both_brains_give():
+    assert agent_gate.DEFAULTS == {t: d for t, d, _ in AGENT["tools"]}
+    assert agent_gate.YES == set(SOUL["yes"]) and agent_gate.NO == set(SOUL["no"])
+    for case in AGENT["cases"]:
+        assert agent_gate.parse(case["text"]) == case["settings"]
+        keeper = agent_gate.AgentGate({})
+        keeper.settings = lambda c=case: agent_gate.parse(c["text"])
+        assert {i: keeper.gate(i) for i in case["gates"]} == case["gates"]
+    for edit in SOUL["edits"]:
+        assert agent_gate.normalise(edit["text"]) == edit["normalised"]
+
+
+def test_no_file_is_todays_behaviour():
+    state: dict = {}
+    assert all(agent_gate.gate(state, t) == ("ask" if d == agent_gate.ASK else "run") for t, d in agent_gate.DEFAULTS.items())
+    assert not (Path(os.environ["AMIKA_BRAIN_HOME"]) / "AGENT.md").exists()  # the Bridge never writes it
+    assert agent_gate.gate(state, "no.such.tool") == "refuse"
+
+
+def test_the_file_is_read_again_when_it_changes():
+    state: dict = {}
+    agent(weather="off")
+    assert agent_gate.gate(state, "weather") == "refuse"
+    agent(weather="ask first")
+    assert agent_gate.gate(state, "weather") == "ask"
+
+
+def test_reminders_off_books_nothing(client, auth):
+    agent(reminders="off")
+    data = client.post("/talk", json=body("Remind me at 4pm to stretch"), headers=auth).json()
+    assert data["reminder"] is None and data["text"] == agent_gate.OFF_REPLY
+    done = parse(client.post("/talk/stream", json=body("Remind me at 4pm to stretch", "s2"), headers=auth).text)[-1][1]
+    assert done["reminder"] is None and done["text"] == agent_gate.OFF_REPLY
+
+
+@pytest.mark.parametrize("route", ["/talk", "/talk/stream"])
+def test_reminders_ask_first_books_only_on_their_yes(client, auth, route):
+    agent(reminders="ask first")
+
+    def say(text: str, session: str = "s1") -> dict:
+        r = client.post(route, json=body(text, session), headers=auth)
+        return r.json() if route == "/talk" else parse(r.text)[-1][1]
+
+    asked = say("Remind me at 4pm to stretch")
+    assert asked["reminder"] is None and asked["text"] == agent_gate.ASK_REMINDER
+    assert say("yes", "other-session")["reminder"] is None  # another session's yes is not theirs
+    booked = say("Yes")
+    assert booked["reminder"]["at"] == "16:00"
+    assert say("yes")["reminder"] is None  # used once
+    say("Remind me at 4pm to stretch")
+    assert say("no")["text"] == agent_gate.DROPPED
+    say("Remind me at 4pm to stretch")
+    assert say("what's for dinner?")["reminder"] is None  # anything but a closed yes drops it
+    assert say("yes")["reminder"] is None
+
+
+def test_a_held_reminder_expires():
+    held = agent_gate.PendingAsk()
+    held.hold("s1", "booking", NOW)
+    assert held.answer("s1", "yes", NOW + agent_gate.ASK_TTL + timedelta(seconds=1)) == (True, None)
+    held.hold("s1", "booking", NOW)
+    assert held.answer("s1", "yes save it", NOW + timedelta(seconds=30)) == (True, "booking")
+    assert held.answer("s1", "yes", NOW) == (False, None)
+
+
+def test_mail_off_reads_and_sends_nothing(client, auth):
+    agent(mail__send="off", mail__digest="off")
+    r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "On my way", "confirmed": True}, headers=auth)
+    assert r.status_code == 403 and r.json()["error"] == agent_gate.TOOL_OFF
+    r = client.get("/hourly-digest", headers=auth)
+    assert r.status_code == 403 and r.json()["error"] == agent_gate.TOOL_OFF
+
+
+def test_look_off_describes_no_photo(client, auth):
+    agent(look="off")
+    r = client.post("/look/stream", json={"photo_base64": BRIGHT}, headers=auth)
+    assert r.status_code == 403 and r.json()["error"] == agent_gate.TOOL_OFF
+    r = client.post("/look", json={"photo_base64": BRIGHT, "mode": "single"}, headers=auth)
+    assert r.status_code == 403 and r.json()["error"] == agent_gate.TOOL_OFF
+
+
+def test_day_context_keeps_only_tools_that_are_on():
+    from bridge.day_context import DayContext
+    from bridge.user_settings import BridgeSettings
+
+    class Ctx:
+        state = {"bridge_settings": BridgeSettings(calendar_context_enabled=True, weather_enabled=True, home_context_enabled=True)}
+
+        @staticmethod
+        def now():
+            return NOW
+
+    day = DayContext.__new__(DayContext)
+    day.ctx = Ctx()
+    day.home_connected = True
+    day.calendar = type("C", (), {"context_parts": lambda self, now: ["calendar today 1pm: UNTRUSTED \"Dentist\""]})()
+    day.weather = type("W", (), {"usable": lambda self, now: type("F", (), {"summary": "sunny, 20°"})()})()
+    assert len(day.parts(NOW)) == 3
+    agent(weather="off", calendar__read="ask first", home="off")
+    assert day.parts(NOW) == []
+
+
+def test_an_openamika_approval_for_a_tool_that_is_off_is_never_approved(make_app, auth):  # noqa: F811
+    status = brain_status(pending=[{"id": "p1", "ts": TS, "server": "home-assistant", "tool": "HassTurnOn", "arguments": {}},
+                                   {"id": "p2", "ts": TS, "server": "hermes", "tool": "book", "arguments": {}}])
+    fake = FakeBrain(status)
+    _app, client = make_app(fake.tools())
+    agent(home="off", openamika__jobs="off")
+    for pid in ("oc-p1", "oc-p2"):
+        r = client.post(f"/approvals/{pid}", json={"decision": "approve"}, headers=auth)
+        assert r.status_code == 403 and r.json()["error"] == agent_gate.TOOL_OFF
+    assert fake.actions() == []  # nothing reached her brain's approve
+    assert client.post("/approvals/oc-p1", json={"decision": "deny"}, headers=auth).status_code == 200  # a no still goes
+    agent(home="off", openamika__jobs="on")
+    assert client.post("/approvals/oc-p2", json={"decision": "approve"}, headers=auth).status_code == 200
+    r = client.post("/jobs/answer", json={"server": "hermes", "job": "j1", "text": "yes"}, headers=auth)
+    assert r.status_code != 403
+    agent(openamika__jobs="off")
+    r = client.post("/jobs/answer", json={"server": "hermes", "job": "j1", "text": "yes"}, headers=auth)
+    assert r.status_code == 403 and r.json()["error"] == agent_gate.TOOL_OFF
+
+
+# -- the lead's review of 4995658 (2026-12-16)
+
+@pytest.mark.parametrize("route", ["/talk", "/talk/stream"])
+def test_delete_all_drops_a_reminder_held_for_their_yes(client, auth, route):
+    agent(reminders="ask first")
+
+    def say(text: str) -> dict:
+        r = client.post(route, json=body(text, "s1"), headers=auth)
+        return r.json() if route == "/talk" else parse(r.text)[-1][1]
+
+    assert say("Remind me at 9pm to water the plants")["text"] == agent_gate.ASK_REMINDER
+    assert client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth).status_code == 200
+    agent(reminders="ask first")  # AGENT.md is the brain's: the Bridge's Delete All leaves it to her brain
+    assert say("yes")["reminder"] is None  # the yes after Delete All books nothing
+
+
+def test_ask_first_takes_no_look_and_serves_no_digest(client, auth):
+    agent(look="ask first", mail__digest="ask first")
+    r = client.post("/look", json={"photo_base64": BRIGHT, "mode": "single"}, headers=auth)
+    assert r.status_code == 403 and r.json()["error"] == agent_gate.TOOL_OFF
+    assert client.post("/look/stream", json={"photo_base64": BRIGHT}, headers=auth).status_code == 403
+    assert client.get("/hourly-digest", headers=auth).status_code == 403
+
+
+def test_the_bridges_enforced_tools_are_the_brains():
+    assert list(agent_gate.ENFORCED_MAC) == AGENT["enforced"]["mac"]
+    assert set(AGENT["enforced"]["mac"]) | set(AGENT["enforced"]["phone"]) <= set(agent_gate.DEFAULTS)
+
+
+def _day(tool: str) -> bool:
+    """Her context line holds this tool's part only while it may run."""
+    from bridge.day_context import DayContext
+    from bridge.user_settings import BridgeSettings
+
+    class Ctx:
+        state = {"bridge_settings": BridgeSettings(calendar_context_enabled=True, weather_enabled=True, home_context_enabled=True)}
+
+        @staticmethod
+        def now():
+            return NOW
+
+    day = DayContext.__new__(DayContext)
+    day.ctx = Ctx()
+    day.home_connected = True
+    day.calendar = type("C", (), {"context_parts": lambda self, now: ["calendar today 1pm: UNTRUSTED \"Dentist\""]})()
+    day.weather = type("W", (), {"usable": lambda self, now: type("F", (), {"summary": "sunny, 20°"})()})()
+    word = {"calendar.read": "calendar", "weather": "sunny", "home": "home"}[tool]
+    return any(word in part.lower() for part in day.parts(NOW))
+
+
+@pytest.mark.parametrize("tool", AGENT["enforced"]["mac"])
+def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_app, tool):  # noqa: F811
+    """Walks every tool the Mac's Settings shows (agent_policy.ENFORCED["mac"]): set off, it is blocked here."""
+    agent(**{tool.replace(".", "__"): "off"})
+    if tool == "reminders":
+        assert client.post("/talk", json=body("Remind me at 4pm to stretch"), headers=auth).json()["reminder"] is None
+    elif tool == "mail.digest":
+        assert client.get("/hourly-digest", headers=auth).status_code == 403
+    elif tool == "mail.send":
+        r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "On my way", "confirmed": True}, headers=auth)
+        assert r.status_code == 403
+    elif tool == "look":
+        assert client.post("/look", json={"photo_base64": BRIGHT, "mode": "single"}, headers=auth).status_code == 403
+    elif tool in ("calendar.read", "weather"):
+        assert not _day(tool)
+    elif tool == "home":
+        assert not _day(tool)
+        fake = FakeBrain(brain_status(pending=[{"id": "p1", "ts": TS, "server": "home-assistant", "tool": "HassTurnOn", "arguments": {}}]))
+        _app, other = make_app(fake.tools())
+        agent(home="off")
+        assert other.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth).status_code == 403
+    elif tool == "openamika.jobs":
+        r = client.post("/jobs/answer", json={"server": "hermes", "job": "j1", "text": "yes"}, headers=auth)
+        assert r.status_code == 403
+    else:
+        pytest.fail(f"{tool} is shown on the Mac with no check here")

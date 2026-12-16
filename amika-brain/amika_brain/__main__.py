@@ -162,7 +162,10 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
                         openamika_voice_state)
 
     started = time.perf_counter()
-    persona = Persona(user_name=settings.user_name, city=settings.city)
+    from . import agent_policy, soul, soul_routes
+
+    soul_store = soul.SoulStore(settings.home)  # SOUL.md: written from the shipped persona on first start
+    persona = Persona(user_name=settings.user_name, city=settings.city, character=soul_store.character())
     store = MemoryStore(settings.memory_path)
     if args.mind == "standin":
         from openamika_protocol.models import Mind
@@ -176,6 +179,7 @@ async def serve(settings: config.Settings, args: argparse.Namespace) -> None:
             store.embed = lambda texts, _o=ollama, _m=settings.embed: _o.embed(_m, texts)
     brain = AmikaBrain(mind, store, persona, testing=args.testing, learn=settings.learn)
     brain.on_forget = lambda: config.forget_him(settings.home)  # Delete All: his name and city too
+    soul_routes.register(brain, soul_store, agent_policy.AgentPolicy.load(settings.home))
 
     try:
         ear: Any = NoEar() if settings.ear == "none" else Ear(settings.ear)
