@@ -113,15 +113,15 @@ def settled(store: MemoryStore, counts: dict) -> bool:
 
 def test_talk_speaks_every_segment_in_her_voice_with_its_tag(mac):
     env = mac()
-    env.mind.answer = '[casual_caring]"You okay?"[casual_worried]"You look kind of pale."'
+    env.mind.answer = '[casual_caring]"You okay?"[casual_worried]"You sound kind of tired."'
     with env.client as client:
         assert client.get("/health").json()["openamika"] == "up"
         r = talk(client, "I'm tired.")
     reply = r.json()
     assert r.status_code == 200 and not reply["fallback"]
-    assert reply["text"] == "You okay? You look kind of pale." and reply["emotion"] == "casual_worried"  # the Bridge shows the last segment's
-    assert env.voice.said == [("You okay?", "MekaHime_Amika"), ("You look kind of pale.", "MekaHime_Amika")]
-    assert env.asked == [f"【{VOICE_MAP['casual_caring']}】.You okay?", f"【{VOICE_MAP['casual_worried']}】.You look kind of pale."]
+    assert reply["text"] == "You okay? You sound kind of tired." and reply["emotion"] == "casual_worried"  # the Bridge shows the last segment's
+    assert env.voice.said == [("You okay?", "MekaHime_Amika"), ("You sound kind of tired.", "MekaHime_Amika")]
+    assert env.asked == [f"【{VOICE_MAP['casual_caring']}】.You okay?", f"【{VOICE_MAP['casual_worried']}】.You sound kind of tired."]
     assert VOICE_MAP["casual_caring"] != VOICE_MAP["casual_worried"]  # her tone changes between the two sentences
     assert len(base64.b64decode(reply["audio_base64"])) > 24_000 * 2 * 0.4
     assert "[Context: time 2026-12-01T15:00:00-05:00" in env.mind.calls[0][2]
@@ -135,9 +135,9 @@ def test_her_streamed_turn_is_voiced_sentence_by_sentence_in_order(mac):
     env.brain.mind = StreamMind(pause_s=0.03)
     with env.client as client:
         reply = talk(client, "I'm tired.").json()
-    assert reply["text"] == "You okay? You look kind of pale. Sit with me." and not reply["fallback"]
-    assert [text for text, _ in env.voice.said] == ["You okay?", "You look kind of pale.", "Sit with me."]
-    assert env.asked == [f"【{VOICE_MAP['casual_caring']}】.You okay?", f"【{VOICE_MAP['casual_worried']}】.You look kind of pale.",
+    assert reply["text"] == "You okay? You sound kind of tired. Sit with me." and not reply["fallback"]
+    assert [text for text, _ in env.voice.said] == ["You okay?", "You sound kind of tired.", "Sit with me."]
+    assert env.asked == [f"【{VOICE_MAP['casual_caring']}】.You okay?", f"【{VOICE_MAP['casual_worried']}】.You sound kind of tired.",
                          f"【{VOICE_MAP['casual_smile']}】.Sit with me."]
 
 

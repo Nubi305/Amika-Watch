@@ -39,7 +39,7 @@ def render() -> str:
              "hands3": "[String]", "toHands": "[String]", "toCalendar": "[String]", "num": "[String]", "weekdays": "[String]",
              **{k: "[(String, PyRe)]" for k in ("handsAsk", "handsKind", "askMore", "topics", "liveMore", "strong", "request", "live2b", "shut", "kinds",
                                                 "shutVerb")},
-             **{k: "[String: [(String, String)]]" for k in ("lines", "live", "liveLook")}}
+             **{k: "[String: [(String, String)]]" for k in ("lines", "live", "liveLook", "pastLines", "capableLines", "seenLines")}}
 
     def let(name: str, value: str) -> None:
         typed = f": {types[name]}" if name in types else ""
@@ -163,6 +163,17 @@ def render() -> str:
     let("orderRemind", pat(d._ORDER_REMIND))  # (56A-1 guard) "remind me to": no shape reads the verb inside it
     let("ownPlan", pat(d._OWN_PLAN))  # (56A-1 guard) their own plan: no order from the part
     let("splitAt", pat(d._SPLIT_AT))
+    let("pastAsk", pat(d._PAST_ASK))  # (field a) did you already <deed>?
+    let("yesDid", pat(d._YES_DID))  # (field a) her yes, it is done
+    let("pastLines", toned(d.PAST_LINES))
+    let("capableAsk", pat(d._CAPABLE_ASK))  # (field b) a photo or a recording asked of her
+    let("capableMemory", pat(d._CAPABLE_MEMORY))
+    let("capableRecord", pat(d._CAPABLE_RECORD))
+    let("capableYes", pat(d._CAPABLE_YES))
+    let("capableLines", toned(d.CAPABLE_LINES))
+    let("appears", pat(d._APPEARS))  # (field c) how he looks, with no photo in the turn
+    let("appearsTrail", pat(d._APPEARS_TRAIL))
+    let("seenLines", toned(d.SEEN_LINES))
     let("readHis", pat(d._READ_HIS))  # (held read) she says she read what only his phone holds
     let("sentHer", pat(d._SENT_HER))  # (held read) what he sent her is hers to have read
     let("splitOn", pat(d._SPLIT_ON))

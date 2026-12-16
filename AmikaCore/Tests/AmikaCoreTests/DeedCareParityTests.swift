@@ -50,6 +50,31 @@ struct DeedCareParityTests {
         #expect(differ.isEmpty, Comment(rawValue: "\(differ.count) differ:\n" + differ.prefix(20).joined(separator: "\n")))
     }
 
+    /// (field classes, the lead's field finding on the Mac) the field rows streamed sentence by sentence say what the
+    /// whole reply says (deed_care.py's test_field_classes_claims_get_the_line_and_look_alikes_stand, streamed).
+    @Test func fieldClassesStreamedSayWhatTheWholeReplySays() throws {
+        let rows = try Self.vectors().filter { ($0["id"] as? String ?? "").hasPrefix("fc-") }
+        #expect(rows.count >= 130)
+        var differ: [String] = []
+        for row in rows {
+            let his = row["his"] as? String ?? "", hers = row["hers"] as? String ?? ""
+            let turn = DeedTurn(his: his, signal: Self.signal(row))
+            var out: [BrainSegment] = [], fired = false
+            for piece in BrainDeedRules.sentence.findall(DeedCare.norm(hers)) {
+                let (got, did) = DeedCare.repair([BrainSegment(piece, BrainDeedRules.tone)], his: his, turn: turn)
+                out += got
+                fired = fired || did
+            }
+            let (tail, did) = DeedCare.finish(turn)
+            out += tail
+            fired = fired || did
+            let said = out.map(\.text).joined(separator: " ").pySplit().joined(separator: " ")
+            let whole = (row["out"] as? [[String]] ?? []).map { $0[0] }.joined(separator: " ").pySplit().joined(separator: " ")
+            if said != whole || fired != (row["fired"] as? Bool) { differ.append("\(row["id"] ?? "?"): \(said) | \(whole)") }
+        }
+        #expect(differ.isEmpty, Comment(rawValue: "\(differ.count) differ:\n" + differ.prefix(20).joined(separator: "\n")))
+    }
+
     @Test func nothingIsChangedWhenSomethingActed() {
         let hers = [BrainSegment("Done, I texted her.", "casual_happy")]
         #expect(DeedCare.check("Text Maya I'm late.", hers: hers, signal: DeedSignal(actedNow: true)).1 == false)

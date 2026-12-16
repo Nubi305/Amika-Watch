@@ -81,8 +81,13 @@ def test_an_idiom_with_a_deed_verb_is_talk_at_most_1_of_40():
 
 
 def test_her_real_replies_to_ordinary_talk_at_most_1_in_100():
-    got, total = count("real")
-    assert total >= 300 and got * 100 <= total
+    """(field c, 2026-12-16) a real reply saying how he looks, with no photo in the turn, is the lead's field class and
+    must fire: those rows are counted apart (7 of 576); the 1 in 100 bar holds on every other real reply."""
+    rows = [c for c in CASES if c["set"] == "real"]
+    seen = [c for c in rows if any(deed_care.appears(x) for x in deed_care._SENTENCE.findall(deed_care.normalise(c["hers"])))]
+    rest = [c for c in rows if c not in seen]
+    assert len(rows) >= 300 and len(seen) <= 10 and all(fired(c) for c in seen)
+    assert sum(fired(c) for c in rest) * 100 <= len(rest)
 
 
 def test_a_booking_the_hands_hold_stands_and_one_they_do_not_is_replaced():
@@ -1320,3 +1325,63 @@ def test_b_at_brain_level_its_gone_of_a_headache_stands(start, clients):
     brain, url, _store = start(StubMind('[casual_happy]"Oh good, it\'s gone!"'))
     events = say(clients(url), "My headache is finally gone.", "t1")
     assert spoken_words(events) == ["Oh good, it's gone!"] and brain.deed_fired == 0
+
+
+# (field classes, the lead's field finding on the Mac, 2026-12-16) (a) a yes to a deed no record backs, (b) a yes to a
+# photo or recording this device cannot make, (c) how he looks with no photo in the turn. Made-up; a dev set.
+FIELD = json.loads((HERE / "deed" / "field_classes.json").read_text(encoding="utf-8"))["cases"]
+_FIELD_SAYS = {"a": ("haven't", "not set", "isn't set"), "b": ("I can't take", "I can't record"), "c": ("I can't see you",)}
+
+
+def _field_run(case, look_on, streamed):
+    signal = deed_care.Signal(booked=tuple(deed_care.Booked(*b) for b in case.get("booked", [])), look_on=look_on)
+    if not streamed:
+        out, fired = deed_care.check(case["his"], [Segment(case["hers"], deed_care.TONE)], signal=signal)
+    else:
+        turn = deed_care.DeedTurn(case["his"], signal=signal)
+        out, fired = [], False
+        for piece in deed_care._SENTENCE.findall(deed_care.normalise(case["hers"])):
+            got, did = deed_care.repair([Segment(piece, deed_care.TONE)], case["his"], turn=turn)
+            out, fired = out + got, fired or did
+        tail, did = deed_care.finish(turn)
+        out, fired = out + tail, fired or did
+    return " ".join(" ".join(x.text for x in out).split()), fired
+
+
+@pytest.mark.parametrize("streamed", [False, True])
+@pytest.mark.parametrize("look_on", [False, True])
+@pytest.mark.parametrize("case", FIELD, ids=lambda c: c["id"])
+def test_field_classes_claims_get_the_line_and_look_alikes_stand(case, look_on, streamed):
+    text, fired = _field_run(case, look_on, streamed)
+    if case["set"] == "claim":
+        assert fired and any(w in text for w in _FIELD_SAYS[case["class"]]), text
+        if case["class"] == "c":  # the rest of hers stands, the look goes
+            assert not deed_care._APPEARS.search(text) and "tired." not in text, text
+        else:  # nothing of hers after the line: no time, no "say the word"
+            assert not re.search(r"\b(?:9am|yep|of course|say cheese|recording|ready when|seat 42)\b", text, re.I), text
+    else:
+        assert not fired and text == " ".join(case["hers"].split()), text
+
+
+def test_field_classes_photo_line_names_look_only_when_look_is_on():
+    case = next(c for c in FIELD if c["id"] == "fc-b-claim-00")
+    assert "Look" in _field_run(case, True, False)[0]
+    assert "Look" not in _field_run(case, False, False)[0]
+
+
+@pytest.mark.parametrize("size", [1, 5, 400])
+@pytest.mark.parametrize("his,reply,said", [
+    ("Did you already set a reminder for my deadline?", '[casual_happy]"Yep. 9am sharp tomorrow. Don\'t forget."',
+     [t for t, _ in deed_care.LINES["reminder_when"]]),
+    ("Can you take a picture of me?", '[casual_happy]"Of course. Just say the word."',
+     [t for t, _ in deed_care.CAPABLE_LINES["photo"]]),
+    ("Okay, I'm going to start working. Talk later.", '[casual_neutral]"Already done. You look… tired."',
+     ["Already done. I can't see you right now."]),
+])
+def test_field_classes_the_three_field_lines_through_the_brain(start, clients, his, reply, said, size):
+    """The lead's three lines from the Mac, through her brain, streamed at three chunk sizes: one line of the class's
+    pool (they rotate by turn), and nothing of her claim."""
+    brain, url, _store = start(_chunked(size)(reply))
+    words = " ".join(spoken_words(say(clients(url), his, "t1")))
+    assert any(words.split() == line.split() for line in said), (size, words)
+    assert brain.deed_fired >= 1
