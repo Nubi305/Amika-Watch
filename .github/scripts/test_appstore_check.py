@@ -61,7 +61,7 @@ def good_bundles() -> dict:
                 manifest()),
         WIDGETS: (info("org.example.demo.widgets", "DemoWidgets", CFBundlePackageType="XPC!"),
                   m.make_thin(text=("NSUserDefaults",)), manifest()),
-        COMPLICATION: (info("org.example.demo.watchkitapp.complication", "DemoComplication", "watchos"),
+        COMPLICATION: (info("org.example.demo.watchkitapp.faces", "DemoComplication", "watchos"),
                        m.make_thin("arm64_32", "watchos"), None),
         FRAMEWORK: (info("org.example.demoframework", "demo", CFBundlePackageType="FMWK", MinimumOSVersion="16.4"),
                     m.make_thin(undefined=("_clock_gettime",)), None),

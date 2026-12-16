@@ -31,7 +31,7 @@ def good():
     bundle(files, f"{APP}/PlugIns/AmikaWidgets.appex", "AmikaWidgets", f"{PHONE_ID}.widgets",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     bundle(files, WATCH, "Amika", f"{PHONE_ID}.watchkitapp", WKApplication=True, WKCompanionAppBundleIdentifier=PHONE_ID)
-    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{PHONE_ID}.watchkitapp.complication",
+    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{PHONE_ID}.watchkitapp.faces",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     files[f"{APP}/Assets.car"] = b"car"
     files[f"{APP}/THIRD_PARTY_NOTICES.md"] = b"# Third-party notices"
@@ -129,7 +129,7 @@ def test_a_build_with_the_placeholder_prefix_is_refused(tmp_path):
     bundle(files, f"{APP}/PlugIns/AmikaWidgets.appex", "AmikaWidgets", f"{wrong}.widgets",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     bundle(files, WATCH, "Amika", f"{wrong}.watchkitapp", WKApplication=True, WKCompanionAppBundleIdentifier=wrong)
-    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{wrong}.watchkitapp.complication",
+    bundle(files, f"{WATCH}/PlugIns/AmikaComplication.appex", "AmikaComplication", f"{wrong}.watchkitapp.faces",
            NSExtension={"NSExtensionPointIdentifier": "com.apple.widgetkit-extension"})
     files[f"{APP}/THIRD_PARTY_NOTICES.md"] = b"# Third-party notices"
     files[f"{WATCH}/LICENSE-silero-vad.txt"] = b"MIT License"
