@@ -8,10 +8,10 @@ branch: claude/v15-alive-body
 This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
 
 ## D-2700 Her full body is one AmikaCore vector scene drawn by every player and the snapshot SVG
-alive-body step 1: AmikaCore builds her full body as a VScene (VectorScene.swift, BodyFigure.swift: the bust face from Shared/AmikaFace.swift ported shape for shape, same 100-unit head space and PetPalette, on a 240x480 body). AliveDirector holds a BodyLife and puts a BodyPose in every AliveFrame (breath, weight shifts, fidgets in idle/happy/waiting only, morning stretch, sleepy late night via AliveConditions.hour, lean-in while listening, attend(x:y:at:) for touch, AliveConditions.care for a flagged turn). Shared/AliveBodyView.swift draws the same scene in a Canvas at 60 fps behind FullBodySwitch (key amika.fullBody.enabled, off by default until the person's verdict). Snapshot test compares Fixtures/alive-body-rest.svg within 0.05; the preview PNG docs/previews/alive-body-step1.png is a Chromium render of that SVG. Rejected: overlaying the existing SwiftUI AmikaDrawing head on a body (could not be rendered on Linux, so the preview would not be what ships). The bust (AmikaAvatar) is unchanged when the switch is off.
-Why: So the preview image is exactly what the apps draw, and pose, framing and care rules are tested on Linux
+Decision: Her full body is one AmikaCore vector scene drawn by every player and the snapshot SVG (alive-body step 1). AmikaCore builds her full body as a VScene (VectorScene.swift, BodyFigure.swift: the bust face from Shared/AmikaFace.swift ported shape for shape, same 100-unit head space and PetPalette, on a 240x480 body). AliveDirector holds a BodyLife and puts a BodyPose in every AliveFrame (breath, weight shifts, fidgets in idle/happy/waiting only, morning stretch, sleepy late night via AliveConditions.hour, lean-in while listening, attend(x:y:at:) for touch, AliveConditions.care for a flagged turn). Shared/AliveBodyView.swift draws the same scene in a Canvas at 60 fps behind FullBodySwitch (key amika.fullBody.enabled, off by default until the person's verdict). Snapshot test compares Fixtures/alive-body-rest.svg within 0.05; the preview PNG docs/previews/alive-body-step1.png is a Chromium render of that SVG. Rejected: overlaying the existing SwiftUI AmikaDrawing head on a body. Superseded in part by D-2701: the vector body is NOT her likeness and is only the fallback when no private art pack is present. The bust (AmikaAvatar) is unchanged when the switch is off.
+Why: So the preview image is exactly what the apps draw, and pose, framing and care rules are tested on Linux. The person rejected the look on 2026-12-16 (L600).
 
-<!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->
+<!-- librarian {"since":"2026-12-16","updated":"2026-12-16","evidence":["f14b39fe:L600 person","f14b39fe:L625 person","f14b39fe:L638 agent"],"by":["agent","claude-code"]} -->
 
 ## F-tests-2700 restSnapshotMatchesTheCommittedOne fails after each body drawing change until the fixture is rewritten
 After any change to the body drawing, `restSnapshotMatchesTheCommittedOne` fails (AliveBodyTests.swift:230, Expectation failed: (Self → AliveBodyTests).sameWithin(...) (unverified)). Worked: write the SVG with AMIKA_BODY_PREVIEW=<path> (unverified) set, copy it over `AmikaCore/Tests/AmikaCoreTests/Fixtures/alive-body-rest.svg`, then rerun `swift test --filter AliveBodyTests`.
@@ -27,3 +27,19 @@ An AmikaCore source edit made while `bash .github/scripts/check_all.sh` was runn
 Tried: `swift test --filter "Alive body"` (the suite's display name with a space). Result: `Test run with 0 tests in 0 suites passed after 0.001 seconds.` Worked: `swift test --filter AliveBodyTests` (type name) ran the suite.
 
 <!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L217 tool","f14b39fe:L226 tool"],"by":["claude-code"]} -->
+
+## D-2701 Full body: her real likeness comes from the private art pack (D-009), moved by the body rig; the vector body is only the
+Verdict on alive-body step 1 (docs/previews/alive-body-step1.png): the vector body is not her likeness. Chosen path (agent's recommendation, the person said do what is best): the full body is made the D-008/D-009 way, privately from the reference photo (Animagine XL 4.0 + IP-Adapter, free, one image first, shown only to the person, never in git), split into body-part layers by the art tools, and moved by AliveDirector's BodyLife through an additive 'body' rig in the amika-alive manifest (bones and pivots per part). Workers build and test the rig, tools and player on the neutral stand-in only; the lead (or the person's PC) runs the private generation. The vector body stays as the fallback when no pack is present, as the drawn face does today.
+Why: The person, 2026-12-16, on the Step 1 preview: the vector design does not look like the person she must resemble; 'Let's
+
+<!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->
+
+## F-art-2700 See-through layer split runs only on the PC with an NVIDIA GPU
+art/seethrough.py (See-through, shitagaki-lab, SIGGRAPH 2026) splits one anime portrait into up to 23 depth-ordered inpainted layers and saves a PSD for Anime2.5DRig. It needs an NVIDIA GPU: the authors' README gives about 12-16 GB VRAM at 1280 px in bf16, about 10 GB with group offload, roughly 1.5x slower (their figures; not measured here). On CPU it is not measured (--allow-cpu to try). Never run it through its Hugging Face Space or ModelScope demo, which would upload the portrait (D-009).
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L657 tool"],"by":["claude-code"]} -->
+
+## F-tools-2701 Messages to other sessions are refused from a cloud session attached to an owner's computer
+Tried: mcp__claude-code-remote__send_message to tell the lead session the alive-body Step 1 result. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... this one may not." Nothing was sent. Worked instead: the result went into the commit subject and into the final reply to the person, who can forward it.
+
+<!-- librarian {"since":"2026-12-16","evidence":["f14b39fe:L568 tool","f14b39fe:L578 agent"],"by":["claude-code"]} -->
