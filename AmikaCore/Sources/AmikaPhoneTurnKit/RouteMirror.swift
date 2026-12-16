@@ -109,6 +109,9 @@ public struct RouteMirror: Sendable, Equatable {
                         case .places:
                             // errands step 4: a read; the mirror asks no maps.
                             actions.append("places")
+                        case .compose(let order):
+                            // errands step 7: a sheet or a prompt the person answers; the mirror opens neither.
+                            actions.append(order.kind == .message ? "compose_message" : "compose_call")
                         case .facts:
                             // errands step 6: a read; the mirror asks no Wikipedia.
                             actions.append("facts")

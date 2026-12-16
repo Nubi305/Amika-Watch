@@ -40,7 +40,7 @@ public struct AgentPolicy: Sendable, Equatable {
     /// agent_policy.py `ENFORCED`: where each tool is enforced in code, and so shown in that app's Settings.
     public static let enforcedMac = ["reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home",
                                      "openamika.jobs"]
-    public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts"]
+    public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"]
     public static let defaults: [String: String] = Dictionary(uniqueKeysWithValues: tools.map { ($0.id, $0.defaultValue) })
     static let header = "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too."
     public static let offReply = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."

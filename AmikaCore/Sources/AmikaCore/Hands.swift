@@ -59,6 +59,8 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case music
     /// errands step 6 (HandsFacts): a quick fact from Wikipedia, said as "Wikipedia says…".
     case facts
+    /// errands step 7 (HandsCompose): the message sheet or call prompt, prefilled; the person sends or calls.
+    case compose
 }
 
 public enum Hands {
@@ -131,6 +133,7 @@ public enum Hands {
         if HandsPlaces.asks(text) { return .places }
         if HandsMusic.asks(text) { return .music }
         if HandsFacts.asks(text) { return .facts }
+        if HandsCompose.asks(text) { return .compose }
         let found = read(text)
         // Round 30b (33-4): booking needs the whole utterance to stand: nothing after the order takes it back.
         if found == .timer || found == .alarm || found == .reminder, takenBack.search(MemoryRules.straight(text).lowercased()) != nil { return nil }
@@ -499,6 +502,8 @@ public struct HandsReply: Sendable, Equatable {
         case music(MusicOrder)
         /// errands step 6: ask Wikipedia for this; her line is its summary, screened (HandsFacts.line).
         case facts(FactAsk)
+        /// errands step 7: open the message sheet or the call prompt; nothing is sent or dialed by her.
+        case compose(ComposeOrder)
     }
 
     public var text: String
@@ -693,6 +698,8 @@ extension Hands {
             return HandsMusic.reply(text)
         case .facts:
             return HandsFacts.reply(text)
+        case .compose:
+            return HandsCompose.reply(text)
         }
     }
 }

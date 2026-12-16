@@ -12,6 +12,7 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 enum ErrandsSamples {
     /// One asked form per errand tool (SoulParityTests walks these too).
     static let text: [String: String] = [
+        "compose": "text Sam that I'm running late",
         "facts": "what does Wikipedia say about octopuses?",
         "music": "play something calm",
         "places": "coffee near me",
@@ -73,5 +74,9 @@ struct ErrandsAgentTests {
     }
     @Test func factsIsGated() throws {
         try checkTool("facts", ErrandsSamples.text["facts"]!)
+    }
+    @Test func composeIsGated() throws {
+        try checkTool("compose", ErrandsSamples.text["compose"]!)
+        try checkTool("compose", "call Sam")
     }
 }

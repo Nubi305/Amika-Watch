@@ -171,6 +171,9 @@ final class PhoneHands {
             case .facts(let ask):
                 // errands step 6: a quick fact from Wikipedia (PhoneFacts.swift), said as "Wikipedia says…".
                 addFailed = await PhoneFacts.line(ask)
+            case .compose(let order):
+                // errands step 7: the message sheet or the call prompt, prefilled (PhoneCompose.swift). Never sent by her.
+                addFailed = await PhoneCompose.line(order)
             }
         }
         return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
