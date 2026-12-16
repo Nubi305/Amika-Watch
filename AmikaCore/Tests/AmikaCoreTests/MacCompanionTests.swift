@@ -782,3 +782,30 @@ private func digest(needing ids: [String], waiting: [String] = []) -> DigestResp
         #expect(!MacCare.opensFullWindow(care: CareNotice(categories: [.distress]), settings: off))
     }
 }
+
+
+// Her face in the Mac's windows: the room above her head covers how far her own motion lifts her (the person's Mac,
+// 2026-12-16: the top of her head left the desk window).
+
+@Test func theRoomAboveHerFaceCoversHerBreathBounceAndSwayOverTwoMinutes() {
+    // Every state, 20 frames a second for two minutes, with the pivot at the very bottom (the worst case for breath;
+    // the art's pivot is 0.92). The lift is measured in the drawn picture's size, then converted to the box.
+    var worst = 0.0
+    for state in PetState.allCases {
+        var director = AliveDirector(seed: 7, start: 0)
+        for step in 0..<2_400 {
+            let frame = director.frame(at: Double(step) / 20, state: state)
+            worst = max(worst, MacCompanionLayout.topLift(scale: frame.scale, bobY: frame.bobY, pivotY: 1.0))
+        }
+    }
+    let swayRise = sin(AliveDirector.swayAmplitude * .pi / 180) * 0.5  // a corner of her picture, half her width out
+    let liftInBox = (worst + swayRise) * MacCompanionLayout.faceFill
+    #expect(worst > 0.04)  // the bounce is really sampled (4.6% at its height)
+    #expect(liftInBox < 1 - MacCompanionLayout.faceFill)
+}
+
+@Test func theDeskFaceTakesTheRoomLeftAndNeverShrinksBelowTheMinimum() {
+    #expect(MacCompanionLayout.deskFaceSize(width: 300, height: 220) == 220)  // a caption took height: the face follows
+    #expect(MacCompanionLayout.deskFaceSize(width: 180, height: 400) == 180)  // a narrow window: the width decides
+    #expect(MacCompanionLayout.deskFaceSize(width: 300, height: 30) == MacCompanionLayout.deskFaceMinimum)
+}
