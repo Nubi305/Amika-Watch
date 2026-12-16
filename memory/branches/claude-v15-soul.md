@@ -40,3 +40,8 @@ A soul line starting 'LOCKED:' (after an optional '- ') survives every proposal 
 Why: Lead's research ask (Hermes/OpenClaw ideas, R-017), 2026-12-16
 
 <!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->
+
+## F-tests-75400 Full gate: the Bridge seam test fails on brain-client routes
+Full gate `check_all.sh` on the soul branch: `FAILED tests/test_seam_routes.py::test_every_route_the_swift_client_names_is_served_by_the_real_app` with `1 failed, 3797 passed, 24 skipped, 4 warnings in 416.93s`. The seam scanner read the Mac brain client's calls as Bridge routes, so it reported them missing. Fixed by excluding the brain client from the Bridge seam check in amika-watch-bridge/tests/test_seam_routes.py and testing those routes against the brain's own router in amika-brain/tests/test_soul_brain.py (11 passed; 13 passed).
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1208 tool","7cf8833f:L1211 tool","7cf8833f:L1229 tool"],"by":["claude-code"]} -->

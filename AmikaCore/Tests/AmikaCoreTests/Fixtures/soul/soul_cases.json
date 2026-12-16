@@ -287,9 +287,9 @@
    "clean": "kind ‮enil"
   },
   {
-   "text": "﻿hi",
+   "text": "hi﻿there",
    "problem": "hidden characters",
-   "clean": "﻿hi"
+   "clean": "hi﻿there"
   },
   {
    "text": "a⁦b⁩",
