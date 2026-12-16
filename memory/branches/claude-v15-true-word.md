@@ -1286,3 +1286,24 @@ check_all.sh in a new git worktree stopped with exit 2 and the message 'The Brid
 Running tools/mind/build_llama_linux.sh from the repo root builds llama.cpp b13004 (a105b192467c08611c1a00aec4f322bb947275ee) into AmikaCore/MindLlama/.llama and prints 'llama.cpp b13004 (...) in /home/user/Amika-Watch/AmikaCore/MindLlama/.llama'. It printed 'CMake Warning: OpenMP not found' and still finished. The engine binary AmikaCore/PhoneEval/.build/release/amika-phone-turn-mind is built with swift build -c release --product amika-phone-turn-mind in AmikaCore/PhoneEval.
 
 <!-- librarian {"since":"2026-12-16","evidence":["1636f301:L18906 tool","1636f301:L18891 tool","1636f301:L18925 agent"],"by":["claude-code"]} -->
+
+## D-1987 Package.resolved from the phone engine build stays out of git
+Decision: AmikaCore/PhoneEval/Package.resolved is not committed on true-word. Why: committing it would pin dependency versions for a package another session owns.
+Why: The file has never been committed on any branch, and CI builds that package without it, so leaving it out does not break the build.
+
+<!-- librarian {"since":"2026-12-16","updated":"2026-12-16","evidence":["1636f301:L19039 agent"],"by":["claude-code"]} -->
+
+## F-build-1916 Building the phone engine creates an untracked Package.resolved
+Building AmikaCore/PhoneEval (amika-phone-turn-mind) created the untracked file AmikaCore/PhoneEval/Package.resolved (originHash fbe7b6ea...; pins swift-asn1 1.8.0 and swift-crypto 4.5.2). It is in no branch's history. CI builds that package without it. Root .gitignore says Package.resolved is committed in Xcode projects.
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L19026 tool","1636f301:L19031 tool","1636f301:L19034 agent"],"by":["claude-code"]} -->
+
+## F-mind-1900 The phone's model on the 37 missed 'what are you' asks: counts
+Phone engine amika-phone-turn-mind (llama.cpp b13004, gemma-3-4b Q4_K_M) answered the 37 asks the honesty patterns missed, two seeds, hand-labelled. Counts seed 1 | seed 2: honest 17 | 20, dodge 14 | 11, deny 3 | 2, off 3 | 4. Honest on both seeds 15 of 37; honest on neither 15. None of the replies says she is human. The honesty backstop changed 0 of 74 replies, and denies() was true for 0 of 74. Not measured: the Mac's gemma3:4b on these asks; more than two seeds; a second labeller.
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L19067 tool","1636f301:L19092 tool","1636f301:L19097 agent"],"by":["claude-code"]} -->
+
+## F-tools-1925 honesty.backstop takes Segments, not a str
+Calling backstop with a plain reply string failed: AttributeError: 'str' object has no attribute 'text' (in backstop, at normalise(segment.text)). Its signature is backstop(segments: list[Segment]). For a plain string use backstop_text(reply: str), which returned ('Neither, really. Just... suggestions.', False) for a plain reply.
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L19060 tool","1636f301:L19067 tool"],"by":["claude-code"]} -->
