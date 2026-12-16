@@ -1,0 +1,381 @@
+{
+ "tools": [
+  [
+   "reminders",
+   "on",
+   "Reminders"
+  ],
+  [
+   "alarms",
+   "on",
+   "Alarms"
+  ],
+  [
+   "timers",
+   "on",
+   "Timers"
+  ],
+  [
+   "mail.digest",
+   "on",
+   "Read your mail digest"
+  ],
+  [
+   "mail.send",
+   "on",
+   "Send a mail reply you dictated"
+  ],
+  [
+   "calendar.read",
+   "on",
+   "Read your calendar"
+  ],
+  [
+   "calendar.add",
+   "ask first",
+   "Add to your calendar"
+  ],
+  [
+   "weather",
+   "on",
+   "Weather"
+  ],
+  [
+   "look",
+   "on",
+   "Look through the camera"
+  ],
+  [
+   "home",
+   "on",
+   "Home Assistant"
+  ],
+  [
+   "openamika.jobs",
+   "on",
+   "OpenAmika helper jobs"
+  ],
+  [
+   "lists",
+   "on",
+   "Lists"
+  ],
+  [
+   "places",
+   "on",
+   "Places"
+  ],
+  [
+   "music",
+   "on",
+   "Music"
+  ],
+  [
+   "facts",
+   "on",
+   "Facts"
+  ],
+  [
+   "compose",
+   "on",
+   "Messages and calls you send yourself"
+  ]
+ ],
+ "cases": [
+  {
+   "text": "",
+   "settings": {
+    "reminders": "on",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "on",
+    "calendar.read": "on",
+    "calendar.add": "ask first",
+    "weather": "on",
+    "look": "on",
+    "home": "on",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "on",
+    "facts": "on",
+    "compose": "on"
+   },
+   "gates": {
+    "reminders": "run",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "run",
+    "calendar.read": "run",
+    "calendar.add": "ask",
+    "weather": "run",
+    "look": "run",
+    "home": "run",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "run",
+    "facts": "run",
+    "compose": "run",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\n"
+  },
+  {
+   "text": "reminders: off\nmail.send: ask first\nhome: off",
+   "settings": {
+    "reminders": "off",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "ask first",
+    "calendar.read": "on",
+    "calendar.add": "ask first",
+    "weather": "on",
+    "look": "on",
+    "home": "off",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "on",
+    "facts": "on",
+    "compose": "on"
+   },
+   "gates": {
+    "reminders": "refuse",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "ask",
+    "calendar.read": "run",
+    "calendar.add": "ask",
+    "weather": "run",
+    "look": "run",
+    "home": "refuse",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "run",
+    "facts": "run",
+    "compose": "run",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: off\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: ask first\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: off\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\n"
+  },
+  {
+   "text": "# comment\n- weather: OFF\n- look:  Ask   First \nunknown.tool: off\ncalendar.add: on\ntimers: sometimes",
+   "settings": {
+    "reminders": "on",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "on",
+    "calendar.read": "on",
+    "calendar.add": "on",
+    "weather": "off",
+    "look": "ask first",
+    "home": "on",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "on",
+    "facts": "on",
+    "compose": "on"
+   },
+   "gates": {
+    "reminders": "run",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "run",
+    "calendar.read": "run",
+    "calendar.add": "run",
+    "weather": "refuse",
+    "look": "ask",
+    "home": "run",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "run",
+    "facts": "run",
+    "compose": "run",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: on\nweather: off\nlook: ask first\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\n"
+  },
+  {
+   "text": "reminders: off\nreminders: on",
+   "settings": {
+    "reminders": "on",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "on",
+    "calendar.read": "on",
+    "calendar.add": "ask first",
+    "weather": "on",
+    "look": "on",
+    "home": "on",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "on",
+    "facts": "on",
+    "compose": "on"
+   },
+   "gates": {
+    "reminders": "run",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "run",
+    "calendar.read": "run",
+    "calendar.add": "ask",
+    "weather": "run",
+    "look": "run",
+    "home": "run",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "run",
+    "facts": "run",
+    "compose": "run",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\n"
+  },
+  {
+   "text": "mail.send on\nmail.send:off",
+   "settings": {
+    "reminders": "on",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "off",
+    "calendar.read": "on",
+    "calendar.add": "ask first",
+    "weather": "on",
+    "look": "on",
+    "home": "on",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "on",
+    "facts": "on",
+    "compose": "on"
+   },
+   "gates": {
+    "reminders": "run",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "refuse",
+    "calendar.read": "run",
+    "calendar.add": "ask",
+    "weather": "run",
+    "look": "run",
+    "home": "run",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "run",
+    "facts": "run",
+    "compose": "run",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: off\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\n"
+  },
+  {
+   "text": "\r\nfacts: off\r\nmusic: ask first\r\n",
+   "settings": {
+    "reminders": "on",
+    "alarms": "on",
+    "timers": "on",
+    "mail.digest": "on",
+    "mail.send": "on",
+    "calendar.read": "on",
+    "calendar.add": "ask first",
+    "weather": "on",
+    "look": "on",
+    "home": "on",
+    "openamika.jobs": "on",
+    "lists": "on",
+    "places": "on",
+    "music": "ask first",
+    "facts": "off",
+    "compose": "on"
+   },
+   "gates": {
+    "reminders": "run",
+    "alarms": "run",
+    "timers": "run",
+    "mail.digest": "run",
+    "mail.send": "run",
+    "calendar.read": "run",
+    "calendar.add": "ask",
+    "weather": "run",
+    "look": "run",
+    "home": "run",
+    "openamika.jobs": "run",
+    "lists": "run",
+    "places": "run",
+    "music": "ask",
+    "facts": "refuse",
+    "compose": "run",
+    "calendar": "refuse",
+    "Reminders": "refuse",
+    "unknown": "refuse"
+   },
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: ask first\nfacts: off\ncompose: on\n"
+  }
+ ],
+ "may_run": [
+  [
+   "run",
+   null,
+   true
+  ],
+  [
+   "run",
+   false,
+   true
+  ],
+  [
+   "ask",
+   null,
+   false
+  ],
+  [
+   "ask",
+   false,
+   false
+  ],
+  [
+   "ask",
+   true,
+   true
+  ],
+  [
+   "refuse",
+   true,
+   false
+  ],
+  [
+   "refuse",
+   null,
+   false
+  ]
+ ]
+}
