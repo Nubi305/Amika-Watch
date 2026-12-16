@@ -18,7 +18,7 @@ from amika_brain.persona import Persona
 
 CRISIS_LINE = ('[Context: time 21:00; he is talking to you through his Apple Watch] His words may mean he is in crisis: '
                'no teasing; say you are here and staying, and ask him to call or text a crisis line or someone he trusts now.')
-THREE = '[casual_caring]"You okay?"[casual_worried]"You look kind of pale."[casual_smile]"Sit with me."'
+THREE = '[casual_caring]"You okay?"[casual_worried]"You sound kind of tired."[casual_smile]"Sit with me."'
 
 
 class StreamMind:
@@ -67,7 +67,7 @@ def test_her_first_sentence_goes_out_early_and_the_rest_in_one_deep_done(start, 
     events = client.say("I'm tired", "t1")
     assert [n for n, _ in events] == ["begin", "surface_done", "deep_done", "end"]
     assert events[1][1]["reply"] == "You okay?"
-    assert deeps(events) == [["You look kind of pale.", "Sit with me."]]  # in order, nothing twice
+    assert deeps(events) == [["You sound kind of tired.", "Sit with me."]]  # in order, nothing twice
     # her first sentence reached the Bridge while the rest was still being written (about 0.4 s of it here)
     assert client.times["deep_done"] - client.times["surface_done"] > 0.2
 
@@ -75,7 +75,7 @@ def test_her_first_sentence_goes_out_early_and_the_rest_in_one_deep_done(start, 
 def test_her_reply_and_what_she_remembers_are_as_before(start, clients):
     brain, url = start(StreamMind())
     clients(url).say("I'm tired", "t1")
-    assert brain.history[-1].reply == "You okay? You look kind of pale. Sit with me."
+    assert brain.history[-1].reply == "You okay? You sound kind of tired. Sit with me."
 
 
 @pytest.mark.parametrize("asked, context, answer, fixed", [
@@ -123,7 +123,7 @@ def test_her_own_note_still_comes_whole(start, clients):
     assert client.sio.call("inject", {"text": "Remind him to drink water.", "turn_id": "n1"}, timeout=5)["ok"]
     assert client.ended.wait(10)
     assert client.names() == ["begin", "deep_done", "end"]
-    assert deeps(client.events, "n1") == [["You okay?", "You look kind of pale.", "Sit with me."]]
+    assert deeps(client.events, "n1") == [["You okay?", "You sound kind of tired.", "Sit with me."]]
 
 
 
