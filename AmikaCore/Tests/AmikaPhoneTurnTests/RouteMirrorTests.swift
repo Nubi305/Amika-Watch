@@ -98,6 +98,11 @@ import Testing
                 #expect(got.route.path == .hands && got.route.line?.isEmpty == false && got.actions.isEmpty, "\(line)")
                 continue
             }
+            // errands step 5: with no Mac, the iPhone's system player plays their music.
+            if Hands.intent(line) == .music {
+                #expect(got.route.path == .hands && got.route.line?.isEmpty == false && got.actions.allSatisfy { $0.hasPrefix("music_") }, "\(line)")
+                continue
+            }
             let need = try? #require(got.need)
             #expect(got.route.path == .macAwayWithHer, "\(line)")
             #expect(got.route.line == need.map { MacAway.line(for: $0, paired: false) }, "\(line)")

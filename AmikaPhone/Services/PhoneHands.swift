@@ -165,6 +165,9 @@ final class PhoneHands {
             case .places(let ask):
                 // errands step 4: places near them or a travel time, from MapKit (PhonePlaces.swift).
                 addFailed = await PhonePlaces.line(ask)
+            case .music(let order):
+                // errands step 5: the Music app's player, their library (PhoneMusic.swift).
+                addFailed = await PhoneMusic.line(order)
             }
         }
         return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,

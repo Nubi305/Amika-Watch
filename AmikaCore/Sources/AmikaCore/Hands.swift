@@ -55,6 +55,8 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case weather
     /// errands step 4 (HandsPlaces): places near them, or how long to get somewhere, from MapKit on the iPhone.
     case places
+    /// errands step 5 (HandsMusic): play from their library, pause, resume, next, previous.
+    case music
 }
 
 public enum Hands {
@@ -125,6 +127,7 @@ public enum Hands {
         if HandsCalendarAdd.asks(text) { return .calendarAdd }
         if HandsWeather.asks(text) { return .weather }
         if HandsPlaces.asks(text) { return .places }
+        if HandsMusic.asks(text) { return .music }
         let found = read(text)
         // Round 30b (33-4): booking needs the whole utterance to stand: nothing after the order takes it back.
         if found == .timer || found == .alarm || found == .reminder, takenBack.search(MemoryRules.straight(text).lowercased()) != nil { return nil }
@@ -489,6 +492,8 @@ public struct HandsReply: Sendable, Equatable {
         case weather(WeatherAsk)
         /// errands step 4: ask MapKit for this; her line comes from what it finds (HandsPlaces.nearLine, routeLine).
         case places(PlaceAsk)
+        /// errands step 5: the system music player does this; her line says what it did (HandsMusic.line).
+        case music(MusicOrder)
     }
 
     public var text: String
@@ -679,6 +684,8 @@ extension Hands {
             return HandsWeather.reply(text, clock: clock)
         case .places:
             return HandsPlaces.reply(text)
+        case .music:
+            return HandsMusic.reply(text)
         }
     }
 }

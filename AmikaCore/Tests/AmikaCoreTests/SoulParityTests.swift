@@ -272,7 +272,7 @@ struct SoulParityTests {
             }
         }
         for tool in AgentPolicy.tools where !AgentPolicy.enforcedPhone.contains(tool.id) {
-            #expect(!["reminders", "timers", "alarms", "calendar.read", "lists", "calendar.add", "weather", "places"].contains(tool.id))  // not shown on the phone
+            #expect(!["reminders", "timers", "alarms", "calendar.read", "lists", "calendar.add", "weather", "places", "music"].contains(tool.id))  // not shown on the phone
         }
     }
 

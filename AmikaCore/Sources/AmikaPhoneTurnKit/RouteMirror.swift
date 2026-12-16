@@ -109,6 +109,16 @@ public struct RouteMirror: Sendable, Equatable {
                         case .places:
                             // errands step 4: a read; the mirror asks no maps.
                             actions.append("places")
+                        case .music(let order):
+                            // errands step 5: the system player on the iPhone; the mirror plays nothing.
+                            acted = true
+                            switch order {
+                            case .play: actions.append("music_play")
+                            case .pause: actions.append("music_pause")
+                            case .resume: actions.append("music_resume")
+                            case .next: actions.append("music_next")
+                            case .previous: actions.append("music_previous")
+                            }
                         case .addEvent:
                             // errands step 1: their yes to her read-back. The mirror writes no calendar.
                             acted = true

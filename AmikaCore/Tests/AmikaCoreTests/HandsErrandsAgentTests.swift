@@ -12,6 +12,7 @@ private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 enum ErrandsSamples {
     /// One asked form per errand tool (SoulParityTests walks these too).
     static let text: [String: String] = [
+        "music": "play something calm",
         "places": "coffee near me",
         "weather": "what's the weather tomorrow",
     ]
@@ -62,5 +63,11 @@ struct ErrandsAgentTests {
     }
     @Test func placesIsGated() throws {
         try checkTool("places", ErrandsSamples.text["places"]!)
+    }
+    @Test func musicIsGated() throws {
+        try checkTool("music", ErrandsSamples.text["music"]!)
+        // pausing is always theirs, as a cancel is: it works with music off
+        let pause = try #require(gated("pause the music", AgentPolicy(settings: ["music": AgentPolicy.off])))
+        #expect(pause.now == pause.reply && !pause.reply.actions.isEmpty)
     }
 }

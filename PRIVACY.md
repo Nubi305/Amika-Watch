@@ -36,6 +36,8 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   rounded location, and nothing else of yours, straight to Open-Meteo and keeps neither it nor the forecast. With
   Weather on, it goes to the Bridge, which asks Open-Meteo and keeps it in memory only. Otherwise the apps do not read
   it; your time zone is used with each turn. <!-- AmikaPhone/Services/PhoneWeather.swift; AmikaCore/Sources/AmikaCore/HandsWeather.swift; AmikaPhone/Services/DayContextRelay.swift; amika-watch-bridge/bridge/weather.py -->
+- **Music:** when you ask her to play something, she reads your music library on the iPhone (genres and artists) to
+  pick songs for the Music app's player, and only once iOS allows it. Nothing about your music leaves the iPhone. <!-- AmikaPhone/Services/PhoneMusic.swift; AmikaCore/Sources/AmikaCore/HandsMusic.swift -->
 - **Not collected:** contacts, and anything for analytics. Your calendar is read on the iPhone when you ask her about
   it, or, with a Mac and Calendar on, its next 1 to 3 events go to the Bridge; Amika never changes it.
   <!-- AmikaPhone/Services/DayContextRelay.swift; amika-watch-bridge/bridge/day_context.py -->

@@ -68,6 +68,8 @@
 	<string>When you ask Amika for a timer or an alarm, she sets it on this iPhone so it rings like the Clock app's. Delete All removes the ones she set.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Only when you ask Amika about the weather or places near you, or turn on Weather in her Settings: your location, rounded to about 1 km, is sent to Open-Meteo for the forecast (with Weather on and a Mac paired, through your own Bridge), and the area around it to Apple Maps for places.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Only when you ask Amika to play music: she plays songs from your own library in the Music app's player. Nothing about your music leaves your iPhone.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
 	<key>NSFaceIDUsageDescription</key>

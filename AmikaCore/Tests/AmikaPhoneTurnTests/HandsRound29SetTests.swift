@@ -87,7 +87,8 @@ import AmikaCore
             let r3 = c.route(said, now: t0.addingTimeInterval(5))
             // errands step 2: "Add milk to my shopping list" is a new order too, and adds what it says.
             // errands step 3: "is it raining?" and "What's the weather tomorrow?" are a new ask: a weather read.
-            for r in [r1, r2, r3] { #expect(r.actions.allSatisfy { $0.hasPrefix("book:") || $0 == "list_add" || $0 == "weather" } && r.actions.count <= 1, "\(said): \(r.actions)") }
+            // errands step 5: "Play some music" is a new order: the system player plays.
+            for r in [r1, r2, r3] { #expect(r.actions.allSatisfy { $0.hasPrefix("book:") || $0 == "list_add" || $0 == "weather" || $0 == "music_play" } && r.actions.count <= 1, "\(said): \(r.actions)") }
             #expect(a.ledger.items.count >= 2 && b.ledger.items.count >= 1 && c.ledger.items.count >= 1, "\(said)")
             #expect(r1.route.line != HandsAfter.declinedLine, "\(said)")
         }
