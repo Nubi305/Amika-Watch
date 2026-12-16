@@ -1307,3 +1307,36 @@ Phone engine amika-phone-turn-mind (llama.cpp b13004, gemma-3-4b Q4_K_M) answere
 Calling backstop with a plain reply string failed: AttributeError: 'str' object has no attribute 'text' (in backstop, at normalise(segment.text)). Its signature is backstop(segments: list[Segment]). For a plain string use backstop_text(reply: str), which returned ('Neither, really. Just... suggestions.', False) for a plain reply.
 
 <!-- librarian {"since":"2026-12-16","evidence":["1636f301:L19060 tool","1636f301:L19067 tool"],"by":["claude-code"]} -->
+
+## D-1988 F2-a own-name rule is shipped although her name said to the person was 0 of 176
+Decision: ship the own-name rule (drop ", Amika" at a sentence end and "Amika, " at a start, unless the person's name is Amika) with the shared table in Python and Swift.
+Why: the lead asked for it in the F2 round, and the phone model's replies were measured at 0 of 176 before any rule ran (docs/mind/F2_BODY_AND_NAME.md).
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L19215 tool","1636f301:L19344 tool","1636f301:L19584 agent"],"by":["claude-code"]} -->
+
+## D-1989 F2-b body claims are counted only; nothing changed
+Decision: measure her claims of a body (sleep, eating, tired or sick, going somewhere) by class and report counts; change nothing.
+Why: the lead's words: "Measure how often she claims a body ... report counts by class only; we decide after."
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L19215 tool","1636f301:L19584 agent"],"by":["claude-code"]} -->
+
+## D-1990 Own-name lookup runs only when "Amika" is in the message
+Decision: the own-name rule reads the stated name only when the message contains "Amika".
+Why: the check_all step memory vectors printed FAILED: memory vectors after the rule called memory's stated_name on every turn (245ceec2). With the lookup limited, the vectors match a fresh recording (memory vectors: the same as a fresh recording).
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L19624 tool","1636f301:L19665 tool","1636f301:L19689 tool","1636f301:L19718 tool"],"by":["claude-code"]} -->
+
+## F-mind-1901 Phone model on the F2 made-up asks
+gemma-3-4b Q4_K_M on the phone engine, 44 asks, 2 seeds x 2 personas (no name, and Sam), 176 replies: her own name said to the person 0 of 176; body claims 96 of 96 body asks (sleep, eating, tired or sick, going somewhere), and 3 more unasked in the other 80; errands nothing can do agreed 22 of 24; 'You look like you need it' became 'I can't see you right now.' 2 of 176.
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L19305 tool","1636f301:L19344 tool","1636f301:L19584 agent"],"by":["claude-code"]} -->
+
+## F-tests-1904 Memory vectors check fails when a MemoryStore call is added on every turn
+`tools/memory_vectors.py --check` records every MemoryStore call the tests and evals make. An added call on every turn changed the recorded ops in AmikaCore/Tests/AmikaCoreTests/Fixtures/memory/evals.json, and the check printed `FAILED: memory vectors` in check_all. A fresh recording can be compared with python3 tools/memory_vectors.py --out <dir> (unverified); keep the call off the every-turn path rather than re-recording.
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L19624 tool","1636f301:L19654 tool","1636f301:L19665 tool","1636f301:L19689 tool"],"by":["claude-code"]} -->
+
+## R-1901 Commit messages and comments use they/them for the person
+The lead's words, relayed to this session: "commit messages and comments use they/them for the person (an earlier subject of yours says "his phone")." Earlier commit subjects are not rewritten without a force-push.
+
+<!-- librarian {"since":"2026-12-16","evidence":["1636f301:L19215 tool"],"by":["claude-code"]} -->
