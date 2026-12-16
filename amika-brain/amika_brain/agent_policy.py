@@ -50,7 +50,7 @@ DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 # "phone": the iPhone's hands (AmikaCore AgentHands.swift). A tool in neither is kept in AGENT.md and not shown.
 ENFORCED = {
     "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs"),
-    "phone": ("reminders", "alarms", "timers", "calendar.read"),
+    "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"),
 }
 # Where there is no turn to ask in (the hourly digest, a Look, the day's context: calendar, weather, home), "ask first"
 # works as off on the Mac (bridge/agent_gate.py ASK_AS_OFF): Settings does not offer it for these.

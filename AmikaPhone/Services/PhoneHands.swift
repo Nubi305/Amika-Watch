@@ -103,10 +103,12 @@ final class PhoneHands {
             agentHeld.holdRead(text, now: Date())
             return AgentHands.askLine
         }
+        let lists = PhoneMemoryLists.snapshot()  // errands step 2: their lists, from her memory store (PhoneLists.swift)
         func decide() -> HandsReply? {
             if let waited { return care == nil ? waited : nil }  // flagged: nothing is undone or confirmed (D-138)
             guard let (intent, said, among) = read else { return nil }
             return Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
+                        lists: lists,
                         calendar: calendar, bridge: care, id: id, among: among)
         }
         guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
@@ -138,6 +140,7 @@ final class PhoneHands {
         var cancelledNow: [HandsBooking] = []
         var tried: [(HandsBooking, HandsBookResult)] = []
         var refusedCancels: [HandsBooking] = []
+        var addFailed: String?  // errands: her own line, when iOS did not save the event or the weather was read
         defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }
         defer { triedLast = tried }  // needs-you: what was tried, read by `noteCouldNot`
         // Round 30b (33-9): every action is tried, a refused one does not stop the rest; her line says which went.
@@ -154,10 +157,31 @@ final class PhoneHands {
                 refusedCancels += refused
             case .askCalendar:
                 break
+            case .addEvent(let draft):
+                // errands step 1: their yes to her read-back (PhoneCalendarWrite.swift). Never a delete or a move.
+                addFailed = await calendar.add(draft)
+            case .listAdd, .listRemove, .listClear:
+                // errands step 2: their list, changed in her memory store (PhoneLists.swift).
+                if !PhoneMemoryLists.apply(action) { addFailed = HandsLists.unavailable }
+            case .weather(let ask):
+                // errands step 3: the weather where they are, from Open-Meteo (PhoneWeather.swift); her line is its answer.
+                addFailed = await PhoneWeather.line(ask)
+            case .places(let ask):
+                // errands step 4: places near them or a travel time, from MapKit (PhonePlaces.swift).
+                addFailed = await PhonePlaces.line(ask)
+            case .music(let order):
+                // errands step 5: the Music app's player, their library (PhoneMusic.swift).
+                addFailed = await PhoneMusic.line(order)
+            case .facts(let ask):
+                // errands step 6: a quick fact from Wikipedia (PhoneFacts.swift), said as "Wikipedia says…".
+                addFailed = await PhoneFacts.line(ask)
+            case .compose(let order):
+                // errands step 7: the message sheet or the call prompt, prefilled (PhoneCompose.swift). Never sent by her.
+                addFailed = await PhoneCompose.line(order)
             }
         }
         return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
-                               ifNotAllowed: reply.ifBookingFails, clock: HandsClock(now: Date(), timeZone: .current))
+                               ifNotAllowed: reply.ifBookingFails, clock: HandsClock(now: Date(), timeZone: .current)) ?? addFailed
     }
 
     /// Round 29 (talk-flow): something of the hands waits for his next words: "Which one should I cancel?", the

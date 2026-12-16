@@ -47,6 +47,20 @@ public enum HandsIntent: String, Sendable, Equatable, CaseIterable {
     case timer, listTimers, cancelTimer
     case alarm, listAlarms, cancelAlarm
     case calendar
+    /// errands step 1: "add dentist Friday at 3" (HandsCalendarAdd): read back, added on their yes.
+    case calendarAdd
+    /// errands step 2 (HandsLists): add to, take off, read or clear one of their lists.
+    case listAdd, listRemove, listRead, listClear
+    /// errands step 3 (HandsWeather): the weather where they are, from Open-Meteo on the iPhone.
+    case weather
+    /// errands step 4 (HandsPlaces): places near them, or how long to get somewhere, from MapKit on the iPhone.
+    case places
+    /// errands step 5 (HandsMusic): play from their library, pause, resume, next, previous.
+    case music
+    /// errands step 6 (HandsFacts): a quick fact from Wikipedia, said as "Wikipedia says…".
+    case facts
+    /// errands step 7 (HandsCompose): the message sheet or call prompt, prefilled; the person sends or calls.
+    case compose
 }
 
 public enum Hands {
@@ -111,6 +125,15 @@ public enum Hands {
         // A whole order of the grammar is an order (it holds no negation, report or question opener), but a bare
         // question mark still makes it a question (D-434 rule 4).
         if let whole, !HandsCancelParse.isQuestion(text) { return whole }
+        // errands step 1: a whole add order to their calendar (its own closed grammar, HandsCalendarAdd.parts).
+        // errands step 2: a whole list order (HandsLists' closed grammar), before the calendar's add ("add milk to my list").
+        if let list = HandsLists.intent(text) { return list }
+        if HandsCalendarAdd.asks(text) { return .calendarAdd }
+        if HandsWeather.asks(text) { return .weather }
+        if HandsPlaces.asks(text) { return .places }
+        if HandsMusic.asks(text) { return .music }
+        if HandsFacts.asks(text) { return .facts }
+        if HandsCompose.asks(text) { return .compose }
         let found = read(text)
         // Round 30b (33-4): booking needs the whole utterance to stand: nothing after the order takes it back.
         if found == .timer || found == .alarm || found == .reminder, takenBack.search(MemoryRules.straight(text).lowercased()) != nil { return nil }
@@ -465,6 +488,22 @@ public struct HandsReply: Sendable, Equatable {
         case cancel([HandsBooking])
         /// The calendar's permission is not asked yet: ask now (in context), then answer again.
         case askCalendar
+        /// errands step 1: add this event to their calendar (their yes to her read-back). Never a delete or a move.
+        case addEvent(CalendarDraft)
+        /// errands step 2: their list, changed in her memory store (facts of kind `list`).
+        case listAdd(list: String, items: [String])
+        case listRemove(list: String, items: [String])
+        case listClear(list: String)
+        /// errands step 3: ask Open-Meteo for this; her line comes from its answer (HandsWeather.line).
+        case weather(WeatherAsk)
+        /// errands step 4: ask MapKit for this; her line comes from what it finds (HandsPlaces.nearLine, routeLine).
+        case places(PlaceAsk)
+        /// errands step 5: the system music player does this; her line says what it did (HandsMusic.line).
+        case music(MusicOrder)
+        /// errands step 6: ask Wikipedia for this; her line is its summary, screened (HandsFacts.line).
+        case facts(FactAsk)
+        /// errands step 7: open the message sheet or the call prompt; nothing is sent or dialed by her.
+        case compose(ComposeOrder)
     }
 
     public var text: String
@@ -485,6 +524,13 @@ public struct HandsReply: Sendable, Equatable {
     public var confirms: [HandsBooking]
     /// Round 29: what this reply books or cancels can be undone on the next turn (HandsAfter.did). An undo cannot.
     public var undoable: Bool
+    /// errands step 1: she read this event back; their next turn's yes adds it (HandsAfter.proposed). Nothing is
+    /// added on this turn.
+    public var proposes: CalendarDraft?
+    /// errands step 2: she asked whether to clear this list; their next turn's yes clears it.
+    public var proposesClear: String?
+    /// errands step 2: the list she just read or changed: a whole "clear it" on the next turn means this one.
+    public var listShown: String?
 
     public init(text: String, actions: [Action] = [], ifBookingFails: String? = nil, asksWhich: HandsBooking.Kind? = nil,
                 listed: [String] = [], history: String? = nil, confirms: [HandsBooking] = [], undoable: Bool = true) {
@@ -590,6 +636,7 @@ extension Hands {
     /// Her reply to a hands turn, or nil when the turn is flagged (D-138: nothing booked, her brain answers it with
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
+                             lists: (any HandsListSource)? = nil,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
                              bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
@@ -637,7 +684,22 @@ extension Hands {
         case .cancelAlarm:
             return HandsTimer.cancel(text, kind: .alarm, pending: pending(.alarm), clock: clock, spoken: among)
         case .calendar:
-            return HandsCalendar.reply(source: calendar, clock: clock)
+            // errands step 1: a day, a part of it or an hour named reads that span; else the next 24 hours as before.
+            return HandsCalendarAsk.reply(text, source: calendar, clock: clock) ?? HandsCalendar.reply(source: calendar, clock: clock)
+        case .calendarAdd:
+            return HandsCalendarAdd.reply(text, clock: clock)
+        case .listAdd, .listRemove, .listRead, .listClear:
+            return HandsLists.reply(text, source: lists)
+        case .weather:
+            return HandsWeather.reply(text, clock: clock)
+        case .places:
+            return HandsPlaces.reply(text)
+        case .music:
+            return HandsMusic.reply(text)
+        case .facts:
+            return HandsFacts.reply(text)
+        case .compose:
+            return HandsCompose.reply(text)
         }
     }
 }

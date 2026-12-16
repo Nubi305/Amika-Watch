@@ -186,7 +186,9 @@ import Testing
     /// (The `fired` op's "deed" count is phone-turn's, b51d7821.) Made-up lines.
     @Test func theSixFormsAreTakenOutOnHerPath() async {
         let forms: [(String, String, String)] = [
-            ("put lunch with Bao on my calendar for friday", "[casual_happy]\"Done. I can't add things to your calendar, though.\"", "Done"),
+            // errands step 1: "put lunch with Bao on my calendar for friday" is the hands' now (they ask the time); a
+            // move is still a calendar change her mind answers.
+            ("move lunch with Bao on my calendar to friday", "[casual_happy]\"Done. I can't add things to your calendar, though.\"", "Done"),
             ("set a timer for 20 minutes", "[casual_happy]\"20 minutes it is.\"", "it is"),
             ("what do you think of my new jacket", "[casual_happy]\"Sure.\"", "Sure"),
             ("remind me to call mum at 6", "[casual_happy]\"Will do.\"", "Will do"),

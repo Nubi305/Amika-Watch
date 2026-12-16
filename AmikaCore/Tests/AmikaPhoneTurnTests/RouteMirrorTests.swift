@@ -93,10 +93,35 @@ import Testing
     @Test func withNoMacTheLineThenHerMind() {
         for line in Self.mac {
             let got = Self.path(line, paired: false)
+            // errands step 1: with no Mac, the iPhone's hands take an event to add (read back, added on a yes).
+            if Hands.intent(line) == .calendarAdd {
+                #expect(got.route.path == .hands && got.route.line?.isEmpty == false && got.actions.isEmpty, "\(line)")
+                continue
+            }
+            // errands step 5: with no Mac, the iPhone's system player plays their music.
+            if Hands.intent(line) == .music {
+                #expect(got.route.path == .hands && got.route.line?.isEmpty == false && got.actions.allSatisfy { $0.hasPrefix("music_") }, "\(line)")
+                continue
+            }
             let need = try? #require(got.need)
             #expect(got.route.path == .macAwayWithHer, "\(line)")
             #expect(got.route.line == need.map { MacAway.line(for: $0, paired: false) }, "\(line)")
         }
+    }
+
+    /// errands step 1: with no Mac, an event is read back and added only on the next turn's yes.
+    @Test func anEventIsAddedOnlyOnTheirYes() {
+        var mirror = RouteMirror(paired: false)
+        let asked = mirror.route("add dentist Friday at 3", now: Self.now)
+        #expect(asked.route.path == .hands && !asked.acted && asked.actions.isEmpty)
+        #expect(asked.route.line?.hasPrefix("Add Dentist to your calendar, ") == true)
+        let yes = mirror.route("yes", now: Self.now.addingTimeInterval(4))
+        #expect(yes.acted && yes.actions == ["add_event"])
+        let again = mirror.route("yes", now: Self.now.addingTimeInterval(8))
+        #expect(!again.acted && again.actions.isEmpty)
+        var other = RouteMirror(paired: false)
+        _ = other.route("add dentist Friday at 3", now: Self.now)
+        #expect(other.route("no", now: Self.now.addingTimeInterval(4)).actions.isEmpty)
     }
 
     @Test func actedIsABookingOrACancelNeverAQuestionOrARead() {

@@ -244,6 +244,24 @@ struct SoulParityTests {
                 #expect(!AgentHands.readsCalendar(.calendar, policy: off))
                 #expect(!AgentHands.readsCalendar(.calendar, policy: AgentPolicy(settings: [id: AgentPolicy.ask])))
                 #expect(AgentHands.readsCalendar(.calendar, policy: AgentPolicy()) && AgentHands.readsCalendar(.reminder, policy: off))
+            case "lists":
+                // errands step 2: a list add (whatever intent made it) and a list read; HandsListsAgentTests has the rest
+                let add = HandsReply(text: "Added.", actions: [.listAdd(list: "shopping", items: ["oat milk"])])
+                replies = [(add, .listAdd), (add, nil), (HandsReply(text: "Your shopping list: oat milk."), .listRead)]
+            case "calendar.add":
+                // errands step 1: the read-back and the add on their yes (HandsListsAgentTests has the rest)
+                let draft = CalendarDraft(title: "made-up dentist", start: Date(timeIntervalSince1970: 1_800_000_000), end: Date(timeIntervalSince1970: 1_800_003_600))
+                replies = [(HandsReply(text: "Add a made-up dentist tomorrow at 1pm?"), .calendarAdd),
+                           (HandsReply(text: "Added.", actions: [.addEvent(draft)]), nil)]
+            case "weather", "places", "music", "facts", "compose":
+                // errands steps 3 to 7: the asked form's reply (HandsErrandsAgentTests has the rest)
+                let sample = ErrandsSamples.text[id] ?? ""
+                if let intent = Hands.intent(sample), let reply = Hands.reply(to: sample, intent: intent, clock: HandsClock(now: Date(timeIntervalSince1970: 1_800_000_000), timeZone: TimeZone(identifier: "UTC")!), ledger: HandsLedger(), screen: PhraseBackstopScreen(), id: "s1") {
+                    replies = [(reply, intent), (reply, nil)]
+                } else {
+                    Issue.record("no reply for \(id)")
+                    replies = []
+                }
             default:
                 Issue.record("a phone tool with no test: \(id)")
                 replies = []
@@ -254,7 +272,7 @@ struct SoulParityTests {
             }
         }
         for tool in AgentPolicy.tools where !AgentPolicy.enforcedPhone.contains(tool.id) {
-            #expect(!["reminders", "timers", "alarms", "calendar.read"].contains(tool.id))  // not shown on the phone
+            #expect(!["reminders", "timers", "alarms", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"].contains(tool.id))  // not shown on the phone
         }
     }
 

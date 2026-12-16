@@ -31,10 +31,17 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
   rate, steps and workout.
 - **Not kept:** your voice audio and photos. They stay in memory for the moment they are used and are not written to
   disk by Amika's code. Photos never go to your Photos library.
-- **Location:** read only with a Mac paired and Weather on (off by default): one reduced-accuracy fix, rounded to
-  about 1 km, sent to the Bridge, which asks Open-Meteo for the forecast and keeps it in memory only. Otherwise the
-  apps do not read it; your time zone is used with each turn. <!-- AmikaPhone/Services/DayContextRelay.swift; amika-watch-bridge/bridge/weather.py -->
-- **Not collected:** contacts, and anything for analytics. Your calendar is read on the iPhone when you ask her about
+- **Location:** read only when you ask her about the weather or places near you, or with a Mac paired and Weather on (off by default),
+  and only once iOS allows it: one reduced-accuracy fix, rounded to about 1 km. When you ask, the iPhone sends that
+  rounded location, and nothing else of yours, straight to Open-Meteo and keeps neither it nor the forecast. With
+  Weather on, it goes to the Bridge, which asks Open-Meteo and keeps it in memory only. Otherwise the apps do not read
+  it; your time zone is used with each turn. <!-- AmikaPhone/Services/PhoneWeather.swift; AmikaCore/Sources/AmikaCore/HandsWeather.swift; AmikaPhone/Services/DayContextRelay.swift; amika-watch-bridge/bridge/weather.py -->
+- **Music:** when you ask her to play something, she reads your music library on the iPhone (genres and artists) to
+  pick songs for the Music app's player, and only once iOS allows it. Nothing about your music leaves the iPhone. <!-- AmikaPhone/Services/PhoneMusic.swift; AmikaCore/Sources/AmikaCore/HandsMusic.swift -->
+- **Messages and calls:** when you ask her to text or call someone, she opens the Messages sheet or iOS's call
+  prompt, prefilled; you send or confirm, she never does. A name is looked up in your contacts on the iPhone, only
+  once iOS allows it, for that ask alone. <!-- AmikaPhone/Services/PhoneCompose.swift; AmikaCore/Sources/AmikaCore/HandsCompose.swift -->
+- **Not collected:** contacts (read on the iPhone only when you ask her to text or call someone), and anything for analytics. Your calendar is read on the iPhone when you ask her about
   it, or, with a Mac and Calendar on, its next 1 to 3 events go to the Bridge; Amika never changes it.
   <!-- AmikaPhone/Services/DayContextRelay.swift; amika-watch-bridge/bridge/day_context.py -->
 
@@ -59,7 +66,8 @@ files it was read from. Nothing here was measured on a real iPhone or Watch: whe
 | Amika's art (her look, made on your PC; not data about you) | PC: `ART_PACK_DIR` (never in git). iPhone and Watch: app storage (ArtPack), excluded from backup. Served only on your LAN or tailnet. | Until deleted, or two checks in a row find no art on the PC | Delete All or Settings > Amika > Remove Downloaded Art clears the iPhone and Watch copies. The PC keeps it, so the devices fetch it again at the next connection; to remove it for good, delete the folder on the PC. | <!-- bridge/art_pack.py; AmikaPhone/Services/ArtPackSync.swift; AmikaWatch/Services/ArtPackReceiver.swift; docs/ALIVE.md -->
 | Reminders, timers and alarms she sets on the iPhone (Mac away, or the iPhone as her mind) | iPhone: its own notifications and AlarmKit alarms, and a list of up to 64 of them (time, kind, the words of the reminder) in an app file excluded from backup so she can list and cancel them. An alarm's notification shows "Alarm", not your words | Until it rings, you cancel it, or Delete All | Delete All removes the list, her alarms and timers, and her pending notifications | <!-- AmikaPhone/Services/PhoneHands.swift; AmikaCore/Sources/AmikaCore/Hands.swift (HandsLedger) -->
 | Things that wait on you ("Needs you"): a reminder that rang, something Amika couldn't set, a question about your life she didn't know the answer to (your question, cut to 200 characters), and with a Mac paired, an approval | iPhone: one file, `needs-you.json`, in its private app files, excluded from backup. Your question's words never go into a notification while "Keep her words off the locked screen" is on (it says "Something Amika didn't know"); the Watch gets one-line titles, and an approval's detail cut at 160 characters. Nothing she couldn't set or didn't know is written for a crisis-flagged turn or a turn in the hour after one. | At most 7 days (something she couldn't set: 3 days; an approval: until it expires, then 24 hours) | Delete All removes the file; answering or dismissing an item removes it | <!-- AmikaCore/Sources/AmikaCore/NeedsYou.swift; docs/NEEDS_YOU.md -->
-| Your calendar when you ask her about it (Mac away, or the iPhone as her mind) | Read on the iPhone with EventKit, read-only; the permission is asked the first time you ask | The turn only: her answer, like any reply, may be kept with her lite turns | Nothing of the calendar is kept; turn off access in iOS Settings > Privacy > Calendars | <!-- AmikaPhone/Services/PhoneHands.swift; AmikaCore/Sources/AmikaCore/HandsCalendar.swift -->
+| Your calendar when you ask her about it (Mac away, or the iPhone as her mind) | Read on the iPhone with EventKit; she adds a one-off event only when you ask and say yes to her read-back, and never moves or deletes one; the permission is asked the first time you ask | The turn only: her answer, like any reply, may be kept with her lite turns | Nothing of the calendar is kept; turn off access in iOS Settings > Privacy > Calendars | <!-- AmikaPhone/Services/PhoneHands.swift; AmikaPhone/Services/PhoneCalendarWrite.swift; AmikaCore/Sources/AmikaCore/HandsCalendar.swift; AmikaCore/Sources/AmikaCore/HandsCalendarAsk.swift; AmikaCore/Sources/AmikaCore/HandsCalendarAdd.swift -->
+| Your lists ("add milk to my shopping list") | Kept in her memory on the iPhone, apart from her memories of you: never in her prompt or what she recalls; clearing a list is asked first | Until you take an item off, clear the list, or Delete All | Swipe an item away in the memory view, say "clear my shopping list", or Delete All | <!-- AmikaCore/Sources/AmikaCore/HandsLists.swift; AmikaPhone/Services/PhoneLists.swift -->
 | Hourly line (time, count, first names, subjects; at most 300 characters) and its sound | iPhone and Watch app storage; notifications booked for the next 12 hours | Until 15 minutes past its hour. A delivered notification stays in Notification Center until you clear it. | Deleted by itself; never in device backups (D-39); clear old notifications yourself | <!-- AmikaPhone/Services/HourlyClipRenderer.swift; AmikaWatch/Services/HourlyVoiceClips.swift; docs/HOURLY.md -->
 | An answer you send to the iPhone (Send to Phone) | iPhone Chat (memory), the clipboard and a notification | Until replaced or cleared | Clear the notification; copy something else | <!-- AmikaPhone/Interaction/IdeaRelay.swift; AmikaPhone/Models/PhoneModel.swift -->
 | The latest digest, her last line, approvals and Quick Ideas waiting to send, on the Watch | Watch app storage: at most 10 threads (sender, subject, a snippet of at most 120 characters) | Until the next one replaces it | Delete All on the iPhone wipes the Watch too | <!-- AmikaWatch/ViewModels/WatchViewModel.swift (wipeThisWatch); AmikaCore/Sources/AmikaCore/WCMessage.swift -->
@@ -164,8 +172,15 @@ line, without content, when a message to the Watch fails. <!-- bridge/logging_se
   the pairing code. <!-- bridge/config.py; bridge/pairing.py -->
 - **Your home network:** on home Wi-Fi the iPhone may use plain HTTP, with a warning. Anyone on that network could
   read it, the API key included. The iPhone refuses plain HTTP to any address outside your LAN. <!-- AmikaCore/Sources/AmikaCore/BridgeClient.swift -->
-- **Open-Meteo**, only with a Mac and Weather on: the Bridge sends your location rounded to about 1 km and gets the
-  forecast; no account and no key. <!-- amika-watch-bridge/bridge/weather.py -->
+- **Open-Meteo**, when you ask her about the weather (the iPhone asks it directly), or with a Mac and Weather on (the
+  Bridge asks it): your location rounded to about 1 km goes out and the forecast comes back; no account and no key.
+  Weather data by Open-Meteo.com (CC BY 4.0). <!-- AmikaCore/Sources/AmikaCore/HandsWeather.swift; amika-watch-bridge/bridge/weather.py -->
+- **Apple Maps (MapKit)**, only when you ask her for places near you or how long it takes to get somewhere: the words
+  looked for and the area around your reduced-accuracy location go to Apple, as with the Maps app; nothing else of
+  yours. She reads names, distances and times, and never starts navigation. <!-- AmikaPhone/Services/PhonePlaces.swift; AmikaCore/Sources/AmikaCore/HandsPlaces.swift -->
+- **Wikipedia**, only when you ask her a quick fact: the words looked up go to Wikipedia's API, with a User-Agent that
+  names only the app; no location, memory or identifier of yours. Its text is read out as Wikipedia's, never acted
+  on. <!-- AmikaPhone/Services/PhoneFacts.swift; AmikaCore/Sources/AmikaCore/HandsFacts.swift -->
 - **Bark**, only if you list it in `ALERT_CHANNELS`: alerts go to your own bark-server or the public `api.day.app`.
   With `BARK_ENCRYPTION_KEY` the whole alert is encrypted; on the public server without a key it says only "Amika" and
   the kind of alert. <!-- amika-watch-bridge/bridge/alerts.py; docs/BARK.md -->
