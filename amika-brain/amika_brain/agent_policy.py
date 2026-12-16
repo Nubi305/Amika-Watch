@@ -11,7 +11,7 @@ in her prompt: `gate(tool)` is "run", "ask" or "refuse".
   OpenAmika; a mail reply is still sent by the person's own hold).
 
 The defaults are today's behaviour. A tool id the table does not know gates "refuse": a typo fails closed.
-AgentPolicy.swift is the same rules for the iPhone; testkit/soul/agent_cases.json holds both ports to one result.
+AgentPolicy.swift is the same rules for the iPhone; AmikaCore Fixtures/soul/agent_cases.json holds both ports to one result.
 """
 from __future__ import annotations
 

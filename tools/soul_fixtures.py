@@ -1,4 +1,4 @@
-"""Writes testkit/soul/*.json: the SOUL.md and AGENT.md rules' results from amika_brain (soul.py, agent_policy.py),
+"""Writes AmikaCore/Tests/AmikaCoreTests/Fixtures/soul/*.json: the SOUL.md and AGENT.md rules' results from amika_brain (soul.py, agent_policy.py),
 which AmikaCore's Soul.swift and AgentPolicy.swift must give too (SoulParityTests). `--check` fails when the files
 differ from what the Python rules give now. All texts are made up.
 
@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "amika-brain"))
 
 from amika_brain import agent_policy, soul  # noqa: E402
 
-OUT = ROOT / "testkit" / "soul"
+OUT = ROOT / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "soul"
 
 PERSON_TEXTS = [
     "Amika, be more playful", "be more playful.", "Please be less sarcastic!", "Could you be more direct please?",

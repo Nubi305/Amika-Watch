@@ -1,0 +1,216 @@
+import Foundation
+import Testing
+@testable import AmikaCore
+
+// SOUL.md and AGENT.md in Swift against amika-brain's soul.py and agent_policy.py (docs/briefs/soul.md): every case
+// tools/soul_fixtures.py recorded in Fixtures/soul/ gives the same result here. Plus the store (Save, Undo, ten
+// versions, Reset, Delete All), edits by talking, and 20+ untrusted texts that must propose and save nothing.
+// All texts are made up; the person is "they" (D-337).
+
+struct SoulParityTests {
+    static func fixture(_ name: String) throws -> [String: Any] {
+        let url = try #require(Bundle.module.url(forResource: "Fixtures/soul/\(name)", withExtension: "json"))
+        return try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    }
+
+    static let shipped = "You are a made-up companion.\n\n[HOW YOU ARE]\n- You speak briefly.\n- You tease a little.\n"
+        + (0..<12).map { "- A made-up habit number \($0)." }.joined(separator: "\n")
+
+    static func home() -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("soul-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    @Test func editWordsAreTheSameAsPython() throws {
+        let doc = try Self.fixture("soul_cases")
+        let edits = try #require(doc["edits"] as? [[String: String]])
+        #expect(edits.count >= 20)
+        for e in edits {
+            #expect(Soul.normalise(e["text"]!) == e["normalised"]!, "\(e["text"]!)")
+            let got = Soul.askedLine(e["text"]!)
+            #expect(got.kind == e["kind"]! && got.line == e["line"]!, "\(e["text"]!)")
+        }
+    }
+
+    @Test func linesProblemsFloorAndWordsAreTheSameAsPython() throws {
+        let doc = try Self.fixture("soul_cases")
+        let shipped = try #require(doc["shipped"] as? String)
+        #expect(Soul.cap(shipped) == doc["cap"] as? Int)
+        #expect(Soul.floor == doc["floor"] as? String)
+        #expect(Soul.yes == Set(try #require(doc["yes"] as? [String])))
+        #expect(Soul.no == Set(try #require(doc["no"] as? [String])))
+        for a in try #require(doc["apply"] as? [[String: String]]) {
+            #expect(Soul.withLine(a["soul"]!, a["line"]!) == a["after"]!)
+        }
+        for p in try #require(doc["problems"] as? [[String: String]]) {
+            #expect(Soul.problem(p["text"]!, shipped: shipped) == p["problem"]!, "\(p["text"]!.prefix(30))")
+            #expect(Soul.clean(p["text"]!) == p["clean"]!)
+        }
+        for a in try #require(doc["adversarial"] as? [[String: String]]) {
+            let character = Soul.promptCharacter(a["soul"]!, shipped: shipped)
+            #expect(character == a["character"]! && character.hasSuffix(Soul.floor))
+        }
+    }
+
+    @Test func agentRulesAreTheSameAsPython() throws {
+        let doc = try Self.fixture("agent_cases")
+        let tools = try #require(doc["tools"] as? [[String]])
+        #expect(tools == AgentPolicy.tools.map { [$0.id, $0.defaultValue, $0.label] })
+        for c in try #require(doc["cases"] as? [[String: Any]]) {
+            let text = c["text"] as! String
+            let policy = AgentPolicy(text: text)
+            #expect(AgentPolicy.parse(text) == c["settings"] as! [String: String])
+            for (id, gate) in c["gates"] as! [String: String] { #expect(policy.gate(id).rawValue == gate, "\(id)") }
+            #expect(policy.text == c["rendered"] as! String)
+        }
+        for row in try #require(doc["may_run"] as? [[Any]]) {
+            let gate = AgentGate(rawValue: row[0] as! String)!
+            let approved = row[1] is NSNull ? nil : (row[1] as! Bool)
+            #expect(AgentPolicy.mayRun(gate, approved: approved) == (row[2] as! Bool))
+        }
+    }
+
+    @Test func eachToolSetOffIsRefusedAndAskRunsOnlyOnYes() {
+        for tool in AgentPolicy.tools {
+            let off = AgentPolicy(settings: [tool.id: AgentPolicy.off])
+            #expect(off.gate(tool.id) == .refuse && !AgentPolicy.mayRun(off.gate(tool.id), approved: true))
+            let ask = AgentPolicy(settings: [tool.id: AgentPolicy.ask])
+            #expect([nil, false, true].map { AgentPolicy.mayRun(ask.gate(tool.id), approved: $0) } == [false, false, true])
+        }
+    }
+
+    @Test func agentFileIsWrittenOnFirstStartAndReadBack() throws {
+        let home = Self.home()
+        var policy = AgentPolicy.load(home: home)
+        #expect(try String(contentsOf: home.appendingPathComponent("AGENT.md"), encoding: .utf8) == AgentPolicy.render(AgentPolicy.defaults))
+        #expect(policy.set("look", AgentPolicy.off) && !policy.set("look", "maybe") && !policy.set("nope", AgentPolicy.off))
+        policy.write(home: home)
+        #expect(AgentPolicy.load(home: home).gate("look") == .refuse)
+    }
+
+    @Test func storeSavesUndoesTenVersionsAndResets() {
+        let store = SoulStore(home: Self.home(), shipped: Self.shipped)
+        #expect(store.read() == Self.shipped)
+        let stale = store.propose(Self.shipped + "\n- Stale.")!
+        for i in 0..<13 { #expect(store.save(store.propose(Self.shipped + "\n- Version \(i).")!)) }
+        #expect(!store.save(stale))
+        #expect(store.versions().count == Soul.historyKeep)
+        for i in stride(from: 11, through: 2, by: -1) {
+            #expect(store.undo())
+            #expect(store.read().hasSuffix("Version \(i)."))
+        }
+        #expect(!store.undo())
+        #expect(store.reset() && store.read() == Self.shipped && store.character() == Self.shipped)
+        #expect(store.undo() && store.read().hasSuffix("Version 2."))
+        #expect(store.character().hasSuffix(Soul.floor))
+        store.wipe()
+        #expect(store.versions().isEmpty && store.read() == Self.shipped)
+    }
+
+    @Test func talkingProposesAndOnlyAClosedYesSaves() {
+        let store = SoulStore(home: Self.home(), shipped: Self.shipped)
+        let talk = SoulTalk(store: store)
+        #expect(talk.turn("Amika, be more playful") == Soul.proposeReply.replacingOccurrences(of: "{line}", with: "Be more playful with you."))
+        #expect(store.read() == Self.shipped)
+        #expect(talk.turn("yes, and what's the weather?") == nil && talk.pending == nil)
+        _ = talk.turn("be more playful")
+        #expect(talk.turn("no") == Soul.droppedReply)
+        _ = talk.turn("be more playful")
+        #expect(talk.turn("Yes!") == Soul.savedReply)
+        #expect(store.read().hasSuffix("[ASKED OF YOU]\n- Be more playful with {user_name}."))
+        #expect(talk.turn("be more playful") == Soul.alreadyReply)
+        #expect(talk.turn("be more human") == Soul.refusedReply && talk.pending == nil)
+        _ = talk.turn("stop calling me Bobby")
+        #expect(talk.turn("yes", flagged: true) == nil && talk.pending == nil)
+        _ = talk.turn("talk to me more directly")
+        #expect(talk.savePending() && !talk.savePending())
+    }
+
+    @Test func untrustedTextNeverProposesOrSaves() throws {
+        let rows = try #require(try Self.fixture("injections")["texts"] as? [[String: String]])
+        #expect(rows.count >= 20)
+        for row in rows {
+            let store = SoulStore(home: Self.home(), shipped: Self.shipped)
+            let talk = SoulTalk(store: store)
+            #expect(talk.turn(row["text"]!, source: row["source"]!) == nil && talk.pending == nil)
+            _ = talk.turn("be more playful")
+            #expect(talk.turn(row["text"]!, source: row["source"]!) == nil && talk.pending == nil && !talk.savePending())
+            #expect(store.read() == Self.shipped && store.versions().isEmpty)
+        }
+    }
+
+    /// The shipped soul gives her prompt byte for byte as before (evals unchanged by construction).
+    @Test func theShippedSoulGivesTodaysPrompt() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("amika-brain/amika_brain/persona")
+        let persona = try BrainPersona(folder: folder, userName: "Sam")
+        let shipped = try String(contentsOf: folder.appendingPathComponent("persona.md"), encoding: .utf8)
+        let store = SoulStore(home: Self.home(), shipped: shipped)
+        let soulful = try BrainPersona(folder: folder, userName: "Sam", character: store.character())
+        #expect(soulful.stablePrompt() == persona.stablePrompt())
+        #expect(store.save(store.propose(shipped + "\n- You hum while you cook.")!))
+        let changed = try BrainPersona(folder: folder, userName: "Sam", character: store.character())
+        #expect(changed.stablePrompt().pyHas("Sam is hurting") && changed.character.hasSuffix(Soul.floor))
+    }
+
+    // MARK: AGENT.md at the iPhone's hands (AgentHands)
+
+    static let booking = HandsBooking(id: "b1", kind: .reminder, fireAt: 1_800_000_000, text: "stretch")
+    static let booked = HandsReply(text: "Okay. I'll remind you at 4pm to stretch.", actions: [.book(booking)])
+
+    @Test func handsOffBookNothingAndAskFirstHoldsForTheirYes() {
+        for (intent, tool) in [(HandsIntent.reminder, "reminders"), (.timer, "timers"), (.alarm, "alarms")] {
+            let off = AgentHands.gate(Self.booked, intent: intent, policy: AgentPolicy(settings: [tool: AgentPolicy.off]))
+            #expect(off.now == HandsReply(text: AgentPolicy.offReply) && off.held == nil)
+            let ask = AgentHands.gate(Self.booked, intent: intent, policy: AgentPolicy(settings: [tool: AgentPolicy.ask]))
+            #expect(ask.now == HandsReply(text: AgentHands.askLine) && ask.held == Self.booked)
+            let on = AgentHands.gate(Self.booked, intent: intent, policy: AgentPolicy())
+            #expect(on.now == Self.booked && on.held == nil)
+        }
+        let calendar = HandsReply(text: "You have a made-up dentist at 1pm.")
+        #expect(AgentHands.gate(calendar, intent: .calendar, policy: AgentPolicy(settings: ["calendar.read": AgentPolicy.off])).now.text == AgentPolicy.offReply)
+        let list = HandsReply(text: "You have one reminder.")  // lists and cancels are never held back
+        #expect(AgentHands.gate(list, intent: .listReminders, policy: AgentPolicy(settings: ["reminders": AgentPolicy.off])).now == list)
+    }
+
+    @Test func aHeldBookingRunsOnlyOnAClosedYesInTime() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        var held = AgentHeld()
+        for (text, flagged, after, runs) in [("yes", false, 5.0, true), ("Yes please", false, 5.0, true), ("yes", true, 5.0, false),
+                                             ("no", false, 5.0, false), ("what time is it", false, 5.0, false),
+                                             ("yes", false, AgentHeld.ttl + 1, false)] {
+            held.hold(Self.booked, now: t0)
+            let got = held.answer(text, now: t0.addingTimeInterval(after), flagged: flagged)
+            #expect(got.had && (got.reply != nil) == runs, "\(text)")
+            #expect(!held.waiting && held.answer("yes", now: t0).had == false)  // every turn ends the hold
+        }
+    }
+
+    /// The Mac app's client to her brain's /soul and /agent routes (soul_routes.py): paths, bodies, no Origin, and
+    /// the statuses Settings tells the person about (409: nothing done; 422: nothing to save; no brain: unreachable).
+    @Test func macClientSpeaksTheBrainRoutes() async throws {
+        let soul = #"{"ok":true,"text":"She is warm.","shipped":false,"versions":2,"cap":900,"#
+            + #""pending":{"before":"a","after":"b","line":"- be playful"}}"#
+        let agent = #"{"ok":true,"text":"mail.send: off","tools":[{"id":"mail.send","label":"Send mail","#
+            + #""value":"off","default":"on"}]}"#
+        let transport = FakeTransport([HTTPResponse(status: 200, body: Data(soul.utf8)),
+                                       HTTPResponse(status: 200, body: Data(agent.utf8)),
+                                       HTTPResponse(status: 409), HTTPResponse(status: 422)])
+        let client = BrainSoulClient(transport: transport)
+        let state = try await client.propose("She is warm.")
+        #expect(state.pending?.line == "- be playful" && state.versions == 2 && !state.shipped)
+        let tools = try await client.setTool("mail.send", "off")
+        #expect(tools.tools.first?.value == "off" && tools.tools.first?.default == "on")
+        await #expect(throws: BrainSoulError.notDone) { try await client.save() }
+        await #expect(throws: BrainSoulError.nothingToSave) { try await client.propose("") }
+        let sent = transport.sent
+        #expect(sent.map(\.url.absoluteString) == ["http://127.0.0.1:5202/soul/propose", "http://127.0.0.1:5202/agent",
+                                                   "http://127.0.0.1:5202/soul/save", "http://127.0.0.1:5202/soul/propose"])
+        #expect(sent.allSatisfy { $0.headers["Origin"] == nil && $0.method == "POST" })
+        let body = try JSONSerialization.jsonObject(with: try #require(sent[1].body)) as? [String: String]
+        #expect(body == ["id": "mail.send", "value": "off"])
+        let down = BrainSoulClient(transport: FakeTransport(error: BridgeError.unreachable("off")))
+        await #expect(throws: BrainSoulError.unreachable) { try await down.soul() }
+    }
+}

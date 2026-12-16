@@ -12,7 +12,7 @@ What no soul can change stays here in code, outside SOUL.md: FLOOR goes into her
 the shipped one (the shipped soul already says it, and its prompt stays byte for byte what it was), and the guards
 that enforce it run in code whatever her prompt says (crisis_care, honesty, deed_care, Delete All).
 
-Soul.swift is the same rules for the iPhone; testkit/soul/*.json holds both ports to one result.
+Soul.swift is the same rules for the iPhone; AmikaCore Fixtures/soul/*.json holds both ports to one result.
 """
 from __future__ import annotations
 

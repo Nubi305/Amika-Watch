@@ -37,6 +37,8 @@ final class PhoneHands {
     private var histories = HandsHistory()
     /// Round 30 (phone-turn's turn door): what the hands did with each turn they answered, read once by its id.
     private var outcomes = HandsOutcomes()
+    /// AGENT.md "ask first": a booking held for the person's next closed yes (AgentHands).
+    private var agentHeld = AgentHeld()
 
     private init() {
         // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
@@ -54,6 +56,15 @@ final class PhoneHands {
               turnId: String? = nil) async -> String? {
         // Round 29: what waits from the last act (a confirm she asked, an act he can undo) reads the turn first; every
         // turn passes it and the slot: what is not the answer they wait for empties them.
+        // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
+        if agentHeld.waiting {
+            let held = agentHeld.answer(text, now: Date(), flagged: HandsVet.care(bridge: nil, screened: screened) != nil)
+            if let reply = held.reply {
+                if let failed = await act(reply) { return failed }
+                return reply.text
+            }
+            if held.had, Soul.no.contains(Soul.normalise(text)) { return AgentHands.droppedLine }
+        }
         let waited = after.reply(to: text, clock: HandsClock(now: Date(), timeZone: .current))
         if waited != nil { slot.forget() }
         let read = waited == nil ? slot.turn(text, now: Date()) : nil
@@ -77,6 +88,10 @@ final class PhoneHands {
             _ = await calendar.requestAccess()  // in context: he just asked about his calendar
             reply = decide() ?? reply
         }
+        // AGENT.md (AgentHands): off books and reads nothing; ask first holds the reply for their yes
+        let gated = AgentHands.gate(reply, intent: read?.0, policy: PhoneSoul.policy())
+        if let held = gated.held { agentHeld.hold(held, now: Date()) }
+        reply = gated.now
         // needs-you: a booking iOS did not take lists a couldNot item, with the hands' own line for it (from `act`'s tries).
         triedLast = []
         let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it

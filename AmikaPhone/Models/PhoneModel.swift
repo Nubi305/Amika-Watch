@@ -25,6 +25,8 @@ struct ChatLine: Identifiable, Equatable {
 @MainActor
 @Observable
 final class PhoneModel {
+    /// SOUL.md: a change she proposed by talking, waiting for the Save card or their yes (PhoneSoul.talk).
+    var soulProposal: SoulProposal?
     /// What the Bridge field holds. Empty until he pairs or saves one: the example address is hint text only
     /// (BridgePairing.hint), never an address a request goes to.
     var bridgeURL = UserDefaults.standard.string(forKey: "amika.bridgeURL") ?? ""
@@ -1963,6 +1965,16 @@ extension PhoneModel {
         let careFirst = route.careFirst
         let awayLine = route.line
         guard route.path != .mac else { return false }
+        // SOUL.md by talking (PhoneSoul, docs/briefs/soul.md): only their own words (`heard`) propose a change; their
+        // next closed yes or the Save card saves it. A flagged turn is crisis care's and never edits her soul.
+        if handsLine == nil, let answer = PhoneSoul.talk?.turn(heard, flagged: verdict?.kind == "crisis") {
+            brain.untimed(id)
+            soulProposal = PhoneSoul.talk?.pending
+            if answer == Soul.savedReply { herMind.soulChanged() }
+            relay(await onPhone(TalkResponse(text: answer, avatarState: "talking"), id: id, userText: heard, original: nil),
+                  id: id, sessionId: sessionId)
+            return true
+        }
         // With her mind ready, the Mac's part is said with the fixed line and she answers the rest in the same reply.
         // Ready as the pocket plan says (herReady, fable-app round 4): low memory, critical heat or a flat battery keep
         // her model unloaded here too.

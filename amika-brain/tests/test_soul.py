@@ -13,8 +13,9 @@ from amika_brain import agent_policy, soul
 from amika_brain.persona import PERSONA_DIR, Persona
 
 ROOT = Path(__file__).resolve().parents[2]
-CASES = json.loads((ROOT / "testkit" / "soul" / "soul_cases.json").read_text(encoding="utf-8"))
-INJECTIONS = json.loads((ROOT / "testkit" / "soul" / "injections.json").read_text(encoding="utf-8"))["texts"]
+FIX = ROOT / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "soul"
+CASES = json.loads((FIX / "soul_cases.json").read_text(encoding="utf-8"))
+INJECTIONS = json.loads((FIX / "injections.json").read_text(encoding="utf-8"))["texts"]
 SHIPPED = "You are a made-up companion.\n\n[HOW YOU ARE]\n- You speak briefly.\n- You tease a little.\n" + "\n".join(
     f"- A made-up habit number {i}." for i in range(12))
 
@@ -200,7 +201,7 @@ def test_a_flagged_turn_never_edits_her_soul(tmp_path):
 
 # -- AGENT.md
 
-AGENT = json.loads((ROOT / "testkit" / "soul" / "agent_cases.json").read_text(encoding="utf-8"))
+AGENT = json.loads((FIX / "agent_cases.json").read_text(encoding="utf-8"))
 
 
 def test_defaults_are_todays_behaviour():
