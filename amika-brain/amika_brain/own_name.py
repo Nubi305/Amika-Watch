@@ -26,10 +26,10 @@ _LEAD = re.compile(r"(^|[.!?…][ \t]+)Amika,[ \t]+(?!(?:that's|that is|it's|it 
 
 def named_amika(user_name: str, his: str) -> bool:
     """Is the person's own name Amika (their name in her persona, or the name this message states)?"""
-    for name in (_plain_name(user_name or ""), stated_name(his or "")):
-        if OWN in name.lower().split():
-            return True
-    return False
+    if OWN in _plain_name(user_name or "").lower().split():
+        return True
+    # the name this message states, read only when the message holds her name at all
+    return OWN in (his or "").lower() and OWN in stated_name(his).lower().split()
 
 
 def _trimmed(text: str) -> str:
@@ -39,7 +39,7 @@ def _trimmed(text: str) -> str:
 
 def trim(segments: list[Segment], user_name: str = "", his: str = "") -> tuple[list[Segment], bool]:
     """Her reply without her own name used to address the person: (segments, did the rule act)."""
-    if named_amika(user_name, his):
+    if not any(OWN in segment.text.lower() for segment in segments) or named_amika(user_name, his):
         return segments, False
     out: list[Segment] = []
     fired = False

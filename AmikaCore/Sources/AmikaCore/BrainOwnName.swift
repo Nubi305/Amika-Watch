@@ -12,7 +12,9 @@ public enum BrainOwnName {
 
     /// Is the person's own name Amika (their name in her persona, or the name this message states)?
     public static func namedAmika(userName: String, his: String) -> Bool {
-        [BrainPersona.plainName(userName), MemoryRules.statedName(his)].contains { $0.lowercased().pySplit().contains(own) }
+        if BrainPersona.plainName(userName).lowercased().pySplit().contains(own) { return true }
+        // the name this message states, read only when the message holds her name at all
+        return his.lowercased().pyHas(own) && MemoryRules.statedName(his).lowercased().pySplit().contains(own)
     }
 
     static func trimmed(_ text: String) -> String {
@@ -21,7 +23,9 @@ public enum BrainOwnName {
 
     /// Her reply without her own name used to address the person: (segments, did the rule act).
     public static func trim(_ segments: [BrainSegment], userName: String = "", his: String = "") -> ([BrainSegment], Bool) {
-        if namedAmika(userName: userName, his: his) { return (segments, false) }
+        if !segments.contains(where: { $0.text.lowercased().pyHas(own) }) || namedAmika(userName: userName, his: his) {
+            return (segments, false)
+        }
         var out: [BrainSegment] = [], fired = false
         for segment in segments {
             let text = trimmed(segment.text)
