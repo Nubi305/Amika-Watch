@@ -19,6 +19,7 @@ from datetime import datetime
 
 from fastapi.responses import JSONResponse
 
+from . import agent_gate
 from .features import AppContext
 from .logging_setup import log_event
 from .openamika_tools import BrainRejected, BrainTools, BrainUnavailable
@@ -121,6 +122,9 @@ def register(app, ctx: AppContext) -> None:
         return shown[0] if len(shown) == 1 else server
 
     async def act(server: str, job: str, action: str, text: str = ""):
+        if action == "answer" and agent_gate.gate(ctx.state, "openamika.jobs") == "refuse":
+            # AGENT.md: helper jobs off, an answer moves no job on (stopping one stays possible)
+            return JSONResponse(ActionResult(ok=False, error=agent_gate.TOOL_OFF).model_dump(), status_code=403)
         if action == "answer" and not text.strip():
             result = ActionResult(ok=False, error="empty_answer")  # review N4: say so, not "unknown_job"
             log_event(ctx.logger, "job action", event="job", action=action, status=422, error_kind=result.error)

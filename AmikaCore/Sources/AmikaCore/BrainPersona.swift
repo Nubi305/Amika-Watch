@@ -27,13 +27,15 @@ public final class BrainPersona: @unchecked Sendable {
     }
 
     /// The persona files in `folder`: persona.md, format.md, scenes.json, and optionally examples.json and now.md.
-    public init(folder: URL, userName: String = "", city: String = "") throws {
+    /// `character`: her soul as `SoulStore.character()` gives it (SOUL.md, the floor after a changed one); nil reads
+    /// the shipped persona.md, as before.
+    public init(folder: URL, userName: String = "", city: String = "", character soul: String? = nil) throws {
         func read(_ name: String) throws -> String {
             guard let text = try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8) else { throw Failure.missing(name) }
             return text
         }
         func optional(_ name: String) -> String? { try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8) }
-        character = try read("persona.md").pyStrip()
+        character = try soul.map { $0.pyStrip() } ?? read("persona.md").pyStrip()
         format = try read("format.md").pyStrip()
         let scenesRaw = try read("scenes.json")
         guard let scenes = try? JSONSerialization.jsonObject(with: Data(scenesRaw.utf8)) as? [String: Any] else { throw Failure.malformed("scenes.json") }

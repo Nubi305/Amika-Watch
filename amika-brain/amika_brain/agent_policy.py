@@ -1,0 +1,142 @@
+"""AGENT.md: what she may do, one line per tool, `on`, `ask first` or `off` (docs/briefs/soul.md).
+
+The file lives beside SOUL.md in the brain's home (the iPhone app's container on the phone) and is the person's:
+Settings on the iPhone and the Mac app show it and change it. It is enforced in code at each tool's call site, never
+in her prompt: `gate(tool)` is "run", "ask" or "refuse".
+
+- refuse: the tool is never called; she says it is switched off.
+- ask: the existing approval card (or the tool's own read-back) comes first, and the tool runs only on an explicit
+  yes. A timeout, a denial or an answer that is not a clear yes runs nothing (`may_run`).
+- run: as today. "on" keeps every ask the tool already had (Home Assistant device changes still ask through
+  OpenAmika; a mail reply is still sent by the person's own hold).
+
+The defaults are today's behaviour. A tool id the table does not know gates "refuse": a typo fails closed.
+AgentPolicy.swift is the same rules for the iPhone; AmikaCore Fixtures/soul/agent_cases.json holds both ports to one result.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Optional
+
+AGENT_FILE = "AGENT.md"
+ON, ASK, OFF = "on", "ask first", "off"
+VALUES = (ON, ASK, OFF)
+GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
+
+# (id, default, what Settings calls it). The ids are the call sites' names; errands' tools are listed here too, so
+# one table owns them all.
+TOOLS: tuple[tuple[str, str, str], ...] = (
+    ("reminders", ON, "Reminders"),
+    ("alarms", ON, "Alarms"),
+    ("timers", ON, "Timers"),
+    ("mail.digest", ON, "Read your mail digest"),
+    ("mail.send", ON, "Send a mail reply you dictated"),
+    ("calendar.read", ON, "Read your calendar"),
+    ("calendar.add", ASK, "Add to your calendar"),
+    ("weather", ON, "Weather"),
+    ("look", ON, "Look through the camera"),
+    ("home", ON, "Home Assistant"),
+    ("openamika.jobs", ON, "OpenAmika helper jobs"),
+    ("lists", ON, "Lists"),
+    ("places", ON, "Places"),
+    ("music", ON, "Music"),
+    ("facts", ON, "Facts"),
+    ("compose", ON, "Messages and calls you send yourself"),
+)
+DEFAULTS = {tool: default for tool, default, _ in TOOLS}
+LABELS = {tool: label for tool, _, label in TOOLS}
+
+HEADER = ("# What Amika may do\n"
+          "# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.")
+
+OFF_REPLY = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."
+
+
+def parse(text: str) -> dict[str, str]:
+    """Every tool's setting from the file's text: `<id>: <value>` lines; '#' lines, blanks, unknown ids and unknown
+    values are passed over; a tool with no valid line keeps its default; the last valid line for a tool wins."""
+    found = dict(DEFAULTS)
+    for raw in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        line = raw.strip()
+        if line.startswith("- "):
+            line = line[2:].strip()
+        if not line or line.startswith("#") or ":" not in line:
+            continue
+        key, _, value = line.partition(":")
+        key = key.strip().lower()
+        value = " ".join(value.strip().lower().split())
+        if key in DEFAULTS and value in VALUES:
+            found[key] = value
+    return found
+
+
+def render(settings: dict[str, str]) -> str:
+    """The file's text for these settings: the header, then every tool in the table's order."""
+    lines = [HEADER, ""]
+    for tool, default, _ in TOOLS:
+        value = settings.get(tool, default)
+        lines.append(f"{tool}: {value if value in VALUES else default}")
+    return "\n".join(lines) + "\n"
+
+
+def may_run(gate: str, approved: Optional[bool] = None) -> bool:
+    """Whether a call goes ahead: "run" always; "ask" only when the person said yes (`approved` is True, not
+    merely truthy: a timeout is None, a denial False); "refuse" never."""
+    return gate == "run" or (gate == "ask" and approved is True)
+
+
+class AgentPolicy:
+    def __init__(self, settings: Optional[dict[str, str]] = None, path: Optional[Path] = None):
+        self.settings = dict(DEFAULTS)
+        self.settings.update({k: v for k, v in (settings or {}).items() if k in DEFAULTS and v in VALUES})
+        self.path = path
+
+    @classmethod
+    def load(cls, home: Path) -> "AgentPolicy":
+        """AGENT.md in `home`, written with the defaults on first start. A file that cannot be read gives the
+        defaults."""
+        path = Path(home) / AGENT_FILE
+        if not path.exists():
+            policy = cls(path=path)
+            policy.write()
+            return policy
+        try:
+            return cls(parse(path.read_text(encoding="utf-8")), path=path)
+        except (OSError, UnicodeDecodeError):
+            return cls(path=path)
+
+    def reload(self) -> "AgentPolicy":
+        if self.path is not None and self.path.exists():
+            try:
+                self.settings = parse(self.path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError):
+                self.settings = dict(DEFAULTS)
+        return self
+
+    def gate(self, tool: str) -> str:
+        value = self.settings.get(tool)
+        return GATE[value] if value in GATE else "refuse"
+
+    def allows(self, tool: str) -> bool:
+        return self.gate(tool) == "run"
+
+    def set(self, tool: str, value: str) -> bool:
+        """One tool's setting, written to the file; False for an unknown tool or value."""
+        if tool not in DEFAULTS or value not in VALUES:
+            return False
+        self.settings[tool] = value
+        self.write()
+        return True
+
+    def text(self) -> str:
+        return render(self.settings)
+
+    def write(self) -> None:
+        if self.path is None:
+            return
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        tmp.write_text(self.text(), encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, self.path)

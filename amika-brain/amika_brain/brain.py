@@ -124,6 +124,9 @@ class AmikaBrain(Brain):
         self.deed_fired = 0  # times deed care (deed_care.py) replaced a deed or a live value nothing gave her (a count)
         self.canon_fired = 0  # times canon care (canon_care.py) put her own age, birthday or home back (a count)
         self._canon = canon_care.canon(persona.character) if persona is not None else {}
+        # SOUL.md and AGENT.md (soul_routes.register): None until the server attaches them; tests run without
+        self.soul = self.soul_talk = self.agent = None
+        self.soul_changed: Callable[[], None] = lambda: None
         self.day_fired = 0  # times day care (day_care.py) left out her own day said to him as his (a count)
         self.name_fired = 0  # times recall care left out a name she added to one he gave (recall_care.trim_names)
         self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
@@ -487,6 +490,10 @@ class AmikaBrain(Brain):
         self.seen.clear()
         if self.persona is not None:
             self.persona.user_name = self.persona.city = ""
+        if self.soul is not None:  # Delete All: their soul edits and its history too; her original soul is back
+            self.soul_talk.pending = None
+            await asyncio.to_thread(self.soul.wipe)
+            self.soul_changed()
         try:
             return await asyncio.to_thread(self.store.wipe)
         finally:
@@ -625,6 +632,14 @@ class AmikaBrain(Brain):
                     await emit("end")
                     return
                 images = [turn.image]
+            # SOUL.md by talking (soul.py): the person's own words propose a change, their next closed yes saves it.
+            # Only turn.text, the person's words, is read: the context (mail, calendar, a camera) and her replies never
+            # are. A flagged turn is crisis care's and never edits her soul.
+            if self.soul_talk is not None and not proactive and not images:
+                answer = self.soul_talk.turn(turn.text, flagged=bool(crisis_care.flagged(context)))
+                if answer is not None:
+                    await self._soul_answer(turn, answer, emit, surface, said)
+                    return
             # on her own note, his threads come up only at their time (memory.py `recall`, `note`)
             provisional = turn.turn_id in self._provisional
             recall = await asyncio.to_thread(lambda: self.store.recall(turn.text, self.max_turns, note=proactive,
@@ -863,6 +878,24 @@ class AmikaBrain(Brain):
         finally:
             turn.image = None  # the photo is gone with the reply (spec 13.6)
             self.tasks.pop(turn.turn_id, None)
+
+    async def _soul_answer(self, turn: Turn, answer: str, emit, surface, said: list[Segment]) -> None:
+        """Her fixed answer to a soul edit: said, not remembered, and the proposal (before/after) sent for the
+        Save card. A saved edit is in her prompt from the next Talk."""
+        from .soul import SAVED_REPLY
+
+        if answer == SAVED_REPLY:
+            self.soul_changed()
+        said.append(Segment(answer, "casual_smile"))
+        turn.reply, turn.raw, turn.said = answer, tagged(said), list(said)  # type: ignore[attr-defined]
+        pending = self.soul_talk.pending if self.soul_talk is not None else None
+        if pending is not None:
+            await emit("soul_proposal", {"before": pending.before, "after": pending.after, "line": pending.line})
+        await surface("say")
+        # in the conversation (the Bridge protects it as any turn), never in her memory: nothing to learn from it
+        turn.archived = True  # type: ignore[attr-defined]
+        turn.complete = True
+        await emit("end")
 
     @staticmethod
     def _deep(segments: list[Segment]) -> dict:

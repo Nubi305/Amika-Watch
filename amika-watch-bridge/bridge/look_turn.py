@@ -31,6 +31,7 @@ from typing import AsyncIterator, Optional
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from . import agent_gate
 from .features import AppContext
 from .logging_setup import log_event
 from .look_words import SEE_FOR_YOURSELF, STILL_LOOKING, TOLD_WHAT_IS_THERE, TOO_DARK_FOR_HER
@@ -166,6 +167,8 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     @app.post("/look/stream", dependencies=ctx.authed)
     async def look_stream(body: LookStreamRequest, request: Request):
         started = asyncio.get_running_loop().time()
+        if agent_gate.gate(ctx.state, "look") == "refuse":  # AGENT.md: look off, no photo is described
+            return JSONResponse({"error": agent_gate.TOOL_OFF}, status_code=403)
         if (refused := unknown_user(body.user_id)) is not None:
             return refused
         if body.mode != "single":  # spec 24.1: Desk Mode is v2

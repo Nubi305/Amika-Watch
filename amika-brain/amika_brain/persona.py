@@ -61,9 +61,12 @@ NO_NAME = "the person you talk to"  # his name when none is set: no pronoun assu
 
 
 class Persona:
-    def __init__(self, folder: Path = PERSONA_DIR, user_name: str = "", city: str = ""):
+    def __init__(self, folder: Path = PERSONA_DIR, user_name: str = "", city: str = "", character: Optional[str] = None):
         self.folder = Path(folder)
-        self.character = (self.folder / "persona.md").read_text(encoding="utf-8").strip()
+        # `character`: her soul as soul.SoulStore.character gives it (SOUL.md, the floor after a changed one); None
+        # reads the shipped persona.md, as before
+        self.character = character.strip() if character is not None else \
+            (self.folder / "persona.md").read_text(encoding="utf-8").strip()
         self.format = (self.folder / "format.md").read_text(encoding="utf-8").strip()
         self.scenes = json.loads((self.folder / "scenes.json").read_text(encoding="utf-8"))
         self.user_name = _plain_name(user_name)
