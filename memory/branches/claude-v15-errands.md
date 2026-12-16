@@ -1,0 +1,49 @@
+---
+title: Notes from branch claude/v15-errands
+type: branch-notes
+branch: claude/v15-errands
+---
+# Notes from branch `claude/v15-errands`
+
+This branch's own notes, filed and saved on it by context-librarian: one entry per id, each added at the end. The home branch reads this file in by itself at its next sync and never edits it, so nothing here needs copying by hand; a note that starts "Replaces D-x" takes D-x's place there. Don't delete this file, and don't leave it out of a merge: a note the home branch hasn't read in yet is lost with it. In a merge conflict on it, keep this branch's side (the side that still has the file, when the other deleted it).
+
+## D-28900 Errands step 1: reads and adds on the iPhone with no Bridge change
+Decision: errands step 1 (calendar) is built in AmikaCore (Linux-tested) with EventKit on the iPhone (AmikaPhone/Services/PhoneCalendarWrite.swift). The Bridge's calendar_context.py and reminders.py are unchanged; no Python parity port for step 1.
+Why: the agent's plan stated no Bridge or Python change, so the Mac path stays unchanged and no parity port is needed for step 1.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L94 agent"],"by":["claude-code"]} -->
+
+## D-28901 Calendar adds stay the Mac's while the Mac is paired
+Decision: an add to their calendar ('add dentist Friday at 3') stays the Mac's tools while the Mac is paired and reachable. The iPhone's hands add the event only when the Mac is away (checked in BrainChoice.swift).
+Why: the agent's design point: "with the Mac paired and reachable, calendar adds should stay the Mac's (today's behaviour); the phone takes them only when the Mac is away."
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L283 agent","4cb2a130:L291 agent"],"by":["claude-code"]} -->
+
+## D-28902 A calendar add is saved only on the very next turn's yes
+Decision: she reads an event back and adds it only if they say yes on the very next turn, within 2 minutes; a no or anything else drops it. She never moves or deletes an event, and her undo does not delete an added event.
+Why: not stated in the transcript beyond the errands brief's precision-first bar (D-422) and the agent's summary.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L46 tool","4cb2a130:L362 agent"],"by":["claude-code"]} -->
+
+## F-build-28900 A local var named like a static func fails Swift build
+In AmikaCore/Sources/AmikaCore/HandsCalendarAdd.swift, `var minutes = defaultMinutes` shadowed the static func `minutes`. swift build: `HandsCalendarAdd.swift:129:70: error: cannot call value of non-function type 'Int'`. Fixed by renaming the local to `length` and qualifying the static names with `Self.`; then the build passed.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L239 tool","4cb2a130:L247 agent","4cb2a130:L251 agent"],"by":["claude-code"]} -->
+
+## F-testing-28900 Routing calendar adds to the iPhone breaks Mac-route tests
+After calendar adds were wired into Hands, the filter Errands|Hands|Calendar|MacNeed|BrainChoice|RouteMirror|Mirror failed 9 issues, e.g. RouteMirrorTests.swift:97 'Expectation failed: (got.route.path → .hands) == .macAwayWithHer' and MacNeedTalkTests.swift:64 'Expectation failed: (MacNeed.of(line) → nil) == (need → .tools)'. Fixed by keeping adds on the Mac while it is paired (BrainChoice.swift) and updating the expectations in RouteMirrorTests.swift and HandsTests.swift; then 316 tests passed.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L278 tool","4cb2a130:L283 agent","4cb2a130:L291 agent","4cb2a130:L296 agent","4cb2a130:L297 tool"],"by":["claude-code"]} -->
+
+## F-tools-28900 handoff refuses a branch that is checked out in this session
+Tried: `node .context-librarian/cli.mjs handoff claude/v15-errands --task docs/briefs/errands.md` from the checkout of claude/v15-errands. Output: "`claude/v15-errands` is the branch checked out here: a handoff is for the branch another session will work on. Make the worker's branch, then hand that one over." Worked: read docs/briefs/errands.md directly with cat.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L31 agent","4cb2a130:L32 tool","4cb2a130:L45 agent"],"by":["claude-code"]} -->
+
+## F-tools-28901 A cloud session's send to the lead is refused
+Tried: mcp__claude-code-remote__send_message to the lead session from a cloud session. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... is allowed only for a session that may reach its owner's other sessions". Nothing was sent. A send to the soul worker's session was delivered. Worked: nothing automatic; the plan text was written for the user to paste from a trusted device.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L92 agent","4cb2a130:L93 tool","4cb2a130:L94 agent","4cb2a130:L96 tool","4cb2a130:L109 agent","4cb2a130:L362 agent"],"by":["claude-code"]} -->
