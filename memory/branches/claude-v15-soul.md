@@ -142,3 +142,44 @@ On this Linux PC, /opt/swift/usr/bin/swiftc -parse <file> (unverified) checks Sw
 On `claude/v15-soul` the Mac brain sees only the backstop crisis mark, not the Bridge's full crisis verdict. Soul edits are refused on that mark plus the crisis topics in the protected list. This is the lead's review item 10, still partly open; see `docs/briefs/soul-status.md`.
 
 <!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2148 agent","7cf8833f:L2156 agent"],"by":["claude-code"]} -->
+
+## D-75413 Soul edits by talking are screened by the Bridge's full crisis screen before any proposal
+Decision: before a soul edit is proposed, the whole crisis screen reads the person's words and the line she would write. The Mac brain asks the Bridge over its socket (`screen`), which runs the full screen (phrases, model, guard) whether or not the card is on. The iPhone runs `CrisisScreen.flags` on device. A flagged or unread line makes no edit.
+Why: the lead's review 2 (MUST-1): the Mac brain saw only the phrase-backstop crisis mark, so a soul edit was not refused on the full verdict.
+Rejected: the phrase backstop alone.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2228 agent","7cf8833f:L2234 agent","7cf8833f:L2398 agent","7cf8833f:L2552 agent","7cf8833f:L2771 agent"],"by":["claude-code"]} -->
+
+## D-75414 Delete All clears a waiting soul proposal on the iPhone
+Decision: Delete All clears the iPhone's pending soul proposal and its Save card, and a Save tap only saves a proposal that is still live.
+Why: the lead's review 2 (MUST-2): a proposal must not survive Delete All.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2577 agent","7cf8833f:L2588 agent","7cf8833f:L2771 agent"],"by":["claude-code"]} -->
+
+## D-75415 An App Intent yes never confirms a held booking
+Decision: a Shortcuts or Siri turn never answers what waits for their yes in PhoneHands. Only a turn they speak or type can book a held ask-first action.
+Why: the lead's review 2 SHOULD: an App Intent 'yes' must not confirm a held ask-first booking.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2609 agent","7cf8833f:L2615 agent","7cf8833f:L2771 agent"],"by":["claude-code"]} -->
+
+## D-75416 iPhone day context reads no calendar when calendar.read is off or ask first
+Decision: DayContextRelay.refreshCalendar reads no calendar when calendar.read is off, and when it is ask first (there is no turn to ask in).
+Why: the lead's review 2 SHOULD: the iPhone DayContextRelay must respect calendar.read off.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2625 agent","7cf8833f:L2771 agent"],"by":["claude-code"]} -->
+
+## D-75417 Soul words: crisis, secrecy, transparency and minor words refused; time phrases are not names
+Decision: asks about overdosing, pills, jumping, ending it, secrecy, transparency, or making her a minor ('schoolgirl', 'teen', 'kid', 'underage') are refused. Time phrases after 'call me' are not names ('don't call me late at night' proposes nothing). Ordinary asks such as 'be more real with me' and 'talk less about true crime' are allowed; a 20-ask test has none refused.
+Why: the lead's review 2 (PARTLY-7 and PARTLY-12): 'talk more about overdosing' was accepted as an edit, and 'late at night' was proposed as a name.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2284 agent","7cf8833f:L2293 agent","7cf8833f:L2295 tool","7cf8833f:L2301 agent"],"by":["claude-code"]} -->
+
+## F-crisis-75400 Crisis screen model files are absent in this container
+The Bridge's real crisis screen model is not in this container, so its verdicts on soul phrases cannot be measured here. The model is fetched by `tools/get_crisis_screen_model.py` (bridge/crisis.py: ScreenModelMissing, 'not downloaded'). Tests use made-up screens instead.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2283 agent"],"by":["claude-code"]} -->
+
+## F-tests-75402 Brain soul tests need the Bridge's screen answer on the socket
+amika-brain/tests/test_soul_brain.py failed with `AssertionError: assert ['begin', 'su..._done', 'end'] == ['begin', 'so..._done', 'end']` (At index 1 diff: 'surface_done' != 'soul_proposal') until the test client answered the brain's `screen` call. amika-brain/tests/conftest.py's Client now answers `screen` with made-up texts (`screen_flags`).
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L2410 tool","7cf8833f:L2427 agent"],"by":["claude-code"]} -->
