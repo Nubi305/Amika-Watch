@@ -27,7 +27,7 @@ Running `node .context-librarian/cli.mjs handoff claude/v15-soul --task docs/bri
 ## F-tools-75401 Cross-session messages from a cloud session to the lead are refused
 mcp__claude-code-remote__send_message from the soul session to the lead session failed with: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers". The message did not arrive. The soul worker went on building and reported in its own session.
 
-<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"by":["claude-code"]} -->
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L147 tool","7cf8833f:L151 agent"],"missed":["2026-12-16 known_failure"],"by":["claude-code"]} -->
 
 ## D-75401 Mac Settings edit SOUL.md and AGENT.md through her brain on this Mac
 Decision: The Mac app's Settings reads and writes SOUL.md and AGENT.md through her brain on this Mac (BrainSoulClient over the brain's /soul and /agent routes), not by opening the brain's folder. In UI tests soulClient is nil and no brain is reached.
@@ -45,3 +45,67 @@ Why: Lead's research ask (Hermes/OpenClaw ideas, R-017), 2026-12-16
 Full gate `check_all.sh` on the soul branch: `FAILED tests/test_seam_routes.py::test_every_route_the_swift_client_names_is_served_by_the_real_app` with `1 failed, 3797 passed, 24 skipped, 4 warnings in 416.93s`. The seam scanner read the Mac brain client's calls as Bridge routes, so it reported them missing. Fixed by excluding the brain client from the Bridge seam check in amika-watch-bridge/tests/test_seam_routes.py and testing those routes against the brain's own router in amika-brain/tests/test_soul_brain.py (11 passed; 13 passed).
 
 <!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1208 tool","7cf8833f:L1211 tool","7cf8833f:L1229 tool"],"by":["claude-code"]} -->
+
+## D-75403 Soul design: SOUL.md and AGENT.md owned by the person, changed only by their words
+Decision: Her soul (SOUL.md) is written on first start and changed only when the person asks by talking; the change is shown and saved on their Save tap or a plain yes. Undo keeps the last 10 versions; Reset restores the shipped soul. Tool permissions (AGENT.md) are on, ask first, or off, enforced in the Bridge and on the iPhone; ask first needs a plain yes within 2 minutes; off is never called. Crisis care, honesty, deed rules and Delete All stay outside the soul.
+Why: Not stated in the transcript beyond the lead's four asks (LOCKED lines, refusal of hidden or override wording, one-line talk edits, no character-card import), which the agent says are in.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1446 agent","7cf8833f:L1456 agent","7cf8833f:L1510 agent"],"by":["claude-code"]} -->
+
+## D-75404 Held 'ask first' booking runs the Delete All guard inline in PhoneHands.line
+Decision: The held booking path in PhoneHands.line() has its own inline copy of the Delete All guard and couldNot note, not a shared helper.
+Why: The helper version broke RouteMirrorTests: 'theAppTakesTheSameStepsInTheSameOrder() recorded an issue at RouteMirrorTests.swift:237:29', because the mirror test pins those steps inside `line` itself.
+Rejected: calling a shared done(reply, ...) (unverified) helper from the held path (failed the mirror test, L1391).
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1391 tool","7cf8833f:L1403 agent","7cf8833f:L1404 agent","7cf8833f:L1409 tool"],"by":["claude-code"]} -->
+
+## F-general-75400 Swift on Linux drops a leading BOM in JSON fixtures
+Swift JSON reading on Linux drops a byte-order mark at the start of a JSON string, so `Soul.problem` returned "" and the test failed: 'linesProblemsFloorAndWordsAreTheSameAsPython() recorded an issue at SoulParityTests.swift:47:13: Expectation failed: (Soul.problem(p["text"]!, shipped: shipped) → "") == (p["problem"]! → "hidden characters")'. Fix: put the BOM mid-text in the fixture (tools/soul_fixtures.py), not at the start.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1290 tool","7cf8833f:L1305 agent"],"by":["claude-code"]} -->
+
+## F-general-75401 Soul worker's messages to the lead refused from a cloud session
+send_message from the soul worker's cloud session to the lead session failed with 'non-retryable (elevated_session_untrusted_device)'; messages to the errands session were delivered. The user must pass the message from a trusted device. Same as F-tools-75401.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1445 tool","7cf8833f:L1447 tool"],"by":["claude-code"]} -->
+
+## D-75405 Soul proposal: spoken yes within 120 s; a Save tap has no time window
+Decision: A proposal waits 120 s (PENDING_TTL) for the person's spoken yes. A Save tap on the before/after card is explicit, so it has no time limit.
+Why: The agent's own reasoning when fixing the lead's review of 4995658: "A Save tap on a before/after card is explicit, so I'll put the 2-minute window on the spoken yes only."
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1640 agent","7cf8833f:L1641 agent"],"by":["claude-code"]} -->
+
+## D-75406 Her fixed facts (age, birthday, home) come from the shipped persona, not SOUL.md
+Decision: On Python and Swift, her age, birthday and home are read from the shipped persona. A soul edit cannot change them.
+Why: Lead review item on canon: "canon from shipped" (task list, L1568). The comment in soul_routes.py says: "her age, birthday and home stay the shipped persona's (brain._canon): no soul changes them".
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1568 agent","7cf8833f:L1642 tool","7cf8833f:L1645 agent","7cf8833f:L1875 agent","7cf8833f:L1880 agent"],"by":["claude-code"]} -->
+
+## D-75407 Delete All: the soul wipe and the AGENT.md reset are guarded separately
+Decision: Delete All resets AGENT.md even when the SOUL.md wipe fails; each reset has its own guard.
+Why: The agent's own reasoning when the review test failed: "If the soul wipe fails, the AGENT.md reset gets skipped. Giving each its own guard."
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1714 agent","7cf8833f:L1715 agent"],"by":["claude-code"]} -->
+
+## D-75408 Ask-first for mail.digest works as off
+Decision: With mail.digest set to ask first, the Bridge serves no digest (as if off).
+Why: The digest is a scheduled read with no turn of theirs to say yes in, so it is not served.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1739 agent"],"by":["claude-code"]} -->
+
+## D-75409 AGENT.md lists only enforced tools; phone calendar.add removed
+Decision: /agent on the Mac lists only tools enforced on the Mac (agent_policy ENFORCED). The phone's tool list drops calendar.add.
+Why: Lead review item: "every switch shown is enforced, or not shown" (comment in agent_policy.py, L1757). calendar.add was removed from the phone's list at L1835.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1757 agent","7cf8833f:L1835 agent"],"by":["claude-code"]} -->
+
+## F-parity-75400 Soul fixtures must be regenerated after rule edits
+A test_soul.py fixture check fails with: "AmikaCore/Tests/AmikaCoreTests/Fixtures/soul/soul_cases.json differs from what soul.py / agent_policy.py give: run tools/soul_fixtures.py". Fix: run tools/soul_fixtures.py, which rewrites soul_cases.json and agent_cases.json.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1665 tool","7cf8833f:L1676 agent","7cf8833f:L1681 tool"],"by":["claude-code"]} -->
+
+## F-tests-75401 Build F wipe route needs the confirmation body
+A Delete All test that posted to /api/build_f/wipe with the header and json=WIPE (a dict with the header key) got "E       assert 400 == 200". The form that works is headers=WIPE with json={"confirmation": "WIPE", "wait_s": 12}, as the existing test at test_soul_brain.py:131 does.
+
+<!-- librarian {"since":"2026-12-16","evidence":["7cf8833f:L1694 tool","7cf8833f:L1701 tool","7cf8833f:L1704 agent"],"by":["claude-code"]} -->
