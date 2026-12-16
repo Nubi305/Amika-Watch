@@ -63,7 +63,7 @@
 	<key>AmikaAppGroup</key>
 	<string>group.$(AMIKA_BUNDLE_PREFIX).amikawatch</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>When you ask Amika what's on your calendar, she reads your next events on this iPhone. Only if you turn on Calendar in Amika's Settings do the title, time and place of your next 3 events go to your own Bridge so Amika knows your day. Amika never changes your calendar.</string>
+	<string>When you ask Amika what's on your calendar, she reads your next events on this iPhone. Only if you turn on Calendar in Amika's Settings do the title, time and place of your next 3 events go to your own Bridge so Amika knows your day. When you ask her to add an event, she reads it back and adds it only after you say yes; she never moves or deletes an event.</string>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>When you ask Amika for a timer or an alarm, she sets it on this iPhone so it rings like the Clock app's. Delete All removes the ones she set.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

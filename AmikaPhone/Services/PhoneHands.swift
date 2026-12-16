@@ -118,6 +118,7 @@ final class PhoneHands {
         var cancelledNow: [HandsBooking] = []
         var tried: [(HandsBooking, HandsBookResult)] = []
         var refusedCancels: [HandsBooking] = []
+        var addFailed: String?  // errands step 1: her line when iOS did not save the event (PhoneCalendarWrite.swift)
         defer { after.after(reply, booked: booked, cancelled: cancelledNow, now: Date()) }
         defer { triedLast = tried }  // needs-you: what was tried, read by `noteCouldNot`
         // Round 30b (33-9): every action is tried, a refused one does not stop the rest; her line says which went.
@@ -134,10 +135,13 @@ final class PhoneHands {
                 refusedCancels += refused
             case .askCalendar:
                 break
+            case .addEvent(let draft):
+                // errands step 1: their yes to her read-back (PhoneCalendarWrite.swift). Never a delete or a move.
+                addFailed = await calendar.add(draft)
             }
         }
         return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
-                               ifNotAllowed: reply.ifBookingFails, clock: HandsClock(now: Date(), timeZone: .current))
+                               ifNotAllowed: reply.ifBookingFails, clock: HandsClock(now: Date(), timeZone: .current)) ?? addFailed
     }
 
     /// Round 29 (talk-flow): something of the hands waits for his next words: "Which one should I cancel?", the

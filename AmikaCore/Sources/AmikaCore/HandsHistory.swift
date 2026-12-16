@@ -44,7 +44,7 @@ public enum HandsOutcome: String, Sendable, Equatable {
 
     /// The outcome of a reply whose actions all went through. `intent`: the turn's, nil for an undo or a confirm.
     public static func of(_ reply: HandsReply, intent: HandsIntent?) -> HandsOutcome {
-        if reply.asksWhich != nil || !reply.confirms.isEmpty { return .asked }
+        if reply.asksWhich != nil || !reply.confirms.isEmpty || reply.proposes != nil { return .asked }
         let changed = reply.actions.contains { if case .askCalendar = $0 { return false }; return true }
         if changed { return .acted }
         switch intent {

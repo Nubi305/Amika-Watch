@@ -32,7 +32,18 @@ public struct HandsAfter: Sendable, Equatable {
         case declined
         /// Round 30: "undo that" after the 10 s: nothing is undone, and she says so.
         case tooLate(Act)
+        /// errands step 1: their yes to the event she read back: add it.
+        case add(CalendarDraft)
+        /// errands step 1: their no to it.
+        case addDeclined
     }
+
+    /// errands step 1: an event she read back, waiting for their yes.
+    public struct Proposal: Sendable, Equatable {
+        public let draft: CalendarDraft
+        public let at: Date
+    }
+    public private(set) var proposal: Proposal?
 
     public private(set) var act: Act?
     public private(set) var confirm: Confirm?
@@ -58,6 +69,7 @@ public struct HandsAfter: Sendable, Equatable {
     /// nothing to undo.
     public mutating func did(booked: [HandsBooking], cancelled: [HandsBooking], now: Date) {
         confirm = nil
+        proposal = nil
         act = booked.isEmpty && cancelled.isEmpty ? nil : Act(booked: booked, cancelled: cancelled, at: now)
         if let act { lastAct = act }
         begun = 0
@@ -67,6 +79,7 @@ public struct HandsAfter: Sendable, Equatable {
     public mutating func asksConfirm(_ bookings: [HandsBooking], kind: HandsBooking.Kind, now: Date) {
         guard bookings.count > 1 else { return }
         act = nil
+        proposal = nil
         confirm = Confirm(bookings: bookings, kind: kind, at: now)
         begun = 0
     }
@@ -75,6 +88,7 @@ public struct HandsAfter: Sendable, Equatable {
     public mutating func forget() {
         act = nil
         confirm = nil
+        proposal = nil
         begun = 0
     }
 
@@ -99,6 +113,7 @@ public struct HandsAfter: Sendable, Equatable {
     /// PhoneHands.awaitsAnswer).
     public func awaitsAnswer(now: Date) -> Bool {
         if let confirm, fresh(confirm.at, within: Self.answerFor, now: now) { return true }
+        if let proposal, fresh(proposal.at, within: Self.answerFor, now: now) { return true }
         if let act, !act.booked.isEmpty, fresh(act.at, within: Self.answerFor, now: now) { return true }
         return canUndo(now: now)
     }
@@ -144,6 +159,16 @@ public struct HandsAfter: Sendable, Equatable {
                                       ["keep", "them", "both"], ["cancel", "nothing"], ["forget", "it"], ["don't", "cancel", "them"],
                                       ["dont", "cancel", "them"], ["don't", "cancel"], ["don't", "touch", "them"], ["dont", "touch", "them"],
                                       ["i", "still", "need", "them"], ["i", "need", "them"]]
+    /// errands step 1: the yes that adds the event she read back, and the no that drops it. The cancel confirm's
+    /// own words ("cancel them", "both") are not among them.
+    static let addYesWords: [[String]] = [["yes"], ["yeah"], ["yep"], ["yup"], ["yea"], ["sure"], ["ok"], ["okay"], ["correct"],
+                                          ["definitely"], ["absolutely"], ["sure", "thing"], ["do", "it"], ["go", "ahead"],
+                                          ["go", "for", "it"], ["please", "do"], ["that's", "fine"], ["thats", "fine"],
+                                          ["yes", "please"], ["sure", "go", "ahead"], ["add", "it"], ["yes", "add", "it"],
+                                          ["that's", "right"], ["thats", "right"]]
+    static let addNoWords: [[String]] = [["no"], ["nope"], ["nah"], ["no", "thanks"], ["never", "mind"], ["nevermind"], ["don't"],
+                                         ["dont"], ["not", "yet"], ["no", "way"], ["forget", "it"], ["don't", "add", "it"],
+                                         ["dont", "add", "it"], ["cancel"], ["cancel", "that"], ["leave", "it"]]
     /// Leads said before the whole answer: fillers for all; a yes or a no may also open the same answer ("ok yes",
     /// "nope, keep both"), and an undo may open with a slip ("oops", "no wait").
     static let fillers: Set<String> = ["oh", "um", "uh", "umm", "hmm", "ah", "amika", "hey", "well", "so", "wait", "actually", "oops",
@@ -177,13 +202,15 @@ public struct HandsAfter: Sendable, Equatable {
     /// whole turn, after the closed leads and a polite tail.
     public mutating func turn(_ said: String, now: Date) -> Step? {
         let waitingConfirm = confirm.flatMap { fresh($0.at, within: Self.answerFor, now: now) ? $0 : nil }
+        let waitingProposal = proposal.flatMap { fresh($0.at, within: Self.answerFor, now: now) ? $0 : nil }
         let waitingAct = act.flatMap { fresh($0.at, within: Self.answerFor, now: now) ? $0 : nil }
         let undoable = canUndo(now: now)
         let late = lastAct.flatMap { now >= $0.at && now.timeIntervalSince($0.at) <= Self.lateFor ? $0 : nil }
         forget()
-        guard waitingConfirm != nil || waitingAct != nil || late != nil else { return nil }
+        guard waitingConfirm != nil || waitingProposal != nil || waitingAct != nil || late != nil else { return nil }
         var w = HandsCancelParse.words(said)
         let lists = Self.yesWords + Self.noWords + Self.undoWords + Self.backWords + Self.takeBackWords
+            + (waitingProposal != nil ? Self.addYesWords + Self.addNoWords : [])
         // A question is no answer, but a whole "do it" (which opens like one) is.
         if HandsCancelParse.isQuestion(said), !lists.contains(w) { return nil }
         var trimmed = true
@@ -212,10 +239,16 @@ public struct HandsAfter: Sendable, Equatable {
             return false
         }
         // Round 30: an undo word after the 10 s (or a turn later): nothing is undone, and she says so.
-        if !undoable, let late, waitingConfirm == nil, whole(Self.undoWords, leads: Self.noLeads)
+        if !undoable, let late, waitingConfirm == nil, waitingProposal == nil, whole(Self.undoWords, leads: Self.noLeads)
             || (!late.cancelled.isEmpty && (whole(Self.backWords, leads: Self.noLeads)
                                             || Self.backAgain(said, kinds: Set(late.cancelled.map(\.kind))))) {
             return .tooLate(late)
+        }
+        // errands step 1: only a whole yes adds the event she read back; a whole no drops it, and so does anything else.
+        if let p = waitingProposal {
+            if whole(Self.addYesWords, leads: Self.yesLeads) { return .add(p.draft) }
+            if whole(Self.addNoWords, leads: Self.noLeads) { return .addDeclined }
+            return nil
         }
         if let c = waitingConfirm {
             if whole(Self.yesWords, leads: Self.yesLeads) { return .confirmed(c.bookings) }
@@ -247,13 +280,18 @@ public struct HandsAfter: Sendable, Equatable {
         case .confirmed(let bookings)?: return Self.reply(confirmed: bookings, clock: clock)
         case .declined?: return HandsReply(text: Self.declinedLine, undoable: false)
         case .tooLate(let act)?: return HandsReply(text: Self.tooLateLine(act), undoable: false)
+        case .add(let draft)?: return HandsCalendarAdd.reply(confirmed: draft, clock: clock)
+        case .addDeclined?: return HandsReply(text: HandsCalendarAdd.declined, undoable: false)
         }
     }
 
     /// What the reply did, once its actions are done (PhoneHands.line, RouteMirror): a confirm waits, an act can be
     /// undone, an undo leaves nothing.
     public mutating func after(_ reply: HandsReply, booked: [HandsBooking], cancelled: [HandsBooking], now: Date) {
-        if !reply.confirms.isEmpty, let kind = reply.confirms.first?.kind {
+        if let draft = reply.proposes {
+            forget()
+            proposal = Proposal(draft: draft, at: now)
+        } else if !reply.confirms.isEmpty, let kind = reply.confirms.first?.kind {
             asksConfirm(reply.confirms, kind: kind, now: now)
         } else if reply.undoable {
             did(booked: booked, cancelled: cancelled, now: now)
