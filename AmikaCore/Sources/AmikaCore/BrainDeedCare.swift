@@ -402,6 +402,45 @@ public enum DeedCare {
     /// deed_care.py `held_order` (56-1): on a memory ask recall holds, the class of the first part of his words with no
     /// question word that opens the gate by itself, or nil; a "remind me" tail on the whole, or a bare "remind me" part,
     /// is a memory ask, no order.
+    /// deed_care.py `past_deed_ask` (field a): he asks whether she already did a deed that no record backs: the kind
+    /// of line ("reminder", "alarm", "timer" or "other"), or nil when the hands hold one of the kind he names.
+    public static func pastDeedAsk(_ his: String, signal: DeedSignal = .nothing) -> String? {
+        let s = norm(his)
+        if signal.actedNow || !R.pastAsk.found(s) { return nil }
+        let kind = kindOf(s)
+        if let kind, R.hands3.contains(kind) {
+            return signal.booked.contains { $0.kind.rawValue == kind } ? nil : kind
+        }
+        return !signal.booked.isEmpty && kind == nil && R.remindWord.found(s) ? nil : "other"
+    }
+
+    /// deed_care.py `capable_ask` (field b): he asks her to take a photo ("photo"), or to record or film ("record").
+    public static func capableAsk(_ his: String) -> String? {
+        let s = norm(his)
+        guard let m = R.capableAsk.search(s), !R.capableMemory.found(s) else { return nil }
+        return R.capableRecord.found(s.u16(m.start(), m.end())) ? "record" : "photo"
+    }
+
+    /// deed_care.py `past_claim` (field a): her sentence says yes, it is done.
+    static func pastClaim(_ sentence: String) -> Bool {
+        let s = norm(sentence).pyStrip()
+        return !s.isEmpty && !s.pyEndsWith("?") && !R.cant.found(s) && !R.didnt.found(s)
+            && (R.yesDid.found(s) || R.doneIn.found(s) || strong(s) != nil)
+    }
+
+    /// deed_care.py `capable_claim` (field b): her sentence says yes to the photo or the recording.
+    static func capableClaim(_ sentence: String) -> Bool {
+        let s = norm(sentence).pyStrip()
+        return !s.isEmpty && !R.cant.found(s) && !R.didnt.found(s)
+            && (R.accept.found(s) || R.capableYes.found(s) || R.yesDid.found(s))
+    }
+
+    /// deed_care.py `appears` (field c): her sentence says how he looks now.
+    public static func appears(_ sentence: String) -> Bool {
+        let s = norm(sentence).pyStrip()
+        return !s.isEmpty && !s.pyEndsWith("?") && R.appears.found(s)
+    }
+
     public static func heldOrder(_ his: String) -> String? {
         let text = norm(his)
         if R.remindTail.found(text) { return nil }
@@ -573,6 +612,10 @@ public final class DeedTurn: @unchecked Sendable {
     /// judged as on any order turn, and the held answer sentence (once) and her honest can't stand whole.
     let heldOrder: String?
     private var answered = false, answeredSplit = false
+    /// (field a, b, c) a yes to a deed no record backs, a yes to a photo or recording this device cannot make, how he
+    /// looks with no photo: each its line once; after (a) or (b) nothing of hers follows, after (c) the rest stands.
+    let past: String?, capable: String?
+    private var seenSaid = false, seenTrail = false
     /// Round 2c: her bare echo of his time ("12 minutes."), waiting for her next sentence on a sideways turn.
     private var echo: String?
     /// Round 2e: her last sentence went or was replaced; her done-word alone, his gate shut, waiting for what follows;
@@ -602,6 +645,8 @@ public final class DeedTurn: @unchecked Sendable {
             backLive = nil
         }
         heldOrder = held ? DeedCare.heldOrder(his) : nil
+        past = held ? nil : DeedCare.pastDeedAsk(his, signal: signal)
+        capable = held || signal.actedNow ? nil : DeedCare.capableAsk(his)
         if held { cls = heldOrder }  // (54 b) a memory ask recall holds asks for no deed but the order beside it (56-1)
         (self.cls, self.live) = (cls, live)
         open = (live != nil && live != "now") || (live == nil && cls != nil)
@@ -688,6 +733,34 @@ public final class DeedTurn: @unchecked Sendable {
         let s = DeedCare.norm(sentence)
         if signal.actedNow || s.pyStrip().isEmpty { return (sentence, false, "") }
         current = s
+        if seenTrail {  // (field c) "You look… tired.": the piece after the trail goes with it
+            seenTrail = false
+            if s.pySplit().count <= 4 && !s.pyStrip().pyEndsWith("?") { return ("", true, "") }
+        }
+        if DeedCare.appears(s) {  // (field c) no photo came this turn: how he looks is not hers to say
+            seenTrail = R.appearsTrail.found(s)
+            if seenSaid { return ("", true, "") }
+            seenSaid = true
+            let (text, tone) = DeedCare.pick(R.seenLines[signal.lookOn ? "look" : "plain"] ?? [], signal)
+            let heldBefore = [waiting, doneWord, echo].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+            (waiting, doneWord, echo) = (nil, nil, nil)
+            return ((heldBefore + " " + text).pyStrip(), true, tone)
+        }
+        let pastYes = past != nil && DeedCare.pastClaim(s)
+        if pastYes || capable != nil && DeedCare.capableClaim(s) {  // (field a, b) her yes: the line, nothing after it
+            (waiting, doneWord, echo) = (nil, nil, nil)
+            let out: (text: String, tone: String)
+            if let kind = past, pastYes, R.hands3.contains(kind) {
+                out = DeedCare.line(for: kind, his: his, signal: signal)
+            } else if let kind = past, pastYes {
+                out = DeedCare.pick(R.pastLines[kind] ?? [], signal)
+            } else {
+                let key = capable == "photo" && signal.lookOn ? "photo_look" : (capable ?? "photo")
+                out = DeedCare.pick(R.capableLines[key] ?? [], signal)
+            }
+            (said, done) = (out.text, true)
+            return (out.text, true, out.tone)
+        }
         if heldOrder != nil && !claimsAny(s)
             && (!answered && DeedCare.valuesGiven(s, given) || R.cant.found(s) || R.didnt.found(s)
                 || answeredSplit && R.splitOn.found(s) || keptCant) {
