@@ -47,3 +47,8 @@ Tried: `node .context-librarian/cli.mjs handoff claude/v15-errands --task docs/b
 Tried: mcp__claude-code-remote__send_message to the lead session from a cloud session. Error: "non-retryable (elevated_session_untrusted_device): a message from a cloud session into one that has or had one of its owner's computers attached ... is allowed only for a session that may reach its owner's other sessions". Nothing was sent. A send to the soul worker's session was delivered. Worked: nothing automatic; the plan text was written for the user to paste from a trusted device.
 
 <!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L92 agent","4cb2a130:L93 tool","4cb2a130:L94 agent","4cb2a130:L96 tool","4cb2a130:L109 agent","4cb2a130:L362 agent"],"by":["claude-code"]} -->
+
+## F-errands-28900 Errands step 1 (calendar) pushed at e9f03c1 on claude/v15-errands, gate exit 0
+Errands step 1 (calendar day, part and hour reads, free/busy, add read-back with a closed yes) is pushed at e9f03c1 on claude/v15-errands; gate exit 0. Not yet done: merge soul's AgentPolicy core sha when it is sent, and gate calendar.read and calendar.add through policy.gate (off = one line, nothing called). Step 2 lists needs the lead's answer on whether list items are memory facts (kind list) or a new table.
+
+<!-- librarian {"since":"2026-12-16","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
