@@ -36,7 +36,7 @@ import logging
 import threading
 import time
 from datetime import datetime
-from typing import Callable, Optional
+from typing import Awaitable, Callable, Optional
 
 from aiohttp import web
 
@@ -100,6 +100,7 @@ def history_window(kept: list, first, max_turns: int) -> list:
 
 
 PROTECT_WAIT_S = 2.0  # how long her reading ahead waits for the Bridge to keep the turn just said
+SOUL_SCREEN_WAIT_S = 10.0  # how long a soul edit waits for the Bridge's whole crisis screening (its guard included)
 
 
 class AmikaBrain(Brain):
@@ -128,6 +129,12 @@ class AmikaBrain(Brain):
         # SOUL.md and AGENT.md (soul_routes.register): None until the server attaches them; tests run without
         self.soul = self.soul_talk = self.agent = None
         self.soul_changed: Callable[[], None] = lambda: None
+        # The lead's review 2: before an edit of her soul is proposed, the Bridge's whole crisis screening reads their
+        # words and the line (soul_screen: True flagged, False clear, None could not be read). The Bridge answers
+        # `screen` on the link it holds to this brain (bridge/openamika_live.py).
+        self._bridge_sid: Optional[str] = None
+        self._bridge_counts = False  # the Bridge sends its count of their turns (then only it counts them)
+        self.soul_screen: Callable[[list[str]], Awaitable[Optional[bool]]] = self._screen_via_bridge
         self.day_fired = 0  # times day care (day_care.py) left out her own day said to him as his (a count)
         self.name_fired = 0  # times recall care left out a name she added to one he gave (recall_care.trim_names)
         self._to_learn: collections.deque[tuple[str, str]] = collections.deque(maxlen=5)
@@ -172,6 +179,14 @@ class AmikaBrain(Brain):
             if isinstance(data, dict) and str(data.get("my_partial") or "").strip() and not self._told:
                 self._interrupt(None, "", str(data["my_partial"]))
             self._told = False
+            self._bridge_sid = sid
+            if self.soul_talk is not None:  # a turn of theirs began: the Bridge's count, else counted here
+                n = data.get("person_turn") if isinstance(data, dict) else None
+                if isinstance(n, int) and not isinstance(n, bool):
+                    self._bridge_counts = True
+                    self.soul_talk.began(n)
+                elif not self._bridge_counts:
+                    self.soul_talk.began()
             if isinstance(data, dict) and data.get("provisional") is True and data.get("turn_id"):
                 self._provisional.add(str(data["turn_id"]))
             if isinstance(data, dict) and data.get("turn_id") and (data.get("acted") or data.get("look_on")
@@ -181,6 +196,17 @@ class AmikaBrain(Brain):
                 while len(self._acted) > 64:
                     self._acted.pop(next(iter(self._acted)))
             return await base_message(sid, data)
+
+        @self.sio.on("person_turn")
+        async def person_turn(sid, data=None):
+            # The Bridge counts every turn of theirs, the ones it answers itself too (a reminder): a soul proposal
+            # waiting for their yes dies on any turn in between, and a Save tap after one saves nothing.
+            self._bridge_sid = sid
+            n = data.get("n") if isinstance(data, dict) else None
+            if self.soul_talk is not None and isinstance(n, int) and not isinstance(n, bool):
+                self._bridge_counts = True
+                self.soul_talk.began(n)
+            return {"ok": True}
 
         base_protect = self.sio.handlers["/"]["protect"]
 
@@ -649,11 +675,17 @@ class AmikaBrain(Brain):
             # SOUL.md by talking (soul.py): the person's own words propose a change, their next closed yes saves it.
             # Only turn.text, the person's words, is read: the context (mail, calendar, a camera) and her replies never
             # are. A flagged turn is crisis care's and never edits her soul.
-            # The crisis verdict here is the Bridge's mark on the context (its phrase backstop: the Bridge's guard model
-            # finishes beside the turn, not before it); words of crisis or safety are never an edit either (soul.py
-            # FLOOR_WORDS), so a turn the guard alone flags cannot become one.
+            # The crisis verdict: the Bridge's mark on the context (its phrase backstop), and, on a turn that would
+            # propose a line, the Bridge's whole screening of their words and of the line, waited for here (the lead's
+            # review 2). Flagged: crisis care's turn, never an edit; not read: no edit. Words of crisis or safety are
+            # never an edit either (soul.py FLOOR_WORDS).
             if self.soul_talk is not None and not proactive and not images:
-                answer = self.soul_talk.turn(turn.text, flagged=bool(crisis_care.flagged(context)))
+                flagged, unscreened = bool(crisis_care.flagged(context)), False
+                line = self.soul_talk.line_for(turn.text)
+                if line is not None and not flagged:
+                    verdict = await self.soul_screen([turn.text, line.replace("{user_name}", "you")])
+                    flagged, unscreened = verdict is True, verdict is None
+                answer = self.soul_talk.turn(turn.text, flagged=flagged, unscreened=unscreened)
                 if answer is not None:
                     await self._soul_answer(turn, answer, emit, surface, said)
                     return
@@ -897,6 +929,23 @@ class AmikaBrain(Brain):
         finally:
             turn.image = None  # the photo is gone with the reply (spec 13.6)
             self.tasks.pop(turn.turn_id, None)
+
+    async def _screen_via_bridge(self, texts: list[str]) -> Optional[bool]:
+        """The Bridge's whole crisis screening of each text (bridge `screen`): True when one flags, False when all
+        were read and none did, None when the Bridge did not read them all (not linked, no screen, no answer)."""
+        sid = self._bridge_sid
+        if sid is None:
+            return None
+        flagged = False
+        for text in texts:
+            try:
+                got = await self.sio.call("screen", {"text": text}, to=sid, timeout=SOUL_SCREEN_WAIT_S)
+            except Exception:
+                return None
+            if not isinstance(got, dict) or got.get("screened") is not True:
+                return None
+            flagged = flagged or got.get("flagged") is True
+        return flagged
 
     async def _soul_answer(self, turn: Turn, answer: str, emit, surface, said: list[Segment]) -> None:
         """Her fixed answer to a soul edit: said, not remembered, and the proposal (before/after) sent for the

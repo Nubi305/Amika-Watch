@@ -54,7 +54,12 @@ struct MacSoulView: View {
                 ForEach(agent.tools) { tool in
                     Picker(tool.label, selection: Binding(get: { tool.value }, set: { value in setTool(tool.id, value) })) {
                         Text("On").tag("on")
-                        Text("Ask first").tag("ask first")
+                        // Not offered where there is no turn to ask in (her brain says which): there it works as off.
+                        if tool.ask != false {
+                            Text("Ask first").tag("ask first")
+                        } else if tool.value == "ask first" {
+                            Text("Ask first (works as off here)").tag("ask first")
+                        }
                         Text("Off").tag("off")
                     }
                     .accessibilityIdentifier("agent.\(tool.id)")

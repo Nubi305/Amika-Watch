@@ -274,6 +274,18 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         history keeps. `gate`: a provisional turn (listen-ahead); nothing goes out, and nothing is written, until it is
         set (`/talk/confirm`)."""
         gone: asyncio.Event = request.scope.get(GONE) or asyncio.Event()
+        # SOUL.md (the lead's review 2): every turn of theirs is counted, whoever answers it (a reminder here too), so
+        # a soul proposal never outlives a turn in between; a provisional one counts once confirmed.
+        count_turn = getattr(client, "person_turn", None)
+        if count_turn is not None:
+            if gate is None:
+                count_turn()
+            else:
+                async def count_when_confirmed() -> None:
+                    if await gate.wait(timeout=HOLD_S):
+                        count_turn()
+                counting = asyncio.ensure_future(count_when_confirmed())
+                request.scope.setdefault("amika_counting", []).append(counting)  # held until it ends
 
         async def confirmed() -> bool:
             """Waits for the confirm; False when he went on (the stream closed) or HOLD_S passed."""

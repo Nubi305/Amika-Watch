@@ -29,6 +29,8 @@ public struct BrainAgentState: Codable, Equatable, Sendable {
         public var label: String
         public var value: String
         public var `default`: String
+        /// Whether Settings offers "ask first" (soul_routes.py): not where it works as off (agent_policy ASK_AS_OFF).
+        public var ask: Bool? = nil
     }
     public var ok: Bool
     public var text: String

@@ -1141,6 +1141,10 @@ extension PhoneModel {
         // 46-2: a second Delete All while one runs (launch + Settings): the wipe ends with the last. 48-2: only the
         // first sets the start, so a line he typed during run 1 is not made "before" by run 2.
         watchDoor.wipeBegins(at: Date())
+        // SOUL.md (the lead's review 2): a proposal waiting for their yes or the Save card goes now, card included,
+        // so nothing of it can be written onto the soul Delete All puts back.
+        PhoneSoul.talk?.forget()
+        soulProposal = nil
         let background = DeleteAllBackgroundTask()
         defer {
             if watchDoor.wipeEnds() {  // the last run; 49-3: the door lets the dropped talks go (bounded)
@@ -1707,6 +1711,7 @@ extension PhoneModel {
         busyNotice.turnTaken()  // a turn is taken: the notice from during Delete All goes
         reports.begin(id, source ?? (text != nil ? .typed : .talk))
         if source == .intent { intentTurns[id] = .some(nil) }  // ways-in 38-5: spoken by the app only on unknown
+        PhoneSoul.talk?.began()  // SOUL.md: every turn counts, whoever answers it (a proposal lives one turn)
         defer { intentTurns[id] = nil }
         connectivity.began(id)  // the turn begins before its first await: a Delete All from now on fences all of it (36-1)
         // 39-3: a streamed turn still being answered (a Watch turn that started meanwhile) finishes first, so his line
@@ -1936,6 +1941,8 @@ extension PhoneModel {
         // backstop's verdict after TurnVerdicts.replyWait, and its own is kept for the turn when it comes.
         let verdict = held(await verdicts.verdict(id, heard, within: TurnVerdicts.replyWait))
         guard !gone(id) else { brain.untimed(id); return true }  // 36-1: Delete All during the screen books nothing
+        // AGENT.md (the lead's review 2): an App Intent turn (Shortcuts, Siri) never answers what waits for their yes.
+        if intentTurns.index(forKey: id) != nil { PhoneHands.shared.notTheirs.insert(id) }
         // Her hands on this iPhone (docs/briefs/phone-hands.md): a reminder, timer, alarm or his calendar, booked or
         // read here, said with a fixed line like MacAway's. A turn the crisis screening flags books nothing (nil).
         let handsLine = await PhoneHands.shared.line(for: heard, choice: choice, macAway: macAway, bridge: macAway ? nil : (try? client()),
@@ -1974,7 +1981,15 @@ extension PhoneModel {
             soulProposal = nil
         }
         guard route.path != .mac else { return false }
-        if handsLine == nil, !fromIntent, let answer = PhoneSoul.talk?.turn(heard, flagged: verdict?.kind == "crisis") {
+        // The lead's review 2: before a line is proposed, the whole screen here reads their words and the line itself
+        // (CrisisScreen.flags, the card's switch aside); either flagged: crisis care's turn, never an edit.
+        var soulFlagged = verdict?.kind == "crisis"
+        if handsLine == nil, !fromIntent, !soulFlagged, PhoneSoul.talk != nil, let line = SoulTalk.lineFor(heard) {
+            let said = line.replacingOccurrences(of: "{user_name}", with: "you"), screen = PhoneCrisisScreen.shared
+            soulFlagged = await Task.detached { screen.flags(heard) || screen.flags(said) }.value
+            guard !gone(id) else { brain.untimed(id); return true }
+        }
+        if handsLine == nil, !fromIntent, let answer = PhoneSoul.talk?.turn(heard, flagged: soulFlagged) {
             brain.untimed(id)
             soulProposal = PhoneSoul.talk?.pending
             if answer == Soul.savedReply { herMind.soulChanged() }

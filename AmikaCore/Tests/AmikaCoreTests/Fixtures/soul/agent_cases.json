@@ -359,6 +359,16 @@
    "calendar.read"
   ]
  },
+ "ask_as_off": {
+  "mac": [
+   "mail.digest",
+   "look",
+   "calendar.read",
+   "weather",
+   "home"
+  ],
+  "phone": []
+ },
  "may_run": [
   [
    "run",

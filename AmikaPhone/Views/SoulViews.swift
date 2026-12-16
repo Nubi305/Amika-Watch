@@ -120,21 +120,31 @@ struct SoulScreen: View {
     }
 
     private func propose() {
-        guard let store = PhoneSoul.store() else { return }
+        guard let store = PhoneSoul.store(), let talk = PhoneSoul.talk else { return }
         let problem = store.refusal(text)
         guard problem.isEmpty, let proposal = store.propose(text) else {
             note = problem.isEmpty ? "Nothing to change." : Soul.problemText[problem] ?? "This can't be saved."
             return
         }
-        note = ""
-        model.soulProposal = proposal
+        // The lead's review 2: no line the crisis screen flags is ever written. Its new lines are screened first.
+        let fresh = Soul.newLines(store.read(), text), screen = PhoneCrisisScreen.shared
+        Task {
+            let flagged = await Task.detached { fresh.contains { screen.flags($0) } }.value
+            guard !flagged else {
+                note = Soul.problemText["safety"] ?? "This can't be saved."
+                return
+            }
+            note = ""
+            talk.hold(proposal)
+            model.soulProposal = proposal
+        }
     }
 
     private func save() {
-        guard let proposal = model.soulProposal, let store = PhoneSoul.store() else { return }
+        guard let proposal = model.soulProposal else { return }
         model.soulProposal = nil
-        PhoneSoul.talk?.discard()
-        note = store.save(proposal) ? "Saved." : "Nothing was saved: her soul changed since, or it could not be written."
+        let saved = PhoneSoul.talk?.savePending(proposal) == true  // only while live, and only what was shown
+        note = saved ? "Saved." : "Nothing was saved: her soul changed since, the change expired, or it could not be written."
         PhoneHerMind.shared.soulChanged()
         load()
     }

@@ -57,8 +57,26 @@ shipped soul the prompt is byte-for-byte today's, which is asserted in Python an
 - A write that fails says it was not saved, and both ports agree.
 - The Mac build break (an unescaped quote in `MacSoulView.swift`) is fixed. The new Swift files parse with
   `swiftc -parse`; the Mac and iPhone apps were not built here.
-- Limit: the Mac brain does not see the Bridge's guard verdict. It gets only the phrase-backstop crisis mark. A soul
-  edit is refused on that mark and on the crisis topics in the floor words. It is not refused on the full verdict.
+
+## The lead's re-review of 012b60b (review fix 2)
+
+- Crisis edits: before an edit by talking is proposed, the whole crisis screen reads their words and the line itself.
+  On the Mac, her brain asks the Bridge over the link it already holds (`screen`, answered by `CrisisScreen.flags`:
+  phrases, model and guard, whether or not the card is on). On the iPhone, `CrisisScreen.flags` runs on the device.
+  Flagged: no edit. Not read (no Bridge, no screen, no answer): no edit, and she says she can't check it now.
+  Settings edits on both ports screen every new line the same way ("safety" or "unscreened" refusal). The floor
+  words add crisis words (overdosing, pills, jumping, ending it...), secrecy and transparency, and minor-coded words.
+  "be more real with me" and "talk less about true crime" are edits again (20 ordinary asks, 0 refused).
+- A proposal lives for one turn. Every turn of theirs is counted, whoever answers it: the Bridge counts its own
+  (a booked reminder too) and tells her brain (`person_turn`); the iPhone counts every turn (a stop phrase too). The
+  yes must be the very next turn; a Save tap must come before any other turn, within 2 minutes, and must be the
+  proposal the card showed. Delete All clears the iPhone's card and pending proposal.
+- Time phrases are not names ("late at night", "too early", "at all").
+- The Mac's Settings offers no "Ask first" where it works as off (the digest, Look, calendar, weather, home).
+- An App Intent's "yes" never runs a booking held for ask first. The iPhone's day context reads no calendar when
+  calendar.read is off or ask first.
+- Not measured: what the Bridge's screen model and guard flag for these phrases. The model files are not in this
+  container, so tests use made-up screens (and the phrases, which are real).
 
 ## Gaps
 

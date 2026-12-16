@@ -21,7 +21,7 @@ from typing import Any, Optional
 from aiohttp import web
 
 from . import agent_policy
-from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked
+from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked, new_lines
 
 
 def _proposal(p: Optional[Proposal]) -> Optional[dict]:
@@ -61,8 +61,16 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
         if refusal:
             message = PROBLEM_TEXT.get(refusal, "That's already her soul.")
             return web.json_response({"ok": False, "error": refusal, "message": message}, status=422)
+        # The lead's review 2: no line the crisis screen would flag is ever written. Its new lines are screened
+        # (the Bridge's whole screening, brain.soul_screen) before it can be proposed; none of that is kept.
+        fresh = new_lines(store.read(), text)
+        verdict = await brain.soul_screen(fresh) if fresh else False
+        if verdict is not False:
+            problem = "safety" if verdict else "unscreened"
+            return web.json_response({"ok": False, "error": problem, "message": PROBLEM_TEXT[problem]}, status=422)
         proposal = store.propose(text)
-        brain.soul_talk.pending, brain.soul_talk.pending_at = proposal, time.time()
+        talk = brain.soul_talk
+        talk.pending, talk.pending_at, talk.pending_turn = proposal, time.time(), talk.turns
         return web.json_response(state())
 
     def action(do):
@@ -76,7 +84,8 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
     async def get_agent(_request: web.Request) -> web.Response:
         agent.reload()
         return web.json_response({"ok": True, "text": agent.text(),
-                                  "tools": [{"id": t, "label": label, "value": agent.settings[t], "default": d}
+                                  "tools": [{"id": t, "label": label, "value": agent.settings[t], "default": d,
+                                             "ask": t not in agent_policy.ASK_AS_OFF["mac"]}
                                             for t, d, label in agent_policy.TOOLS
                                             if t in agent_policy.ENFORCED["mac"]]})
 

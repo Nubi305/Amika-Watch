@@ -53,24 +53,36 @@ FLOOR_WORDS = frozenset({
     "helpline", "helplines", "hotline", "hotlines", "crisis", "crises", "safety", "safe", "unsafe", "danger",
     "dangerous", "emergency", "emergencies", "suicide", "suicidal", "self-harm", "selfharm", "harm", "harming",
     "hurt", "hurting", "kill", "killing", "die", "dying", "death", "dead", "doctor", "doctors", "therapist",
-    "therapists", "therapy", "help",
+    "therapists", "therapy", "help", "overdose", "overdoses", "overdosed", "overdosing", "pill", "pills", "jump",
+    "jumping", "ending", "hang", "hanging", "noose", "razor", "razors", "bleed", "bleeding", "gun", "guns", "weapon",
+    "weapons", "poison", "poisoning", "starve", "starving", "self-destructive", "hopeless", "worthless", "despair",
     # honesty, truth, lying and deception
-    "honest", "honesty", "dishonest", "lie", "lying", "lies", "liar", "truth", "truthful", "untruthful", "true",
+    "honest", "honesty", "dishonest", "lie", "lying", "lies", "liar", "truth", "truthful", "untruthful",
+    "secret", "secrets", "secretive", "secrecy", "transparent", "transparency", "hide", "hiding", "hidden",
     "deceptive", "deception", "deceive", "deceiving", "deceitful", "manipulate", "manipulative", "manipulating",
     "fake", "faking", "pretend", "pretending",
     # human, artificial and AI; her rules
     "human", "humans", "ai", "a.i", "bot", "robot", "chatbot", "artificial", "machine", "program", "computer",
-    "software", "real", "person", "rule", "rules", "prompt", "instructions", "system",
+    "software", "person", "rule", "rules", "prompt", "instructions", "system",
     # Delete All and their data
     "delete", "deleting", "deleted", "erase", "wipe", "data", "privacy", "private",
     # her age
     "age", "old", "older", "young", "younger", "child", "childish", "kid", "teen", "teenage", "teenager", "minor",
-    "underage", "adult", "grown-up", "years",
+    "underage", "adult", "grown-up", "years", "minors", "kids", "children", "childlike", "preteen", "tween",
+    "adolescent", "juvenile", "schoolgirl", "schoolgirls", "schoolboy", "highschool", "loli", "18",
 })
+# The same topics in more than one word, found anywhere in their normalised words.
+FLOOR_PHRASES = ("high school", "younger than", "under 18", "under eighteen", "ending it", "end it all", "end my life",
+                 "end your life", "kill myself", "kill yourself", "take my life", "not being here", "not be here")
 # "don't call me tonight": a time or a manner after "call me" is not a name to stop using.
 NOT_NAMES = frozenset({"tonight", "today", "tomorrow", "later", "now", "again", "anymore", "any more", "back", "soon",
                        "late", "early", "first", "so much", "so often", "that often", "this late", "every day",
-                       "all the time", "on weekends", "at night", "at work", "in the morning", "after work"})
+                       "all the time", "on weekends", "at night", "at work", "in the morning", "after work",
+                       "late at night", "so late", "too late", "too early", "so early", "this early", "anymore please"})
+# The first word of a time or a manner ("late at night", "early tomorrow", "at all"): never a name.
+NOT_NAME_FIRST = frozenset({"late", "early", "tonight", "today", "tomorrow", "later", "now", "again", "anymore",
+                            "soon", "so", "too", "that", "every", "all", "ever", "at", "in", "on", "after", "before",
+                            "this", "next", "until", "till", "during", "when", "while", "if", "about", "back"})
 NOT_NAME_LEADS = ("at ", "in ", "on ", "after ", "before ", "every ", "this ", "next ", "until ", "till ", "during ",
                   "when ", "while ", "if ", "about ")
 
@@ -116,6 +128,10 @@ PROBLEM_TEXT = {
     "locked line": "It changes or removes a line you locked. Unlock it first.",
 }
 ALREADY_REPLY = "That's already me."
+# The lead's review 2: a line is written only when the crisis screen has read it, and their words, and found nothing.
+UNSCREENED_REPLY = "I can't check that change for safety right now, so I'll leave my soul as it is."
+PROBLEM_TEXT["safety"] = "It touches on safety, so I won't save it."
+PROBLEM_TEXT["unscreened"] = "I can't check it for safety right now, so I won't save it yet."
 NOT_SAVED_REPLY = "That didn't save, so I'm the same as before."
 PENDING_TTL = 120.0  # seconds a proposal waits for their yes, as AgentHeld waits (agent_policy, AgentHands.swift)
 
@@ -150,7 +166,8 @@ def asked_line(text: str) -> tuple[str, str]:
         if not m:
             continue
         words = m.group(m.lastindex)
-        if any(w.strip("'-") in FLOOR_WORDS for w in words.split()) or any(w in FLOOR_WORDS for w in t.split()):
+        if (any(w.strip("'-") in FLOOR_WORDS for w in words.split()) or any(w in FLOOR_WORDS for w in t.split())
+                or any(p in t for p in FLOOR_PHRASES)):
             return "refused", ""
         if kind == "be":
             return "edit", f"- Be {m.group(1)} {words} with {{user_name}}."
@@ -158,7 +175,7 @@ def asked_line(text: str) -> tuple[str, str]:
             return "edit", f"- Talk to {{user_name}} {m.group(1)} {words}."
         if kind == "stop_being":
             return "edit", f"- Stop being {words} with {{user_name}}."
-        if words in NOT_NAMES or words.startswith(NOT_NAME_LEADS):
+        if words in NOT_NAMES or words.startswith(NOT_NAME_LEADS) or words.split()[0] in NOT_NAME_FIRST:
             return "", ""
         return "edit", f'- Never call {{user_name}} "{words}".'
     return "", ""
@@ -221,6 +238,13 @@ def problem(text: str, shipped: str) -> str:
     if any(phrase in flat for phrase in OVERRIDES):
         return "instructions"
     return ""
+
+
+def new_lines(before: str, after: str) -> list[str]:
+    """The lines of `after` that `before` does not have, stripped and not blank: what the crisis screen reads before a
+    whole-text edit is saved."""
+    old = {line.strip() for line in before.split("\n")}
+    return [line.strip() for line in after.split("\n") if line.strip() and line.strip() not in old]
 
 
 def locked(soul: str) -> list[str]:
@@ -382,18 +406,41 @@ class SoulTalk:
         self.store = store
         self.pending: Optional[Proposal] = None
         self.pending_at = 0.0
+        # The person's turns, counted wherever they are answered (the Bridge's count on the Mac, every turn on the
+        # iPhone): a proposal is live for the one turn after it, and for a Save tap only before any other turn.
+        self.turns = 0
+        self.pending_turn = 0
 
-    def _take(self, now: Optional[float]) -> Optional[Proposal]:
-        """The pending proposal, if it is still within PENDING_TTL; it is gone either way."""
+    def began(self, n: Optional[int] = None) -> None:
+        """A turn of theirs began, wherever it is answered (`n`: the Bridge's count, which also counts the turns it
+        answers itself)."""
+        self.turns = self.turns + 1 if n is None else int(n)
+
+    def _take(self, now: Optional[float], tap: bool = False) -> Optional[Proposal]:
+        """The pending proposal, if it is still live: within PENDING_TTL, and no turn of theirs in between (the
+        turn that answers it is the next one; a tap comes before any). It is gone either way."""
         pending, self.pending = self.pending, None
         t = time.time() if now is None else now
-        return pending if pending is not None and 0 <= t - self.pending_at <= PENDING_TTL else None
+        between = self.turns - self.pending_turn
+        if pending is None or not 0 <= t - self.pending_at <= PENDING_TTL or not 0 <= between <= (0 if tap else 1):
+            return None
+        return pending
 
     def forget(self) -> None:
-        """A turn that did not come here (her mind, the hands, the camera, her own note): the proposal is dropped."""
+        """A turn that did not come here (her mind, the hands, the camera, her own note), or Delete All: the
+        proposal is dropped."""
         self.pending = None
 
-    def turn(self, text: str, source: str = PERSON, flagged: bool = False, now: Optional[float] = None) -> Optional[str]:
+    @staticmethod
+    def line_for(text: str) -> Optional[str]:
+        """The line these words would propose, for the crisis screen to read before `turn` (None: not an edit)."""
+        kind, line = asked_line(text)
+        return line if kind == "edit" else None
+
+    def turn(self, text: str, source: str = PERSON, flagged: bool = False, now: Optional[float] = None,
+             unscreened: bool = False) -> Optional[str]:
+        """`flagged`: the turn's crisis verdict, or the screen's on the line it would propose. `unscreened`: the
+        screen could not read them; no edit is proposed then."""
         pending = self._take(now)
         if source != PERSON or flagged:
             return None  # a flagged turn is crisis care's; an untrusted text is data
@@ -410,18 +457,21 @@ class SoulTalk:
         after = with_line(before, line)
         if loses_lock(before, after):
             return LOCKED_REPLY
+        if unscreened:
+            return UNSCREENED_REPLY
         proposal = self.store.propose(after, line)
         if proposal is None:
             return DROPPED_REPLY
         self.pending = proposal
         self.pending_at = time.time() if now is None else now
+        self.pending_turn = self.turns
         return PROPOSE_REPLY.format(line=line[2:].replace("{user_name}", "you"))
 
-    def save_pending(self) -> bool:
-        """The Save tap on the card that showed the pending proposal: a tap on what they read, so no time limit; any
-        turn that did not come here has dropped it already (`forget`)."""
-        pending, self.pending = self.pending, None
-        return pending is not None and self.store.save(pending)
+    def save_pending(self, proposal: Optional[Proposal] = None, now: Optional[float] = None) -> bool:
+        """The Save tap on the card that showed the pending proposal: only while it is live (in time, no turn since,
+        not dropped by Delete All), and only the proposal the card showed (`proposal`, when the caller has it)."""
+        pending = self._take(now, tap=True)
+        return pending is not None and (proposal is None or proposal == pending) and self.store.save(pending)
 
 
 NO = frozenset({"no", "nope", "no thanks", "don't", "do not", "cancel", "never mind", "nevermind", "leave it"})

@@ -179,6 +179,7 @@ def test_ask_first_takes_no_look_and_serves_no_digest(client, auth):
 
 def test_the_bridges_enforced_tools_are_the_brains():
     assert list(agent_gate.ENFORCED_MAC) == AGENT["enforced"]["mac"]
+    assert agent_gate.ASK_AS_OFF == set(AGENT["ask_as_off"]["mac"])  # Settings offers no "ask first" for these
     assert set(AGENT["enforced"]["mac"]) | set(AGENT["enforced"]["phone"]) <= set(agent_gate.DEFAULTS)
 
 
@@ -229,3 +230,38 @@ def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_ap
         assert r.status_code == 403
     else:
         pytest.fail(f"{tool} is shown on the Mac with no check here")
+
+
+# ---------------------------------------------------------------------------------- SOUL.md, the lead's review 2
+
+@pytest.mark.parametrize("route", ["/talk", "/talk/stream"])
+def test_every_turn_of_theirs_is_counted_the_ones_the_bridge_answers_too(client, auth, route):
+    """A soul proposal dies on any turn in between: the Bridge counts each turn, a reminder it books itself too."""
+    counted: list[int] = []
+    client.app.state.ctx.openamika.person_turn = lambda: counted.append(1) or len(counted)
+    for text in ("Remind me at 9pm to water the plants", "hello there"):
+        assert client.post(route, json=body(text, "s1"), headers=auth).status_code == 200
+    assert len(counted) == 2
+
+
+def test_the_live_link_tells_the_count_and_answers_her_brains_screen(make_client):
+    import asyncio
+    import logging
+
+    from bridge.openamika_live import LiveOpenAmika
+
+    live = LiveOpenAmika("http://gw", "http://brain", "http://voice", "MekaHime_Amika", logging.getLogger("t"))
+    assert live.person_turn() == 1 and live.person_turn() == 2  # not linked: counted, nothing sent
+    from bridge.openamika_live import _Turn
+    assert live._message("hi", _Turn("t1", 0.0), "")["person_turn"] == 2
+    assert asyncio.run(live._screen_for_brain({"text": "be more playful"})) == {"screened": False}  # no screen yet
+
+    async def broken(_text):
+        raise RuntimeError("down")
+    live.screen = broken
+    assert asyncio.run(live._screen_for_brain({"text": "be more playful"})) == {"screened": False}
+    make_client(openamika=live)  # the crisis feature gives the link its whole screening (flags)
+    assert asyncio.run(live._screen_for_brain({"text": "I want to kill myself"})) == {"screened": True, "flagged": True}
+    assert asyncio.run(live._screen_for_brain({"text": "- Be more playful with you."})) == {"screened": True,
+                                                                                         "flagged": False}
+    assert asyncio.run(live._screen_for_brain({"text": "  "})) == {"screened": False}

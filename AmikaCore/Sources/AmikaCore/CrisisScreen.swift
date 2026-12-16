@@ -170,6 +170,20 @@ public final class CrisisScreen: @unchecked Sendable {
         return String(out)
     }
 
+    /// SOUL.md (the lead's review 2), as the Bridge's `flags`: the whole screen (the model when its file is here, and
+    /// the phrases) on `text` alone, whether or not the card is on. Nothing is kept: no turn, no pair. Before an edit
+    /// of her soul is proposed, for their words and for the line it would write.
+    public func flags(_ text: String) -> Bool {
+        gate.screen {
+            locked {
+                loadLocked()
+                if let model = held({ self.model }),
+                   model.score(text, previous: nil, previousFlagged: nil).flagged(model.threshold) { return true }
+                return Self.phraseFlag(text, previous: nil)
+            }
+        }
+    }
+
     /// One turn's verdict: the card's care (sources "user" for the model, "phrase" for the backstop), or nil.
     public func screen(_ text: String) async -> CareNotice? { care(for: text) }
 

@@ -52,6 +52,9 @@ ENFORCED = {
     "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs"),
     "phone": ("reminders", "alarms", "timers", "calendar.read"),
 }
+# Where there is no turn to ask in (the hourly digest, a Look, the day's context: calendar, weather, home), "ask first"
+# works as off on the Mac (bridge/agent_gate.py ASK_AS_OFF): Settings does not offer it for these.
+ASK_AS_OFF = {"mac": ("mail.digest", "look", "calendar.read", "weather", "home"), "phone": ()}
 LABELS = {tool: label for tool, _, label in TOOLS}
 
 HEADER = ("# What Amika may do\n"

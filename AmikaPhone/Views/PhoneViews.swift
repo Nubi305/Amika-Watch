@@ -197,7 +197,8 @@ struct ChatView: View {
                     if let proposal = model.soulProposal {
                         SoulProposalCard(proposal: proposal, save: {
                             model.soulProposal = nil
-                            if PhoneSoul.talk?.savePending() == true { PhoneHerMind.shared.soulChanged() }
+                            // only while it is live: in time, no turn since, not dropped by Delete All
+                            if PhoneSoul.talk?.savePending(proposal) == true { PhoneHerMind.shared.soulChanged() }
                         }, discard: {
                             model.soulProposal = nil
                             PhoneSoul.talk?.discard()

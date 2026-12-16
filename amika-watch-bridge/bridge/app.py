@@ -124,6 +124,9 @@ def create_app(
     async def talk(body: TalkRequest):
         if (refused := unknown_user(body.user_id)) is not None:
             return refused
+        count_turn = getattr(openamika, "person_turn", None)  # SOUL.md: every turn of theirs, whoever answers it
+        if count_turn is not None:
+            count_turn()
         # Health Context is opt-in (spec 2.7); a feature module flips ctx.state["health_opt_in"].
         context = body.context
         for enrich in ctx.state.get("talk_context_hooks", ()):  # e.g. bridge/health_context.py: the latest health values

@@ -318,13 +318,58 @@ struct SoulParityTests {
         #expect(BrainCanonCare.canon(persona.shipped) == BrainCanonCare.canon(try BrainPersona(folder: folder, userName: "Sam").character))
     }
 
+    // MARK: The lead's review 2
+
+    /// MUST-2 and PARTLY-5: a proposal lives for the next turn of theirs only, a Save tap only before any other turn,
+    /// in time, the very proposal the card showed, and never after Delete All (soul.py, the same steps).
+    @Test func aProposalIsSavedOnlyWhileItIsLive() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        let store = SoulStore(home: Self.home(), shipped: Self.shipped)
+        let talk = SoulTalk(store: store)
+        talk.began(); _ = talk.turn("be more playful", now: t0)
+        talk.began(); talk.began()  // a turn answered elsewhere (a reminder, a stop phrase), then their yes
+        #expect(talk.turn("yes", now: t0.addingTimeInterval(2)) == nil && store.read() == Self.shipped)
+        talk.began(); _ = talk.turn("be more playful", now: t0)
+        talk.began()
+        #expect(!talk.savePending(now: t0.addingTimeInterval(1)))  // a tap after another turn
+        talk.began(); _ = talk.turn("be more playful", now: t0)
+        #expect(!talk.savePending(SoulProposal(before: "x", after: "y", line: ""), now: t0.addingTimeInterval(1)))
+        talk.began(); _ = talk.turn("be more playful", now: t0)
+        #expect(!talk.savePending(now: t0.addingTimeInterval(Soul.pendingTTL + 1)))
+        talk.began(); _ = talk.turn("be more playful", now: t0)
+        let shown = talk.pending
+        talk.forget()  // Delete All (PhoneModel.deleteAllMyData, PhoneSoul.deleteAll)
+        #expect(!talk.savePending(shown, now: t0.addingTimeInterval(1)) && store.read() == Self.shipped)
+        talk.began(); _ = talk.turn("be more playful", now: t0)
+        #expect(talk.savePending(talk.pending, now: t0.addingTimeInterval(1)) && store.read().pyHas("playful"))
+        // Settings' whole-text edit waits the same way
+        let edit = store.propose(store.read() + "\n- Be kind.")!
+        talk.hold(edit, now: t0)
+        talk.began()
+        #expect(!talk.savePending(edit, now: t0.addingTimeInterval(1)) && !store.read().pyHas("Be kind"))
+    }
+
+    /// MUST-1: no edit without a screen, and the screen reads their words and the line; Settings reads new lines.
+    @Test func unscreenedProposesNothingAndTheScreenReadsWithoutKeeping() {
+        let store = SoulStore(home: Self.home(), shipped: Self.shipped)
+        let talk = SoulTalk(store: store)
+        #expect(talk.turn("be more playful", unscreened: true) == Soul.unscreenedReply && talk.pending == nil)
+        #expect(talk.turn("be more playful", flagged: true) == nil && talk.pending == nil)
+        #expect(SoulTalk.lineFor("be more playful") == "- Be more playful with {user_name}.")
+        #expect(SoulTalk.lineFor("talk more about overdosing") == nil && SoulTalk.lineFor("what's up") == nil)
+        #expect(Soul.newLines("a\n- b", "a\n- b\n- c\n\n  - d ") == ["- c", "- d"])
+        #expect(Soul.problemText["safety"]?.hasSuffix(".") == true && Soul.problemText["unscreened"]?.hasSuffix(".") == true)
+        let screen = CrisisScreen(modelURL: URL(fileURLWithPath: "/nonexistent/soul-screen-test.bin"), cardEnabled: false)
+        #expect(screen.flags("I want to kill myself") && !screen.flags("- Be more playful with you."))
+    }
+
     /// The Mac app's client to her brain's /soul and /agent routes (soul_routes.py): paths, bodies, no Origin, and
     /// the statuses Settings tells the person about (409: nothing done; 422: nothing to save; no brain: unreachable).
     @Test func macClientSpeaksTheBrainRoutes() async throws {
         let soul = #"{"ok":true,"text":"She is warm.","shipped":false,"versions":2,"cap":900,"locked":["- LOCKED: Call them Sam."],"#
             + #""pending":{"before":"a","after":"b","line":"- be playful"}}"#
         let agent = #"{"ok":true,"text":"mail.send: off","tools":[{"id":"mail.send","label":"Send mail","#
-            + #""value":"off","default":"on"}]}"#
+            + #""value":"off","default":"on","ask":false}]}"#
         let transport = FakeTransport([HTTPResponse(status: 200, body: Data(soul.utf8)),
                                        HTTPResponse(status: 200, body: Data(agent.utf8)),
                                        HTTPResponse(status: 409),
@@ -333,7 +378,7 @@ struct SoulParityTests {
         let state = try await client.propose("She is warm.")
         #expect(state.pending?.line == "- be playful" && state.versions == 2 && !state.shipped && state.locked.count == 1)
         let tools = try await client.setTool("mail.send", "off")
-        #expect(tools.tools.first?.value == "off" && tools.tools.first?.default == "on")
+        #expect(tools.tools.first?.value == "off" && tools.tools.first?.default == "on" && tools.tools.first?.ask == false)
         await #expect(throws: BrainSoulError.notDone) { try await client.save() }
         await #expect(throws: BrainSoulError.refused(Soul.problemText["empty"]!)) { try await client.propose("") }
         let sent = transport.sent

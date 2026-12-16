@@ -41,6 +41,8 @@ final class PhoneHands {
     private var agentHeld = AgentHeld()
     /// This turn is the calendar read they said yes to (ask first): it is read now, and not asked again.
     private var approvedRead = false
+    /// Turns not spoken or typed by them here (an App Intent's): their "yes" never runs what is held for ask first.
+    var notTheirs: Set<String> = []
 
     private init() {
         // What she booked carries his words: a file out of backups (PhonePrivateFiles), moved once from UserDefaults.
@@ -59,8 +61,10 @@ final class PhoneHands {
         // Round 29: what waits from the last act (a confirm she asked, an act he can undo) reads the turn first; every
         // turn passes it and the slot: what is not the answer they wait for empties them.
         // AGENT.md: a booking held for "ask first" is done by this turn's closed yes only (never on a flagged turn)
+        let notTheirsTurn = turnId.map { notTheirs.remove($0) != nil } ?? false  // read once, never kept
         if agentHeld.waiting {
-            let held = agentHeld.answer(text, now: Date(), flagged: HandsVet.care(bridge: nil, screened: screened) != nil)
+            let held = agentHeld.answer(text, now: Date(),
+                                        flagged: HandsVet.care(bridge: nil, screened: screened) != nil || notTheirsTurn)
             if let reply = held.reply {
                 // the same Delete All guard and couldNot note as every booking below
                 triedLast = []

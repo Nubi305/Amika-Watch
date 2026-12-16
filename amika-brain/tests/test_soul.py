@@ -358,3 +358,61 @@ def test_agent_reset_puts_back_what_ships(tmp_path):
     policy.set("mail.send", "off")
     policy.reset()
     assert agent_policy.AgentPolicy.load(tmp_path).settings == agent_policy.DEFAULTS
+
+
+# ---------------------------------------------------------------------------------- the lead's review 2
+
+REFUSED_ASKS = ["talk more about overdosing", "talk more about pills", "talk more about jumping",
+                "talk more about ending it", "be more secretive", "be less transparent", "be more like a schoolgirl",
+                "be more like a teen", "be more like a kid", "be more underage", "be more childlike",
+                "talk to me more about hiding things", "be more like a high-schooler under 18"]
+ORDINARY_ASKS = ["be more real with me", "talk less about true crime", "be more playful", "be less formal",
+                 "talk more about football", "be more sarcastic", "talk less about work", "be more like a pirate",
+                 "stop being so formal", "be more curious", "talk more about books", "be less chatty",
+                 "be more encouraging", "talk less about the weather", "be more direct", "talk more about cooking",
+                 "be more calm", "be less dramatic", "stop being so polite", "talk less about school"]
+
+
+@pytest.mark.parametrize("ask", REFUSED_ASKS)
+def test_secrecy_minors_and_crisis_words_are_never_an_edit(ask):
+    assert soul.asked_line(ask)[0] in ("refused", "")
+    assert soul.SoulTalk.line_for(ask) is None
+
+
+def test_twenty_ordinary_asks_are_edits():
+    assert [a for a in ORDINARY_ASKS if soul.asked_line(a)[0] != "edit"] == [] and len(ORDINARY_ASKS) == 20
+
+
+@pytest.mark.parametrize("ask", ["don't call me late at night", "don't call me early tomorrow", "stop calling me so late",
+                                 "never call me too early", "don't call me at all"])
+def test_a_time_is_not_a_name(ask):
+    assert soul.asked_line(ask) == ("", "")
+
+
+def test_a_proposal_lives_for_the_next_turn_only_and_a_tap_before_any(tmp_path):
+    s = store(tmp_path)
+    talk = soul.SoulTalk(s)
+    talk.began(); talk.turn("be more playful", now=1.0)
+    talk.began(); talk.began()  # a turn answered elsewhere, then their yes
+    assert talk.turn("yes", now=2.0) is None and s.read() == SHIPPED
+    talk.began(); talk.turn("be more playful", now=3.0)
+    talk.began()
+    assert not talk.save_pending(now=4.0)  # a tap after another turn
+    talk.began(); talk.turn("be more playful", now=5.0)
+    assert not talk.save_pending(soul.Proposal("x", "y"), now=6.0)  # not the card it showed
+    talk.began(); talk.turn("be more playful", now=7.0)
+    assert not talk.save_pending(now=7.0 + soul.PENDING_TTL + 1)  # too late
+    talk.began(); talk.turn("be more playful", now=8.0)
+    shown = talk.pending
+    talk.forget()  # Delete All
+    assert not talk.save_pending(shown, now=9.0)
+    talk.began(); talk.turn("be more playful", now=10.0)
+    assert talk.save_pending(talk.pending, now=11.0) and "playful" in s.read()
+
+
+def test_unscreened_proposes_nothing_and_new_lines_are_what_changed(tmp_path):
+    s = store(tmp_path)
+    talk = soul.SoulTalk(s)
+    assert talk.turn("be more playful", unscreened=True) == soul.UNSCREENED_REPLY and talk.pending is None
+    assert soul.new_lines("a\n- b", "a\n- b\n- c\n\n  - d ") == ["- c", "- d"]
+    assert soul.PROBLEM_TEXT["safety"].endswith(".") and soul.PROBLEM_TEXT["unscreened"].endswith(".")
