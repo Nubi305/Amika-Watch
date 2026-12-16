@@ -71,7 +71,8 @@ final class PhoneHands {
             if let waited { return care == nil ? waited : nil }  // flagged: nothing is undone or confirmed (D-138)
             guard let (intent, said, among) = read else { return nil }
             return Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,
-                        calendar: calendar, bridge: care, id: id, among: among, lists: lists)
+                        lists: lists,
+                        calendar: calendar, bridge: care, id: id, among: among)
         }
         guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }  // flagged: nothing waits; his answer to her mind: the question waits a turn
         if reply.actions.contains(.askCalendar) {

@@ -10,7 +10,7 @@ private let clock = HandsClock(now: Date(timeIntervalSince1970: 1_800_000_000), 
 private func say(_ text: String, _ lists: HandsListSnapshot = HandsListSnapshot(),
                  screen: any HandsCrisisScreen = PhraseBackstopScreen()) -> HandsReply? {
     guard let intent = Hands.intent(text) else { return nil }
-    return Hands.reply(to: text, intent: intent, clock: clock, ledger: HandsLedger(), screen: screen, id: "l1", lists: lists)
+    return Hands.reply(to: text, intent: intent, clock: clock, ledger: HandsLedger(), lists: lists, screen: screen, id: "l1")
 }
 
 private func changes(_ r: HandsReply?) -> [HandsReply.Action] {

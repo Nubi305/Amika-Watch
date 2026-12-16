@@ -611,9 +611,9 @@ extension Hands {
     /// Her reply to a hands turn, or nil when the turn is flagged (D-138: nothing booked, her brain answers it with
     /// the card) or is not a hands turn. `ledger`: what she booked. `calendar`: EventKit behind AmikaCore's source.
     public static func reply(to text: String, intent: HandsIntent, clock: HandsClock, ledger: HandsLedger,
+                             lists: (any HandsListSource)? = nil,
                              calendar: (any CalendarEventSource)? = nil, screen: any HandsCrisisScreen = PhraseBackstopScreen(),
-                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil,
-                             lists: (any HandsListSource)? = nil) -> HandsReply? {
+                             bridge: StreamCare? = nil, id: String = UUID().uuidString, among: HandsListed? = nil) -> HandsReply? {
         guard !HandsVet.flagged(text, screen: screen, bridge: bridge) else { return nil }
         // Their answer to "Which one should I cancel?" (`among`: the ids she listed, from HandsSlot.turn) reaches only
         // those bookings, in the order she listed them; nothing else they have set (round 18-a).

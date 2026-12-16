@@ -248,7 +248,7 @@ import Testing
                          "guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); after.forget(); return nil }",
                          "if let waited { return care == nil ? waited : nil }",
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
-                         "calendar: calendar, bridge: care, id: id, among: among, lists: lists)",
+                         "calendar: calendar, bridge: care, id: id, among: among)",
                          "guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",
                          "if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }",
                          "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }"]

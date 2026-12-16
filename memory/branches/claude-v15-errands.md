@@ -52,3 +52,22 @@ Tried: mcp__claude-code-remote__send_message to the lead session from a cloud se
 Errands step 1 (calendar day, part and hour reads, free/busy, add read-back with a closed yes) is pushed at e9f03c1 on claude/v15-errands; gate exit 0. Not yet done: merge soul's AgentPolicy core sha when it is sent, and gate calendar.read and calendar.add through policy.gate (off = one line, nothing called). Step 2 lists needs the lead's answer on whether list items are memory facts (kind list) or a new table.
 
 <!-- librarian {"since":"2026-12-16","evidence":["mcp-2026:C1 agent"],"by":["agent"]} -->
+
+## D-28903 Their lists are memory facts of kind 'list', not a new table
+Decision: a list item is stored in her memory store as a fact of kind `list`. It is left out of facts(), recall, the fact cap and trimming, and it is cleared by Delete All. `listFacts()` / `list_facts()` read them. The lead ruled this for errands step 2.
+Why: the lead's ruling: "lists are memory facts of a new kind `list`, so they stay in parity with memory.py and fall under Delete All and the memory view. They are left out of conversational recall unless the turn is a list ask in your closed grammar."
+Rejected: a new table. The worker said it would break the row-for-row match with memory.py.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L526 agent","4cb2a130:L551 tool"],"by":["claude-code"]} -->
+
+## F-build-28901 Adding list actions breaks two AmikaCore builds
+Two build errors came up in AmikaCore when list actions were added:
+1. `error: type 'HandsAfter' does not conform to protocol 'Equatable'` (HandsAfter.swift:10): the tuple property `listShown: (name: String, at: Date)?` cannot be Equatable. Fixed with a small `Shown` struct (name, at).
+2. `error: switch must be exhaustive` at AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift:91: each new Hands action case (listAdd, listRemove, listRead, listClear) needs a case in that switch.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L651 tool","4cb2a130:L657 agent","4cb2a130:L662 tool","4cb2a130:L667 agent"],"by":["claude-code"]} -->
+
+## R-28900 Worker pushes: commit subject names the step and the gate exit code
+Lead's instruction: "Since you can't message me, push each sha with a one-line commit subject saying what it is and the gate exit code. I read your branch." Worker sessions that cannot message the lead put the step and the gate exit code in the commit subject.
+
+<!-- librarian {"since":"2026-12-16","evidence":["4cb2a130:L551 tool"],"by":["claude-code"]} -->
