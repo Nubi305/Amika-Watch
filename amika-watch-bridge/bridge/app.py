@@ -219,7 +219,7 @@ def create_app(
 
     @app.get("/hourly-digest", response_model=DigestResponse, dependencies=authed)
     async def hourly_digest(request: Request, device: Literal["watch", "phone"] = Query("watch"), force_refresh: bool = False):
-        if agent_gate.gate(ctx.state, "mail.digest") == "refuse":  # AGENT.md: mail.digest off, no mail is read
+        if agent_gate.blocked(ctx.state, "mail.digest"):  # AGENT.md: mail.digest off (or ask first), no mail is read
             return JSONResponse({"error": agent_gate.TOOL_OFF}, status_code=403)
         feed = ctx.state.get("digest_feed")  # bridge/messages.py: mock or live (DIGEST_MODE), with mute/snooze/done
         digest = await feed.digest(device, force_refresh) if feed is not None else build_digest(inbox.items(), now(), device)
@@ -258,7 +258,7 @@ def create_app(
     @app.post("/look", response_model=LookResponse, dependencies=authed)
     async def look(body: LookRequest):
         stamp = now().isoformat(timespec="seconds")
-        if agent_gate.gate(ctx.state, "look") == "refuse":  # AGENT.md: look off, no photo is described
+        if agent_gate.blocked(ctx.state, "look"):  # AGENT.md: look off (or ask first), no photo is described
             return JSONResponse(LookResponse(description="", timestamp=stamp, photo_taken=False, error=agent_gate.TOOL_OFF).model_dump(),
                                 status_code=403)
         if (refused := unknown_user(body.user_id)) is not None:

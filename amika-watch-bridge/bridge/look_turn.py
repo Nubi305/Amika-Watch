@@ -167,7 +167,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
     @app.post("/look/stream", dependencies=ctx.authed)
     async def look_stream(body: LookStreamRequest, request: Request):
         started = asyncio.get_running_loop().time()
-        if agent_gate.gate(ctx.state, "look") == "refuse":  # AGENT.md: look off, no photo is described
+        if agent_gate.blocked(ctx.state, "look"):  # AGENT.md: look off (or ask first), no photo is described
             return JSONResponse({"error": agent_gate.TOOL_OFF}, status_code=403)
         if (refused := unknown_user(body.user_id)) is not None:
             return refused

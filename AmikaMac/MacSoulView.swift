@@ -22,7 +22,7 @@ struct MacSoulView: View {
                     .font(.body)
                     .frame(minHeight: 180)
                     .accessibilityIdentifier("soulEditor")
-                note("\(draft.count) of \(soul.cap) characters. \(soul.versions) earlier versions kept. Start a line with "LOCKED:" to keep it from any change.")
+                note("\(draft.count) of \(soul.cap) characters. \(soul.versions) earlier versions kept. Start a line with \"LOCKED:\" to keep it from any change.")
                 ForEach(soul.locked, id: \.self) { line in
                     HStack {
                         Label(line, systemImage: "lock.fill").lineLimit(2)

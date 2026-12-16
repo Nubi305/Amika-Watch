@@ -141,7 +141,7 @@ public final class BrainSession {
     public init(persona: BrainPersona, memory: BrainMemory, model: BrainModel, maxTurns: Int = 12, clock: @escaping () -> BrainClock) {
         (self.persona, self.memory, self.model, self.maxTurns, self.clock) = (persona, memory, model, maxTurns, clock)
         history = memory.recentTurns(maxTurns)
-        canonValues = BrainCanonCare.canon(persona.character)
+        canonValues = BrainCanonCare.canon(persona.shipped)  // never from SOUL.md: no soul changes her age
         storyWords = BrainStoryCare.storyWords(persona)
     }
 

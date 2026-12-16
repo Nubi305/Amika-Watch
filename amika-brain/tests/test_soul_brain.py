@@ -115,7 +115,7 @@ def test_the_routes_save_undo_reset_and_set_her_tools(start):
     httpx.post(url + "/soul/propose", json={"text": changed}); httpx.post(url + "/soul/save")
     assert httpx.post(url + "/soul/reset").json()["shipped"] is True and brain.persona.character == SHIPPED
     tools = httpx.get(url + "/agent").json()["tools"]
-    assert [t["id"] for t in tools] == [t for t, _, _ in agent_policy.TOOLS]
+    assert [t["id"] for t in tools] == [t for t, _, _ in agent_policy.TOOLS if t in agent_policy.ENFORCED["mac"]]
     assert httpx.post(url + "/agent", json={"id": "mail.send", "value": "off"}).json()["text"].count("mail.send: off") == 1
     assert httpx.post(url + "/agent", json={"id": "mail.send", "value": "always"}).status_code == 400
     assert brain.agent.gate("mail.send") == "refuse"
@@ -174,3 +174,28 @@ def test_every_route_the_mac_soul_client_names_is_served_by_her_brain(start):
     brain, _url, _ = start(StubMind('[casual_smile]"Hi."'))
     served = {(r.method, r.resource.canonical) for r in brain.app.router.routes() if r.resource is not None}
     assert {(m, "/" + p) for m, p in calls} <= served, sorted({(m, "/" + p) for m, p in calls} - served)
+
+
+def test_her_age_stays_the_shipped_personas_whatever_the_soul_says(start):
+    from amika_brain import canon_care
+    brain, _url, _ = start(StubMind('[casual_smile]"Hi."'))
+    shipped_age = canon_care.canon(SHIPPED).get("age")
+    assert shipped_age is not None and brain._canon.get("age") == shipped_age
+    brain.soul.path.write_text("You are twelve. You are Mika.\n", encoding="utf-8")
+    brain.soul_changed()
+    assert brain._canon.get("age") == shipped_age and soul.FLOOR in brain.persona.character
+
+
+def test_delete_all_resets_agent_md_and_wipes_memory_even_if_the_soul_cannot_be(start, clients, home):
+    brain, url, store = start(StubMind('[casual_smile]"Hi."'))
+    brain.agent.set("mail.send", "off")
+    clients(url).say("be more playful", "t1", "[Context: time 21:00]")
+    assert brain.soul_talk.pending is not None
+
+    def broken() -> None:
+        raise OSError("disk")
+    brain.soul.wipe = broken
+    response = httpx.post(url + "/api/build_f/wipe", headers=WIPE, json={"confirmation": "WIPE", "wait_s": 12})
+    assert response.status_code == 200  # her memory went though the soul could not be reset
+    assert brain.agent.settings == agent_policy.DEFAULTS and brain.soul_talk.pending is None
+    assert store.wipe() == {k: 0 for k in store.wipe()}  # nothing of theirs left to wipe

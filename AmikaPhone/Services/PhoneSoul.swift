@@ -32,9 +32,11 @@ enum PhoneSoul {
         if policy.set(id, value) { policy.write(home: home()) }
     }
 
-    /// Delete All: their soul edits and its history go; her original soul is back at the next read.
+    /// Delete All (the lead's ruling, both ports): their soul edits and its history go, and AGENT.md is back to what
+    /// ships; her original soul and today's tools are back at the next read.
     static func deleteAll() {
-        talk?.discard()
+        talk?.forget()
         store()?.wipe()
+        AgentPolicy().write(home: home())
     }
 }

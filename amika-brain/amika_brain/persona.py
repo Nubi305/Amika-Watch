@@ -65,8 +65,9 @@ class Persona:
         self.folder = Path(folder)
         # `character`: her soul as soul.SoulStore.character gives it (SOUL.md, the floor after a changed one); None
         # reads the shipped persona.md, as before
-        self.character = character.strip() if character is not None else \
-            (self.folder / "persona.md").read_text(encoding="utf-8").strip()
+        # `shipped`: the persona as shipped, where her fixed facts (age, birthday, home: canon_care) are read from
+        self.shipped = (self.folder / "persona.md").read_text(encoding="utf-8").strip()
+        self.character = character.strip() if character is not None else self.shipped
         self.format = (self.folder / "format.md").read_text(encoding="utf-8").strip()
         self.scenes = json.loads((self.folder / "scenes.json").read_text(encoding="utf-8"))
         self.user_name = _plain_name(user_name)

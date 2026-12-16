@@ -123,7 +123,8 @@ class AmikaBrain(Brain):
         self.story_fired = 0  # times story care (story_care.py) replaced her story given to him as his (a count)
         self.deed_fired = 0  # times deed care (deed_care.py) replaced a deed or a live value nothing gave her (a count)
         self.canon_fired = 0  # times canon care (canon_care.py) put her own age, birthday or home back (a count)
-        self._canon = canon_care.canon(persona.character) if persona is not None else {}
+        # her fixed facts from the shipped persona, never from SOUL.md: no soul changes her age (the lead's review)
+        self._canon = canon_care.canon(getattr(persona, "shipped", persona.character)) if persona is not None else {}
         # SOUL.md and AGENT.md (soul_routes.register): None until the server attaches them; tests run without
         self.soul = self.soul_talk = self.agent = None
         self.soul_changed: Callable[[], None] = lambda: None
@@ -490,15 +491,26 @@ class AmikaBrain(Brain):
         self.seen.clear()
         if self.persona is not None:
             self.persona.user_name = self.persona.city = ""
-        if self.soul is not None:  # Delete All: their soul edits and its history too; her original soul is back
-            self.soul_talk.pending = None
-            await asyncio.to_thread(self.soul.wipe)
-            self.soul_changed()
         try:
             return await asyncio.to_thread(self.store.wipe)
         finally:
-            if self.on_forget is not None:
-                await asyncio.to_thread(self.on_forget)
+            try:
+                if self.on_forget is not None:
+                    await asyncio.to_thread(self.on_forget)
+            finally:
+                # Delete All: their soul edits and its history, and what she may do, back to what ships (the lead's
+                # ruling: both files reset, on both ports). After her memory, so a failure here never keeps it.
+                if self.soul_talk is not None:
+                    self.soul_talk.forget()
+                for name, reset in (("SOUL.md", self.soul.wipe if self.soul is not None else None),
+                                    ("AGENT.md", self.agent.reset if self.agent is not None else None)):
+                    if reset is None:
+                        continue
+                    try:
+                        await asyncio.to_thread(reset)
+                    except OSError as error:
+                        log.warning("Delete All: %s could not be reset (%s)", name, type(error).__name__)
+                self.soul_changed()
 
     # ------------------------------------------------------------------------------------------------ HTTP
     async def wipe(self, request: web.Request) -> web.Response:
@@ -628,6 +640,8 @@ class AmikaBrain(Brain):
                 if can_see is None or not await asyncio.to_thread(can_see):
                     if turn in self.history:
                         self.history.remove(turn)
+                    if self.soul_talk is not None:
+                        self.soul_talk.forget()
                     await emit("error", {"message": "cannot see"})
                     await emit("end")
                     return
@@ -635,11 +649,16 @@ class AmikaBrain(Brain):
             # SOUL.md by talking (soul.py): the person's own words propose a change, their next closed yes saves it.
             # Only turn.text, the person's words, is read: the context (mail, calendar, a camera) and her replies never
             # are. A flagged turn is crisis care's and never edits her soul.
+            # The crisis verdict here is the Bridge's mark on the context (its phrase backstop: the Bridge's guard model
+            # finishes beside the turn, not before it); words of crisis or safety are never an edit either (soul.py
+            # FLOOR_WORDS), so a turn the guard alone flags cannot become one.
             if self.soul_talk is not None and not proactive and not images:
                 answer = self.soul_talk.turn(turn.text, flagged=bool(crisis_care.flagged(context)))
                 if answer is not None:
                     await self._soul_answer(turn, answer, emit, surface, said)
                     return
+            elif self.soul_talk is not None:
+                self.soul_talk.forget()  # her own note or a Look: a proposal waiting for their yes is dropped
             # on her own note, his threads come up only at their time (memory.py `recall`, `note`)
             provisional = turn.turn_id in self._provisional
             recall = await asyncio.to_thread(lambda: self.store.recall(turn.text, self.max_turns, note=proactive,

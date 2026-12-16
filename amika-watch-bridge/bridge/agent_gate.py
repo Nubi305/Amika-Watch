@@ -6,14 +6,20 @@ again whenever it changed, and never writes it. No file: today's defaults. An un
 Where each tool is gated here:
 - reminders   POST /talk: off answers OFF_REPLY and books nothing; ask first holds the reminder until the person's
               next turn is a closed yes (PendingAsk), and anything else, or ASK_TTL passing, books nothing.
-- mail.digest GET /hourly-digest: off gives no digest (403 tool_off).
+- mail.digest GET /hourly-digest: off gives no digest (403 tool_off). Ask first works as off here: the digest is a
+              scheduled read with no turn of theirs to say yes in, so it is not served.
 - mail.send   POST /reply: off sends nothing (403 tool_off); on and ask first both need the person's own confirmed
               send, as today.
 - weather, calendar.read, home   her context line (day_context.py): only "on" puts the part in.
-- look        POST /look and /look/stream: off takes no Look (403 tool_off). Ask first: the iPhone app asks before
-              the camera opens (the Bridge only ever sees a photo the person took).
+- look        POST /look and /look/stream: off takes no Look (403 tool_off). Ask first works as off here too (403
+              tool_off): there is no yes the Bridge could hold a photo for.
 - home, openamika.jobs   POST /approvals/{id} and the jobs answers: off never approves (403 tool_off); ask first
               and on keep the card as today (OpenAmika asks for every device change and job step it asks for now).
+              The person's tap on the card is the yes.
+
+ENFORCED_MAC lists these: the tools the Mac app's Settings shows (amika-brain agent_policy.ENFORCED["mac"], the same
+list in Fixtures/soul/agent_cases.json). A tool not enforced on the Mac is not shown there.
+Delete All (DELETE /data) drops every action held for a yes (`forget_held`).
 """
 from __future__ import annotations
 
@@ -35,6 +41,9 @@ DEFAULTS = {"reminders": ON, "alarms": ON, "timers": ON, "mail.digest": ON, "mai
             "calendar.add": ASK, "weather": ON, "look": ON, "home": ON, "openamika.jobs": ON, "lists": ON, "places": ON,
             "music": ON, "facts": ON, "compose": ON}
 GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
+ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs")
+# Tools with no turn of theirs to hold a yes in: ask first gives what off gives.
+ASK_AS_OFF = frozenset({"mail.digest", "look", "calendar.read", "weather", "home"})
 OFF_REPLY = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."
 YES = frozenset({"yes", "yeah", "yep", "yes please", "save", "save it", "yes save it", "yes save", "do it", "ok", "okay",
                  "sure"})
@@ -122,6 +131,12 @@ def gate(state: dict, tool: str) -> str:
     return keeper.gate(tool)
 
 
+def blocked(state: dict, tool: str) -> bool:
+    """True when the tool may not run now: off, or ask first where no yes can be held (ASK_AS_OFF)."""
+    g = gate(state, tool)
+    return g == "refuse" or (g == "ask" and tool in ASK_AS_OFF)
+
+
 @dataclass
 class PendingAsk:
     """An action held for the person's yes, one per session: their next turn confirms it or drops it."""
@@ -137,6 +152,11 @@ class PendingAsk:
             return False, None
         action, at = got
         return True, action if normalise(text) in YES and now - at <= ASK_TTL else None
+
+
+def forget_held(state: dict) -> None:
+    """Delete All: no action held for a yes outlives it."""
+    state.pop("agent_pending", None)
 
 
 def pending(state: dict) -> PendingAsk:

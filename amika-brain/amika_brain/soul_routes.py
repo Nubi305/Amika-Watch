@@ -10,16 +10,17 @@ Behind brain.py's `guard` (this Mac's own programs only), like every other route
     POST /soul/undo       the version before the last save
     POST /soul/reset      her original soul
     POST /soul/unlock     {"line"}: a line the person locked, unlocked (their own tap; talk never unlocks)
-    GET  /agent           {"tools": [{"id", "label", "value", "default"}], "text"}
+    GET  /agent           {"tools": [{"id", "label", "value", "default"}], "text"}: the tools enforced on the Mac
     POST /agent           {"id", "value"}: one tool on, ask first or off
 """
 from __future__ import annotations
 
+import time
 from typing import Any, Optional
 
 from aiohttp import web
 
-from . import agent_policy, canon_care
+from . import agent_policy
 from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked
 
 
@@ -35,8 +36,8 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
     def changed() -> None:
         """Her prompt from the soul now in place: the next Talk's stable prompt (Ollama reads it again once)."""
         if brain.persona is not None:
+            # her age, birthday and home stay the shipped persona's (brain._canon): no soul changes them
             brain.persona.character = store.character()
-            brain._canon = canon_care.canon(brain.persona.character)
 
     brain.soul_changed = changed
 
@@ -61,7 +62,7 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
             message = PROBLEM_TEXT.get(refusal, "That's already her soul.")
             return web.json_response({"ok": False, "error": refusal, "message": message}, status=422)
         proposal = store.propose(text)
-        brain.soul_talk.pending = proposal
+        brain.soul_talk.pending, brain.soul_talk.pending_at = proposal, time.time()
         return web.json_response(state())
 
     def action(do):
@@ -76,7 +77,8 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
         agent.reload()
         return web.json_response({"ok": True, "text": agent.text(),
                                   "tools": [{"id": t, "label": label, "value": agent.settings[t], "default": d}
-                                            for t, d, label in agent_policy.TOOLS]})
+                                            for t, d, label in agent_policy.TOOLS
+                                            if t in agent_policy.ENFORCED["mac"]]})
 
     async def set_agent(request: web.Request) -> web.Response:
         try:

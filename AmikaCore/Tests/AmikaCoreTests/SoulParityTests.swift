@@ -193,13 +193,15 @@ struct SoulParityTests {
     static let booked = HandsReply(text: "Okay. I'll remind you at 4pm to stretch.", actions: [.book(booking)])
 
     @Test func handsOffBookNothingAndAskFirstHoldsForTheirYes() {
-        for (intent, tool) in [(HandsIntent.reminder, "reminders"), (.timer, "timers"), (.alarm, "alarms")] {
-            let off = AgentHands.gate(Self.booked, intent: intent, policy: AgentPolicy(settings: [tool: AgentPolicy.off]))
+        for (intent, kind, tool) in [(HandsIntent.reminder, HandsBooking.Kind.reminder, "reminders"), (.timer, .timer, "timers"),
+                                     (.alarm, .alarm, "alarms")] {
+            let booked = HandsReply(text: Self.booked.text, actions: [.book(HandsBooking(id: "b1", kind: kind, fireAt: 1_800_000_000, text: "stretch"))])
+            let off = AgentHands.gate(booked, intent: intent, policy: AgentPolicy(settings: [tool: AgentPolicy.off]))
             #expect(off.now == HandsReply(text: AgentPolicy.offReply) && off.held == nil)
-            let ask = AgentHands.gate(Self.booked, intent: intent, policy: AgentPolicy(settings: [tool: AgentPolicy.ask]))
-            #expect(ask.now == HandsReply(text: AgentHands.askLine) && ask.held == Self.booked)
-            let on = AgentHands.gate(Self.booked, intent: intent, policy: AgentPolicy())
-            #expect(on.now == Self.booked && on.held == nil)
+            let ask = AgentHands.gate(booked, intent: intent, policy: AgentPolicy(settings: [tool: AgentPolicy.ask]))
+            #expect(ask.now == HandsReply(text: AgentHands.askLine) && ask.held == booked)
+            let on = AgentHands.gate(booked, intent: intent, policy: AgentPolicy())
+            #expect(on.now == booked && on.held == nil)
         }
         let calendar = HandsReply(text: "You have a made-up dentist at 1pm.")
         #expect(AgentHands.gate(calendar, intent: .calendar, policy: AgentPolicy(settings: ["calendar.read": AgentPolicy.off])).now.text == AgentPolicy.offReply)
@@ -218,6 +220,102 @@ struct SoulParityTests {
             #expect(got.had && (got.reply != nil) == runs, "\(text)")
             #expect(!held.waiting && held.answer("yes", now: t0).had == false)  // every turn ends the hold
         }
+    }
+
+    // MARK: The lead's review of 4995658
+
+    /// MUST 2: every switch the iPhone shows is enforced: each phone tool set off books or reads nothing, and the
+    /// lists agree with agent_policy.py ENFORCED.
+    @Test func everyToolThePhoneShowsIsBlockedWhenOff() throws {
+        let enforced = try #require(try Self.fixture("agent_cases")["enforced"] as? [String: [String]])
+        #expect(AgentPolicy.enforcedPhone == enforced["phone"] && AgentPolicy.enforcedMac == enforced["mac"])
+        let calendar = HandsReply(text: "You have a made-up dentist at 1pm.")
+        for id in AgentPolicy.enforcedPhone {
+            let off = AgentPolicy(settings: [id: AgentPolicy.off])
+            let replies: [(HandsReply, HandsIntent?)]
+            switch id {
+            case "reminders", "timers", "alarms":
+                let kind: HandsBooking.Kind = id == "reminders" ? .reminder : id == "timers" ? .timer : .alarm
+                let reply = HandsReply(text: "Done.", actions: [.book(HandsBooking(id: "b", kind: kind, fireAt: 1_800_000_000, text: "x"))])
+                // whatever intent the hands thought it was, even none: the booking's own kind decides
+                replies = [(reply, nil), (reply, .reminder), (reply, .timer), (reply, .alarm), (reply, .calendar)]
+            case "calendar.read":
+                replies = [(calendar, .calendar)]
+                #expect(!AgentHands.readsCalendar(.calendar, policy: off))
+                #expect(!AgentHands.readsCalendar(.calendar, policy: AgentPolicy(settings: [id: AgentPolicy.ask])))
+                #expect(AgentHands.readsCalendar(.calendar, policy: AgentPolicy()) && AgentHands.readsCalendar(.reminder, policy: off))
+            default:
+                Issue.record("a phone tool with no test: \(id)")
+                replies = []
+            }
+            for (reply, intent) in replies {
+                let got = AgentHands.gate(reply, intent: intent, policy: off)
+                #expect(got.now == HandsReply(text: AgentPolicy.offReply) && got.held == nil, "\(id) \(String(describing: intent))")
+            }
+        }
+        for tool in AgentPolicy.tools where !AgentPolicy.enforcedPhone.contains(tool.id) {
+            #expect(!["reminders", "timers", "alarms", "calendar.read"].contains(tool.id))  // not shown on the phone
+        }
+    }
+
+    /// MUST 1 (iPhone half): a held ask-first booking or calendar read does not outlive Delete All.
+    @Test func deleteAllDropsWhatWasHeldForTheirYes() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        var held = AgentHeld()
+        held.hold(Self.booked, now: t0)
+        held.forget()  // PhoneHands.wipe()
+        #expect(!held.waiting && held.answer("yes", now: t0.addingTimeInterval(5)).reply == nil)
+        held.holdRead("what's on my calendar", now: t0)
+        let got = held.answer("yes", now: t0.addingTimeInterval(5))
+        #expect(got.had && got.reply == nil && got.read == "what's on my calendar")
+        held.holdRead("what's on my calendar", now: t0)
+        held.forget()
+        #expect(held.answer("yes", now: t0.addingTimeInterval(5)).read == nil)
+    }
+
+    /// SHOULD 5: a soul proposal waits two minutes, and a turn the soul talk did not take drops it.
+    @Test func aSoulProposalWaitsTwoMinutesAndOtherTurnsDropIt() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        let store = SoulStore(home: Self.home(), shipped: Self.shipped)
+        let talk = SoulTalk(store: store)
+        _ = talk.turn("be more playful", now: t0)
+        #expect(talk.turn("yes", now: t0.addingTimeInterval(Soul.pendingTTL + 1)) == nil && store.read() == Self.shipped)
+        _ = talk.turn("be more playful", now: t0)
+        talk.forget()  // a hands, Mac or App Intent turn in between
+        #expect(talk.turn("yes", now: t0.addingTimeInterval(5)) == nil && store.read() == Self.shipped)
+        _ = talk.turn("be more playful", now: t0)
+        #expect(talk.turn("yes", now: t0.addingTimeInterval(Soul.pendingTTL)) == Soul.savedReply)
+    }
+
+    /// SHOULD 9: a write that fails says it did not save, and Save, Reset and Unlock report false (as soul.py).
+    @Test func aFailedWriteSavesNothingAndSaysSo() throws {
+        let blocker = Self.home().appendingPathComponent("a-file")
+        try Data("x".utf8).write(to: blocker)
+        let store = SoulStore(home: blocker.appendingPathComponent("soul"), shipped: Self.shipped)  // its folder cannot exist
+        let talk = SoulTalk(store: store)
+        #expect(talk.turn("be more playful")?.hasPrefix("I could change my soul") == true)
+        #expect(talk.turn("yes") == Soul.notSavedReply && store.read() == Self.shipped && store.versions().isEmpty)
+        #expect(!store.save(store.propose(Self.shipped + "\n- Be kind.")!) && !store.reset())
+        #expect(!store.unlock("- LOCKED: x"))
+    }
+
+    /// SHOULD 11 (iPhone half): Delete All leaves no soul file, version or half-written file behind.
+    @Test func wipeLeavesNoFiles() throws {
+        let home = Self.home()
+        let store = SoulStore(home: home, shipped: Self.shipped)
+        #expect(store.save(store.propose(Self.shipped + "\n- Be kind.")!))
+        try Data("x".utf8).write(to: home.appendingPathComponent("SOUL.md.tmp"))
+        store.wipe()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: home.path).isEmpty)
+    }
+
+    /// SHOULD 7: her age is read from the shipped persona, never from SOUL.md.
+    @Test func herCanonIsReadFromTheShippedPersona() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("amika-brain/amika_brain/persona")
+        let persona = try BrainPersona(folder: folder, userName: "Sam", character: "You are twelve years old.")
+        #expect(persona.shipped == (try String(contentsOf: folder.appendingPathComponent("persona.md"), encoding: .utf8)).pyStrip())
+        #expect(BrainCanonCare.canon(persona.shipped) == BrainCanonCare.canon(try BrainPersona(folder: folder, userName: "Sam").character))
     }
 
     /// The Mac app's client to her brain's /soul and /agent routes (soul_routes.py): paths, bodies, no Origin, and

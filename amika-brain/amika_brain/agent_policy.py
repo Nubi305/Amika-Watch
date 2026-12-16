@@ -45,6 +45,13 @@ TOOLS: tuple[tuple[str, str, str], ...] = (
     ("compose", ON, "Messages and calls you send yourself"),
 )
 DEFAULTS = {tool: default for tool, default, _ in TOOLS}
+# Where each tool is enforced in code, and so shown in that app's Settings (the lead's review: every switch shown is
+# enforced, or not shown). "mac": the Bridge's call sites (amika-watch-bridge bridge/agent_gate.py ENFORCED_MAC);
+# "phone": the iPhone's hands (AmikaCore AgentHands.swift). A tool in neither is kept in AGENT.md and not shown.
+ENFORCED = {
+    "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs"),
+    "phone": ("reminders", "alarms", "timers", "calendar.read"),
+}
 LABELS = {tool: label for tool, _, label in TOOLS}
 
 HEADER = ("# What Amika may do\n"
@@ -131,6 +138,11 @@ class AgentPolicy:
 
     def text(self) -> str:
         return render(self.settings)
+
+    def reset(self) -> None:
+        """Delete All: every tool back to what ships (DEFAULTS, today's behaviour), written to AGENT.md."""
+        self.settings = dict(DEFAULTS)
+        self.write()
 
     def write(self) -> None:
         if self.path is None:

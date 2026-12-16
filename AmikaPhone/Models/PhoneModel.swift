@@ -1964,10 +1964,17 @@ extension PhoneModel {
                                       careShown: verdict?.showsCard == true, herMindReady: herReady, herTurnReady: herMind.turn != nil)
         let careFirst = route.careFirst
         let awayLine = route.line
-        guard route.path != .mac else { return false }
         // SOUL.md by talking (PhoneSoul, docs/briefs/soul.md): only their own words (`heard`) propose a change; their
-        // next closed yes or the Save card saves it. A flagged turn is crisis care's and never edits her soul.
-        if handsLine == nil, let answer = PhoneSoul.talk?.turn(heard, flagged: verdict?.kind == "crisis") {
+        // next closed yes or the Save card saves it. A flagged turn is crisis care's and never edits her soul. An App
+        // Intent turn (Shortcuts, Siri: not spoken or typed by them here) never proposes or saves, and any turn the soul
+        // talk does not take (hands, the Mac) drops a waiting proposal (the lead's review).
+        let fromIntent = intentTurns.index(forKey: id) != nil
+        if handsLine != nil || route.path == .mac || fromIntent {
+            PhoneSoul.talk?.forget()
+            soulProposal = nil
+        }
+        guard route.path != .mac else { return false }
+        if handsLine == nil, !fromIntent, let answer = PhoneSoul.talk?.turn(heard, flagged: verdict?.kind == "crisis") {
             brain.untimed(id)
             soulProposal = PhoneSoul.talk?.pending
             if answer == Soul.savedReply { herMind.soulChanged() }

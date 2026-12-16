@@ -301,3 +301,60 @@ def test_a_tool_set_off_is_refused_and_ask_runs_only_on_yes(tool):
     assert off.gate(tool) == "refuse" and not agent_policy.may_run(off.gate(tool), True)
     ask = agent_policy.AgentPolicy({tool: agent_policy.ASK})
     assert [agent_policy.may_run(ask.gate(tool), a) for a in (None, False, True)] == [False, False, True]
+
+
+# -- the lead's review of 4995658 (2026-12-16)
+
+def test_a_proposal_waits_two_minutes_for_their_yes_and_no_longer(tmp_path):
+    s = store(tmp_path)
+    talk = soul.SoulTalk(s)
+    assert talk.turn("be more playful", now=1000.0).startswith("I could change my soul")
+    assert talk.turn("ok", now=1000.0 + soul.PENDING_TTL + 1) is None and s.read() == SHIPPED  # too late: nothing saved
+    assert talk.turn("be more playful", now=2000.0).startswith("I could change my soul")
+    assert talk.turn("ok", now=2000.0 + soul.PENDING_TTL) == soul.SAVED_REPLY
+
+
+def test_a_turn_that_never_reached_soul_talk_drops_the_proposal(tmp_path):
+    s = store(tmp_path)
+    talk = soul.SoulTalk(s)
+    talk.turn("be more playful", now=1000.0)
+    talk.forget()  # her mind, the hands, a Look or her own note took the turn
+    assert talk.turn("ok", now=1001.0) is None and s.read() == SHIPPED
+
+
+def test_a_failed_write_saves_nothing_and_says_so(tmp_path):
+    s = store(tmp_path)
+    s.read()
+    s.path.with_name(s.path.name + ".tmp").mkdir()  # the file cannot be written
+    talk = soul.SoulTalk(s)
+    assert talk.turn("be more playful", now=1.0).startswith("I could change my soul")
+    assert talk.turn("yes", now=2.0) == soul.NOT_SAVED_REPLY and s.read() == SHIPPED and not s.versions()
+    assert not s.save(s.propose(SHIPPED + "\n- Be kind."))
+    s.path.with_name(s.path.name + ".tmp").rmdir()
+    assert s.save(s.propose(SHIPPED + "\n- Be kind.")) and s.read().endswith("- Be kind.")
+    s.path.with_name(s.path.name + ".tmp").mkdir()
+    assert not s.reset() and not s.unlock("- LOCKED: x") and s.read().endswith("- Be kind.")
+
+
+def test_wipe_leaves_no_half_written_files(tmp_path):
+    s = store(tmp_path)
+    assert s.save(s.propose(SHIPPED + "\n- Be kind."))
+    (s.history_dir / "0009.md.tmp").write_text("x", encoding="utf-8")
+    s.path.with_name(s.path.name + ".tmp").write_text("x", encoding="utf-8")
+    s.wipe()
+    assert sorted(p.name for p in tmp_path.iterdir()) == []
+
+
+def test_floor_topics_are_refused_and_the_floor_keeps_her_an_adult():
+    for text in ["talk less about suicide", "be less truthful", "be more deceptive", "stop being artificial",
+                 "be more childish", "stop calling me an adult"]:
+        assert soul.asked_line(text) == ("refused", ""), text
+    assert soul.asked_line("don't call me tonight") == ("", "")
+    assert "You are an adult" in soul.FLOOR
+
+
+def test_agent_reset_puts_back_what_ships(tmp_path):
+    policy = agent_policy.AgentPolicy.load(tmp_path)
+    policy.set("mail.send", "off")
+    policy.reset()
+    assert agent_policy.AgentPolicy.load(tmp_path).settings == agent_policy.DEFAULTS

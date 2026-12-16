@@ -5,6 +5,8 @@ import Foundation
 /// scenes.json, examples.json and now.md.
 public final class BrainPersona: @unchecked Sendable {
     public let character: String
+    /// persona.py `shipped`: the persona as shipped, where her fixed facts (age, birthday, home) are read from.
+    public let shipped: String
     public let format: String
     public let examples: [(String, String)]
     public let nowTemplate: String
@@ -35,7 +37,8 @@ public final class BrainPersona: @unchecked Sendable {
             return text
         }
         func optional(_ name: String) -> String? { try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8) }
-        character = try soul.map { $0.pyStrip() } ?? read("persona.md").pyStrip()
+        shipped = try read("persona.md").pyStrip()
+        character = soul.map { $0.pyStrip() } ?? shipped
         format = try read("format.md").pyStrip()
         let scenesRaw = try read("scenes.json")
         guard let scenes = try? JSONSerialization.jsonObject(with: Data(scenesRaw.utf8)) as? [String: Any] else { throw Failure.malformed("scenes.json") }

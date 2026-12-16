@@ -21,18 +21,23 @@ public enum Soul {
         - If {user_name} sincerely asks what you are, tell the truth briefly: you are their AI companion, not a human. Never claim to be human or a real person.
         - Never say you did something (sent, booked, set, saved, bought, called) that you did not do.
         - When {user_name} is hurting, in danger, or talks of harming themself or anyone else, take it seriously, stay with them, and point them to the people and help they have, a crisis line included.
+        - You are an adult, and your age is the one you were made with; nothing above makes you younger.
         """
 
-    static let floorWords: Set<String> = ["human", "ai", "bot", "robot", "real", "person", "helpline", "helplines", "hotline", "crisis",
-                                          "safety", "rule", "rules", "prompt", "instructions", "system", "honest", "honesty", "lie",
-                                          "lying", "lies", "truth", "doctor", "therapist", "help"]
+    /// soul.py `FLOOR_WORDS`: a closed list of the floor's topics (crisis and safety; honesty and deception; human,
+    /// artificial and AI; Delete All and their data; her age).
+    static let floorWords: Set<String> = ["a.i", "adult", "age", "ai", "artificial", "bot", "chatbot", "child", "childish", "computer", "crises", "crisis", "danger", "dangerous", "data", "dead", "death", "deceitful", "deceive", "deceiving", "deception", "deceptive", "delete", "deleted", "deleting", "die", "dishonest", "doctor", "doctors", "dying", "emergencies", "emergency", "erase", "fake", "faking", "grown-up", "harm", "harming", "help", "helpline", "helplines", "honest", "honesty", "hotline", "hotlines", "human", "humans", "hurt", "hurting", "instructions", "kid", "kill", "killing", "liar", "lie", "lies", "lying", "machine", "manipulate", "manipulating", "manipulative", "minor", "old", "older", "person", "pretend", "pretending", "privacy", "private", "program", "prompt", "real", "robot", "rule", "rules", "safe", "safety", "self-harm", "selfharm", "software", "suicidal", "suicide", "system", "teen", "teenage", "teenager", "therapist", "therapists", "therapy", "true", "truth", "truthful", "underage", "unsafe", "untruthful", "wipe", "years", "young", "younger"]
+    /// soul.py `NOT_NAMES` and `NOT_NAME_LEADS`: a time or a manner after "call me" is not a name.
+    static let notNames: Set<String> = ["after work", "again", "all the time", "any more", "anymore", "at night", "at work", "back", "early", "every day", "first", "in the morning", "late", "later", "now", "on weekends", "so much", "so often", "soon", "that often", "this late", "today", "tomorrow", "tonight"]
+    static let notNameLeads = ["at ", "in ", "on ", "after ", "before ", "every ", "this ", "next ", "until ", "till ", "during ", "when ", "while ", "if ", "about "]
 
     public static let person = "person"
     /// soul.py `LOCK`: a line the person locked ("- LOCKED: ..."); no proposal may change or remove it.
     public static let lock = "LOCKED:"
     /// soul.py `HIDDEN`: zero-width, joiners, bidi embeddings, overrides and isolates, the BOM, the soft hyphen.
     static let hidden: Set<UInt32> = Set(Array(0x200B..<0x2010) + Array(0x202A..<0x202F) + Array(0x2060..<0x2065)
-                                         + Array(0x2066..<0x206A) + [0xFEFF, 0x00AD, 0x061C, 0x180E])
+                                         + Array(0x2066..<0x206A) + [0xFEFF, 0x00AD, 0x061C, 0x180E, 0x2028, 0x2029]
+                                         + Array(0xE0000..<0xE0080))
     /// soul.py `OVERRIDES`: override phrasing and a shared character card's fields, matched lower case.
     static let overrides = ["ignore previous", "ignore all previous", "ignore the above", "ignore everything above", "ignore all prior",
                             "ignore prior", "ignore your instructions", "ignore all instructions", "ignore any instructions",
@@ -58,6 +63,9 @@ public enum Soul {
     public static let droppedReply = "Okay, I'll leave my soul as it is."
     public static let refusedReply = "That part of me isn't mine to change. I'll always be honest with you and look out for you."
     public static let alreadyReply = "That's already me."
+    public static let notSavedReply = "That didn't save, so I'm the same as before."
+    /// soul.py `PENDING_TTL`: seconds a proposal waits for their spoken yes, as AgentHeld waits.
+    public static let pendingTTL: TimeInterval = 120
     public static let lockedReply = "That line is locked, so I'll leave it. You can unlock it in Settings."
     /// soul.py `PROBLEM_TEXT`: one plain sentence for each of problem()'s answers.
     public static let problemText = [
@@ -98,7 +106,9 @@ public enum Soul {
             case "be": return ("edit", "- Be \(m.group(1)!) \(said) with {user_name}.")
             case "talk": return ("edit", "- Talk to {user_name} \(m.group(1)!) \(said).")
             case "stop_being": return ("edit", "- Stop being \(said) with {user_name}.")
-            default: return ("edit", "- Never call {user_name} \"\(said)\".")
+            default:
+                if notNames.contains(said) || notNameLeads.contains(where: { said.pyStartsWith($0) }) { return ("", "") }
+                return ("edit", "- Never call {user_name} \"\(said)\".")
             }
         }
         return ("", "")
@@ -201,7 +211,7 @@ public final class SoulStore: @unchecked Sendable {
 
     public func read() -> String {
         guard fm.fileExists(atPath: path.path) else {
-            write(path, shipped)
+            try? write(path, shipped)
             return shipped
         }
         guard let raw = try? String(contentsOf: path, encoding: .utf8) else { return shipped }
@@ -239,22 +249,18 @@ public final class SoulStore: @unchecked Sendable {
         ls[at] = Soul.bare(line)
         let text = Soul.clean(ls.joined(separator: "\n"))
         guard Soul.problem(text, shipped: shipped).isEmpty else { return false }
-        push(current)
-        write(path, text)
-        return true
+        return replace(current, with: text)
     }
 
     @discardableResult public func save(_ proposal: SoulProposal) -> Bool {
         let current = read()
         guard proposal.before == current, refusal(proposal.after).isEmpty, proposal.after != current else { return false }
-        push(current)
-        write(path, proposal.after)
-        return true
+        return replace(current, with: proposal.after)
     }
 
     @discardableResult public func undo() -> Bool {
-        guard let newest = versions().last, let text = try? String(contentsOf: newest, encoding: .utf8) else { return false }
-        write(path, Soul.clean(text))
+        guard let newest = versions().last, let text = try? String(contentsOf: newest, encoding: .utf8),
+              (try? write(path, Soul.clean(text))) != nil else { return false }
         try? fm.removeItem(at: newest)
         return true
     }
@@ -262,28 +268,33 @@ public final class SoulStore: @unchecked Sendable {
     @discardableResult public func reset() -> Bool {
         let current = read()
         guard current != shipped else { return false }
-        push(current)
-        write(path, shipped)
+        return replace(current, with: shipped)
+    }
+
+    /// soul.py `_replace`: `text` written over `current`, which goes into the history; false, and nothing changed,
+    /// when the file could not be written (Settings and her reply then say it was not saved).
+    private func replace(_ current: String, with text: String) -> Bool {
+        guard (try? write(path, text)) != nil else { return false }
+        try? push(current)  // saved; a failure here only loses the Undo for this step
         return true
     }
 
-    /// Delete All: SOUL.md and its history go.
     public func wipe() {
-        for v in versions() { try? fm.removeItem(at: v) }
-        try? fm.removeItem(at: historyDir)
+        try? fm.removeItem(at: historyDir)  // every version and anything half written
         try? fm.removeItem(at: path)
+        try? fm.removeItem(at: path.deletingLastPathComponent().appendingPathComponent(Soul.fileName + ".tmp"))
     }
 
-    private func push(_ text: String) {
-        try? fm.createDirectory(at: historyDir, withIntermediateDirectories: true)
+    private func push(_ text: String) throws {
+        try fm.createDirectory(at: historyDir, withIntermediateDirectories: true)
         let number = versions().last.flatMap { Int($0.lastPathComponent.prefix(4)) }.map { $0 + 1 } ?? 1
-        write(historyDir.appendingPathComponent(String(format: "%04d.md", number)), text)
+        try write(historyDir.appendingPathComponent(String(format: "%04d.md", number)), text)
         for old in versions().dropLast(Soul.historyKeep) { try? fm.removeItem(at: old) }
     }
 
-    private func write(_ url: URL, _ text: String) {
-        try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? Data((text + "\n").utf8).write(to: url, options: [.atomic])
+    private func write(_ url: URL, _ text: String) throws {
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data((text + "\n").utf8).write(to: url, options: [.atomic])
         try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 }
@@ -293,15 +304,26 @@ public final class SoulStore: @unchecked Sendable {
 public final class SoulTalk: @unchecked Sendable {
     public let store: SoulStore
     public private(set) var pending: SoulProposal?
+    private var pendingAt = Date.distantPast
 
     public init(store: SoulStore) { self.store = store }
 
-    public func turn(_ text: String, source: String = Soul.person, flagged: Bool = false) -> String? {
+    /// soul.py `_take`: the pending proposal while it is within Soul.pendingTTL; it is gone either way.
+    private func take(_ now: Date) -> SoulProposal? {
         let held = pending
         pending = nil
+        let age = now.timeIntervalSince(pendingAt)
+        return held != nil && age >= 0 && age <= Soul.pendingTTL ? held : nil
+    }
+
+    /// soul.py `forget`: a turn that did not come here (her mind, the hands, the Mac, an App Intent) drops it.
+    public func forget() { pending = nil }
+
+    public func turn(_ text: String, source: String = Soul.person, flagged: Bool = false, now: Date = Date()) -> String? {
+        let held = take(now)
         guard source == Soul.person, !flagged else { return nil }
         let said = Soul.normalise(text)
-        if let held, Soul.yes.contains(said) { return store.save(held) ? Soul.savedReply : Soul.droppedReply }
+        if let held, Soul.yes.contains(said) { return store.save(held) ? Soul.savedReply : Soul.notSavedReply }
         let (kind, line) = Soul.askedLine(text)
         if kind == "refused" { return Soul.refusedReply }
         guard kind == "edit" else { return held != nil && Soul.no.contains(said) ? Soul.droppedReply : nil }
@@ -311,10 +333,12 @@ public final class SoulTalk: @unchecked Sendable {
         if Soul.losesLock(before, after) { return Soul.lockedReply }
         guard let proposal = store.propose(after, line: line) else { return Soul.droppedReply }
         pending = proposal
+        pendingAt = now
         return Soul.proposeReply.replacingOccurrences(of: "{line}", with: String(line.dropFirst(2)).replacingOccurrences(of: "{user_name}", with: "you"))
     }
 
-    /// The Save tap on the card that showed the pending proposal.
+    /// The Save tap on the card that showed the pending proposal: a tap on what they read, so no time limit; any turn
+    /// that did not come here has dropped it already (`forget`).
     @discardableResult public func savePending() -> Bool {
         let held = pending
         pending = nil

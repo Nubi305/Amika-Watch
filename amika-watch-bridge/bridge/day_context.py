@@ -71,7 +71,7 @@ class DayContext:
     def parts(self, now: datetime) -> list[str]:
         settings = self._settings()
         parts: list[str] = []
-        allowed = lambda tool: agent_gate.gate(self.ctx.state, tool) == "run"  # AGENT.md: only "on" reaches her context
+        allowed = lambda tool: not agent_gate.blocked(self.ctx.state, tool)  # AGENT.md: only "on" reaches her context
         if settings.calendar_context_enabled and allowed("calendar.read"):
             parts += self.calendar.context_parts(now)
         if settings.weather_enabled and allowed("weather"):

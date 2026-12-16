@@ -35,6 +35,31 @@ fixture from before this branch was changed.
 Prompt size beyond the cap (shipped soul length × 1.25), and the Intel first sound. The evals were not run; with the
 shipped soul the prompt is byte-for-byte today's, which is asserted in Python and in Swift.
 
+## The lead's review of 4995658 (one fix commit)
+
+- Delete All drops a held ask-first action on both ports: the Bridge's `agent_pending`, and `AgentHeld` in
+  `PhoneHands.wipe()`. It resets SOUL.md and AGENT.md to what ships on both ports. The memory wipe runs first and does
+  not depend on the soul's. The Python wipe leaves no `.tmp` files.
+- Each Settings list shows only the tools that app enforces in code: the Mac shows 8 (`agent_policy.ENFORCED["mac"]`)
+  and the iPhone shows 4 (reminders, alarms, timers, calendar.read). `calendar.add` is enforced nowhere, so it is not
+  shown. Tests walk every shown tool on each port and assert that off blocks it. The iPhone gate uses each booking's
+  own kind, so an unknown intent cannot slip a booking through.
+- Ask first, one behaviour: where there is no turn in which to ask (the hourly digest, look, the calendar and weather
+  in the Mac's day context, home), ask first works as off. A reminder is held for their yes on both ports. The
+  iPhone's calendar read is held, and EventKit is not touched until the yes. mail.send already needs their confirmed
+  send.
+- A soul proposal waits 2 minutes and is dropped on any turn that SoulTalk does not take. App Intent turns never
+  propose or save.
+- The floor words are a closed list of topics: crisis and safety, honesty, human and AI, data and Delete All, and age.
+  Her age is read from the shipped persona on both ports, and the floor says she is an adult. "don't call me tonight"
+  is no longer read as a name.
+- The hidden-character scan adds U+E0000–E007F and U+2028/2029.
+- A write that fails says it was not saved, and both ports agree.
+- The Mac build break (an unescaped quote in `MacSoulView.swift`) is fixed. The new Swift files parse with
+  `swiftc -parse`; the Mac and iPhone apps were not built here.
+- Limit: the Mac brain does not see the Bridge's guard verdict. It gets only the phrase-backstop crisis mark. A soul
+  edit is refused on that mark and on the crisis topics in the floor words. It is not refused on the full verdict.
+
 ## Gaps
 
 - Ask first for the camera is not enforced on the iPhone.

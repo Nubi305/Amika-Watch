@@ -134,7 +134,7 @@ struct SoulScreen: View {
         guard let proposal = model.soulProposal, let store = PhoneSoul.store() else { return }
         model.soulProposal = nil
         PhoneSoul.talk?.discard()
-        note = store.save(proposal) ? "Saved." : "Her soul changed since: nothing was saved."
+        note = store.save(proposal) ? "Saved." : "Nothing was saved: her soul changed since, or it could not be written."
         PhoneHerMind.shared.soulChanged()
         load()
     }
@@ -160,7 +160,8 @@ struct AgentToolsScreen: View {
     var body: some View {
         Form {
             Section {
-                ForEach(AgentPolicy.tools, id: \.id) { tool in
+                // Only the tools the phone enforces in code (the lead's review): a switch shown is a switch obeyed.
+                ForEach(AgentPolicy.tools.filter { AgentPolicy.enforcedPhone.contains($0.id) }, id: \.id) { tool in
                     Picker(tool.label, selection: binding(tool.id)) {
                         Text("On").tag(AgentPolicy.on)
                         Text("Ask first").tag(AgentPolicy.ask)

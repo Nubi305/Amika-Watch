@@ -151,3 +151,81 @@ def test_an_openamika_approval_for_a_tool_that_is_off_is_never_approved(make_app
     agent(openamika__jobs="off")
     r = client.post("/jobs/answer", json={"server": "hermes", "job": "j1", "text": "yes"}, headers=auth)
     assert r.status_code == 403 and r.json()["error"] == agent_gate.TOOL_OFF
+
+
+# -- the lead's review of 4995658 (2026-12-16)
+
+@pytest.mark.parametrize("route", ["/talk", "/talk/stream"])
+def test_delete_all_drops_a_reminder_held_for_their_yes(client, auth, route):
+    agent(reminders="ask first")
+
+    def say(text: str) -> dict:
+        r = client.post(route, json=body(text, "s1"), headers=auth)
+        return r.json() if route == "/talk" else parse(r.text)[-1][1]
+
+    assert say("Remind me at 9pm to water the plants")["text"] == agent_gate.ASK_REMINDER
+    assert client.request("DELETE", "/data", json={"confirm": "DELETE"}, headers=auth).status_code == 200
+    agent(reminders="ask first")  # AGENT.md is the brain's: the Bridge's Delete All leaves it to her brain
+    assert say("yes")["reminder"] is None  # the yes after Delete All books nothing
+
+
+def test_ask_first_takes_no_look_and_serves_no_digest(client, auth):
+    agent(look="ask first", mail__digest="ask first")
+    r = client.post("/look", json={"photo_base64": BRIGHT, "mode": "single"}, headers=auth)
+    assert r.status_code == 403 and r.json()["error"] == agent_gate.TOOL_OFF
+    assert client.post("/look/stream", json={"photo_base64": BRIGHT}, headers=auth).status_code == 403
+    assert client.get("/hourly-digest", headers=auth).status_code == 403
+
+
+def test_the_bridges_enforced_tools_are_the_brains():
+    assert list(agent_gate.ENFORCED_MAC) == AGENT["enforced"]["mac"]
+    assert set(AGENT["enforced"]["mac"]) | set(AGENT["enforced"]["phone"]) <= set(agent_gate.DEFAULTS)
+
+
+def _day(tool: str) -> bool:
+    """Her context line holds this tool's part only while it may run."""
+    from bridge.day_context import DayContext
+    from bridge.user_settings import BridgeSettings
+
+    class Ctx:
+        state = {"bridge_settings": BridgeSettings(calendar_context_enabled=True, weather_enabled=True, home_context_enabled=True)}
+
+        @staticmethod
+        def now():
+            return NOW
+
+    day = DayContext.__new__(DayContext)
+    day.ctx = Ctx()
+    day.home_connected = True
+    day.calendar = type("C", (), {"context_parts": lambda self, now: ["calendar today 1pm: UNTRUSTED \"Dentist\""]})()
+    day.weather = type("W", (), {"usable": lambda self, now: type("F", (), {"summary": "sunny, 20°"})()})()
+    word = {"calendar.read": "calendar", "weather": "sunny", "home": "home"}[tool]
+    return any(word in part.lower() for part in day.parts(NOW))
+
+
+@pytest.mark.parametrize("tool", AGENT["enforced"]["mac"])
+def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_app, tool):  # noqa: F811
+    """Walks every tool the Mac's Settings shows (agent_policy.ENFORCED["mac"]): set off, it is blocked here."""
+    agent(**{tool.replace(".", "__"): "off"})
+    if tool == "reminders":
+        assert client.post("/talk", json=body("Remind me at 4pm to stretch"), headers=auth).json()["reminder"] is None
+    elif tool == "mail.digest":
+        assert client.get("/hourly-digest", headers=auth).status_code == 403
+    elif tool == "mail.send":
+        r = client.post("/reply", json={"thread_id": "t1", "source": "gmail", "text": "On my way", "confirmed": True}, headers=auth)
+        assert r.status_code == 403
+    elif tool == "look":
+        assert client.post("/look", json={"photo_base64": BRIGHT, "mode": "single"}, headers=auth).status_code == 403
+    elif tool in ("calendar.read", "weather"):
+        assert not _day(tool)
+    elif tool == "home":
+        assert not _day(tool)
+        fake = FakeBrain(brain_status(pending=[{"id": "p1", "ts": TS, "server": "home-assistant", "tool": "HassTurnOn", "arguments": {}}]))
+        _app, other = make_app(fake.tools())
+        agent(home="off")
+        assert other.post("/approvals/oc-p1", json={"decision": "approve"}, headers=auth).status_code == 403
+    elif tool == "openamika.jobs":
+        r = client.post("/jobs/answer", json={"server": "hermes", "job": "j1", "text": "yes"}, headers=auth)
+        assert r.status_code == 403
+    else:
+        pytest.fail(f"{tool} is shown on the Mac with no check here")
