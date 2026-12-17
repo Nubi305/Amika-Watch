@@ -67,6 +67,17 @@ conditions give the body at rest. Framings: BodyFraming.headAndShoulders (the Wa
 Home), .full (the Mac); AliveBodyTests checks her head is inside each one, and her hands where they show. Research:
 docs/research/ALIVE_BODY_2026-12.md.
 
+### Her painted full body (step 2)
+
+The person's verdict on the vector preview ("This looks like a third grader") and their approval of a painted full
+body, relayed by the lead: the full body is now a raster pack target, `phone-full` (art/MANIFEST.md "Full body"). The
+art tool frames her head to toe on a tall canvas (`alive.full_body_box`), writes `full_body` (head top, waist, feet)
+and can cut a swaying `skirt` group. AmikaCore: `AliveManifest.fullBody`, `torsoStretch` (a quarter of the breath,
+above the waist), `neckRise` from the waist, `placement(for:frame:)` (the skirt turns with `BodyPose.skirtSwing`),
+`PhoneHomeLayout.fullBodyFrame` (inside the screen at every iPhone size). The apps: `AliveArtLibrary.fullBody`,
+`AliveComposite` draws the body in two halves meeting at the waist, `AliveBodyView` shows the pack when it is there.
+Arms do not move yet (they need pre-rendered clips).
+
 ### Her own art on the full body (decision D-2701)
 
 The person's verdict on the step-1 preview: the drawn body is not her. Her likeness comes only from the private art

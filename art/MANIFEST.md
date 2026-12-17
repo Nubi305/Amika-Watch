@@ -203,6 +203,33 @@ without it fails to decode there and she falls back to the bundled art or the dr
 }
 ```
 
+## Full body (optional): her whole body, head to toe
+
+Alive-body step 2 (`docs/briefs/alive-body.md`): her painted full body, made privately (D-009), on the iPhone and the
+Mac. The Watch keeps its head-and-shoulders targets.
+
+- Target `phone-full`: the canvas is 1080 px wide and as tall as her figure's proportions make it (art/alive.py
+  `full_body_box`: her opaque box with 6 % of her height above her hair, 2.5 % below her feet, room at the sides).
+  Not square; `source_box` records where it lies in the source picture (`alive.py group` reads it).
+- `full_body` (required for `phone-full`, canvas px): `head_top_y` (the top of her hair, above 0, so her head is
+  never cut off), `waist_y` (breathing stretches her above it, by a quarter of the bust's breath) and `feet_y`.
+- Layers (eyes, mouth, brows, blush) and groups as for a bust (head, hair_band_1..6, back and front hair, body).
+- Group `skirt` (optional, right after `body`; cut with `alive.py group --skirt-mask`): `follow` 0, `sway_deg` (0 to 6,
+  default 3: its turn at the body's full skirt swing) and `sway_pivot` (canvas px, its waistband; default the top
+  centre of its picture). The runtime turns it with BodyLife's skirt spring, which her weight shifts swing.
+
+```text
+"canvas": {"width": 1080, "height": 2600}, "target": "phone-full",
+"full_body": {"head_top_y": 150, "waist_y": 1100, "feet_y": 2530},
+"source_box": {"x": 40, "y": 10, "width": 760, "height": 1830},
+"groups": [{"name": "body", ...}, {"name": "skirt", "file": "skirt.png", "x": 300, "y": 1100, "width": 480,
+            "height": 500, "follow": 0, "sway_deg": 3, "sway_pivot": {"x": 540, "y": 1100}}, ...]
+```
+
+Make one: the full-body stand-in `python art/standin.py --full-body` (or her private picture), then
+`python art/layers.py --image ... --targets phone-full`, then `python art/alive.py group <set> --face ... --portrait ...
+[--skirt-mask ...] [--hair-mask ... --hair-bands 4]`.
+
 ## Body (optional): her whole body, moved on joints
 
 Decision D-2701 (`docs/briefs/alive-body.md`): her real likeness comes from this pack, made privately from the

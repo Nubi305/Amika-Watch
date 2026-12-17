@@ -72,7 +72,7 @@ struct HomeStage: View {
                 .accessibilitySortPriority(PhoneHomeOrder.header.priority)
             }
 
-            HomeFace(model: model, size: face)
+            HomeFace(model: model, size: face, windowWidth: width)
                 .frame(width: width, height: face)
                 .background { HomeGlow(size: face) }
                 .overlay(alignment: .topTrailing) {
@@ -101,11 +101,13 @@ struct HomeStage: View {
 private struct HomeFace: View {
     let model: PhoneModel
     let size: CGFloat
+    /// The screen's width: her whole body is never drawn past it (PhoneHomeLayout.fullBodyFrame).
+    let windowWidth: CGFloat
 
     var body: some View {
         let talk = model.wiring.talk
         let canHold = talk.startsOnHold && !model.listening.phoneEnabled
-        HomeAvatar(state: model.petState, size: size, client: { try? model.client() })
+        HomeAvatar(state: model.petState, size: size, windowWidth: windowWidth, client: { try? model.client() })
             .contentShape(Rectangle())
             .onLongPressGesture(minimumDuration: 0.35) {
                 guard canHold else { return }

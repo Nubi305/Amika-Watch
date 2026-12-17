@@ -21,7 +21,7 @@ struct MacFace: View {
         if fullBody {
             // BodyFraming.full leaves room above her head for every move (AliveBodyTests), so she fills the box.
             AliveBodyView(state: state, framing: .full, height: size)
-                .frame(width: size, height: size)
+                .frame(width: size, height: size, alignment: .top)
         } else {
             AmikaAvatar(state: state, size: size * Self.fill)
                 .frame(width: size, height: size, alignment: .bottom)

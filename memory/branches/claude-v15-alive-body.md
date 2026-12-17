@@ -64,3 +64,9 @@ art/test_groups.py::test_every_manifest_md_example_is_valid (unverified) parses 
 In BodyRigTests.swift a closure with explicit arguments used `$0` and failed with `error: anonymous closure arguments cannot be used inside a closure that has explicit arguments; did you mean 'p'?` (BodyRigTests.swift:175). Name the parameter instead ({ f in ... } (unverified)).
 
 <!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L889 tool","f14b39fe:L899 agent"],"by":["claude-code"]} -->
+
+## D-2703 Alive-body step 2: painted full body as raster target phone-full; vector body only the fallback
+Full body is a raster pack target 'phone-full' (art/alive.py FULL_TARGETS, not in TARGETS): 1080 wide, height from the figure (full_body_box, 6% above hair), full_body {head_top_y, waist_y, feet_y}, source_box, optional skirt group (follow 0, sway_deg <=6, sway_pivot). AmikaCore: AliveManifest.fullBody, torsoStretch (0.25 of breath above waist), neckRise from waist, placement(for:frame:) (skirt follows BodyPose.skirtSwing/10), PhoneHomeLayout.fullBodyFrame. Apps: AliveArtLibrary.fullBody (strict load, never a bust fallback), AliveComposite torso in two halves at the waist, AliveBodyView shows the pack else the vector body; switch turns on once when such a pack is installed. Arms out of scope (need clips). The joint rig of D-2702 stays as an unused alternative.
+Why: The person called the vector preview 'a third grader' and approved a painted full body (relayed by the lead, 2026-12-17)
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

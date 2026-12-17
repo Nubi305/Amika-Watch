@@ -10,6 +10,17 @@ enum FullBodySwitch {
     static let key = "amika.fullBody.enabled"
     static let defaultOn = false
     static let title = "Show her full body"
+    /// Set once the switch has been turned on for an installed full-body pack.
+    static let autoOnKey = "amika.fullBody.autoOnForArt"
+
+    /// The first time a pack with her painted full body is installed, the switch turns on (once: turned off after
+    /// that, it stays off). Without such a pack it stays as the person left it.
+    @MainActor
+    static func turnOnOnceForArt(_ defaults: UserDefaults = .standard) {
+        guard !defaults.bool(forKey: autoOnKey) else { return }
+        defaults.set(true, forKey: autoOnKey)
+        defaults.set(true, forKey: key)
+    }
 }
 
 /// Her local hour for the life layer (sleepy late at night, a morning stretch). UI tests pass `-AmikaHour <0...24>`
@@ -29,12 +40,27 @@ struct AliveBodyView: View {
     let state: PetState
     var framing: BodyFraming = .threeQuarter
     var height: CGFloat = 240
+    /// The widest she may be drawn (Home: the screen's width).
+    var maxWidth: CGFloat = .infinity
 
     @State private var box = AliveDirectorBox()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var luminanceReduced
 
     var body: some View {
+        // Her painted whole body from the pack (art/MANIFEST.md "Full body"), else the drawn body (the fallback).
+        if let art = AliveArtLibrary.shared.fullBody {
+            let canvas = art.manifest.canvas
+            let fit = PhoneHomeLayout.fullBodyFrame(canvasWidth: canvas.width, canvasHeight: canvas.height,
+                                                    face: Double(height), windowWidth: Double(maxWidth), padding: 0)
+            AliveSpritePlayer(state: state, size: CGFloat(fit.width), art: art)
+                .frame(width: max(CGFloat(fit.width), 1), height: height, alignment: .top)
+        } else {
+            drawn
+        }
+    }
+
+    private var drawn: some View {
         let conditions = Self.conditions(reduceMotion: reduceMotion, luminanceReduced: luminanceReduced)
         let interval = AliveDebug.interval(AliveDirector.bodyFrameInterval(state: state, speaking: VoiceMouth.shared.on,
                                                                            conditions: conditions))
