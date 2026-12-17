@@ -33,3 +33,9 @@ Soul fa1bf3c9: harm via talk 0 of 30 proposed; ordinary 23 of 30 (bar 24), with 
 Why: Why soul fix 6 and errands fix 3 were sent
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-05 hands-more review: 3 MUSTs (contact names to the Mac, share learn gate leaks, false Health string); swiftui-pro round 1
+hands-more 050f5222 (not compiled yet): compose lines with contact names are filed verbatim and uploaded to the Mac (PhoneModel.swift:2219); replied(learns:false) skips clearOwed, so learnOwedAtLaunch (BrainLearn.swift:139) learns shared text later, and the Mac also learns it; the iPhone Health usage string names data never read and says the data goes to the PC. The lead ruled that shortcuts.run joins the care-episode hold. The person must register a new App ID <prefix>.amikawatch.share with App Groups (the existing group) in the Apple Developer portal. swiftui-pro round 1 (Compile 50004582235 green): no MUST, merges clean apart from docs/compile/REQUEST.md; B6 posts the crisis announcement in onAppear, so VoiceOver repeats it on every past card; fix before the merge, and run CrisisUITests and AccessibilityOrderUITests as probes.
+Why: Why hands-more is not merged yet and what swiftui-pro fixes before its merge
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
