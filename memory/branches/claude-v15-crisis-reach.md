@@ -887,3 +887,14 @@ test_recall_through_the_bridge_is_recall_in_her_brain (amika-brain/tests/test_ph
 Why: Lead's request 2026-12-17: measure, report, don't ship
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-23653 test_phone_turns_bridge: a second turn before the recall check, per the lead's OK
+Decision: applied the lead's proposed patch to amika-brain/tests/test_phone_turns_bridge.py: a second turn before the recall check, with expected turns 2, facts 2, mind.calls 2. Pushed in 9375c9d0 and kept in 9c4a051f.
+Why: test_recall_through_the_bridge_is_recall_in_her_brain still failed after merging the lead's 7588bd66 ("1 failed, 2 passed"), and the lead approved the patch because the learning hold needs the second turn. The test's intent is unchanged; only its expectations follow the hold.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14598 tool","169e526f:L14603 agent","169e526f:L14604 agent","169e526f:L14605 tool"],"by":["claude-code"]} -->
+
+## F-tools-23606 send_message to the lead is refused from a cloud session
+Tried: mcp__claude-code-remote__send_message to session @parent with the crisis-reach report. Error: `non-retryable (elevated_session_untrusted_device)`: a message from a cloud session into one that has or had one of its owner's computers attached is allowed only for a session that may reach its owner's other sessions. Nothing was sent. Worked instead: wrote the report to /tmp/claude-0/s/578307323653/scratchpad/to_lead_carry.md and asked the user to forward it.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14690 tool","169e526f:L14695 agent","169e526f:L14702 agent"],"by":["claude-code"]} -->
