@@ -271,7 +271,7 @@ import Testing
         // And the mirror's own, from the same functions.
         let mirror = try Self.source("AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift")
         for call in ["slot.began()", "after.began()", "after.reply(to: text, clock: clock)",
-                     "after.after(reply, booked: booked, cancelled: cancelled, now: now)", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))", "TurnAnswerer.decide(",
+                     "after.after(reply, booked: booked, cancelled: cancelled, now: now)", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t), policy: policy)", "TurnAnswerer.decide(",
                      "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway)",
                      "Hands.reply(to: said, intent: intent", "among: among)",
                      "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }",

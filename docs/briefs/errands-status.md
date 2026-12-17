@@ -98,3 +98,15 @@ The re-review found the care hold was the wrong signal. On a typed turn the door
   - `MacNeed.of(policy:)` keeps AGENT.md on the Mac route.
   They are still on the branch.
 - **Not measured:** the app's real timing on an iPhone or Watch (only the order is read from source and replayed in core), and Compile of `PhoneHands.swift` (Linux parses it only).
+
+## The lead's re-review of 5cc53ee (the same race, one turn later)
+
+The re-review confirmed these are fixed: a clear verdict within 2 hours no longer ends the episode; a held lookup no longer re-flags; and SHOULDs 2–5. New MUST: a clear typed turn cancels the pending check-in and lifts the hold *before* its own hands read the episode. So the turn that answers or cancels the check-in was looked up (repro: flag at t0, check-in at t0+10 h, "where's the nearest bridge" at t0+3 h).
+
+- **Fix:** every turn the door opens is begun for the episode right after `reports.begin` and before its screen: `SpeaksFirstPhone.turnBegins(id)` → `SpeaksFirstBook.turnBegins`, with 3 call sites (iPhone typed and spoken, Watch typed, Watch spoken). The hands hold by `SpeaksFirstBook.careEpisode(turn:at:)`, which is the episode as the turn began **or** as it is now. A turn's own verdict never ends the episode for its own lookups; only a later turn finds it ended. The newest 64 turn starts are kept, in memory.
+- **Tests, through the real order** (`HandsMeansCareTests`): each turn is begun, then the door is told (clear or unknown) and the hands read, in the app's order. Typed, Watch typed, spoken with the clear first and spoken with the clear late all ran.
+  - **Results:** the reviewer's repro is held on every path, and the next turn is looked up. The turn that answers a rung check-in is held, and the turn after it is looked up.
+  - **App order:** read from source. All 3 `reports.begin` sites are followed by `turnBegins`, ahead of `screenFirst`.
+- **RouteMirror:** `MacNeed.of` gets the policy, as PhoneBrain passes it (`RouteMirror.policy`, defaults unless set).
+- **Facts harm screen:** unchanged, as the re-review said.
+- **Not measured:** real timing on an iPhone or Watch, and Compile of the app files (Linux parses them only).

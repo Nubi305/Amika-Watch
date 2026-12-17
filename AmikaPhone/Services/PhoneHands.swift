@@ -97,10 +97,11 @@ final class PhoneHands {
             return AgentHands.askLine
         }
         let lists = PhoneMemoryLists.snapshot()  // errands step 2: their lists, from her memory store (PhoneLists.swift)
-        // The lead's re-review of MUST 1: during a care episode every place and fact lookup is held. Read here, when the
-        // hands act: the door's clear verdict for this turn may already be in (a typed turn awaits it), and it lifts
-        // the care hold but never the episode (SpeaksFirstLedger.careEpisode).
-        let careEpisode = SpeaksFirstPhone.book.ledger.careEpisode(at: Date())
+        // The lead's re-reviews of MUST 1: during a care episode every place and fact lookup is held, by the episode as
+        // this turn found it when it began (SpeaksFirstPhone.turnBegins, before its screen) or as it is now. This turn's
+        // own clear verdict (a typed turn awaits it) lifts the hold and cancels a pending check-in; it never ends the
+        // episode for this turn's lookups, only for a later turn's (SpeaksFirstBook.careEpisode(turn:at:)).
+        let careEpisode = SpeaksFirstPhone.book.careEpisode(turn: turnId, at: Date())
         func decide() -> HandsReply? {
             if let waited { return care == nil ? waited : nil }  // flagged: nothing is undone or confirmed (D-138)
             guard let (intent, said, among) = read else { return nil }
