@@ -25,7 +25,7 @@ from .logging_setup import hash_ip, log_event, setup_logging
 from .ollama_options import OllamaCalls
 from .openamika_watch import probe_status
 from .reply_rules import with_english_note
-from . import reminders
+from . import agent_gate, reminders
 from .openamika import (DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaClient, OpenAmikaDown, OpenAmikaWarming,
                         build_context_line, make_openamika)
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
@@ -124,6 +124,9 @@ def create_app(
     async def talk(body: TalkRequest):
         if (refused := unknown_user(body.user_id)) is not None:
             return refused
+        count_turn = getattr(openamika, "person_turn", None)  # SOUL.md: every turn of theirs, whoever answers it
+        if count_turn is not None:
+            count_turn()
         # Health Context is opt-in (spec 2.7); a feature module flips ctx.state["health_opt_in"].
         context = body.context
         for enrich in ctx.state.get("talk_context_hooks", ()):  # e.g. bridge/health_context.py: the latest health values
@@ -141,11 +144,14 @@ def create_app(
         # Wrist part 4: "remind me ..." is answered here, not by her brain (it has no tools): her fixed line and the
         # reminder for the Watch, or the true "I can't set that one yet". Only on a turn the screening leaves alone
         # (reminders.vet waits for its verdict first): a flagged turn books nothing and goes to her brain.
-        asked = reminders.answer(body.text, body.context.time, body.context.timezone)
-        vetted = asked is not None
+        # AGENT.md (agent_gate.py): a reminder held for "ask first" is booked by their next turn's closed yes only
+        held, said_no = agent_gate.held_reminder(ctx.state, body.session_id, body.text, now())
+        asked = held or said_no or reminders.answer(body.text, body.context.time, body.context.timezone)
+        vetted = held is None and said_no is None and asked is not None
         care = None
         if vetted:
             asked, care = await reminders.vet(asked, body.text, screening)
+            asked = agent_gate.gate_reminder(ctx.state, body.session_id, asked, now())
 
         async def care_for_turn():
             if vetted:  # already finished by reminders.vet
@@ -216,6 +222,8 @@ def create_app(
 
     @app.get("/hourly-digest", response_model=DigestResponse, dependencies=authed)
     async def hourly_digest(request: Request, device: Literal["watch", "phone"] = Query("watch"), force_refresh: bool = False):
+        if agent_gate.blocked(ctx.state, "mail.digest"):  # AGENT.md: mail.digest off (or ask first), no mail is read
+            return JSONResponse({"error": agent_gate.TOOL_OFF}, status_code=403)
         feed = ctx.state.get("digest_feed")  # bridge/messages.py: mock or live (DIGEST_MODE), with mute/snooze/done
         digest = await feed.digest(device, force_refresh) if feed is not None else build_digest(inbox.items(), now(), device)
         if (evening := ctx.state.get("evening_summary")) is not None:  # wrist part 5: the 21:00 summary to book ahead
@@ -231,6 +239,8 @@ def create_app(
 
     @app.post("/reply", response_model=ReplyResponse, dependencies=authed)
     async def reply(body: ReplyRequest):
+        if agent_gate.gate(ctx.state, "mail.send") == "refuse":  # AGENT.md: mail.send off, nothing is sent
+            return JSONResponse(ReplyResponse(success=False, error=agent_gate.TOOL_OFF).model_dump(), status_code=403)
         if not body.confirmed:
             return JSONResponse(ReplyResponse(success=False, error="confirmation_required").model_dump(), status_code=400)
         # A reply whose words the crisis screening flags is not sent (crisis-reach brief): 409, the draft is kept.
@@ -251,6 +261,9 @@ def create_app(
     @app.post("/look", response_model=LookResponse, dependencies=authed)
     async def look(body: LookRequest):
         stamp = now().isoformat(timespec="seconds")
+        if agent_gate.blocked(ctx.state, "look"):  # AGENT.md: look off (or ask first), no photo is described
+            return JSONResponse(LookResponse(description="", timestamp=stamp, photo_taken=False, error=agent_gate.TOOL_OFF).model_dump(),
+                                status_code=403)
         if (refused := unknown_user(body.user_id)) is not None:
             return refused
         if body.mode != "single":  # spec 24.1: Desk Mode is v2

@@ -22,6 +22,7 @@ from datetime import datetime, timedelta
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
+from . import agent_gate
 from .calendar_context import CalendarContextRequest, CalendarContextResponse, LatestCalendar
 from .features import AppContext
 from .home import CONTEXT_PART, HomeStatus, status_from
@@ -70,13 +71,14 @@ class DayContext:
     def parts(self, now: datetime) -> list[str]:
         settings = self._settings()
         parts: list[str] = []
-        if settings.calendar_context_enabled:
+        allowed = lambda tool: not agent_gate.blocked(self.ctx.state, tool)  # AGENT.md: only "on" reaches her context
+        if settings.calendar_context_enabled and allowed("calendar.read"):
             parts += self.calendar.context_parts(now)
-        if settings.weather_enabled:
+        if settings.weather_enabled and allowed("weather"):
             forecast = self.weather.usable(now)
             if forecast is not None:
                 parts.append(f"weather where he is: {forecast.summary}")
-        if settings.home_context_enabled and self.home_connected:
+        if settings.home_context_enabled and self.home_connected and allowed("home"):
             parts.append(CONTEXT_PART)
         return parts
 

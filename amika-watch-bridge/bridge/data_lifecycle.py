@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 from fastapi import Body, FastAPI
 from fastapi.responses import JSONResponse
 
+from . import agent_gate
 from .features import AppContext, add_lifespan
 from .logging_setup import log_event
 from .openamika_wipe import OpenAmikaWiper, WipeResult
@@ -164,6 +165,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
             return JSONResponse(DeleteResponse(deleted=False, openamika_memory="not_attempted",
                                                error="confirmation_required").model_dump(), status_code=400)
         failed: list[str] = []
+        agent_gate.forget_held(ctx.state)  # a reminder held for "ask first" is not booked by a yes after Delete All
         counts = ctx.storage.wipe_all(on_error=lambda store, exc: failed.append(store))
         try:
             counts["backups"] = await asyncio.to_thread(delete_backups, settings.backup_dir)

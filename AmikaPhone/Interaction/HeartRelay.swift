@@ -325,6 +325,11 @@ struct MorningHomeCard: View {
                     .accessibilityIdentifier("morningHomeText")
             }
             .task {
+                // AGENT.md (the lead's review 3): calendar.read not on, or Calendar Context off: nothing is read
+                guard PhoneSoul.policy().gate("calendar.read") == .run, model.settings.calendarContext else {
+                    events = []
+                    return
+                }
                 let source = EventKitCalendarSource()
                 let start = Date()
                 events = source.access == .granted ? source.events(from: start, to: start.addingTimeInterval(CalendarContext.horizon)) : []

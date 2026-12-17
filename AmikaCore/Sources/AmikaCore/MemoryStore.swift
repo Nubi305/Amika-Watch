@@ -679,9 +679,10 @@ public final class MemoryStore: @unchecked Sendable {
     /// Over the cap: the oldest facts the mind inferred go first, then the oldest things he said. Core facts,
     /// people and events still to come stay.
     private func trimFacts(at: Double) throws {
-        let extra = Int(try read("SELECT COUNT(*) FROM facts")[0][0].int ?? 0) - maxFacts
+        // Their lists (kind 'list', errands step 2) are neither counted nor trimmed: a list is theirs to clear.
+        let extra = Int(try read("SELECT COUNT(*) FROM facts WHERE kind != 'list'")[0][0].int ?? 0) - maxFacts
         if extra > 0 {
-            try write("DELETE FROM facts WHERE id IN (SELECT id FROM facts WHERE kind NOT IN ('core', 'person') "
+            try write("DELETE FROM facts WHERE id IN (SELECT id FROM facts WHERE kind NOT IN ('core', 'person', 'list') "
                       + "AND NOT (event_on IS NOT NULL AND event_on >= ?) "
                       + "ORDER BY (kind = 'learned') DESC, at ASC LIMIT ?)", [.text(day(at).iso), .int(Int64(extra))])
         }
@@ -1251,6 +1252,16 @@ public final class MemoryStore: @unchecked Sendable {
         return out
     }
 
+    /// memory.py `list_facts`: their list items (kind 'list', errands step 2), oldest first; never in her prompt
+    /// (`facts()` and recall leave them out).
+    public func listFacts() throws -> [MemoryFact] {
+        lock.lock(); defer { lock.unlock() }
+        return try read("SELECT key, kind, text, at, event_on, person FROM facts WHERE kind = 'list' ORDER BY at ASC, id ASC").map {
+            MemoryFact(key: $0[0].text ?? "", kind: $0[1].text ?? "", text: $0[2].text ?? "", at: $0[3].real ?? 0,
+                       eventOn: $0[4].text, person: $0[5].text)
+        }
+    }
+
     // MARK: recall
 
     private func query(_ message: String, _ people: OrderedMap<String>) -> [(String, Double)] {
@@ -1315,14 +1326,15 @@ public final class MemoryStore: @unchecked Sendable {
             for id in written { index.remove(id) }
             for chunk in stride(from: 0, to: written.count, by: 400).map({ Array(written[$0..<min($0 + 400, written.count)]) }) {
                 let marks = Array(repeating: "?", count: chunk.count).joined(separator: ", ")
-                try db.forEach("SELECT id, key, kind, text, at, event_on, person FROM facts WHERE id IN (\(marks))",
+                // Their lists (kind 'list') never come up in talk (memory.py recall leaves them out too).
+                try db.forEach("SELECT id, key, kind, text, at, event_on, person FROM facts WHERE kind != 'list' AND id IN (\(marks))",
                                chunk.map { .int($0) }) { index.add(FactIndex.fact($0), id: $0[0].int ?? 0, meaning: meaning) }
             }
             index.changed()
             return index
         }
         let built = FactIndex()
-        try db.forEach("SELECT id, key, kind, text, at, event_on, person FROM facts") {
+        try db.forEach("SELECT id, key, kind, text, at, event_on, person FROM facts WHERE kind != 'list'") {
             built.add(FactIndex.fact($0), id: $0[0].int ?? 0, meaning: meaning)
         }
         index = built
