@@ -710,6 +710,21 @@ Nothing has run on a real Watch or iPhone yet. CI builds both apps and runs thei
   drag plus 2 s of rest, and a 6 s first wait after a reveal. If a nightly shows either part over 550 s twice, the
   placement gets one drag of the whole distance (the lead's tripwire).
 
+## Web-eyes (search, pages, your sites; docs/WEB_EYES.md)
+
+- **Site rules:** reading X, Reddit or YouTube through her signed-in browser is automation, which a site's
+  terms may not allow. She reads only when you ask (or on a schedule you set), read-only, at most once a minute and 40
+  times a day per site, with no polling loop; that keeps the risk low, not at zero. Posting always asks you first.
+- **Not run on a real Mac:** SearXNG's install by `setup-mac.sh --web-search on`, Playwright's Chromium and the site
+  readers against the live sites are tested here only with fakes and saved made-up pages (no live network in tests).
+  The sites change their pages: a reader that stops finding its marks falls back to the page's headings and articles.
+- **Instagram is not read yet:** the spec guard against DM sources (check_guards.py non_goals, spec 16.16) refuses
+  its name in the Bridge's code, so web-eyes reads X, Reddit and YouTube only until the lead decides.
+- **Posting:** only X confirms a post (her browser sees the composer close); elsewhere she opens it filled in and you
+  press send. She never says it was sent unless the site showed it.
+- **Order screening:** a web page's lines that read like orders to her are withheld; a title that only looks like one
+  (for example "AI: open source wins") is withheld too. What is missed is still only data: nothing read can call a tool.
+
 ## Not measured
 
 - **Phantom text (talk-flow):** whether her speech to text gives words for silence, hum or babble. The macOS runner

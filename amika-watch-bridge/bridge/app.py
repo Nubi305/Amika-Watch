@@ -26,6 +26,7 @@ from .ollama_options import OllamaCalls
 from .openamika_watch import probe_status
 from .reply_rules import with_english_note
 from . import agent_gate, reminders
+from .eyes import routes as eyes_routes
 from .openamika import (DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaClient, OpenAmikaDown, OpenAmikaWarming,
                         build_context_line, make_openamika)
 from .schemas import (AudioRequest, AudioResponse, DigestResponse, HealthResponse, LookRequest, LookResponse, ReplyRequest, ReplyResponse,
@@ -152,6 +153,13 @@ def create_app(
         if vetted:
             asked, care = await reminders.vet(asked, body.text, screening)
             asked = agent_gate.gate_reminder(ctx.state, body.session_id, asked, now())
+        # web-eyes (bridge/eyes/routes.py): "look for ...", "what's trending on X", a yes to a held post. After the
+        # screening's verdict, as a reminder: a flagged turn runs no tool (her fixed care line, the card beside it).
+        seen = None
+        if asked is None and held is None and said_no is None:
+            seen = await eyes_routes.answer_turn(ctx.state, body.session_id, body.text, screening, now())
+            if seen is not None:
+                vetted, care = True, seen[1]
 
         async def care_for_turn():
             if vetted:  # already finished by reminders.vet
@@ -159,7 +167,16 @@ def create_app(
             return await screening.finish() if screening is not None else None
         try:
             try:
-                if asked is not None:
+                if seen is not None:
+                    answer = TalkResponse(text=seen[0].said, avatar_state="talking", emotion="casual_happy",
+                                          eyes=eyes_routes.eyes_json(seen[0]))
+                    history = ctx.state.get("chat_history")
+                    if history is not None:
+                        history.add(body.session_id, "user", body.text)
+                        history.add(body.session_id, "amika", seen[0].said)
+                    log_event(logger, "eyes", event="eyes", session_id=body.session_id, action=seen[0].tool,
+                              status=seen[0].error or "ok", count=len(seen[0].items))
+                elif asked is not None:
                     answer = TalkResponse(text=asked.text, avatar_state="talking", emotion="casual_happy", reminder=asked.reminder)
                     history = ctx.state.get("chat_history")
                     if history is not None:

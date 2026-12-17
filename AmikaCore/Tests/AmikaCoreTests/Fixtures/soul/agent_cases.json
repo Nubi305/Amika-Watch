@@ -79,6 +79,46 @@
    "compose",
    "on",
    "Messages and calls you send yourself"
+  ],
+  [
+   "web.search",
+   "on",
+   "Search the web"
+  ],
+  [
+   "web.read",
+   "on",
+   "Read web pages"
+  ],
+  [
+   "social.trending",
+   "on",
+   "What's trending on your sites"
+  ],
+  [
+   "social.feed",
+   "on",
+   "Read your social feeds"
+  ],
+  [
+   "social.search",
+   "on",
+   "Search your social sites"
+  ],
+  [
+   "social.post",
+   "ask first",
+   "Post or reply for you, with a preview"
+  ],
+  [
+   "history.recent",
+   "ask first",
+   "What you've been looking for online"
+  ],
+  [
+   "news.today",
+   "on",
+   "News and today's trends"
   ]
  ],
  "cases": [
@@ -100,7 +140,15 @@
     "places": "on",
     "music": "on",
     "facts": "on",
-    "compose": "on"
+    "compose": "on",
+    "web.search": "on",
+    "web.read": "on",
+    "social.trending": "on",
+    "social.feed": "on",
+    "social.search": "on",
+    "social.post": "ask first",
+    "history.recent": "ask first",
+    "news.today": "on"
    },
    "gates": {
     "reminders": "run",
@@ -119,11 +167,19 @@
     "music": "run",
     "facts": "run",
     "compose": "run",
+    "web.search": "run",
+    "web.read": "run",
+    "social.trending": "run",
+    "social.feed": "run",
+    "social.search": "run",
+    "social.post": "ask",
+    "history.recent": "ask",
+    "news.today": "run",
     "calendar": "refuse",
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\n"
   },
   {
    "text": "reminders: off\nmail.send: ask first\nhome: off",
@@ -143,7 +199,15 @@
     "places": "on",
     "music": "on",
     "facts": "on",
-    "compose": "on"
+    "compose": "on",
+    "web.search": "on",
+    "web.read": "on",
+    "social.trending": "on",
+    "social.feed": "on",
+    "social.search": "on",
+    "social.post": "ask first",
+    "history.recent": "ask first",
+    "news.today": "on"
    },
    "gates": {
     "reminders": "refuse",
@@ -162,11 +226,19 @@
     "music": "run",
     "facts": "run",
     "compose": "run",
+    "web.search": "run",
+    "web.read": "run",
+    "social.trending": "run",
+    "social.feed": "run",
+    "social.search": "run",
+    "social.post": "ask",
+    "history.recent": "ask",
+    "news.today": "run",
     "calendar": "refuse",
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: off\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: ask first\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: off\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: off\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: ask first\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: off\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\n"
   },
   {
    "text": "# comment\n- weather: OFF\n- look:  Ask   First \nunknown.tool: off\ncalendar.add: on\ntimers: sometimes",
@@ -186,7 +258,15 @@
     "places": "on",
     "music": "on",
     "facts": "on",
-    "compose": "on"
+    "compose": "on",
+    "web.search": "on",
+    "web.read": "on",
+    "social.trending": "on",
+    "social.feed": "on",
+    "social.search": "on",
+    "social.post": "ask first",
+    "history.recent": "ask first",
+    "news.today": "on"
    },
    "gates": {
     "reminders": "run",
@@ -205,11 +285,19 @@
     "music": "run",
     "facts": "run",
     "compose": "run",
+    "web.search": "run",
+    "web.read": "run",
+    "social.trending": "run",
+    "social.feed": "run",
+    "social.search": "run",
+    "social.post": "ask",
+    "history.recent": "ask",
+    "news.today": "run",
     "calendar": "refuse",
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: on\nweather: off\nlook: ask first\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: on\nweather: off\nlook: ask first\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\n"
   },
   {
    "text": "reminders: off\nreminders: on",
@@ -229,7 +317,15 @@
     "places": "on",
     "music": "on",
     "facts": "on",
-    "compose": "on"
+    "compose": "on",
+    "web.search": "on",
+    "web.read": "on",
+    "social.trending": "on",
+    "social.feed": "on",
+    "social.search": "on",
+    "social.post": "ask first",
+    "history.recent": "ask first",
+    "news.today": "on"
    },
    "gates": {
     "reminders": "run",
@@ -248,11 +344,19 @@
     "music": "run",
     "facts": "run",
     "compose": "run",
+    "web.search": "run",
+    "web.read": "run",
+    "social.trending": "run",
+    "social.feed": "run",
+    "social.search": "run",
+    "social.post": "ask",
+    "history.recent": "ask",
+    "news.today": "run",
     "calendar": "refuse",
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\n"
   },
   {
    "text": "mail.send on\nmail.send:off",
@@ -272,7 +376,15 @@
     "places": "on",
     "music": "on",
     "facts": "on",
-    "compose": "on"
+    "compose": "on",
+    "web.search": "on",
+    "web.read": "on",
+    "social.trending": "on",
+    "social.feed": "on",
+    "social.search": "on",
+    "social.post": "ask first",
+    "history.recent": "ask first",
+    "news.today": "on"
    },
    "gates": {
     "reminders": "run",
@@ -291,11 +403,19 @@
     "music": "run",
     "facts": "run",
     "compose": "run",
+    "web.search": "run",
+    "web.read": "run",
+    "social.trending": "run",
+    "social.feed": "run",
+    "social.search": "run",
+    "social.post": "ask",
+    "history.recent": "ask",
+    "news.today": "run",
     "calendar": "refuse",
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: off\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: off\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: on\nfacts: on\ncompose: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\n"
   },
   {
    "text": "\r\nfacts: off\r\nmusic: ask first\r\n",
@@ -315,7 +435,15 @@
     "places": "on",
     "music": "ask first",
     "facts": "off",
-    "compose": "on"
+    "compose": "on",
+    "web.search": "on",
+    "web.read": "on",
+    "social.trending": "on",
+    "social.feed": "on",
+    "social.search": "on",
+    "social.post": "ask first",
+    "history.recent": "ask first",
+    "news.today": "on"
    },
    "gates": {
     "reminders": "run",
@@ -334,11 +462,19 @@
     "music": "ask",
     "facts": "refuse",
     "compose": "run",
+    "web.search": "run",
+    "web.read": "run",
+    "social.trending": "run",
+    "social.feed": "run",
+    "social.search": "run",
+    "social.post": "ask",
+    "history.recent": "ask",
+    "news.today": "run",
     "calendar": "refuse",
     "Reminders": "refuse",
     "unknown": "refuse"
    },
-   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: ask first\nfacts: off\ncompose: on\n"
+   "rendered": "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too.\n\nreminders: on\nalarms: on\ntimers: on\nmail.digest: on\nmail.send: on\ncalendar.read: on\ncalendar.add: ask first\nweather: on\nlook: on\nhome: on\nopenamika.jobs: on\nlists: on\nplaces: on\nmusic: ask first\nfacts: off\ncompose: on\nweb.search: on\nweb.read: on\nsocial.trending: on\nsocial.feed: on\nsocial.search: on\nsocial.post: ask first\nhistory.recent: ask first\nnews.today: on\n"
   }
  ],
  "enforced": {
@@ -350,7 +486,15 @@
    "weather",
    "look",
    "home",
-   "openamika.jobs"
+   "openamika.jobs",
+   "web.search",
+   "web.read",
+   "social.trending",
+   "social.feed",
+   "social.search",
+   "social.post",
+   "history.recent",
+   "news.today"
   ],
   "phone": [
    "reminders",

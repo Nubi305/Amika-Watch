@@ -205,7 +205,7 @@ def _day(tool: str) -> bool:
 
 
 @pytest.mark.parametrize("tool", AGENT["enforced"]["mac"])
-def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_app, tool):  # noqa: F811
+def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_app, tool, tmp_path):  # noqa: F811
     """Walks every tool the Mac's Settings shows (agent_policy.ENFORCED["mac"]): set off, it is blocked here."""
     agent(**{tool.replace(".", "__"): "off"})
     if tool == "reminders":
@@ -228,8 +228,25 @@ def test_every_tool_the_mac_shows_is_never_called_when_off(client, auth, make_ap
     elif tool == "openamika.jobs":
         r = client.post("/jobs/answer", json={"server": "hermes", "job": "j1", "text": "yes"}, headers=auth)
         assert r.status_code == 403
+    elif tool in EYES_ARGS:  # web-eyes (bridge/eyes/): the route and the /talk turn both refuse, and nothing is read
+        from bridge.eyes.browser import FakeBrowser
+        from bridge.eyes.routes import make_host
+        from eyes_fakes import SOCIAL_PAGES, FakeSearch, fake_parts
+        state = client.app.state.ctx.state
+        search, browser = FakeSearch(), FakeBrowser(SOCIAL_PAGES)
+        state["eyes"] = make_host(state, fake_parts(tmp_path, search=search, browser=browser, seen=(seen := [])), None)
+        r = client.post("/eyes/call", json={"session_id": "s1", "tool": tool, "arguments": EYES_ARGS[tool], "turn": "made-up ask"},
+                        headers=auth)
+        assert r.status_code == 403 and r.json()["error"] == "tool_off"
+        assert not search.queries and not browser.visited and not browser.sent and not seen
+        assert not state["eyes"].held
     else:
         pytest.fail(f"{tool} is shown on the Mac with no check here")
+
+
+EYES_ARGS = {"web.search": {"query": "night trains"}, "web.read": {"url": "https://news.example/article"},
+             "social.trending": {"site": "x"}, "social.feed": {"site": "x"}, "social.search": {"site": "reddit", "query": "a"},
+             "social.post": {"site": "x", "text": "hi"}, "history.recent": {}, "news.today": {"country": "GB"}}
 
 
 # ---------------------------------------------------------------------------------- SOUL.md, the lead's review 2

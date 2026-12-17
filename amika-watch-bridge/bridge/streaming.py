@@ -56,6 +56,7 @@ from .logging_setup import log_event
 from .openamika import DID_NOT_HEAR, FALLBACK_TEXT, THINKING_TEXT, WAKING_TEXT, OpenAmikaDown, OpenAmikaWarming, build_context_line
 from .reply_rules import with_english_note
 from . import reminders
+from .eyes import routes as eyes_routes
 from .schemas import AudioRequest, TalkContext, TalkRequest
 from .storage import StoreSpec
 
@@ -265,6 +266,19 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                        "fallback": False, "error": "", "emotion": "casual_happy", "care": None,
                        "reminder": asked.reminder.model_dump() if asked.reminder else None, "timing": {}}
 
+    async def eyes_reply(text: str, session_id: str, seen) -> AsyncIterator[tuple[str, dict]]:
+        """web-eyes: her line from what the tool did, as one sentence; what she looked at rides on `done` (`eyes`)."""
+        remember(session_id, "user", text)
+        remember(session_id, "amika", seen.said)
+        log_event(logger, "eyes", event="eyes", session_id=session_id, action=seen.tool, status=seen.error or "ok",
+                  count=len(seen.items))
+        yield "text", {"delta": seen.said}
+        yield "status", {"phase": "speaking", "detail": ""}
+        yield "sentence", {"index": 0, "text": seen.said, "emotion": "casual_happy", "avatar_state": "talking"}
+        yield "done", {"text": seen.said, "audio_base64": None, "audio_format": "pcm16_24k_mono", "avatar_state": "talking",
+                       "fallback": False, "error": "", "emotion": "casual_happy", "care": None, "reminder": None,
+                       "eyes": eyes_routes.eyes_json(seen), "timing": {}}
+
     async def events(request: Request, session_id: str, text: str, context: TalkContext, started: float,
                      transcript: Optional[str] = None, stt_ms: Optional[float] = None,
                      look=None, user_line: Optional[str] = None,
@@ -324,10 +338,29 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                 with contextlib.suppress(Exception):
                     screening.cancel()
             return
+        # web-eyes (bridge/eyes/routes.py), as on /talk: only on his confirmed end (a listen-ahead turn runs no tool),
+        # after the screening's verdict (a flagged turn runs none).
+        seen = None
+        if look is None and asked is None and held is None and said_no is None and eyes_routes.matches(ctx.state, session_id, text):
+            if not await confirmed():
+                if screening is not None:
+                    with contextlib.suppress(Exception):
+                        screening.cancel()
+                return
+            try:
+                seen = await eyes_routes.answer_turn(ctx.state, session_id, text, screening, ctx.now())
+            except Exception as exc:  # never a tool on a screening that could not finish
+                seen = None
+                log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,
+                          error_kind=type(exc).__name__)
+            if seen is not None:
+                vetted, vetted_care = True, seen[1]
         # A reminder turn keeps its own history (reminder_reply) and starts no helper-job watch: as a non-streamed one.
-        streamed = hasattr(client, "talk_stream") and asked is None
+        streamed = hasattr(client, "talk_stream") and asked is None and seen is None
         if look is not None:
             source = look(line)
+        elif seen is not None:
+            source = eyes_reply(text, session_id, seen[0])
         elif asked is not None:
             source = reminder_reply(text, session_id, asked)
         else:

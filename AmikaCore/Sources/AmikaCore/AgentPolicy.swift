@@ -36,10 +36,19 @@ public struct AgentPolicy: Sendable, Equatable {
         AgentTool(id: "music", defaultValue: on, label: "Music"),
         AgentTool(id: "facts", defaultValue: on, label: "Facts"),
         AgentTool(id: "compose", defaultValue: on, label: "Messages and calls you send yourself"),
+        AgentTool(id: "web.search", defaultValue: on, label: "Search the web"),
+        AgentTool(id: "web.read", defaultValue: on, label: "Read web pages"),
+        AgentTool(id: "social.trending", defaultValue: on, label: "What's trending on your sites"),
+        AgentTool(id: "social.feed", defaultValue: on, label: "Read your social feeds"),
+        AgentTool(id: "social.search", defaultValue: on, label: "Search your social sites"),
+        AgentTool(id: "social.post", defaultValue: ask, label: "Post or reply for you, with a preview"),
+        AgentTool(id: "history.recent", defaultValue: ask, label: "What you've been looking for online"),
+        AgentTool(id: "news.today", defaultValue: on, label: "News and today's trends"),
     ]
     /// agent_policy.py `ENFORCED`: where each tool is enforced in code, and so shown in that app's Settings.
     public static let enforcedMac = ["reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home",
-                                     "openamika.jobs"]
+                                     "openamika.jobs", "web.search", "web.read", "social.trending", "social.feed",
+                                     "social.search", "social.post", "history.recent", "news.today"]
     public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"]
     public static let defaults: [String: String] = Dictionary(uniqueKeysWithValues: tools.map { ($0.id, $0.defaultValue) })
     static let header = "# What Amika may do\n# One tool per line: on, ask first or off. Settings changes this file; you can edit it too."

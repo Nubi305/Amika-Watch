@@ -17,6 +17,11 @@ Where each tool is gated here:
               and on keep the card as today (OpenAmika asks for every device change and job step it asks for now).
               The person's tap on the card is the yes.
 
+- web.search, web.read, social.trending, social.feed, social.search, social.post, history.recent, news.today
+              web-eyes (bridge/eyes/tool.py EyesHost.call), on /eyes/call and the /talk turns it answers: off runs
+              nothing (403 tool_off, her OFF_REPLY); ask first holds the call for the person's closed yes;
+              social.post is always held for a yes with its preview, whatever its line says.
+
 ENFORCED_MAC lists these: the tools the Mac app's Settings shows (amika-brain agent_policy.ENFORCED["mac"], the same
 list in Fixtures/soul/agent_cases.json). A tool not enforced on the Mac is not shown there.
 Delete All (DELETE /data) drops every action held for a yes (`forget_held`).
@@ -39,9 +44,13 @@ TOOL_OFF = "tool_off"
 ON, ASK, OFF = "on", "ask first", "off"
 DEFAULTS = {"reminders": ON, "alarms": ON, "timers": ON, "mail.digest": ON, "mail.send": ON, "calendar.read": ON,
             "calendar.add": ASK, "weather": ON, "look": ON, "home": ON, "openamika.jobs": ON, "lists": ON, "places": ON,
-            "music": ON, "facts": ON, "compose": ON}
+            "music": ON, "facts": ON, "compose": ON,
+            # web-eyes (bridge/eyes/): every call through EyesHost.call, which gates it here
+            "web.search": ON, "web.read": ON, "social.trending": ON, "social.feed": ON,
+            "social.search": ON, "social.post": ASK, "history.recent": ASK, "news.today": ON}
 GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
-ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs")
+ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
+                "web.search", "web.read", "social.trending", "social.feed", "social.search", "social.post", "history.recent", "news.today")
 # Tools with no turn of theirs to hold a yes in: ask first gives what off gives.
 ASK_AS_OFF = frozenset({"mail.digest", "look", "calendar.read", "weather", "home"})
 OFF_REPLY = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."
