@@ -481,6 +481,7 @@ def register(app: FastAPI, ctx: AppContext) -> None:
 
     ctx.state["talk_events"] = events  # POST /look/stream (bridge/look_turn.py) streams a Look as her turn through it
     ctx.state["talk_unknown_user"] = unknown_user
+    ctx.state["talk_release"] = release  # the lead's review 5: plain /talk and /audio end a held turn too
 
     @app.post("/talk/stream", dependencies=ctx.authed)
     async def talk_stream(body: TalkRequest, request: Request):

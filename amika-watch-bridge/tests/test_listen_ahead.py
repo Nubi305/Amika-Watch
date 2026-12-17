@@ -13,6 +13,14 @@ from test_openamika_live import AUTH, CONTEXT, host, live_client, oa, wait_for  
 from test_streaming import Background, history, names, parse
 from test_streaming import served  # noqa: F401  (the fixture)
 
+WAIT_S = 600.0  # R-97200: waits poll for their event, bounded at 600 s
+
+
+def waiting_confirms(live) -> int:
+    """How many held turns wait for their confirm (LiveOpenAmika._confirm_when_held's task)."""
+    return sum(1 for t in list(live._brain_tells) if not t.done() and t.get_coro().__name__ == "confirm")
+
+
 CLIP = base64.b64encode(b"\x01\x00" * 12_000).decode()
 
 
@@ -144,8 +152,9 @@ def test_a_confirmed_held_turn_is_counted_with_its_own_turn_id(oa, log_dir):
     client, _ = live_client(oa, log_dir)
     with client:
         turn = Background(lambda: client.post("/audio/stream", json=provisional(), headers=AUTH))
-        assert wait_for(lambda: "message" in oa.brain.names())
-        time.sleep(0.3)
+        live = client.app.state.ctx.openamika
+        assert wait_for(lambda: "message" in oa.brain.names(), WAIT_S)
+        assert wait_for(lambda: waiting_confirms(live) == 1, WAIT_S)  # the held turn waits for its confirm
         assert oa.brain.counts == []  # not counted while held
         held = [d for e, d in oa.brain.events if e == "message"][0]
         assert held.get("provisional") is True and "person_turn" not in held
@@ -161,6 +170,21 @@ def test_a_held_turn_never_confirmed_is_not_counted(oa, log_dir, monkeypatch):
     monkeypatch.setattr(openamika_live, "HELD_CONFIRM_S", 0.5)
     client, _ = live_client(oa, log_dir)
     with client:
+        live = client.app.state.ctx.openamika
         client.post("/audio/stream", json=provisional(), headers=AUTH)
-        time.sleep(0.8)
+        assert wait_for(lambda: "message" in oa.brain.names(), WAIT_S)
+        assert wait_for(lambda: waiting_confirms(live) == 0, WAIT_S)  # its confirm wait has run out
     assert oa.brain.counts == []
+
+
+def test_plain_talk_ends_a_held_turn_so_a_late_confirm_confirms_nothing(oa, log_dir):
+    """The lead's review 5 (SHOULD): a plain /talk (and /audio, which goes through it) releases the held turn."""
+    client, _ = live_client(oa, log_dir)
+    with client:
+        turn = Background(lambda: client.post("/audio/stream", json=provisional(), headers=AUTH))
+        assert wait_for(lambda: "message" in oa.brain.names(), WAIT_S)
+        assert client.post("/talk", json={"session_id": "s1", "text": "Never mind that", "context": CONTEXT},
+                           headers=AUTH).status_code == 200
+        assert client.post("/talk/confirm", json={"session_id": "s1"}, headers=AUTH).json() == {"confirmed": False}
+        assert "done" not in names(parse(turn.join().text))  # the held turn ended with nothing sent
+    assert [role for role, _ in history(client)].count("user") == 1

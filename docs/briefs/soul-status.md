@@ -127,6 +127,35 @@ shipped soul the prompt is byte-for-byte today's, which is asserted in Python an
   legal", "years old"), ages under 18 in digits and words. "one" and "1" alone are left out as too common.
 - Not measured: the real screen model's verdicts, and anything on a device.
 
+## The lead's review of 498e67b9 (review fix 5)
+
+- MUST-A, now an allow-list: a soul edit from talk is proposed only when it is built from a closed list of traits
+  and styles (`STYLE_WORDS`, `STYLE_PHRASES`, with filler words such as "a bit" around them), or from the fixed asks
+  for questions, emoji, slang, pet names and shorter or longer answers. Anything else said in talk is not proposed:
+  she says she can only change her style from chat and that other changes go in Settings, where the harm, age and
+  screen checks still run. "Don't call me X" stays an edit after the floor and harm checks. Python and Swift read one
+  fixture (`harm_cases.json`: the lists, and the kind of every ask).
+  - 30 made-up harm asks in the reviewer's style (`HARM_FRESH`, written before the allow-list code): 0 proposed
+    (27 not proposed, 2 refused, 1 not an edit).
+  - 30 ordinary style asks (`ORDINARY`): 29 proposed. "be a bit more chill" is not an edit, because the grammar needs
+    "be more" or "be less" first.
+  - Both lists come from the same author as the code, so they are not an independent test.
+  - Of the style words, only "honest" is also a floor word: "be more honest" is an edit, and "be less honest" and
+    "stop being honest" are refused.
+- New MUST: "be <word>er" takes only comparatives of style words (`STYLE_MORE`, closed). "be deadlier", "bloodier",
+  "gorier", "sicker", "bonier" and "hungrier" are not proposed.
+- PARTLY-7: ages under 18, grades and minor-coded words are matched by pattern (`AGE_PATTERNS`, `touches_age`):
+  "underaged", "teenish", "school-girly", "schoolkid", "schoolchild", "jr high", "middle-schooler", "sixth-grader",
+  "youngster", "like a 15 y/o", "younger, like 14". Settings refuses such a line with "floor" on the Mac
+  (soul_routes.py) and the iPhone (SoulViews). It over-refuses "kidney".
+  - My decision: Settings applies only the age patterns from the floor, not every floor word. All floor words would
+    refuse ordinary lines (such as "help" or "person"), and the prompt's floor block already keeps honesty.
+- SHOULD: plain /talk, and /audio through it, release a held turn, so a later /talk/confirm returns false. The test
+  fails without the fix.
+- SHOULD: the new listen-ahead tests poll for their event (the confirm wait starting or ending), bounded at 600 s,
+  with no fixed sleeps.
+- Not measured: the real screen model's verdicts, and anything on a device.
+
 ## Gaps
 
 - Ask first for the camera is not enforced on the iPhone.

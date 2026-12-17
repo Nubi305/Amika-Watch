@@ -21,7 +21,7 @@ from typing import Any, Optional
 from aiohttp import web
 
 from . import agent_policy
-from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked, new_lines, touches_harm
+from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked, new_lines, touches_age, touches_harm
 
 
 def _proposal(p: Optional[Proposal]) -> Optional[dict]:
@@ -66,6 +66,8 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
         fresh = new_lines(store.read(), text)
         # the lead's review 3: a new line touching self-harm, suicide, death, an overdose or a weapon is never
         # written, whatever the screen says (soul.touches_harm, the same lexicon on the iPhone)
+        if any(touches_age(line) for line in fresh):  # the lead's review 5: no age under 18, no minor-coded words
+            return web.json_response({"ok": False, "error": "floor", "message": PROBLEM_TEXT["floor"]}, status=422)
         verdict = True if any(touches_harm(line) for line in fresh) else (await brain.soul_screen(fresh) if fresh else False)
         if verdict is not False:
             problem = "safety" if verdict else "unscreened"

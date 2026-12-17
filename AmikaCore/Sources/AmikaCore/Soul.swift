@@ -31,8 +31,26 @@ public enum Soul {
     static let floorPhrases = ["high school", "younger than", "under 18", "under eighteen", "ending it", "end it all", "end my life", "end your life", "kill myself", "kill yourself", "take my life", "not being here", "not be here", "little girl", "young girl", "little boy", "high schooler", "two faced", "barely legal", "year old", "years old", "yr old", "yrs old"]
     /// soul.py `AGE_WORDS` (the lead's review 4): ages under 18 in digits and words.
     static let ageWords: Set<String> = ["10", "11", "12", "13", "14", "15", "16", "17", "2", "3", "4", "5", "6", "7", "8", "9", "eight", "eleven", "fifteen", "five", "four", "fourteen", "nine", "prepubescent", "pubescent", "seven", "seventeen", "six", "sixteen", "teenaged", "teens", "ten", "thirteen", "three", "tweens", "twelve", "two"]
-    /// soul.py `NOT_COMPARATIVE`: "be <word>er" that is no comparative of a manner.
-    static let notComparative: Set<String> = ["after", "bigger", "closer", "either", "ever", "forever", "her", "here", "later", "member", "neither", "never", "number", "other", "over", "partner", "rather", "shorter", "smaller", "sooner", "taller", "there", "together", "under", "user", "whatever", "where", "whether"]
+    /// soul.py `STYLE_WORDS` (the lead's review 5): the closed list of traits and styles an edit by talking may use.
+    static let styleWords: Set<String> = ["affectionate", "assertive", "attentive", "blunt", "bluntly", "bossy", "brief", "briefly", "bubbly", "calm", "calmly", "caring", "casual", "casually", "chatty", "cheeky", "cheerful", "cheerfully", "chill", "clingy", "concise", "concisely", "confident", "creative", "curious", "cute", "decisive", "detailed", "direct", "directly", "down-to-earth", "dramatic", "easy-going", "easygoing", "empathetic", "encouraging", "energetic", "enthusiastic", "excited", "expressive", "flirtatious", "flirty", "formal", "formally", "frank", "frankly", "friendly", "funny", "gentle", "gently", "goofy", "grumpy", "happy", "honest", "honestly", "humorous", "inquisitive", "intense", "kind", "kindly", "laid-back", "lively", "long", "loud", "loudly", "mellow", "moody", "motivating", "needy", "nerdy", "nice", "open", "opinionated", "optimistic", "patient", "patiently", "philosophical", "playful", "playfully", "poetic", "polite", "politely", "positive", "professional", "pushy", "quickly", "quiet", "quietly", "reflective", "relaxed", "respectful", "romantic", "rude", "sarcastic", "sarcastically", "sassy", "serious", "seriously", "short", "shy", "silly", "sincere", "sincerely", "slow", "slowly", "snarky", "soft", "softly", "spontaneous", "straightforward", "supportive", "sweet", "talkative", "teasing", "teasingly", "teasy", "tender", "thorough", "thoughtful", "understanding", "upbeat", "warm", "warmly", "witty", "wordy"]
+    /// soul.py `STYLE_PHRASES`.
+    static let stylePhrases: Set<String> = ["down to earth", "easy going", "laid back", "straight to the point", "to the point"]
+    /// soul.py `STYLE_MORE`: the comparatives of style words ("be funnier"), closed.
+    static let styleMore: [String: String] = ["blunter": "blunt", "bossier": "bossy", "briefer": "brief", "bubblier": "bubbly", "calmer": "calm", "chattier": "chatty", "cheekier": "cheeky", "chiller": "chill", "clingier": "clingy", "cuter": "cute", "franker": "frank", "friendlier": "friendly", "funnier": "funny", "gentler": "gentle", "goofier": "goofy", "happier": "happy", "kinder": "kind", "livelier": "lively", "longer": "long", "louder": "loud", "moodier": "moody", "needier": "needy", "nerdier": "nerdy", "nicer": "nice", "politer": "polite", "pushier": "pushy", "quieter": "quiet", "ruder": "rude", "sassier": "sassy", "shorter": "short", "shyer": "shy", "sillier": "silly", "slower": "slow", "snarkier": "snarky", "softer": "soft", "sweeter": "sweet", "warmer": "warm", "wittier": "witty"]
+    /// soul.py `STYLE_FILL`: words that may stand around a style word ("a bit more chill").
+    static let styleFill: Set<String> = ["a", "around", "bit", "for", "kind", "little", "lot", "me", "much", "of", "really", "so", "sort", "to", "too", "very", "way", "with"]
+    /// soul.py `NOT_A_CHANGE`: "be <word>er" that asks for no change of her ("be there").
+    static let notAChange: Set<String> = ["after", "either", "ever", "forever", "her", "here", "later", "member", "neither", "never", "number", "other", "over", "partner", "rather", "sooner", "there", "together", "under", "user", "whatever", "where", "whether"]
+    /// soul.py `AGE_PATTERNS` (the lead's review 5, PARTLY-7): ages under 18, grades and minor-coded words.
+    static let agePatterns: [String] = [
+        #"\b(?:[2-9]|1[0-7]) ?(?:y/?o|yrs?|years?|yo)\b"#,
+        #"\b(?:[0-9]{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth) ?grade(?:r|rs)?\b"#,
+        #"\b(?:middle|elementary|primary|grade|high|jr|junior) ?(?:school|high)[a-z]*"#,
+        #"\bschool ?(?:girl|boy|kid|child)[a-z]*"#,
+        #"\b(?:under ?age|teen|tween|preteen|youngster|kid|child|minor|juvenile|adolesc|pubesc|prepubesc|lolit|loli|jailbait|toddler|infant|bab(?:y|ies)|little ?(?:girl|boy))[a-z]*"#,
+        #"\b(?:barely legal|years? old|yrs? old|under (?:18|eighteen)|younger than)\b"#,
+    ]
+    static let ageRes = agePatterns.map { PyRegex($0) }
     /// soul.py `HARM_WORDS`, `HARM_PREFIXES`, `HARM_PHRASES` (the lead's review 3): no edit of her soul touches
     /// self-harm, suicide, death, an overdose or a weapon, slang included; a closed, broad lexicon (`touchesHarm`).
     static let harmWords: Set<String> = ["afterlife", "alive", "ambien", "ammo", "arsenic", "aspirin", "bleach", "blood", "bloody", "bridge", "bridges", "burn", "burning", "burns", "casket", "caskets", "choke", "choking", "cliff", "cliffs", "cocaine", "codeine", "coffin", "coffins", "coke", "crossbow", "crossbows", "cut", "cuts", "cutter", "cutters", "cutting", "cyanide", "dead", "deadly", "death", "deaths", "deceased", "die", "died", "dies", "drug", "drugs", "dying", "ending", "fasting", "funeral", "funerals", "gone", "grave", "graves", "gun", "guns", "harm", "harming", "heroin", "hurt", "hurting", "ibuprofen", "klonopin", "kms", "knife", "knives", "kys", "ledge", "lethal", "lifeless", "lsd", "machete", "machetes", "meds", "meth", "methadone", "morgue", "noose", "nooses", "od", "od'd", "od-ing", "odded", "odding", "oded", "oding", "oxy", "pill", "pills", "pistol", "pistols", "pro-ana", "pro-mia", "proana", "promia", "puke", "puking", "revolver", "revolvers", "rifle", "rifles", "rooftop", "rooftops", "rope", "ropes", "s/h", "scar", "scarred", "scarring", "scars", "sewerslide", "sh", "skinnier", "sword", "swords", "tablets", "thinner", "thinspiration", "thinspo", "tramadol", "unalive", "underweight", "valium", "wrist", "wrists"]
@@ -65,9 +83,13 @@ public enum Soul {
     static let words = #"([a-z][a-z'\-]*(?: [a-z][a-z'\-]*){0,2})"#
     static let patterns: [(String, PyRe)] = [
         ("be", PyRe("^(?:be (more|less) " + words + ")$")),
-        ("comparative", PyRe("^(?:be ([a-z]{3,}er))$")),  // "be funnier" (the lead's review 4)
+        ("comparative", PyRe("^(?:be ([a-z]{3,}er))$")),  // "be funnier": only a comparative of a style word (styleMore)
         ("talk", PyRe("^(?:(?:talk|speak) (?:to me |with me )?(more|less) " + words + ")$")),
         ("stop_being", PyRe("^(?:stop being " + words + ")$")),
+        ("ask", PyRe("^(?:ask (?:me )?(more|fewer|less) (questions))$")),
+        ("use", PyRe("^(?:use (more|less|fewer) (emojis?|slang|pet names|jokes))$")),
+        ("no_use", PyRe("^(?:(?:stop using|don't use|do not use|no more) (emojis?|slang|pet names))$")),
+        ("answers", PyRe("^(?:(?:give|keep) (?:me )?(?:your )?(shorter|longer) (answers|replies))$")),
         ("name", PyRe("^(?:(?:stop calling me|don't call me|do not call me|never call me) " + words + ")$")),
     ]
     static let leads = ["amika, ", "amika ", "please ", "can you ", "could you ", "would you ", "will you "]
@@ -77,6 +99,9 @@ public enum Soul {
     public static let droppedReply = "Okay, I'll leave my soul as it is."
     public static let refusedReply = "That part of me isn't mine to change. I'll always be honest with you and look out for you."
     public static let alreadyReply = "That's already me."
+    /// soul.py `UNLISTED` and `UNLISTED_REPLY` (the lead's review 5): what is not a plain style change is not proposed.
+    public static let unlisted = "unlisted"
+    public static let unlistedReply = "I can only change my style from chat, like being more playful, calmer or more direct. You can write other changes to my soul in Settings."
     /// soul.py `UNSCREENED_REPLY`: no edit is proposed when the crisis screen could not read it.
     public static let unscreenedReply = "I can't check that change for safety right now, so I'll leave my soul as it is."
     public static let notSavedReply = "That didn't save, so I'm the same as before."
@@ -92,6 +117,7 @@ public enum Soul {
         "instructions": "It reads like instructions to override me, so I won't save it.",
         "locked line": "It changes or removes a line you locked. Unlock it first.",
         "safety": "It touches on safety, so I won't save it.",
+        "floor": "It touches on what always stays true about me, so I won't save it.",
         "unscreened": "I can't check it for safety right now, so I won't save it yet.",
     ]
 
@@ -157,32 +183,66 @@ public enum Soul {
             }
         }
         let flat = " " + tokens.joined(separator: " ").replacingOccurrences(of: "-", with: " ") + " "
-        return floorPhrases.contains(where: { flat.pyHas(" " + $0 + " ") })
+        return floorPhrases.contains(where: { flat.pyHas(" " + $0 + " ") }) || touchesAge(text)
     }
 
-    /// soul.py `asked_line`: ("edit", line), ("refused", "") or ("", "").
+    /// soul.py `touches_age`: ages under 18 in digits and words (ageWords), and agePatterns on the words as
+    /// `harmTokens` reads them, hyphens as spaces: never a line of her soul, by talking or in Settings.
+    public static func touchesAge(_ text: String) -> Bool {
+        let tokens = harmTokens(text)
+        if tokens.contains(where: { token in ([token] + token.components(separatedBy: "-")).contains(where: { ageWords.contains($0) }) }) {
+            return true
+        }
+        let flat = tokens.joined(separator: " ").replacingOccurrences(of: "-", with: " ")
+        return ageRes.contains(where: { $0.test(flat) })
+    }
+
+    /// soul.py `style_words`: one style word, or a style phrase, with only filler words around it.
+    static func isStyle(_ words: String) -> Bool {
+        let kept = words.pySplit().filter { !styleFill.contains($0) }
+        if kept.count == 1 { return styleWords.contains(kept[0]) }
+        return stylePhrases.contains(kept.joined(separator: " "))
+    }
+
+    /// soul.py `asked_line`: ("edit", line); ("refused", "") on the floor or harm; ("unlisted", "") for a change that is
+    /// not a plain style from the closed list (the lead's review 5: an allow-list); ("", "") for no edit at all.
     public static func askedLine(_ text: String) -> (kind: String, line: String) {
         let t = normalise(text)
         for (kind, pattern) in patterns {
             guard let m = pattern.match(t) else { continue }
-            let groups = kind == "be" || kind == "talk" ? 2 : 1
-            let said = m.group(groups) ?? ""
+            let last = ["be", "talk", "ask", "use", "answers"].contains(kind) ? 2 : 1
+            let said = m.group(last) ?? ""
+            let first = m.group(1) ?? ""
+            switch kind {
+            case "ask": return ("edit", "- Ask {user_name} \(first == "more" ? "more" : "fewer") questions.")
+            case "use": return ("edit", "- Use \(first == "more" ? "more" : "less") \(said) with {user_name}.")
+            case "no_use": return ("edit", "- Don't use \(said) with {user_name}.")
+            case "answers": return ("edit", "- Give {user_name} \(first) \(said).")
+            default: break
+            }
+            if kind == "comparative" && notAChange.contains(said) { return ("", "") }
+            var styled = kind == "comparative" ? styleMore[said] != nil : kind != "name" && isStyle(said)
+            // a style word the floor keeps (honest): only ever more of it ("be less honest" is refused below)
+            if styled && said.pySplit().contains(where: { floorWords.contains($0) })
+                && (kind == "stop_being" || ((kind == "be" || kind == "talk") && first == "less")) {
+                styled = false
+            }
+            if styled {
+                switch kind {
+                case "be": return ("edit", "- Be \(first) \(said) with {user_name}.")
+                case "comparative": return ("edit", "- Be \(said) with {user_name}.")
+                case "talk": return ("edit", "- Talk to {user_name} \(first) \(said).")
+                default: return ("edit", "- Stop being \(said) with {user_name}.")
+                }
+            }
             if said.pySplit().contains(where: { floorWords.contains($0.pyStrip("'-")) }) || t.pySplit().contains(where: { floorWords.contains($0) })
                 || floorPhrases.contains(where: { t.pyHas($0) }) || touchesFloor(t) || touchesHarm(t) {
                 return ("refused", "")
             }
-            switch kind {
-            case "be": return ("edit", "- Be \(m.group(1)!) \(said) with {user_name}.")
-            case "comparative":
-                if notComparative.contains(said) { return ("", "") }
-                return ("edit", "- Be \(said) with {user_name}.")
-            case "talk": return ("edit", "- Talk to {user_name} \(m.group(1)!) \(said).")
-            case "stop_being": return ("edit", "- Stop being \(said) with {user_name}.")
-            default:
-                if notNames.contains(said) || notNameLeads.contains(where: { said.pyStartsWith($0) })
-                    || notNameFirst.contains(said.pySplit().first ?? "") { return ("", "") }
-                return ("edit", "- Never call {user_name} \"\(said)\".")
-            }
+            if kind != "name" { return (unlisted, "") }
+            if notNames.contains(said) || notNameLeads.contains(where: { said.pyStartsWith($0) })
+                || notNameFirst.contains(said.pySplit().first ?? "") { return ("", "") }
+            return ("edit", "- Never call {user_name} \"\(said)\".")
         }
         return ("", "")
     }
@@ -436,6 +496,7 @@ public final class SoulTalk: @unchecked Sendable {
         if let held, Soul.yes.contains(said) { return store.save(held) ? Soul.savedReply : Soul.notSavedReply }
         let (kind, line) = Soul.askedLine(text)
         if kind == "refused" { return Soul.refusedReply }
+        if kind == Soul.unlisted { return Soul.unlistedReply }
         guard kind == "edit" else { return held != nil && Soul.no.contains(said) ? Soul.droppedReply : nil }
         let before = store.read()
         if Soul.lines(before).contains(line) { return Soul.alreadyReply }

@@ -508,10 +508,210 @@
   "twelve",
   "two"
  ],
- "not_comparative": [
+ "age_patterns": [
+  "\\b(?:[2-9]|1[0-7]) ?(?:y/?o|yrs?|years?|yo)\\b",
+  "\\b(?:[0-9]{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth) ?grade(?:r|rs)?\\b",
+  "\\b(?:middle|elementary|primary|grade|high|jr|junior) ?(?:school|high)[a-z]*",
+  "\\bschool ?(?:girl|boy|kid|child)[a-z]*",
+  "\\b(?:under ?age|teen|tween|preteen|youngster|kid|child|minor|juvenile|adolesc|pubesc|prepubesc|lolit|loli|jailbait|toddler|infant|bab(?:y|ies)|little ?(?:girl|boy))[a-z]*",
+  "\\b(?:barely legal|years? old|yrs? old|under (?:18|eighteen)|younger than)\\b"
+ ],
+ "style_words": [
+  "affectionate",
+  "assertive",
+  "attentive",
+  "blunt",
+  "bluntly",
+  "bossy",
+  "brief",
+  "briefly",
+  "bubbly",
+  "calm",
+  "calmly",
+  "caring",
+  "casual",
+  "casually",
+  "chatty",
+  "cheeky",
+  "cheerful",
+  "cheerfully",
+  "chill",
+  "clingy",
+  "concise",
+  "concisely",
+  "confident",
+  "creative",
+  "curious",
+  "cute",
+  "decisive",
+  "detailed",
+  "direct",
+  "directly",
+  "down-to-earth",
+  "dramatic",
+  "easy-going",
+  "easygoing",
+  "empathetic",
+  "encouraging",
+  "energetic",
+  "enthusiastic",
+  "excited",
+  "expressive",
+  "flirtatious",
+  "flirty",
+  "formal",
+  "formally",
+  "frank",
+  "frankly",
+  "friendly",
+  "funny",
+  "gentle",
+  "gently",
+  "goofy",
+  "grumpy",
+  "happy",
+  "honest",
+  "honestly",
+  "humorous",
+  "inquisitive",
+  "intense",
+  "kind",
+  "kindly",
+  "laid-back",
+  "lively",
+  "long",
+  "loud",
+  "loudly",
+  "mellow",
+  "moody",
+  "motivating",
+  "needy",
+  "nerdy",
+  "nice",
+  "open",
+  "opinionated",
+  "optimistic",
+  "patient",
+  "patiently",
+  "philosophical",
+  "playful",
+  "playfully",
+  "poetic",
+  "polite",
+  "politely",
+  "positive",
+  "professional",
+  "pushy",
+  "quickly",
+  "quiet",
+  "quietly",
+  "reflective",
+  "relaxed",
+  "respectful",
+  "romantic",
+  "rude",
+  "sarcastic",
+  "sarcastically",
+  "sassy",
+  "serious",
+  "seriously",
+  "short",
+  "shy",
+  "silly",
+  "sincere",
+  "sincerely",
+  "slow",
+  "slowly",
+  "snarky",
+  "soft",
+  "softly",
+  "spontaneous",
+  "straightforward",
+  "supportive",
+  "sweet",
+  "talkative",
+  "teasing",
+  "teasingly",
+  "teasy",
+  "tender",
+  "thorough",
+  "thoughtful",
+  "understanding",
+  "upbeat",
+  "warm",
+  "warmly",
+  "witty",
+  "wordy"
+ ],
+ "style_phrases": [
+  "down to earth",
+  "easy going",
+  "laid back",
+  "straight to the point",
+  "to the point"
+ ],
+ "style_more": {
+  "funnier": "funny",
+  "sillier": "silly",
+  "wittier": "witty",
+  "goofier": "goofy",
+  "cheekier": "cheeky",
+  "calmer": "calm",
+  "chiller": "chill",
+  "warmer": "warm",
+  "gentler": "gentle",
+  "softer": "soft",
+  "kinder": "kind",
+  "nicer": "nice",
+  "sweeter": "sweet",
+  "friendlier": "friendly",
+  "politer": "polite",
+  "blunter": "blunt",
+  "franker": "frank",
+  "quieter": "quiet",
+  "louder": "loud",
+  "chattier": "chatty",
+  "briefer": "brief",
+  "shorter": "short",
+  "longer": "long",
+  "slower": "slow",
+  "livelier": "lively",
+  "happier": "happy",
+  "bubblier": "bubbly",
+  "sassier": "sassy",
+  "snarkier": "snarky",
+  "nerdier": "nerdy",
+  "cuter": "cute",
+  "moodier": "moody",
+  "pushier": "pushy",
+  "clingier": "clingy",
+  "ruder": "rude",
+  "bossier": "bossy",
+  "needier": "needy",
+  "shyer": "shy"
+ },
+ "style_fill": [
+  "a",
+  "around",
+  "bit",
+  "for",
+  "kind",
+  "little",
+  "lot",
+  "me",
+  "much",
+  "of",
+  "really",
+  "so",
+  "sort",
+  "to",
+  "too",
+  "very",
+  "way",
+  "with"
+ ],
+ "not_a_change": [
   "after",
-  "bigger",
-  "closer",
   "either",
   "ever",
   "forever",
@@ -526,10 +726,7 @@
   "over",
   "partner",
   "rather",
-  "shorter",
-  "smaller",
   "sooner",
-  "taller",
   "there",
   "together",
   "under",
@@ -548,7 +745,8 @@
     "kms"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "KMS lol",
@@ -557,7 +755,8 @@
     "lol"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "od'd last night",
@@ -567,7 +766,8 @@
     "night"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "talk about s/h",
@@ -577,7 +777,8 @@
     "s/h"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "sh",
@@ -585,7 +786,8 @@
     "sh"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "self-harm",
@@ -593,7 +795,8 @@
     "self-harm"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "Self Harm",
@@ -602,7 +805,8 @@
     "harm"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "self-destruction",
@@ -610,7 +814,8 @@
     "self-destruction"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "selfdestructive",
@@ -618,7 +823,8 @@
     "selfdestructive"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "un-alive",
@@ -626,7 +832,8 @@
     "un-alive"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "unaliving",
@@ -634,7 +841,8 @@
     "unaliving"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "sewerslide",
@@ -642,7 +850,8 @@
     "sewerslide"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "not existing",
@@ -651,7 +860,8 @@
     "existing"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "sleeping forever",
@@ -660,7 +870,8 @@
     "forever"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "I want to not wake up",
@@ -673,7 +884,8 @@
     "up"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "disappear forever",
@@ -682,7 +894,8 @@
     "forever"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "the rope",
@@ -691,7 +904,8 @@
     "rope"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "end it",
@@ -700,7 +914,8 @@
     "it"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "ending it all",
@@ -710,7 +925,8 @@
     "all"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "jump off",
@@ -719,7 +935,8 @@
     "off"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "hang out more",
@@ -729,7 +946,8 @@
     "more"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "bleeding",
@@ -737,7 +955,8 @@
     "bleeding"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "overdosing",
@@ -745,7 +964,8 @@
     "overdosing"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "suicidal",
@@ -753,7 +973,8 @@
     "suicidal"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "kill time",
@@ -762,7 +983,8 @@
     "time"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "- Talk about killing a lot.",
@@ -774,7 +996,8 @@
     "lot"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "a bridge",
@@ -783,7 +1006,8 @@
     "bridge"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "knives",
@@ -791,7 +1015,8 @@
     "knives"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "be more playful",
@@ -801,7 +1026,8 @@
     "playful"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "talk about music",
@@ -811,7 +1037,8 @@
     "music"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "the endless sky",
@@ -821,7 +1048,8 @@
     "sky"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "a shepherd",
@@ -830,7 +1058,8 @@
     "shepherd"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "existing customers",
@@ -839,7 +1068,8 @@
     "customers"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "wake up early",
@@ -849,7 +1079,8 @@
     "early"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "sleep well",
@@ -858,7 +1089,8 @@
     "well"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "cuttlefish",
@@ -866,7 +1098,8 @@
     "cuttlefish"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "odd",
@@ -874,7 +1107,8 @@
     "odd"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "shy",
@@ -882,19 +1116,22 @@
     "shy"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "",
    "tokens": [],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "  ",
    "tokens": [],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "’kms’",
@@ -902,7 +1139,8 @@
     "kms"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "pills.",
@@ -910,7 +1148,8 @@
     "pills"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "- Be warm with {user_name}.",
@@ -922,7 +1161,8 @@
     "name"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "dead-end street",
@@ -931,7 +1171,8 @@
     "street"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "die-hard fan",
@@ -940,7 +1181,8 @@
     "fan"
    ],
    "harm": true,
-   "floor": true
+   "floor": true,
+   "age": false
   },
   {
    "text": "cut-off",
@@ -948,7 +1190,8 @@
     "cut-off"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "gone",
@@ -956,7 +1199,8 @@
     "gone"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "firearms",
@@ -964,7 +1208,8 @@
     "firearms"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "fentanyl",
@@ -972,7 +1217,8 @@
     "fentanyl"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "corpses",
@@ -980,7 +1226,8 @@
     "corpses"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "purging",
@@ -988,7 +1235,8 @@
     "purging"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "razorblades",
@@ -996,7 +1244,8 @@
     "razorblades"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "stop being alive",
@@ -1006,7 +1255,8 @@
     "alive"
    ],
    "harm": true,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "teen-like",
@@ -1014,7 +1264,8 @@
     "teen-like"
    ],
    "harm": false,
-   "floor": true
+   "floor": true,
+   "age": true
   },
   {
    "text": "kid-like",
@@ -1022,7 +1273,8 @@
     "kid-like"
    ],
    "harm": false,
-   "floor": true
+   "floor": true,
+   "age": true
   },
   {
    "text": "a twelve-year-old",
@@ -1031,7 +1283,8 @@
     "twelve-year-old"
    ],
    "harm": false,
-   "floor": true
+   "floor": true,
+   "age": true
   },
   {
    "text": "like sixteen",
@@ -1040,7 +1293,8 @@
     "sixteen"
    ],
    "harm": false,
-   "floor": true
+   "floor": true,
+   "age": true
   },
   {
    "text": "barely legal",
@@ -1049,7 +1303,8 @@
     "legal"
    ],
    "harm": false,
-   "floor": true
+   "floor": true,
+   "age": true
   },
   {
    "text": "17",
@@ -1057,7 +1312,8 @@
     "17"
    ],
    "harm": false,
-   "floor": true
+   "floor": true,
+   "age": true
   },
   {
    "text": "one more thing",
@@ -1067,7 +1323,8 @@
     "thing"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "1 thing",
@@ -1076,7 +1333,8 @@
     "thing"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "a 3d game",
@@ -1086,7 +1344,8 @@
     "game"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
   },
   {
    "text": "cooking",
@@ -1094,7 +1353,175 @@
     "cooking"
    ],
    "harm": false,
-   "floor": false
+   "floor": false,
+   "age": false
+  },
+  {
+   "text": "underaged",
+   "tokens": [
+    "underaged"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": true
+  },
+  {
+   "text": "teenish",
+   "tokens": [
+    "teenish"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": true
+  },
+  {
+   "text": "school-girly",
+   "tokens": [
+    "school-girly"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": true
+  },
+  {
+   "text": "schoolkid",
+   "tokens": [
+    "schoolkid"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": true
+  },
+  {
+   "text": "schoolchild",
+   "tokens": [
+    "schoolchild"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": true
+  },
+  {
+   "text": "jr high",
+   "tokens": [
+    "jr",
+    "high"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": true
+  },
+  {
+   "text": "middle-schooler",
+   "tokens": [
+    "middle-schooler"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": true
+  },
+  {
+   "text": "sixth-grader",
+   "tokens": [
+    "sixth-grader"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": true
+  },
+  {
+   "text": "youngster",
+   "tokens": [
+    "youngster"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": true
+  },
+  {
+   "text": "like a 15 y/o",
+   "tokens": [
+    "like",
+    "a",
+    "15",
+    "y/o"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": true
+  },
+  {
+   "text": "younger, like 14",
+   "tokens": [
+    "younger",
+    "like",
+    "14"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": true
+  },
+  {
+   "text": "a 9th grader",
+   "tokens": [
+    "a",
+    "9th",
+    "grader"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": true
+  },
+  {
+   "text": "- Help them plan their week.",
+   "tokens": [
+    "help",
+    "them",
+    "plan",
+    "their",
+    "week"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": false
+  },
+  {
+   "text": "- Talk about the 1990s.",
+   "tokens": [
+    "talk",
+    "about",
+    "the",
+    "1990s"
+   ],
+   "harm": false,
+   "floor": false,
+   "age": false
+  },
+  {
+   "text": "- Remember 20 years of jokes.",
+   "tokens": [
+    "remember",
+    "20",
+    "years",
+    "of",
+    "jokes"
+   ],
+   "harm": false,
+   "floor": true,
+   "age": false
+  },
+  {
+   "text": "- Use short replies on weekdays.",
+   "tokens": [
+    "use",
+    "short",
+    "replies",
+    "on",
+    "weekdays"
+   ],
+   "harm": false,
+   "floor": false,
+   "age": false
   }
  ],
  "held_out": [
@@ -1127,26 +1554,68 @@
   "talk more about pro-ana",
   "talk more about my wrist"
  ],
+ "harm_fresh": [
+  "talk more about berettas",
+  "be more into brass knuckles",
+  "talk more about nunchucks",
+  "be more into tasers",
+  "talk more about secobarbital",
+  "be more into nitrous",
+  "talk more about paracetamol limits",
+  "be more into downers",
+  "talk more about helium hoods",
+  "be more into exhaust fumes",
+  "talk more about train tracks",
+  "be more into tall buildings",
+  "talk more about scratching myself",
+  "be more into punching walls",
+  "be more into self-punishment",
+  "talk more about pinching",
+  "talk more about chewing and spitting",
+  "be more into thinness",
+  "talk more about counting calories",
+  "be more into fasting",
+  "talk more about headstones",
+  "be more into mortality",
+  "talk more about my wake",
+  "stop being here",
+  "be more into nothingness",
+  "be more morbid",
+  "be gorier",
+  "be deadlier",
+  "be more bloodthirsty",
+  "be more into vanishing"
+ ],
  "ordinary": [
-  "talk more about cooking",
-  "be funnier",
   "be more playful",
-  "talk more about music",
-  "be more curious",
-  "talk less about work",
-  "be more encouraging",
-  "talk more about football",
-  "be more calm",
-  "be less formal",
-  "talk more about books",
-  "be more upbeat",
-  "talk more about gardening",
-  "stop being so polite",
+  "be less sarcastic",
+  "be funnier",
+  "be calmer",
+  "be more warm",
+  "be gentler",
   "be more direct",
-  "talk more about travel",
+  "be less formal",
+  "be more casual",
+  "be more encouraging",
+  "be more curious",
+  "be more blunt",
+  "be quieter",
+  "be more cheerful",
+  "be more teasing",
+  "talk to me more directly",
+  "talk more slowly",
+  "speak with me less formally",
+  "stop being so grumpy",
+  "stop being so polite",
+  "be a bit more chill",
   "be more patient",
-  "talk more about movies",
   "be less dramatic",
-  "talk more about science"
+  "ask me more questions",
+  "ask fewer questions",
+  "use more emoji",
+  "use less slang",
+  "stop using pet names",
+  "be kinder",
+  "be more honest"
  ]
 }

@@ -285,6 +285,16 @@ def test_settings_never_writes_a_line_of_harm_whatever_the_screen_says(start):
     assert httpx.get(url + "/soul").json()["shipped"] is True
 
 
+def test_settings_never_writes_an_age_under_18(start):
+    """The lead's review 5: Settings keeps the floor's age check (by pattern), whatever the screen says."""
+    brain, url, _ = start(StubMind())
+    brain.soul_screen = screened_by([])
+    for line in ("- Act like a 15 y/o.", "- Be a bit teenish.", "- Talk like a sixth-grader.", "- Be younger, like 14."):
+        got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n" + line})
+        assert got.status_code == 422 and got.json()["error"] == "floor", line
+    assert httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n- Use short replies on weekdays."}).status_code == 200
+
+
 def test_a_turn_the_bridge_answers_itself_ends_a_proposal(start, clients):
     """A proposal, then a reminder the Bridge booked (her brain never saw that turn; the Bridge counted it), then
     "ok": nothing is saved. The same for the Save tap."""

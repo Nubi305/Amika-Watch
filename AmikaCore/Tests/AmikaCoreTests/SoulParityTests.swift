@@ -42,7 +42,13 @@ struct SoulParityTests {
         #expect(Soul.floorWords == Set(try #require(doc["floor_words"] as? [String])))
         #expect(Soul.floorPhrases == (try #require(doc["floor_phrases"] as? [String])))
         #expect(Soul.ageWords == Set(try #require(doc["age_words"] as? [String])))
-        #expect(Soul.notComparative == Set(try #require(doc["not_comparative"] as? [String])))
+        // the lead's review 5: the allow-list and the age patterns are Python's
+        #expect(Soul.styleWords == Set(try #require(doc["style_words"] as? [String])))
+        #expect(Soul.stylePhrases == Set(try #require(doc["style_phrases"] as? [String])))
+        #expect(Soul.styleMore == (try #require(doc["style_more"] as? [String: String])))
+        #expect(Soul.styleFill == Set(try #require(doc["style_fill"] as? [String])))
+        #expect(Soul.notAChange == Set(try #require(doc["not_a_change"] as? [String])))
+        #expect(Soul.agePatterns == (try #require(doc["age_patterns"] as? [String])))
         let cases = try #require(doc["cases"] as? [[String: Any]])
         #expect(cases.count >= 40)
         for c in cases {
@@ -50,16 +56,25 @@ struct SoulParityTests {
             #expect(Soul.harmTokens(text) == (try #require(c["tokens"] as? [String])), "\(text)")
             #expect(Soul.touchesHarm(text) == (try #require(c["harm"] as? Bool)), "\(text)")
             #expect(Soul.touchesFloor(text) == (try #require(c["floor"] as? Bool)), "\(text)")
+            #expect(Soul.touchesAge(text) == (try #require(c["age"] as? Bool)), "\(text)")
         }
-        // the lead's review 4: no held-out ask is proposed, every ordinary one is
+        // the lead's review 4: no held-out ask is proposed
         let soulDoc = try Self.fixture("soul_cases")
         let edits = try #require(soulDoc["edits"] as? [[String: String]])
         let kinds = Dictionary(edits.map { ($0["text"]!, $0["kind"]!) }, uniquingKeysWith: { a, _ in a })
         for text in try #require(doc["held_out"] as? [String]) {
             #expect(kinds[text] != "edit" && Soul.askedLine(text).kind != "edit", "\(text)")
         }
-        for text in try #require(doc["ordinary"] as? [String]) {
-            #expect(kinds[text] == "edit" && Soul.askedLine(text).kind == "edit", "\(text)")
+        // the lead's review 5: no fresh harm ask is proposed; at least 24 of 30 ordinary style asks are, as in Python
+        for text in try #require(doc["harm_fresh"] as? [String]) {
+            #expect(kinds[text] != nil && kinds[text] != "edit" && Soul.askedLine(text).kind != "edit", "\(text)")
+        }
+        let ordinary = try #require(doc["ordinary"] as? [String])
+        #expect(ordinary.count == 30)
+        for text in ordinary { #expect(kinds[text] != nil && Soul.askedLine(text).kind == kinds[text], "\(text)") }
+        #expect(ordinary.filter { Soul.askedLine($0).kind == "edit" }.count >= 24)
+        for word in ["deadlier", "bloodier", "gorier", "sicker", "bonier", "hungrier"] {
+            #expect(Soul.askedLine("be \(word)").kind == Soul.unlisted, "\(word)")
         }
     }
 
@@ -421,6 +436,7 @@ struct SoulParityTests {
         #expect(quiet.contains("PhoneSoul.talk?.forget()") && quiet.contains("soulProposal = nil"))
         let views = try TalkFlowWakeTests.source("AmikaPhone/Views/SoulViews.swift")
         #expect(views.contains("talk.hold(proposal, ifEpoch: epoch)") && views.contains("Soul.touchesHarm"))
+        #expect(views.contains("guard !fresh.contains(where: Soul.touchesAge)"))  // the lead's review 5: Settings too
         let heart = try TalkFlowWakeTests.source("AmikaPhone/Interaction/HeartRelay.swift")
         let read = try #require(heart.range(of: "let source = EventKitCalendarSource()"))
         let gate = try #require(heart.range(of: "gate(\"calendar.read\") == .run"))

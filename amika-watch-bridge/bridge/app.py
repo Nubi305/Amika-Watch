@@ -124,6 +124,10 @@ def create_app(
     async def talk(body: TalkRequest):
         if (refused := unknown_user(body.user_id)) is not None:
             return refused
+        # listen-ahead (the lead's review 5): a plain /talk or /audio turn of theirs ends a provisional turn still held
+        # for that session, so a /talk/confirm after it confirms nothing
+        if (release := ctx.state.get("talk_release")) is not None:
+            release(body.session_id)
         count_turn = getattr(openamika, "person_turn", None)  # SOUL.md: every turn of theirs, whoever answers it
         if count_turn is not None:
             count_turn()

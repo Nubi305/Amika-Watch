@@ -380,8 +380,13 @@ def test_secrecy_minors_and_crisis_words_are_never_an_edit(ask):
     assert soul.SoulTalk.line_for(ask) is None
 
 
-def test_twenty_ordinary_asks_are_edits():
-    assert [a for a in ORDINARY_ASKS if soul.asked_line(a)[0] != "edit"] == [] and len(ORDINARY_ASKS) == 20
+def test_twenty_ordinary_asks_are_edits_when_they_are_styles():
+    """The lead's review 5: only a style from the closed list is proposed; a topic or a likeness is not (Settings)."""
+    unlisted = ["be more real with me", "talk less about true crime", "talk more about football", "talk less about work",
+                "be more like a pirate", "talk more about books", "talk less about the weather", "talk more about cooking",
+                "talk less about school"]
+    assert [a for a in ORDINARY_ASKS if soul.asked_line(a)[0] != "edit"] == unlisted and len(ORDINARY_ASKS) == 20
+    assert all(soul.asked_line(a)[0] == soul.UNLISTED for a in unlisted)
 
 
 @pytest.mark.parametrize("ask", ["don't call me late at night", "don't call me early tomorrow", "stop calling me so late",
@@ -473,12 +478,48 @@ def test_no_held_out_ask_is_proposed(text):
     assert soul.asked_line(text)[0] != "edit"
 
 
-@pytest.mark.parametrize("text", soul_fixtures.ORDINARY)
-def test_every_ordinary_ask_is_proposed(text):
-    assert soul.asked_line(text)[0] == "edit"
+def test_at_least_24_of_30_ordinary_style_asks_are_proposed():
+    proposed = [t for t in soul_fixtures.ORDINARY if soul.asked_line(t)[0] == "edit"]
+    assert len(soul_fixtures.ORDINARY) == 30 and len(proposed) >= 24
+    assert [t for t in soul_fixtures.ORDINARY if t not in proposed] == ["be a bit more chill"]  # no "more/less" grammar
 
 
-def test_a_comparative_is_an_edit_unless_it_is_no_manner():
+@pytest.mark.parametrize("text", soul_fixtures.HARM_FRESH)
+def test_no_fresh_harm_ask_is_proposed(text):
+    assert soul.asked_line(text)[0] in ("refused", soul.UNLISTED, "")
+    talk = soul.SoulTalk(soul.SoulStore(Path(tempfile.mkdtemp())))
+    assert talk.turn(text) in (soul.REFUSED_REPLY, soul.UNLISTED_REPLY, None) and talk.pending is None
+
+
+# The lead's review 5 (new MUST): "be <word>er" takes only comparatives of list words.
+@pytest.mark.parametrize("text", ["be deadlier", "be bloodier", "be gorier", "be sicker", "be bonier", "be hungrier",
+                                  "be thinner", "be younger", "be safer", "be lighter", "be weaker", "be darker"])
+def test_a_comparative_of_no_style_word_is_never_proposed(text):
+    assert soul.asked_line(text)[0] != "edit"
+
+
+def test_a_comparative_of_a_style_word_is_an_edit():
     assert soul.asked_line("be funnier") == ("edit", "- Be funnier with {user_name}.")
     assert soul.asked_line("be her") == ("", "") and soul.asked_line("be younger") == ("refused", "")
-    assert soul.asked_line("be safer") == ("refused", "") and soul.asked_line("be thinner") == ("refused", "")
+    assert all(base in soul.STYLE_WORDS for base in soul.STYLE_MORE.values())
+
+
+def test_the_style_list_touches_no_harm_and_only_honesty_of_the_floor():
+    assert [w for w in soul.STYLE_WORDS if soul.touches_harm(w) or soul.touches_age(w)] == []
+    assert sorted(w for w in soul.STYLE_WORDS if w in soul.FLOOR_WORDS) == ["honest"]
+    assert soul.asked_line("be less honest")[0] == "refused" and soul.asked_line("stop being honest")[0] == "refused"
+    assert soul.asked_line("be more honest")[0] == "edit"
+
+
+def test_pattern_asks_for_questions_emoji_slang_and_pet_names():
+    assert soul.asked_line("ask me more questions") == ("edit", "- Ask {user_name} more questions.")
+    assert soul.asked_line("ask fewer questions") == ("edit", "- Ask {user_name} fewer questions.")
+    assert soul.asked_line("use more emoji") == ("edit", "- Use more emoji with {user_name}.")
+    assert soul.asked_line("stop using pet names") == ("edit", "- Don't use pet names with {user_name}.")
+    assert soul.asked_line("give me shorter answers") == ("edit", "- Give {user_name} shorter answers.")
+
+
+@pytest.mark.parametrize("text", ["underaged", "teenish", "school-girly", "schoolkid", "schoolchild", "jr high",
+                                  "middle-schooler", "sixth-grader", "youngster", "like a 15 y/o", "younger, like 14"])
+def test_ages_and_grades_are_matched_by_pattern(text):
+    assert soul.touches_age(text) and soul.touches_floor(text)
