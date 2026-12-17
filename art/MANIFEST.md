@@ -203,6 +203,64 @@ without it fails to decode there and she falls back to the bundled art or the dr
 }
 ```
 
+## Full body (optional): her whole body, head to toe
+
+Alive-body step 2 (`docs/briefs/alive-body.md`): her painted full body, made privately (D-009), on the iPhone and the
+Mac. The Watch keeps its head-and-shoulders targets.
+
+- Target `phone-full`: the canvas is 1080 px wide and as tall as her figure's proportions make it (art/alive.py
+  `full_body_box`: her opaque box with 6 % of her height above her hair, 2.5 % below her feet, room at the sides).
+  Not square; `source_box` records where it lies in the source picture (`alive.py group` reads it).
+- `full_body` (required for `phone-full`, canvas px): `head_top_y` (the top of her hair, above 0, so her head is
+  never cut off), `waist_y` (breathing stretches her above it, by a quarter of the bust's breath) and `feet_y`.
+- Layers (eyes, mouth, brows, blush) and groups as for a bust (head, hair_band_1..6, back and front hair, body).
+- Group `skirt` (optional, right after `body`; cut with `alive.py group --skirt-mask`): `follow` 0, `sway_deg` (0 to 6,
+  default 3: its turn at the body's full skirt swing) and `sway_pivot` (canvas px, its waistband; default the top
+  centre of its picture). The runtime turns it with BodyLife's skirt spring, which her weight shifts swing.
+
+```text
+"canvas": {"width": 1080, "height": 2600}, "target": "phone-full",
+"full_body": {"head_top_y": 150, "waist_y": 1100, "feet_y": 2530},
+"source_box": {"x": 40, "y": 10, "width": 760, "height": 1830},
+"groups": [{"name": "body", ...}, {"name": "skirt", "file": "skirt.png", "x": 300, "y": 1100, "width": 480,
+            "height": 500, "follow": 0, "sway_deg": 3, "sway_pivot": {"x": 540, "y": 1100}}, ...]
+```
+
+Make one: the full-body stand-in `python art/standin.py --full-body` (or her private picture), then
+`python art/layers.py --image ... --targets phone-full`, then `python art/alive.py group <set> --face ... --portrait ...
+[--skirt-mask ...] [--hair-mask ... --hair-bands 4]`.
+
+## Body (optional): her whole body, moved on joints
+
+Decision D-2701 (`docs/briefs/alive-body.md`): her real likeness comes from this pack, made privately from the
+reference (D-009, never in git), and the body rig moves it. `body` is additive: a pack without it plays as before, and
+an app with the "Show her full body" switch on draws the vector body (`BodyFigure`) instead.
+
+```text
+"body": {
+  "joints": {"neck": {"x": 250, "y": 272}, "waist": {"x": 250, "y": 448}, "shoulder_left": {"x": 178, "y": 302},
+             "elbow_left": {"x": 160, "y": 405}, "wrist_left": {"x": 158, "y": 510}, "...": {},
+             "tie_left": {"x": 166, "y": 186}},
+  "parts": [
+    {"name": "tail_left", "file": "body_tail_left.png", "x": 90, "y": 150, "width": 120, "height": 380, "bone": "tail_left"},
+    {"name": "torso", "file": "body_torso.png", "x": 150, "y": 260, "width": 200, "height": 300, "bone": "torso"},
+    {"name": "head", "file": "body_head.png", "x": 140, "y": 60, "width": 220, "height": 240, "bone": "head"}
+  ]
+}
+```
+
+- `joints`: canvas pixels, where each joint is in the picture as drawn (standing, arms down). Required: `neck`,
+  `waist`, and for each side (`_left` is screen left) `shoulder`, `elbow`, `wrist`, `hip`, `knee`, `ankle`. Optional:
+  `tie_left`, `tie_right`, where her twin tails hang from.
+- `parts`: drawn in this order, bottom first; each inside the canvas. `bone` is one of `fixed`, `torso`, `head`,
+  `tail_left`, `tail_right`, `skirt`, `upper_arm_*`, `forearm_*`, `hand_*`, `thigh_*`, `shin_*` (`*` is `left` or
+  `right`). At least one part follows `head`; the face patches (`layers`, `groups`) are drawn on the head.
+- How it moves: the scale is her neck-to-ankles height on the canvas over the skeleton's. Each frame, `BodyJoints`
+  (the same joints the vector body is drawn with) gives each bone's turn and shift from rest; the part turns about
+  its root joint and moves with it. The head moves exactly as the drawn head does; the tails swing about their ties
+  and follow the head; the skirt swings about the waist. Feet are `fixed` or follow `shin_*`.
+- Cutting: cut each part with a little overlap at its joints (a round end), so no gap opens as it turns.
+
 ## Example
 
 ```json
