@@ -113,7 +113,8 @@ def test_two_xcode_legs_and_only_todays_decides():
     import sys
 
     inputs = triggers(COMPILE)["workflow_dispatch"]["inputs"]
-    assert inputs["xcode"]["default"] == "26" and inputs["next"]["default"] == "27"
+    # next stays none while no image has Xcode 27: a leg cancelled unstarted fails the run (Compile run 50010422080).
+    assert inputs["xcode"]["default"] == "26" and inputs["next"]["default"] == "none"
     assert inputs["inventory"]["type"] == "boolean" and inputs["inventory"]["default"] is False
     plan = COMPILE["jobs"]["plan"]
     assert plan["runs-on"].startswith("ubuntu")
@@ -132,14 +133,15 @@ def test_two_xcode_legs_and_only_todays_decides():
     core = COMPILE["jobs"]["core-mac"]
     toolchain = step_named(core, "Toolchain")
     assert "${{" not in toolchain["run"] and "select_xcode.sh \"$WANT_XCODE\"" in toolchain["run"]
-    # On a push (no inputs), the deciding leg alone while no image has Xcode 27 (docs/BUILD.md); a dispatch with
-    # the inputs' defaults, both legs.
+    # On a push (no inputs) and a dispatch with the defaults, the deciding leg alone while no image has Xcode 27
+    # (docs/BUILD.md); a dispatch that names 27, both legs.
     def legs(*args):
         out = subprocess.run([sys.executable, str(ROOT / ".github/scripts/compile_legs.py"), *args],
                              capture_output=True, text=True, check=True).stdout
         return json.loads(out.removeprefix("legs="))
     assert legs("", "") == [{"xcode": "26", "runner": "macos-15", "blocking": True}]
-    assert legs(inputs["xcode"]["default"], inputs["next"]["default"]) == [
+    assert legs(inputs["xcode"]["default"], inputs["next"]["default"]) == legs("", "")
+    assert legs("26", "27") == [
         {"xcode": "26", "runner": "macos-15", "blocking": True},
         {"xcode": "27", "runner": "macos-26", "blocking": False}]
 

@@ -5,9 +5,10 @@
 
 <xcode> is the leg that decides the run (default 26: today's pick, on macos-15 as ci.yml). <next> is the newer Xcode
 tried beside it, never failing the run (on macos-26: the image that carries the newest Xcodes; Xcode 27 needs Apple
-silicon, which both images are). "none" or the same version as <xcode> drops the second leg. A dispatch fills in its
-input's default (27); a push gives no inputs and gets DEFAULT_NEXT, none while no image has Xcode 27 (Compile run
-50003573099, docs/BUILD.md): set it to "27" once one does, and every compile request runs the second leg. A version is
+silicon, which both images are). "none" or the same version as <xcode> drops the second leg. Empty (a push) gives
+DEFAULT_NEXT: none while no image has Xcode 27 (Compile run 50003573099, docs/BUILD.md), like compile.yml's input
+default. Once an image has it, set both to "27". A queued leg that GitHub cancels after 15 minutes fails the run
+whatever continue-on-error says (Compile run 50010422080), so never default to an Xcode no image carries. A version is
 a prefix select_xcode.sh takes (26, 27, 26.3). Standard library only.
 """
 from __future__ import annotations

@@ -15,16 +15,20 @@ Compile run 50003573099 (`inventory: true`), 2026-12-17. Full table in docs/BUIL
 ## 2. The Xcode 27 leg: built, cannot run yet
 
 compile.yml now has inputs `xcode` (the deciding leg, default 26, macos-15: the same Xcode 26.3 as before) and `next`
-(the leg beside it, default 27 on a dispatch, macos-26, continue-on-error), chosen by `.github/scripts/compile_legs.py`
-and selected by `.github/scripts/select_xcode.sh` (the newest release of the version asked; fallback optional; writes
-XCODE_PATH and XCODE_VERSION). Each leg prints `WARNINGS xcode-<v> phone|watch total=N deprecated=N swift6=N other=N`
-and its first 40 / 20 unique warnings (`xcode_warnings.py`). The probe runs on the deciding leg only.
+(a newer Xcode beside it on macos-26, continue-on-error), chosen by `.github/scripts/compile_legs.py` and selected by
+`.github/scripts/select_xcode.sh` (the newest release of the version asked, optional fallback; writes XCODE_PATH and
+XCODE_VERSION). Each leg prints `WARNINGS xcode-<v> phone|watch total=N deprecated=N swift6=N other=N` and its first
+unique warnings (`xcode_warnings.py`). The probe runs on the deciding leg only.
 
-A push (a compile request) runs the deciding leg alone: no image has Xcode 27, so a second leg would only queue a
-macos-26 job that stops at its toolchain step. `DEFAULT_NEXT` in compile_legs.py goes to "27" once an image has it.
+Compile run 50010422080 (4ed1598, dispatched with xcode=26, next=27):
+- apple (Xcode 26): every step green, Xcode 26.3 with the iphoneos26.2 / watchos26.2 SDKs; core-mac green.
+- apple (Xcode 27): queued 15:02 for a macos-26 runner, cancelled by GitHub unstarted. A cancelled job fails the run
+  whatever continue-on-error says, so the run reads `failure` with the Xcode 26 leg passing. Hence `next` now defaults
+  to none (push and dispatch); set it and compile_legs.py's DEFAULT_NEXT to "27" once an image carries Xcode 27.
+- Warnings on Xcode 26.3, unique: phone 3,280 (2 deprecations, 3,277 Swift 6 concurrency, 1 other); Watch 880
+  (1 deprecation, 879 concurrency). The deprecations: `cblas_sgemm`, CrisisScreenModel.swift:452.
 
-Not done, blocked by the missing Xcode: fixing what the iOS 27 / watchOS 27 SDKs break, and the warning counts on
-Xcode 27. The Xcode 26 warning count: VERIFY-RUN (below).
+Not done, blocked by the missing Xcode: what the iOS 27 / watchOS 27 SDKs break, and the Xcode 27 warning count.
 
 ## 3. Switching the shipping builds: not done (blocked)
 
@@ -65,4 +69,13 @@ increased-memory-limit has no API.
 
 - 4c03c48: full gate exit 0 (3424 Swift tests in 630 suites; Bridge 3787 passed).
 - 5e72b09: full gate exit 0.
-- this commit: quick gate exit 0 (scripts, lints, amika-brain, evals, art, tools; no Swift or Bridge file changed since 5e72b09).
+- 4ed1598: quick gate exit 0 (scripts, lints, amika-brain, evals, art, tools; no Swift or Bridge file changed since 5e72b09).
+- the commit after (next defaults to none, this report): quick gate exit 0 (see its subject).
+
+## For the lead
+
+1. Decide the iPhone app's HealthKit (section 4). If it goes: remove the three lines from tools/store_check_known.txt
+   in the same change, and store_check then holds the iPhone app to it.
+2. Nothing to dispatch for ship-27 now: ipa.yml and testflight.yml gain the store pre-check step and will run it on
+   the next IPA you dispatch; it passed on run 49594627242's .ipa (0 errors, 3 known).
+3. Xcode 27: re-measure with `inputs[inventory]=true` from time to time; items 2 (fixes) and 3 (switch) wait on it.

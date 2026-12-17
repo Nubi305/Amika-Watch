@@ -11,9 +11,9 @@
 # compile_probe.py). Evidence for a UI failure in minutes, not another deciding run. A probe gates nothing; the app
 # it runs has no crisis screen bundled (ci.yml's apple job builds one), so the phrases alone screen there.
 # Two Xcode legs (ship-27): the apple job runs once with today's Xcode (input xcode, default 26, on macos-15), which
-# decides the run, and once with the next Xcode (input next, default 27, on macos-26), which never fails it
-# (continue-on-error) until the lead makes it the shipping one. A push (no inputs) runs the deciding leg alone while no
-# image has Xcode 27 (compile_legs.py DEFAULT_NEXT, docs/BUILD.md). Each leg prints its warning count (WARNINGS lines).
+# decides the run, and, when input next names one (27), once with that newer Xcode on macos-26, which never fails it
+# once it runs (continue-on-error) until the lead makes it the shipping one. next defaults to none, on a push and a
+# dispatch, while no image has Xcode 27 (compile_legs.py DEFAULT_NEXT, docs/BUILD.md). Each leg prints its warning count (WARNINGS lines).
 # The probe runs on the deciding leg only. Input inventory lists every Xcode and SDK on macos-15 and macos-26, alone;
 # input store_check_run runs tools/store_check.py on an IPA run's artifact, alone, on Linux (no macOS minute).
 name: Compile
@@ -27,10 +27,12 @@ on:
         description: "Xcode that decides the run (a prefix: 26, 26.3). Empty: 26"
         required: false
         default: "26"
+      # none until a hosted image has Xcode 27 (docs/BUILD.md): a second leg that waits 15 minutes for a macos-26
+      # runner is cancelled unstarted, and a cancelled job fails the run whatever continue-on-error says (run 50010422080).
       next:
-        description: "The newer Xcode tried beside it, never failing the run (27, 27.1; none: no second leg). Empty: 27"
+        description: "A newer Xcode tried beside it, never failing the run once it starts (27, 27.1; none: no second leg)"
         required: false
-        default: "27"
+        default: "none"
       inventory:
         description: "Only list the Xcodes and SDKs on macos-15 and macos-26 (builds nothing)"
         type: boolean

@@ -36,13 +36,28 @@ asked (a beta only when no release of that version is there, with a warning), el
 | Workflow | Image | Xcode today | Notes |
 |---|---|---|---|
 | compile.yml, deciding leg | macos-15 | input `xcode`, default 26: 26.3 | the iOS / watchOS 26.2 SDK, as ci.yml |
-| compile.yml, second leg | macos-26 | input `next`, default 27 on a dispatch, none on a push | never fails the run (continue-on-error); no image has Xcode 27, so that leg stops at its toolchain step with the list of Xcodes it found |
+| compile.yml, second leg | macos-26 | input `next`, default none | runs only when a dispatch names it (`-f 'inputs[next]=27'`); continue-on-error once it starts; with no Xcode 27 on the image it stops at its toolchain step with the list of Xcodes it found |
 | ipa.yml | macos-26 | input `xcode`, default 26.3 | the newest an Intel Mac on Sequoia runs (D-61) |
 | testflight.yml | macos-26 | input `xcode`, default the newest Xcode 26: 26.6 | |
 
-A compile push (a change to docs/compile/REQUEST.md) runs the deciding leg only, so the other workers' compile
-requests spend no macOS job on an Xcode that is not there. When an image carries Xcode 27: set `DEFAULT_NEXT` in
-`.github/scripts/compile_legs.py` to `"27"`, and the second leg runs on every compile.
+A compile push and a dispatch with the defaults run the deciding leg only. Measured in Compile run 50010422080 (a
+dispatch with `next=27`): the Xcode 27 leg waited 15 minutes for a macos-26 runner and GitHub cancelled it unstarted,
+and a cancelled job fails the run whatever `continue-on-error` says, though the Xcode 26 leg passed every step. So no
+default names an Xcode no image carries. When an image carries Xcode 27: set `DEFAULT_NEXT` in
+`.github/scripts/compile_legs.py` and compile.yml's `next` default to `"27"`.
+
+### Warning counts (Xcode 26.3, Compile run 50010422080)
+
+Each once per file:line:text (`xcode_warnings.py`), the build-for-testing of each app with its test targets:
+
+| Build | Total | Deprecations | Swift 6 concurrency | Other |
+|---|---|---|---|---|
+| AmikaPhone (+ tests) | 3,280 | 2 | 3,277 | 1 |
+| AmikaWatch (+ tests, simulator and device) | 880 | 1 | 879 | 0 |
+
+The deprecations are `cblas_sgemm` in CrisisScreenModel.swift:452 (deprecated since iOS 16.4 / watchOS 9.4). Most
+concurrency warnings are UI tests calling main-actor XCUIApplication API from nonisolated code. The Xcode 27 count: not
+measured (no Xcode 27).
 
 ### Switching the shipping builds to Xcode 27 (not done)
 

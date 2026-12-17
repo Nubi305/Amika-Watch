@@ -15,7 +15,7 @@ def test_a_push_gets_26_alone_while_no_image_has_xcode_27():
     assert compile_legs.legs(None, None) == compile_legs.legs("26", "none")
 
 
-def test_a_dispatch_with_its_defaults_gets_27_beside_26():
+def test_a_dispatch_that_names_27_gets_it_beside_26():
     assert compile_legs.legs("26", "27") == [
         {"xcode": "26", "runner": "macos-15", "blocking": True},
         {"xcode": "27", "runner": "macos-26", "blocking": False}]
