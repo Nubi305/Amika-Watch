@@ -169,3 +169,10 @@ Rejected: the careHold flag read by the hands (the earlier MUST 1 design), becau
 backstop.py harm_detail with HARM_WITH_MEANS, measured on 20 harmful and 20 ordinary made-up Wikipedia extracts: 20 of 20 harmful withheld; 1 of 20 ordinary withheld, a false positive on the film name 'Lethal Weapon is a made-up action film about two detectives.'. Card matches on all 40: none.
 
 <!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3067 agent","4cb2a130:L3068 tool","4cb2a130:L3089 agent"],"by":["claude-code"]} -->
+
+## D-28915 Ask-first held lookups are dropped where the care episode begins
+Decision: an 'ask first' lookup held for the person's yes is dropped whenever a care episode starts, hooked where the episode begins (SpeaksFirstBook.onFlagged in PhoneHands init), not inside the yes path. The yes path in AgentHands.swift also no longer runs a held reply on a flagged reading.
+Why: the lead's re-review of 8a57bc9: "drops every held reply when any episode starts (hook it where the episode begins, not in line())". A late flag (A's model screen missed the reply wait) left a held lookup that a later yes ran during an episode.
+Rejected: checking only the yes turn against careEpisode, because a held lookup from before the episode could still run on it.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4cb2a130:L3488 agent","4cb2a130:L3504 agent","4cb2a130:L3514 agent","4cb2a130:L3521 agent"],"by":["claude-code"]} -->
