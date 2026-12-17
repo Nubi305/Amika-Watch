@@ -17,3 +17,25 @@ Why: mac-hands had pushed no bridge/hands/__init__.py yet; a separate package av
 The web-eyes brief names Instagram as a site to read; the repository guard .github/scripts/check_guards.py non_goals (DM_NAMES) fails on the name in any amika-watch-bridge/bridge/*.py. web-eyes therefore reads X, Reddit and YouTube only; adding Instagram needs the lead to narrow the guard to DM sources (it is a feed reader, not a DM source). Recorded in docs/KNOWN_ISSUES.md, Web-eyes.
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-3001 web-eyes reads X, Reddit and YouTube only; Instagram is held out of the code
+Decision: web-eyes' social readers cover X, Reddit and YouTube. Instagram, which the brief names, is not in bridge/eyes/ and is listed as held back in docs/WEB_EYES.md and docs/KNOWN_ISSUES.md.
+Why: the gate's check_guards non_goals rule refused 'instagram' anywhere in Bridge code: `[non_goals] amika-watch-bridge/bridge/eyes/grammar.py:14: instagram (DM source is v2, spec 16.16)`. The rule is about DM sources, so the lead may narrow it; that is the lead's call.
+Rejected: renaming the site or working around the guard in the code.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L609 agent","f1e513cd:L611 tool","f1e513cd:L629 agent","f1e513cd:L641 tool"],"by":["claude-code"]} -->
+
+## F-build-3000 A new Bridge table must be exported or listed as not exported; contract fixtures change with each talk response
+`test_every_table_in_the_database_is_exported_or_says_why_not` failed with `decide in bridge/export.py whether GET /export holds: ['eyes_notes']` when the web-eyes table was added. Fix: add the table to QUERIES in bridge/export.py (`eyes_notes`). Then test_contract failed on the talk response fixtures (the new `"eyes": null` key). Fix: `UPDATE_FIXTURES=1 pytest tests/test_contract.py`, then rerun the suites.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L692 tool","f1e513cd:L706 agent","f1e513cd:L720 agent","f1e513cd:L733 tool"],"by":["claude-code"]} -->
+
+## F-hands-3000 mac-hands' tool host names must have no dots; web-eyes registers through bridge/eyes/hands_tools.py
+mac-hands' host (bridge/hands/__init__.py: Tool, Registry, Hands; MCP server in bridge/hands/mcp.py, merged at 09b39bc) takes MCP names with no dots. web-eyes' tools are registered there as web_search, social_post and so on, with their AGENT.md ids as `policy`, by bridge/eyes/hands_tools.py register(registry, parts). Tests: tests/test_eyes.py (hands host section).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L661 agent","f1e513cd:L740 agent","f1e513cd:L749 agent","f1e513cd:L753 tool"],"by":["claude-code"]} -->
+
+## F-tests-3000 'find me ...' is a web search now, so it cannot be used as a plain talk line in tests
+test_helper_jobs_and_parked_calls_show_up_while_she_works sent 'find me a cafe', which bridge/eyes/grammar.py now answers as a web search, so the test failed. The test now sends 'help me pick a quiet cafe'. Any test that uses a plain line starting with 'find me' must check bridge/eyes/grammar.py first.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f1e513cd:L715 tool","f1e513cd:L720 agent","f1e513cd:L728 agent"],"by":["claude-code"]} -->
