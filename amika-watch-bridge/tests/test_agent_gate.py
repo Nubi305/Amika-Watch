@@ -20,6 +20,7 @@ from test_reminders import body, parse
 FIX = Path(__file__).resolve().parents[2] / "AmikaCore" / "Tests" / "AmikaCoreTests" / "Fixtures" / "soul"
 AGENT = json.loads((FIX / "agent_cases.json").read_text(encoding="utf-8"))
 SOUL = json.loads((FIX / "soul_cases.json").read_text(encoding="utf-8"))
+HARM = json.loads((FIX / "harm_cases.json").read_text(encoding="utf-8"))
 
 
 def agent(**settings: str) -> None:
@@ -41,6 +42,8 @@ def test_the_bridges_reader_gives_what_both_brains_give():
         assert {i: keeper.gate(i) for i in case["gates"]} == case["gates"]
     for edit in SOUL["edits"]:
         assert agent_gate.normalise(edit["text"]) == edit["normalised"]
+    # the lead's review 7: the same canonical text as both brains
+    assert agent_gate.CONFUSABLES == HARM["confusables"] and sorted(agent_gate.INVISIBLE) == HARM["invisible"]
 
 
 def test_no_file_is_todays_behaviour():

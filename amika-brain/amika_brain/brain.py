@@ -45,7 +45,7 @@ from openamika_protocol.brain import Brain, Turn
 from . import (barge, canon_care, context_guard, crisis_care, day_care, deed_care, honesty, nothing_done, phone_turns,
                recall_care, story_care)
 from .memory import MemoryStore, stated_name
-from .soul import asked_line
+from .soul import asked_line, screen_texts
 from .persona import NOTE_LEAD, Persona, Segment, SegmentStream, _plain_name, parse_reply, tagged
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
@@ -744,7 +744,7 @@ class AmikaBrain(Brain):
                 flagged, unscreened = bool(crisis_care.flagged(context)), False
                 line = self.soul_talk.line_for(turn.text)
                 if line is not None and not flagged:
-                    verdict = await self.soul_screen([turn.text, line.replace("{user_name}", "you")])
+                    verdict = await self.soul_screen(screen_texts([turn.text, line.replace("{user_name}", "you")]))
                     flagged, unscreened = verdict is True, verdict is None
                 answer = self.soul_talk.turn(turn.text, flagged=flagged, unscreened=unscreened)
                 if answer is not None:

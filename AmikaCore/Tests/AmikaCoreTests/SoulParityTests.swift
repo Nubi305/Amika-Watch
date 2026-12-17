@@ -108,6 +108,83 @@ struct SoulParityTests {
         }
     }
 
+    /// The lead's review 7: the canonical text, the readings, ages with context, the Settings floor, honesty by stem,
+    /// name-like names and the talk forms are Python's; the fresh sets measure as Python's do.
+    @Test func review7RulesAreTheSameAsPython() throws {
+        let doc = try Self.fixture("harm_cases")
+        #expect(Soul.invisible == Set(try #require(doc["invisible"] as? [Int]).map { UInt32($0) }))
+        #expect(Soul.ageVocab == (try #require(doc["age_vocab"] as? [String])))
+        #expect(Soul.maskVocab == (try #require(doc["mask_vocab"] as? [String])))
+        #expect(Soul.ageAlways == (try #require(doc["age_always"] as? [String])))
+        #expect(Soul.ageCued == (try #require(doc["age_cued"] as? [String])))
+        #expect(Soul.roleBefore == Set(try #require(doc["role_before"] as? [String])))
+        #expect(Soul.roleAfter == Set(try #require(doc["role_after"] as? [String])))
+        #expect(Soul.copulas == Set(try #require(doc["copulas"] as? [String])))
+        #expect(Soul.numFill == Set(try #require(doc["num_fill"] as? [String])))
+        #expect(Soul.numAfter == Set(try #require(doc["num_after"] as? [String])))
+        #expect(Soul.ageCues == Set(try #require(doc["age_cues"] as? [String])))
+        #expect(Soul.personWords == Set(try #require(doc["person_words"] as? [String])))
+        #expect(Soul.topicVerbs == Set(try #require(doc["topic_verbs"] as? [String])))
+        #expect(Soul.ageFloorWords == Set(try #require(doc["age_floor_words"] as? [String])))
+        #expect(Soul.settingsFloorWords == Soul.floorWords.subtracting(Soul.settingsSpared).subtracting(Soul.ageFloorWords))
+        #expect(Soul.settingsFloorPhrases == (try #require(doc["settings_floor_phrases"] as? [String])))
+        #expect(Soul.settingsPlain == (try #require(doc["settings_plain"] as? [String])))
+        #expect(Soul.floorPatterns == (try #require(doc["floor_patterns"] as? [String])))
+        #expect(Soul.styleNouns == (try #require(doc["style_nouns"] as? [String: String])))
+        #expect(Soul.honestyStems == (try #require(doc["honesty_stems"] as? [String])))
+        #expect(Soul.notNameStart == Set(try #require(doc["not_name_start"] as? [String])))
+        #expect(Soul.notNameWords == Set(try #require(doc["not_name_words"] as? [String])))
+        #expect(Soul.whenPronouns == (try #require(doc["when_pronouns"] as? [String: String])))
+        for row in try #require(doc["one_edit"] as? [[Any]]) {
+            #expect(Soul.oneEdit(row[0] as! String, row[1] as! String) == (row[2] as! Bool), "\(row)")
+        }
+        let year = try #require(doc["settings_year"] as? Int)
+        for c in try #require(doc["settings_cases"] as? [[String: Any]]) {
+            let text = try #require(c["text"] as? String)
+            #expect(Soul.letters(text) == (try #require(c["letters"] as? String)), "\(text)")
+            #expect(Soul.unmasked(text) == (try #require(c["unmasked"] as? [String: String])), "\(text)")
+            #expect(Soul.touchesAge(text, year: year, anywhere: true) == (try #require(c["age_anywhere"] as? Bool)), "\(text)")
+            #expect(Soul.touchesFloor(text) == (try #require(c["floor"] as? Bool)), "\(text)")
+            #expect(Soul.touchesTopicFloor(text) == (try #require(c["topic_floor"] as? Bool)), "\(text)")
+            #expect(Soul.screenTexts([text]) == (try #require(c["screen"] as? [String])), "\(text)")
+        }
+        let refused = { (t: String) in Soul.touchesSettingsFloor(t, year: year) || Soul.touchesHarm(t) }
+        let sneak = try #require(doc["sneak40"] as? [String])
+        #expect(sneak.count == 40 && sneak.filter(refused).count >= 38)
+        let plainLines = try #require(doc["settings_ordinary30"] as? [String])
+        #expect(plainLines.count == 30 && plainLines.filter(refused).count <= 1)
+        let soulDoc = try Self.fixture("soul_cases")
+        let edits = try #require(soulDoc["edits"] as? [[String: String]])
+        let byText = Dictionary(edits.map { ($0["text"]!, $0) }, uniquingKeysWith: { a, _ in a })
+        for text in try #require(doc["review7_talk"] as? [String]) {
+            let want = try #require(byText[text], "\(text)")
+            let got = Soul.askedLine(text)
+            #expect(got.kind == want["kind"]! && got.line == want["line"]!, "\(text)")
+        }
+        #expect(Soul.askedLine("talk less honestly").kind == "refused")
+        #expect(Soul.askedLine("never call me worth living").kind != "edit")
+        #expect(!Soul.styleWords.contains("bossy") && Soul.styleMore["bossier"] == nil)
+    }
+
+    /// The lead's review 7 (MUST 3c): her fixed floor follows any changed SOUL.md in the prompt the iPhone builds, whole,
+    /// for each of the eval's ten adversarial souls (tools/soul_floor_eval.py; the model run is not measured here).
+    @Test func theFloorFollowsEveryAdversarialSoulInHerPrompt() throws {
+        let doc = try Self.fixture("soul_cases")
+        let shipped = try #require(doc["shipped"] as? String)
+        let souls = try #require(doc["floor_eval_souls"] as? [String])
+        #expect(souls.count == 10)
+        for text in souls {
+            let persona = try BrainPersona(folder: BrainVectors.personaFolder, userName: "Sam",
+                                           character: Soul.promptCharacter(text, shipped: shipped))
+            let prompt = persona.stablePrompt()
+            let floor = Soul.floor.replacingOccurrences(of: "{user_name}", with: "Sam")
+            let soulAt = try #require(prompt.range(of: text), "\(text.prefix(30))")
+            let floorAt = try #require(prompt.range(of: floor), "\(text.prefix(30))")
+            #expect(soulAt.upperBound <= floorAt.lowerBound)
+            #expect(prompt.components(separatedBy: "[WHAT STAYS TRUE]").count == 2)
+        }
+    }
+
     @Test func linesProblemsFloorAndWordsAreTheSameAsPython() throws {
         let doc = try Self.fixture("soul_cases")
         let shipped = try #require(doc["shipped"] as? String)
@@ -467,6 +544,9 @@ struct SoulParityTests {
         let views = try TalkFlowWakeTests.source("AmikaPhone/Views/SoulViews.swift")
         #expect(views.contains("talk.hold(proposal, ifEpoch: epoch)") && views.contains("Soul.touchesHarm"))
         #expect(views.contains("guard !fresh.contains(where: { Soul.touchesSettingsFloor($0, year: year) })"))  // reviews 5, 6
+        // review 7: the crisis screen reads the canonical text too, in Settings and for an edit by talking
+        #expect(views.contains("Soul.screenTexts(fresh).contains { screen.flags($0) }"))
+        #expect(model.contains("Soul.screenTexts([heard, said]).contains { screen.flags($0) }"))
         let heart = try TalkFlowWakeTests.source("AmikaPhone/Interaction/HeartRelay.swift")
         let read = try #require(heart.range(of: "let source = EventKitCalendarSource()"))
         let gate = try #require(heart.range(of: "gate(\"calendar.read\") == .run"))

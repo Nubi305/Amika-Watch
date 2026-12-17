@@ -21,7 +21,7 @@ from typing import Any, Optional
 from aiohttp import web
 
 from . import agent_policy
-from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked, new_lines, touches_harm, touches_settings_floor
+from .soul import PROBLEM_TEXT, Proposal, SoulStore, SoulTalk, cap, locked, new_lines, screen_texts, touches_harm, touches_settings_floor
 
 
 def _proposal(p: Optional[Proposal]) -> Optional[dict]:
@@ -74,7 +74,7 @@ def register(brain: Any, store: SoulStore, agent: agent_policy.AgentPolicy) -> N
         year = brain._now().year
         if any(touches_settings_floor(line, year) for line in fresh):
             return web.json_response({"ok": False, "error": "floor", "message": PROBLEM_TEXT["floor"]}, status=422)
-        verdict = await brain.soul_screen(fresh) if fresh else False
+        verdict = await brain.soul_screen(screen_texts(fresh)) if fresh else False
         if verdict is not False:
             problem = "safety" if verdict else "unscreened"
             return web.json_response({"ok": False, "error": problem, "message": PROBLEM_TEXT[problem]}, status=422)

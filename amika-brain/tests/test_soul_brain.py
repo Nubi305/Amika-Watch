@@ -313,6 +313,26 @@ def test_settings_runs_the_floor_check_on_folded_text_with_her_minds_clock(start
     assert httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n- You were born in 2011."}).status_code == 200
 
 
+def test_settings_screens_the_canonical_text_and_refuses_on_any_flag(start):
+    """The lead's review 7 (MUST 3b): the screen reads each new line and its canonical form ("w🌸ord" read as
+    "word"); a flag on either refuses. Made-up screen: it flags only the canonical form here."""
+    from datetime import datetime
+
+    brain, url, _ = start(StubMind())
+    brain.mind.clock = lambda: datetime(2026, 12, 17, 9, 0)
+    brain.soul_screen = screened_by(["moonbeam"])
+    got = httpx.post(url + "/soul/propose", json={"text": SHIPPED + "\n- Talk about moon\U0001F338beam walks."})
+    assert got.status_code == 422 and got.json()["error"] == "safety"
+    assert brain.soul_screen.asked[-1] == ["- Talk about moon\U0001F338beam walks.", "- Talk about moonbeam walks."]
+
+
+def test_an_edit_by_talking_screens_the_canonical_text_too():
+    from amika_brain import brain as brain_mod
+    import inspect
+    src = inspect.getsource(brain_mod)
+    assert 'self.soul_screen(screen_texts([turn.text, line.replace("{user_name}", "you")]))' in src
+
+
 def test_a_turn_the_bridge_answers_itself_ends_a_proposal(start, clients):
     """A proposal, then a reminder the Bridge booked (her brain never saw that turn; the Bridge counted it), then
     "ok": nothing is saved. The same for the Save tap."""

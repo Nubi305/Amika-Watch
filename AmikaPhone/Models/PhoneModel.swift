@@ -2000,7 +2000,7 @@ extension PhoneModel {
         var soulFlagged = verdict?.kind == "crisis"
         if handsLine == nil, !fromIntent, !soulFlagged, PhoneSoul.talk != nil, let line = SoulTalk.lineFor(heard) {
             let said = line.replacingOccurrences(of: "{user_name}", with: "you"), screen = PhoneCrisisScreen.shared
-            soulFlagged = await Task.detached { screen.flags(heard) || screen.flags(said) }.value
+            soulFlagged = await Task.detached { Soul.screenTexts([heard, said]).contains { screen.flags($0) } }.value  // review 7: canonical too
             guard !gone(id) else { brain.untimed(id); return true }
         }
         if handsLine == nil, !fromIntent, let answer = PhoneSoul.talk?.turn(heard, flagged: soulFlagged) {

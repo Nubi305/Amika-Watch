@@ -144,7 +144,7 @@ struct SoulScreen: View {
         }
         let epoch = talk.epoch  // Delete All or a turn while the screen reads: nothing is held after it
         Task {
-            let flagged = await Task.detached { fresh.contains { screen.flags($0) } }.value
+            let flagged = await Task.detached { Soul.screenTexts(fresh).contains { screen.flags($0) } }.value  // review 7: canonical too
             guard !flagged else {
                 note = Soul.problemText["safety"] ?? "This can't be saved."
                 return
