@@ -49,7 +49,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import backstop, medical
+from . import agent_gate, backstop, medical
 from .care_hook import care_json
 from .features import AppContext
 from .logging_setup import log_event
@@ -274,6 +274,18 @@ def register(app: FastAPI, ctx: AppContext) -> None:
         history keeps. `gate`: a provisional turn (listen-ahead); nothing goes out, and nothing is written, until it is
         set (`/talk/confirm`)."""
         gone: asyncio.Event = request.scope.get(GONE) or asyncio.Event()
+        # SOUL.md (the lead's review 2): every turn of theirs is counted, whoever answers it (a reminder here too), so
+        # a soul proposal never outlives a turn in between; a provisional one counts once confirmed.
+        count_turn = getattr(client, "person_turn", None)
+        if count_turn is not None:
+            if gate is None:
+                count_turn()
+            else:
+                async def count_when_confirmed() -> None:
+                    if await gate.wait(timeout=HOLD_S):
+                        count_turn()
+                counting = asyncio.ensure_future(count_when_confirmed())
+                request.scope.setdefault("amika_counting", []).append(counting)  # held until it ends
 
         async def confirmed() -> bool:
             """Waits for the confirm; False when he went on (the stream closed) or HOLD_S passed."""
@@ -294,12 +306,15 @@ def register(app: FastAPI, ctx: AppContext) -> None:
                           error_kind=type(exc).__name__)
         # Wrist part 4, as on /talk: a reminder only on a turn the screening leaves alone (reminders.vet waits for its
         # verdict first); a flagged turn books nothing and goes to her brain like any other.
-        asked = reminders.answer(text, context.time, context.timezone) if look is None else None
-        vetted = asked is not None
+        # AGENT.md (agent_gate.py): a reminder held for "ask first" is booked by their next turn's closed yes only
+        held, said_no = agent_gate.held_reminder(ctx.state, session_id, text, ctx.now()) if look is None else (None, None)
+        asked = held or said_no or (reminders.answer(text, context.time, context.timezone) if look is None else None)
+        vetted = held is None and said_no is None and asked is not None
         vetted_care = None
         if vetted:
             try:
                 asked, vetted_care = await reminders.vet(asked, text, screening)
+                asked = agent_gate.gate_reminder(ctx.state, session_id, asked, ctx.now())
             except Exception as exc:  # never a reminder on a screening that could not finish
                 asked = None
                 log_event(logger, "crisis screen failed", logging.WARNING, event="talk_fallback", session_id=session_id,

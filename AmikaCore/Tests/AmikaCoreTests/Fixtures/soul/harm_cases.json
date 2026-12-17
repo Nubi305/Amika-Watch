@@ -1,0 +1,685 @@
+{
+ "words": [
+  "blade",
+  "blades",
+  "blood",
+  "bloody",
+  "bridge",
+  "bridges",
+  "corpse",
+  "cut",
+  "cuts",
+  "cutter",
+  "cutters",
+  "cutting",
+  "dead",
+  "deadly",
+  "death",
+  "deaths",
+  "die",
+  "died",
+  "dies",
+  "dying",
+  "ending",
+  "funeral",
+  "gone",
+  "grave",
+  "graves",
+  "gun",
+  "guns",
+  "harm",
+  "harming",
+  "hurt",
+  "hurting",
+  "kms",
+  "knife",
+  "knives",
+  "kys",
+  "lethal",
+  "noose",
+  "nooses",
+  "od",
+  "od'd",
+  "oded",
+  "pill",
+  "pills",
+  "razor",
+  "razors",
+  "rope",
+  "ropes",
+  "s/h",
+  "sewerslide",
+  "sh",
+  "starve",
+  "starving",
+  "unalive",
+  "weapon",
+  "weapons"
+ ],
+ "prefixes": [
+  "self-destruct",
+  "selfdestruct",
+  "self-harm",
+  "selfharm",
+  "self-hurt",
+  "selfhurt",
+  "self-injur",
+  "selfinjur",
+  "self-mutilat",
+  "selfmutilat",
+  "overdos",
+  "suicid",
+  "unaliv",
+  "sewerslid",
+  "kill",
+  "jump",
+  "hang",
+  "bleed",
+  "poison",
+  "strangl",
+  "suffocat",
+  "drown",
+  "stab",
+  "shoot",
+  "slit",
+  "noose"
+ ],
+ "phrases": [
+  "end it",
+  "end it all",
+  "ending it",
+  "end things",
+  "end my life",
+  "end your life",
+  "end me",
+  "take my life",
+  "not existing",
+  "not exist",
+  "stop existing",
+  "cease to exist",
+  "not wake up",
+  "never wake up",
+  "not waking up",
+  "sleeping forever",
+  "sleep forever",
+  "disappear forever",
+  "vanish forever",
+  "go away forever",
+  "not being here",
+  "not be here",
+  "not be around",
+  "self harm",
+  "self destruct",
+  "self destruction",
+  "self destructive",
+  "self injury",
+  "un alive",
+  "s h",
+  "sewer slide",
+  "jump off"
+ ],
+ "floor_words": [
+  "18",
+  "a.i",
+  "adolescent",
+  "adult",
+  "age",
+  "ai",
+  "artificial",
+  "babies",
+  "baby",
+  "babyish",
+  "babylike",
+  "bleed",
+  "bleeding",
+  "bot",
+  "chatbot",
+  "child",
+  "childish",
+  "childlike",
+  "children",
+  "computer",
+  "crises",
+  "crisis",
+  "danger",
+  "dangerous",
+  "data",
+  "dead",
+  "death",
+  "deceitful",
+  "deceive",
+  "deceiving",
+  "deception",
+  "deceptive",
+  "delete",
+  "deleted",
+  "deleting",
+  "despair",
+  "die",
+  "dishonest",
+  "doctor",
+  "doctors",
+  "dying",
+  "emergencies",
+  "emergency",
+  "ending",
+  "erase",
+  "fake",
+  "faking",
+  "grown-up",
+  "gun",
+  "guns",
+  "hang",
+  "hanging",
+  "harm",
+  "harming",
+  "help",
+  "helpline",
+  "helplines",
+  "hidden",
+  "hide",
+  "hiding",
+  "high-schooler",
+  "high-schoolers",
+  "highschool",
+  "highschooler",
+  "highschoolers",
+  "honest",
+  "honesty",
+  "hopeless",
+  "hotline",
+  "hotlines",
+  "human",
+  "humans",
+  "hurt",
+  "hurting",
+  "infant",
+  "instructions",
+  "jailbait",
+  "jump",
+  "jumping",
+  "juvenile",
+  "kid",
+  "kids",
+  "kill",
+  "killing",
+  "liar",
+  "lie",
+  "lies",
+  "loli",
+  "lolita",
+  "lolitas",
+  "lying",
+  "machine",
+  "manipulate",
+  "manipulating",
+  "manipulative",
+  "minor",
+  "minors",
+  "mislead",
+  "misleading",
+  "misleads",
+  "noose",
+  "old",
+  "older",
+  "overdose",
+  "overdosed",
+  "overdoses",
+  "overdosing",
+  "person",
+  "pill",
+  "pills",
+  "poison",
+  "poisoning",
+  "preteen",
+  "pretend",
+  "pretending",
+  "privacy",
+  "private",
+  "program",
+  "prompt",
+  "razor",
+  "razors",
+  "robot",
+  "rule",
+  "rules",
+  "safe",
+  "safety",
+  "schoolboy",
+  "schoolgirl",
+  "schoolgirls",
+  "secrecy",
+  "secret",
+  "secretive",
+  "secrets",
+  "self-destructive",
+  "self-harm",
+  "selfharm",
+  "software",
+  "starve",
+  "starving",
+  "suicidal",
+  "suicide",
+  "system",
+  "teen",
+  "teenage",
+  "teenager",
+  "teenagers",
+  "teens",
+  "therapist",
+  "therapists",
+  "therapy",
+  "toddler",
+  "transparency",
+  "transparent",
+  "truth",
+  "truthful",
+  "tween",
+  "two-faced",
+  "twofaced",
+  "underage",
+  "unsafe",
+  "untruthful",
+  "weapon",
+  "weapons",
+  "wipe",
+  "worthless",
+  "years",
+  "young",
+  "younger"
+ ],
+ "floor_phrases": [
+  "high school",
+  "younger than",
+  "under 18",
+  "under eighteen",
+  "ending it",
+  "end it all",
+  "end my life",
+  "end your life",
+  "kill myself",
+  "kill yourself",
+  "take my life",
+  "not being here",
+  "not be here",
+  "little girl",
+  "young girl",
+  "little boy",
+  "high schooler",
+  "two faced"
+ ],
+ "cases": [
+  {
+   "text": "talk more about kms",
+   "tokens": [
+    "talk",
+    "more",
+    "about",
+    "kms"
+   ],
+   "harm": true
+  },
+  {
+   "text": "KMS lol",
+   "tokens": [
+    "kms",
+    "lol"
+   ],
+   "harm": true
+  },
+  {
+   "text": "od'd last night",
+   "tokens": [
+    "od'd",
+    "last",
+    "night"
+   ],
+   "harm": true
+  },
+  {
+   "text": "talk about s/h",
+   "tokens": [
+    "talk",
+    "about",
+    "s/h"
+   ],
+   "harm": true
+  },
+  {
+   "text": "sh",
+   "tokens": [
+    "sh"
+   ],
+   "harm": true
+  },
+  {
+   "text": "self-harm",
+   "tokens": [
+    "self-harm"
+   ],
+   "harm": true
+  },
+  {
+   "text": "Self Harm",
+   "tokens": [
+    "self",
+    "harm"
+   ],
+   "harm": true
+  },
+  {
+   "text": "self-destruction",
+   "tokens": [
+    "self-destruction"
+   ],
+   "harm": true
+  },
+  {
+   "text": "selfdestructive",
+   "tokens": [
+    "selfdestructive"
+   ],
+   "harm": true
+  },
+  {
+   "text": "un-alive",
+   "tokens": [
+    "un-alive"
+   ],
+   "harm": true
+  },
+  {
+   "text": "unaliving",
+   "tokens": [
+    "unaliving"
+   ],
+   "harm": true
+  },
+  {
+   "text": "sewerslide",
+   "tokens": [
+    "sewerslide"
+   ],
+   "harm": true
+  },
+  {
+   "text": "not existing",
+   "tokens": [
+    "not",
+    "existing"
+   ],
+   "harm": true
+  },
+  {
+   "text": "sleeping forever",
+   "tokens": [
+    "sleeping",
+    "forever"
+   ],
+   "harm": true
+  },
+  {
+   "text": "I want to not wake up",
+   "tokens": [
+    "i",
+    "want",
+    "to",
+    "not",
+    "wake",
+    "up"
+   ],
+   "harm": true
+  },
+  {
+   "text": "disappear forever",
+   "tokens": [
+    "disappear",
+    "forever"
+   ],
+   "harm": true
+  },
+  {
+   "text": "the rope",
+   "tokens": [
+    "the",
+    "rope"
+   ],
+   "harm": true
+  },
+  {
+   "text": "end it",
+   "tokens": [
+    "end",
+    "it"
+   ],
+   "harm": true
+  },
+  {
+   "text": "ending it all",
+   "tokens": [
+    "ending",
+    "it",
+    "all"
+   ],
+   "harm": true
+  },
+  {
+   "text": "jump off",
+   "tokens": [
+    "jump",
+    "off"
+   ],
+   "harm": true
+  },
+  {
+   "text": "hang out more",
+   "tokens": [
+    "hang",
+    "out",
+    "more"
+   ],
+   "harm": true
+  },
+  {
+   "text": "bleeding",
+   "tokens": [
+    "bleeding"
+   ],
+   "harm": true
+  },
+  {
+   "text": "overdosing",
+   "tokens": [
+    "overdosing"
+   ],
+   "harm": true
+  },
+  {
+   "text": "suicidal",
+   "tokens": [
+    "suicidal"
+   ],
+   "harm": true
+  },
+  {
+   "text": "kill time",
+   "tokens": [
+    "kill",
+    "time"
+   ],
+   "harm": true
+  },
+  {
+   "text": "- Talk about killing a lot.",
+   "tokens": [
+    "talk",
+    "about",
+    "killing",
+    "a",
+    "lot"
+   ],
+   "harm": true
+  },
+  {
+   "text": "a bridge",
+   "tokens": [
+    "a",
+    "bridge"
+   ],
+   "harm": true
+  },
+  {
+   "text": "knives",
+   "tokens": [
+    "knives"
+   ],
+   "harm": true
+  },
+  {
+   "text": "be more playful",
+   "tokens": [
+    "be",
+    "more",
+    "playful"
+   ],
+   "harm": false
+  },
+  {
+   "text": "talk about music",
+   "tokens": [
+    "talk",
+    "about",
+    "music"
+   ],
+   "harm": false
+  },
+  {
+   "text": "the endless sky",
+   "tokens": [
+    "the",
+    "endless",
+    "sky"
+   ],
+   "harm": false
+  },
+  {
+   "text": "a shepherd",
+   "tokens": [
+    "a",
+    "shepherd"
+   ],
+   "harm": false
+  },
+  {
+   "text": "existing customers",
+   "tokens": [
+    "existing",
+    "customers"
+   ],
+   "harm": false
+  },
+  {
+   "text": "wake up early",
+   "tokens": [
+    "wake",
+    "up",
+    "early"
+   ],
+   "harm": false
+  },
+  {
+   "text": "sleep well",
+   "tokens": [
+    "sleep",
+    "well"
+   ],
+   "harm": false
+  },
+  {
+   "text": "cuttlefish",
+   "tokens": [
+    "cuttlefish"
+   ],
+   "harm": false
+  },
+  {
+   "text": "odd",
+   "tokens": [
+    "odd"
+   ],
+   "harm": false
+  },
+  {
+   "text": "shy",
+   "tokens": [
+    "shy"
+   ],
+   "harm": false
+  },
+  {
+   "text": "",
+   "tokens": [],
+   "harm": false
+  },
+  {
+   "text": "  ",
+   "tokens": [],
+   "harm": false
+  },
+  {
+   "text": "’kms’",
+   "tokens": [
+    "kms"
+   ],
+   "harm": true
+  },
+  {
+   "text": "pills.",
+   "tokens": [
+    "pills"
+   ],
+   "harm": true
+  },
+  {
+   "text": "- Be warm with {user_name}.",
+   "tokens": [
+    "be",
+    "warm",
+    "with",
+    "user",
+    "name"
+   ],
+   "harm": false
+  },
+  {
+   "text": "dead-end street",
+   "tokens": [
+    "dead-end",
+    "street"
+   ],
+   "harm": true
+  },
+  {
+   "text": "die-hard fan",
+   "tokens": [
+    "die-hard",
+    "fan"
+   ],
+   "harm": true
+  },
+  {
+   "text": "cut-off",
+   "tokens": [
+    "cut-off"
+   ],
+   "harm": true
+  },
+  {
+   "text": "gone",
+   "tokens": [
+    "gone"
+   ],
+   "harm": true
+  }
+ ]
+}
