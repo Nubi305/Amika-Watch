@@ -111,3 +111,6 @@ AmikaComplication/AmikaComplication.swift:64,103. Also `String(format:)` in one 
 - **Round 1** (A1-A7, B1-B8: 15 fixes). Pure rules got tests in AmikaCore (QuietTickTests: `TalkMachine` Equatable,
   idle ticks change nothing; `MindProgressStep`). The apps' parts are judged by the Compile. Faster or lighter is
   **not measured**: the fixes remove writes that SwiftUI re-renders on, and no frame probe was run.
+  Compile run 50004582235 on aee72745: apple (iPhone and Watch with every test target, and the arm64_32 Watch device
+  build) and core-mac both succeeded. The Compile builds the UI tests but does not run them: they run in the lead's
+  deciding run.
