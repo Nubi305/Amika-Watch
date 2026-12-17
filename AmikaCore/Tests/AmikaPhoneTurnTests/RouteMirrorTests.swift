@@ -250,12 +250,12 @@ import Testing
                          "if waited != nil { slot.forget() }",
                          "let read = waited == nil ? slot.turn(text, now: Date()) : nil",
                          "guard waited != nil || read != nil else { return nil }",
-                         "guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); after.forget(); return nil }",
+                         "guard Hands.onPhone(choice, macAway: macAway, intent: read?.0) else { slot.forget(); after.forget(); return nil }",
                          "if let waited { return care == nil ? waited : nil }",
                          "Hands.reply(to: said, intent: intent, clock: HandsClock(now: Date(), timeZone: .current), ledger: ledger,",
                          "calendar: calendar, bridge: care, id: id, among: among)",
                          "guard var reply = decide() else { slot.forget(keep: care == nil); after.forget(); return nil }",
-                         "if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }",
+                         "if let failed = await act(reply) { failedHistory(turnId, reply); outcomes.record(turnId, .refused); return failed }",
                          "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }"]
         at = hands.startIndex
         for step in handSteps {
@@ -269,7 +269,7 @@ import Testing
         let mirror = try Self.source("AmikaCore/Sources/AmikaPhoneTurnKit/RouteMirror.swift")
         for call in ["slot.began()", "after.began()", "after.reply(to: text, clock: clock)",
                      "after.after(reply, booked: booked, cancelled: cancelled, now: now)", "MacNeed.of(text, afterMail: mailTurns.afterMail(now: t))", "TurnAnswerer.decide(",
-                     "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway)",
+                     "mailTurns.saw(need, at: t)", "slot.turn(text, now: now)", "Hands.onPhone(answerer.choice, macAway: macAway, intent: read?.0)",
                      "Hands.reply(to: said, intent: intent", "among: among)",
                      "if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: now) }",
                      "PhoneTurnRoute.of(answerer, handsLine: handsLine"] {

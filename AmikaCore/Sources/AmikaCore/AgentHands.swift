@@ -23,7 +23,9 @@ public enum AgentHands {
         case .places: return "places"  // errands step 4
         case .music: return "music"  // errands step 5
         case .facts: return "facts"  // errands step 6
-        case .compose: return "compose"  // errands step 7
+        case .compose: return "compose"  // errands step 7 (and contacts.read for a name: `tools`)
+        case .shortcuts: return "shortcuts.run"  // hands-more item 1
+        case .health: return "health.read"  // hands-more item 2
         case .listAdd, .listRead: return "lists"
         case .listReminders, .cancelReminders, .listTimers, .cancelTimer, .listAlarms, .cancelAlarm: return nil
         case .listRemove, .listClear: return nil  // taking off a list is always theirs, as a cancel is
@@ -48,7 +50,13 @@ public enum AgentHands {
             if case .book(let booking) = action { found.append(tool(booking.kind)) }
             if case .listAdd = action { found.append("lists") }
             if case .addEvent = action { found.append("calendar.add") }
-            if case .compose = action { found.append("compose") }
+            if case .compose(let order) = action {
+                found.append("compose")
+                // hands-more item 3: a name is looked up in their contacts; a number said out loud needs none.
+                if HandsCompose.number(order.to) == nil { found.append("contacts.read") }
+            }
+            if case .shortcut = action { found.append("shortcuts.run") }
+            if case .health = action { found.append("health.read") }
             if case .facts = action { found.append("facts") }
             if case .music(let order) = action, order != .pause { found.append("music") }  // pausing is always theirs
             if case .places = action { found.append("places") }
@@ -70,8 +78,14 @@ public enum AgentHands {
             return tool == "calendar.add" && gate == .ask ? .run : gate
         }
         if gates.contains(.refuse) { return (HandsReply(text: AgentPolicy.offReply), nil) }
-        if gates.contains(.ask) { return (HandsReply(text: askLine), reply) }
+        if gates.contains(.ask) { return (HandsReply(text: askLine(for: reply)), reply) }
         return (reply, nil)
+    }
+
+    /// Her question for ask first: a shortcut is named ("Run your Morning shortcut?"), the rest ask plainly.
+    public static func askLine(for reply: HandsReply) -> String {
+        if reply.actions.count == 1, case .shortcut(let order)? = reply.actions.first { return HandsShortcuts.askLine(order) }
+        return askLine
     }
 
     /// The gate before anything is read or asked of iOS (the calendar's permission): off or ask first for a

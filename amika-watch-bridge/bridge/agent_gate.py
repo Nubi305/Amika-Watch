@@ -39,7 +39,9 @@ TOOL_OFF = "tool_off"
 ON, ASK, OFF = "on", "ask first", "off"
 DEFAULTS = {"reminders": ON, "alarms": ON, "timers": ON, "mail.digest": ON, "mail.send": ON, "calendar.read": ON,
             "calendar.add": ASK, "weather": ON, "look": ON, "home": ON, "openamika.jobs": ON, "lists": ON, "places": ON,
-            "music": ON, "facts": ON, "compose": ON}
+            "music": ON, "facts": ON, "compose": ON,
+            # docs/briefs/hands-more.md: the iPhone's new doors (not the Bridge's call sites), kept so AGENT.md reads alike
+            "shortcuts.run": ASK, "health.read": ASK, "contacts.read": ASK}
 GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
 ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs")
 # Tools with no turn of theirs to hold a yes in: ask first gives what off gives.

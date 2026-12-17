@@ -48,3 +48,29 @@ default stated below), each one closed-grammar, each one honest about what it di
 
 Arms and art, the brain's model, mail connection. Free and on-device only (R-001); no third-party SDKs (D-188). Made-up
 test data; they/them for the person in comments and docs (R-2201).
+
+## Status (worker, 2026-12-17)
+
+Built, each behind AGENT.md on the iPhone (on both ports' tool tables, `enforced.phone`, so Settings shows it):
+
+1. `shortcuts.run` (ask first): AmikaCore `HandsShortcuts` (closed grammar, URL percent-encoded, "Run your Morning
+   shortcut?" as its ask, "I've opened…" never "it ran"); `AmikaPhone/Services/PhoneShortcuts.swift` opens
+   `shortcuts://run-shortcut?name=…` and says it could not when iOS would not switch apps.
+2. `health.read` (ask first): AmikaCore `HandsHealth` (closed grammar, spans on their clock, overlapping sleep
+   samples counted once, plain lines, the doctor note only outside 4-12 h of sleep or a 40-100 average heart rate);
+   `AmikaPhone/Services/PhoneHealth.swift` reads sleep analysis, step count and heart rate only. The filed turn keeps
+   `HandsHealth.historyLine` (no numbers): `PhoneHands.failedHistory`.
+3. `contacts.read` (ask first): a compose order with a name uses `compose` and `contacts.read`; a number said out
+   loud uses `compose` alone. Off refuses before Contacts is touched. Several matches: "Which Sam do you mean: Sam
+   Lee or Sam Okafor? Say their first and last name." (no numbers; contact names screened by `HandsCompose.shown`).
+   "text Mum I'm on my way" (no "that") is read by a closed list of words that open a message.
+4. Timers and alarms by voice on the Watch: already there, not duplicated. A Watch turn reaches the iPhone's
+   `answerOnIPhone` and `PhoneHands.line`, which books with AlarmKit or a notification that shows on the Watch (D-272).
+
+Shortcuts and Health are `Hands.phoneOnly`: the iPhone's hands take them with the Mac as her mind too (the Bridge has
+no such tool). Tests: `HandsMoreTests` (30 made-up look-alikes per tool, 0 false starts; off, ask first, yes, a
+flagged turn, Delete All via `checkTool`), plus `SoulParityTests`, `ErrandsAgentTests`, `RouteMirrorTests` updated.
+
+Not built: "remember that" after a Health read (the numbers are never stored, so there is nothing to remember yet).
+Not checked here: the app files only syntax-check on Linux (`swiftc -parse`); the Compile is the lead's. Nothing was
+run on an iPhone or Watch: HealthKit's sheet, Shortcuts opening, and the Contacts prompt are not measured.

@@ -267,8 +267,10 @@ AGENT = json.loads((FIX / "agent_cases.json").read_text(encoding="utf-8"))
 
 
 def test_defaults_are_todays_behaviour():
-    assert agent_policy.DEFAULTS["calendar.add"] == agent_policy.ASK
-    assert all(v == agent_policy.ON for k, v in agent_policy.DEFAULTS.items() if k != "calendar.add")
+    # calendar.add's read-back asks; hands-more's new doors ask first until the person says otherwise
+    asks = {"calendar.add", "shortcuts.run", "health.read", "contacts.read"}
+    assert all(agent_policy.DEFAULTS[k] == agent_policy.ASK for k in asks)
+    assert all(v == agent_policy.ON for k, v in agent_policy.DEFAULTS.items() if k not in asks)
     assert [list(t) for t in agent_policy.TOOLS] == AGENT["tools"]
 
 

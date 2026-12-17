@@ -70,7 +70,7 @@ final class PhoneHands {
                 triedLast = []
                 let wipes = PhoneNeedsYou.shared.wipes
                 defer { noteCouldNot(turn: turnId ?? UUID().uuidString, asked: text, byTheirWords: true, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
-                if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }
+                if let failed = await act(reply) { failedHistory(turnId, reply); outcomes.record(turnId, .refused); return failed }
                 outcomes.record(turnId, HandsOutcome.of(reply, intent: nil))
                 if let turnId { histories.answered(turnId, reply) }
                 return reply.text
@@ -86,7 +86,8 @@ final class PhoneHands {
         if waited != nil { slot.forget() }
         let read = waited == nil ? slot.turn(text, now: Date()) : nil
         guard waited != nil || read != nil else { return nil }
-        guard Hands.onPhone(choice, macAway: macAway) else { slot.forget(); after.forget(); return nil }
+        // hands-more: their Shortcuts and their Health are this iPhone's alone, Mac or not (Hands.phoneOnly).
+        guard Hands.onPhone(choice, macAway: macAway, intent: read?.0) else { slot.forget(); after.forget(); return nil }
         var bridgeCare: StreamCare?
         if !macAway, let bridge {
             let screen = await Deadline.value(within: Self.screenWait) { try? await bridge.brainScreen(text) }
@@ -124,7 +125,7 @@ final class PhoneHands {
         triedLast = []
         let wipes = PhoneNeedsYou.shared.wipes  // a Delete All while a booking waits on iOS: nothing is noted after it
         defer { noteCouldNot(turn: turnId ?? id, asked: text, byTheirWords: read != nil, ifNotAllowed: reply.ifBookingFails, wipes: wipes) }
-        if let failed = await act(reply) { outcomes.record(turnId, .refused); return failed }
+        if let failed = await act(reply) { failedHistory(turnId, reply); outcomes.record(turnId, .refused); return failed }
         outcomes.record(turnId, HandsOutcome.of(reply, intent: read?.0))
         // "Which one should I cancel?": his next turn may answer it (round 6).
         if let kind = reply.asksWhich { slot.askedWhich(kind, among: reply.listed, now: Date()) }
@@ -178,6 +179,12 @@ final class PhoneHands {
             case .compose(let order):
                 // errands step 7: the message sheet or the call prompt, prefilled (PhoneCompose.swift). Never sent by her.
                 addFailed = await PhoneCompose.line(order)
+            case .shortcut(let order):
+                // hands-more item 1: Shortcuts opened by name (PhoneShortcuts.swift); she says opened, never ran.
+                addFailed = await PhoneShortcuts.line(order)
+            case .health(let ask):
+                // hands-more item 2: a read of Health on this iPhone (PhoneHealth.swift); the numbers are not filed.
+                addFailed = await PhoneHealth.line(ask)
             }
         }
         return HandsLine.acted(tried, cancelRefused: refusedCancels, cancelledToo: cancelledNow.count,
@@ -275,6 +282,12 @@ final class PhoneHands {
     /// The line to file in her history for `turnId` (titles quoted), once; nil when the hands did not answer it or
     /// `line` was called without the turn's id. The filing falls back to the spoken line.
     func history(turnId: String) -> String? { histories.take(turnId) }
+
+    /// A read whose line came back from `act` (the weather, Health): a reply with its own history line keeps it, so
+    /// what was said (a Health read's numbers) is never what is filed in her brain (HandsHealth.historyLine).
+    private func failedHistory(_ turnId: String?, _ reply: HandsReply) {
+        if let turnId, reply.history != nil { histories.answered(turnId, reply) }
+    }
 
     /// Round 30: what the hands did with `turnId` (acted, asked, refused, nothing), once; nil when the hands did not
     /// answer that turn or `line` was called without its id.

@@ -270,7 +270,8 @@ struct SoulParityTests {
                 let draft = CalendarDraft(title: "made-up dentist", start: Date(timeIntervalSince1970: 1_800_000_000), end: Date(timeIntervalSince1970: 1_800_003_600))
                 replies = [(HandsReply(text: "Add a made-up dentist tomorrow at 1pm?"), .calendarAdd),
                            (HandsReply(text: "Added.", actions: [.addEvent(draft)]), nil)]
-            case "weather", "places", "music", "facts", "compose":
+            case "weather", "places", "music", "facts", "compose", "shortcuts.run", "health.read", "contacts.read":
+                // hands-more: Shortcuts, Health and a name looked up in contacts (HandsMoreTests has the rest)
                 // errands steps 3 to 7: the asked form's reply (HandsErrandsAgentTests has the rest)
                 let sample = ErrandsSamples.text[id] ?? ""
                 if let intent = Hands.intent(sample), let reply = Hands.reply(to: sample, intent: intent, clock: HandsClock(now: Date(timeIntervalSince1970: 1_800_000_000), timeZone: TimeZone(identifier: "UTC")!), ledger: HandsLedger(), screen: PhraseBackstopScreen(), id: "s1") {
@@ -289,7 +290,8 @@ struct SoulParityTests {
             }
         }
         for tool in AgentPolicy.tools where !AgentPolicy.enforcedPhone.contains(tool.id) {
-            #expect(!["reminders", "timers", "alarms", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"].contains(tool.id))  // not shown on the phone
+            #expect(!["reminders", "timers", "alarms", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose",
+                      "shortcuts.run", "health.read", "contacts.read"].contains(tool.id))  // not shown on the phone
         }
     }
 
