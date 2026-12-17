@@ -334,24 +334,69 @@ def test_known_findings_fail_nothing_and_a_stale_one_is_noted(tmp_path):
     assert "KNOWN purpose: Payload/Demo.app has NSCameraUsageDescription" in result.stdout
     assert "(waits on the lead)" in result.stdout
     assert "NOTE known: the known files finding 'Payload/Demo.app/gone.md' no longer occurs" in result.stdout
-    assert "store_check: 0 error(s), 1 known" in result.stdout
+    assert "store_check: 0 error(s), 0 warning(s), 1 known" in result.stdout
     known.write_text("purpose | no reason given\n", encoding="utf-8")
     bad = subprocess.run([sys.executable, script, str(ipa), "--repo", str(repo), "--known", str(known)],
                          capture_output=True, text=True)
-    assert bad.returncode == 2 and "want '<rule> | <text> | <why>'" in bad.stdout
+    assert bad.returncode == 2 and "want '<rule> | <text> | <why> [| pending <repo path>]'" in bad.stdout
 
 
 def test_a_known_line_matches_its_own_bundle_only(tmp_path):
     found = sc.Findings()
     found.error("purpose", "Payload/Amika.app/Watch/Amika.app has NSHealthShareUsageDescription but nothing")
     found.error("purpose", "Payload/Amika.app has NSHealthShareUsageDescription but nothing")
-    found.apply_known(sc.read_known(ROOT / "tools" / "store_check_known.txt"))
+    found.apply_known(sc.read_known(ROOT / "tools" / "store_check_known.txt"), tmp_path)
     assert found.errors == ["ERROR purpose: Payload/Amika.app/Watch/Amika.app has NSHealthShareUsageDescription but "
                             "nothing"]
-    assert len(found.known) == 1
+    assert len(found.warnings) == 1 and found.known == []
 
 
 def test_the_shipped_known_list_reads_and_every_line_has_a_reason():
     entries = sc.read_known(ROOT / "tools" / "store_check_known.txt")
     assert entries and all(rule in ("manifest", "purpose", "entitlements", "files", "encryption", "ids", "sdks")
-                           and why for rule, _, why in entries)
+                           and why for rule, _, why, _ in entries)
+
+
+# The lead, 2026-12-17: the iPhone app keeps HealthKit for claude/v15-hands-more's Health summaries
+# (AmikaPhone/Services/PhoneHealth.swift); while that branch is open its unused HealthKit is a WARNING naming the file.
+PENDING_FILE = "AmikaPhone/Services/PhoneHealth.swift"
+
+
+def test_the_iphone_apps_healthkit_waits_on_hands_mores_file():
+    entries = sc.read_known(ROOT / "tools" / "store_check_known.txt")
+    health = [e for e in entries if "Health" in e[1] or "healthkit" in e[1]]
+    assert len(health) == 3 and all(pending == PENDING_FILE for _, _, _, pending in health)
+
+
+def iphone_healthkit_unused() -> sc.Findings:
+    found = sc.Findings()
+    found.error("entitlements", "Payload/Amika.app has com.apple.developer.healthkit (project.yml target AmikaPhone) "
+                                "but nothing in it uses HKHealthStore: remove it")
+    return found
+
+
+def test_a_pending_finding_is_a_warning_naming_the_file_and_fails_nothing(tmp_path):
+    found = iphone_healthkit_unused()
+    found.apply_known(sc.read_known(ROOT / "tools" / "store_check_known.txt"), tmp_path)
+    assert found.errors == [] and found.known == []
+    assert found.warnings == [
+        "WARNING entitlements: Payload/Amika.app has com.apple.developer.healthkit (project.yml target AmikaPhone) but "
+        f"nothing in it uses HKHealthStore: remove it (kept for hands-more's Health summaries (lead); {PENDING_FILE} "
+        "will use it, not merged yet)"]
+
+
+def test_once_the_pending_file_is_merged_the_finding_is_an_error_again(tmp_path):
+    (tmp_path / PENDING_FILE).parent.mkdir(parents=True)
+    (tmp_path / PENDING_FILE).write_text("// made-up", encoding="utf-8")
+    found = iphone_healthkit_unused()
+    found.apply_known(sc.read_known(ROOT / "tools" / "store_check_known.txt"), tmp_path)
+    assert found.warnings == [] and len(found.errors) == 1
+    assert f"({PENDING_FILE} is merged and this is still so" in found.errors[0]
+
+
+def test_a_pending_path_must_be_a_plain_repo_path(tmp_path):
+    for bad in ("pending ../outside.swift", "pending", "later AmikaPhone/x.swift"):
+        known = tmp_path / "k.txt"
+        known.write_text(f"purpose | x | why | {bad}\n", encoding="utf-8")
+        with pytest.raises(ValueError):
+            sc.read_known(known)

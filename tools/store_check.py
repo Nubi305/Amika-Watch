@@ -7,7 +7,10 @@ files, offline, before anything is signed or uploaded. Read-only; standard libra
 
 Exit 1 when any ERROR line is printed, else 0. --known FILE (the workflows pass tools/store_check_known.txt) lists
 findings already reviewed and waiting on a decision: each prints as "KNOWN <rule>: ... (why)" and fails nothing; a
-known line that no longer matches any finding is a NOTE, so the list cannot go stale unseen. One line per finding: "ERROR <rule>: ..." or "NOTE <rule>: ...", then
+known line that no longer matches any finding is a NOTE, so the list cannot go stale unseen. A known line with a fourth
+field "pending <repo path>" names the file, on a branch not merged yet, that will use what the finding says is unused:
+while that file is not in --repo the finding prints as "WARNING <rule>: ... (why; <path> will use it)"; once it is,
+the finding is an ERROR again, so the first build after the merge must pass clean. One line per finding: "ERROR <rule>: ..." or "NOTE <rule>: ...", then
 a summary line. The idea list is from an App Store review checklist (furkancingoz/app-store-review-skill, MIT; ideas
 only, no code, R-017); appstore_check.py and check_ipa.py already hold this project's upload rules, and the rules they
 cover are called from there, not written twice.
@@ -156,21 +159,32 @@ class Findings:
         self.errors: list[str] = []
         self.notes: list[str] = []
         self.known: list[str] = []
+        self.warnings: list[str] = []
 
-    def apply_known(self, entries: list[tuple[str, str, str]]) -> None:
-        """Move each ERROR a known entry (rule, fragment, why) matches to KNOWN; note entries that match nothing."""
+    def apply_known(self, entries: list[tuple[str, str, str, str]], repo: Path | None = None) -> None:
+        """Each ERROR a known entry (rule, fragment, why, pending path or "") matches becomes KNOWN, or a WARNING while
+        its pending file is not in the repo; with the pending file in the repo it stays an ERROR. Entries that match
+        nothing are noted."""
         used = set()
         kept = []
         for line in self.errors:
-            hit = next((i for i, (rule, fragment, _) in enumerate(entries)
+            hit = next((i for i, (rule, fragment, _, _) in enumerate(entries)
                         if line.startswith(f"ERROR {rule}: ") and fragment in line), None)
             if hit is None:
                 kept.append(line)
+                continue
+            used.add(hit)
+            _, _, why, pending = entries[hit]
+            body = line.removeprefix("ERROR ")
+            if not pending:
+                self.known.append(f"KNOWN {body} ({why})")
+            elif repo is not None and (repo / pending).is_file():
+                kept.append(f"{line} ({pending} is merged and this is still so: fix it, or the build is older than "
+                            f"the merge)")
             else:
-                used.add(hit)
-                self.known.append(f"KNOWN {line.removeprefix('ERROR ')} ({entries[hit][2]})")
+                self.warnings.append(f"WARNING {body} ({why}; {pending} will use it, not merged yet)")
         self.errors = kept
-        for i, (rule, fragment, _) in enumerate(entries):
+        for i, (rule, fragment, _, _) in enumerate(entries):
             if i not in used:
                 self.note("known", f"the known {rule} finding '{fragment}' no longer occurs: remove it from the list")
 
@@ -444,17 +458,21 @@ def check_sdks(bundles: list[ac.Bundle], names: list[str], out: Findings) -> Non
                               f"(D-188)")
 
 
-def read_known(path: Path) -> list[tuple[str, str, str]]:
-    """Lines "<rule> | <text the ERROR line holds> | <why it is accepted for now>"; # starts a comment."""
+def read_known(path: Path) -> list[tuple[str, str, str, str]]:
+    """Lines "<rule> | <text the ERROR line holds> | <why it is accepted for now> [| pending <repo path>]"; # starts
+    a comment. Returns (rule, text, why, pending path or "")."""
     entries = []
     for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         parts = [part.strip() for part in line.split("|")]
+        pending = ""
+        if len(parts) == 4 and re.fullmatch(r"pending [\w./-]+", parts[3]) and ".." not in parts[3]:
+            pending = parts.pop().removeprefix("pending ")
         if len(parts) != 3 or not all(parts):
-            raise ValueError(f"{path}:{number}: want '<rule> | <text> | <why>', got {raw!r}")
-        entries.append((parts[0], parts[1], parts[2]))
+            raise ValueError(f"{path}:{number}: want '<rule> | <text> | <why> [| pending <repo path>]', got {raw!r}")
+        entries.append((parts[0], parts[1], parts[2], pending))
     return entries
 
 
@@ -503,13 +521,14 @@ def main(argv: list[str]) -> int:
     out = check(args.build, None if args.no_repo else Path(args.repo), args.export_answer_pending)
     if args.known:
         try:
-            out.apply_known(read_known(Path(args.known)))
+            out.apply_known(read_known(Path(args.known)), None if args.no_repo else Path(args.repo))
         except (OSError, ValueError) as error:
             print(f"store_check: {error}")
             return 2
-    for line in out.errors + out.known + out.notes:
+    for line in out.errors + out.warnings + out.known + out.notes:
         print(line)
-    print(f"store_check: {len(out.errors)} error(s), {len(out.known)} known, {len(out.notes)} note(s) "
+    print(f"store_check: {len(out.errors)} error(s), {len(out.warnings)} warning(s), {len(out.known)} known, "
+          f"{len(out.notes)} note(s) "
           f"(manifest, purpose, entitlements, files, encryption, ids, sdks)")
     return 1 if out.errors else 0
 

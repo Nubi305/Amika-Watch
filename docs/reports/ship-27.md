@@ -51,13 +51,18 @@ ERROR purpose: Payload/Amika.app has NSHealthUpdateUsageDescription but nothing 
 ERROR entitlements: Payload/Amika.app has com.apple.developer.healthkit (Config/Entitlements/AmikaPhone.entitlements) but nothing in it uses HKHealthStore
 ```
 
-Real, as far as the code shows: no Swift file of AmikaPhone, Shared or AmikaCore names HKHealthStore; only AmikaWatch
-does, and PhoneOnboarding.swift says "HealthKit's own prompt is the Watch's". **The fix is the lead's decision** (it
-changes the app, and the bar is no behaviour change): drop `com.apple.developer.healthkit` and
-`com.apple.developer.healthkit.access` from AmikaPhone.entitlements and the two NSHealth*UsageDescription strings
-from AmikaPhone/Info.plist. Not checked: whether a Watch app's HealthKit request needs the iPhone app to hold them
-(Apple's pages were not read here). Until the lead decides, the three lines are in `tools/store_check_known.txt` and
-print as KNOWN, so ipa.yml stays green; store_check notes a known line that stops matching.
+Real, as far as the code on this branch shows: no Swift file of AmikaPhone, Shared or AmikaCore names
+HKHealthStore; only AmikaWatch does. **The lead's decision, 2026-12-17: keep them.** claude/v15-hands-more (under
+review) adds Health summaries that read HealthKit on the iPhone (AmikaPhone/Services/PhoneHealth.swift, which names
+HKHealthStore on that branch). So the three lines in `tools/store_check_known.txt` carry `pending
+AmikaPhone/Services/PhoneHealth.swift`: while that file is not in the repo they print as WARNING, naming it, and fail
+nothing; once it is merged, the same findings are ERRORs again, so the first IPA built after the merge must pass
+clean (and the three lines then match nothing and store_check notes them for removal).
+
+hands-more's share extension (AmikaShare, read on origin/claude/v15-hands-more 050f522): its own PrivacyInfo.xcprivacy,
+AmikaAppGroup and application-groups `group.$(AMIKA_BUNDLE_PREFIX).amikawatch`, bundle ID
+`$(AMIKA_BUNDLE_PREFIX).amikawatch.share` (nests under the iPhone app's). Whether its binary uses the App Group: not
+checkable until it is built.
 
 Everything else passed on that IPA: every bundle has its privacy manifest and declares the categories it uses
 (UserDefaults, file timestamps, boot time, disk space on the iPhone app); no repo-only file; IDs, versions and the App
@@ -70,12 +75,14 @@ increased-memory-limit has no API.
 - 4c03c48: full gate exit 0 (3424 Swift tests in 630 suites; Bridge 3787 passed).
 - 5e72b09: full gate exit 0.
 - 4ed1598: quick gate exit 0 (scripts, lints, amika-brain, evals, art, tools; no Swift or Bridge file changed since 5e72b09).
-- the commit after (next defaults to none, this report): quick gate exit 0 (see its subject).
+- d496f38 (next defaults to none, this report): quick gate exit 0.
+- the commit after (pending warnings for HealthKit): see its subject.
 
 ## For the lead
 
-1. Decide the iPhone app's HealthKit (section 4). If it goes: remove the three lines from tools/store_check_known.txt
-   in the same change, and store_check then holds the iPhone app to it.
+1. HealthKit kept (your decision). After hands-more merges, the next IPA's store pre-check must be 0 errors and 0
+   warnings; then remove the three HealthKit lines from tools/store_check_known.txt (store_check notes them as
+   stale). Dispatch `store_check_run=<that IPA run>` on this branch, or read ipa.yml's step.
 2. Nothing to dispatch for ship-27 now: ipa.yml and testflight.yml gain the store pre-check step and will run it on
-   the next IPA you dispatch; it passed on run 49594627242's .ipa (0 errors, 3 known).
+   the next IPA you dispatch; it passed on run 49594627242's .ipa (0 errors; the 3 HealthKit findings now print as warnings).
 3. Xcode 27: re-measure with `inputs[inventory]=true` from time to time; items 2 (fixes) and 3 (switch) wait on it.

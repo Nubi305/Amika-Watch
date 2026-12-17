@@ -71,8 +71,11 @@ Read-only, standard library only. Input: an .ipa, or a built .app folder; the re
 build embeds none). `python3 tools/store_check.py Amika-unsigned.ipa [--repo .] [--export-answer-pending] [--known
 tools/store_check_known.txt]`. Exit 1 on any `ERROR` line. A finding already reviewed and waiting on a decision is a
 line in tools/store_check_known.txt (rule, text, why): it prints as `KNOWN` and fails nothing, and a known line that no
-longer matches is a note. The first one: on IPA run 49594627242 the iPhone app holds HealthKit's entitlement and usage
-strings and never uses HealthKit (docs/reports/ship-27.md). Rules (each also in the script's docstring):
+longer matches is a note. A line may end `| pending <repo path>`: the file, on a branch not merged yet, that will use
+what the finding calls unused. It prints as `WARNING` naming that file while the file is not in the repo, and as an
+`ERROR` again once it is. The first ones: on IPA run 49594627242 the iPhone app holds HealthKit's entitlement and usage
+strings and does not use HealthKit yet; the lead keeps them for claude/v15-hands-more's
+AmikaPhone/Services/PhoneHealth.swift (docs/reports/ship-27.md). Rules (each also in the script's docstring):
 
 - **manifest**: every app and extension has a PrivacyInfo.xcprivacy, and it declares each required-reason category
   its binary uses (UserDefaults, file timestamps, disk space, system boot time, active keyboards).

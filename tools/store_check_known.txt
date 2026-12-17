@@ -1,10 +1,13 @@
-# Findings of tools/store_check.py already reviewed, each waiting on a decision; they print as KNOWN and fail nothing.
-# One per line: <rule> | <text the ERROR line holds> | <why it is accepted for now>. Remove a line once it is fixed
-# (store_check notes a line that no longer matches anything). Never add one to make a build green without a reason.
+# Findings of tools/store_check.py already reviewed; they fail nothing. One per line:
+#   <rule> | <text the ERROR line holds> | <why it is accepted for now> [| pending <repo path>]
+# Without "pending" the finding prints as KNOWN. With it, the finding prints as a WARNING while that file (on a branch
+# not merged yet, which will use what the finding says is unused) is not in the repo, and is an ERROR again once it
+# is: the first build after the merge must pass clean. Remove a line once it no longer matches (store_check notes it).
+# Never add one to make a build green without a reason.
 #
 # ship-27, on IPA run 49594627242: the iPhone app has the HealthKit entitlement and both Health usage strings, and
-# nothing in its binary uses HKHealthStore (only the Watch app reads Health; PhoneOnboarding.swift says "HealthKit's
-# own prompt is the Watch's"). Whether the Watch app's Health request needs them on the iPhone app is not checked.
-purpose | Payload/Amika.app has NSHealthShareUsageDescription | ship-27: the lead decides whether the iPhone app drops HealthKit
-purpose | Payload/Amika.app has NSHealthUpdateUsageDescription | ship-27: the lead decides whether the iPhone app drops HealthKit
-entitlements | Payload/Amika.app has com.apple.developer.healthkit ( | ship-27: the lead decides whether the iPhone app drops HealthKit
+# nothing in its binary uses HKHealthStore yet. The lead, 2026-12-17: keep them; claude/v15-hands-more (under review)
+# adds Health summaries that read HealthKit on the iPhone, in AmikaPhone/Services/PhoneHealth.swift.
+purpose | Payload/Amika.app has NSHealthShareUsageDescription | kept for hands-more's Health summaries (lead) | pending AmikaPhone/Services/PhoneHealth.swift
+purpose | Payload/Amika.app has NSHealthUpdateUsageDescription | kept for hands-more's Health summaries (lead) | pending AmikaPhone/Services/PhoneHealth.swift
+entitlements | Payload/Amika.app has com.apple.developer.healthkit ( | kept for hands-more's Health summaries (lead) | pending AmikaPhone/Services/PhoneHealth.swift

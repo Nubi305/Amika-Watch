@@ -44,3 +44,9 @@ Compile run 50010422080 (dispatched on 4ed1598 with xcode 26 and next 27): the X
 Downloading an IPA artifact with gh api .../artifacts/<id>/zip fails: Get "https://productionresultssa3.blob.core.windows.net/...": Forbidden (agent proxy: no rule or network setting allows this host). The proxy refuses the blob host (HTTP 403). What works: compile.yml with inputs store_check_run=<IPA run id> runs tools/store_check.py on the runner, which downloads the artifact there (run 50010333749 succeeded this way).
 
 <!-- librarian {"since":"2026-12-17","evidence":["5b18ff6e:L229 tool","5b18ff6e:L474 tool","5b18ff6e:L563 tool"],"by":["claude-code"]} -->
+
+## D-3102 iPhone app keeps HealthKit for hands-more; store_check warns on it, naming PhoneHealth.swift, until that merges
+tools/store_check_known.txt lines may end '| pending <repo path>': while the file is not in the repo the finding prints as WARNING naming it (fails nothing); once it is, the finding is an ERROR again, so the first IPA after the hands-more merge must pass store_check clean. The three iPhone HealthKit lines carry 'pending AmikaPhone/Services/PhoneHealth.swift'. Rejected: dropping HealthKit from the iPhone app (F-store-3100's suggested fix).
+Why: The lead, 2026-12-17: claude/v15-hands-more adds Health summaries that read HealthKit on the iPhone, so the entitlement
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
