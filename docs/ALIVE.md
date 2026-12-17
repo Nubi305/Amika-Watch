@@ -88,6 +88,35 @@ the head and torso exactly as the drawn ones; `bodyDrawList` puts the face patch
 draws that list when the pack has a body and every image is there, else the vector body. `art/bodyrig.py` cuts one
 standing picture plus its joints into the parts. Tested on made-up rigs and drawn stick figures only.
 
+### How far a painted part turns (step 3)
+
+A painted limb is one rigid picture: turned too far it flips or shows its cut ends. `AliveManifest.BodyRig.transform`
+keeps each bone's turn from rest inside these ranges (constants on `AliveManifest.BodyRig`; `bodyrig.py` has the same):
+
+| Part | Range from rest | Measured from |
+| --- | --- | --- |
+| Upper arm | ±35° | its rest direction |
+| Forearm, hand | ±70° | the (limited) upper arm |
+| Head, and the twin tails with it | ±12° | the rest head; the rotation past it is taken back about the moved neck |
+| Thighs, shins | not limited | the skeleton barely bends them |
+| Skirt | ±6° (`sway_deg`, at most `skirtSwayLimit`) for the raster pack; the rig's skirt follows `skirtSwing` (±10) | the waist |
+| Torso | not limited (it is the drawn upper body: a lean of a few degrees) | |
+
+The drawn body is not limited; only the painted parts are. A pose past a limit keeps the part at the limit, so the
+hand no longer lands exactly on the posed wrist (BodyRigTests `aPaintedArmNeverTurnsPastItsLimits`,
+`herHeadNeverTurnsPastTwelveDegrees`).
+
+### Previewing a pack as the apps draw it (step 3)
+
+`python art/bodyrig.py render --manifest <pack manifest> --parts <pack folder> --out art/out/body_frames` writes one
+PNG per pose. The poses are AmikaCore's own (BodyRigFrames JSON, by default
+`AmikaCore/Tests/AmikaCoreTests/Fixtures/body-rig-frames.json`: raised hands, a morning stretch, a happy bounce, talking,
+and a frame pushed past every limit). For each pose the part moves and the face patches (riding the last head part)
+are computed in Python the way `BodyRig.transform` and `bodyDrawList` do; art/test_bodyrig.py checks every transform
+and opacity against the numbers Swift wrote (within 1e-6). To refresh the fixture after a rig change, run
+`AMIKA_BODY_RIG_FRAMES=/abs/path.json swift test --filter BodyRigFrames` and copy the file over it. Paths are checked
+(D-009): the pack and the frames out stay in art/private/, art/out/ or outside the repository.
+
 ## Lip-sync
 
 Her voice arrives as 24 kHz PCM16 chunks. Before a chunk plays, the audio player hands it to `VoiceMouth`, which

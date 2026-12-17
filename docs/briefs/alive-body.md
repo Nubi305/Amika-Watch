@@ -111,3 +111,18 @@ the lead makes; the worker never sees it, D-009). Done on this branch:
 
 Waits on the lead: build the private `phone-full` pack (standing, head to toe; `--skirt-mask` and `--hair-bands` as
 the art needs), install it, and dispatch the Compile at this branch's sha.
+
+## Step 3 (the lead, 2026-12-17): the renderer, the face on the head, turn limits
+
+Done on this branch, Linux only, made-up rigs:
+
+1. `art/bodyrig.py render` and `part_transform` / `drawn_patches` / `draw_list`: the body rig in Python, checked
+   frame for frame against Swift (AmikaCore BodyRigFramesTests writes
+   `AmikaCore/Tests/AmikaCoreTests/Fixtures/body-rig-frames.json`; art/test_bodyrig.py recomputes every transform and
+   opacity from it, within 1e-6).
+2. The face patches ride the last head part's transform (Swift `bodyDrawList`, Python `draw_list`), tested both sides,
+   including the mouth's cross-fade and the blush.
+3. Turn limits: upper arm ±35°, forearm and hand ±70° from the upper arm, head and tails ±12°; legs unlimited
+   (docs/ALIVE.md "How far a painted part turns").
+
+Waits on the lead: run `render` on the private pack to look at it (art/out/ only), and the Compile at this sha.

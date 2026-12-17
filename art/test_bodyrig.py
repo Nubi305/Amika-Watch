@@ -3,11 +3,13 @@ the rig's parts. Every picture here is a stick figure drawn with numpy, never a
 portrait or likeness (D-009). No model is loaded.
 """
 import json
+import math
 import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import alive  # noqa: E402
@@ -118,3 +120,95 @@ def test_dilate_is_round(r):
     m[5, 5] = True
     d = bodyrig._dilate(m, r)
     assert d.sum() == {0: 1, 3: 29}[r]
+
+
+# ---------------------------------------------------------------- the renderer against AmikaCore's numbers
+
+def _swift_frames():
+    return json.loads(bodyrig.DEFAULT_FRAMES.read_text())
+
+
+def _near(a, b, tol=1e-6):
+    return len(a) == len(b) and all(abs(x - y) <= tol for x, y in zip(a, b))
+
+
+def test_every_part_moves_as_amikacore_moves_it():
+    """Frame for frame, part for part: the transforms Swift's BodyRig.transform wrote (BodyRigFramesTests)."""
+    data = _swift_frames()
+    assert len(data["frames"]) >= 10
+    for n, posed in enumerate(data["frames"]):
+        ours = bodyrig.draw_list(data["rig"], data["layers"], posed, data["rest"], data["skeleton_waist"])
+        assert [d["file"] for d in ours] == [d["file"] for d in posed["draws"]], n
+        for mine, theirs in zip(ours, posed["draws"]):
+            assert _near(mine["transform"], theirs["transform"]), (n, mine["file"])
+            assert abs(mine["opacity"] - theirs["opacity"]) < 1e-9, (n, mine["file"])
+            assert (mine["x"], mine["y"], mine["width"], mine["height"]) == \
+                (theirs["x"], theirs["y"], theirs["width"], theirs["height"])
+
+
+def test_the_face_rides_the_head_part():
+    data = _swift_frames()
+    seen = set()
+    for posed in data["frames"]:
+        face = bodyrig.drawn_patches(data["layers"], posed["look"])
+        assert [p["file"] for p, _ in face] == [f["file"] for f in posed["face"]]
+        assert [o for _, o in face] == pytest.approx([f["opacity"] for f in posed["face"]])
+        draws = posed["draws"]
+        head = max(i for i, d in enumerate(draws) if d["file"] == "head.png")
+        for i, d in enumerate(draws[head + 1:head + 1 + len(face)]):
+            assert d["transform"] == draws[head]["transform"]
+            seen.add(d["file"])
+    assert {"mouth_a.png", "mouth_o.png", "blush.png"} <= seen
+
+
+def test_the_frames_reach_the_turn_limits():
+    data = _swift_frames()
+    rig, rest, waist = data["rig"], data["rest"], data["skeleton_waist"]
+    head = next(p for p in rig["parts"] if p["bone"] == "head")
+    arm = next(p for p in rig["parts"] if p["bone"] == "upper_arm_left")
+    rest_arm = math.degrees(math.atan2(rest["joints"]["elbow_left"]["y"] - rest["joints"]["shoulder_left"]["y"],
+                                       rest["joints"]["elbow_left"]["x"] - rest["joints"]["shoulder_left"]["x"]))
+    head_turns, arm_turns = [], []
+    for posed in data["frames"]:
+        t = bodyrig.part_transform(rig, head, posed, rest, waist)
+        head_turns.append(math.degrees(math.atan2(t[1], t[0])))
+        t = bodyrig.part_transform(rig, arm, posed, rest, waist)
+        # the arm's stretch is along itself; its turn is how the rest direction is carried
+        r = math.radians(rest_arm)
+        v = (t[0] * math.cos(r) + t[2] * math.sin(r), t[1] * math.cos(r) + t[3] * math.sin(r))
+        arm_turns.append(bodyrig.wrapped(math.degrees(math.atan2(v[1], v[0])) - rest_arm))
+    assert max(abs(a) for a in head_turns) == pytest.approx(bodyrig.HEAD_LIMIT)
+    assert max(abs(a) for a in arm_turns) == pytest.approx(bodyrig.UPPER_ARM_LIMIT)
+
+
+def test_rotation_matches_vtransform():
+    t = bodyrig.rotation(90, (10, 0))
+    assert _near(bodyrig.apply(t, (20, 0)), (10, 10))     # clockwise on screen, y down
+    assert _near(bodyrig.then(t, bodyrig.inverted(t)), bodyrig.IDENTITY)
+
+
+def test_render_draws_a_part_where_its_transform_puts_it(tmp_path):
+    square = Image.new("RGBA", (10, 10), (255, 0, 0, 255))
+    draws = [{"file": "sq.png", "x": 0, "y": 0, "width": 20, "height": 20,
+              "transform": list(bodyrig.translation(30, 40)), "opacity": 0.5}]
+    out = np.array(bodyrig.render_frame(draws, {"sq.png": square}, (100, 100)))
+    assert out[50, 40, 3] == pytest.approx(128, abs=1) and out[50, 40, 0] == 255
+    assert out[30, 20, 3] == 0 and out[70, 60, 3] == 0
+
+
+def test_render_refuses_paths_in_the_repository(tmp_path):
+    assert bodyrig.main(["render", "--manifest", str(Path(__file__)), "--parts", str(tmp_path),
+                         "--out", str(Path(__file__).parent / "frames_here")]) == 2
+
+
+def test_render_writes_a_frame_per_pose(tmp_path):
+    data = _swift_frames()
+    parts = tmp_path / "parts"
+    parts.mkdir()
+    for part in data["rig"]["parts"]:
+        Image.new("RGBA", (10, 10), (90, 90, 120, 255)).save(parts / part["file"])
+    manifest = {"canvas": {"width": 240, "height": 460}, "layers": data["layers"], "body": data["rig"]}
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    assert bodyrig.main(["render", "--manifest", str(tmp_path / "manifest.json"), "--parts", str(parts),
+                         "--out", str(tmp_path / "out")]) == 0
+    assert len(list((tmp_path / "out").glob("frame_*.png"))) == len(data["frames"])

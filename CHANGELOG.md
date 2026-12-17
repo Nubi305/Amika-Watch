@@ -19,6 +19,10 @@ OpenAmika: it is tested in CI, in simulators and against fakes (see docs/KNOWN_I
   the waist, her head turns and her hair lags as on the bust, and her skirt sways with her weight shifts. Reduce Motion
   and Low Power keep her near-still. The drawn body stays as the fallback. Tested on made-up packs and a drawn stand-in
   figure only; the apps are not compiled here.
+- Her painted arms and head never bend too far (step 3): the upper arm turns at most 35° from rest, the forearm and
+  hand 70° from the upper arm, the head (and her twin tails with it) 12°, so a painted part never flips
+  (docs/ALIVE.md). `art/bodyrig.py render` draws a pack's body per pose exactly as the apps do, for a private preview;
+  its numbers are checked against AmikaCore's. Tested on a made-up rig only.
 - Her own look on the full body: the person's verdict was that the drawn body does not look like her, so an art pack
   can now carry her whole body cut into parts on joints (art/MANIFEST.md "Body"), moved by the same life layer; the
   drawn body is only the fallback until that art is made privately (art/bodyrig.py cuts it).

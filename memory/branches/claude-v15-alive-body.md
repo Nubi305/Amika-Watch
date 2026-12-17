@@ -70,3 +70,20 @@ Full body is a raster pack target 'phone-full' (art/alive.py FULL_TARGETS, not i
 Why: The person called the vector preview 'a third grader' and approved a painted full body (relayed by the lead, 2026-12-17)
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2704 Alive-body step 3: bone turns clamped; a Python renderer is checked against the Swift frames
+Decision: each bone's turn from rest is clamped (upper arm ±35°, forearm ±70° from the upper arm, head ±12°) so a rigid painted arm never flips. Face patches ride the head part's transform, with a test. A Python renderer (art/bodyrig.py) matches BodyRig.transform frame for frame, with a parity test against Swift numbers, so the lead can preview packs privately as the app draws them. Ranges go in docs/ALIVE.md. Push only to claude/v15-alive-body, with [skip ci], never force-push.
+Why: the lead's instruction for step 3, so a rigid painted arm never flips and the lead can preview packs privately.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1559 tool"],"by":["claude-code"]} -->
+
+## F-build-2701 AliveManifest.swift CodingKeys: a case list line without a trailing comma fails the build
+Tried: a CodingKeys edit that put `case fullBody = "full_body" sequences, emotions, credits` on one line after `layers,`. Result: `error: expected identifier after comma in enum 'case' declaration` and `consecutive declarations on a line must be separated by ';'` from swift build. Worked: one `case` per line (case schema, ... layers, sequences, emotions, credits (unverified) then `case fullBody = "full_body"`), after which `swift build` printed `Build complete!`.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L1365 tool","f14b39fe:L1370 tool","f14b39fe:L1375 tool"],"by":["claude-code"]} -->
+
+## D-2705 Body rig turn limits and the Python renderer (alive-body step 3)
+Painted parts are limited from rest: upper arm ±35°, forearm and hand ±70° from the (limited) upper arm, head and twin tails ±12° (taken back about the moved neck); legs, torso unlimited; the drawn vector body is not limited. art/bodyrig.py has part_transform/drawn_patches/draw_list/render mirroring AliveManifest.BodyRig.transform and bodyDrawList; parity is checked against AmikaCore/Tests/AmikaCoreTests/Fixtures/body-rig-frames.json (BodyRigFrames JSON written by BodyRigFramesTests with AMIKA_BODY_RIG_FRAMES=/abs/path). Refresh that fixture after any rig change.
+Why: Lead's step 3: a rigid painted arm must never flip; the lead previews private packs exactly as the app draws them.
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

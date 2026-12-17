@@ -112,6 +112,28 @@ extension AliveManifest {
             public var bone: String
         }
 
+        /// The most a painted part turns from rest, degrees (docs/ALIVE.md): the upper arm, the forearm (and hand)
+        /// from the upper arm, the head. Legs are not limited (the skeleton barely bends them).
+        public static let upperArmLimit = 35.0
+        public static let forearmLimit = 70.0
+        public static let headLimit = 12.0
+
+        static func clamp(_ v: Double, _ limit: Double) -> Double { max(-limit, min(limit, v)) }
+
+        /// The head's move before its limit (tests).
+        static func bodyMoveForTests(_ rig: BodyRig, _ posed: BodyJoints) -> VTransform {
+            guard let inverse = BodyJoints.rest.head.inverted, let back = rig.bodyToCanvas.inverted else { return .identity }
+            return back.then(inverse).then(posed.head).then(rig.bodyToCanvas)
+        }
+
+        /// An angle in (-180, 180].
+        static func wrapped(_ degrees: Double) -> Double {
+            var d = degrees.truncatingRemainder(dividingBy: 360)
+            if d > 180 { d -= 360 }
+            if d <= -180 { d += 360 }
+            return d
+        }
+
         public static let requiredJoints = ["neck", "waist", "shoulder_left", "elbow_left", "wrist_left",
                                             "shoulder_right", "elbow_right", "wrist_right", "hip_left", "knee_left",
                                             "ankle_left", "hip_right", "knee_right", "ankle_right"]
@@ -188,11 +210,27 @@ extension AliveManifest {
             // A bone: turn about its root by how much more it has turned than at rest, stretch along itself by how
             // much longer it looks (a knee bent toward you shortens the leg seen from the front), then move the root
             // to where the pose puts it. The pack's own proportions are kept; only the motion comes from the skeleton.
-            func bone(_ root: String, _ end: String) -> VTransform {
+            // How far a bone has turned from rest, degrees, clockwise on screen, in (-180, 180].
+            func turn(_ root: String, _ end: String) -> Double {
+                guard let r0 = rest.point(root), let e0 = rest.point(end), let r1 = posed.point(root),
+                      let e1 = posed.point(end) else { return 0 }
+                return Self.wrapped((atan2(e1.y - r1.y, e1.x - r1.x) - atan2(e0.y - r0.y, e0.x - r0.x)) * 180 / .pi)
+            }
+            // A rigid painted limb turned too far flips or shows its cut ends: each turn is kept to Self.turnLimits.
+            func limited(_ bone: String) -> Double? {
+                let side = bone.hasSuffix("_left") ? "left" : "right"
+                let upper = Self.clamp(turn("shoulder_\(side)", "elbow_\(side)"), Self.upperArmLimit)
+                if bone.hasPrefix("upper_arm") { return upper }
+                if bone.hasPrefix("forearm") || bone.hasPrefix("hand") {
+                    return upper + Self.clamp(Self.wrapped(turn("elbow_\(side)", "wrist_\(side)") - upper), Self.forearmLimit)
+                }
+                return nil
+            }
+            func bone(_ root: String, _ end: String, limit: Double?) -> VTransform {
                 guard let r0 = rest.point(root), let e0 = rest.point(end), let r1 = posed.point(root),
                       let e1 = posed.point(end), let canvasRoot = joint(root) else { return .identity }
                 let before = atan2(e0.y - r0.y, e0.x - r0.x) * 180 / .pi
-                let after = atan2(e1.y - r1.y, e1.x - r1.x) * 180 / .pi
+                let after = before + (limit ?? turn(root, end))
                 let stretch = (e1 - r1).length / max(1e-9, (e0 - r0).length)
                 let moved = toCanvas.apply(r1) - toCanvas.apply(r0)
                 return VTransform.translation(-canvasRoot.x, -canvasRoot.y)
@@ -207,7 +245,13 @@ extension AliveManifest {
                 return back.then(inverse).then(to).then(toCanvas)
             }
             // The head moves exactly as the drawn head; the torso exactly as the drawn upper body.
-            func headMove() -> VTransform { carried(rest.head, posed.head) }
+            func headMove() -> VTransform {
+                let move = carried(rest.head, posed.head)
+                let angle = atan2(move.b, move.a) * 180 / .pi
+                let kept = Self.clamp(angle, Self.headLimit)
+                guard kept != angle, let neck = joint("neck") else { return move }
+                return move.then(.rotation(kept - angle, about: move.apply(neck)))
+            }
             switch part.bone {
             case "head":
                 return headMove()
@@ -228,7 +272,7 @@ extension AliveManifest {
                 return .identity
             default:
                 guard let span = Self.span(part.bone) else { return .identity }
-                return bone(span.root, span.end)
+                return bone(span.root, span.end, limit: limited(part.bone))
             }
         }
     }
@@ -273,5 +317,112 @@ extension AliveManifest {
             }
         }
         return out
+    }
+}
+
+// MARK: frames for the art tool's renderer
+
+/// What one frame of the body rig is, written out for art/bodyrig.py (`render`, and its parity test): the posed
+/// joints and transforms the rig reads, the face patches the frame asks for, and the draw list the apps draw.
+public struct BodyRigFrameRecord: Codable, Sendable, Equatable {
+    public struct Face: Codable, Sendable, Equatable {
+        public var file: String
+        public var x: Double, y: Double, width: Double, height: Double
+        public var opacity: Double
+    }
+
+    public struct Draw: Codable, Sendable, Equatable {
+        public var file: String
+        public var x: Double, y: Double, width: Double, height: Double
+        /// a, b, c, d, tx, ty (VTransform's layout).
+        public var transform: [Double]
+        public var opacity: Double
+    }
+
+    /// The face this frame asks for (AliveFrame's eyes, brows, mouth and its cross-fade, blush; raw values).
+    public struct Look: Codable, Sendable, Equatable {
+        public var eyes: String
+        public var brows: String
+        public var mouth: String
+        public var mouthFrom: String?
+        public var mouthMix: Double
+        public var blush: Bool
+
+        enum CodingKeys: String, CodingKey {
+            case eyes, brows, mouth, blush
+            case mouthFrom = "mouth_from"
+            case mouthMix = "mouth_mix"
+        }
+    }
+
+    public var joints: [String: AliveManifest.Point]
+    public var look: Look?
+    public var head: [Double]
+    public var upper: [Double]
+    public var lower: [Double]
+    public var hairSwing: Double
+    public var skirtSwing: Double
+    public var face: [Face]
+    public var draws: [Draw]
+
+    enum CodingKeys: String, CodingKey {
+        case joints, look, head, upper, lower, face, draws
+        case hairSwing = "hair_swing"
+        case skirtSwing = "skirt_swing"
+    }
+
+    static func numbers(_ t: VTransform) -> [Double] { [t.a, t.b, t.c, t.d, t.tx, t.ty] }
+
+    public init(joints posed: BodyJoints, frame: AliveFrame? = nil, face: [AliveManifest.DrawnPatch],
+                draws: [AliveManifest.BodyDraw]) {
+        look = frame.map { Look(eyes: $0.eyes.rawValue, brows: $0.brows.rawValue, mouth: $0.mouth.rawValue,
+                                mouthFrom: $0.mouthFrom?.rawValue, mouthMix: $0.mouthMix, blush: $0.blush) }
+        var points: [String: AliveManifest.Point] = [:]
+        for name in AliveManifest.BodyRig.requiredJoints {
+            if let p = posed.point(name) { points[name] = AliveManifest.Point(x: p.x, y: p.y) }
+        }
+        joints = points
+        head = Self.numbers(posed.head)
+        upper = Self.numbers(posed.upper)
+        lower = Self.numbers(posed.lower)
+        hairSwing = posed.hairSwing
+        skirtSwing = posed.skirtSwing
+        self.face = face.compactMap { d in
+            d.patch.file.map { Face(file: $0, x: d.patch.x, y: d.patch.y, width: d.patch.width, height: d.patch.height,
+                                    opacity: d.opacity) }
+        }
+        self.draws = draws.map {
+            Draw(file: $0.file, x: $0.rect.x, y: $0.rect.y, width: $0.rect.width, height: $0.rect.height,
+                 transform: Self.numbers($0.transform), opacity: $0.opacity)
+        }
+    }
+}
+
+/// A run of frames for one pack's rig: the rest pose they are measured from, then each frame.
+public struct BodyRigFrames: Codable, Sendable, Equatable {
+    public var rig: AliveManifest.BodyRig
+    public var rest: BodyRigFrameRecord
+    public var frames: [BodyRigFrameRecord]
+    /// BodySkeleton's waist (body space): the skirt follows how the lower body moves it.
+    public var skeletonWaist: AliveManifest.Point
+    /// The pack's face layers the frames' face patches come from.
+    public var layers: [String: AliveManifest.Layer]
+
+    enum CodingKeys: String, CodingKey {
+        case rig, rest, frames, layers
+        case skeletonWaist = "skeleton_waist"
+    }
+
+    /// The frames of `manifest`'s body for these director frames; nil when it has no body.
+    public init?(manifest: AliveManifest, frames: [AliveFrame]) {
+        guard let rig = manifest.body else { return nil }
+        self.rig = rig
+        rest = BodyRigFrameRecord(joints: .rest, face: [], draws: [])
+        skeletonWaist = AliveManifest.Point(x: BodySkeleton.waist.x, y: BodySkeleton.waist.y)
+        layers = manifest.layers
+        self.frames = frames.map { frame in
+            BodyRigFrameRecord(joints: BodyJoints.posed(frame), frame: frame, face: manifest.drawnPatches(for: frame),
+                               draws: manifest.bodyDrawList(for: frame) ?? [])
+        }
     }
 }

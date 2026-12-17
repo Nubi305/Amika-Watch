@@ -58,13 +58,78 @@ struct BodyRigTests {
                 for part in rig.parts {
                     guard let span = AliveManifest.BodyRig.span(part.bone) else { continue }
                     let t = rig.transform(for: part, joints: posed)
-                    for name in [span.root, span.end] {
+                    // The root always lands where the pose puts it; the end too, unless the turn was limited.
+                    let ends = Self.withinLimits(part.bone, posed) ? [span.root, span.end] : [span.root]
+                    for name in ends {
                         let rest = toCanvas.apply(BodyJoints.rest.point(name)!)
                         let now = toCanvas.apply(posed.point(name)!)
                         #expect(Self.near(t.apply(rest), now, 1e-6), "\(part.bone) \(name)")
                     }
                 }
             }
+        }
+    }
+
+    /// A bone's turn from rest, degrees, clockwise, in (-180, 180].
+    static func turn(_ root: String, _ end: String, _ posed: BodyJoints) -> Double {
+        let rest = BodyJoints.rest
+        let (r0, e0, r1, e1) = (rest.point(root)!, rest.point(end)!, posed.point(root)!, posed.point(end)!)
+        return AliveManifest.BodyRig.wrapped((atan2(e1.y - r1.y, e1.x - r1.x) - atan2(e0.y - r0.y, e0.x - r0.x)) * 180 / .pi)
+    }
+
+    static func withinLimits(_ bone: String, _ posed: BodyJoints) -> Bool {
+        guard bone.contains("arm") || bone.hasPrefix("hand") else { return true }
+        let side = bone.hasSuffix("_left") ? "left" : "right"
+        let upper = turn("shoulder_\(side)", "elbow_\(side)", posed)
+        let fore = AliveManifest.BodyRig.wrapped(turn("elbow_\(side)", "wrist_\(side)", posed) - upper)
+        return abs(upper) <= AliveManifest.BodyRig.upperArmLimit
+            && (bone.hasPrefix("upper_arm") || abs(fore) <= AliveManifest.BodyRig.forearmLimit)
+    }
+
+    /// The turn a part's transform gives its bone, degrees.
+    static func drawnTurn(_ t: VTransform) -> Double { atan2(t.b, t.a) * 180 / .pi }
+
+    @Test func aPaintedArmNeverTurnsPastItsLimits() {
+        let rig = Self.rig()
+        var limited = 0
+        for state in [PetState.idle, .waitingForYou, .happy] {
+            for frame in Self.frames(state, seconds: 40) {    // hour 7.5: a morning stretch, arms overhead
+                let posed = BodyJoints.posed(frame)
+                for side in ["left", "right"] {
+                    let upper = rig.parts.first { $0.bone == "upper_arm_\(side)" }!
+                    let fore = rig.parts.first { $0.bone == "forearm_\(side)" }!
+                    let hand = rig.parts.first { $0.bone == "hand_\(side)" }!
+                    let u = Self.drawnTurn(rig.transform(for: upper, joints: posed))
+                    let f = Self.drawnTurn(rig.transform(for: fore, joints: posed))
+                    #expect(abs(u) <= AliveManifest.BodyRig.upperArmLimit + 1e-6)
+                    #expect(abs(AliveManifest.BodyRig.wrapped(f - u)) <= AliveManifest.BodyRig.forearmLimit + 1e-6)
+                    #expect(Self.near(rig.transform(for: hand, joints: posed).apply(VPoint(3, 4)),
+                                      rig.transform(for: fore, joints: posed).apply(VPoint(3, 4))))
+                    if !Self.withinLimits("forearm_\(side)", posed) { limited += 1 }
+                }
+            }
+        }
+        #expect(limited > 0)       // the stretch and the raised hand reach past the limits, and are held at them
+    }
+
+    @Test func herHeadNeverTurnsPastTwelveDegrees() {
+        let rig = Self.rig()
+        let head = rig.parts.first { $0.bone == "head" }!
+        let tail = rig.parts.first { $0.bone == "tail_left" }!
+        var frame = AliveDirector.still(.idle)
+        for roll in [-40.0, -13, -5, 0, 5, 13, 40] {
+            frame.headRoll = roll
+            let posed = BodyJoints.posed(frame)
+            let t = rig.transform(for: head, joints: posed)
+            let unclamped = Self.drawnTurn(AliveManifest.BodyRig.bodyMoveForTests(rig, posed))
+            #expect(abs(Self.drawnTurn(t)) <= AliveManifest.BodyRig.headLimit + 1e-9)
+            if abs(unclamped) <= AliveManifest.BodyRig.headLimit {
+                #expect(abs(Self.drawnTurn(t) - unclamped) < 1e-9)
+            }
+            // Her neck stays where the pose puts it, however far the turn was limited.
+            let neck = VPoint(rig.joints["neck"]!.x, rig.joints["neck"]!.y)
+            #expect(Self.near(t.apply(neck), AliveManifest.BodyRig.bodyMoveForTests(rig, posed).apply(neck)))
+            #expect(abs(Self.drawnTurn(rig.transform(for: tail, joints: posed))) <= AliveManifest.BodyRig.headLimit + 1e-9)
         }
     }
 
@@ -183,5 +248,81 @@ struct BodyRigTests {
         let r = rig.canvasRect(.full)
         let v = BodyFraming.full.view
         #expect(abs(r.x - (v.x * Self.k + Self.dx)) < 1e-9 && abs(r.width - v.width * Self.k) < 1e-9)
+    }
+}
+
+/// The frames art/bodyrig.py's renderer is checked against (art/test_bodyrig.py reads the same fixture): a made-up rig
+/// and face, through raised hands, a morning stretch, a happy bounce, and frames pushed past every limit.
+@Suite("Body rig frames for the art tool")
+struct BodyRigFramesTests {
+    static func manifest() throws -> AliveManifest {
+        var m = try AliveManifest.decode(Data("""
+        {"schema": "amika-alive/1", "canvas": {"width": 600, "height": 1000}, "base": "base.png",
+         "layers": {"eyes": {"default": "open", "states": {"open": {"file": null},
+                                                          "closed": {"file": "eyes_closed.png", "x": 230, "y": 150, "width": 80, "height": 20},
+                                                          "half": {"file": "eyes_half.png", "x": 230, "y": 150, "width": 80, "height": 20}}},
+                    "mouth": {"default": "closed", "states": {"closed": {"file": null},
+                                                             "a": {"file": "mouth_a.png", "x": 255, "y": 205, "width": 30, "height": 14},
+                                                             "o": {"file": "mouth_o.png", "x": 255, "y": 205, "width": 30, "height": 14}}},
+                    "blush": {"default": null, "states": {"on": {"file": "blush.png", "x": 225, "y": 185, "width": 90, "height": 20}}}}}
+        """.utf8))
+        m.body = BodyRigTests.rig()
+        return m
+    }
+
+    static func frames() -> [AliveFrame] {
+        var out: [AliveFrame] = []
+        for (state, seconds) in [(PetState.waitingForYou, 4.0), (.idle, 30.0), (.happy, 4.0), (.talking, 3.0)] {
+            var director = AliveDirector(seed: 23, start: 0)
+            for i in stride(from: 0, to: Int(seconds * 10), by: max(7, Int(seconds * 10) / 6)) {
+                out.append(director.frame(at: Double(i) / 10, state: state, conditions: AliveConditions(hour: 7.5)))
+            }
+        }
+        var pushed = AliveDirector.still(.idle)
+        pushed.headRoll = 25
+        pushed.body.hairSwing = 9
+        pushed.body.skirtSwing = -4
+        pushed.body.handLeft = VPoint(60, 40)       // the arm straight up: past the upper arm's limit
+        pushed.body.handRight = VPoint(200, 120)
+        pushed.mouthFrom = .a
+        pushed.mouth = .o
+        pushed.mouthMix = 0.4
+        pushed.blush = true
+        out.append(pushed)
+        return out
+    }
+
+    static func near(_ a: [Double], _ b: [Double]) -> Bool {
+        a.count == b.count && zip(a, b).allSatisfy { abs($0 - $1) < 1e-6 }
+    }
+
+    @Test func theCommittedFramesAreWhatTheRigDrawsNow() throws {
+        let now = try #require(BodyRigFrames(manifest: try Self.manifest(), frames: Self.frames()))
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        if let out = ProcessInfo.processInfo.environment["AMIKA_BODY_RIG_FRAMES"], out.hasPrefix("/") {
+            try encoder.encode(now).write(to: URL(fileURLWithPath: out))
+        }
+        let url = try #require(Bundle.module.url(forResource: "body-rig-frames", withExtension: "json", subdirectory: "Fixtures"))
+        let committed = try JSONDecoder().decode(BodyRigFrames.self, from: Data(contentsOf: url))
+        #expect(committed.rig == now.rig && committed.frames.count == now.frames.count)
+        for (a, b) in zip(committed.frames, now.frames) {
+            #expect(a.draws.map(\.file) == b.draws.map(\.file))
+            for (x, y) in zip(a.draws, b.draws) {
+                #expect(Self.near(x.transform, y.transform) && abs(x.opacity - y.opacity) < 1e-9)
+            }
+            #expect(Self.near(a.head, b.head) && abs(a.hairSwing - b.hairSwing) < 1e-9)
+        }
+    }
+
+    @Test func theFramesCoverTheLimitsAndTheFace() throws {
+        let rec = try #require(BodyRigFrames(manifest: try Self.manifest(), frames: Self.frames()))
+        let last = try #require(rec.frames.last)
+        #expect(last.face.map(\.file) == ["mouth_a.png", "mouth_o.png", "blush.png"])
+        let head = try #require(last.draws.first { $0.file == "head.png" })
+        for file in ["mouth_a.png", "mouth_o.png", "blush.png"] {
+            #expect(last.draws.first { $0.file == file }?.transform == head.transform)
+        }
+        #expect(abs(atan2(head.transform[1], head.transform[0]) * 180 / .pi) <= 12 + 1e-9)
     }
 }
