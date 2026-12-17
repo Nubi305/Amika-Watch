@@ -71,3 +71,25 @@ Replaces F-general-97201.
 Voice & Listening in dark: 0, 5, 0 named contrast failures across three runs; download screen at the largest size: 2, 2, 0. Each failure placed was text behind the top bar or the Demo Mode banner when audited, because the audit scrolls the page itself. 'Keep downloaded model files' failed at 21:1 while fully in view and was not explained. Again on swiftui-pro runs 50114728557 and 50132019832 (2026-12-17): MindDownloadUITests/testTheAskSaysSizeLicenceWiFiAndLiteAndPassesTheAudit failed at the largest size on named contrast flags for 'Keep downloaded model files' (measured 21.00:1) and 'Amika's mind is a 2.5 GB download.' (20.24:1). No change on that branch touched the card or the Demo Mode banner.
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-3205 swiftui-pro round 3: keep the hourly widget reload, reload only on a change
+Decision: the complication reloads only when the calendar events' encoded bytes change (sorted keys), and the hourly timeline policy stays as the lead set it.
+Why: the audit's A14 cost came from forced reloads with nothing changed. The hourly policy is the lead's spec (17.7), so it was not changed.
+Rejected: removing the hourly reload policy.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1677 agent","4d16afd1:L1685 agent","4d16afd1:L1686 tool"],"by":["claude-code"]} -->
+
+## F-ci-3202 compile_probe refuses a class name the file does not declare
+A probe line naming AmikaPhoneUITests/PetUITests was refused: "probe refused: names that would run nothing: AmikaPhoneUITests/PetUITests: no XCTestCase class PetUITests in AmikaPhoneUITests (PetUITests.swift declares PhonePetUITests)". The fix was the class name `AmikaPhoneUITests/PhonePetUITests`, which the probe accepted.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L2012 tool","4d16afd1:L2017 tool","4d16afd1:L2021 agent","4d16afd1:L2027 tool"],"by":["claude-code"]} -->
+
+## F-tests-3201 DayContextRelay must check its switch after every await
+theRelayChecksItsSwitchAfterEveryAwait in AmikaCore/Tests/AmikaCoreTests/DayContextWipeTests.swift scans AmikaPhone/Services/DayContextRelay.swift. After an await in refreshCalendar, refreshWeather or refreshHome, a write to calendarLine, weatherLine, homeLine, weatherSentAt, watchHasEvents, location or a sendOrQueue( call needs a guard keeps( check first. It failed with: `calendarLine = nil` after an await, with no check. Moving the check ahead of the write fixed it, and the test passes.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L1916 tool","4d16afd1:L1925 tool","4d16afd1:L1930 agent","4d16afd1:L1931 tool"],"by":["claude-code"]} -->
+
+## F-tools-3201 update_note takes only id, title and body
+Calling update_note with a `reason` key was refused: Input validation error: Unrecognized key: "reason". Only id, title and body are accepted. The update result for F-general-97201 also reported the id F-general-3200 (changed true, version 1), so check the entry after an update.
+
+<!-- librarian {"since":"2026-12-17","evidence":["4d16afd1:L2032 agent","4d16afd1:L2048 tool","4d16afd1:L2057 tool"],"by":["claude-code"]} -->
