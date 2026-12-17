@@ -12,3 +12,8 @@ bridge/hands (docs/MAC_HANDS.md): Tool(name, policy=AGENT.md id, schema, kind, c
 Why: The brief's floors (ask first holds for a plain yes from the person's own turn; read content never starts an action) mus
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-ci-2900 check_all quick fails on a worker that has not fetched the lead ref
+On a worker branch where `origin/claude/epic-brown-wgr4lg` was not fetched, `bash .github/scripts/check_all.sh` (quick) printed `fatal: bad revision 'origin/claude/epic-brown-wgr4lg'` at the app-files-parse step. Fetch the lead ref first (`git fetch -q origin claude/epic-brown-wgr4lg:refs/remotes/origin/claude/epic-brown-wgr4lg`); the step then diffs against it.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L414 tool","610063b1:L423 agent","610063b1:L432 agent"],"by":["claude-code"]} -->
