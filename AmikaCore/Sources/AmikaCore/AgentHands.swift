@@ -18,7 +18,15 @@ public enum AgentHands {
         case .timer: return "timers"
         case .alarm: return "alarms"
         case .calendar: return "calendar.read"
+        case .calendarAdd: return "calendar.add"  // errands step 1: her read-back is its ask (`gate`)
+        case .weather: return "weather"  // errands step 3
+        case .places: return "places"  // errands step 4
+        case .music: return "music"  // errands step 5
+        case .facts: return "facts"  // errands step 6
+        case .compose: return "compose"  // errands step 7
+        case .listAdd, .listRead: return "lists"
         case .listReminders, .cancelReminders, .listTimers, .cancelTimer, .listAlarms, .cancelAlarm: return nil
+        case .listRemove, .listClear: return nil  // taking off a list is always theirs, as a cancel is
         }
     }
 
@@ -31,18 +39,36 @@ public enum AgentHands {
         }
     }
 
-    /// The tools a reply would use: each booking's, and the calendar read on a calendar turn.
+    /// The tools a reply would use: each booking's, "lists" for each list add and "calendar.add" for each event added
+    /// (whatever intent made them), the calendar read on a calendar turn, the lists read on a list-read turn and
+    /// calendar.add on an add's read-back.
     public static func tools(_ reply: HandsReply, intent: HandsIntent?) -> [String] {
         var found: [String] = []
-        for action in reply.actions { if case .book(let booking) = action { found.append(tool(booking.kind)) } }
+        for action in reply.actions {
+            if case .book(let booking) = action { found.append(tool(booking.kind)) }
+            if case .listAdd = action { found.append("lists") }
+            if case .addEvent = action { found.append("calendar.add") }
+            if case .compose = action { found.append("compose") }
+            if case .facts = action { found.append("facts") }
+            if case .music(let order) = action, order != .pause { found.append("music") }  // pausing is always theirs
+            if case .places = action { found.append("places") }
+            if case .weather = action { found.append("weather") }
+        }
         if intent == .calendar { found.append("calendar.read") }
+        if intent == .listRead { found.append("lists") }
+        if intent == .calendarAdd { found.append("calendar.add") }
         return found
     }
 
     /// (what to do now, what to hold for their yes). One tool off: nothing of the reply is done. One ask first: the
     /// whole reply waits for their yes. A reply that books nothing and reads no calendar passes as it is.
+    /// calendar.add's "ask first" is her read-back: the event is added only on their yes to it (HandsAfter), so it is
+    /// not asked twice; off refuses the read-back and the add alike.
     public static func gate(_ reply: HandsReply, intent: HandsIntent?, policy: AgentPolicy) -> (now: HandsReply, held: HandsReply?) {
-        let gates = tools(reply, intent: intent).map { policy.gate($0) }
+        let gates = tools(reply, intent: intent).map { tool -> AgentGate in
+            let gate = policy.gate(tool)
+            return tool == "calendar.add" && gate == .ask ? .run : gate
+        }
         if gates.contains(.refuse) { return (HandsReply(text: AgentPolicy.offReply), nil) }
         if gates.contains(.ask) { return (HandsReply(text: askLine), reply) }
         return (reply, nil)

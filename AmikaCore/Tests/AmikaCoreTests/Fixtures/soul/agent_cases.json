@@ -356,7 +356,14 @@
    "reminders",
    "alarms",
    "timers",
-   "calendar.read"
+   "calendar.read",
+   "lists",
+   "calendar.add",
+   "weather",
+   "places",
+   "music",
+   "facts",
+   "compose"
   ]
  },
  "ask_as_off": {
