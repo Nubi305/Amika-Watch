@@ -49,6 +49,8 @@ Every test uses made-up data and a fixed clock.
 
 ## The lead's review of 4e5d5f1
 
+Shas: MUST 1 is d2e6fea (gate exit 0: 3476 Swift tests with the one known issue, 4051 Bridge tests). The SHOULDs and NITs are b49c961 (gate exit 0: 3480 Swift tests with the same known issue).
+
 - **MUST 1 (means lookups after a crisis turn):**
   - While the care hold is on (`SpeaksFirstLedger.careHold`), a place or fact ask that names a means is held. Means are heights and bridges, ropes, guns, pills and drugs, poisons, and blades.
   - Nothing is looked up. She says one fixed line with the card's own words (`HandsVet.meansLine`), and the hold stays on through that turn.
