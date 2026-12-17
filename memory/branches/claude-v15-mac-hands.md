@@ -24,3 +24,65 @@ On a worker branch where `origin/claude/epic-brown-wgr4lg` was not fetched, `bas
 bridge/hands (docs/MAC_HANDS.md): every tool through Hands.call. Holds carry an id and digest; /hands/answer must name the id; a second call while one is held drops both. Send/capture/delete/launch always confirm, even on. Origin defaults to unknown (untrusted); only voice/typed act or give a yes; a turn that read untrusted content acts as untrusted after. MCP (stdio and /mcp) is never the person: reads that are on only, no yes over MCP (--as-person removed); /mcp has its own key hands-mcp.key beside AGENT.md, X-API-Key doesn't reach it, local_browser_problem checks locality and Origin. A flagged turn on any device drops all holds and starts a 60-minute care episode (no act/send/capture/launch); every string argument is screened. osascript values go behind a fixed mark so none starts with '-'. apps.open is ask first, by name from the app folders only; files_open checks the resolved target. Captures in ~/Library/Application Support/Amika/Captures, 30-day retention, deleted by Delete All.
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-2902 MCP checks its own key before the localhost check on /mcp
+Decision: in bridge/hands/routes.py, POST /mcp checks the MCP key first and then the localhost check, so a keyless request to /mcp gets 401 `{"error": "unauthorized"}` as every other route does.
+Why: the red-team test test_every_route_without_a_key_is_401_and_says_nothing failed with /mcp returning 403 `localhost_only` for a non-local request with no key.
+Rejected: the first rework that checked locality first (it gave 403).
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L859 agent","610063b1:L869 agent","610063b1:L872 tool"],"by":["claude-code"]} -->
+
+## F-hands-2900 Bandit flags try/except in the Delete All hook loop; hook failures are now recorded
+bandit -q -r bridge main.py -b bandit-baseline.json flagged bridge/hands/__init__.py:520 as B110 try_except_pass, then B112 try_except_continue after the first fix. Fixed by collecting failed hook names and reporting them, not by continue or pass. bandit then exits 0.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L806 tool","610063b1:L816 tool","610063b1:L820 agent","610063b1:L826 tool"],"by":["claude-code"]} -->
+
+## F-hands-2901 A new test file run against an older commit fails at collection on new names
+Running tests/test_hands_review.py in a worktree of 95a0501 gave `ERROR tests/test_hands_review.py` because `from bridge.hands import CARE_FOR` did not exist there. To test behaviour, a shim (getattr with a 60-minute default) was put only in the worktree copy, not the branch. The worktree was removed afterwards.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L764 tool","610063b1:L770 agent","610063b1:L775 tool","610063b1:L781 agent"],"by":["claude-code"]} -->
+
+## D-2903 Mail reply recipients come from Mail's built reply, and send refuses if they changed
+Decision: mail_draft and mail_send read the real recipients (Reply-To included) off the reply Mail builds, closed unsaved. The ask shows those addresses; sending builds the reply again and refuses if they changed.
+Why: the lead's second review MUST 2 (mail reply recipients) was open; the ask must show who the reply really goes to.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1017 agent","610063b1:L1051 agent","610063b1:L1057 tool"],"by":["claude-code"]} -->
+
+## D-2904 A flagged live turn starts the Mac hands care episode through on_flag hooks
+Decision: a live turn that flags calls the `on_flag` hooks (ctx.state["crisis_flag_hooks"]) at turn start when its phrases match and at finish for any source. The Mac host's care episode is one of those hooks.
+Why: the lead's second review MUST 1: a crisis turn on /talk must drop held calls and start the care episode (crisis on /talk must start the hands care episode).
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1017 agent","610063b1:L1084 agent","610063b1:L1299 agent"],"by":["claude-code"]} -->
+
+## D-2905 Taint without a turn id lasts 120 s, keyed by session
+Decision: when a request has no turn id, what was read taints the session for TAINT_NO_ID (120 s) instead of a per-request key.
+Why: the cross-session review message: routes set at=ctx.now(), so the key changes on every request, and files_search then files_open in one turn went through. 'If none is sent, taint by session for 120 s.'
+Rejected: making the app send a turn_id only (the message asks for it too, but the fallback is still needed).
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L978 tool","610063b1:L1110 agent","610063b1:L1119 agent"],"by":["claude-code"]} -->
+
+## D-2906 A refused MCP call does not start the person's care episode
+Decision: a refused MCP tool call (e.g. files_search with crisis words in its arguments) does not set the care episode.
+Why: the second review's NIT: a third-party MCP client's args must not start the person's care lockout. The test asserts `not hands.in_care(T0)`.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1215 agent","610063b1:L978 tool"],"by":["claude-code"]} -->
+
+## D-2907 Settings asks before a WARN_ON tool is set to on (Mac and phone)
+Decision: AgentPolicy.warning(for:setTo:) in AmikaCore gives the question text for messages.send and shortcuts.run going to on; AmikaMac shows it as a confirmation dialog before the change is applied.
+Why: the review's WARN_ON item; the Mac Settings had no warning before a WARN_ON tool was set on.
+Rejected: not stated.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1239 agent","610063b1:L1269 agent","610063b1:L1270 agent"],"by":["claude-code"]} -->
+
+## F-hands-2902 Second mac-hands review tests: 18 of 20 fail on 8f7334b
+tests/test_hands_review2.py was checked before the fix: run against the old commit 8f7334b in a temporary worktree, 18 failed and 2 passed. The MUST failures show the real bug, e.g. `KeyError: 'crisis_flag_hooks'` and Regex pattern did not match. Expected regex: 'someone other' (unverified). Both MUST 2 mail tests show the old ask line naming no recipient.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1229 tool","610063b1:L1235 tool","610063b1:L1238 agent"],"by":["claude-code"]} -->
+
+## F-tools-2900 Bridge tests need the bridge venv; system python3 lacks fastapi
+Running `python -m pytest` from amika-watch-bridge/ with the system interpreter fails at conftest import: ImportError while loading conftest ... ModuleNotFoundError: No module named 'fastapi' (unverified). Use amika-watch-bridge/.venv/bin/python -m pytest -q -p no:cacheprovider ... (unverified), which ran 129 passed on the hands suites.
+
+<!-- librarian {"since":"2026-12-17","evidence":["610063b1:L1143 tool","610063b1:L1151 agent"],"by":["claude-code"]} -->
