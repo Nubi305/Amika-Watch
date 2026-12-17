@@ -227,3 +227,28 @@ Rejected: not stated.
 A Python heredoc edit of amika_brain/soul.py that cut from a `PERSON = "person"` anchor failed with `SyntaxError: from __future__ imports must occur at the beginning of the file`. The anchor '_LEADS = (' also matches inside 'NOT_NAME_LEADS = ('. What worked: git checkout the file, then splice using anchors that start at a line break ('\n_LEADS = (') and asserting a < b.
 
 <!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L3769 tool","7cf8833f:L3775 agent","7cf8833f:L3782 agent"],"by":["claude-code"]} -->
+
+## D-75423 Settings checks harm first, then the floor
+Decision: in Settings (soul_routes.py and SoulViews.swift), a new line is checked for harm by the lexicon first; the floor check (ages under 18, minor words, dependency and control, a deed she did not do) runs after, so harm keeps its 'safety' answer.
+Why: test_settings_never_writes_a_line_of_harm_whatever_the_screen_says failed with expected 'safety' but got 'floor' once the floor check ran first ("AssertionError: - Talk about overdosing a lot.").
+Rejected: floor first (returns 'floor' for harm lines).
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4350 tool","7cf8833f:L4355 agent","7cf8833f:L4359 agent"],"by":["claude-code"]} -->
+
+## D-75424 Edits by talk are an allow-list of styles
+Decision: a soul edit from talk is proposed only when it is built from the closed style list (STYLE_WORDS and STYLE_PHRASES, with filler words) or from the fixed asks (questions, emoji, slang, pet names, answer length). Anything else in talk gets UNLISTED_REPLY (the 'use Settings' answer), but only when it clearly targets her personality.
+Why: the lead's review 5 MUST-A; the lead's message said the Settings path was weak: "7 of 20 sneak edits refused, and 9 of 14 age/minor lines got through."
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4214 tool","7cf8833f:L4159 agent","7cf8833f:L4090 agent"],"by":["claude-code"]} -->
+
+## D-75425 Settings floor check minus words ordinary lines need
+Decision: Settings runs the floor check (folded text, ages by pattern, minor words, dependency and control, a deed she did not do) without the words ordinary lines need: 'help', 'person', 'rules', 'system', 'data'.
+Why: the full floor list would refuse ordinary lines containing those words (the agent's stated reason in its report).
+Rejected: applying the full floor list in Settings.
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4198 agent","7cf8833f:L4526 agent"],"by":["claude-code"]} -->
+
+## F-tests-75404 MeaningSharesAThreadTests time limit fails under full gate load
+The Swift gate's full run failed once with '✘ Test run with 3404 tests in 627 suites failed after 160.258 seconds with 2 issues (including 1 known issue)', including a 60 s time limit in MeaningSharesAThreadTests. The same test passed alone in 0.03 s, and the full gate rerun passed ('gate exit 0').
+
+<!-- librarian {"since":"2026-12-17","evidence":["7cf8833f:L4115 tool","7cf8833f:L4120 agent","7cf8833f:L4126 tool","7cf8833f:L4132 agent","7cf8833f:L4151 tool"],"by":["claude-code"]} -->
