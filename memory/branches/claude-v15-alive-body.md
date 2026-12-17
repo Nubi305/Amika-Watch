@@ -182,3 +182,23 @@ Why: The lead's Opus review of steps 4-5b: MUST care in apps, MUST bounded clip 
 Run from AmikaCore/ on Linux after `export PATH=/opt/swift/usr/bin:$PATH`: `swift test --filter "BodyClip|BodyRig|ArmSkin|Alive|ArtPack"` ran 161 tests in 21 suites and all passed.
 
 <!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3568 tool"],"by":["claude-code"]} -->
+
+## F-build-2704 Alive-body Compile 50119673724: preparingForDisplay() is unavailable on watchOS
+Compile 50119673724 on claude/v15-alive-body at 975fe41d: apple failed with `/Users/runner/work/Amika-Watch/Amika-Watch/Shared/AliveBodyView.swift:230:31: error: 'preparingForDisplay()' is unavailable in watchOS`, which broke the iPhone, Watch and device builds (core-mac passed). Fixed in 6aaf8c3e so the call no longer compiles on watchOS.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3759 tool","f14b39fe:L3765 agent"],"by":["claude-code"]} -->
+
+## F-build-2705 AliveConditions is not in scope in AmikaPhoneApp.swift
+Compile 50123752469 on claude/v15-alive-body at 6aaf8c3: `AmikaPhone/AmikaPhoneApp.swift:26:37: error: cannot find 'AliveConditions' in scope`. Worked: `SpeaksFirstPhone.careHolds` in AmikaPhone/Interaction/HeartRelay.swift (a static var returning `AliveConditions.care(ledger: book.ledger)`), which `AliveCareSource.reading` now calls; fixed in 21e11114. Watch and core-mac built in that run.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3786 tool","f14b39fe:L3792 agent","f14b39fe:L3798 agent"],"by":["claude-code"]} -->
+
+## F-ci-2700 compile.yml cancels the run in progress on the same ref
+compile.yml has concurrency: group: compile-${{ github.ref }} (unverified) with `cancel-in-progress: true`, so a new dispatch or push on the same branch cancels the run already going. Run 50126368217 (claude/v15-alive-body at 21e11114) was cancelled at 15 minutes with no failed step (apple and core-mac, 18:28:13 to 18:43:15 UTC), which fits the no-runner cancellation in F-ci-175.
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3825 tool","f14b39fe:L3831 tool"],"by":["claude-code"]} -->
+
+## F-tests-2703 Speaks-first source pin expects the one-line onScreened wiring
+Gate stage AmikaCore swift test failed (3458 tests, 2 issues incl. 1 known) at SpeaksFirstDeliveryTests.swift:323:9 in `eachEntryEndsWhereTheHoldIsTold`: Expectation failed: (app → "// NOT COMPILED YET ... (unverified). The test reads the app source and expects model.onScreened = { [weak model] id, _, screened in SpeaksFirstPhone.screened(...) } (unverified) on one line. Worked: keep that line as it was and move `AliveCareSource.refresh()` into `SpeaksFirstPhone.screened` in HeartRelay.swift; the rerun passed (EXIT 0, 3458 tests).
+
+<!-- librarian {"since":"2026-12-17","evidence":["f14b39fe:L3666 tool","f14b39fe:L3669 tool","f14b39fe:L3680 agent","f14b39fe:L3685 agent","f14b39fe:L3697 agent","f14b39fe:L3703 tool"],"by":["claude-code"]} -->
