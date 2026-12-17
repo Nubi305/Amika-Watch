@@ -21,6 +21,8 @@
 !requirements-seethrough.txt
 !proofpack.py
 !test_proofpack.py
+!bodyrig.py
+!test_bodyrig.py
 # Belt and braces: never these, even if a rule above is changed.
 private/
 out/
