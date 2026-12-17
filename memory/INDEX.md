@@ -21,8 +21,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-art-45700 Private body rig: arms painted out behind with SDXL inpaint; a full-strength '1girl' prompt draws a stray face (finding, art, 2026-12-17)
 - F-art-2702 art/MANIFEST.md json blocks are parsed by the art test (finding, art, 2026-12-17)
 - F-art-2701 art/.gitignore allow-lists sources: new art files are ignored until listed (finding, art, 2026-12-17)
+- F-art-14 Arm drawings guided by an anatomical depth mannequin (bones, then muscles) beat unguided repaints (finding, art, 2026-12-17)
 - F-art-13 Body rig v2: skinned arms (one image per arm, blended bones, inverse warp) fix the 'arms are cut off' verdict (finding, art, 2026-12-17)
-- D-23654 Carry-forward reported as counts in the commit subject and docs/reports, not shipped (decision, 2026-12-17)
 
 ## Every entry
 
@@ -1289,7 +1289,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-1601 Apple help pages need curl -sSL; the DocC JSON form works
   - F-apps-97200 Lite banner is about 406 pt tall at XXXL on every tab
   - F-apps-63900 A SecureField given prompt: Text("") gives the accessibility audit an empty text node (unsure)
-- `findings/art.md`: 14 findings
+- `findings/art.md`: 15 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
@@ -1304,6 +1304,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-2701 art/.gitignore allow-lists sources: new art files are ignored until listed
   - F-art-2702 art/MANIFEST.md json blocks are parsed by the art test
   - F-art-13 Body rig v2: skinned arms (one image per arm, blended bones, inverse warp) fix the 'arms are cut off' verdict
+  - F-art-14 Arm drawings guided by an anatomical depth mannequin (bones, then muscles) beat unguided repaints
 - `findings/brain.md`: 5 findings
   - F-brain-01 Intel runner: a persona-first learn call slows her first word after it
   - F-brain-02 Her kept history does not match what was sent, so every Talk re-reads the conversation (estimate, not measured)

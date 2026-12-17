@@ -77,3 +77,9 @@ Private preview rig v2 (scratch only, D-009): each arm is one layer from shoulde
 Why: The person's verdict on rig v1 (2026-12-17): 'Better but the arms are cut off'; rigid arm parts tear at shoulder and elb
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-14 Arm drawings guided by an anatomical depth mannequin (bones, then muscles) beat unguided repaints
+Private (scratch only, D-009): rig/mannequin.py builds the arm as bones (shoulder, elbow, wrist, hand) with muscle volumes as a depth map. Pieces: a deltoid teardrop from over the shoulder joint down the outer third of the upper arm; the upper arm fullest at 30%; an elbow point on the outside of the bend; the forearm fullest at 15% below the elbow, tapering to a slim wrist; a flat hand. Near is bright. rig/gesture2.py inpaints the arm with SDXL plus diffusers/controlnet-depth-sdxl-1.0-small (fp16, 320 MB, openrail++) at conditioning 0.75, strength 0.82, 30 steps: about 140 s per drawing on CPU. Against the unguided repaint at strength 0.5 (version 3), the hand-on-hip key drawing has a rounded shoulder, a clear elbow, a tapering forearm and no band artifact (one drawing compared, by eye). The reference sheet itself is not copied (paid pixiv FANBOX art); only its method is used.
+Why: The person sent an arm anatomy sheet (bones then muscle volumes, pronation) on 2026-12-17; applying its method fixed the
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
