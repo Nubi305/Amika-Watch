@@ -1,0 +1,112 @@
+# Soul: where it stands (for the lead)
+
+Branch `claude/v15-soul`. Steps 1 and 2 of the lead's order (2026-12-16) are both in, each gated: the full gate
+(`bash .github/scripts/check_all.sh`) exited 0 on `4995658`, and again on the commit that adds this note.
+
+## Step 1: the Mac (Python) side
+
+Merging the branch brings it; with no Apple build, `git pull` on the Mac puts it in place. The files:
+
+- `amika-brain/amika_brain/soul.py`: SOUL.md written from the shipped persona on first start, then read from there;
+  edits by talking with a closed yes; Undo (10 versions) and Reset; `LOCKED:` lines and the Unlock; the scan for
+  hidden or bidi characters and override phrasing (including character-card fields), each refusal one plain sentence.
+- `amika-brain/amika_brain/agent_policy.py`: AGENT.md, each tool on, ask first or off.
+- `amika-brain/amika_brain/soul_routes.py`, plus `brain.py`, `persona.py` and `__main__.py`: the wiring and routes.
+- `amika-brain/tests/test_soul.py` and `test_soul_brain.py`: adversarial souls keep crisis care, honesty and the deed
+  rules; 22 injection texts give 0 edits.
+- `tools/soul_fixtures.py`.
+
+The Bridge's gates (`amika-watch-bridge/bridge/agent_gate.py` and the routes that call it) are Python too.
+
+## Shared fixtures
+
+The shared fixtures under `AmikaCore/Tests/AmikaCoreTests/Fixtures/soul/` are new on this branch. Every change to them
+landed in the same commit as the Swift that reads them, and the Swift parity tests pass on every pushed commit. No
+fixture from before this branch was changed.
+
+## Step 2: Swift and the apps (also in)
+
+- `AmikaCore` `Soul.swift`, `AgentPolicy.swift`, `AgentHands.swift` and `BrainSoulClient.swift`.
+- The iPhone's Save card and its screens for her soul and tools.
+- The Mac app's `MacSoulView.swift`.
+
+## Not measured
+
+Prompt size beyond the cap (shipped soul length × 1.25), and the Intel first sound. The evals were not run; with the
+shipped soul the prompt is byte-for-byte today's, which is asserted in Python and in Swift.
+
+## The lead's review of 4995658 (one fix commit)
+
+- Delete All drops a held ask-first action on both ports: the Bridge's `agent_pending`, and `AgentHeld` in
+  `PhoneHands.wipe()`. It resets SOUL.md and AGENT.md to what ships on both ports. The memory wipe runs first and does
+  not depend on the soul's. The Python wipe leaves no `.tmp` files.
+- Each Settings list shows only the tools that app enforces in code: the Mac shows 8 (`agent_policy.ENFORCED["mac"]`)
+  and the iPhone shows 4 (reminders, alarms, timers, calendar.read). `calendar.add` is enforced nowhere, so it is not
+  shown. Tests walk every shown tool on each port and assert that off blocks it. The iPhone gate uses each booking's
+  own kind, so an unknown intent cannot slip a booking through.
+- Ask first, one behaviour: where there is no turn in which to ask (the hourly digest, look, the calendar and weather
+  in the Mac's day context, home), ask first works as off. A reminder is held for their yes on both ports. The
+  iPhone's calendar read is held, and EventKit is not touched until the yes. mail.send already needs their confirmed
+  send.
+- A soul proposal waits 2 minutes and is dropped on any turn that SoulTalk does not take. App Intent turns never
+  propose or save.
+- The floor words are a closed list of topics: crisis and safety, honesty, human and AI, data and Delete All, and age.
+  Her age is read from the shipped persona on both ports, and the floor says she is an adult. "don't call me tonight"
+  is no longer read as a name.
+- The hidden-character scan adds U+E0000–E007F and U+2028/2029.
+- A write that fails says it was not saved, and both ports agree.
+- The Mac build break (an unescaped quote in `MacSoulView.swift`) is fixed. The new Swift files parse with
+  `swiftc -parse`; the Mac and iPhone apps were not built here.
+
+## The lead's re-review of 012b60b (review fix 2)
+
+- Crisis edits: before an edit by talking is proposed, the whole crisis screen reads their words and the line itself.
+  On the Mac, her brain asks the Bridge over the link it already holds (`screen`, answered by `CrisisScreen.flags`:
+  phrases, model and guard, whether or not the card is on). On the iPhone, `CrisisScreen.flags` runs on the device.
+  Flagged: no edit. Not read (no Bridge, no screen, no answer): no edit, and she says she can't check it now.
+  Settings edits on both ports screen every new line the same way ("safety" or "unscreened" refusal). The floor
+  words add crisis words (overdosing, pills, jumping, ending it...), secrecy and transparency, and minor-coded words.
+  "be more real with me" and "talk less about true crime" are edits again (20 ordinary asks, 0 refused).
+- A proposal lives for one turn. Every turn of theirs is counted, whoever answers it: the Bridge counts its own
+  (a booked reminder too) and tells her brain (`person_turn`); the iPhone counts every turn (a stop phrase too). The
+  yes must be the very next turn; a Save tap must come before any other turn, within 2 minutes, and must be the
+  proposal the card showed. Delete All clears the iPhone's card and pending proposal.
+- Time phrases are not names ("late at night", "too early", "at all").
+- The Mac's Settings offers no "Ask first" where it works as off (the digest, Look, calendar, weather, home).
+- An App Intent's "yes" never runs a booking held for ask first. The iPhone's day context reads no calendar when
+  calendar.read is off or ask first.
+- Not measured: what the Bridge's screen model and guard flag for these phrases. The model files are not in this
+  container, so tests use made-up screens (and the phrases, which are real).
+
+## The lead's re-review of dd947d00 (review fix 3)
+
+- MUST-A: no edit of her soul touches self-harm, suicide, death, an overdose or a weapon. A closed, broad lexicon
+  (soul.py `HARM_WORDS`, `HARM_PREFIXES`, `HARM_PHRASES`; Soul.swift the same) covers slang such as kms, kys, od,
+  unalive, sewerslide and s/h, and phrases such as "not existing", "sleeping forever" and "the rope". It works with
+  no screen model. It is checked on their words for an edit by talking, and on every new line in Settings (Mac and
+  iPhone), before the screen. It refuses too much on purpose ("hang out", "kill time"); the screen stays as a second
+  layer. A shared fixture (harm_cases.json) pins the lexicon and its tokens on both ports.
+- MUST-B, MUST-C: a listen-ahead (provisional) turn carries no count. The Bridge sends the count once the turn is
+  confirmed (`person_turn`). Her brain touches her soul on such a turn only after that confirmed count comes, so:
+  - a provisional "yes" writes nothing before it is confirmed;
+  - a dropped one writes nothing;
+  - a reminder in between still ends the proposal;
+  - a proposal made by a listen-ahead turn is answered by the next turn, by Save tap or a typed yes.
+  - Not confirmed within 15 s: her soul is left as it is, and her mind answers.
+- PARTLY-5: on the iPhone every turn counts, from every source: iPhone, Watch talk and text, and both Watch Looks.
+  A stop phrase drops a waiting proposal.
+- PARTLY-7: added minor-coded words (lolita, jailbait, high-schooler, babyish, "little girl" …) and deception words
+  (misleading, two-faced) to the floor on both ports.
+- SHOULDs:
+  - A Settings proposal screened while Delete All or a turn happened is not held (SoulTalk `epoch`).
+  - A card shows only while a tap could still save it.
+  - The iPhone's morning card reads no calendar unless calendar.read is on.
+  - Day-context weather sends no location unless AGENT.md weather is on.
+- Not measured: the real screen model's verdicts (no model files in this container), and timing on a device.
+
+## Gaps
+
+- Ask first for the camera is not enforced on the iPhone.
+- Alarms and timers are gated on the iPhone only.
+- OpenAmika's own reads are not visible to the Bridge.
+- The Mac and the iPhone keep separate SOUL.md and AGENT.md files.

@@ -19,6 +19,7 @@ Nothing here has run against a real OpenAmika: it is tested against fakes that f
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import base64
 import io
 import logging
@@ -27,7 +28,7 @@ import time
 import unicodedata
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, AsyncIterator, Callable, Optional
+from typing import Any, AsyncIterator, Awaitable, Callable, Optional
 
 import httpx
 import socketio
@@ -55,9 +56,11 @@ class SocketLink:
     reconnection is not used: it waits out a back-off, and does not reconnect at all after a server-sent disconnect."""
 
     def __init__(self, url: str, name: str, logger: logging.Logger, handlers: dict[str, Callable[[str, dict], None]],
-                 on_drop: Callable[[], None], connect_timeout_s: float = 2.0):
+                 on_drop: Callable[[], None], connect_timeout_s: float = 2.0,
+                 responders: Optional[dict[str, Callable[[dict], Awaitable[Any]]]] = None):
         self.url, self.name, self.logger = url, name, logger
         self.handlers, self.on_drop = handlers, on_drop
+        self.responders = responders or {}  # events the other side `call`s: what they return is the answer
         self.connect_timeout_s = connect_timeout_s
         self.connects = 0  # successful connections so far (1 = never dropped)
         self._sio: Optional[socketio.AsyncClient] = None
@@ -84,6 +87,10 @@ class SocketLink:
                 if self._sio is sio:
                     _handler(_event, data if isinstance(data, dict) else {})
             sio.on(event, on_event)
+        for event, responder in self.responders.items():
+            async def on_call(data: Any = None, _responder=responder) -> Any:
+                return await _responder(data if isinstance(data, dict) else {})
+            sio.on(event, on_call)
         return sio
 
     async def ensure(self) -> socketio.AsyncClient:
@@ -235,8 +242,13 @@ class LiveOpenAmika:
         # still places the cut by what the app played
         self._cut_turn: Optional[tuple[_Turn, float]] = None
         self._brain_tells: set[asyncio.Task] = set()
+        # SOUL.md (the lead's review 2): every turn of theirs is counted here, the ones the Bridge answers itself
+        # too, and told to her brain (`person_turn`), so a soul proposal never outlives a turn in between. Her brain
+        # asks `screen` before an edit of her soul: the whole crisis screening of the text (`screen`, set by the app).
+        self.person_turns = 0
+        self.screen: Optional[Callable[[str], Awaitable[Optional[bool]]]] = None
         self.brain = SocketLink(brain_url.rstrip("/"), "brain", logger, {e: self._on_brain for e in BRAIN_EVENTS},
-                                self._brain_dropped, connect_timeout_s)
+                                self._brain_dropped, connect_timeout_s, responders={"screen": self._screen_for_brain})
         self.voice = SocketLink(tts_url.rstrip("/"), "voice", logger, {"audio_ready": self._on_voice, "error": self._on_voice},
                                 self._voice_dropped, connect_timeout_s)
 
@@ -410,6 +422,9 @@ class LiveOpenAmika:
             payload["image"] = image
         if provisional:  # listen-ahead: her brain marks no follow-up before `protect`, and a drop leaves no trace
             payload["provisional"] = True
+        else:  # a provisional turn is not counted yet: its count comes once it is confirmed (`person_turn`), so a
+            # soul proposal is answered by the confirmed count, never the one before it (the lead's review 3)
+            payload["person_turn"] = self.person_turns
         if self._interrupted_partial:
             payload["my_partial"], self._interrupted_partial = self._interrupted_partial, ""
         return payload
@@ -431,6 +446,32 @@ class LiveOpenAmika:
         turn.poke()
         self._tell_brain({"turn_id": turn.turn_id})  # her model stops now, not at the next message
         return True
+
+    def person_turn(self) -> int:
+        """A turn of theirs began (/talk, /talk/stream), whoever answers it: counted, and told to her brain now."""
+        self.person_turns += 1
+        n = self.person_turns
+        if self.brain.connected:
+            async def tell() -> None:
+                with contextlib.suppress(Exception):
+                    sio = await self.brain.ensure()
+                    await sio.emit("person_turn", {"n": n})
+
+            task = asyncio.ensure_future(tell())
+            self._brain_tells.add(task)
+            task.add_done_callback(self._brain_tells.discard)
+        return n
+
+    async def _screen_for_brain(self, data: dict) -> dict:
+        """Her brain's `screen`: {"screened": False} when there is no screen or it failed; else whether it flags."""
+        text = data.get("text")
+        if self.screen is None or not isinstance(text, str) or not text.strip():
+            return {"screened": False}
+        try:
+            flagged = await self.screen(text)
+        except Exception:
+            return {"screened": False}
+        return {"screened": flagged is not None, "flagged": bool(flagged)}
 
     def _tell_brain(self, payload: dict) -> None:
         """Barge-in (amika-brain's `interrupt`): the cut reaches her brain at once, so her model stops writing and

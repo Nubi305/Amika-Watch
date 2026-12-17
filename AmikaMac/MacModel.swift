@@ -116,6 +116,8 @@ final class MacModel {
         }
     }
 
+    /// Her brain on this Mac, for SOUL.md and AGENT.md in Settings (MacSoulView.swift); UI tests reach no brain.
+    var soulClient: BrainSoulClient? { isUITest ? nil : BrainSoulClient(transport: transport) }
     var status: MacConnect.Status { MacConnect.status(connection) }
     var isPaired: Bool { client != nil }
     var pet: PetState {

@@ -63,11 +63,15 @@
 	<key>AmikaAppGroup</key>
 	<string>group.$(AMIKA_BUNDLE_PREFIX).amikawatch</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>When you ask Amika what's on your calendar, she reads your next events on this iPhone. Only if you turn on Calendar in Amika's Settings do the title, time and place of your next 3 events go to your own Bridge so Amika knows your day. Amika never changes your calendar.</string>
+	<string>When you ask Amika what's on your calendar, she reads your next events on this iPhone. Only if you turn on Calendar in Amika's Settings do the title, time and place of your next 3 events go to your own Bridge so Amika knows your day. When you ask her to add an event, she reads it back and adds it only after you say yes; she never moves or deletes an event.</string>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>When you ask Amika for a timer or an alarm, she sets it on this iPhone so it rings like the Clock app's. Delete All removes the ones she set.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Only if you turn on Weather in Amika's Settings: your location, rounded to about 1 km, goes to your own Bridge, which asks Open-Meteo for the forecast.</string>
+	<string>Only when you ask Amika about the weather or places near you, or turn on Weather in her Settings: your location, rounded to about 1 km, is sent to Open-Meteo for the forecast (with Weather on and a Mac paired, through your own Bridge), and the area around it to Apple Maps for places.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Only when you ask Amika to play music: she plays songs from your own library in the Music app's player. Nothing about your music leaves your iPhone.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Only when you ask Amika to text or call someone by name: she finds their number in your contacts on this iPhone and opens the message or call for you to send or confirm. Your contacts are never kept or sent anywhere.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
 	<key>NSFaceIDUsageDescription</key>

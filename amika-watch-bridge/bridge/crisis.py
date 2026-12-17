@@ -821,6 +821,12 @@ def register(app: FastAPI, ctx: AppContext) -> None:
 
     add_lifespan(app, screen_lifespan)
     ctx.state["crisis_screen"] = screen
+    # SOUL.md (the lead's review 2): her brain asks this before an edit of her soul, for their words and the line; the
+    # whole screening (`flags`: phrases, model, guard), whether or not the card is on. True: it flags.
+    if hasattr(ctx.openamika, "screen"):
+        async def screen_for_soul(text: str) -> Optional[bool]:
+            return await screen.flags(text) is not None
+        ctx.openamika.screen = screen_for_soul
     ctx.state["crisis_check"] = screen.check  # Heart (claude/v15-heart): `await ctx.state["crisis_check"](text)`
     # Delete All: the Lab's latency numbers are not about the user, but nothing of this feature outlives Delete All.
     def wipe(_conn) -> int:
