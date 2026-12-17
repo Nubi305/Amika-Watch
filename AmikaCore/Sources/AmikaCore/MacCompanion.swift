@@ -479,6 +479,30 @@ public enum MacCare {
 /// ArtPackSync but with no Watch to serve: it keeps the phone target (the largest), only downloads files whose hash
 /// changed, checks each SHA-256 and switches to a pack only when it is whole (ArtPackStore). A failed download keeps
 /// the art she had. One "no pack" answer keeps it too; two in a row remove it (ArtPackAbsence).
+/// How the Mac's windows frame her face. Her alive picture moves inside its box: breath scales her about the pivot
+/// near her chin (AliveDirector.breathAmplitude), a happy or waiting bounce lifts her (AliveFrame.bobY, in percent of
+/// her size) and sway turns her by up to AliveDirector.swayAmplitude degrees. Drawn at the full box, the top of her
+/// head left the desk window (the person's Mac, 2026-12-16). She is drawn at `faceFill` of the box, at its bottom,
+/// so the room above her covers the most those moves lift her (tested in MacCompanionTests by sampling the director).
+public enum MacCompanionLayout {
+    /// The share of the face box her picture fills; the rest is room above her head.
+    public static let faceFill = 0.9
+    /// The smallest face the desk window shows, points.
+    public static let deskFaceMinimum = 80.0
+
+    /// Her face's box in the desk window: the room left after her words and the buttons, square, never under the
+    /// minimum.
+    public static func deskFaceSize(width: Double, height: Double) -> Double {
+        max(deskFaceMinimum, min(width, height))
+    }
+
+    /// The most the top of her picture rises above its rest, as a share of her size: breath about a pivot at
+    /// `pivotY` (0 top, 1 bottom) plus the bounce, from a director's frames.
+    public static func topLift(scale: Double, bobY: Double, pivotY: Double) -> Double {
+        pivotY * (scale - 1) - bobY / 100
+    }
+}
+
 public enum MacArtPack {
     public enum Outcome: Sendable, Equatable {
         /// The kept pack is the Bridge's (or the Bridge's pack has no target the Mac can draw).

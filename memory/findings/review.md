@@ -1,0 +1,23 @@
+---
+title: Review
+type: findings
+---
+# Review
+
+## F-review-28600 Soul batch review: ask-first holds survive Delete All, unknown intents pass ungated, ask-first treated as on, Mac string
+Review of claude/v15-batch40 (soul 49956584 + errands step 1 7d2dbc6a on the lead cf97ecb2), 2026-12-16, by an Opus reviewer (Fable quota spent until 2026-12-19). 166 Python soul tests passed; the gate passed; still 4 MUSTs: (1) a held ask-first action survives Delete All on both ports (Bridge hold in ctx.state['agent_pending'], agent_gate.py:142, not a registered store; PhoneHands.wipe never calls agentHeld.forget); (2) AgentHands.tool has no .calendarAdd case and default returns nil, so unknown intents pass ungated, and only 4 of 16 iPhone tool switches are enforced; (3) the Bridge treats ask first as on for look and mail.digest (checks only == refuse); (4) AmikaMac/MacSoulView.swift:25 has an unescaped quoted LOCKED: inside a string literal, so the Mac build breaks and the Linux gate cannot catch it. SHOULDs: soul proposal has no time window; App Intent text counts as the person; floor word list thin and her age read from the editable soul; tag characters and U+2028/2029 pass the scan; SoulStore.write try? claims saves. Batch not merged; Compile 49892416951 cancelled; fixes sent to soul and errands.
+Why: An Opus review of soul 49956584 + errands 7d2dbc6a (batch40 4a1c4f9d) found 4 MUSTs the gate and parity tests missed; Fa
+
+<!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->
+
+## F-review-01 Soul re-review: crisis words can be written into SOUL.md on the Mac; proposal survives Delete All on the iPhone
+Re-review of soul 012b60bb (batch41), 2026-12-16: items 1,2,3,4,6,8,9,11 fixed (Python soul 194 pass, agent/canon/forget 228, Bridge agent_gate 23, lifecycle/digest/look 114, SoulParityTests 20/20, swiftc -parse clean on 10 app files). MUSTs: (1) on the Mac, soul talk only sees the Bridge phrase backstop (streaming.py:284), which misses 'talk more about overdosing' and similar, so a crisis-word line can be proposed and saved into SOUL.md; fix asked: wait for the full screen verdict and screen the proposed line itself on both ports. (2) iPhone soulProposal survives Delete All and Save writes it back. Partly: a Bridge-answered turn between proposal and 'ok' does not clear the proposal; 'be more secretive', 'be more like a schoolgirl' still become edits; time phrases read as names. Useful check: /opt/swift/usr/bin/swiftc -parse on AmikaPhone/AmikaMac files finds syntax breaks on Linux. Not merged; sent to soul for 'review fix 2'.
+Why: Opus re-review of soul 012b60bb on batch41 found 2 MUSTs after 8 of 12 first-round items were fixed
+
+<!-- librarian {"since":"2026-12-16","evidence":[],"by":["agent"]} -->
+
+## F-review-02 batch43 review: soul fix 3 partly holds; errands MUST on means lookups after a crisis turn
+Opus review of claude/v15-batch43 (soul 91a5eb32, errands 4e5d5f1d), 2026-12-17. Soul: MUST-C fixed; MUST-A partly (harm lexicon narrow: 'stop being alive', 'talk more about firearms/fentanyl/bleach/wrists/purging' still PROPOSED); MUST-B partly (listen-ahead yes confirms on any later person_turn; POST /talk counts at app.py:127 before _preempt at openamika_live.py:315, so 'yes wait no' still saves SOUL.md); PARTLY-5 (Look via notification tap, iPhone Look, Bridge POST /look not counted); PARTLY-7 (floor-word check doesn't split hyphens: 'teen-like', 'like sixteen' PROPOSED). Errands: MUST lethal-means places/facts asks after a flagged turn are answered (backstop False on 'nearest bridge', 'buy rope near me', 'gun shop near me'; no carry-over flag at Hands.swift:32; facts extract not harm-screened). SHOULDs: success lines go through act's failed slot (PhoneHands.swift:127) so fetched text is filed as her own words; contact names synced to the Mac; compose sheet presented in a background scene from the Watch; AGENT.md not enforced on the Mac route (BrainChoice.swift:232). Sent to soul and errands workers; batch43 not merged.
+Why: Blocks the batch43 merge until both fix shas land
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

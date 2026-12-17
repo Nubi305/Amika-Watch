@@ -8214,3 +8214,30 @@ Why: the Light test's split halves ran 385 s and 497 s against 863 s before, and
 Rejected: a further one-snapshot wait change with a 2 s quiet as the bar's fix.
 
 <!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L58671 agent","ca86516d:L59016 agent"],"by":["claude-code"]} -->
+
+## D-595 check_all removes the whole AmikaCore/.build folder after a merge that changed its sources
+Decision: check_all runs a step "swift build folder" (.github/scripts/swift_build_fresh.py) before its first Swift build. If a merge since the folder's last build changed the package's sources, it removes the whole AmikaCore/.build folder so the next build is clean.
+Why: a stale incremental build killed swift test with a glibc malloc assertion (signal 6, no test named). 6 of 15 runs on the stale folder died, against 0 of 15 and 0 of 12 on clean builds.
+Rejected: deleting parts of the folder by hand; that broke the build (the resource accessor could not be regenerated), so the rule is to remove the whole folder or nothing.
+
+<!-- librarian {"since":"2026-12-13","evidence":["ca86516d:L60279 tool","ca86516d:L60409 agent","ca86516d:L61176 agent"],"by":["claude-code"]} -->
+
+## D-596 The lead session is tied to the project with attach so its hooks run
+Decision: run `attach` in the lead session (ca86516d) so the project hooks give the brief, recall and compaction focus.
+Why: the user asked "let's make sure we using context librarian", and doctor showed the hooks had never run for this session because it started one folder above the project.
+Why: without the attach, this session got no automatic brief, no notes matched to the user's messages, and no recap after a context reset; the lead had been running the brief and saving notes by hand (R-014, D-475, F-crisis-43, F-ci-151, F-ci-152).
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["ca86516d:L62222 person","ca86516d:L62243 tool","ca86516d:L62263 tool","ca86516d:L62267 agent"],"by":["claude-code"]} -->
+
+## D-597 Backfill of past sessions approved and started
+Decision: run `node .context-librarian/cli.mjs backfill --since 2026-12-05 --yes` to file this project's past sessions into the notes (about 63 Haiku calls, about $8.57, about 2 hours, in the background).
+Why: the user said "yes run the backfill" after the agent priced it and asked.
+Why: the backfill would file this session's past 10 days into the project notes, so past rulings would be searchable by the workers too, not only the ones the lead saved by hand. The cost was about 8.6 million characters, 63 Haiku calls, about 2 hours and $8.57 of the $15 weekly budget.
+
+<!-- librarian {"since":"2026-12-15","updated":"2026-12-15","evidence":["ca86516d:L62411 person","ca86516d:L62414 agent","ca86516d:L62406 agent"],"by":["claude-code"]} -->
+
+## D-598 his-life day-care narrow round closed: no merge, no draft 3; the {city} strip alone merges on three conditions
+Decision: neither day-care part merges, and there is no draft 3. The {city} strip alone merges, on three conditions (met in d9474297): it is the strip from the frozen draft; it is the same code as the lead on all four groups; and a {city} placeholder never appears in her day's words. The KNOWN_ISSUES line with all counts stands.
+Why: part 1 misses harm (25 of 30 vs the lead's 29); part 2 misses ordinary greetings (5 of 40 vs 0).
+
+<!-- librarian {"since":"2026-12-15","evidence":["ca86516d:L61316 agent","ca86516d:L61938 agent"],"by":["claude-code"]} -->

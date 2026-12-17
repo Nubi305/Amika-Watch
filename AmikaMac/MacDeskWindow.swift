@@ -167,7 +167,6 @@ struct MacDeskView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let face = max(80, min(geo.size.width, geo.size.height - 76))
             VStack(spacing: AmikaSpacing.xs) {
                 if !caption.isEmpty {
                     Text(caption)
@@ -180,10 +179,17 @@ struct MacDeskView: View {
                         .background(Color(palette.surface), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .accessibilityIdentifier("deskCaption")
                 }
-                MacFace(state: model.pet, size: face)
-                    .overlay(MacDeskDragArea { model.showMain?(nil) })
-                    .accessibilityAction(named: "Open Amika") { model.showMain?(nil) }
-                    .accessibilityHint("Double-click to open Amika. Drag to move her.")
+                // Her face takes the room left after her words and the buttons, so a caption never pushes her head
+                // out of the window (it did: the face was sized as if no caption were shown).
+                GeometryReader { room in
+                    let face = CGFloat(MacCompanionLayout.deskFaceSize(width: Double(room.size.width), height: Double(room.size.height)))
+                    MacFace(state: model.pet, size: face)
+                        .overlay(MacDeskDragArea { model.showMain?(nil) })
+                        .accessibilityAction(named: "Open Amika") { model.showMain?(nil) }
+                        .accessibilityHint("Double-click to open Amika. Drag to move her.")
+                        .frame(width: room.size.width, height: room.size.height, alignment: .bottom)
+                }
+                .frame(minHeight: CGFloat(MacCompanionLayout.deskFaceMinimum))
                 HStack(spacing: AmikaSpacing.s) {
                     MacTalkButton(model: model, compact: true)
                     // A plain button that opens a native menu, not a SwiftUI Menu: the audit found that one with no

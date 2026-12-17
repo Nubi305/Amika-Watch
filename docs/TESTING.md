@@ -34,7 +34,7 @@ it also expects the real repository to pass. A guard that fails names the file, 
 
 - the permission strings spec 17.1 requires are present and long enough to explain why;
 - no key appears twice in one `<dict>` (Info.plists and entitlements);
-- spec 17.1 / D-011: the four targets' bundle IDs nest under the iPhone's (`.watchkitapp`, `.watchkitapp.complication`,
+- spec 17.1 / D-011: the four targets' bundle IDs nest under the iPhone's (`.watchkitapp`, `.watchkitapp.faces`,
   `.widgets`), each Info.plist uses `$(PRODUCT_BUNDLE_IDENTIFIER)` and the same `AmikaAppGroup`, each entitlements file
   has exactly that App Group, project.yml wires each target to its own plist and entitlements, and the Watch's
   `WKCompanionAppBundleIdentifier` is the iPhone app's;

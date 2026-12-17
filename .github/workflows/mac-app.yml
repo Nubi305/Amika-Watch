@@ -63,6 +63,17 @@ jobs:
           grep -q "BUILD SUCCEEDED" build/mac-build-x86_64.log
           app=$(find build/dd-x86/Build/Products/Release -maxdepth 1 -name "*.app" | head -1)
           lipo -archs "$app/Contents/MacOS/$(defaults read "$PWD/$app/Contents/Info" CFBundleExecutable)"
+          # The Intel app as a zip the user can download (ditto keeps the bundle's signature and attributes).
+          ditto -c -k --keepParent "$app" build/AmikaMac-x86_64.zip
+          ls -l build/AmikaMac-x86_64.zip
+      - name: Upload the Intel Mac app
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AmikaMac-x86_64
+          path: build/AmikaMac-x86_64.zip
+          if-no-files-found: error
+          retention-days: 30
       - name: UI tests (accessibility audit, screenshots)
         if: inputs.ui_tests
         run: |

@@ -82,13 +82,13 @@ def test_one_sentence_is_a_say_turn(start, clients):
 
 
 def test_more_sentences_are_say_and_think_then_segments(start, clients):
-    _brain, url, _store = start(StubMind('[casual_caring]"You okay?"[casual_worried]"You look pale."[casual_smile]"Sit."'))
+    _brain, url, _store = start(StubMind('[casual_caring]"You okay?"[casual_worried]"You sound tired."[casual_smile]"Sit."'))
     events = clients(url).say("I'm tired", "t1")
     assert [name for name, _ in events] == ["begin", "surface_done", "deep_done", "end"]
     assert events[1][1]["mode"] == "say+think" and events[1][1]["reply"] == "You okay?" and events[1][1]["tone"] == "casual_caring"
     deep = events[2][1]
-    assert deep["segments"] == [{"text": "You look pale.", "tone": "casual_worried"}, {"text": "Sit.", "tone": "casual_smile"}]
-    assert deep["speech"] == "You look pale. Sit." and deep["raw"] == '[casual_worried]"You look pale."[casual_smile]"Sit."'
+    assert deep["segments"] == [{"text": "You sound tired.", "tone": "casual_worried"}, {"text": "Sit.", "tone": "casual_smile"}]
+    assert deep["speech"] == "You sound tired. Sit." and deep["raw"] == '[casual_worried]"You sound tired."[casual_smile]"Sit."'
 
 
 def test_a_plain_reply_from_a_small_model_is_still_spoken(start, clients):
@@ -152,7 +152,7 @@ def test_a_model_failure_is_an_error_then_end(start, clients):
 
 
 def test_the_first_sentence_goes_out_while_the_rest_is_being_written(start, clients, fake_ollama):
-    fake_ollama.script = lambda body: '[casual_caring]"You okay?"[casual_worried]"' + "You look so pale today. " * 8 + '"'
+    fake_ollama.script = lambda body: '[casual_caring]"You okay?"[casual_worried]"' + "You sound so tired today. " * 8 + '"'
     fake_ollama.delay_s = 0.02
     _brain, url, _store = start(ollama_mind(fake_ollama))
     client = clients(url)
@@ -163,7 +163,7 @@ def test_the_first_sentence_goes_out_while_the_rest_is_being_written(start, clie
 
 
 def test_her_first_sentence_goes_out_before_her_first_quote_closes_and_is_remembered_as_one_quote(start, clients, fake_ollama):
-    fake_ollama.script = lambda body: '[casual_caring]"You okay? ' + "You look so pale today. " * 8 + '"[casual_smile]"Sit."'
+    fake_ollama.script = lambda body: '[casual_caring]"You okay? ' + "You sound so tired today. " * 8 + '"[casual_smile]"Sit."'
     fake_ollama.delay_s = 0.02
     brain, url, _store = start(ollama_mind(fake_ollama))
     client = clients(url)
@@ -172,10 +172,10 @@ def test_her_first_sentence_goes_out_before_her_first_quote_closes_and_is_rememb
     assert events[1][1]["mode"] == "say+think" and events[1][1]["reply"] == "You okay?" and events[1][1]["tone"] == "casual_caring"
     assert client.times["deep_done"] - client.times["surface_done"] > 0.3  # sooner than at the closing quote
     deep = events[2][1]
-    assert deep["segments"][0] == {"text": " ".join(["You look so pale today."] * 8), "tone": "casual_caring"}
+    assert deep["segments"][0] == {"text": " ".join(["You sound so tired today."] * 8), "tone": "casual_caring"}
     assert deep["segments"][1] == {"text": "Sit.", "tone": "casual_smile"}
     # her history holds her reply as she wrote it: one quote, not two
-    assert brain.history[-1].raw == '[casual_caring]"You okay? ' + " ".join(["You look so pale today."] * 8) + '"[casual_smile]"Sit."'
+    assert brain.history[-1].raw == '[casual_caring]"You okay? ' + " ".join(["You sound so tired today."] * 8) + '"[casual_smile]"Sit."'
 
 
 def test_a_held_reply_is_not_split_for_her_first_sentence(start, clients, fake_ollama):
