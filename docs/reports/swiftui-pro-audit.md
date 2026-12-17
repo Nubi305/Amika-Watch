@@ -154,3 +154,8 @@ AmikaComplication/AmikaComplication.swift:64,103. Also `String(format:)` in one 
   nothing felt, and a main-thread hop from deinit fights Swift 6's checks), A10, A13, A16 and B21 (Live2DStage,
   AliveAvatar and ArtPackDisplay are in alive-body's commits), B18 (a design round). Faster or lighter is
   **not measured**.
+  Compile run 50147997330 on a9267fed (50144898399 before it was cancelled after 15 minutes waiting for a runner,
+  having built nothing): apple (iPhone, Watch, every test target, the Watch device build) and core-mac succeeded.
+  Probe: all 4 passed: StreamingUITests (round 2's leftover), MemoryUITests' learned-card forget and its audit (the
+  sheet by item), PhonePetUITests (every pet state on Home). The Watch's tests (approval focus, Digest route, the
+  moment sheet, complications) run in the lead's apple-watch job, not here.
