@@ -10,6 +10,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-tools-23606 send_message to the lead is refused from a cloud session (finding, tools, 2026-12-17)
 - F-tests-23608 The (d) rework breaks test_recall_through_the_bridge_is_recall_in_her_brain in the lead's file (finding, tests, 2026-12-17)
+- F-review-08 hands-more fix: compile error (ambiguous closure ternary) is the only MUST; alive-body clips: care never set in apps, un (finding, review, 2026-12-17)
+- F-review-07 mac-hands 9c432dfb no MUST (last round: flag on any layer incl. cancel, card-off, person-only care); web-eyes MUST: reba (finding, review, 2026-12-17)
 - F-review-06 Security re-review: mac-hands MUST 1-5 fixed, care episode not started by turn routes, Mail Reply-To; web-eyes 5 MUSTs ( (finding, review, 2026-12-17)
 - F-review-05 hands-more review: 3 MUSTs (contact names to the Mac, share learn gate leaks, false Health string); swiftui-pro round 1 (finding, review, 2026-12-17)
 - F-review-04 Re-review 2026-12-17: soul talk path holds (0/30 harm), Settings and ordinary bars missed; errands episode still ends on (finding, review, 2026-12-17)
@@ -21,8 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-crisis-23629 Crisis slang sets: backstop alone and screen with backstop, before and after the slang list (finding, crisis, 2026-12-17)
 - F-crisis-23628 Crisis slang round (87c298c4): closed slang list in the backstop; sets 35->40/40 and 10->17/20, near-misses unchanged (finding, crisis, 2026-12-17)
 - F-build-2700 Swift closures with explicit arguments cannot use $0 (finding, build, 2026-12-17)
-- F-art-45700 Private body rig: arms painted out behind with SDXL inpaint; a full-strength '1girl' prompt draws a stray face (finding, art, 2026-12-17)
-- F-art-2702 art/MANIFEST.md json blocks are parsed by the art test (finding, art, 2026-12-17)
 
 ## Every entry
 
@@ -56,7 +56,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
-- `decisions.md`: 1193 decisions
+- `decisions.md`: 1194 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1250,6 +1250,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-23654 Carry-forward reported as counts in the commit subject and docs/reports, not shipped
   - D-599 No NVIDIA GPU: her arm gestures are drawn key poses (anime limited animation), not warps or video models
   - D-600 Soul talk allow-list: no flirty/romantic/clingy/needy/pushy/rude; dependency and control words refused everywhere
+  - D-601 Settings soul edits: one canonical normalizer plus the ML screen, and floor rules placed after SOUL.md as non-overridabl
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -1290,7 +1291,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-apps-1601 Apple help pages need curl -sSL; the DocC JSON form works
   - F-apps-97200 Lite banner is about 406 pt tall at XXXL on every tab
   - F-apps-63900 A SecureField given prompt: Text("") gives the accessibility audit an empty text node (unsure)
-- `findings/art.md`: 18 findings
+- `findings/art.md`: 19 findings
   - F-art-01 The private art pack is built and passes the Bridge and AmikaCore
   - F-art-03 Hair bands over bare skin: a fill under the bands shows a dark line; keep the picture under them
   - F-lipsync-01 Lip-sync at 30 fps: closures, closing fade and the 15 ms closure lead
@@ -1309,6 +1310,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-art-15 CPU art tools installed privately: RIFE, Real-ESRGAN anime, ToonOut, MediaPipe, FLUX.2 Klein 4B (person approved 2026-12
   - F-art-16 Gesture in-betweens: RIFE frame as the start, then a depth-guided redraw, keeps colours steady
   - F-art-17 FLUX.2 Klein 4B re-poses her whole figure naturally on CPU (~5.5 min); arm-only inpainting never looked real
+  - F-art-18 Gesture clips: RIFE ghosts far arm moves; Klein may move the other arm
 - `findings/brain.md`: 5 findings
   - F-brain-01 Intel runner: a persona-first learn call slows her first word after it
   - F-brain-02 Her kept history does not match what was sent, so every Talk re-reads the conversation (estimate, not measured)
@@ -2681,7 +2683,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-recall-1900 recall_care.asks misses most held memory questions; asks_wide catches them
   - F-recall-48000 mem-h2 invents because recall_care's repair escape searches the whole reply
   - F-recall-1800 Long digit-run earlier-turn tests: pass on the fix, fail on daef3245
-- `findings/review.md`: 7 findings
+- `findings/review.md`: 9 findings
   - F-review-28600 Soul batch review: ask-first holds survive Delete All, unknown intents pass ungated, ask-first treated as on, Mac string
   - F-review-01 Soul re-review: crisis words can be written into SOUL.md on the Mac; proposal survives Delete All on the iPhone
   - F-review-02 batch43 review: soul fix 3 partly holds; errands MUST on means lookups after a crisis turn
@@ -2689,6 +2691,8 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-review-04 Re-review 2026-12-17: soul talk path holds (0/30 harm), Settings and ordinary bars missed; errands episode still ends on
   - F-review-05 hands-more review: 3 MUSTs (contact names to the Mac, share learn gate leaks, false Health string); swiftui-pro round 1
   - F-review-06 Security re-review: mac-hands MUST 1-5 fixed, care episode not started by turn routes, Mail Reply-To; web-eyes 5 MUSTs (
+  - F-review-07 mac-hands 9c432dfb no MUST (last round: flag on any layer incl. cancel, card-off, person-only care); web-eyes MUST: reba
+  - F-review-08 hands-more fix: compile error (ambiguous closure ternary) is the only MUST; alive-body clips: care never set in apps, un
 - `findings/rules.md`: 1 finding
   - F-rules-01 Word parts built on one stranger stopped carrying in five rules on one day; the next instrument is measured meaning, not
 - `findings/safety.md`: 9 findings

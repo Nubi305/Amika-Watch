@@ -45,3 +45,15 @@ mac-hands 8f7334bc: Hands.flag is reached only from call/answer, so a crisis tur
 Why: Why mac-hands and web-eyes are not merged; web-eyes moves onto the mac-hands host
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-07 mac-hands 9c432dfb no MUST (last round: flag on any layer incl. cancel, card-off, person-only care); web-eyes MUST: reba
+mac-hands 9c432dfb: care from a crisis on every route and Mail Reply-To in the ask and digest are fixed. Last-round SHOULDs: a model or guard flag on a cancelled turn never fires the care hook (crisis.py:551 and :722); with the card off only phrases start care; third-party text starts the person's lockout (hands/__init__.py:462 and :512); stop_memo blocks the loop for up to 5 s. web-eyes 16b667fe: SSRF clean (24 address forms, redirects, rebinding) and approvals tied, but it is built on old mac-hands, so with the card off a crisis on /live or /brain/screen leaves a post sendable; fix by merging mac-hands' hooks.
+Why: Merge readiness of the Mac and web tools
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-08 hands-more fix: compile error (ambiguous closure ternary) is the only MUST; alive-body clips: care never set in apps, un
+hands-more c61a7a51: the 3 earlier MUSTs are fixed. Compile 50103800901 fails at PhoneModel.swift:2075, a ternary between two closures that swiftc -parse doesn't catch. App Intent turns are not marked notTheirs on the Lite path. Portal list: App IDs P.amikawatch (HealthKit, App Groups, Increased Memory Limit), .watchkitapp (HealthKit with background delivery, App Groups), .watchkitapp.faces, .widgets and the new .share (App Groups), all in group.P.amikawatch. alive-body 2c11f3d0..9b160eff: AliveConditions.care is never set by any app, so the care gates are test-only; AliveImageCache (ArtPackDisplay.swift:141) is unbounded; steps 3 to 5b never compiled; the skinned arm draws a whole-Canvas layer per frame, frame time not measured.
+Why: Merge readiness for hands-more and alive-body
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

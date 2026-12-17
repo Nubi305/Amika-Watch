@@ -101,3 +101,9 @@ Private (D-009). rig/klein_pose.py, with her straight full-body picture (768x115
 Why: The person rejected every arm-only approach ('something is still off', 'they don't look real'); the whole-figure edit is
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-art-18 Gesture clips: RIFE ghosts far arm moves; Klein may move the other arm
+RIFE between two Klein drawings works only when the move is small: pairs that differ in more than about 12,000 pixels (at 768 by 1152) came out as a cross-faded ghost arm, so the clip builder now adds a RIFE frame only below that. A Klein in-between asked for one hand rising also moved the other arm out (hair_1), even with the words 'her left arm relaxed at her side'. Pasting the idle arm back by a skin mask fixed the arm but left broken hair strands and smudges at the hip seam, because Klein redraws hair and pleats a few pixels differently each time. A wide geometric lock zone gave a double arm. What works better: redraw the bad in-between with 'Change only her right arm, nothing else' and a new seed, add one more in-between where the hand jumps (waist to ear), and time the drawings as limited animation (each held 3 or 4 frames at 24 fps, the way back one frame slower) instead of 1 frame each, which played the move in 0.3 s.
+Why: Built the first whole-figure gesture clip (hair tuck) from FLUX.2 Klein drawings and checked its frames
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
