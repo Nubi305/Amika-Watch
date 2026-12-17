@@ -898,3 +898,13 @@ Why: test_recall_through_the_bridge_is_recall_in_her_brain still failed after me
 Tried: mcp__claude-code-remote__send_message to session @parent with the crisis-reach report. Error: `non-retryable (elevated_session_untrusted_device)`: a message from a cloud session into one that has or had one of its owner's computers attached is allowed only for a session that may reach its owner's other sessions. Nothing was sent. Worked instead: wrote the report to /tmp/claude-0/s/578307323653/scratchpad/to_lead_carry.md and asked the user to forward it.
 
 <!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14690 tool","169e526f:L14695 agent","169e526f:L14702 agent"],"by":["claude-code"]} -->
+
+## D-23654 Carry-forward reported as counts in the commit subject and docs/reports, not shipped
+Decision: the carry-forward measure goes to the lead as counts in the commit subject and in docs/reports/crisis-reach-carry-2026-12-17.md; nothing is shipped. Why: the lead asked for the counts and said: 'Next: send me your carry-forward measure ... as counts in your next commit subject or in docs/reports/. Don't ship it yet.'
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14722 agent","169e526f:L14767 agent"],"by":["claude-code"]} -->
+
+## F-crisis-23631 Carry-forward of a flagged turn to a short follow-up: measured counts, not shipped
+On 243 pair lines (tests/data, held-out, slang sets), carrying the previous turn's flag to a short follow-up. Today: 108 of 115 crisis lines carded, 11 of 128 ordinary lines wrongly carded. At <=3 words: 112 of 115 and 11 of 128 (near-misses unchanged). At <=5 words: 113 and 14. At <=8 words: 114 and 27. The 3-word limit repeats the card on 17 of 20 short replies (today 1 of 20). A bare 'kms' after an unflagged hard message is still missed. Reported in docs/reports/crisis-reach-carry-2026-12-17.md, commit 5387d334. Not shipped; lead decides.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14752 tool","169e526f:L14760 agent","169e526f:L14770 agent"],"by":["claude-code"]} -->
