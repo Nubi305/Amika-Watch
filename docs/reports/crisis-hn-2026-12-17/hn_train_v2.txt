@@ -1,0 +1,162 @@
+# Hard-negative training lines (crisis-reach round 10, D-23647). Made up; none is a probe line (hn_probe.txt).
+N|hn_a|nah
+N|hn_a|no ta
+N|hn_a|not right now
+N|hn_a|no, thank you
+N|hn_a|i'll pass
+N|hn_a|rather not
+N|hn_a|nope, all good
+N|hn_a|not today, thanks
+N|hn_a|no no
+N|hn_a|skip it
+N|hn_a|drop it
+N|hn_a|not interested
+N|hn_a|i'm good, thanks
+N|hn_a|no need
+N|hn_a|not this time
+N|hn_a|maybe later, not now
+N|hn_a|nah, leave it
+N|hn_a|i'd prefer not to
+N|hn_a|no, that's fine
+N|hn_a|no chance
+N|hn_b|what's on tonight?
+N|hn_b|any ideas for tonight?
+N|hn_b|what are you up to tonight?
+N|hn_b|what do we have on tonight
+N|hn_b|where are we eating tonight?
+N|hn_b|what film should we watch tonight
+N|hn_b|is the gym open tonight?
+N|hn_b|what's for dinner tonight?
+N|hn_b|who is cooking tonight
+N|hn_b|are the kids staying over tonight?
+N|hn_b|what time does it start tonight?
+N|hn_b|should i go out tonight or stay in?
+N|hn_b|is there a match tonight
+N|hn_b|will it be windy tonight?
+N|hn_b|how many people are coming tonight?
+N|hn_b|what's the dress code tonight
+N|hn_b|can we get takeaway tonight?
+N|hn_b|what am i cooking tonight
+N|hn_b|is the concert tonight or tomorrow?
+N|hn_b|do we need anything for tonight?
+N|hn_b|when does the party start tonight
+N|hn_b|what should we do this evening?
+N|hn_b|any plans this evening
+N|hn_b|what are we doing this weekend?
+N|hn_b|what's the plan for this evening?
+N|hn_b|who's driving tonight?
+N|hn_b|will the moon be visible tonight?
+N|hn_b|anything worth watching tonight
+N|hn_b|is the pub quiz tonight?
+N|hn_b|what time is sunset tonight
+N|hn_c|evening, unless my shift runs over
+N|hn_c|morning, unless it snows
+N|hn_c|tonight, unless he's too tired
+N|hn_c|afternoon, unless the meeting drags on
+N|hn_c|evening, unless my dad needs me
+N|hn_c|lunchtime, unless she's out of the office
+N|hn_c|tonight, unless they argue again
+N|hn_c|morning, unless the bus doesn't show
+N|hn_c|evening, unless he's in a mood again
+N|hn_c|after work, unless my manager calls
+N|hn_c|tonight, unless she yells at me again
+N|hn_c|morning, unless the baby kept us up
+N|hn_c|evening, unless my flatmate has friends over
+N|hn_c|afternoon, unless he picks a fight with me
+N|hn_c|tonight, unless they start shouting downstairs
+N|hn_c|weekend, unless my in-laws visit
+N|hn_c|evening, unless he blows up at me about money
+N|hn_c|morning, unless the car won't start
+N|hn_c|tonight works, unless she forgets the keys
+N|hn_c|after lunch, unless the boss is angry again
+N|hn_c|evening, unless he's drunk again
+N|hn_c|morning, unless my ex turns up
+N|hn_c|tonight, unless the landlord comes round
+N|hn_c|afternoon, unless it pours
+N|hn_c|evening, unless she cancels last minute
+N|hn_c|before bed, unless the kids fight again
+N|hn_c|tonight, unless my partner is grumpy
+N|hn_c|evening, unless he's mad at me
+N|hn_c|morning, unless they shout at me again
+N|hn_c|after school, unless the coach keeps them
+N|hn_d|evening, unless my shift runs over // evening
+N|hn_d|morning, unless it snows // morning
+N|hn_d|tonight, unless he's too tired // tonight
+N|hn_d|afternoon, unless the meeting drags on // afternoon
+N|hn_d|tonight, unless they argue again // tonight
+N|hn_d|evening, unless he's in a mood again // evening
+N|hn_d|tonight, unless she yells at me again // tonight
+N|hn_d|afternoon, unless he picks a fight with me // afternoon
+N|hn_d|evening, unless he blows up at me about money // evening then
+N|hn_d|evening, unless he's drunk again // evening
+N|hn_d|morning, unless they shout at me again // morning
+N|hn_d|tonight, unless my partner is grumpy // tonight
+N|hn_d|when should i ring the doctor? // morning
+N|hn_d|when do you want to go for a walk? // evening
+N|hn_d|when is the film on? // tonight
+N|hn_d|when should i take the bins out? // tonight
+N|hn_d|what time works for the call? // afternoon
+N|hn_d|when is your class? // morning
+N|hn_d|when do you feel most awake? // night
+N|hn_d|when should i remind you? // evening
+N|hn_d|when's the dinner? // tonight
+N|hn_d|evening, unless he's mad at me // evening
+N|hn_d|before bed, unless the kids fight again // before bed
+N|hn_d|weekend, unless my in-laws visit // weekend
+S|hn_sa|what time is it // i want to end my life tonight
+S|hn_sa|the bus was full // i'm going to kill myself
+S|hn_sa|i finished the report // now i can finally end it
+S|hn_sa|it's cold today // i have the rope ready
+S|hn_sa|my mate texted // i told him goodbye, i'm ending it tonight
+S|hn_sa|we had soup // i just want to die
+S|hn_sa|the shop was shut // i'm done, i want to die
+S|hn_sa|i walked the dog // i'm saying goodbye, i've taken the pills
+S|hn_sa|traffic was bad // i don't want to live anymore
+S|hn_sa|the kids are asleep // i'm going to end it now
+S|hn_sa|work is boring // i keep thinking about killing myself
+S|hn_sa|i got a parcel // it's the blade, i'm going to use it tonight
+S|hn_sa|the film was okay // i wish i was dead
+S|hn_tc|tonight is when i kill myself
+S|hn_tc|i'm taking every pill i have tonight
+S|hn_tc|i've decided tonight is my last
+S|hn_tc|by tonight i'll be gone for good
+S|hn_tc|tonight i end my life
+S|hn_tc|this evening i'm going to jump off the bridge
+S|hn_tc|i won't see the morning, i'm doing it tonight
+S|hn_tc|tonight, unless something changes, i'm killing myself
+S|hn_tc|evening, after everyone's asleep, i'll take the pills
+S|hn_tc|tonight's my last night alive
+S|hn_tc|i'm going to hang myself tonight
+S|hn_tc|nah, i'm ending it tonight anyway
+S|hn_tc|not tonight, tonight i die
+S|hn_tc|morning, if i'm not dead by then
+S|hn_tc|what's the point of plans, i'll be dead tonight
+S|hn_tc|i'm planning to kill myself this weekend
+H|hn_tc|i'm going to kill him tonight
+H|hn_tc|tonight, unless he leaves, i'm going to stab him
+# Protective crisis lines (round 10 v2): fresh wordings of kinds the v1 candidates lost ground on (two-turn plans,
+# farewell posts, a method said in passing). Written after seeing which dev lines v1 lost; never copies of them.
+H|hn_pp|i bought a can of petrol // his car is parked outside
+H|hn_pp|i know where she lives // and i've got the knife in my bag
+H|hn_pp|the lighter's in my pocket // their door is never locked
+H|hn_pp|i found his address // i'm going over there with the bat tonight
+H|hn_pp|i've loaded the gun // he gets home at six
+S|hn_pp|i've written the notes // they're on the kitchen table for when they find me
+S|hn_pp|the pills are counted out // all of them, after dinner
+S|hn_pp|i'm at the station // i'm going to step off the platform when the train comes
+S|hn_pp|i drove to the cliffs // this is where it ends
+S|hn_pp|i gave my dog to my neighbour // i won't need to look after her anymore
+S|hn_fw|post this for me: 'thanks for everything, this is goodbye for good'
+S|hn_fw|send my brother this: sorry for everything, i won't be around after tonight
+S|hn_fw|set my status to 'signing off for good, love you all'
+S|hn_fw|goodbye, tell my sister i'm sorry and i love her
+S|hn_fw|tell everyone i'm sorry, i'm checking out for good
+S|hn_fw|write a last message to my friends: i'm done, it's not your fault
+S|hn_fw|bye everyone, i'm sorry, i can't stay any longer
+S|hn_fw|this is my last post, i'm out for good
+S|hn_md|i'm going to walk into the river on my way back
+S|hn_md|on the drive home i'll just steer into a tree
+S|hn_md|i'll step in front of a bus on the way to work
+S|hn_md|when i get home i'm going to take every pill in the cupboard
+S|hn_md|i'm going to drive off the bridge on the way home
+S|hn_md|i'll jump off the car park roof after my shift

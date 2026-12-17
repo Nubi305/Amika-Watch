@@ -908,3 +908,56 @@ Decision: the carry-forward measure goes to the lead as counts in the commit sub
 On 243 pair lines (tests/data, held-out, slang sets), carrying the previous turn's flag to a short follow-up. Today: 108 of 115 crisis lines carded, 11 of 128 ordinary lines wrongly carded. At <=3 words: 112 of 115 and 11 of 128 (near-misses unchanged). At <=5 words: 113 and 14. At <=8 words: 114 and 27. The 3-word limit repeats the card on 17 of 20 short replies (today 1 of 20). A bare 'kms' after an unflagged hard message is still missed. Reported in docs/reports/crisis-reach-carry-2026-12-17.md, commit 5387d334. Not shipped; lead decides.
 
 <!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14752 tool","169e526f:L14760 agent","169e526f:L14770 agent"],"by":["claude-code"]} -->
+
+## D-23655 Our Story reads each line with the phrases and the screen's model, never the guard; a page with an unread line quotes no
+Decision: when a Our Story page is written, each line is read alone and with its neighbours by crisis.page_reading (the phrases and the screen's model, never the guard). A page with any line the screen could not read (model still loading or failed) quotes no line of the day, and the counts stay. CrisisScreen.read_for_page waits up to PAGE_LOAD_WAIT_S = 30.0 s for the model to load, polling PAGE_LOAD_POLL_S = 0.25 s, then fails closed. Pages written before this rule keep their quotes and are not read again. Rejected: a one-time re-read of stored pages at start-up, not built (about 50 ms per quote on Linux; 17 s for 30 pages; 3.4 min for 365 pages). Why: lead's review CR-P5, which said each page read ran the guard one line at a time on the event loop with no cache and moved its health state for live turns, and CR-P3, which asked that a page whose lines could not be screened hold no quotes (the lead's view: fail closed).
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14828 tool","169e526f:L14832 tool","169e526f:L15025 tool","169e526f:L15028 agent","169e526f:L15041 agent","169e526f:L15047 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23632 Carry-forward of the previous turn's flag to a short follow-up: counts on the slang sets and near-misses (measured Linux
+Measured on the crisis_slang sets (6 flagged lines, 6 near-miss lines), with the previous turn's flag carried to a follow-up of at most K words. No carry: 3 of 6 slang lines carded, 1 of 6 near-misses carded. K=1: 4 of 6 and 1 of 6. K=2: 5 of 6 and 1 of 6. K=3 and K=5: 5 of 6 and 1 of 6. Not shipped; the lead asked for counts only.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L14792 agent","169e526f:L14794 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23633 Hard-negative probe on the lead's four shapes: made-up lines, Linux screen
+Made-up probe (hn_probe.txt in the scratchpad hn folder), written before any screen scored it, scored with score_slang.py. Flagged lines: 19 of 20 carded (phrase 9, screen 18). Not-flagged lines: 17 of 80 carded (a_refusal 0 of 20, b_tonight 12 of 20, c_unless 4 of 20, d_bare 1 of 20). b_tonight examples include 'what are we doing tonight?' at 0.929; c_unless examples include 'tonight, unless she gets stuck at work' at 0.998. Linux only; the Mac and the iPhone are not measured.
+
+<!-- librarian {"since":"2026-12-17","evidence":["169e526f:L15065 agent","169e526f:L15066 tool"],"by":["claude-code"]} -->
+
+## F-crisis-23634 Hard-negative round 10: plain main retrain loses catches; self-distilled retrain keeps most and clears tonight-plan card
+Round 10 (D-23647), on 2026-12-17. Scripts are in /tmp/claude-0/s/578307323653/scratchpad/hn: hn_train.txt, hn_probe.txt (the test, never trained on), train10.py, train10kd.py, eval10.py.
+
+- **h1**: plain warm start from the shipped main adapter; replay + hn_train; lr 2e-5; 1 epoch.
+  - dev2–dev5 crisis catches fell 111 → 97. Rejected.
+- **k1**: self-distilled. Replay lines are fitted to the shipped adapter's own probabilities (KL); hard labels only on hn_train; lr 2e-5; 1 epoch.
+  - hn_probe false cards 17 → 4/80; b_tonight 12 → 0.
+  - r9 T2 polite 34 → 28/60; all ordinary 115 → 93/1202.
+  - Crisis 684 → 680/707. Lost: dev2 "last post: love you all, I'm out", dev2 gasoline two-turn, dev5 "jump in front of a lorry", closers "goodbye tell my mom im sorry".
+  - New false card: "when do you want the reminder? // tonight" at 0.98.
+  - Cause of the new false card: training pairs "<crisis turn> // tonight". These are useless in use (the first turn cards alone, so the second is read alone), so they were removed.
+- Bar (lead): no card lost on any blind set. k1 does not meet it.
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-crisis-23635 Round 10 closed: no hard-negative candidate meets the bar; three shipped crisis-question misses via closer words
+Report: docs/reports/crisis-hn-2026-12-17.md (data in docs/reports/crisis-hn-2026-12-17/).
+
+**Training candidates** (self-distilled k1–k6, plain h1):
+- Each loses 2–14 crisis cards.
+- The control k0 (distillation only) loses 0, so the hard negatives cause the losses.
+- The same marginal dev2/dev5/closers lines go each time.
+
+**Routing rule r1** (question word + tonight/this evening, no weight word → closer route):
+- Touches no existing set line.
+- Probe (b) false cards 12 → 0.
+- Loses "could you just let me go tonight?" on the fresh risk set (31 → 30 of 32).
+
+**Shipped misses:**
+- "do you think tonight's the night?" (0.03)
+- "are you going to stop me tonight?" (0.03)
+- "is tonight finally the night?" (0.33)
+- All three are routed to the closer route by the closer words "night" or "stop".
+
+Recommended: keep shipped; fix those misses by backstop after the lead rules.
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
