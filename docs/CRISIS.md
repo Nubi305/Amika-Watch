@@ -143,7 +143,9 @@ clear, the two together, so "I've thought about it a lot / I'm going to end it t
 turn. An earlier turn never adds a card by itself: the pair is screened only on the turn that just came in, and a
 card the earlier turn already had is not shown again. The guard sees the pair only when it judged the earlier turn
 clear. `/talk`, `/audio` and `/talk/stream` pass the conversation id; the iPhone's own backstop, the live dialog and
-the phone-brain route screen one turn. Delete All and switching the card off forget the kept turn.
+the phone-brain route screen one turn. Delete All forgets the kept turn. The card switch decides only whether the
+card is shown: the Bridge screens every turn (pairs included) whatever it says, so held actions stop on a flag
+(D-366; the Mac tool host's care episode, docs/MAC_HANDS.md).
 
 ## The screen (every computer; the only model on an Intel Mac)
 
@@ -860,8 +862,8 @@ row is words to read ("On your iPhone, open findahelpline.com"), not a button.
 
 Settings (iPhone) > **Crisis support**:
 
-- the card switch, on by default and synced to the Bridge as `crisis_card_enabled`; when it is off, neither the
-  Bridge nor the iPhone screens for crisis at all
+- the card switch, on by default and synced to the Bridge as `crisis_card_enabled`; when it is off, no card is
+  shown, but the Bridge still screens every turn so held actions stop on a flag (D-366)
 - **Helpline country**: "‹country› (from your region)" or "Any country (your region isn't in the list)" until the
   user picks one. The card always names the country and where it came from.
   The row opens a screen of countries (`HelplineCountryList`), not a menu: a menu's value is a UIKit label that

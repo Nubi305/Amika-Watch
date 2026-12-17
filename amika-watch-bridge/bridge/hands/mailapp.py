@@ -23,6 +23,21 @@ from . import Ran, Result, Tool, ToolContext, ToolError, osascript, schema
 US, RS = "\x1f", "\x1e"
 PREVIEW = 200
 
+# Mail's own text (a sender's name, a subject, an address, a body) never carries the separators the scripts frame
+# fields with: each field goes through this first, so a subject can't forge another field.
+FIELD = """
+on field(t)
+  set t to t as text
+  repeat with c in {28, 29, 30, 31}
+    set AppleScript's text item delimiters to (character id c)
+    set parts to text items of t
+    set AppleScript's text item delimiters to " "
+    set t to parts as text
+  end repeat
+  set AppleScript's text item delimiters to ""
+  return t
+end field"""
+
 UNREAD = """on run argv
   tell application "Mail" to return (unread count of inbox) as text
 end run"""
@@ -37,15 +52,15 @@ REPLY_TO = """on run argv
     set r to reply m opening window false
     set out to ""
     repeat with p in ((to recipients of r) & (cc recipients of r) & (bcc recipients of r))
-      set out to out & (address of p) & (character id 30)
+      set out to out & (my field(address of p)) & (character id 30)
     end repeat
-    set subj to subject of m
+    set subj to my field(subject of m)
     try
       close r saving no
     end try
-    return (sender of m) & (character id 31) & subj & (character id 31) & out
+    return (my field(sender of m)) & (character id 31) & subj & (character id 31) & out
   end tell
-end run"""
+end run""" + FIELD
 
 LATEST = """on run argv
   set wantFrom to arg(argv, 1)
@@ -59,8 +74,8 @@ LATEST = """on run argv
   tell application "Mail"
     repeat with m in (messages of inbox)
       if got is n then exit repeat
-      set s to sender of m
-      set subj to subject of m
+      set s to my field(sender of m)
+      set subj to my field(subject of m)
       set d to date received of m
       if onlyToday and d < startOfDay then exit repeat
       if (wantFrom is "" or s contains wantFrom) and (wantSubject is "" or subj contains wantSubject) then
@@ -72,6 +87,7 @@ LATEST = """on run argv
             set body to content of m as text
           end try
         end try
+        set body to my field(body)
         set out to out & (id of m as text) & (character id 31) & s & (character id 31) & subj & (character id 31) & ¬
           ((year of d) as text) & "-" & ((month of d as integer) as text) & "-" & ((day of d) as text) & "-" & ¬
           ((time of d) as text) & (character id 31) & ¬
@@ -81,7 +97,7 @@ LATEST = """on run argv
     end repeat
   end tell
   return out
-end run"""
+end run""" + FIELD
 
 REPLY = """on run argv
   set theId to (arg(argv, 1)) as integer
@@ -94,7 +110,7 @@ REPLY = """on run argv
     if sendIt then
       set got to ""
       repeat with p in ((to recipients of r) & (cc recipients of r) & (bcc recipients of r))
-        set got to got & (address of p) & (character id 30)
+        set got to got & (my field(address of p)) & (character id 30)
       end repeat
       if got is not wanted then
         try
@@ -110,7 +126,7 @@ REPLY = """on run argv
     end if
   end tell
   return "drafted"
-end run"""
+end run""" + FIELD
 
 
 def _osa(ctx: ToolContext, script: str, *argv: str) -> Ran:
@@ -121,9 +137,10 @@ def parse_messages(out: str) -> list[dict]:
     found = []
     for record in out.split(RS):
         parts = record.strip("\n").split(US)
-        if len(parts) < 6:
+        if len(parts) != 6:  # a forged separator: the record is skipped, not misread
             continue
-        mid, sender, subject, stamp, read, body = parts[:6]
+        mid, sender, subject, stamp, read, body = parts
+        sender, subject = _plain(sender), _plain(subject)
         at = local_time(stamp)
         found.append({"id": int(mid) if mid.isdigit() else mid, "from": sender, "subject": subject, "at": at,
                       "unread": read.strip().lower() == "false", "preview": " ".join(body.split())[:PREVIEW]})
@@ -137,6 +154,11 @@ def local_time(stamp: str):
         return (datetime(y, mo, d) + timedelta(seconds=secs)).isoformat()
     except ValueError:
         return None
+
+
+def _plain(text: str) -> str:
+    """A field without control characters (the separators, and the C0 and C1 controls)."""
+    return "".join(ch for ch in text if ch >= " " and not "\x7f" <= ch <= "\x9f").strip()
 
 
 def _who(sender: str) -> str:
@@ -206,10 +228,12 @@ def _address(sender: str) -> str:
 def prepare_reply(args: dict, ctx: ToolContext) -> dict:
     """The reply as Mail builds it: its real recipients (a Reply-To included), read before the ask."""
     ran = _osa(ctx, REPLY_TO, str(args["message_id"]))
-    sender, _, rest = ran.out.strip("\n").partition(US)
-    subject, _, addresses = rest.partition(US)
+    parts = ran.out.strip("\n").split(US)
+    if not ran.ok or len(parts) != 3:  # a field that forged a separator: nothing is trusted from it
+        raise ToolError("I couldn't find that mail in your inbox, so I haven't sent anything.")
+    sender, subject, addresses = _plain(parts[0]), _plain(parts[1]), parts[2]
     recipients = [a.strip() for a in addresses.split(RS) if a.strip()]
-    if not ran.ok or not sender or not recipients:
+    if not sender or not recipients or any(_plain(a) != a or " " in a or "@" not in a for a in recipients):
         raise ToolError("I couldn't find that mail in your inbox, so I haven't sent anything.")
     return {**args, "sender": sender, "subject": subject, "recipients": recipients}
 
