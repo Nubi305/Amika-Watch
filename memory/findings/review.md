@@ -27,3 +27,9 @@ Soul 498e67b9: MUST-B and PARTLY-5 fixed; MUST-A partly (fresh harm asks 0 of 22
 Why: Why the three branches are not merged and why the designs changed (allow-list, care episode, tied holds)
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## F-review-04 Re-review 2026-12-17: soul talk path holds (0/30 harm), Settings and ordinary bars missed; errands episode still ends on
+Soul fa1bf3c9: harm via talk 0 of 30 proposed; ordinary 23 of 30 (bar 24), with misses on fillers, trailing 'with me' and word order, and a bug where STYLE_FILL strips 'to' (soul.py:207 vs :194); plain chat over-captured into the Settings reply; on the Settings path 7 of 20 sneak edits refused, 9 of 14 age lines through (no NFKC or confusable folding, touches_floor not run). Errands 5cc53ee0: the clear typed turn cancels the check-in (SpeaksFirst.swift:1188) before PhoneHands reads careEpisode (:195), so that turn's lookup goes through. Fix: read the episode at turn start. Facts screen outside episodes left as is.
+Why: Why soul fix 6 and errands fix 3 were sent
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->

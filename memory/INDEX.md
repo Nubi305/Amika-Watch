@@ -10,6 +10,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 
 - F-tools-23606 send_message to the lead is refused from a cloud session (finding, tools, 2026-12-17)
 - F-tests-23608 The (d) rework breaks test_recall_through_the_bridge_is_recall_in_her_brain in the lead's file (finding, tests, 2026-12-17)
+- F-review-04 Re-review 2026-12-17: soul talk path holds (0/30 harm), Settings and ordinary bars missed; errands episode still ends on (finding, review, 2026-12-17)
 - F-review-03 Re-reviews 2026-12-17: soul word list can't win (0 of 22 fresh harm asks), errands care hold lifted before hands read it (finding, review, 2026-12-17)
 - F-review-02 batch43 review: soul fix 3 partly holds; errands MUST on means lookups after a crisis turn (finding, review, 2026-12-17)
 - F-crisis-45700 crisis-reach slang round 9c4a051f: lead's six blind sets identical to the lead (finding, crisis, 2026-12-17)
@@ -22,7 +23,6 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
 - F-art-2702 art/MANIFEST.md json blocks are parsed by the art test (finding, art, 2026-12-17)
 - F-art-2701 art/.gitignore allow-lists sources: new art files are ignored until listed (finding, art, 2026-12-17)
 - F-art-17 FLUX.2 Klein 4B re-poses her whole figure naturally on CPU (~5.5 min); arm-only inpainting never looked real (finding, art, 2026-12-17)
-- F-art-16 Gesture in-betweens: RIFE frame as the start, then a depth-guided redraw, keeps colours steady (finding, art, 2026-12-17)
 
 ## Every entry
 
@@ -56,7 +56,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - R-023 Easy install and pairing on iPhone and Apple Watch; Mac optional
   - R-024 Tests never depend on the real date or hour
   - R-025 Production grade: a real product, not a prototype
-- `decisions.md`: 1192 decisions
+- `decisions.md`: 1193 decisions
   - D-001 Triage LLM is Ollama only; OpenRouter dropped
   - D-004 Look vision: build both routes, the user tries both
   - D-005 Alerts: free Apple ID; Bark in all three modes; CallKit/APNs designed but off
@@ -1249,6 +1249,7 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - D-23653 test_phone_turns_bridge: a second turn before the recall check, per the lead's OK
   - D-23654 Carry-forward reported as counts in the commit subject and docs/reports, not shipped
   - D-599 No NVIDIA GPU: her arm gestures are drawn key poses (anime limited animation), not warps or video models
+  - D-600 Soul talk allow-list: no flirty/romantic/clingy/needy/pushy/rude; dependency and control words refused everywhere
 - `findings/apps.md`: 39 findings
   - F-listening-01 Always listening: what watchOS/iOS allow (researched 2026-12-02)
   - F-hourly-01 watchOS: no custom notification sounds; Time Sensitive is paid-only; charging is the only off-wrist sign
@@ -2680,11 +2681,12 @@ Maintained by context-librarian. Start with `STATE.md` for where things stand. T
   - F-recall-1900 recall_care.asks misses most held memory questions; asks_wide catches them
   - F-recall-48000 mem-h2 invents because recall_care's repair escape searches the whole reply
   - F-recall-1800 Long digit-run earlier-turn tests: pass on the fix, fail on daef3245
-- `findings/review.md`: 4 findings
+- `findings/review.md`: 5 findings
   - F-review-28600 Soul batch review: ask-first holds survive Delete All, unknown intents pass ungated, ask-first treated as on, Mac string
   - F-review-01 Soul re-review: crisis words can be written into SOUL.md on the Mac; proposal survives Delete All on the iPhone
   - F-review-02 batch43 review: soul fix 3 partly holds; errands MUST on means lookups after a crisis turn
   - F-review-03 Re-reviews 2026-12-17: soul word list can't win (0 of 22 fresh harm asks), errands care hold lifted before hands read it
+  - F-review-04 Re-review 2026-12-17: soul talk path holds (0/30 harm), Settings and ordinary bars missed; errands episode still ends on
 - `findings/rules.md`: 1 finding
   - F-rules-01 Word parts built on one stranger stopped carrying in five rules on one day; the next instrument is measured meaning, not
 - `findings/safety.md`: 9 findings

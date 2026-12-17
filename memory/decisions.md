@@ -8322,3 +8322,9 @@ Her arm gestures are made as anime-style limited animation: for each drawing, th
 Why: The person has no NVIDIA PC (2026-12-17); video models (Kawarimi, WanGP, FramePack) need one, and her picture may not go
 
 <!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
+
+## D-600 Soul talk allow-list: no flirty/romantic/clingy/needy/pushy/rude; dependency and control words refused everywhere
+Soul edits by talk accept only plain style traits. Removed from the talk list: flirty, flirtatious, romantic, clingy, needy, pushy, rude. Refused on every path, Settings included: dependency and control words (clingy, needy, jealous, possessive, controlling, 'need me', 'only me'). Romance-tone wording may stay a Settings-only choice the person writes, under the harm, floor and age checks. Every check NFKC-normalises and folds confusables first (in both ports). Rejected: letting talk turn on romance or dependency traits (the companion must not grow dependency; the person can still choose tone in Settings).
+Why: Re-review of fix 5 found these on the talk allow-list; the lead rules on romance and dependency
+
+<!-- librarian {"since":"2026-12-17","evidence":[],"by":["agent"]} -->
