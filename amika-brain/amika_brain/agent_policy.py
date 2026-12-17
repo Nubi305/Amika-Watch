@@ -57,6 +57,10 @@ TOOLS: tuple[tuple[str, str, str], ...] = (
     ("capture.screen", ASK, "Look at your Mac's screen"),
     ("capture.audio", ASK, "Record a voice memo on the Mac"),
     ("presence", ON, "Know which device you're on"),
+    # Her eyes on the iPhone, through the Mac (bridge/hands/iphone.py, docs/PHONE_EYES.md): which app is in front (off
+    # until the person turns it on) and a screenshot she describes, only when they ask. Neither ever acts on the phone.
+    ("iphone.now", OFF, "Know which app is open on your iPhone"),
+    ("iphone.look", ASK, "Look at your iPhone's screen when you ask"),
 )
 DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 # Where each tool is enforced in code, and so shown in that app's Settings (the lead's review: every switch shown is
@@ -64,7 +68,8 @@ DEFAULTS = {tool: default for tool, default, _ in TOOLS}
 # "phone": the iPhone's hands (AmikaCore AgentHands.swift). A tool in neither is kept in AGENT.md and not shown.
 ENFORCED = {
     "mac": ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
-            "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence"),
+            "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
+            "iphone.now", "iphone.look"),
     "phone": ("reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"),
 }
 # Where there is no turn to ask in (the hourly digest, a Look, the day's context: calendar, weather, home), "ask first"

@@ -76,6 +76,11 @@ class PermissionMissing(Exception):
         self.app = app
 
 
+class CareHeld(Exception):
+    """A care episode is open (a tool's own check, e.g. bridge/hands/iphone.py `in_care`): nothing runs and no line of
+    ours is said, as on the flagged turn itself (the crisis path speaks)."""
+
+
 class ToolError(Exception):
     """The system said no: `str(e)` is a line she can say as it is (what was reported, nothing more)."""
 
@@ -313,6 +318,8 @@ class Hands:
         return self.registry.mcp_listing(self.visible)
 
     def call(self, name: str, args: Optional[Mapping[str, Any]], turn: Turn) -> Outcome:
+        if turn.flagged:
+            self.ctx.state["care_flagged_at"] = self._now(turn)  # a care episode starts (bridge/hands/iphone.py)
         tool = self.registry.get(name)
         if tool is None:
             return Outcome("invalid", INVALID, name)
@@ -342,6 +349,8 @@ class Hands:
         """The person's next turn after a hold: None when nothing was held for this session (the turn goes on as
         usual). A plain yes in time from a trusted turn runs the call; a no gives DROPPED; anything else drops the
         hold silently (None, so the turn is answered as itself). A turn not from them leaves the hold alone."""
+        if turn.flagged:  # whoever's turn it was, a flag opens the care episode (bridge/hands/iphone.py)
+            self.ctx.state["care_flagged_at"] = self._now(turn)
         held = self._held.get(turn.session)
         if held is None:
             return None
@@ -372,10 +381,12 @@ class Hands:
         except PermissionMissing as missing:
             return Outcome("needs_permission", permission_line(missing.permission, missing.app), tool.name,
                            data={"permission": missing.permission})
+        except CareHeld:
+            return Outcome("refused", CRISIS, tool.name)
         except ToolError as said:
             return Outcome("error", str(said), tool.name)
         return Outcome("done", got.text, tool.name, got.data, got.untrusted)
 
 
-__all__ = ["Hands", "Outcome", "PermissionMissing", "Ran", "Registry", "Result", "Runner", "Tool", "ToolContext",
+__all__ = ["CareHeld", "Hands", "Outcome", "PermissionMissing", "Ran", "Registry", "Result", "Runner", "Tool", "ToolContext",
            "ToolError", "Turn", "check_args", "permission_line", "schema", "TRUSTED_ORIGINS", "UNTRUSTED_ORIGINS"]

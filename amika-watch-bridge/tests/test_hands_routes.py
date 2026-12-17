@@ -95,3 +95,24 @@ def test_mcp_over_http_from_localhost_only(make_client, tmp_path):
     assert local.post("/mcp", headers=H, json={"jsonrpc": "2.0", "method": "notifications/initialized"}).status_code == 202
     away = TestClient(client.app, client=("192.168.1.20", 50000))
     assert away.post("/mcp", headers=H, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).status_code == 403
+
+
+def test_the_bridges_describer_is_iphone_looks_eyes(make_client):
+    """iphone_look describes with the Bridge's own vision Describer (bridge/hands/iphone.py describer_from)."""
+    from bridge.hands.routes import hands_of
+    client = make_client()
+    state = client.app.state.ctx.state
+    assert state["describer"] is client.app.state.ctx.describer
+    assert callable(hands_of(state).ctx.state["iphone_describe"])
+
+
+def test_a_flagged_call_through_the_route_opens_the_care_episode(make_client, tmp_path):
+    from bridge.hands import iphone
+    client = _client(make_client, tmp_path, FakeRunner())
+    state = client.app.state.ctx.state
+    agent(iphone__now="on")
+    got = client.post("/hands/call", headers=H, json={"name": "iphone_now", "text": "made-up", "flagged": True}).json()
+    assert got["status"] == "refused" and got["text"] is None
+    host = state["hands"].ctx
+    assert host.state["care_flagged_at"] == client.app.state.ctx.now()  # the turn's time, the app's clock
+    assert iphone.in_care(host, host.state["care_flagged_at"] + iphone.CARE_HOLD / 2)

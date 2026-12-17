@@ -58,7 +58,9 @@ class PresenceBody(BaseModel):
 def hands_of(state: dict) -> Hands:
     found = state.get("hands")
     if found is None:
-        found = state["hands"] = build(state, ToolContext(state={}))
+        from .iphone import describer_from
+        found = state["hands"] = build(state, ToolContext(state={
+            "iphone_describe": describer_from(state.get("describer"))}))
     return found
 
 
@@ -76,6 +78,8 @@ def _out(outcome) -> dict:
 
 def register(app: FastAPI, ctx: AppContext) -> None:
     from ..crisis import held_for_care
+
+    ctx.state.setdefault("describer", ctx.describer)  # iphone_look's eyes (bridge/hands/iphone.py)
 
     async def flagged(text: str, *more: str) -> bool:
         for words in (text, *more):

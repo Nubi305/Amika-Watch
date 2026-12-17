@@ -92,3 +92,9 @@ keeps the latest per device, in RAM only, with no content. `on` is the device in
 - Wiring into her brain's turn (tool calls chosen by the model, `/hands/answer` at the start of `/talk`), the
   iPhone/Watch apps' presence reports, the Settings warning for messages.send, and the iPhone's Look camera flow are
   the apps' and brain's side and not in this change.
+
+## The iPhone, through the Mac
+
+`iphone_now` (`iphone.now`, off by default) and `iphone_look` (`iphone.look`, ask first) are on the same host, through
+iphone-cli. They read the phone and never act on it. A care episode (2 hours after the newest flagged turn, or while the
+check-in is unanswered) runs neither. docs/PHONE_EYES.md has the details; docs/reports/iphone-cli.md has the vetting.

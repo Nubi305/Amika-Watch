@@ -78,7 +78,8 @@ def test_each_ask_first_tool_holds_by_default(tool, home, tmp_path):
 def test_mcp_listing_of_the_mac_tools_by_default(tmp_path, home):
     hands = build({"agent_home": tmp_path}, ctx_for(home))
     names = [t["name"] for t in hands.listing()]
-    assert names == [t.name for t in MAC_TOOLS]
+    # Every tool AGENT.md does not have off: iphone_now starts off (docs/PHONE_EYES.md), so it is not listed.
+    assert names == [t.name for t in MAC_TOOLS if t.name != "iphone_now"]
     for t in hands.listing():
         assert t["inputSchema"]["type"] == "object" and t["description"]
 

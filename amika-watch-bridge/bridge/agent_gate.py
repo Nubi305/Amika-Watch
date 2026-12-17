@@ -18,7 +18,8 @@ Where each tool is gated here:
               The person's tap on the card is the yes.
 
 The Mac's hands (bridge/hands, docs/MAC_HANDS.md): messages.*, mail.read, apps.open, shortcuts.run, files.*, notes.*,
-              capture.*, presence and mail.send's Mail.app tools, at the tool host's one call site (Hands.call).
+              capture.*, presence and mail.send's Mail.app tools, at the tool host's one call site (Hands.call);
+              iphone.now and iphone.look there too (bridge/hands/iphone.py: read only, never a tap or a key).
 
 ENFORCED_MAC lists these: the tools the Mac app's Settings shows (amika-brain agent_policy.ENFORCED["mac"], the same
 list in Fixtures/soul/agent_cases.json). A tool not enforced on the Mac is not shown there.
@@ -43,10 +44,12 @@ ON, ASK, OFF = "on", "ask first", "off"
 DEFAULTS = {"reminders": ON, "alarms": ON, "timers": ON, "mail.digest": ON, "mail.send": ON, "calendar.read": ON,
             "calendar.add": ASK, "weather": ON, "look": ON, "home": ON, "openamika.jobs": ON, "lists": ON, "places": ON,
             "music": ON, "facts": ON, "compose": ON,
-            "messages.read": ASK, "messages.send": ASK, "mail.read": ASK, "apps.open": ON, "shortcuts.run": ASK, "files.search": ON, "files.open": ON, "notes.read": ASK, "notes.add": ASK, "capture.photo": ASK, "capture.screen": ASK, "capture.audio": ASK, "presence": ON}
+            "messages.read": ASK, "messages.send": ASK, "mail.read": ASK, "apps.open": ON, "shortcuts.run": ASK, "files.search": ON, "files.open": ON, "notes.read": ASK, "notes.add": ASK, "capture.photo": ASK, "capture.screen": ASK, "capture.audio": ASK, "presence": ON,
+            "iphone.now": OFF, "iphone.look": ASK}
 GATE = {ON: "run", ASK: "ask", OFF: "refuse"}
 ENFORCED_MAC = ("reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home", "openamika.jobs",
-                "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence")
+                "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
+                "iphone.now", "iphone.look")
 # Tools with no turn of theirs to hold a yes in: ask first gives what off gives.
 ASK_AS_OFF = frozenset({"mail.digest", "look", "calendar.read", "weather", "home"})
 OFF_REPLY = "I can't do that one: it's switched off in what I may do. You can turn it on in Settings."

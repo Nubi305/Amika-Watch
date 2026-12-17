@@ -46,7 +46,9 @@ def test_the_bridges_reader_gives_what_both_brains_give():
 
 def test_no_file_is_todays_behaviour():
     state: dict = {}
-    assert all(agent_gate.gate(state, t) == ("ask" if d == agent_gate.ASK else "run") for t, d in agent_gate.DEFAULTS.items())
+    want = {agent_gate.ON: "run", agent_gate.ASK: "ask", agent_gate.OFF: "refuse"}
+    assert all(agent_gate.gate(state, t) == want[d] for t, d in agent_gate.DEFAULTS.items())
+    assert [t for t, d in agent_gate.DEFAULTS.items() if d == agent_gate.OFF] == ["iphone.now"]  # docs/PHONE_EYES.md
     assert not (Path(os.environ["AMIKA_BRAIN_HOME"]) / "AGENT.md").exists()  # the Bridge never writes it
     assert agent_gate.gate(state, "no.such.tool") == "refuse"
 

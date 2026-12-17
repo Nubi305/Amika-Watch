@@ -49,10 +49,13 @@ public struct AgentPolicy: Sendable, Equatable {
         AgentTool(id: "capture.screen", defaultValue: ask, label: "Look at your Mac's screen"),
         AgentTool(id: "capture.audio", defaultValue: ask, label: "Record a voice memo on the Mac"),
         AgentTool(id: "presence", defaultValue: on, label: "Know which device you're on"),
+        AgentTool(id: "iphone.now", defaultValue: off, label: "Know which app is open on your iPhone"),
+        AgentTool(id: "iphone.look", defaultValue: ask, label: "Look at your iPhone's screen when you ask"),
     ]
     /// agent_policy.py `ENFORCED`: where each tool is enforced in code, and so shown in that app's Settings.
     public static let enforcedMac = ["reminders", "mail.digest", "mail.send", "calendar.read", "weather", "look", "home",
-                                     "openamika.jobs", "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence"]
+                                     "openamika.jobs", "messages.read", "messages.send", "mail.read", "apps.open", "shortcuts.run", "files.search", "files.open", "notes.read", "notes.add", "capture.photo", "capture.screen", "capture.audio", "presence",
+                                     "iphone.now", "iphone.look"]
     public static let enforcedPhone = ["reminders", "alarms", "timers", "calendar.read", "lists", "calendar.add", "weather", "places", "music", "facts", "compose"]
     /// agent_policy.py `WARN_ON`: Settings warns before one of these is set to on (it then runs with no yes).
     public static let warnOn = ["messages.send"]

@@ -5,6 +5,9 @@ you one block of text to paste back. That text holds numbers only, never your wo
 
 ## Steps
 
+From the Mac, `python3 -m tools.device --device-day` does steps 1-2 and checks the top line (docs/PHONE_EYES.md), once
+the person has agreed to iphone-cli. Steps 3-6 stay by hand.
+
 1. **Morning.** Settings tab > **About & Debug** > **Lab** > **On this phone** > **Device day**. Check that the top line says **Measured on: this iPhone**.
 2. Tap **Run the 10 scripted turns** and keep the phone unlocked until it says "Last run: 10 turns" (a few minutes).
 3. Tap **Start the pocket day**. Unplug the phone if you can.
